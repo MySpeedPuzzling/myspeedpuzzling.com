@@ -113,12 +113,14 @@ final class SharedCollectionQueriesTest extends KernelTestCase
         $player = self::getContainer()->get(PlayerRepository::class)->get(self::OWNER);
         $player->changePuzzleCollectionVisibility(CollectionVisibility::Shared);
 
-        foreach ([
+        $changes = [
             static fn () => $player->changeUnsolvedPuzzlesVisibility(CollectionVisibility::Shared),
             static fn () => $player->changeWishListVisibility(CollectionVisibility::Shared),
             static fn () => $player->changeLendBorrowListVisibility(CollectionVisibility::Shared),
             static fn () => $player->changeSolvedPuzzlesVisibility(CollectionVisibility::Shared),
-        ] as $change) {
+        ];
+
+        foreach ($changes as $change) {
             try {
                 $change();
                 self::fail('A list without a sharing page accepted "shared".');

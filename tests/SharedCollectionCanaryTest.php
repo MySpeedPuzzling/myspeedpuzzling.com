@@ -212,7 +212,7 @@ final class SharedCollectionCanaryTest extends WebTestCase
         // The chosen token sees them, reported as "private" - never the new value
         $library = $this->apiLibrary($browser, self::CHOSEN);
         self::assertSame(['private'], array_values(array_unique(array_map(
-            static fn (array $collection): mixed => $collection['visibility'],
+            static fn (array $collection): string => is_string($collection['visibility'] ?? null) ? $collection['visibility'] : '',
             array_filter($library, static fn (array $collection): bool => in_array($collection['collection_id'], ['default', self::SHARED_COLLECTION], true)),
         ))));
 
@@ -308,9 +308,9 @@ final class SharedCollectionCanaryTest extends WebTestCase
             // A machine token has no player - it sees what a guest sees
             $this->authenticateClientCredentials($browser);
             $browser->request('GET', '/api/v1/players/' . self::OWNER . '/collections/' . self::SHARED_COLLECTION . '/items');
-            self::assertSame(0, $this->json($browser)['count'] ?? null);
+            self::assertSame(0, $this->countIn($browser));
             $browser->request('GET', '/api/v1/players/' . self::OWNER . '/collections/default/items');
-            self::assertSame(0, $this->json($browser)['count'] ?? null);
+            self::assertSame(0, $this->countIn($browser));
             $browser->request('GET', '/api/v1/players/' . self::OWNER . '/collections');
             self::assertStringNotContainsString(self::SHARED_COLLECTION, (string) $browser->getResponse()->getContent());
         }
@@ -407,6 +407,13 @@ final class SharedCollectionCanaryTest extends WebTestCase
             OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID,
             ['collections:read'],
         ));
+    }
+
+    private function countIn(KernelBrowser $browser): mixed
+    {
+        $json = $this->json($browser);
+
+        return $json['count'] ?? null;
     }
 
     /**

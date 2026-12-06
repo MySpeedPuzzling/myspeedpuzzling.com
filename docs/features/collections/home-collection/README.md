@@ -118,19 +118,20 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
 - **"You own this":** a scan or search that finds a puzzle the player owns says so ("In your collection · 2 copies ·
   Open your copy").
 
-### Sharing with chosen people (D6)
+### Sharing with chosen people (D6) - as built (S3), details in `sharing.md`
 
-- `CollectionVisibility::Shared` ("Only people I choose") for custom collections and the main collection (the other
-  four lists - wishlist, unsolved, solved, lend/borrow - stay public / private).
-- `collection_viewer` (owner, collection or NULL for the main collection, viewer, added_at), ≤ 200 per collection,
-  picked with the existing player search (`player-search-autocomplete`), favourites suggested - the private profile
-  allow list's pattern (`docs/features/private-profile-allow-list.md`). No notification on add (as the allow list);
-  the viewer finds it on the owner's library.
-- A shared collection is visible to the owner and the chosen players; a block in either direction outranks the
-  choice; a private profile stays private (the profile's own allow list decides whether the owner is visible at all).
-  Everybody else sees it as private. Pages showing it are `private, no-store`.
-- Every gate learns the third value: the two detail controllers, the library page and its counts, borrow candidates,
-  API v1 (`tryFrom()` must not accept `shared` before the gates know it), the forms (three `match` lists).
+- `CollectionVisibility::Shared` ("Only people I choose") for custom collections and the main collection; the other
+  four lists refuse it (`ListCanNotBeShared`) and their gates fail closed (`!== Public`).
+- One rule, `CollectionAccess`: public, the owner, or a chosen viewer while the collection is shared - no block either
+  way, and a private profile only for a viewer also on its allow list (being chosen never reveals a private profile;
+  the sharing page tells the owner). A `collection_viewer` row alone grants nothing; switching away keeps the list.
+- "Who can see <collection>" (`collection_sharing`): player-search picker, favourites as chips, list with Remove, ≤ 200
+  per collection. Adding to a custom collection needs a membership like the collection itself; the main collection is
+  everybody's; removing is always possible. No notification on add.
+- Viewer side: "Shared with you" on the collection page, the owner's library cards and a compact section on the
+  viewer's own library. Pages that show a shared collection answer `private, no-store`.
+- Borrow candidates count shared collections for a chosen asker. API v1: visible to a chosen token owner, reported as
+  `private` to everybody but the owner; create/update accept `shared`.
 
 ## Privacy guards (all must stay green, new surfaces added)
 

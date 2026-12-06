@@ -141,6 +141,61 @@ not run (paratest) - CI will.
   item (the same as its custom values today).
 - `.docker/nginx-imgproxy.conf` also got the allow-list (see the spike): the plan's path regex alone is bypassed.
 
+## S3 - as built (2026-12-06)
+
+Sharing a collection with chosen people. Branch `hc-s3` (not pushed): the gates + UI commit, the tests commit, this
+record. Design of record: `sharing.md`; README "Sharing with chosen people" updated.
+
+**What shipped**
+- `CollectionVisibility::Shared` and `CollectionAccess` (one rule, `ResetInterface`, memoised) in the same commit as
+  every gate: both detail pages, the library (cards + main card), `GetPlayerCollections(WithCounts)::byPlayerIdForViewer()`,
+  `GetBorrowCandidates`, API v1 library / collections / collection items. The four other lists refuse Shared in
+  `Player` and their gates are `!== Public`.
+- `ShareCollectionWith` / `StopSharingCollectionWith` (owner check via `getOwnedBy()`, 200 cap =
+  `CollectionViewer::MAX_PER_COLLECTION`, self and duplicates skipped, never refused because of a block).
+- Sharing page `collection_sharing` + add/remove routes, "Choose people…" under the visibility field (edit pages and
+  modals, create redirects there), "Shared with N" pill on the owner's collection page and library card, "Shared with
+  you" label (collection page, owner's library cards) and section (viewer's own library), `SharedCollectionCacheSubscriber`.
+- English texts under `collection_sharing.*` (+ `validators.en.yml` `collection_sharing.choose_player`); S3 SCSS block in
+  `_home-collection.scss`.
+
+**Decisions taken (Claude)**
+- A private owner's shared collection opens for a chosen viewer only when they are also on the profile allow list
+  (the brief: being chosen never reveals a private profile). The sharing page warns and marks those people.
+- Blocks never delete rows; unblocking restores access. The handler stores a row despite a block (an error would give
+  an admin block away).
+- API v1: `tryFrom()` accepts `shared` on create/update (owner's own choice, the gates know it, the list stays a web
+  thing); non-owners always see `private`. The owner's own token now gets all their collections from
+  `/players/{id}/collections` (additive).
+- Adding people to a custom collection needs an active membership (like the collection); the main collection is
+  everybody's; removing never needs one.
+- "Shared with you" is not session-cached: a cached list would keep showing revoked or blocked collections; it is one
+  index lookup on the own library only.
+- No CHECK constraint keeping `shared` out of the four list columns - a schema change; the entity refuses it and the
+  gates fail closed.
+
+**Not done / open**
+- Other locales (by the brief). `templates/membership/_benefits.html.twig` untouched: sharing is free (D6); the
+  orchestrator handles the benefits list.
+- Unverified in a browser: the TomSelect player picker on the sharing page (same controller as the allow list), the
+  "Choose people…" link inside the edit modals (`data-turbo-frame="_top"`), the redirect to the sharing page after
+  saving from a modal, the 44 px targets and chip truncation at 390 px, the library "Shared with you" section layout.
+
+**Gates**
+- cs: `vendor/bin/phpcs` - 8 / 8 (100%), no violations
+- phpstan: `[OK] No errors`
+- schema: `[OK] The mapping files are correct.`
+- phpunit (targeted, serially): `OK (568 tests, 7876 assertions)` - SharedCollectionCanaryTest, CollectionAccessTest,
+  CollectionSharingHandlersTest, CollectionSharingControllerTest, SharedCollectionQueriesTest, GetBorrowCandidatesTest,
+  PrivateProfileCanaryTest, BlocklistCanaryTest, the three coverage tests, the collection / system collection /
+  library / default collection controller tests, `tests/Controller/Collections`, `tests/Controller/Api/V1`,
+  `tests/Controller/BorrowRequest`.
+- The whole suite serially was not finished here: the first run ran out of PHP's 512 MB at test 2714 / 20486 in an
+  unrelated test (`ImportAddScreensTest`); the rerun was stopped at 24 % on request - the orchestrator runs the whole
+  suite on the integration branch.
+- Canary mutation check: `canView()` letting any non-private collection through fails 4 of its tests (guest,
+  stranger, blocked, private owner).
+
 ## Launch list (Jan / ops)
 
 - [ ] lily.srv images nginx: deny `private/` **and** allow only `/preset:<name>/plain/` + `/original/` (the spike: a

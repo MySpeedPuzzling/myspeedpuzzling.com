@@ -82,22 +82,21 @@ final class GetBorrowCandidatesTest extends KernelTestCase
         $other = $this->seedPuzzle(500, 'Harbour');
         $this->seedWished($this->asker, $other);
         $this->seedOwned($this->owner, $other, $shelf);
-        $finder = self::getContainer()->get(GetBorrowCandidates::class);
 
-        self::assertSame([], $finder->forPuzzles($this->asker, [$this->puzzle, $other]), 'Not chosen');
+        self::assertCount(0, $this->candidatesOf([$this->puzzle, $other]), 'Not chosen');
 
         foreach ([null, $shelf] as $collectionId) {
-            $database->executeStatement(
+            $this->borrowDatabase()->executeStatement(
                 'INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (:id, :owner, :collection, :viewer, ' . TestClock::SQL_NOW . ')',
                 ['id' => Uuid::uuid7()->toString(), 'owner' => $this->owner, 'collection' => $collectionId, 'viewer' => $this->asker],
             );
         }
 
-        self::assertCount(2, $finder->forPuzzles($this->asker, [$this->puzzle, $other]), 'Chosen for both');
+        self::assertCount(2, $this->candidatesOf([$this->puzzle, $other]), 'Chosen for both');
 
         $this->seedBlock($this->owner, $this->asker);
 
-        self::assertSame([], $finder->forPuzzles($this->asker, [$this->puzzle, $other]), 'A block outranks the choice');
+        self::assertCount(0, $this->candidatesOf([$this->puzzle, $other]), 'A block outranks the choice');
     }
 
     public function testSomebodyWhoIsNotAFavoriteIsNotListed(): void
@@ -171,5 +170,14 @@ final class GetBorrowCandidatesTest extends KernelTestCase
     private function candidates(): array
     {
         return self::getContainer()->get(GetBorrowCandidates::class)->forPuzzles($this->asker, [$this->puzzle]);
+    }
+
+    /**
+     * @param list<string> $puzzleIds
+     * @return list<BorrowCandidate>
+     */
+    private function candidatesOf(array $puzzleIds): array
+    {
+        return self::getContainer()->get(GetBorrowCandidates::class)->forPuzzles($this->asker, $puzzleIds);
     }
 }

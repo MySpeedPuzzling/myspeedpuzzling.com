@@ -8,7 +8,9 @@
       - hidden (bool): beyond the "show more" limit
 #}
 {% set is_own_row = logged_user.profile is not null and player.playerId is same as logged_user.profile.playerId %}
-<tr id="most-active-{{ player.playerId }}" class="{{ is_own_row ? 'table-active-player' }} {{ hidden ? 'd-none' }}">
+{#- The row's id keys it for the apps' morph (native-chrome.md "Page cache, after stage B"); a masked private player's row
+    never carries their id - its rank instead (PrivateProfileCanaryTest) #}
+<tr id="most-active-{{ player.isPrivate ? 'hidden-' ~ rank : player.playerId }}" class="{{ is_own_row ? 'table-active-player' }} {{ hidden ? 'd-none' }}">
     <td class="rank"><span class="lb-rank">{{ rank }}</span></td>
     <td class="lb-solver">
         {{ include('_leaderboard_player.html.twig', {player: player, show_tier: false}) }}

@@ -26,6 +26,7 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
@@ -39,6 +40,9 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 final class PrivateProfileCanaryTest extends WebTestCase
 {
+    use InteractsWithLiveComponents;
+    use SpotlightSeeding;
+
     use AnalyticsStudioTesting;
     use UnfinishedResultSeeding;
     use TrackerlessTimeSeeding;
@@ -263,6 +267,38 @@ final class PrivateProfileCanaryTest extends WebTestCase
      * nobody is ranked differently for different viewers. (Boards that list them as a Hidden Puzzler
      * - pairs, groups, most active - keep every row and position and only name her for the friend.)
      */
+    /**
+     * Not even her id (UUID): rows are keyed by ids for the apps' morph (native-chrome.md "Page cache, after stage B") - a
+     * masked row ("Hidden Puzzler") must never carry it. The Hub (its lazy Most active board too), the Puzzlers page and
+     * the profile results of her pair partner, for a guest and for strangers
+     */
+    public function testHerIdIsNowhereForStrangers(): void
+    {
+        $browser = self::createClient();
+        $this->recalculateCommunityStats();
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+            $label = $viewerId ?? 'guest';
+
+            foreach (['/en/hub', '/en/puzzlers', '/en/recent-activity', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR] as $url) {
+                self::assertStringNotContainsString(self::OWNER, $this->get($browser, $url), "{$url} for {$label}");
+            }
+
+            foreach (['this_month', 'all_time'] as $timespan) {
+                $mostActive = $this->createLiveComponent('MostActiveSoloPlayers', ['showLimit' => 4, 'timespan' => $timespan], $browser)->render()->toString();
+                self::assertStringNotContainsString(self::OWNER, $mostActive, "most active {$timespan} for {$label}");
+            }
+
+            foreach (['solo', 'duo', 'group'] as $category) {
+                $results = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'category' => $category], $browser)->render()->toString();
+                self::assertStringNotContainsString(self::OWNER, $results, "her partner's {$category} results for {$label}");
+            }
+        }
+    }
+
     #[DataProvider('provideGlobalRankings')]
     public function testGlobalRankingsShowThePrivatePlayerToNobody(string $url): void
     {

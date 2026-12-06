@@ -68,6 +68,17 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertGreaterThanOrEqual((int) $result['fetchedBefore'], (int) $after['fetchedAt']);
     }
 
+    public function testTheConnectionBackRefreshesACopyShownOffline(): void
+    {
+        $result = $this->harness(['scenario' => 'back-online']);
+
+        self::assertSame(0, $result['offlineRequests']);
+        /** @var array<string, mixed> $offline */
+        $offline = $result['offline'];
+        self::assertSame('puzzle v1', $offline['text']);
+        self::assertSame('puzzle v2', $this->after($result)['text'], 'online again: refreshed');
+    }
+
     public function testAClassAPageIsNotRefreshed(): void
     {
         $result = $this->harness(['scenario' => 'class-a', 'start' => 'a']);

@@ -94,12 +94,23 @@ final class RefreshedPageRowIdsTest extends WebTestCase
         $rows = new Crawler($page)->filter('[id^="conversation-"].list-group-item');
 
         self::assertGreaterThan(0, $rows->count());
-        self::assertCount($rows->count(), $rows->filter('a.stretched-link[data-action="conversation-list#readOnTap"]'));
+        // Only an accepted conversation is read by opening it: a pending one (the bg-warning pill) keeps its marks
+        foreach ($rows as $row) {
+            $item = new Crawler($row);
+            $pending = $item->filter('.badge.bg-warning')->count() > 0;
+            self::assertCount($pending ? 0 : 1, $item->filter('a.stretched-link[data-action="conversation-list#readOnTap"]'), (string) $item->attr('id'));
+            if ($pending) {
+                self::assertCount(0, $item->filter('[data-unread], [data-unread-badge]'));
+            }
+        }
         foreach ($rows->filter('.conversation-unread') as $unread) {
             self::assertGreaterThan(0, new Crawler($unread)->filter('[data-unread]')->count(), 'an unread row the tap can mark read');
         }
         $ids = $rows->each(static fn (Crawler $row): string => (string) $row->attr('id'));
         self::assertSame($ids, array_values(array_unique($ids)), 'messages: row ids used twice');
+
+        // The Requests and Ignored tabs' cards are keyed too
+        self::assertGreaterThan(0, new Crawler($this->page($browser, '/en/messages?tab=requests'))->filter('[id^="request-"]')->count());
 
         $browser->request('GET', '/en/messages', server: ['HTTP_USER_AGENT' => NativeChromeTest::WEB]);
         $web = (string) $browser->getResponse()->getContent();

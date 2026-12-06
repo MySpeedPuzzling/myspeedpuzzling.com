@@ -852,6 +852,14 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         }
         shownNow();
     });
+    // Back online: a page shown or kept while offline (a copy marked as the player left it, the Messages list's read on
+    // tap) is brought up to date like a page shown again
+    win.addEventListener('online', () => {
+        if (doc.visibilityState !== 'hidden') {
+            shownNow();
+        }
+    });
+
     // The Android shell: its tab selected, or the app back in front with this tab (MainActivity, ShownAgain.kt) - sent on
     // the activity's start, maybe before its WebView is visible again: then it counts once the page is visible
     let shownWhileHidden = false;

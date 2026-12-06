@@ -699,6 +699,23 @@ switch (input.scenario) {
         out.order = [...w.document.querySelectorAll('[data-row]')].map((row) => row.textContent.trim());
         break;
     }
+    // Back while offline keeps the copy as it is; the connection back brings the refresh (a copy that shows something the
+    // server never got - the Messages list's read on tap - is put right then)
+    case 'back-online': {
+        let online = false;
+        Object.defineProperty(w.navigator, 'onLine', { get: () => online, configurable: true });
+        w.document.body.setAttribute('data-msp-fetched-at', String(Date.now() - 60000));
+        await leave();
+        requests.length = 0;
+        await back();
+        out.offlineRequests = requests.length;
+        out.offline = state();
+        online = true;
+        w.dispatchEvent(new w.Event('online'));
+        await settle(400);
+        out.after = state();
+        break;
+    }
     default:
         throw new Error(`unknown scenario ${input.scenario}`);
 }

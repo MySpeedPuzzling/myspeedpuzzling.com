@@ -37,10 +37,12 @@ export default class extends Controller {
      */
     readOnTap(event) {
         const row = event.currentTarget.closest('.conversation-unread');
-        if (row === null) {
+        // Offline the thread cannot be opened (nor read on the server): nothing is marked
+        if (row === null || navigator.onLine === false) {
             return;
         }
 
+        const before = row.innerHTML;
         row.classList.remove('conversation-unread');
         row.querySelectorAll('[data-unread]').forEach((element) => {
             element.classList.remove(...element.dataset.unread.split(' '));
@@ -51,6 +53,14 @@ export default class extends Controller {
             element.removeAttribute('data-read');
         });
         row.querySelectorAll('[data-unread-badge]').forEach((badge) => badge.remove());
+
+        // The visit's request failed (no connection after all): the conversation is unread again, as the server says
+        const undo = () => {
+            row.classList.add('conversation-unread');
+            row.innerHTML = before;
+        };
+        document.addEventListener('turbo:fetch-request-error', undo, { once: true });
+        document.addEventListener('turbo:load', () => document.removeEventListener('turbo:fetch-request-error', undo), { once: true });
     }
 
     debouncedRefresh() {

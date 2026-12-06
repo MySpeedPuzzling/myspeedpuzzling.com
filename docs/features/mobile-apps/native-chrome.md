@@ -1692,11 +1692,14 @@ the attribute and nothing else; no golden file covers these lists):
 - the profile's results `_player_solvings.html.twig` - `solved-{category}-{puzzleId}` for solo, `-{teamId ?? timeId}`
   added for pairs and teams (the grouping key of `PuzzlesSorter`, never the best attempt's time: a new fastest time
   keeps its row);
-- the Hub's Most active / Most solved - `most-active-{playerId}`, `most-solved-{puzzleId}`;
+- the Hub's Most active / Most solved - `most-active-{playerId}` (a private player masked for the viewer - "Hidden
+  Puzzler" - gets `most-active-hidden-{rank}`: a row id never carries a hidden player's id;
+  `PrivateProfileCanaryTest::testHerIdIsNowhereForStrangers` checks the Hub, its Most active board, the Puzzlers page,
+  the feed and her pair partner's results for a guest and strangers), `most-solved-{puzzleId}`;
 - the Puzzlers page: spotlight lists `spotlight-{active|followed|newest}-{playerId}`, This week `this-week-{playerId}`,
   suggestions `suggestion-{playerId}`, country tiles `country-tile-{order}-{code}`, the countries table
   `country-row-{code}`, the Country Cup `cup-{period}-{measure}-{code}`;
-- Messages `conversation-{conversationId}`.
+- Messages `conversation-{conversationId}`, the Requests / Ignored tabs' cards `request-{id}` / `ignored-{id}`.
 `RefreshedPageRowIdsTest` renders the Hub (with its lazy components), a profile, a puzzle page, the Puzzlers page (after
 the community recalculation) and Messages in an app and checks that every result row carries an id and no row id is used
 twice on a page. (Form controls repeated by several components of the profile - `only-first-attempt` - are another,
@@ -1720,7 +1723,10 @@ the simulator).
 - the list's GET marks nothing read (opening a thread does, and pushes the new count by Mercure);
 - **the optimistic read on tap**: in the apps the row's link carries `data-action="conversation-list#readOnTap"` and the
   row's unread marks carry `data-unread` (classes to take away) / `data-read` / `data-unread-badge` (apps only - the web
-  gets only the row id). The action runs on the link before Turbo's visit starts (Turbo starts it from the document's
+  gets only the row id) - **only for an accepted conversation**: opening a pending or ignored one marks nothing read on
+  the server (`ConversationDetailController`), it keeps its marks. Offline nothing is marked; a visit whose request fails
+  (`turbo:fetch-request-error` before the next `turbo:load`) gives the row its marks back; and when the connection comes
+  back (`online`) any page shown is brought up to date like a page shown again. The action runs on the link before Turbo's visit starts (Turbo starts it from the document's
   bubbling listener), so the copy Turbo keeps for Back and the shell's screenshot already show the conversation read;
   `ConversationListReadScriptTest` (the real Stimulus in jsdom) pins that the row is read when a document listener sees
   the click;

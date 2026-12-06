@@ -446,7 +446,9 @@ would keep the scrolling" (F11).
   visit kept it): `assets/native_add_form_scroll.js` (apps only) marks a time form's successful submission
   (`turbo:submit-end`, `success`) in the WebView's sessionStorage, and the first time form loaded after it scrolls to the
   top in `turbo:load` - the same task in which Turbo restored the old position, so nothing is drawn in between. Only
-  that one load: any other Back keeps its place; without storage nothing changes (`NativeAddFormScrollScriptTest`).
+  that one load and only the add page's form (its wrapper carries `data-native-add-form` in the apps - the edit page,
+  the edit modal and My data's row form share the time form and are left alone): any other Back keeps its place;
+  without storage nothing changes (`NativeAddFormScrollScriptTest`).
   Server side only - reaches the shipped binaries. Walked on the Android emulator (Back from the recap and a re-tap after
   a second save: the form at the top, #621's walk); not walked on iOS, where Back and the re-tap's reload end in the same
   `turbo:load`.
@@ -1265,8 +1267,10 @@ Two gaps after a sign-in, sign-out or account switch, both "a tab keeps the prev
   `RedirectAfterTransition`), and the signed-out report restarted every tab but the reporter - Home too, to
   `/native/tab/home`, i.e. the same welcome page. Walked on 26.1: Home got both, ~20 ms apart, in either order (the
   report came first when the landing waited for the push of `/logout`). Now whichever comes second leaves Home alone
-  when the other went there within 5 s (`TabStartOver.homeAlreadyLoadsGuestPage`, `TabStartOverTests`); a sign-out with
-  no landing (the session ended elsewhere) still restarts Home.
+  when the other went there within 5 s (`TabStartOver.SignOutHome`, `TabStartOverTests`) - each recorded only when it
+  really goes to Home, so a landing that never ran cannot keep the report from restarting it; the landing waits for a
+  running transition and runs on the next turn when the coordinator cannot queue it (`afterTransition`, review of #626).
+  A sign-out with no landing (the session ended elsewhere) still restarts Home.
 - **The hidden-load mark goes on any load in front**, not only on a proposal routed there: `MspWebViewController`
   `showVisitableActivityIndicator` (Hotwire calls it when a visit starts - a tap, pull to refresh, the error screen's
   Try again, a reload; never for a tab merely shown or a restore from a copy) → `TabStartOver.visitStarted` → the mark
@@ -1275,7 +1279,9 @@ Two gaps after a sign-in, sign-out or account switch, both "a tab keeps the prev
 - **An account switch drops the previous account's pages from the reporting tab** (the e-mailed link of another
   address; `AuthStateComponent.change` = `.account`): the reporting page's stack keeps its first screen (the tab's
   account-free page - the You page - fetched again on Back, class C) and the reporting page with what is above it
-  (`TabStartOver.keptAfterAccountSwitch`); a sheet's stack is left alone. Android: its own PR.
+  (`TabStartOver.keptAfterAccountSwitch`). Reported from a sheet (a legacy account's "Set a fresh password?" after the
+  link): the drop waits until the sheet is gone and then works on the tab's own stack, its top standing for the
+  reporter. Android: its own PR (#621).
 
 ## Navigation timing (2026-12-05)
 

@@ -46,6 +46,17 @@ final class NativeAddFormScrollScriptTest extends TestCase
         self::assertSame([], $facts['scrolls']);
     }
 
+    public function testOnlyTheAddPagesForm(): void
+    {
+        // An edit saved (the edit page, the edit modal, My data's row form share the time form): no mark, and an edit
+        // form shown after a saved add keeps its place too
+        $editSaved = $this->scenario(['steps' => [['load', 'edit'], ['submit', true], ['load', 'recap'], ['load', 'form']]]);
+        self::assertSame([], $editSaved['scrolls']);
+
+        $editAfterAdd = $this->scenario(['steps' => [['load', 'form'], ['submit', true], ['load', 'edit']]]);
+        self::assertSame([], $editAfterAdd['scrolls']);
+    }
+
     public function testWithoutStorageNothingBreaks(): void
     {
         $denied = $this->scenario(['storageThrows' => true, 'steps' => [['load', 'form'], ['submit', true], ['load', 'form']]]);

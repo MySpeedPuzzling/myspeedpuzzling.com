@@ -28,7 +28,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Re-read the waits (`native_timing`) once real players are on the new builds: the share of pushes over 0.86 s (logo) and in 0.86-1.26 s (page held under it) per platform and region; move the delay if it is far off
 
 ## Apps - auth state: the reporting tab (`docs/features/mobile-apps/native-chrome.md` "Auth state: the reporting tab", #594/#595, 2026-12-05)
-- [ ] Android: no dedupe of front start-overs - two quick reports (e.g. a state change, then an account change) poll and REPLACE the tab in front twice
 - [ ] Coverage beyond the pure functions: the mark set/clear, `TabStartOver.tab(of:in:)` (sheets), the sheet wait with its kept reporter and Android `pollFrontStartOver` are only walked, not tested
 - [ ] Walk an iOS front start-over that lands exactly during a running push (the 2026-12-05 walk's link push came just after the restart)
 - [ ] iOS (F19b leftover): after a sign-in or sign-out the hidden tabs start over, and their start redirects are routed

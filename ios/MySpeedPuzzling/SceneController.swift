@@ -17,9 +17,8 @@ final class SceneController: UIResponder {
     private var pendingReporter: HotwireTab?
     private var pendingSignedIn = true
     /// A sign-out's landing at Home (`replace_root`, handle) and a sign-out report's start-over of Home load the same
-    /// guest page there - whichever comes second leaves Home alone (TabStartOver.homeAlreadyLoadsGuestPage)
-    private var signOutLandingAt: Date?
-    private var homeStartedOverSignedOutAt: Date?
+    /// guest page there - whichever comes second leaves Home alone (TabStartOver.SignOutHome)
+    private var signOutHome = TabStartOver.SignOutHome()
     /// Tabs whose current load the app started while they were hidden - TabPreload, a start-over (TabStartOver.counts)
     private var loadedHidden = Set<String>()
 }
@@ -164,11 +163,8 @@ extension SceneController: UIWindowSceneDelegate {
         for tab in HotwireTab.all where names.contains(tab.name) {
             guard let navigator = tabBarController.navigator(for: tab) else { continue }
             if !signedIn, tab.name == Self.home {
-                // Signed out on another tab: its landing loads the welcome page into Home already (handle) - once
-                if TabStartOver.homeAlreadyLoadsGuestPage(since: signOutLandingAt, now: Date()) {
-                    continue
-                }
-                homeStartedOverSignedOutAt = Date()
+                // Signed out on another tab: its landing loaded the welcome page into Home already (handle) - once
+                guard signOutHome.reportRestartsHome(now: Date()) else { continue }
             }
             startOver(tab, navigator)
         }
@@ -182,20 +178,46 @@ extension SceneController: UIWindowSceneDelegate {
     /// account's pages (its profile, settings). Only a tab's own stack, not a sheet; after a running push or pop.
     private func dropPreviousAccountPages(below page: UIViewController) {
         guard let stack = page.navigationController,
-              HotwireTab.all.contains(where: { tabBarController.navigator(for: $0)?.rootViewController === stack }) else { return }
+              let tab = HotwireTab.all.first(where: { tab in
+                  guard let navigator = tabBarController.navigator(for: tab) else { return false }
+                  return navigator.rootViewController === stack || navigator.modalRootViewController === stack
+              }),
+              let navigator = tabBarController.navigator(for: tab) else { return }
 
-        let drop = { [weak stack, weak page] in
+        // Reported from a sheet (a legacy account's "Set a fresh password?" after the link): the tab's own stack under
+        // it holds the previous account's pages - dropped once the sheet is gone (the page under it is reloaded as the
+        // new account by then), the top of that stack standing for the reporter
+        guard stack === navigator.rootViewController else {
+            Task { @MainActor [weak self] in
+                while let self, self.tabBarController.presentedViewController != nil {
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                }
+                guard let self, let top = navigator.rootViewController.topViewController else { return }
+                dropPreviousAccountPages(below: top)
+            }
+            return
+        }
+
+        afterTransition(of: stack) { [weak stack, weak page] in
             guard let stack, let page, let index = stack.viewControllers.firstIndex(of: page) else { return }
             let controllers = stack.viewControllers
             let kept = TabStartOver.keptAfterAccountSwitch(count: controllers.count, reporterAt: index).map { controllers[$0] }
             guard kept.count < controllers.count else { return }
             stack.setViewControllers(kept, animated: false)
         }
+    }
 
-        if let transition = stack.transitionCoordinator, transition.animate(alongsideTransition: nil, completion: { _ in DispatchQueue.main.async(execute: drop) }) {
+    /// Runs `work` once a push, pop or dismissal running on `root` (or on what it presents) has ended - on the next turn
+    /// when nothing moves, or when the coordinator cannot queue it (its completion would never run then)
+    private func afterTransition(of root: UIViewController, _ work: @escaping () -> Void) {
+        guard let transition = root.transitionCoordinator ?? root.presentedViewController?.transitionCoordinator else {
+            DispatchQueue.main.async(execute: work)
             return
         }
-        drop()
+        let queued = transition.animate(alongsideTransition: nil) { _ in DispatchQueue.main.async(execute: work) }
+        if !queued {
+            DispatchQueue.main.async(execute: work)
+        }
     }
 
     /// The tab's start URL as a fresh root (`replace_root`). Hidden: its page's reports do not count until a visit
@@ -258,13 +280,11 @@ extension SceneController: NavigatorDelegate {
            !HotwireTab.all.contains(where: { $0.url == proposal.url }),
            let home = HotwireTab.all.first(where: { $0.url.lastPathComponent == "home" }),
            let homeNavigator = tabBarController.navigator(for: home), navigator !== homeNavigator {
-            // The sign-out report restarts every other tab: Home is left to this landing (startOtherTabsOver)
-            signOutLandingAt = Date()
             let landAtHome = { [weak self] in
                 guard let self else { return }
                 tabBarController.selectTab(named: "home")
                 // The report came first and already started Home over to the same welcome page: once is enough
-                if !TabStartOver.homeAlreadyLoadsGuestPage(since: homeStartedOverSignedOutAt, now: Date()) {
+                if signOutHome.landingRoutesHome(now: Date()) {
                     homeNavigator.route(proposal)
                 }
                 // The tab signed out from showed the welcome page too (Turbo renders the redirect): it starts over
@@ -273,12 +293,10 @@ extension SceneController: NavigatorDelegate {
                 }
             }
 
-            DispatchQueue.main.async {
-                if let transition = navigator.rootViewController.transitionCoordinator {
-                    transition.animate(alongsideTransition: nil) { _ in DispatchQueue.main.async(execute: landAtHome) }
-                } else {
-                    landAtHome()
-                }
+            // After a running push/dismiss - also when its coordinator cannot queue the work (the completion would never
+            // run: no landing, and a report then leaving Home to it kept the signed-in page)
+            DispatchQueue.main.async { [weak self] in
+                self?.afterTransition(of: navigator.rootViewController, landAtHome)
             }
 
             return .reject

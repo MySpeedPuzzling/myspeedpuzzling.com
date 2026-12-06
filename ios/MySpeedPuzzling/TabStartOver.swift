@@ -38,6 +38,28 @@ enum TabStartOver {
         return age >= 0 && age < signOutHomeWindow
     }
 
+    /// The two loads of Home a sign-out on another tab asks for (`homeAlreadyLoadsGuestPage`), each recorded when it
+    /// really goes to Home - never ahead: a landing that never ran (its transition could not queue it) must not keep the
+    /// report from starting Home over, or Home keeps the signed-in page (review of #626)
+    struct SignOutHome {
+        private var landingAt: Date?
+        private var reportAt: Date?
+
+        /// The landing is about to route the welcome page into Home: false when the report did it within the window
+        mutating func landingRoutesHome(now: Date) -> Bool {
+            guard !TabStartOver.homeAlreadyLoadsGuestPage(since: reportAt, now: now) else { return false }
+            landingAt = now
+            return true
+        }
+
+        /// The sign-out report is about to start Home over: false when the landing did it within the window
+        mutating func reportRestartsHome(now: Date) -> Bool {
+            guard !TabStartOver.homeAlreadyLoadsGuestPage(since: landingAt, now: now) else { return false }
+            reportAt = now
+            return true
+        }
+    }
+
     /// After an account switch (the e-mailed sign-in link of another address, AuthStateComponent `.account`): which
     /// screens of the reporting page's stack stay, by index - the tab's first screen (its URL is the tab's own, account-
     /// free page, loaded again from the network on Back) and the reporting page with what is above it. The pages between

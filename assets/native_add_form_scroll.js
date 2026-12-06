@@ -5,8 +5,9 @@
 // docs/features/mobile-apps/native-chrome.md "Tab re-tap and the 'Me' tab".
 
 const MARK = 'msp-add-form-saved';
-// The time form (_solving_time_form.html.twig): the add form, and the edit form
-const TIME_FORM = 'form[data-first-try-check-url-value]';
+// The add page's time form (puzzle_add.html.twig marks its wrapper in the apps) - never the edit form, the edit modal
+// or My data's row form, which share the partial (_solving_time_form.html.twig)
+const ADD_FORM = '[data-native-add-form] form[data-first-try-check-url-value]';
 
 function read(storage) {
     try {
@@ -42,15 +43,15 @@ export function installNativeAddFormScroll(doc = document, win = window) {
     // A saved time: the form's submission answered with the next page (a refused one answers 422 - success false)
     doc.addEventListener('turbo:submit-end', (event) => {
         const form = event.target;
-        if (event.detail?.success && form instanceof win.HTMLFormElement && form.matches(TIME_FORM)) {
+        if (event.detail?.success && form instanceof win.HTMLFormElement && form.matches(ADD_FORM)) {
             write(storage, true);
         }
     });
 
-    // The first time form shown after it starts at the top. turbo:load comes right after Turbo restored the scroll
+    // The first add form shown after it starts at the top. turbo:load comes right after Turbo restored the scroll
     // position, in the same task - nothing is drawn in between
     doc.addEventListener('turbo:load', () => {
-        if (!read(storage) || !doc.querySelector(TIME_FORM)) {
+        if (!read(storage) || !doc.querySelector(ADD_FORM)) {
             return;
         }
         write(storage, false);

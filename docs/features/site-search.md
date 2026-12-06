@@ -170,8 +170,8 @@ even when a puzzle is named "Ravensburger" too.
 - A search opened right after the launch stays open (iOS, F19b): the tab preload (`TabPreload`, 1.0 / 1.6 / 2.2 s after
   the first page) routed the hidden tabs' first pages, and Hotwire's route of a page dismisses what is presented over
   that tab - the tab bar presents the search screen (and the ☰ / sign-in sheets) for every tab, so it closed by itself.
-  The preload now waits while anything is presented and loads once it is gone (`TabPreloadTests`,
-  `ScreensRightAfterLaunchTests`).
+  The preload now waits while anything is presented (or the app is in the background) and loads once it is gone, the
+  three tabs still 0.6 s apart (`TabPreloadTests`, `ScreensRightAfterLaunchTests`).
 - A tapped result is an ordinary link: a default-context visit from the modal - Hotwire closes the screen and pushes
   the page on the tab the search was opened from.
 - Placeholder and scan label: native strings in 6 locales until the page sends its own in `connect`.

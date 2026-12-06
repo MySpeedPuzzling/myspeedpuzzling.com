@@ -73,6 +73,24 @@ final class TabStartOverTests: XCTestCase {
         XCTAssertFalse(TabStartOver.homeAlreadyLoadsGuestPage(since: now.addingTimeInterval(-TabStartOver.signOutHomeWindow - 1), now: now))
     }
 
+    func testHomeLoadsOnceInEitherOrder() {
+        let now = Date()
+        var landingFirst = TabStartOver.SignOutHome()
+        XCTAssertTrue(landingFirst.landingRoutesHome(now: now))
+        XCTAssertFalse(landingFirst.reportRestartsHome(now: now.addingTimeInterval(0.02)))
+
+        var reportFirst = TabStartOver.SignOutHome()
+        XCTAssertTrue(reportFirst.reportRestartsHome(now: now))
+        XCTAssertFalse(reportFirst.landingRoutesHome(now: now.addingTimeInterval(0.4)))
+    }
+
+    func testALandingThatNeverRanLeavesHomeToTheReport() {
+        // Review of #626: the landing was proposed, but its work was never run (a transition that could not queue it) -
+        // nothing was recorded for it, so the report still starts Home over (before: Home kept the signed-in page)
+        var home = TabStartOver.SignOutHome()
+        XCTAssertTrue(home.reportRestartsHome(now: Date()))
+    }
+
     func testTheVisitThatClearsTheHiddenMark() {
         // Pull to refresh, Try again, a reload where the player looks: the load is the player's
         XCTAssertTrue(TabStartOver.visitClearsMark(inFront: true))

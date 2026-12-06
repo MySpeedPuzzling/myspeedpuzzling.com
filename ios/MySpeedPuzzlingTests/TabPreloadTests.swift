@@ -26,8 +26,18 @@ final class TabPreloadTests: XCTestCase {
         XCTAssertEqual(TabPreload.step(started: true, inBackground: false, presenting: false), .skip)
     }
 
-    func testNothingLoadsInTheBackground() {
-        XCTAssertEqual(TabPreload.step(started: false, inBackground: true, presenting: false), .skip)
-        XCTAssertEqual(TabPreload.step(started: false, inBackground: true, presenting: true), .skip)
+    func testInTheBackgroundItWaitsForTheForeground() {
+        // Review of #626: a search open at launch, then Home pressed - the held preload went for good; it waits now
+        XCTAssertEqual(TabPreload.step(started: false, inBackground: true, presenting: false), .wait)
+        XCTAssertEqual(TabPreload.step(started: false, inBackground: true, presenting: true), .wait)
+        XCTAssertEqual(TabPreload.step(started: false, inBackground: false, presenting: false), .load)
+    }
+
+    func testTheTabsComeOneByOneAfterAWait() {
+        // A wait re-checks the same tab; a load (or a tab left alone) gives the next one its 0.6 s - so the three never
+        // load at once when the screen closes
+        XCTAssertEqual(TabPreload.delay(after: .wait), TabPreload.presentedRecheck)
+        XCTAssertEqual(TabPreload.delay(after: .load), TabPreload.spacing)
+        XCTAssertEqual(TabPreload.delay(after: .skip), TabPreload.spacing)
     }
 }

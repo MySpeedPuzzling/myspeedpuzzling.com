@@ -17,7 +17,9 @@ const moduleUrl = pathToFileURL(path.join(path.dirname(new URL(import.meta.url).
 const { installNativeAddFormScroll } = await import(moduleUrl);
 
 const pages = {
-    form: '<form data-first-try-check-url-value="/en/first-try-check"><button>Save</button></form>',
+    form: '<div data-native-add-form><form data-first-try-check-url-value="/en/first-try-check"><button>Save</button></form></div>',
+    // The edit page, the edit modal, My data's row form: the same time form without the add page's mark
+    edit: '<form data-first-try-check-url-value="/en/first-try-check"><button>Save</button></form>',
     other: '<form action="/en/search"><button>Go</button></form>',
     recap: '<h1>Added</h1>',
 };

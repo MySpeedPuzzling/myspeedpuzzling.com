@@ -41,7 +41,7 @@ final class SellSwapEndpointTest extends WebTestCase
     use QueryCountAssertions;
 
     /** @var list<string> */
-    private const array ITEM_KEYS = ['item_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'listing_type', 'price', 'currency', 'condition', 'comment', 'is_reserved', 'is_published_on_marketplace', 'added_at', ...self::INSIGHT_KEYS];
+    private const array ITEM_KEYS = ['item_id', 'puzzle_id', 'puzzle_name', 'manufacturer_name', 'pieces_count', 'image', 'listing_type', 'price', 'currency', 'condition', 'comment', 'is_reserved', 'is_published_on_marketplace', 'added_at', 'photos', ...self::INSIGHT_KEYS];
 
     public function testAuthentication(): void
     {

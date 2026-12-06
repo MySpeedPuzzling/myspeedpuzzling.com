@@ -220,11 +220,11 @@ final readonly class PuzzleLibraryItemsFactory
                 isReserved: $item->reserved,
                 isPublishedOnMarketplace: $item->publishedOnMarketplace,
                 addedAt: $item->addedAt->format('c'),
+                photos: array_map(static fn (string $path): string => $baseUrl . '/' . $path, $item->photoPaths),
                 statistics: $insights->statistics($item->puzzleId),
                 difficulty: $insights->difficulty($item->puzzleId),
                 prediction: $insights->prediction($item->puzzleId),
                 solves: $insights->solves($item->puzzleId),
-                photos: array_map(static fn (string $path): string => $baseUrl . '/' . $path, $item->photoPaths),
             ),
             $items,
         ));

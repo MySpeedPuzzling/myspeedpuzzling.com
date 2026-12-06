@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
+use SpeedPuzzling\Web\Message\MarkPuzzleAsSoldOrSwapped;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Results\Export\ExportDocument;
@@ -23,6 +24,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\CopyPhotoLimits;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 final class PuzzleLibraryExportBuilderTest extends KernelTestCase
 {
@@ -222,6 +224,45 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         self::assertStringNotContainsString('private/copies', $everything);
         self::assertStringNotContainsString('-thumb.jpg', $everything);
         self::assertStringNotContainsString('Box 0', $everything, 'Captions are not exported either');
+    }
+
+    /**
+     * docs/features/collections/home-collection/README.md "Selling and swapping": what a puzzle that left home kept, the
+     * sale it links to, the photos as a count - never a key
+     */
+    public function testPreviouslyOwnedHasWhatTheCopyKeptAndThePhotosAsACount(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $item = $entityManager->find(CollectionItem::class, CollectionItemFixture::ITEM_02);
+        self::assertNotNull($item);
+        $item->changeComment('In the attic');
+        $path = CopyPhotoLimits::directoryOf(PlayerFixture::PLAYER_WITH_STRIPE) . 'kept-photo.jpg';
+        $entityManager->persist(new CopyPhoto(Uuid::uuid7(), $item, $path, substr($path, 0, -4) . '-thumb.jpg', 0, null, null, TestClock::now()));
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $container->get(MessageBusInterface::class)->dispatch(new MarkPuzzleAsSoldOrSwapped(SellSwapListItemFixture::SELLSWAP_02, PlayerFixture::PLAYER_WITH_STRIPE, '#admin'));
+        $entityManager->clear();
+
+        $player = $container->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_WITH_STRIPE);
+        $section = $this->section($container->get(PuzzleLibraryExportBuilder::class)->build($player), 'previously_owned');
+
+        self::assertCount(1, $section->rows);
+        $row = $section->rows[0];
+        self::assertSame('swapped', $row['how']);
+        self::assertSame(1, $row['copies']);
+        self::assertSame('In the attic', $row['comment']);
+        self::assertSame('Puzzle Collection; My Ravensburger Collection; My Trefl Collection', $row['collections']);
+        self::assertSame(1, $row['photos']);
+        self::assertTrue($row['buyer_is_registered']);
+        self::assertSame(PuzzleFixture::PUZZLE_500_02, $row['puzzle_id']);
+        self::assertStringNotContainsString('kept-photo', (string) json_encode($section->rows));
+
+        // Nobody else's entries
+        $other = $container->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_REGULAR);
+        self::assertSame([], $this->section($container->get(PuzzleLibraryExportBuilder::class)->build($other), 'previously_owned')->rows);
     }
 
     private function build(string $playerId): ExportDocument

@@ -111,6 +111,16 @@ final class RefreshedPageRowIdsTest extends WebTestCase
 
         // The Requests and Ignored tabs' cards are keyed too
         self::assertGreaterThan(0, new Crawler($this->page($browser, '/en/messages?tab=requests'))->filter('[id^="request-"]')->count());
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        self::assertGreaterThan(0, new Crawler($this->page($browser, '/en/messages?tab=ignored'))->filter('[id^="ignored-"]')->count());
+
+        // A conversation the player started, not accepted yet (the pending pill): opening it reads nothing - no read on tap
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $pending = new Crawler($this->page($browser, '/en/messages'))->filter('[id^="conversation-"].list-group-item')
+            ->reduce(static fn (Crawler $row): bool => $row->filter('.badge.bg-warning')->count() > 0);
+        self::assertGreaterThan(0, $pending->count(), 'the fixtures have a pending conversation to check');
+        self::assertCount(0, $pending->filter('[data-action~="conversation-list#readOnTap"], [data-unread], [data-unread-badge]'));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         $browser->request('GET', '/en/messages', server: ['HTTP_USER_AGENT' => NativeChromeTest::WEB]);
         $web = (string) $browser->getResponse()->getContent();

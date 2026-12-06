@@ -301,6 +301,12 @@ record. Design of record: `sharing.md`; README "Sharing with chosen people" upda
 - Review agent on F + S1-S4 (read-only, no shell; privacy, authorization, Turbo, statements): no confirmed defect -
   S5 reviewed separately (below). The library export read the
   player's fields twice (both sections) - one read now (`onLibraryOfSignedInViewer()`).
+- S5 review (an agent with a shell, scratch requests against the test DB): no S5 defect - photo publishing checks every
+  id is the player's own photo of that puzzle, unticking deletes the object after commit, `SoldCopyLeavesHome` never
+  goes below 1, Previously owned is 404 for others, embargoed secret puzzles hide listing photos, no per-row statement.
+  It found an older one: sell/swap add / edit / mark-sold answered a **full-page** form with a 200 stream (the page
+  stayed on the form, only a toast) - now a stream only for `Turbo-Frame: modal-frame`, else the redirect
+  (`MarkAsSoldSwappedControllerTest::testFullPageFormAskingForAStreamIsRedirectedToo`).
 - Final gates after merging main: cs, PHPStan max, mapping, all migrations from scratch = in sync with the
   mapping, Project Test Suite (paratest) 20,771 tests - 1 failure (a test asserting reworded English), fixed and
   re-run green.

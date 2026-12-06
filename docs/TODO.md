@@ -29,9 +29,11 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Apps - auth state: the reporting tab (`docs/features/mobile-apps/native-chrome.md` "Auth state: the reporting tab", #594/#595, 2026-12-05)
 - [ ] Android: no dedupe of front start-overs - two quick reports (e.g. a state change, then an account change) poll and REPLACE the tab in front twice
-- [ ] The reporter's own back stack survives an account switch by an e-mailed link (Back reaches the old account's pages) - pre-existing; start the reporter's tab over below its current page, or clear its back stack, on an account change
 - [ ] Coverage beyond the pure functions: the mark set/clear, `TabStartOver.tab(of:in:)` (sheets), the sheet wait with its kept reporter and Android `pollFrontStartOver` are only walked, not tested
 - [ ] Walk an iOS front start-over that lands exactly during a running push (the 2026-12-05 walk's link push came just after the restart)
+- [ ] iOS: walk an account switch by the e-mailed link on a device (the simulator opens production's links in Safari, so
+      the 2026-12-06 change - the reporting tab drops the previous account's pages, `TabStartOver.keptAfterAccountSwitch` -
+      is unit-tested only; Android walked in #621)
 
 ## iOS top bar pre-fill + one surface (`docs/features/mobile-apps/native-chrome.md` "iOS top bar", Jan's F3 + F4, 2026-12-05)
 - [ ] Walk the two pre-fill drops on a device: an error screen after a push (the buttons go), and a page without the `button` component (they go after 1.5 s)
@@ -171,8 +173,6 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 - [ ] Security follow-up (review of #530/#533, 2026-12-02): sign-out is a plain `GET /logout` without CSRF, on the
       web and in the apps (the menu sheet's Sign out) - a third-party page could sign a player out. Behaviour unchanged
       for now; move to a POST with a token (web header, More page / menu sheet, `NativeSignOutSubscriber`).
-- [ ] A guest's Add / Stopwatch / Scan quick action pushes the sign-in gate over the Add tab's own gate (two gates,
-      Back shows the second) - harmless, polish when the native bar buttons come.
 - [ ] iOS CI on Xcode 27+: GitHub's `macos-26` image has no Xcode 27 yet, so `ios.yml` falls back to the newest Xcode
       26.x with a warning. Apple refuses uploads built with an older SDK than iOS 27 from **April 2027** (ITMS-90725).
       Switch the runner label (`macos-27`) or install Xcode 27 in the job before March 2027

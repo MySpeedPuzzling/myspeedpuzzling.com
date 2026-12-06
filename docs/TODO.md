@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Home collection (`docs/features/collections/home-collection/README.md`, `STATUS.md`, 2026-12-06)
+
+- [ ] The ready-made field "Copies" overlaps the real number of copies (`collection_item.copies`, D4): map the data
+  import's Copies column (`HeaderMatcher`) to the real number, move existing "Copies" values over, then stop offering
+  the field (`StandardCustomField::isOffered()`, like Artist) - kept for now so an import does not lose the column.
+- [ ] Lightbox swipe on phones (buttons + arrow keys today).
+
 ## Apps - glass top bar (`docs/features/mobile-apps/native-chrome.md` "Glass top bar", Jan's F14, 2026-12-05)
 - [ ] Jan tries the new builds and says good or not (no kill switch - a revert is the way back)
 - [ ] Walk iOS 17-18 (the solid bar, no runtime here) and a real iPhone / Android phone

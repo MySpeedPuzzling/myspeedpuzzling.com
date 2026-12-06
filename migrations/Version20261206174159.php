@@ -62,6 +62,11 @@ final class Version20261206174159 extends AbstractMigration
         $this->addSql('CREATE INDEX custom_copy_photo_item_position ON copy_photo (collection_item_id, position) WHERE collection_item_id IS NOT NULL');
         $this->addSql('CREATE INDEX custom_copy_photo_fk_previously_owned ON copy_photo (previously_owned_puzzle_id) WHERE previously_owned_puzzle_id IS NOT NULL');
         $this->addSql('ALTER TABLE copy_photo ADD CONSTRAINT custom_copy_photo_one_parent CHECK (num_nonnulls(collection_item_id, previously_owned_puzzle_id) = 1)');
+        // "Is this stored object still referenced?" (GetStoredFileReferences - every photo removed, the daily prune of
+        // private/copies/ in batches): a lookup by key, never a scan
+        $this->addSql('CREATE INDEX custom_copy_photo_path ON copy_photo (path)');
+        $this->addSql('CREATE INDEX custom_copy_photo_thumbnail_path ON copy_photo (thumbnail_path)');
+        $this->addSql('CREATE INDEX custom_listing_photo_path ON sell_swap_list_item_photo (path)');
         // One row per owner and viewer for the main collection
         $this->addSql('CREATE UNIQUE INDEX custom_collection_viewer_main ON collection_viewer (owner_id, viewer_id) WHERE collection_id IS NULL');
     }

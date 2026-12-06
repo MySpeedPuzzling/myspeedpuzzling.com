@@ -101,22 +101,60 @@ captioning answer Turbo Streams that replace the photo grid only.
 
 After "Add to collection" the toast offers "Add details" (opens the sheet).
 
-### Owner tools (P4, P5, P6, P8)
+### Owner tools (P4, P5, P6, P8) - as built
 
-- **Filters and sorts on the collection page** (client-side, `collection_filter_controller.js`, no new statement):
-  Solved / Not solved, At home / Lent out (from `puzzle_statuses`, already loaded), sort by Recently added, Name,
-  Pieces, Brand, EAN, plus the members' difficulty sorts. For every viewer (a visitor's "Solved" is their own -
-  `viewer_puzzle_statuses`). The owner gets a "Filter by my fields" link → My data `?tab=puzzles&collection=…`.
-- **"Set a field…"** in the selection bar (members, like the bar): one field, one value, for the ticked puzzles -
-  "Set" (overwrite) or "Fill empty only"; one message `SetCollectionItemsCustomValue`. "Where it is" and other text
-  fields suggest the player's own earlier values (datalist from their own values).
-- **Totals** for the owner in My data's Puzzles tab: puzzles, copies, pieces, solved share, the unsolved pile by
-  brand / piece count, "Price paid" summed (a number field - no currency claimed), puzzles with missing pieces.
-- **Shelf labels:** a print page for the owner (whole collection, or the ticked puzzles from the selection bar):
-  picture, name, brand, pieces, EAN, "Where it is" (owner's own value, print only), and a QR code that opens "Your
-  copy". The QR code is generated on the server (an SVG) and carries only the URL.
-- **"You own this":** a scan or search that finds a puzzle the player owns says so ("In your collection · 2 copies ·
-  Open your copy").
+- **Filters and sorts on the collection page** (client-side, `collection_filter_controller.js`, no new statement;
+  `collections/_filter_tools.html.twig` in place of `_difficulty_sort.html.twig`, from 4 puzzles as before). The cards
+  carry, on collection pages only, `data-solved` (the viewer's own solve: the owner's `puzzle_statuses`, a signed-in
+  visitor's `viewer_puzzle_statuses`, none for a guest), `data-lent` (owner only), `data-added`, `data-name` /
+  `data-brand` (folded), `data-ean` (the first one), `data-copies`. Chips "All / Solved / Not solved" ("Solved by me"
+  for a visitor) and, for the owner, "All / At home / Lent out"; a card without the attribute (re-rendered by a stream)
+  is never hidden by them. Sort: Recently added (default), Oldest first, Name A–Z, Pieces ↑ / ↓, Brand A–Z, EAN, plus
+  the members' Easiest / Hardest; missing values last, equal pieces / brand / EAN by name. The sort is remembered per
+  collection in `localStorage` (`collection-sort:<id>` / `collection-sort:main:<player>`; an option the page no longer
+  offers is ignored; a throwing storage changes nothing) and Reset forgets it. One pass over the cards, display
+  written only where it changes, a sort moves the cards once (a `DocumentFragment`) and not at all when the order is
+  the same; `collection_selection_controller.js` recounts once per batch of disconnected checkboxes (a sort of 1,754
+  cards was 1,754 recounts). The owner gets "Filter by my fields" → My data `?tab=puzzles&collection=<id|main>`.
+- **"Set a field…"** (selection bar, members; behind ⋯ on every screen): `SetFieldOnSelectedPuzzlesController`
+  (`collection_selected_set_field`) - step 1 the owner's fields for collection puzzles (skipped with one), step 2 that
+  field's input (`my_fields/_inputs.html.twig`), "Only where it is empty" (default) / "Overwrite", "Set for N puzzles".
+  Checked before anything is written: an invalid value = 422 in the modal, an empty one too (this never takes values
+  away). `SetCollectionItemsCustomValue` → `SetCollectionItemsCustomValueHandler`: 2 reads for any selection (the field
+  by id, owner compared by id; the owner's items of that collection by player id), the writes at flush. Done: modal
+  closed + toast "Set on 10 puzzles · 2 already had a value · 1 was no longer here", **no refresh** (the values are on
+  no card); without JavaScript 303 to the collection with a flash. No fields: the modal explains and links "Make a
+  field". The value is `[REDACTED]` in `GenericObjectSerializer`, travels as `my_fields[…]` (scrubbed).
+- **Suggestions** (`OwnValueSuggestions`, no player id): the ready-made **"Where it is" and "Bought from"** are one
+  line with a `<datalist>` of the owner's own earlier texts (most used first, ≤ 30, one-line texts only) - in "Set a
+  field…" and in "Your copy". One viewer-bound statement (`GetCollectionItemCustomValues::textsOfViewer()`), only when
+  such a field is rendered. Every other text field (Private notes, own text fields) stays a textarea, and a stored text
+  with a line break keeps the textarea.
+- **Totals** in My data's Puzzles tab (`my_data/_totals.html.twig`, `OwnCollectionTotals`, no player id): of the
+  collection the filter shows or of all ("All your puzzles" / "In <collection>") - puzzles, copies (from a difference),
+  pieces in total (× copies), solved % (the player's own solves alone or in a pair / team, `CountsAsSolve`); the sums of
+  the ready-made "Missing pieces" and "Price paid" only when the player has those fields (a plain number, no
+  currency). Each puzzle once: in two collections it counts once, with the larger copies / number. Folded "What's on
+  the unsolved pile": the top 5 brands and pieces bands. Two statements (`GetMyCollectionTotals::ofPlayer()`, one with
+  UNION ALL; `GetCollectionItemCustomValues::numberSumsOfViewer()`), on the Puzzles tab only.
+- **Shelf labels** (`CollectionLabelsController`, `collection_labels`, `/{locale}/collection/{id|__system_collection__}/labels`):
+  owner only (another player's collection 404, a guest signs in), `noindex`, `private, no-store`. GET = the whole
+  collection (header button "Shelf labels", every owner); POST = the ticked puzzles (bar "Print labels", members,
+  `formtarget="_blank"` + `data-turbo="false"` - the page keeps its selection). A standalone print page
+  (`collections/labels.html.twig`): picture (eager), name (2 lines), brand · pieces, the first EAN, the owner's "Where
+  it is", a QR of the absolute URL of "Your copy" (`ShelfLabelQrCode`: bacon's encoder drawn as one path of runs,
+  ~6 ms, cached per URL in `name_tag_qr_cache`). Small 63.5 × 38.1 mm (3 × 7) / Large 99.1 × 67.7 mm (2 × 4) switched by
+  CSS alone (`:has()`, named `@page` with each sheet's margins), `break-inside: avoid`, a "Print" button
+  (`window.print()` in a click handler) and a how-to line. 168 labels a page (links, or re-posting buttons for a
+  selection). Statements: the player's collections, the items, "Where it is" (one each).
+- **"You own this"** in the site search (dropdown, search page, the apps' search; typed or scanned): under a puzzle the
+  signed-in player has, "In your collection · N copies · Your copy" - a separate option linking `my_data_puzzle_row`
+  `?context=collection` in the modal (a page in the apps), closing the overlay. `GetOwnCopiesOfPuzzles` - one
+  statement on the puzzles found, signed in only; the item is the main collection's, else the oldest; copies the
+  larger number.
+- **Membership:** "Set a field…" and "Print labels" are the selection bar's (members) - benefit
+  `membership.benefits.items.collection_tools`. Shelf labels of the whole collection, the filters, totals and "You own
+  this" are for everybody.
 
 ### Sharing with chosen people (D6)
 

@@ -110,6 +110,19 @@
      data-artists="{{ insight.artists.idsAndNames|json_encode }}"
      {% endif %}
      data-manufacturer="{{ item.manufacturerName ?? '' }}"
+     {# The collection page's own filters and sorts (collection_filter_controller.js, docs/features/collections/home-collection/README.md
+        "Owner tools"): solved is the VIEWER's own (the owner's on their page, a signed-in visitor's on somebody else's,
+        none for a guest), lent only on the owner's page; name and brand folded for a plain comparison #}
+     {% if page_context == 'collection' and item.collectionItemId is defined %}
+     {% set solved_statuses = isOwnProfile ? puzzle_statuses : viewer_puzzle_statuses|default(null) %}
+     {% if solved_statuses is not null %}data-solved="{{ solved_statuses.isSolved(item.puzzleId) ? 1 : 0 }}"{% endif %}
+     {% if isOwnProfile %}data-lent="{{ isLent ? 1 : 0 }}"{% endif %}
+     data-added="{{ item.addedAt|date('Y-m-d\\TH:i:s') }}"
+     data-name="{{ item.puzzleName|search_fold }}"
+     data-brand="{{ (item.manufacturerName ?? '')|search_fold }}"
+     data-ean="{{ item.firstEan ?? '' }}"
+     data-copies="{{ item.copies }}"
+     {% endif %}
      {% if page_context == 'wishlist' and wishlist_availability is defined %}
      {% set wishlist_offers = wishlist_availability.offersFor(item.puzzleId) %}
      data-offers="{{ wishlist_offers is not null ? wishlist_offers.offers : 0 }}"

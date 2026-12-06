@@ -43,6 +43,7 @@ SELECT
     p.alternative_names as puzzle_alternative_names,
     p.search_names,
     p.search_codes,
+    p.ean,
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
@@ -69,6 +70,7 @@ SQL;
              *     puzzle_alternative_names: string,
              *     search_names: null|string,
              *     search_codes: null|string,
+             *     ean: null|string,
              *     pieces_count: int,
              *     image: string|null,
              *     image_ratio: string|null,
@@ -90,6 +92,7 @@ SQL;
                 comment: $row['comment'],
                 addedAt: new DateTimeImmutable($row['added_at']),
                 copies: $row['copies'],
+                ean: $row['ean'],
             );
         }, $data);
     }
@@ -140,6 +143,7 @@ SELECT
     p.alternative_names as puzzle_alternative_names,
     p.search_names,
     p.search_codes,
+    p.ean,
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
@@ -160,6 +164,7 @@ SQL;
          *     puzzle_alternative_names: string,
          *     search_names: null|string,
          *     search_codes: null|string,
+         *     ean: null|string,
          *     pieces_count: int,
          *     image: string|null,
          *     image_ratio: string|null,
@@ -188,6 +193,7 @@ SQL;
             comment: $row['comment'],
             addedAt: new DateTimeImmutable($row['added_at']),
             copies: $row['copies'],
+            ean: $row['ean'],
         );
     }
 }

@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
+
+/**
+ * docs/features/collections/home-collection/README.md "Owner tools" - the collection page's filters and sorts
+ * (assets/controllers/collection_filter_controller.js, with collection_selection_controller.js on the same element,
+ * real Stimulus) in jsdom (tests/collection-filter-harness.mjs). Which cards carry which attributes for whom is
+ * CollectionToolsPageTest's.
+ */
+final class CollectionFilterScriptTest extends TestCase
+{
+    public function testTheSolvedAndLentChipsNeverHideACardWithoutTheirAttribute(): void
+    {
+        ['chips' => $facts] = $this->scenarios(['chips']);
+
+        self::assertSame(['p1', 'p4', 'p5'], $facts['solved']);
+        self::assertSame(['p2', 'p3', 'p5'], $facts['notSolved']);
+        self::assertSame(['p2', 'p5'], $facts['notSolvedLent']);
+        self::assertSame('2', $facts['count']);
+        self::assertSame(['p1', 'p3', 'p5'], $facts['atHome']);
+        self::assertSame(['p1', 'p2', 'p3', 'p4', 'p5'], $facts['afterReset']);
+        self::assertSame(['solved=', 'lent='], $facts['chipsAfterReset']);
+    }
+
+    public function testEverySortPutsCardsWithoutTheValueLast(): void
+    {
+        ['sorts' => $facts] = $this->scenarios(['sorts']);
+
+        self::assertSame([
+            'oldest' => ['p5', 'p4', 'p3', 'p2', 'p1'],
+            'name' => ['p2', 'p4', 'p3', 'p1', 'p5'],
+            // Equal piece counts by name
+            'pieces_asc' => ['p4', 'p2', 'p5', 'p3', 'p1'],
+            'pieces_desc' => ['p3', 'p1', 'p5', 'p2', 'p4'],
+            // No brand last; one brand by name
+            'brand' => ['p4', 'p1', 'p2', 'p5', 'p3'],
+            // A short code is a small number
+            'ean' => ['p4', 'p1', 'p3', 'p5', 'p2'],
+            'easiest' => ['p4', 'p1', 'p3', 'p2', 'p5'],
+            'hardest' => ['p3', 'p1', 'p4', 'p2', 'p5'],
+            'recent' => ['p1', 'p2', 'p3', 'p4', 'p5'],
+        ], $facts);
+    }
+
+    public function testTheSortIsRememberedPerCollectionAndFailsQuietly(): void
+    {
+        ['remembered' => $facts] = $this->scenarios(['remembered']);
+
+        self::assertSame('name', $facts['stored']);
+        self::assertSame(['value' => 'name', 'order' => ['p2', 'p4', 'p3', 'p1', 'p5']], $facts['restored']);
+        self::assertSame('', $facts['otherCollection']);
+        // A remembered sort the page does not offer (a lapsed member's "Easiest") is not applied
+        self::assertSame(['value' => '', 'order' => ['p1', 'p2', 'p3', 'p4', 'p5']], $facts['unknownOption']);
+        self::assertSame(['stored' => null, 'order' => ['p1', 'p2', 'p3', 'p4', 'p5']], $facts['afterReset']);
+        // A storage that throws: the sort still works
+        self::assertSame(['p4', 'p2', 'p5', 'p3', 'p1'], $facts['failing']);
+    }
+
+    public function testSortingTheLargestCollectionMovesTheCardsInOneGo(): void
+    {
+        ['big' => $facts] = $this->scenarios(['big']);
+
+        self::assertSame(1754, $facts['cards']);
+        // The selection controller recounts once for the whole move, not once per card
+        self::assertSame(1, $facts['updatesAfterSort']);
+        self::assertSame(['p0', 'p1383', 'p1012'], $facts['sortedRight']);
+        self::assertSame(1, $facts['stillSelected']);
+        // The same order again touches nothing
+        self::assertSame(0, $facts['mutationsSameOrder']);
+        self::assertSame(877, $facts['visibleSolved']);
+    }
+
+    /**
+     * @param list<string> $names
+     * @return array<string, array<string, mixed>>
+     */
+    private function scenarios(array $names): array
+    {
+        $node = new ExecutableFinder()->find('node');
+
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/collection-filter-harness.mjs']);
+        $process->setInput((string) json_encode($names, JSON_THROW_ON_ERROR));
+        $process->setTimeout(120);
+        $process->mustRun();
+
+        /** @var list<array<string, mixed>> $answers */
+        $answers = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertCount(count($names), $answers);
+
+        foreach ($answers as $index => $answer) {
+            $crashed = $answer['crashed'] ?? null;
+            self::assertNull($crashed, $names[$index] . ': ' . (is_string($crashed) ? $crashed : ''));
+        }
+
+        return array_combine($names, $answers);
+    }
+}

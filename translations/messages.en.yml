@@ -9818,6 +9818,29 @@ participants_sheet_people:
     bulk_reg_stopped_by_you: "Stopped - 1 was not sent.|Stopped - %count% were not sent."
 # end participants_sheet_people
 
+# Owner tools of a collection: filters and sorts, "Set a field…", totals, shelf labels, "You own this"
+# (docs/features/collections/home-collection/README.md "Owner tools")
+collection_tools:
+    filter:
+        all: "All"
+        at_home: "At home"
+        by_my_fields: "Filter by my fields"
+        lent_label: "At home or lent out"
+        lent_out: "Lent out"
+        not_solved: "Not solved"
+        not_solved_by_me: "Not solved by me"
+        solved: "Solved"
+        solved_by_me: "Solved by me"
+        solved_label: "Solved or not"
+    sort:
+        brand: "Brand A–Z"
+        ean: "EAN"
+        name: "Name A–Z"
+        oldest: "Oldest first"
+        pieces_asc: "Pieces ↑"
+        pieces_desc: "Pieces ↓"
+        recent: "Recently added"
+
 # Select several puzzles on a collection page (docs/features/collections/bulk-actions.md)
 collection_selection:
     lend: "Lend to…"

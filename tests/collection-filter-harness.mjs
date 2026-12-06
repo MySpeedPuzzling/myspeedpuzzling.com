@@ -1,0 +1,261 @@
+// Runs the real Stimulus controllers of a collection page (assets/controllers/collection_filter_controller.js and
+// collection_selection_controller.js, with the real @hotwired/stimulus) in jsdom for
+// tests/CollectionFilterScriptTest.php: the Solved / Lent chips, every sort, the sort remembered per collection, reset,
+// and 1,754 cards sorted with the selection controller on the same element. Tom Select is stubbed - the brand select is
+// not part of these scenarios. The scenarios' names come on stdin as a JSON list; one object of observed facts per
+// scenario is printed.
+//
+// By hand: echo '["chips"]' | node tests/collection-filter-harness.mjs
+
+import { readFileSync } from 'node:fs';
+import { createRequire, registerHooks } from 'node:module';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+
+const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
+const tomSelectStub = 'data:text/javascript,export default class TomSelect { constructor() { throw new Error("not in these scenarios"); } }';
+
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (specifier === '@hotwired/stimulus') {
+            return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        }
+
+        if (specifier === 'tom-select') {
+            return { url: tomSelectStub, format: 'module', shortCircuit: true };
+        }
+
+        return nextResolve(specifier, context);
+    },
+});
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/en/collection/1', pretendToBeVisual: true });
+const { window } = dom;
+
+for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'HTMLInputElement', 'Node', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'localStorage']) {
+    globalThis[name] = name === 'window' ? window : window[name];
+}
+
+const { Application } = await import(stimulusUrl);
+const { default: FilterController } = await import('../assets/controllers/collection_filter_controller.js');
+const { default: SelectionController } = await import('../assets/controllers/collection_selection_controller.js');
+
+let updates = 0;
+const update = SelectionController.prototype.update;
+SelectionController.prototype.update = function () {
+    updates++;
+    return update.call(this);
+};
+
+const application = Application.start(window.document.documentElement);
+application.register('collection-filter', FilterController);
+application.register('collection-selection', SelectionController);
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+
+// A card as templates/_puzzle_library_item.html.twig renders it on a collection page - only the attributes the
+// controllers read; `null` leaves an attribute out (a card re-rendered by a turbo stream)
+function card(c, selectable) {
+    const attributes = {
+        'data-puzzle-id': c.id,
+        'data-pieces-count': c.pieces,
+        'data-search': c.name,
+        'data-manufacturer': c.brand,
+        'data-solved': c.solved,
+        'data-lent': c.lent,
+        'data-added': c.added,
+        'data-name': c.name,
+        'data-brand': c.brand,
+        'data-ean': c.ean,
+        'data-copies': 1,
+        'data-difficulty-score': c.score,
+    };
+    const rendered = Object.entries(attributes).filter(([, value]) => value !== null && value !== undefined).map(([key, value]) => `${key}="${escape(value)}"`).join(' ');
+
+    return `<div class="col-12" data-collection-filter-target="item" ${rendered}>${selectable ? `<input type="checkbox" value="${c.id}" data-collection-selection-target="checkbox">` : ''}<span>${escape(c.name)}</span></div>`;
+}
+
+const chips = (target, name) => ['', '1', '0'].map((value) => `<input type="radio" name="${name}" value="${value}" ${value === '' ? 'checked' : ''} data-collection-filter-target="${target}" data-action="change->collection-filter#filter">`).join('');
+
+async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'] } = {}) {
+    document.body.innerHTML = '';
+    await settle();
+    document.body.innerHTML = `
+        <div data-controller="collection-filter${selection ? ' collection-selection' : ''}" data-collection-filter-sort-key-value="${sortKey}">
+            ${chips('solvedChip', 'solved')}
+            ${chips('lentChip', 'lent')}
+            <select data-collection-filter-target="sortSelect" data-action="change->collection-filter#sort">${sortOptions.map((value) => `<option value="${value}">${value}</option>`).join('')}</select>
+            <span data-collection-filter-target="visibleCount"></span>
+            <div class="row" id="list">${cards.map((c) => card(c, selection)).join('')}</div>
+            ${selection ? '<form data-collection-selection-target="bar" hidden><span data-collection-selection-target="count"></span><div data-collection-selection-target="inputs"></div></form>' : ''}
+            <div class="hidden" data-collection-filter-target="noResults"></div>
+        </div>`;
+    await settle();
+}
+
+const shown = () => [...document.querySelectorAll('[data-collection-filter-target="item"]')].filter((item) => item.style.display !== 'none').map((item) => item.dataset.puzzleId);
+const order = () => [...document.querySelectorAll('[data-collection-filter-target="item"]')].map((item) => item.dataset.puzzleId);
+const pick = (name, value) => {
+    const chip = document.querySelector(`input[name="${name}"][value="${value}"]`);
+    chip.checked = true;
+    chip.dispatchEvent(new Event('change', { bubbles: true }));
+};
+const sortBy = (value) => {
+    const select = document.querySelector('[data-collection-filter-target="sortSelect"]');
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+};
+const controller = () => application.getControllerForElementAndIdentifier(document.querySelector('[data-controller~="collection-filter"]'), 'collection-filter');
+
+// Page order = recently added first (GetCollectionItems)
+const CARDS = [
+    { id: 'p1', name: 'zebra crossing', brand: 'ravensburger', pieces: 1000, solved: '1', lent: '0', added: '2026-12-05T10:00:00', ean: '4005556123456', score: '0.4' },
+    { id: 'p2', name: 'alpine lake', brand: 'trefl', pieces: 500, solved: '0', lent: '1', added: '2026-12-04T10:00:00', ean: '', score: '' },
+    { id: 'p3', name: 'moon garden', brand: '', pieces: 1000, solved: '0', lent: '0', added: '2026-12-03T10:00:00', ean: '5900511012345', score: '0.9' },
+    { id: 'p4', name: 'beach huts', brand: 'ravensburger', pieces: 300, solved: '1', lent: '1', added: '2026-12-02T10:00:00', ean: '84125', score: '0.1' },
+    // Re-rendered by a stream: no solved / lent / name / brand / ean / score
+    { id: 'p5', name: null, brand: null, pieces: 750, solved: null, lent: null, added: null, ean: null, score: null },
+];
+
+const scenarios = {
+    // The viewer's Solved / Not solved and the owner's At home / Lent out - a card without the attribute stays
+    async chips() {
+        await mount(CARDS);
+        pick('solved', '1');
+        const solved = shown();
+        pick('solved', '0');
+        const notSolved = shown();
+        pick('lent', '1');
+        const notSolvedLent = shown();
+        const count = document.querySelector('[data-collection-filter-target="visibleCount"]').textContent;
+        pick('solved', '');
+        pick('lent', '0');
+        const atHome = shown();
+        controller().reset();
+        const afterReset = shown();
+        const chipsAfterReset = [...document.querySelectorAll('input[type="radio"]:checked')].map((chip) => `${chip.name}=${chip.value}`);
+
+        return { solved, notSolved, notSolvedLent, count, atHome, afterReset, chipsAfterReset };
+    },
+
+    // Every sort; missing values last; equal ones by name (pieces, brand, EAN) or page order
+    async sorts() {
+        window.localStorage.clear();
+        await mount(CARDS);
+        const result = {};
+
+        for (const value of ['oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest', '']) {
+            sortBy(value);
+            result[value === '' ? 'recent' : value] = order();
+        }
+
+        return result;
+    },
+
+    // The chosen sort is remembered per collection, put back on the next visit, forgotten by reset; an option the
+    // page no longer has (a lapsed member's "easiest") and a storage that throws change nothing
+    async remembered() {
+        window.localStorage.clear();
+        await mount(CARDS);
+        sortBy('name');
+        const stored = window.localStorage.getItem('collection-sort:abc');
+
+        await mount(CARDS);
+        const restored = { value: document.querySelector('select').value, order: order() };
+
+        await mount(CARDS, { sortKey: 'collection-sort:other' });
+        const otherCollection = document.querySelector('select').value;
+
+        window.localStorage.setItem('collection-sort:abc', 'easiest');
+        await mount(CARDS, { sortOptions: ['', 'name'] });
+        const unknownOption = { value: document.querySelector('select').value, order: order() };
+
+        await mount(CARDS);
+        sortBy('hardest');
+        controller().reset();
+        const afterReset = { stored: window.localStorage.getItem('collection-sort:abc'), order: order() };
+
+        const setItem = window.localStorage.setItem;
+        const getItem = window.localStorage.getItem;
+        Object.defineProperty(window.localStorage, 'setItem', { value: () => { throw new Error('QuotaExceededError'); }, configurable: true });
+        Object.defineProperty(window.localStorage, 'getItem', { value: () => { throw new Error('SecurityError'); }, configurable: true });
+        let failing;
+        try {
+            await mount(CARDS);
+            sortBy('pieces_asc');
+            failing = order();
+        } finally {
+            Object.defineProperty(window.localStorage, 'setItem', { value: setItem, configurable: true });
+            Object.defineProperty(window.localStorage, 'getItem', { value: getItem, configurable: true });
+        }
+
+        return { stored, restored, otherCollection, unknownOption, afterReset, failing };
+    },
+
+    // 1,754 cards with the selection controller on the same element: a sort moves every card in one go - the
+    // selection recounts once, not once per card - and the same order again moves nothing
+    async big() {
+        const cards = Array.from({ length: 1754 }, (_, index) => ({
+            id: `p${index}`,
+            name: `puzzle ${String((index * 7919) % 1754).padStart(4, '0')}`,
+            brand: ['ravensburger', 'trefl', 'clementoni', ''][index % 4],
+            pieces: [500, 1000, 1500][index % 3],
+            solved: index % 2 ? '1' : '0',
+            lent: index % 5 ? '0' : '1',
+            added: `2026-01-01T00:00:00`,
+            ean: index % 3 ? String(4000000000000 + ((index * 104729) % 1754)) : '',
+            score: '',
+        }));
+        await mount(cards, { selection: true });
+
+        const box = document.querySelector('[data-collection-selection-target="checkbox"]');
+        box.checked = true;
+        box.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        box.checked = true;
+        await settle();
+
+        let mutations = 0;
+        const observer = new MutationObserver((records) => { mutations += records.length; });
+        observer.observe(document.getElementById('list'), { childList: true });
+
+        updates = 0;
+        let started = performance.now();
+        sortBy('name');
+        await settle();
+        const sortMs = performance.now() - started;
+        const updatesAfterSort = updates;
+        const sortedRight = order().slice(0, 3);
+        const stillSelected = document.querySelectorAll('[data-collection-selection-target="checkbox"]:checked').length;
+
+        await settle();
+        const before = mutations;
+        sortBy('name');
+        await settle();
+        const mutationsSameOrder = mutations - before;
+
+        started = performance.now();
+        pick('solved', '1');
+        const filterMs = performance.now() - started;
+        const visibleSolved = shown().length;
+        observer.disconnect();
+
+        return { cards: order().length, updatesAfterSort, sortedRight, stillSelected, mutationsSameOrder, visibleSolved, sortMs: Math.round(sortMs), filterMs: Math.round(filterMs) };
+    },
+};
+
+const answers = [];
+
+for (const name of JSON.parse(readFileSync(0, 'utf8'))) {
+    try {
+        answers.push(await scenarios[name]());
+    } catch (error) {
+        answers.push({ crashed: `${error?.stack ?? error}` });
+    }
+}
+
+process.stdout.write(JSON.stringify(answers));
+process.exit(0);

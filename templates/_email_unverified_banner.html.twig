@@ -6,8 +6,8 @@
         <span class="me-auto"><i class="bi bi-envelope-exclamation me-1" aria-hidden="true"></i>{{ 'email_unverified.text'|trans({'%email%': email}) }}</span>
         <form action="{{ path('resend_email_verification') }}" method="post" class="d-flex flex-wrap align-items-center gap-2">
             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResendEmailVerificationController::CSRF_TOKEN_ID')) }}">
-            <input type="hidden" name="return" value="{{ app.request.requestUri }}">
-            <button type="submit" class="btn btn-sm btn-outline-dark text-wrap">{{ 'email_unverified.resend'|trans }}</button>
+            <input type="hidden" name="return" value="{{ notices_return_url ?? app.request.requestUri }}">
+            <button type="submit" class="btn btn-sm btn-outline-dark btn-on-alert text-wrap">{{ 'email_unverified.resend'|trans }}</button>
             <a href="{{ path('change_account_email') }}" class="alert-link fw-normal">{{ 'email_unverified.change_address'|trans }}</a>
         </form>
     </div>

@@ -18,6 +18,8 @@ use Symfony\Component\Process\Process;
  */
 final class NativePageRefreshScriptTest extends TestCase
 {
+    private const string BANNER = '<div class="container mt-3"><div class="alert alert-warning" role="status" data-email-unverified>Please confirm your e-mail address</div></div>';
+
     public function testBackShowsTheCopyThenMorphsTheFreshPageIn(): void
     {
         $result = $this->harness(['scenario' => 'back']);
@@ -251,6 +253,144 @@ final class NativePageRefreshScriptTest extends TestCase
     {
         self::assertTrue($this->harness(['scenario' => 'changed-field', 'where' => 'live'])['cached']);
         self::assertFalse($this->harness(['scenario' => 'changed-field', 'where' => 'form'])['cached'], 'typed by the player: not kept');
+    }
+
+    /**
+     * Shown again (Jan's F17): a tab switched back to, the app back in front. A page with the meta fetched more than
+     * SHOWN_AGAIN_AFTER_MS ago is refreshed in place in the background, like a copy after Back - here an e-mail verified
+     * meanwhile takes the banner away. The flash still on the live page stays; outside <main> the comparison launcher
+     * follows the fresh page, nothing else is touched.
+     */
+    public function testAPageShownAgainIsRefreshedInPlace(): void
+    {
+        $result = $this->harness([
+            'scenario' => 'shown-again',
+            'notices' => self::BANNER,
+            'freshNotices' => '',
+            'flash' => true,
+            'launcher' => 'Compare 1',
+            'freshLauncher' => 'Compare 2',
+        ]);
+
+        self::assertSame([], $this->list($result, 'log'), 'no visit: no loading state, no new screen');
+        self::assertSame([['path' => '/en/puzzle/1', 'accept' => 'text/html, application/xhtml+xml']], $result['requests']);
+        self::assertSame([], $result['noticeRequests'], 'the page itself brings its notices');
+
+        $after = $this->after($result);
+        self::assertSame('puzzle v2', $after['text']);
+        self::assertFalse($after['banner'], 'the e-mail verified meanwhile: the banner is gone');
+        self::assertSame('Saved', $after['flash'], 'a flash on the live page stays');
+        self::assertSame(['Compare 2', true, 1], [$after['launcher'], $after['launcherClass'], $after['spacers']], 'the launcher follows the fresh page');
+        self::assertSame('outside v1', $after['outside'], 'nothing else outside <main> is touched');
+        self::assertFalse($after['restored']);
+
+        // The launcher gone from the fresh page (the line-up emptied in another tab): it goes, and the body's class with it
+        $gone = $this->after($this->harness(['scenario' => 'shown-again', 'launcher' => 'Compare 1', 'freshLauncher' => null]));
+        self::assertSame([null, false, 0], [$gone['launcher'], $gone['launcherClass'], $gone['spacers']]);
+    }
+
+    public function testAPageShownAgainIsNotFetchedTwiceOrWhenItShouldNotBe(): void
+    {
+        // Fetched a moment ago (a tab switched away and straight back): nothing to bring
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'age' => 1000])['requests']);
+
+        // Rapid switching: one request, the next showings are within the threshold of it
+        self::assertCount(1, $this->list($this->harness(['scenario' => 'shown-again', 'shows' => 3, 'between' => 60, 'hiddenFor' => 1050]), 'requests'));
+
+        // Something open over the page (a modal, the search): not under the player's eyes now
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'overlay' => true])['requests']);
+
+        // Turbo's own visit proposed on the same event (pwa-lifecycle's reload after 15 minutes hidden): that one brings it
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'visitProposed' => true])['requests']);
+
+        // Only hidden: nothing
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'staysHidden' => true])['requests']);
+
+        // A screen pushed or popped in the same tab: its WebView is hidden only for the moment it moves - the visit brings
+        // the page
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'hiddenFor' => 50])['requests']);
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'visitFirst' => true])['requests']);
+    }
+
+    /**
+     * The Android shell with `shown-again`: every tab's WebView stays `visible` to its page and all turn visible together
+     * when the app comes back - only the shell's event (its tab selected, the app back in front) counts there
+     */
+    public function testTheAndroidShellSaysWhenItsTabIsShownAgain(): void
+    {
+        $result = $this->harness(['scenario' => 'shown-again', 'shell' => 'android', 'shellSays' => true, 'notices' => self::BANNER, 'freshNotices' => '']);
+
+        self::assertSame(0, $result['afterVisibilityOnly'], 'the WebView\'s own visibility is not its word');
+        self::assertCount(1, $this->list($result, 'requests'), 'the shell\'s event: one refresh');
+        self::assertFalse($this->after($result)['banner']);
+
+        // Without the event (a hidden tab's page when the app comes back): nothing
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'shell' => 'android'])['requests']);
+
+        // The app back in front: the shell's word comes on the activity's start, before the WebView is visible again - it
+        // counts once the page is visible
+        $foreground = $this->harness(['scenario' => 'shown-again', 'shell' => 'android', 'shellSaysWhileHidden' => true]);
+        self::assertSame(0, $foreground['whileHidden']);
+        self::assertCount(1, $this->list($foreground, 'requests'));
+    }
+
+    /**
+     * What sends a copy after Back to Turbo's own replace visit never reloads a live page shown again (typed text in a
+     * component, a blip): a deploy's new assets, a 404, a redirect - the account notices only
+     */
+    public function testAPageShownAgainIsNeverReloadedByTurbo(): void
+    {
+        foreach ([['freshAssetsChanged' => true], ['freshStatus' => 404]] as $case) {
+            $result = $this->harness(['scenario' => 'shown-again', 'notices' => self::BANNER, 'freshNotices' => '', ...$case]);
+            $label = (string) json_encode($case);
+
+            self::assertSame([], array_column($this->list($result, 'log'), 'event'), "{$label}: no visit");
+            self::assertCount(1, $this->list($result, 'noticeRequests'), "{$label}: the notices instead");
+            $after = $this->after($result);
+            self::assertSame(['puzzle v1', false], [$after['text'], $after['banner']], $label);
+        }
+    }
+
+    public function testAnOpenMenuKeepsThePageAsItIs(): void
+    {
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'menu' => true])['requests']);
+    }
+
+    public function testWhatThePlayerTypedOnAPageShownAgainIsKept(): void
+    {
+        $after = $this->after($this->harness(['scenario' => 'shown-again', 'typed' => true]));
+
+        self::assertSame(['typed', 'puzzle v2'], [$after['note'], $after['text']]);
+    }
+
+    /**
+     * Any other page (a form, the puzzle list, a page that marks something read) is never fetched again: only its
+     * account notices come, from native_account_notices, with the page as the banner's way back.
+     */
+    public function testAnyOtherPageShownAgainGetsOnlyItsAccountNotices(): void
+    {
+        $result = $this->harness(['scenario' => 'shown-again', 'start' => 'c', 'notices' => self::BANNER, 'freshNotices' => '', 'typed' => true]);
+
+        self::assertSame([], $result['requests'], 'the page itself is not fetched');
+        self::assertSame([['path' => '/native/en/account-notices', 'return' => '/en/puzzle/1']], $result['noticeRequests']);
+        $after = $this->after($result);
+        self::assertSame([false, 'list v1', 'typed'], [$after['banner'], $after['text'], $after['note']]);
+
+        // A banner that came meanwhile (an address that bounced) shows up the same way
+        $came = $this->harness(['scenario' => 'shown-again', 'start' => 'c', 'notices' => '', 'freshNotices' => self::BANNER]);
+        self::assertTrue($this->after($came)['banner']);
+
+        // A page without the region (an older layout): nothing is asked
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'start' => 'c'])['noticeRequests']);
+    }
+
+    public function testAKeptClassACopyGetsItsAccountNoticesOnBack(): void
+    {
+        $result = $this->harness(['scenario' => 'class-a', 'start' => 'a', 'notices' => self::BANNER, 'freshNotices' => '', 'age' => 60000]);
+
+        self::assertSame([], $result['requests'], 'the copy itself is not fetched');
+        self::assertCount(1, $this->list($result, 'noticeRequests'));
+        self::assertFalse($this->after($result)['banner']);
     }
 
     /**

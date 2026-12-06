@@ -25,6 +25,9 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *   each Live Component re-renders itself). Pages whose content moves with other players' activity, but where the copy
  *   being wrong for one round trip is fine: no clock, no form whose state matters, nothing that marks something read;
  * - class C, everything else: `no-cache`, fetched fresh as before. Forgetting a page here makes it fresh, never stale.
+ *   The C pages of `REVISIT_ROUTES` carry REFRESH_META all the same: never kept for Back, but refreshed in place when
+ *   shown again (a tab switch, the app back in front - native-chrome.md "Fresh when shown again"); every other page
+ *   then gets only its account notices.
  *
  * The web always sends `no-cache` (its Back is a full page load, assets/app.js), and so does any shell that does not
  * advertise both `top-bar` and `nav-badges`: those builds draw unread counts from the page itself (the slim web header,
@@ -78,6 +81,15 @@ final readonly class NativeSnapshotPolicy
         'brand_pieces_puzzles' => 'a brand\'s puzzles of one piece count',
         'puzzle_brands' => 'the brand directory: brand and puzzle counts grow with catalogue approvals',
         'players' => 'the Puzzlers page: precomputed every 15 minutes, plus the viewer\'s suggestions',
+    ];
+
+    /**
+     * Class C pages (never kept for Back) that carry REFRESH_META all the same: when the page is shown again - a tab switch,
+     * the app back in front - native_page_refresh.js refreshes it in place like a class B copy (docs/features/mobile-apps/native-chrome.md
+     * "Fresh when shown again"). Route => why its morph is safe; every other page gets only its account notices then.
+     */
+    public const array REVISIT_ROUTES = [
+        'native_you' => 'the Profile tab\'s root ("You"): the player row (name, picture, Member pill), the account tiles and the e-mail banners - static links, a sign-out form with hidden fields only, no Live Component; kept fresh on Back by being C',
     ];
 
     /**
@@ -144,13 +156,22 @@ final readonly class NativeSnapshotPolicy
     }
 
     /**
-     * Whether the page being rendered is class B in such a shell: base.html.twig then adds REFRESH_META (never on the web)
+     * Whether the page being rendered is class B, or one of REVISIT_ROUTES, in such a shell: base.html.twig then adds
+     * REFRESH_META (never on the web)
      */
     public function refreshesInPlace(): bool
     {
         $route = $this->keptRoute();
 
-        return $route !== null && self::refreshes($route);
+        return $route !== null && (self::refreshes($route) || self::refreshesWhenShownAgain($route));
+    }
+
+    /**
+     * Whether the page is one of REVISIT_ROUTES (NativeSnapshotPolicyTest keeps them out of A, B and every always-fresh list)
+     */
+    public static function refreshesWhenShownAgain(string $route): bool
+    {
+        return array_key_exists($route, self::REVISIT_ROUTES);
     }
 
     public static function isInstant(string $route): bool

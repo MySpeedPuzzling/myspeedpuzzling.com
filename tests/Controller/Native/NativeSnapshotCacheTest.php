@@ -15,7 +15,8 @@ use Symfony\Component\Routing\RouterInterface;
 /**
  * The apps' page cache (docs/features/mobile-apps/native-chrome.md "Page cache", NativeSnapshotPolicy): in a shell that
  * advertises `top-bar` and `nav-badges`, exactly the class A and B pages say `turbo-cache-control: no-preview` (kept for
- * Back) and only the B pages carry the refresh meta, every other page `no-cache`; the web and older shells always `no-cache`, byte for byte as before. Every layout the apps can visit
+ * Back) and only the B pages (and the C pages of NativeSnapshotPolicy::REVISIT_ROUTES - NativeAccountNoticesTest) carry the
+ * refresh meta, every other page `no-cache`; the web and older shells always `no-cache`, byte for byte as before. Every layout the apps can visit
  * carries the meta - the shells recognise our own pages by its name (BlockCheck.swift|kt) - or is listed with the
  * reason no app WebView visits it.
  */

@@ -28,7 +28,8 @@ export default class extends Controller {
                 // World submits '' in the directory; with a placeholder the empty option is the placeholder, not a choice
                 allowEmptyOption: !this.placeholderValue,
                 placeholder: this.placeholderValue || undefined,
-                searchField: ['text'],
+                // The name shown is the page's language; `data-search` adds the English name and the code ("Germany", "de")
+                searchField: ['text', 'search'],
                 sortField: [{ field: '$score' }, { field: '$order' }],
                 closeAfterSelect: true,
                 render: {

@@ -121,6 +121,17 @@ final class PlayersControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/puzzleri?scope=gb');
         self::assertResponseIsSuccessful();
         self::assertSame('Spojené království', trim($crawler->filter('.players-scope-option.is-active .players-scope-option-name')->text()));
+
+        // The picker shows the Czech name and still finds the English one and the code (Players page and Directory)
+        foreach (['/puzzleri', '/puzzleri/vsichni'] as $page) {
+            $crawler = $browser->request('GET', $page);
+            self::assertResponseIsSuccessful();
+
+            $czechia = $crawler->filter('select.country-typeahead option[value="cz"]');
+            self::assertCount(1, $czechia, $page);
+            self::assertSame('Česko', trim($czechia->text()), $page);
+            self::assertSame('Czechia cz', $czechia->attr('data-search'), $page);
+        }
     }
 
     public function testThePageNoLongerListsTheViewersFavorites(): void

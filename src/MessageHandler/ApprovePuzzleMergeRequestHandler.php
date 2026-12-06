@@ -62,6 +62,7 @@ use SpeedPuzzling\Web\Value\NamedPuzzle;
 use SpeedPuzzling\Web\Value\PuzzleMergeNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordVersion;
 use SpeedPuzzling\Web\Value\PuzzleReportStatus;
+use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotosGoing;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestCloser;
 use SpeedPuzzling\Web\Services\CollectionItemRows;
 use Psr\Log\LoggerInterface;
@@ -73,6 +74,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
 {
     public function __construct(
         private ListingRequestCloser $listingRequestCloser,
+        private ListingPhotosGoing $listingPhotosGoing,
         private ModerationEscalationGuard $moderationEscalationGuard,
         private PuzzleMergeRequestRepository $puzzleMergeRequestRepository,
         private PuzzleRepository $puzzleRepository,
@@ -532,6 +534,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 if ($existing) {
                     // Asks for the dropped duplicate close as unavailable - the buyer asks again for the one that stays
                     $this->listingRequestCloser->listingsGoing([$item]);
+                    $this->listingPhotosGoing->listingsGoing([$item]);
                     $this->entityManager->remove($item);
                     $inventory['sellSwapListItems']['droppedAsDuplicate'][] = $item->id->toString();
                 } else {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\SellSwap;
 
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
+use SpeedPuzzling\Web\Value\ListingPhotoLimits;
 use SpeedPuzzling\Web\FormData\AddToSellSwapListFormData;
 use SpeedPuzzling\Web\FormType\AddToSellSwapListFormType;
 use SpeedPuzzling\Web\Message\AddPuzzleToSellSwapList;
@@ -15,6 +16,8 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
+use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPicker;
+use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotoPublisher;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,6 +42,8 @@ final class AddPuzzleToSellSwapListController extends AbstractController
         readonly private GetPlayerSolvedPuzzles $getPlayerSolvedPuzzles,
         readonly private GetMarketplaceEvents $getMarketplaceEvents,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
+        readonly private ListingPhotoPicker $listingPhotoPicker,
+        readonly private ListingPhotoPublisher $listingPhotoPublisher,
     ) {
     }
 
@@ -105,6 +110,16 @@ final class AddPuzzleToSellSwapListController extends AbstractController
                 eventIds: $form->has('eventIds') ? array_values($formData->eventIds) : null,
             ));
 
+            // The photos of the seller's copy they ticked - after the listing is saved, never at its cost
+            $photoProblem = $this->listingPhotoPublisher->publish(
+                $this->listingPhotoPicker->submitted($request),
+                $loggedPlayer->playerId,
+                $this->getSellSwapListItems->listingIdOf($loggedPlayer->playerId, $puzzleId),
+            );
+            $savedMessage = $photoProblem === null
+                ? $this->translator->trans('sell_swap_list.flash.added')
+                : $this->translator->trans('listing_photos.flash.saved_without_photos', ['%reason%' => $this->translator->trans($photoProblem, ['%max%' => ListingPhotoLimits::MAX_PER_LISTING])]);
+
             // Check if this is a Turbo request
             if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                 $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
@@ -116,7 +131,8 @@ final class AddPuzzleToSellSwapListController extends AbstractController
                     'puzzle_id' => $puzzleId,
                     'puzzle_statuses' => $puzzleStatuses,
                     'action' => 'added',
-                    'message' => $this->translator->trans('sell_swap_list.flash.added'),
+                    'message' => $savedMessage,
+                    'message_type' => $photoProblem === null ? 'success' : 'warning',
                     'context' => $context,
                     // Note: logged_user is provided by Twig global (RetrieveLoggedUserProfile service)
                 ];
@@ -149,15 +165,24 @@ final class AddPuzzleToSellSwapListController extends AbstractController
             }
 
             // Non-Turbo request: redirect with flash message
-            $this->addFlash('success', $this->translator->trans('sell_swap_list.flash.added'));
+            $this->addFlash($photoProblem === null ? 'success' : 'warning', $savedMessage);
 
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $puzzleId]);
         }
 
-        // Handle GET - show modal/form
+        // Handle GET (or a refused POST) - show modal/form. The "Show on the listing" photos only on the form a member
+        // fills in for a new listing (the modal shows no form otherwise)
+        $listingPhotos = $loggedPlayer->activeMembership && $isInSellSwapList === false
+            ? ListingPhotoPicker::withSubmitted(
+                $this->listingPhotoPicker->forNewListing($puzzleId),
+                $form->isSubmitted() ? $this->listingPhotoPicker->submitted($request) : null,
+            )
+            : null;
+
         $templateParams = [
             'puzzle' => $puzzle,
             'form' => $form,
+            'listing_photos' => $listingPhotos,
             'is_in_sell_swap_list' => $isInSellSwapList,
             'marketplace_events' => $marketplaceEvents,
             'context' => $request->query->getString('context', 'detail'),

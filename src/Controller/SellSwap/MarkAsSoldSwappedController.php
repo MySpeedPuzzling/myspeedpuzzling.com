@@ -16,11 +16,15 @@ use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
+use SpeedPuzzling\Web\Results\PreviouslyOwned\SaleAtHome;
+use SpeedPuzzling\Web\Value\HowPuzzleLeft;
+use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -81,10 +85,13 @@ final class MarkAsSoldSwappedController extends AbstractController
             $formData = $form->getData();
 
             try {
-                $this->messageBus->dispatch(new MarkPuzzleAsSoldOrSwapped(
+                $envelope = $this->messageBus->dispatch(new MarkPuzzleAsSoldOrSwapped(
                     sellSwapListItemId: $itemId,
                     playerId: $loggedPlayer->playerId,
                     buyerInput: $formData->buyerInput,
+                    // "Also remove it from my collection" - only on the form when one copy is owned; absent = on
+                    keepInCollection: $request->request->getString('remove_from_collection', '1') === '0',
+                    howForBoth: HowPuzzleLeft::tryFrom($request->request->getString('how')),
                 ));
             } catch (SellSwapListItemNotFound) {
                 // The listing was already sold, swapped or removed elsewhere.
@@ -92,6 +99,10 @@ final class MarkAsSoldSwappedController extends AbstractController
 
                 return $this->redirectToRoute('sell_swap_list_detail', ['playerId' => $loggedPlayer->playerId]);
             }
+
+            $atHome = $envelope->last(HandledStamp::class)?->getResult();
+            $atHome = $atHome instanceof SaleAtHome ? $atHome : new SaleAtHome(SaleAtHome::NOT_OWNED);
+            $message = $this->translator->trans('previously_owned.sold.' . $atHome->outcome, ['%count%' => $atHome->copiesLeft]);
 
             // Check if this is a Turbo request
             if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
@@ -102,12 +113,38 @@ final class MarkAsSoldSwappedController extends AbstractController
                 $templateParams = [
                     'item_id' => $itemId,
                     'puzzle_id' => $puzzleId,
-                    'message' => $this->translator->trans('sell_swap_list.mark_sold.success'),
+                    'message' => $message,
                     'context' => $context,
+                    'puzzle_stays' => $atHome->puzzleStays(),
                 ];
 
-                // For collection-detail context, get remaining count for counter update
-                if ($context === 'collection-detail') {
+                if ($atHome->puzzleStays() && $context === 'collection-detail') {
+                    // One copy less, or kept: the card stays - shown again with its copies and without the listing
+                    $collectionId = $request->request->getString('collection_id');
+                    $templateParams['item'] = $this->getCollectionItems->getByPuzzleIdAndPlayerId(
+                        $puzzleId,
+                        $loggedPlayer->playerId,
+                        ($collectionId !== '' && $collectionId !== '__system_collection__') ? $collectionId : null,
+                    );
+                    $templateParams['collection_id'] = $collectionId;
+                    $templateParams['puzzle_statuses'] = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
+
+                    if ($templateParams['item'] === null) {
+                        // Not on this page (an item of another collection lost the copy): the card goes as before
+                        $templateParams['remaining_count'] = $this->getCollectionItems->countByCollectionAndPlayer(
+                            ($collectionId !== '' && $collectionId !== '__system_collection__') ? $collectionId : null,
+                            $loggedPlayer->playerId,
+                        );
+                    }
+                } elseif ($atHome->puzzleStays() && $context === 'unsolved-detail') {
+                    $templateParams['item'] = $this->getUnsolvedPuzzles->byPuzzleIdAndPlayerId($puzzleId, $loggedPlayer->playerId);
+                    $templateParams['puzzle_statuses'] = $this->getUserPuzzleStatuses->byPlayerId($loggedPlayer->playerId);
+
+                    if ($templateParams['item'] === null) {
+                        $templateParams['remaining_count'] = $this->getUnsolvedPuzzles->countByPlayerId($loggedPlayer->playerId);
+                    }
+                } elseif ($context === 'collection-detail') {
+                    // For collection-detail context, get remaining count for counter update
                     $collectionId = $request->request->getString('collection_id');
                     // Handle __system_collection__ marker - treat as null (system collection)
                     $collectionIdForQuery = ($collectionId !== '' && $collectionId !== '__system_collection__') ? $collectionId : null;
@@ -136,7 +173,7 @@ final class MarkAsSoldSwappedController extends AbstractController
             }
 
             // Non-Turbo request: redirect with flash message
-            $this->addFlash('success', $this->translator->trans('sell_swap_list.mark_sold.success'));
+            $this->addFlash('success', $message);
 
             return $this->redirectToRoute('sell_swap_list_detail', ['playerId' => $loggedPlayer->playerId]);
         }
@@ -149,6 +186,9 @@ final class MarkAsSoldSwappedController extends AbstractController
             'item_id' => $itemId,
             'puzzle_id' => $puzzleId,
             'form' => $form,
+            // What the sale will do at home (docs/features/collections/home-collection/README.md "Selling and swapping")
+            'owned_copies' => $this->getCollectionItems->ownedCopies($loggedPlayer->playerId, $puzzleId),
+            'asks_how' => $sellSwapListItem->listingType === ListingType::Both,
             'favorite_players' => $favoritePlayers,
             'conversation_partners' => $conversationPartners,
             'context' => $request->query->getString('context', 'detail'),

@@ -14796,6 +14796,65 @@ your_copy:
     private_notes: "Private notes"
     saved: "Your copy is saved."
     title: "Your copy"
+listing_photos:
+    count: "1 photo|%count% photos"
+    flash:
+        not_saved: "the photos could not be saved - please try again"
+        saved_without_photos: "Saved, but %reason%."
+        too_many: "a listing shows at most %max% photos"
+    open: "Photo %index% of %count%: %name%"
+    picker:
+        help: "Your own photos of this copy stay private. The ones you tick are shown on the listing to everybody (up to %max%)."
+        legend: "Show on the listing"
+        orphans: "These photos are shown on the listing, but their private original is gone. Untick one to take it off."
+        photo: "Photo %index%"
+previously_owned:
+    bulk:
+        message: "They leave your sell/swap list and go to your sold/swapped history. Where you have more copies, one copy less stays in your collection; a last copy leaves your collections and your wishlist, and its comment, your own fields and photos are kept in Previously owned (My data). People who wrote to you about them are told. No buyer is recorded - mark a listing on its own to name one."
+    copies: "1 copy|%count% copies"
+    count: "1 puzzle|%count% puzzles"
+    counterparty:
+        given_away: "to %name%"
+        sold: "to %name%"
+        swapped: "with %name%"
+    delete:
+        button: "Delete entry"
+        confirm: "The entry, your fields and the photos of this copy are deleted for good. The sale stays in your sold/swapped history."
+        done: "The entry is deleted."
+        expired: "The page was open too long - please try again."
+        submit: "Delete for good"
+    dialog:
+        copies: "You have %owned% copies - 1 stays in your collection.|You have %owned% copies - %count% stay in your collection."
+        copies_help: "The copy that leaves is kept in Previously owned (My data) with its comment and your own fields."
+        how: "What happened?"
+        leaves_list: "The listing leaves your sell/swap list and goes to your sold/swapped history."
+        remove: "Also remove it from my collection"
+        remove_help: "Its comment, your own fields and photos are kept in Previously owned (My data). Turn it off if you still have the puzzle."
+    empty:
+        text: "When you mark a listing as sold or swapped, the copy that leaves is kept here - with its comment, your own fields and photos."
+        title: "Nothing has left your home yet"
+    history_link: "Previously owned"
+    how:
+        given_away: "Given away"
+        sold: "Sold"
+        swapped: "Swapped"
+    intro: "Puzzles that left your home - sold, swapped or given away - with what you kept about them. Only you see this."
+    photos: "1 photo|%count% photos"
+    sheet:
+        collections: "Was in"
+        comment: "Comment"
+        my_fields: "My fields"
+        owned_since: "In your collection since"
+        photos: "Photos"
+        private: "Only you see these photos."
+        title: "Previously owned"
+    sold:
+        kept: "Marked as sold/swapped. The puzzle stays in your collection."
+        not_owned: "Marked as sold/swapped."
+        one_copy_less: "Marked as sold/swapped. 1 copy stays in your collection.|Marked as sold/swapped. %count% copies stay in your collection."
+        removed: "Marked as sold/swapped. It left your collections - what it kept is in Previously owned (My data)."
+    tab: "Previously owned"
+    title: "Previously owned"
 my_data:
     title: "My data"
     intro: "Your results and puzzles as a table - only you can see this page."

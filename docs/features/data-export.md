@@ -68,7 +68,7 @@ keeps its value (`docs/features/data-import/date-precision.md`). Empty for a res
 ## Own fields (custom fields, 2026-11-14)
 
 A player's own fields (`custom-fields.md`, "My fields") are in both downloads: on every result in the results file,
-on every row of `collection_items` in the library file. Only the downloading player's own - `OwnCustomValuesInExport`
+on every row of `collection_items` and of `previously_owned` (what the copy kept when it left home) in the library file. Only the downloading player's own - `OwnCustomValuesInExport`
 takes no player id and resolves the signed-in player itself; a pair partner's values on a shared result are never in
 anybody else's file.
 
@@ -199,6 +199,16 @@ it in one click; a separate sheet would only duplicate rows.
    `listing_type`, `price`, `buyer_name` (registered name / `#CODE` / free text), `buyer_code` + shared puzzle columns.
    **No currency column**: `sold_swapped_item` stores none, and today's list currency may not be the one the sale was
    in. README.txt says prices there are in whatever currency the list had at the time.
+10. **`previously_owned`** (added 2026-12 with the home collection, S5 - a new section, `FORMAT_VERSION` unchanged) -
+    `previously_owned_puzzle` where `player_id = me`: what a puzzle that left home kept
+    (docs/features/collections/home-collection/README.md "Selling and swapping"): `previously_owned_id`, `left_at`,
+    `how` (`sold|swapped|given_away`), `copies`, `comment`, `collections` (the names it was in, `; `-joined, the main
+    collection worded as `collections.system_name`), `owned_since`, `sold_swapped_item_id` (empty once that row is
+    gone), `price`, `buyer_name`, `buyer_code`, `buyer_is_registered` (from the linked sale, worded as `sold_swapped`),
+    `photos` (a count - never a key or URL) + shared puzzle columns + the player's own fields
+    (`OwnCustomValuesInExport::onPreviouslyOwnedOfSignedInViewer()` - the fields for collection puzzles, then any other
+    field an entry holds; read by `GetPreviouslyOwnedPuzzleValues::allOfViewer()`, one statement). Index:
+    `previously_owned_puzzle (player_id, left_at)`.
 
 Deliberately **not** in this export (candidates for a later "everything" export): ratings given/received
 (`transaction_rating`), conversations, notifications, profile settings, puzzles bought by me
@@ -223,7 +233,8 @@ Deliberately **not** in this export (candidates for a later "everything" export)
 
 ## Performance budget
 
-**9 section statements + 1 solving-facts statement + 1 insights statement, constant in library size** (an empty
+**10 section statements + 1 solving-facts statement + 1 insights statement, constant in library size** (+ the own
+fields' statements when the player has fields) (an empty
 library skips the two puzzle-level ones). The page itself costs nothing new.
 
 - Each section = one statement shaped like the existing list query it mirrors, but with the export columns

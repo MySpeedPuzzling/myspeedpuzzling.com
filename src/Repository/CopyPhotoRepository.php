@@ -120,6 +120,34 @@ readonly final class CopyPhotoRepository
         return $photos;
     }
 
+    /**
+     * The ids of the player's rows on the given objects - a copied item has its own row on the same object, so "this
+     * photo is on the listing" is a question about the object, not about one row (ListingPhotoPicker). By the
+     * player's index; never for display.
+     *
+     * @param list<string> $paths
+     * @return list<string>
+     */
+    public function idsOnObjectsOf(string $playerId, array $paths): array
+    {
+        if ($paths === []) {
+            return [];
+        }
+
+        /** @var list<array{id: \Ramsey\Uuid\UuidInterface}> $rows */
+        $rows = $this->entityManager->createQueryBuilder()
+            ->select('photo.id')
+            ->from(CopyPhoto::class, 'photo')
+            ->where('photo.player = :player')
+            ->andWhere('photo.path IN (:paths)')
+            ->setParameter('player', $playerId)
+            ->setParameter('paths', $paths, ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
+
+        return array_map(static fn (array $row): string => $row['id']->toString(), $rows);
+    }
+
     public function save(CopyPhoto $copyPhoto): void
     {
         $this->entityManager->persist($copyPhoto);

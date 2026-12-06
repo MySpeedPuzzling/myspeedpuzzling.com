@@ -44,6 +44,8 @@ readonly final class MarketplaceListingItem
         public null|MarketplaceEvent $sellerGoesTo = null,
         // The puzzle is on the viewer's wishlist (docs/features/wishlist-availability.md)
         public bool $onViewerWishlist = false,
+        // How many photos the seller shows on the listing (docs/features/collections/home-collection/README.md "On a listing")
+        public int $photoCount = 0,
     ) {
     }
 }

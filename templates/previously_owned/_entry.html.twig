@@ -1,0 +1,61 @@
+{#
+    The read-only sheet of one "Previously owned" entry (docs/features/collections/home-collection/README.md "Selling and
+    swapping") - the owner's alone (PreviouslyOwnedEntryController): the puzzle, how and when it left, the sale's price and
+    counterparty, the comment, the collections it was in, the owner's own values and the photos of the copy.
+
+    Variables: entry (PreviouslyOwnedEntry)
+#}
+{% set row = entry.row %}
+<div class="previously-owned-sheet" data-testid="previously-owned-sheet">
+    <div class="d-flex gap-3 align-items-start mb-3">
+        <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" class="flex-shrink-0" data-turbo-frame="_top">
+            {{ lazy_puzzle_image(row.image, 'puzzle_small', row.puzzleName, 1, 72, 'rounded', 72, row.imageRatio) }}
+        </a>
+        <div style="min-width: 0;">
+            <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" class="fw-semibold text-dark text-break" data-turbo-frame="_top">{{ row.puzzleName }}</a>
+            <div class="fs-sm text-muted">{{ row.manufacturerName ?? '' }}{{ row.manufacturerName ? ' · ' }}{{ 'pieces_count_short'|trans({'%count%': row.piecesCount})|raw }}</div>
+            <div class="fs-sm text-muted mt-1 previously-owned-facts">{{ include('previously_owned/_facts.html.twig', {row: row}, with_context = false) }}</div>
+        </div>
+    </div>
+
+    <dl class="previously-owned-details mb-3">
+        {% if row.collectionNames is not empty %}
+            <dt>{{ 'previously_owned.sheet.collections'|trans }}</dt>
+            <dd>
+                {%- for name in row.collectionNames -%}
+                    {{ name == '__system_collection__' ? 'collections.system_name'|trans : name }}{{ not loop.last ? ', ' }}
+                {%- endfor -%}
+            </dd>
+        {% endif %}
+        {% if row.ownedSince is not null %}
+            <dt>{{ 'previously_owned.sheet.owned_since'|trans }}</dt>
+            <dd>{{ row.ownedSince|format_date('medium') }}</dd>
+        {% endif %}
+        {% if row.comment is not null and row.comment|trim is not empty %}
+            <dt>{{ 'previously_owned.sheet.comment'|trans }}</dt>
+            <dd class="text-break" style="white-space: pre-line;">{{ row.comment }}</dd>
+        {% endif %}
+    </dl>
+
+    {{ include('my_fields/_previously_owned_values.html.twig', {own_field_values: entry.ownFieldValues, entry_id: row.entryId}, with_context = false) }}
+
+    {% if entry.photos is not empty %}
+        <section class="mb-3" aria-labelledby="previously-owned-photos-{{ row.entryId }}">
+            <h2 class="h6 mb-2" id="previously-owned-photos-{{ row.entryId }}">{{ 'previously_owned.sheet.photos'|trans }}</h2>
+            <div class="previously-owned-photos">
+                {% for photo in entry.photos %}
+                    <figure class="mb-0">
+                        <a href="{{ photo.url }}" target="_blank" rel="noopener noreferrer">
+                            <img src="{{ photo.thumbnailUrl }}" alt="{{ photo.caption ?? 'listing_photos.picker.photo'|trans({'%index%': loop.index}) }}" loading="lazy" width="120" height="120" referrerpolicy="no-referrer">
+                        </a>
+                        {% if photo.caption is not null %}<figcaption class="fs-xs text-muted text-break">{{ photo.caption }}</figcaption>{% endif %}
+                    </figure>
+                {% endfor %}
+            </div>
+            <p class="fs-xs text-muted mt-2 mb-0"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'previously_owned.sheet.private'|trans }}</p>
+        </section>
+    {% elseif row.photoCount > 0 %}
+        {# The flag is off: the photos are kept, not shown #}
+        <p class="fs-sm text-muted">{{ 'previously_owned.photos'|trans({'%count%': row.photoCount}) }}</p>
+    {% endif %}
+</div>

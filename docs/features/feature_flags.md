@@ -381,6 +381,12 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   `CopyPhotoUrls` (answers null while off) and every route of `src/Controller/CopyPhotos/` (404 while off:
   `copy_photos_section`, `_attach`, `_upload`, `_remove`, `_move`, `_caption`). The prune command and the export's
   `photos` count run whatever the flag (with the flag off there is nothing to prune and the count is 0).
+- **Also gated (S5, home-collection README "Selling and swapping", "On a listing"):** `CopyPhotoUrls::ofOwnPuzzle()` /
+  `ofPreviouslyOwnedPuzzle()` answer `[]` while off; `ListingPhotoPicker` offers no picker and `submitted()` answers
+  null (a posted picker is ignored - the listing's photos are left alone), so nothing is published while off. Not
+  gated: a sale re-points the item's photo rows to "Previously owned" (rows only, nothing shown), the "Previously
+  owned" sheet shows the photo count instead of the photos, and photos already published stay on their listings
+  (public copies - they exist only if the flag was on).
 - **Respects `DIRECT_PHOTO_UPLOADS`:** with that kill switch off the section sends each photo as a file to
   `copy_photos_upload` (the plain form's path) instead of the background upload.
 - **Remove when:** the photos are live in production and the deny is verified - then drop the flag, keep the code.

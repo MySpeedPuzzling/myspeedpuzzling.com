@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetExportableCollectionItems;
 use SpeedPuzzling\Web\Query\GetExportableCollections;
 use SpeedPuzzling\Web\Query\GetExportableLendBorrowHistory;
 use SpeedPuzzling\Web\Query\GetExportableLentOut;
+use SpeedPuzzling\Web\Query\GetExportablePreviouslyOwned;
 use SpeedPuzzling\Web\Query\GetExportablePuzzleSolveSummary;
 use SpeedPuzzling\Web\Query\GetExportableSellSwap;
 use SpeedPuzzling\Web\Query\GetExportableSellSwapEvents;
@@ -22,6 +23,7 @@ use SpeedPuzzling\Web\Results\Export\ExportableCollection;
 use SpeedPuzzling\Web\Results\Export\ExportableCollectionItem;
 use SpeedPuzzling\Web\Results\Export\ExportableLendBorrowTransfer;
 use SpeedPuzzling\Web\Results\Export\ExportableLentPuzzle;
+use SpeedPuzzling\Web\Results\Export\ExportablePreviouslyOwned;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzle;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzleSolveSummary;
 use SpeedPuzzling\Web\Results\Export\ExportableSellSwapEvent;
@@ -83,6 +85,7 @@ readonly final class PuzzleLibraryExportBuilder
         private GetExportableSellSwap $getExportableSellSwap,
         private GetExportableSellSwapEvents $getExportableSellSwapEvents,
         private GetExportableSoldSwapped $getExportableSoldSwapped,
+        private GetExportablePreviouslyOwned $getExportablePreviouslyOwned,
         private GetExportablePuzzleSolveSummary $getExportablePuzzleSolveSummary,
         private GetCollectionDisplayMode $getCollectionDisplayMode,
         private ResolvePuzzleListInsights $resolvePuzzleListInsights,
@@ -97,11 +100,17 @@ readonly final class PuzzleLibraryExportBuilder
      *                                                    items, keyed by collection item id (OwnCustomValuesInExport
      *                                                    resolves the signed-in player itself) - extra columns at the
      *                                                    end of `collection_items`
+     * @param null|OwnCustomColumns $previouslyOwnedFields the same for their "Previously owned" entries, keyed by entry id
+     *                                                    - extra columns at the end of `previously_owned`
      */
-    public function build(PlayerProfile $player, null|OwnCustomColumns $collectionItemFields = null): ExportDocument
-    {
+    public function build(
+        PlayerProfile $player,
+        null|OwnCustomColumns $collectionItemFields = null,
+        null|OwnCustomColumns $previouslyOwnedFields = null,
+    ): ExportDocument {
         $playerId = $player->playerId;
         $collectionItemFields ??= new OwnCustomColumns();
+        $previouslyOwnedFields ??= new OwnCustomColumns();
 
         $collections = $this->getExportableCollections->byPlayerId($playerId);
         $collectionItems = $this->getExportableCollectionItems->byPlayerId($playerId);
@@ -112,9 +121,10 @@ readonly final class PuzzleLibraryExportBuilder
         $sellSwap = $this->getExportableSellSwap->byPlayerId($playerId);
         $sellSwapEvents = $this->getExportableSellSwapEvents->byPlayerId($playerId);
         $soldSwapped = $this->getExportableSoldSwapped->byPlayerId($playerId);
+        $previouslyOwned = $this->getExportablePreviouslyOwned->byPlayerId($playerId);
 
         $puzzleIds = [];
-        foreach ([$collectionItems, $wishList, $lentOut, $borrowed, $history, $sellSwap, $soldSwapped] as $items) {
+        foreach ([$collectionItems, $wishList, $lentOut, $borrowed, $history, $sellSwap, $soldSwapped, $previouslyOwned] as $items) {
             foreach ($items as $item) {
                 if ($item->puzzle !== null) {
                     $puzzleIds[$item->puzzle->puzzleId] = $item->puzzle->puzzleId;
@@ -207,6 +217,20 @@ readonly final class PuzzleLibraryExportBuilder
                 rows: array_map(
                     static fn (ExportableSoldSwappedItem $item): array => [...$item->toColumns(), ...$puzzleColumns($item->puzzle)],
                     $soldSwapped,
+                ),
+            ),
+            new ExportSection(
+                name: 'previously_owned',
+                description: 'Puzzles that left your home - sold, swapped or given away - with what they kept: the comment, the collections they were in, your own fields and how many photos. price and buyer come from the sale (sold_swapped).',
+                columns: [...ExportablePreviouslyOwned::COLUMNS, ...self::PUZZLE_COLUMNS],
+                rows: array_map(
+                    static fn (ExportablePreviouslyOwned $item): array => [...$item->toColumns($systemCollectionName), ...$puzzleColumns($item->puzzle)],
+                    $previouslyOwned,
+                ),
+                customColumns: $previouslyOwnedFields->labels,
+                customRows: $previouslyOwnedFields->isEmpty() ? [] : array_map(
+                    static fn (ExportablePreviouslyOwned $item): array => $previouslyOwnedFields->of($item->previouslyOwnedId),
+                    $previouslyOwned,
                 ),
             ),
         ];

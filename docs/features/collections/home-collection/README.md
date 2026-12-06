@@ -59,6 +59,48 @@ sold/swapped history page links to it for the owner, the library export gets a s
 = new columns only, `FORMAT_VERSION` unchanged). An entry can be deleted by its owner (its photos go with it).
 The sale's price is shown from `sold_swapped_item` (the entry links to it) - no "Sold for" field is needed.
 
+#### As built (S5, 2026-12-06)
+
+- **The one rule** is `Services\PreviouslyOwned\SoldCopyLeavesHome::afterSale()`, called by
+  `MarkPuzzleAsSoldOrSwappedHandler::removeEverywhere()` for the sold dialog, "Mark as sold to …" (chat, listing
+  request) and each listing of the bulk action - inside the handler's transaction, after the sale is recorded and the
+  listing (with its public photos) is gone. It answers `Results\PreviouslyOwned\SaleAtHome` (`not_owned` /
+  `one_copy_less` + copies left / `removed` / `kept`), which the controllers word as `previously_owned.sold.*`.
+- **Order of the items:** the main collection's item first, then by added date, then id - values (an earlier item's
+  value wins, `CustomValues::with()`), the first non-empty comment and the photos are taken in that order.
+- **More than one copy:** every item holding the largest `copies` goes one down (`changeCopies()`); the entry copies
+  the comment and values of the first of them, `collection_names` = theirs, `owned_since` = their oldest added date;
+  no photo moves, the wishlist is untouched. The "Also remove" switch is about the last copy only.
+- **The last copy, removed (default):** ONE entry; photos fetched for all items (`CopyPhotoRepository::ofCollectionItems`),
+  one per stored object (a copied item shares objects) re-pointed with `CopyPhoto::moveToPreviouslyOwned()` and
+  positions 0..n **before** the items are deleted (their FK would cascade the photos away; the duplicate rows go with
+  their items); then the items and the wishlist entry go. The main collection's name is stored as
+  `Collection::SYSTEM_ID` and worded (`collections.system_name`) where it is shown or exported.
+- **Kept (switch off):** nothing at home changes, no entry - the sale and the listing removal happen as before.
+- **Not owned:** the wishlist entry goes as before, no entry.
+- **How:** `HowPuzzleLeft::fromListing()` - Sell → sold, Swap → swapped, Free → `given_away`; a "Sell or swap" listing
+  asks in the dialog (radios sold / swapped, sold preselected); bulk and "Mark as sold to …" take sold.
+- **The dialog** (`sell-swap/_mark_sold_form.html.twig`, `owned_copies` = `GetCollectionItems::ownedCopies()` - one
+  statement, `asks_how`): copies > 1 = a line "You have N copies - N-1 stay"; exactly one = a `role="switch"` checkbox
+  `remove_from_collection=1` after a hidden `remove_from_collection=0` (works without JavaScript); none = nothing extra.
+  On a collection / unsolved page a puzzle that stays gets its card **replaced** (copies shown, listing badge gone)
+  instead of removed; the toast says what happened. The bulk confirm text (`previously_owned.bulk.message`) explains
+  the rule.
+- **My data → "Previously owned"** (`/{_locale}/my-data/previously-owned`, its own route next to the three tables -
+  `my_data/_tabs.html.twig` is the shared tab bar): `PreviouslyOwnedController` → `PreviouslyOwnedOfViewer` (takes no
+  player id) → `GetPreviouslyOwnedPuzzles` (one statement; price and counterparty from the linked `sold_swapped_item`,
+  worded as the history; the photo count by subquery; a secret picture is masked). A row opens the read-only sheet in
+  the modal (`previously_owned_entry`, a page of its own without JavaScript): puzzle, how · date · price · counterparty
+  · copies, "Was in", "In your collection since", comment, own values (`GetPreviouslyOwnedPuzzleValues::forViewer()` +
+  `my_fields/_previously_owned_values.html.twig`, every field of the player incl. archived ones) and the photos
+  (`CopyPhotoUrls::ofPreviouslyOwnedPuzzle()`, presigned, `private, no-store`). **Delete entry** = a `<details>`
+  confirm step → `DeletePreviouslyOwnedPuzzle` (stateless token `my_data_edit`): the entry and its photo rows now,
+  `DeleteCopyPhotoObjects` after the commit (objects only when unreferenced); the sale stays on the history. Anybody
+  else's entry is 404, a guest is sent to sign in. The sold/swapped history page links it.
+- **Export:** section `previously_owned` (`GetExportablePreviouslyOwned`, one statement; own fields via
+  `OwnCustomValuesInExport::onPreviouslyOwnedOfSignedInViewer()`, the fields for collection items + any other field an
+  entry holds; photos as a count) - docs/features/data-export.md.
+
 ### Photos of your copy (D2, D3)
 
 - Up to 6 per collection item, ordered, each with an optional caption (≤ 80 characters; "box back", "missing piece
@@ -81,6 +123,38 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
   references it - `DeleteUnreferencedStoredFiles`); move keeps them; two items becoming one keep the union up to 6;
   removing the item deletes them (after commit); sold → "Previously owned"; account deletion deletes the
   `private/copies/<playerId>/` prefix.
+
+#### On a listing - as built (S5, 2026-12-06)
+
+- **The picker** `sell-swap/_listing_photo_picker.html.twig` sits in the add form, the edit modal and the edit page
+  (members' own listing forms) when the copy has photos and `COPY_PHOTOS` is on: square tiles, 3 a row at 390 px, the
+  real checkbox `listing_photos[]` (copy photo id) covers the tile; a hidden `listing_photos_shown=1` tells the
+  controller the picker was there - **without it the listing's photos are left alone**. Thumbnails through
+  `CopyPhotoUrls::ofOwnPuzzle()` (the signed-in player's photos of every item of the puzzle, one per object; the
+  answer becomes `private, no-store`). Published photos whose private photo is gone (`copy_photo_id` set null) are
+  listed as `listing_photos_kept[]` tiles, ticked until unticked.
+- **Saving** = the listing message as before, then a separate `PublishListingPhotos` (`ListingPhotoPublisher`): a
+  photo problem never loses the listing edit - the toast / flash says "Saved, but …" (too many, not saved). The
+  handler checks the listing and every ticked photo are the seller's own and of a collection item of the listing's
+  puzzle ("not found" otherwise), at most `ListingPhotoLimits::MAX_PER_LISTING` (= 6), copies a ticked object server
+  side (`Filesystem::copy()`) to `players/<playerId>/listing-<listingId>-<16 hex>.jpg` and writes a `ListingPhoto`
+  row; a still-ticked one keeps its row (positions renumbered); an unticked one loses its row now and its public object
+  after the commit (`DeleteCopyPhotoObjects`).
+- **Listings going:** `ListingPhotosGoing::listingsGoing()` next to every `ListingRequestCloser::listingsGoing()`
+  (sold, bulk sold, removed, bulk removed, admin removal, a puzzle merge dropping a duplicate listing) deletes the rows
+  and queues the public objects after the commit - `ListingPhotosGoingCoverageTest`. Account deletion removes them with
+  the `players/<id>/` directory.
+- **Shown:** the seller's sell/swap list card - a "📷 N" badge (`_listing_photos_badge.html.twig`) and a small
+  lightGallery strip of 56 px thumbnails (`_listing_photos.html.twig`, `|thumbnail('puzzle_small')`, full size
+  `puzzle_large`) - from `GetSellSwapListItems` (`photo_paths` = one `json_agg` subquery per row of the same
+  statement); the marketplace card shows the badge (`GetMarketplaceListings` `photo_count` subquery on the page's rows
+  - no statement more). The catalogue picture stays the card image. API v1 sell-swap answers carry `photos` (public
+  URLs). Free for everybody; `ListingPhotosCanaryTest` guards that nothing is public before it is ticked and only the
+  public key afterwards.
+- **Known edges:** two rows of one object on a listing - the object shared by copied items - are one photo; if the row
+  a published photo came from is deleted while a twin row remains, the published photo becomes an "orphan" tile (its
+  public copy stays until unticked). A commit failing after the copy leaves an unreferenced public object (the daily
+  prune covers `private/copies/` only).
 
 #### As built (S2, 2026-12-06)
 
@@ -242,7 +316,7 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
 
 `CustomValuesCoverageTest` + `CustomValuesPrivacyCanaryTest` (values never on a shared page; the new readers listed),
 a new `CopyPhotosPrivacyCanaryTest` + coverage test (no `private/` path or presigned URL on any page anybody but the
-owner opens, nor in API v1), a new `SharedCollectionCanaryTest` (guest, stranger, chosen player, blocked chosen
+owner opens, nor in API v1), `ListingPhotosCanaryTest` + `ListingPhotosGoingCoverageTest` (S5), a new `SharedCollectionCanaryTest` (guest, stranger, chosen player, blocked chosen
 player, owner), `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `OwnFieldsSentryScrubber` /
 `GenericObjectSerializer` for every new message carrying values, `PuzzleMergeForeignKeyCoverageTest` for every new FK
 to `puzzle`.

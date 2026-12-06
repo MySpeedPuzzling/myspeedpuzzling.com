@@ -631,3 +631,263 @@
         transform: rotate(180deg);
     }
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// S5 - "Previously owned" (templates/previously_owned/) and photos on a listing (templates/sell-swap/_listing_photos*,
+// _listing_photo_picker.html.twig). Thumbnails are squares of a fixed size, so nothing jumps while they load; every
+// target is at least 44 px.
+// ---------------------------------------------------------------------------------------------------------------------
+
+// The sold dialog: what the sale does at home
+.sold-at-home {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.75rem;
+    border: 1px solid var(--#{$prefix}border-color-translucent);
+    border-radius: 0.5rem;
+
+    > .bi {
+        font-size: 1.25rem;
+        line-height: 1.25;
+        color: $gray-600;
+    }
+
+    // The switch and its label are one comfortable tap
+    .form-check-label {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .form-check-input {
+        margin-top: 0.75rem;
+    }
+}
+
+// The small gallery of a listing (the seller's list card, the listing detail)
+.listing-photos {
+    display: flex;
+    gap: 0.375rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-bottom: 0.125rem;
+
+    .listing-photos-item {
+        flex: 0 0 auto;
+        display: block;
+        width: 56px;
+        height: 56px;
+        border-radius: 0.375rem;
+        overflow: hidden;
+        background: $gray-100;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+}
+
+// The add / edit listing form: "Show on the listing" - the copy's photos as tiles that tick, 3 a row at 390 px
+.listing-photo-picker {
+    .listing-photo-picker-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+
+        @include media-breakpoint-up(sm) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    .listing-photo-picker-tile {
+        position: relative;
+        display: block;
+        aspect-ratio: 1 / 1;
+        min-height: 44px;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        background: $gray-100;
+        cursor: pointer;
+        outline: 2px solid transparent;
+        outline-offset: -2px;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.6;
+            transition: opacity 0.15s ease-in-out;
+        }
+
+        // The real checkbox stays in the tab order and is announced; the tile shows its state
+        input {
+            position: absolute;
+            opacity: 0;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        &:has(input:checked) {
+            outline-color: var(--#{$prefix}primary);
+
+            img {
+                opacity: 1;
+            }
+
+            .listing-photo-picker-state {
+                background: var(--#{$prefix}primary);
+                border-color: var(--#{$prefix}primary);
+                color: #fff;
+            }
+        }
+
+        &:has(input:focus-visible) {
+            box-shadow: 0 0 0 0.25rem rgba($primary, 0.35);
+        }
+    }
+
+    .listing-photo-picker-state {
+        position: absolute;
+        top: 0.375rem;
+        right: 0.375rem;
+        width: 1.5rem;
+        height: 1.5rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        background: rgba(0, 0, 0, 0.35);
+        color: transparent;
+        font-size: 0.875rem;
+        pointer-events: none;
+    }
+}
+
+// My data's tab "Previously owned": a calm list, each row one tap into its sheet
+.previously-owned-list {
+    border-top: 1px solid var(--#{$prefix}border-color-translucent);
+}
+
+.previously-owned-row {
+    border-bottom: 1px solid var(--#{$prefix}border-color-translucent);
+}
+
+.previously-owned-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 72px;
+    padding: 0.5rem 0.25rem;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        background: $gray-100;
+    }
+}
+
+.previously-owned-picture {
+    flex: 0 0 56px;
+    width: 56px;
+    display: flex;
+    justify-content: center;
+}
+
+.previously-owned-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.previously-owned-name {
+    display: block;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.previously-owned-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.25rem;
+}
+
+.previously-owned-how {
+    font-weight: 500;
+    background: $gray-100;
+    color: $gray-700;
+
+    &.previously-owned-how-sold {
+        background: rgba($success, 0.12);
+        color: darken($success, 10%);
+    }
+
+    &.previously-owned-how-swapped {
+        background: rgba($primary, 0.12);
+        color: darken($primary, 10%);
+    }
+}
+
+.previously-owned-sheet {
+    .previously-owned-details {
+        display: grid;
+        grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+        column-gap: 1rem;
+        row-gap: 0.25rem;
+        font-size: 0.875rem;
+
+        dt {
+            font-weight: 500;
+            color: $gray-600;
+        }
+
+        dd {
+            margin: 0;
+        }
+    }
+
+    .previously-owned-photos {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+
+        img {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            border-radius: 0.5rem;
+            background: $gray-100;
+        }
+    }
+}
+
+.previously-owned-delete {
+    > summary {
+        list-style: none;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    &[open] > summary {
+        display: none;
+    }
+
+    .previously-owned-delete-confirm {
+        max-width: 22rem;
+    }
+}

@@ -363,3 +363,77 @@ empty state after the last card is moved away, the hint's link leaving the modal
 - `my_data.column.copies` lives in `my_data.*` (the column chooser reads that namespace), not `your_copy.*`.
 - `NativePathConfiguration` still names `edit_collection_item_comment` (harmless: it redirects).
 - `collections.edit_comment.*` translation keys are unused - left for the locales pass (docs/TODO.md).
+
+## S5 - as built (2026-12-06)
+
+Sold / swapped with copies, "Previously owned", photos on a listing. Branch `hc-s5` (not pushed): the code commit,
+the tests commit, the docs commit with this record. Design + as built of record: README "Selling and swapping" →
+"As built (S5)", "Photos of your copy" → "On a listing - as built (S5)"; marketplace view
+`docs/features/marketplace/13-sold-and-listing-photos.md`; export `docs/features/data-export.md` section 10.
+
+**What shipped**
+- `SoldCopyLeavesHome::afterSale()` - the one rule of what a sale does at home, called from
+  `MarkPuzzleAsSoldOrSwappedHandler::removeEverywhere()` (sold dialog, "Mark as sold to …", bulk). Answers `SaleAtHome`;
+  `MarkPuzzleAsSoldOrSwapped` gained `keepInCollection` + `howForBoth`. `HowPuzzleLeft::GivenAway` + `fromListing()`.
+- Sold dialog: copies line / "Also remove it from my collection" switch (hidden 0 + checkbox 1, `role="switch"`) /
+  sold-or-swapped radios for a "Sell or swap" listing; the toast words the outcome; on a collection / unsolved page a
+  puzzle that stays gets its card replaced, not removed. Bulk confirm text explains the rule.
+- My data tab "Previously owned" (`/my-data/previously-owned`, `my_data/_tabs.html.twig` shared by the tables), the
+  read-only sheet (modal + page) with own values and presigned photos, "Delete entry" with a `<details>` confirm
+  (`DeletePreviouslyOwnedPuzzle`); the sold/swapped history links it.
+- Listing photos (D3): picker on the add form, edit modal and edit page; `PublishListingPhotos` (copy to
+  `players/<id>/listing-<listingId>-<hex>.jpg`, unticked = row now + object after commit, limit 6, orphans kept until
+  unticked); `ListingPhotosGoing` beside every `ListingRequestCloser::listingsGoing()` (sold, bulk sold, remove, bulk
+  remove, admin remove, merge); 📷 badge + lightGallery strip on the seller's list card, badge on the marketplace card;
+  API v1 sell-swap `photos` (snake_case serializer: the key is `photos`, placed before the four insight objects).
+- Export section `previously_owned` (+ own fields, photo count).
+- `CopyPhotoUrls::ofOwnPuzzle()` / `ofPreviouslyOwnedPuzzle()` (+ `GetOwnCopyPhotos` counterparts, bound to the
+  signed-in player). Readers: `GetPreviouslyOwnedPuzzles`, `GetPreviouslyOwnedPuzzleValues` (viewer-bound),
+  `GetExportablePreviouslyOwned`, `GetCollectionItems::ownedCopies()`, `GetSellSwapListItems::listingIdOf()`,
+  `ListingPhotoRepository::ofListings()`.
+- English texts under `previously_owned.*` + `listing_photos.*`; S5 SCSS block in `_home-collection.scss`.
+- Guards: `CopyPhotosCoverageTest`, `CustomValuesCoverageTest` (files, the two new public method lists, the sheet
+  template), `BlocklistQueryCoverageTest` (two queries, own history), new `ListingPhotosGoingCoverageTest`, new
+  `ListingPhotosCanaryTest`.
+
+**Statements**
+- Pages not using the feature: none more. The seller's sell/swap list and its API answer: a `json_agg` subquery in the
+  existing statement; the marketplace page: a `COUNT(*)` subquery on the page's rows (both by
+  `sell_swap_list_item_photo.listing_id`, the FK index). Sold dialog GET: +1 (`ownedCopies`, index
+  `collection_item (player_id, puzzle_id)`). Add / edit listing form: +1 (`ofOwnPuzzle`) and +1 (`ofListing`, edit)
+  only with the flag on. Previously owned list: 1 (`previously_owned_puzzle (player_id, left_at)`); sheet: entry +
+  values + fields (only when a value) + photos (only when counted). Export: +1 section, +1 own-field values.
+
+**Decisions taken (Claude)**
+- "Sell or swap" listing: the dialog asks sold / swapped (sold preselected); every other way of marking takes sold.
+- The wishlist entry goes only when the puzzle leaves home (removed / not owned), as before; never on one copy less
+  or kept.
+- One copy less: the entry's `collection_names` / `owned_since` are those of the items that held the most copies.
+- Photos re-pointed one per stored object (copied items share objects), sorted main collection → oldest → position.
+- Publishing runs as its own dispatch after the listing save: a photo problem says "Saved, but …" and never loses the
+  listing edit. Without the `listing_photos_shown` marker (a form without the picker) the photos are left alone.
+- The list's photos on the public sell/swap list card are a small strip under the comment; the card image stays the
+  catalogue picture. There is no separate listing detail page - the seller's list card is the listing's detail.
+- The Previously owned page is its own route (not a `MyDataTab` case) to keep out of S4's table code; the sheet shows
+  every field of the player (archived ones too) that holds a value.
+- "Delete entry" uses the stateless `my_data_edit` token (My data's own edits).
+
+**Gates** - see the report; summary lines pasted there.
+
+**Not verified in a browser** (for the walk): the sold dialog switch by touch / keyboard at 390 px and the toast;
+the card replaced in place on a collection page after "one copy less" / "kept" (copies badge, listing badge gone,
+client-side filters kept); the picker tiles (tick state, focus ring, 3 a row at 390 px, presigned thumbnails
+loading, `referrerpolicy`); the lightGallery strip on the seller's list (opens, swipes, `|thumbnail` presets for a
+`players/…/listing-…` key through imgproxy); the Previously owned list on a phone (long names, the facts line
+wrapping), the sheet modal (scroll, focus on open, the `<details>` delete confirm, the stream closing the modal and
+removing the row); the "Saved, but …" warning toast after an edit in the modal.
+
+**Open questions / decisions for Jan**
+- The images nginx / imgproxy must serve `players/<id>/listing-*.jpg` like other public pictures (no change expected:
+  same directory as finished-puzzle photos) - check on lily before `COPY_PHOTOS` goes on.
+- A commit failing after `Filesystem::copy()` leaves an unreferenced public object; the daily prune covers
+  `private/copies/` only. Extend `PruneCopyPhotos` to `players/*/listing-*`? (not done: it would list every player
+  directory.)
+- The unused Live component `MarkAsSoldSwappedForm` (+ its template) still exists and uses the old texts - delete it?
+- Bulk "Mark as sold/swapped" on a "Sell or swap" listing records sold; ask in the bulk dialog too?
+- Other locales for `previously_owned.*` / `listing_photos.*` are for the locales pass.

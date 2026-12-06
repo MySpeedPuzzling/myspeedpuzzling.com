@@ -1700,11 +1700,18 @@ unverified again. A frame-by-frame recording of the iOS switch (20 fps) shows th
 coming in ~0.4 s later - no white frame, no loading logo. In-tab navigation on iOS (a feed row pushed from Home 6+ s
 after its load, then Back): no `visibilitychange` at all on push or pop, one `puzzle_detail` GET for the push and one
 `hub` GET for Back (stage B) - no request of this feature; `MIN_HIDDEN_MS` and the pending-visit check guard the case
-where a shell's WebView move does hide the page for a moment. **Not walked on Android with the final build** (the shared
-emulator was taken): Back within a tab, a sign-out / sign-in start-over of the tabs, a running stopwatch left in a hidden
-tab, a camera page in a hidden tab - first thing to check on the next Android build. Pins: `NativePageRefreshScriptTest` (shown again: morph,
-notices only, threshold, rapid switching, overlay, Turbo's visit proposed, typed text kept, the launcher, a flash kept,
-a class A copy's notices), `NativeAccountNoticesTest`, `NativeSnapshotPolicyTest` (`REVISIT_ROUTES`).
+where a shell's WebView move does hide the page for a moment. **Android, the `shown-again` build after the review** (API 36 emulator, same setup): sign-in from Home - every tab
+started over signed in; a cold start, 4 s, then Puzzles and Me tapped (recorded at 30 fps) - each page whole at once, no
+loading logo, no fade (a few white frames while a preloaded tab's WebView draws for the first time, as before); the
+address verified meanwhile - Puzzles (`native_account_notices`), Me (`native_you`), Home (`hub`) each lost the banner
+1.5 s after the switch; background, un-verified, foreground 6 s later - only Home asked (`hub`), the hidden tabs did not
+(the event came on the activity's start before the WebView was visible: it counts once the page is - found on this walk);
+Back within a tab (a feed row from Home, then Back) - one `puzzle_detail`, then one `hub` (stage B), nothing else; a
+running stopwatch in the Puzzles tab, 20 s on Home, back - still running (+26 s), not reloaded, only the notices came
+(the banner went). Not walked: a camera page in a hidden tab (nothing is paused any more). Pins: `NativePageRefreshScriptTest` (shown again: morph,
+notices only, threshold, rapid switching, overlay, an open menu, Turbo's visit proposed, typed text kept, the launcher,
+a flash kept, a class A copy's notices, the Android event - also before the WebView is visible -, no Turbo reload of a
+live page), `ShownAgainTest`, `NativeAccountNoticesTest`, `NativeSnapshotPolicyTest` (`REVISIT_ROUTES`).
 
 ## Verified
 

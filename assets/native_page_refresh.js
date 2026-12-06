@@ -838,6 +838,11 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         // A shell that says itself when its tab is shown (Android: every tab's WebView stays `visible` to its page while
         // the tab is hidden, and all of them turn visible together when the app comes back) - its word only
         if (hasNativeBridgeComponent('shown-again')) { // = SHOWN_AGAIN_COMPONENT
+            // The shell's word came while the app was still coming to the front (its WebView not visible yet)
+            if (shownWhileHidden) {
+                shownWhileHidden = false;
+                shownNow();
+            }
             return;
         }
         if (doc.visibilityState !== 'visible' || since === null || Date.now() - since < MIN_HIDDEN_MS) {
@@ -845,8 +850,15 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         }
         shownNow();
     });
-    // The Android shell: its tab selected, or the app back in front with this tab (MainActivity, ShownAgain.kt)
-    doc.addEventListener(SHOWN_AGAIN_EVENT, shownNow);
+    // The Android shell: its tab selected, or the app back in front with this tab (MainActivity, ShownAgain.kt) - sent on
+    // the activity's start, maybe before its WebView is visible again: then it counts once the page is visible
+    let shownWhileHidden = false;
+    doc.addEventListener(SHOWN_AGAIN_EVENT, () => {
+        shownWhileHidden = doc.visibilityState === 'hidden';
+        if (!shownWhileHidden) {
+            shownNow();
+        }
+    });
 
     doc.addEventListener('turbo:load', () => {
         loadedAt = Date.now();

@@ -326,6 +326,12 @@ final class NativePageRefreshScriptTest extends TestCase
 
         // Without the event (a hidden tab's page when the app comes back): nothing
         self::assertSame([], $this->harness(['scenario' => 'shown-again', 'shell' => 'android'])['requests']);
+
+        // The app back in front: the shell's word comes on the activity's start, before the WebView is visible again - it
+        // counts once the page is visible
+        $foreground = $this->harness(['scenario' => 'shown-again', 'shell' => 'android', 'shellSaysWhileHidden' => true]);
+        self::assertSame(0, $foreground['whileHidden']);
+        self::assertCount(1, $this->list($foreground, 'requests'));
     }
 
     /**

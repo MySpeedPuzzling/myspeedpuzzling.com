@@ -652,6 +652,12 @@ switch (input.scenario) {
             }
             // A tab switch or the background: seconds; a screen pushed or popped in the same tab: a moment
             await settle(input.hiddenFor ?? 1100);
+            // The Android shell's word on the activity's start, before its WebView is visible again
+            if (input.shellSaysWhileHidden) {
+                w.document.dispatchEvent(new w.Event('msp:shown-again'));
+                await settle(100);
+                out.whileHidden = requests.length;
+            }
             visibility = 'visible';
             w.document.dispatchEvent(new w.Event('visibilitychange'));
             // The Android shell: its tab selected (the WebView's own visibility says nothing there)

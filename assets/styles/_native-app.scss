@@ -572,3 +572,27 @@ html.native-top-bar-lift {
         clip-path: inset(0 -1rem);
     }
 }
+
+// A background refresh's re-render of a Live Component (native_page_refresh.js sets `data-msp-quiet-render` on the
+// component's root while it runs - docs/features/mobile-apps/native-chrome.md "The puzzle list as B") shows no loading
+// state inside that component: no spinner, no "Searching…", no dimmed list for what the player did not ask for. Only
+// there - another component the player works with meanwhile keeps its own; a disabled button keeps its look elsewhere
+html.native-app [data-msp-quiet-render] {
+  &[data-loading="show"],
+  &[data-loading$="removeClass(d-none)"],
+  [data-loading="show"],
+  [data-loading$="removeClass(d-none)"] {
+    display: none !important;
+  }
+
+  &[data-loading$="removeClass(invisible)"],
+  [data-loading$="removeClass(invisible)"] {
+    visibility: hidden !important;
+  }
+
+  &[data-loading="addClass(opacity-50)"],
+  [data-loading="addClass(opacity-50)"],
+  [data-loading="addAttribute(disabled)"]:disabled {
+    opacity: 1 !important;
+  }
+}

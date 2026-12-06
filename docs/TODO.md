@@ -54,8 +54,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Jan on TestFlight: push / Back / swipe-back on a slow connection, the ☰ and sign-in sheets
 
 ## Apps: page cache, after stage B (`docs/features/mobile-apps/native-chrome.md` "Page cache, stage B")
-- [ ] The puzzle list (Puzzles tab root) as B: `puzzle_load_more_controller.js` must not append its pages again on a
-      restored copy, and PuzzleSearch must not be re-rendered while appended pages are shown (it drops them - a jump)
+- [x] The puzzle list (Puzzles tab root) as B - 2026-12-06 (native-chrome.md "The puzzle list as B")
 - [ ] Ladders as B once the ladder cache stream has landed (`LadderTable` is lazy, 4 per page) - and after PR #624 (only the
       new rows of "Show more" / gap rows are sent): check that a B refresh keeps the rows a player revealed
 - [x] Messages list as B with the optimistic read on tap (proposal section 6) - 2026-12-06
@@ -64,7 +63,8 @@ that would otherwise be forgotten. Newest section on top.
 - [x] Rows that arrive above during the player's fling stay unanchored (F16, #611) - walked 2026-12-06: a `scrollBy`
       during iOS momentum stops the fling dead, so the skip stays (native-chrome.md "Page cache, after stage B")
 - [ ] Tempo after the deploy: `/_components/*` requests per app page view on B pages must not rise (a component with the
-      fresh page's props re-renders from that markup); compare a week before / after
+      fresh page's props re-renders from that markup); compare a week before / after - also the `/en/puzzle` GETs: a list
+      with appended pages is held (not re-rendered) but every Back / showing again still sends the page's GET
 - [ ] Forward previews (`content="cache"` instead of `no-preview`) need an app build first: iOS `LoadingState` fades in
       every render on a screen without a page screenshot - walked: the preview fades in, then the fresh page flashes
       white and fades in again

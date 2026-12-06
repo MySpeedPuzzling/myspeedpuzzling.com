@@ -1,6 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 import { session } from '@hotwired/turbo';
 
+// native_page_refresh.js REFRESH_HOLD (not imported: that module is the apps' own bundle part)
+const HOLD = 'data-msp-refresh-hold';
+
 /**
  * Appends further puzzle-search result pages from the puzzle_search_items
  * endpoint without re-rendering the already visible items.
@@ -20,6 +23,18 @@ import { session } from '@hotwired/turbo';
  * restoration identifier, which a restore visit brings back) and loaded again on Back. A filter
  * or search change (a live re-render brings a new button) starts the count over; the scroll
  * position is written at most every 300 ms.
+ *
+ * The puzzle list is a class B page in the apps (docs/features/mobile-apps/native-chrome.md "The puzzle list as B"): Back
+ * shows the copy Turbo kept - with the appended pages and at the scroll position - and while pages are appended the grid
+ * holds a hidden mark `<span hidden data-msp-refresh-hold="N">` (their number), so the background refresh never
+ * re-renders PuzzleSearch (that would drop them). A copy with the mark already holds its pages: nothing is loaded again.
+ * The mark is a child of the grid, never an attribute of it: the library lays attributes a script set back over its
+ * re-renders, but replaces the grid's content as a whole (data-skip-morph) - any re-render (a filter) takes the mark away
+ * with the pages.
+ * While a page loads the button is `aria-busy` (a page in that state is never kept for Back - native_page_cache.js); a copy
+ * kept anyway shows the button ready again. A tap while PuzzleSearch re-renders (the library's `aria-busy` on its root, or
+ * the background refresh's `data-msp-quiet-render` set just before) waits for that render: it would replace the grid with
+ * page one under the appended page.
  */
 export default class extends Controller {
     static targets = ['grid', 'footer', 'button', 'spinner', 'label', 'remaining'];
@@ -31,10 +46,19 @@ export default class extends Controller {
             return;
         }
 
+        // A copy taken while a page loaded: the button is ready again (that load ended with the page it was on)
+        this.loading = false;
+        this.ready();
+
         this.restoreKey = this.keyForHere();
         const saved = this.read();
+        // A copy kept for Back (class B): its appended pages and the scroll position are there already
+        const mark = this.hasGridTarget ? this.gridTarget.querySelector(`[${HOLD}]`) : null;
+        const held = mark !== null ? Number(mark.getAttribute(HOLD)) || 0 : 0;
 
-        if (saved !== null && saved.pages > 0) {
+        if (held > 0) {
+            this.pages = held;
+        } else if (saved !== null && saved.pages > 0) {
             this.restore(saved);
         }
 
@@ -69,6 +93,9 @@ export default class extends Controller {
         this.forget();
         this.pages = 0;
         this.restoreKey = this.keyForHere();
+        if (this.hasGridTarget) {
+            this.gridTarget.querySelectorAll(`[${HOLD}]`).forEach((mark) => mark.remove());
+        }
     }
 
     keyForHere() {
@@ -119,19 +146,75 @@ export default class extends Controller {
         }
     }
 
-    async load() {
-        const url = this.buttonTarget.dataset.nextUrl;
+    // The grid's hidden mark of the appended pages (created at the first one)
+    holdMark() {
+        let mark = this.gridTarget.querySelector(`[${HOLD}]`);
+        if (mark === null) {
+            mark = document.createElement('span');
+            mark.hidden = true;
+            this.gridTarget.prepend(mark);
+        }
 
-        if (this.loading || !url) {
+        return mark;
+    }
+
+    ready() {
+        if (this.hasButtonTarget) {
+            this.buttonTarget.removeAttribute('aria-busy');
+            this.buttonTarget.disabled = false;
+            if (this.hasSpinnerTarget) {
+                this.spinnerTarget.classList.add('d-none');
+            }
+            if (this.hasLabelTarget) {
+                this.labelTarget.classList.remove('d-none');
+            }
+        }
+    }
+
+    // A re-render of the component running (the library's own `aria-busy` on its root, or the background refresh's mark):
+    // done when its root has neither (or after 10 s)
+    renderDone() {
+        const root = this.element.closest('[data-controller~="live"]') ?? this.element.closest('[data-msp-quiet-render]');
+        const rendering = () => root !== null && (root.getAttribute('aria-busy') === 'true' || root.hasAttribute('data-msp-quiet-render'));
+        if (!rendering()) {
+            return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+            const observer = new MutationObserver(() => {
+                if (!rendering()) {
+                    finish();
+                }
+            });
+            const timer = setTimeout(() => finish(), 10000);
+            const finish = () => {
+                observer.disconnect();
+                clearTimeout(timer);
+                resolve();
+            };
+            observer.observe(root, { attributes: true, attributeFilter: ['aria-busy', 'data-msp-quiet-render'] });
+        });
+    }
+
+    async load() {
+        if (this.loading || !this.hasButtonTarget || !this.buttonTarget.dataset.nextUrl) {
             return;
         }
 
         this.loading = true;
+        this.buttonTarget.setAttribute('aria-busy', 'true');
         this.buttonTarget.disabled = true;
         this.spinnerTarget.classList.remove('d-none');
         this.labelTarget.classList.add('d-none');
 
         try {
+            await this.renderDone();
+            // After a background re-render the button is page one's: its URL is the one to load
+            const url = this.hasButtonTarget ? this.buttonTarget.dataset.nextUrl : null;
+            if (!url) {
+                return;
+            }
+
             const response = await fetch(url, {
                 headers: { 'Accept': 'application/json' },
             });
@@ -144,6 +227,9 @@ export default class extends Controller {
 
             this.gridTarget.insertAdjacentHTML('beforeend', data.html);
             this.pages = (this.pages ?? 0) + 1;
+            if (window.isNativeApp) {
+                this.holdMark().setAttribute(HOLD, String(this.pages));
+            }
 
             if (!this.restoring) {
                 this.remember();
@@ -157,12 +243,7 @@ export default class extends Controller {
             }
         } finally {
             this.loading = false;
-
-            if (this.hasButtonTarget) {
-                this.buttonTarget.disabled = false;
-                this.spinnerTarget.classList.add('d-none');
-                this.labelTarget.classList.remove('d-none');
-            }
+            this.ready();
         }
     }
 }

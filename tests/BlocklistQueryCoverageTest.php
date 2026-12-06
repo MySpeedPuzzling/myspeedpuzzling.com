@@ -150,6 +150,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetUserSolvedPuzzles' => self::OWN_DATA,
         'GetXpLaunchVerification' => self::AGGREGATE,
         'GetXpProfile' => self::OWN_DATA,
+        'GetYourCopy' => 'The owner\'s "Your copy" sheet of their own collection item: whom they lent the puzzle to is their own lending record (bilateral history, like GetUserPuzzleStatuses).',
     ];
 
     public function testEveryQueryTouchingPlayersHasDecidedAboutTheBlocklist(): void

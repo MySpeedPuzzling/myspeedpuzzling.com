@@ -1,0 +1,108 @@
+{#
+    Up to 5 photos of the result in the add/edit-time form (docs/features/result-photos.md, result_photos_controller.js).
+    result_photos = ResultPhotosFormState (null while switched off - the form then shows its single photo field).
+
+    The form's own field (`finishedPuzzlesPhoto`) stays the photo picker and carries the cover on the add form, as it
+    always did. Photos 2-5 only ever travel as tokens of the background upload; the controller writes the row's inputs
+    (`result_photos_present`, `result_photos[]`) right before the form is sent - without JavaScript there are none and
+    the form saves its one photo exactly as before.
+#}
+{% set photo_name = solved_puzzle is defined ? solved_puzzle.manufacturerName ~ ' ' ~ solved_puzzle.puzzleName : '' %}
+<div class="result-photos{{ is_native_app() ? ' result-photos-app' }}"
+     data-controller="result-photos"
+     data-result-photos-max-value="{{ result_photos.max }}"
+     data-result-photos-editing-value="{{ result_photos.editing ? 'true' : 'false' }}"
+     data-result-photos-max-file-bytes-value="{{ constant('SpeedPuzzling\\Web\\Value\\PhotoUploadLimits::MAX_PHOTO_BYTES') }}"
+     data-result-photos-upload-url-value="{{ path('photo_upload_start') }}"
+     data-result-photos-upload-csrf-token-value="{{ csrf_token('photo_upload') }}"
+     data-result-photos-report-url-value="{{ path('photo_upload_report') }}"
+     data-result-photos-texts-value="{{ {
+         cover: 'result_photos.cover'|trans,
+         make_cover: 'result_photos.make_cover'|trans,
+         remove: 'photo_stash.remove'|trans,
+         retry: 'result_photos.retry'|trans,
+         waiting: 'result_photos.waiting'|trans,
+         not_uploaded: 'result_photos.not_uploaded'|trans,
+         with_form: 'result_photos.with_form'|trans,
+         left_out: browser_translation('result_photos.left_out'),
+         too_many: browser_translation('result_photos.too_many'),
+         not_image: 'result_photos.not_image'|trans,
+         too_large: 'result_photos.too_large'|trans,
+         uploading: 'photo_upload.uploading'|trans,
+         uploading_slow: 'photo_upload.uploading_slow'|trans,
+         retrying: 'photo_upload.retrying'|trans,
+         photo_waiting: 'photo_upload.waiting'|trans,
+         preparing: 'forms.compressing_images'|trans,
+     }|json_encode }}"
+>
+    <label class="form-label" for="{{ solving_time_form.finishedPuzzlesPhoto.vars.id }}">{{ 'result_photos.label'|trans }}</label>
+    {{ form_errors(solving_time_form.finishedPuzzlesPhoto) }}
+
+    {# Desktop: photos can be dropped here, from the computer's folders (shown by the controller, pointer devices only) #}
+    <div class="result-photos-drop d-none" data-result-photos-target="dropzone">
+        <i class="ci-cloud-upload me-1" aria-hidden="true"></i>{{ 'result_photos.drop'|trans }}
+        <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-action="result-photos#choose">{{ 'result_photos.choose'|trans }}</button>
+    </div>
+
+    <ul class="result-photos-tiles list-unstyled" data-result-photos-target="list" aria-label="{{ 'result_photos.label'|trans }}">
+        {% for tile in result_photos.tiles %}
+            <li class="result-photos-tile"
+                data-result-photos-target="tile"
+                {% if tile.isStored %}data-path="{{ tile.path }}"{% else %}data-token="{{ tile.token }}"{% endif %}>
+                <button type="button" class="result-photos-tile-body" data-action="result-photos#tapped" aria-label="{{ 'result_photos.make_cover'|trans }}">
+                    {% if tile.isStored %}
+                        <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': photo_name}) }}" src="{{ tile.path|thumbnail('puzzle_small') }}">
+                    {% elseif tile.hasPreview %}
+                        <img alt="" src="{{ path('photo_stash_preview', {token: tile.token}) }}">
+                    {% else %}
+                        <i class="bi bi-image" aria-hidden="true"></i>
+                    {% endif %}
+                </button>
+                <span class="result-photos-cover badge">{{ 'result_photos.cover'|trans }}</span>
+                <button type="button" class="result-photos-remove btn-close" data-action="result-photos#remove" aria-label="{{ 'photo_stash.remove'|trans }}"></button>
+                {# The add form's cover kept from a refused submit travels in the form's own field, as before #}
+                {% if loop.first and not result_photos.editing and tile.token is not null %}
+                    <input type="hidden" name="photo_stash[finishedPuzzlesPhoto]" value="{{ tile.token }}" data-result-photos-target="coverToken">
+                {% endif %}
+            </li>
+        {% endfor %}
+        <li class="result-photos-add-tile d-none" data-result-photos-target="addTile">
+            <button type="button" class="result-photos-add" data-action="result-photos#choose">
+                {# A camera where the picker offers one (iOS: Take Photo); the Android app's file picker has none #}
+                <i class="{{ is_ios() ? 'bi bi-camera' : 'ci-add' }}" aria-hidden="true"></i>
+                <span>{{ 'result_photos.add'|trans }}</span>
+            </button>
+        </li>
+    </ul>
+
+    {% if result_photos.lost > 0 %}
+        <div class="small text-warning-emphasis mb-2" role="alert">{{ 'result_photos.lost'|trans({'%count%': result_photos.lost}) }}</div>
+    {% endif %}
+
+    <div class="small text-muted mb-1" role="status" aria-live="polite" data-result-photos-target="status"></div>
+    <div class="small text-danger mb-1" role="alert" hidden data-result-photos-target="error"></div>
+
+    {#
+        The picker - visible without JavaScript (one photo, as always), behind the Add tile with it.
+        `accept="image/*"` makes iOS offer Take Photo / Photo Library. Not in the Android app: there it makes Hotwire
+        1.4.1 offer a Camera that fails silently (refused without the CAMERA permission the manifest declares, and its
+        photo dropped when `multiple` is set - walked on the emulator, docs/features/result-photos.md "Platforms as
+        walked"), so the Android app keeps the file picker it always had (no accept), with `multiple`.
+    #}
+    {% set photo_input_attr = {
+        class: 'form-control file-drop-input result-photos-input',
+        multiple: 'multiple',
+        'data-result-photos-target': 'input',
+    } %}
+    {% if not is_android() %}
+        {% set photo_input_attr = photo_input_attr|merge({accept: 'image/*'}) %}
+    {% endif %}
+    {{ form_widget(solving_time_form.finishedPuzzlesPhoto, {attr: photo_input_attr}) }}
+
+    <div class="form-text" data-result-photos-target="help">
+        <span class="result-photos-help-touch">{{ 'result_photos.help_touch'|trans({'%max%': result_photos.max}) }}</span>
+        <span class="result-photos-help-pointer">{{ 'result_photos.help_pointer'|trans({'%max%': result_photos.max}) }}</span>
+    </div>
+
+    <div data-result-photos-target="refs" hidden></div>
+</div>

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\Puzzler;
+use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 
 readonly final class SolvedPuzzleDetail
 {
@@ -63,6 +64,9 @@ readonly final class SolvedPuzzleDetail
         public null|int $timeLimitSeconds = null,
         // The player typed it (its round had none) - the edit form offers it again only then
         public bool $timeLimitTyped = false,
+        // Photos 2-5 of the result, in order (docs/features/result-photos.md) - shown only where the cover is
+        /** @var list<string> */
+        public array $extraPhotos = [],
     ) {
     }
 
@@ -103,6 +107,7 @@ readonly final class SolvedPuzzleDetail
      *     round_competition_slug?: null|string,
      *     round_series_slug?: null|string,
      *     round_id?: null|string,
+     *     extra_photos?: null|string,
      *  } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -148,6 +153,7 @@ readonly final class SolvedPuzzleDetail
             roundId: $row['round_id'] ?? null,
             timeLimitSeconds: isset($row['time_limit_seconds']) ? (int) $row['time_limit_seconds'] : null,
             timeLimitTyped: ($row['time_limit_typed'] ?? false) === true,
+            extraPhotos: ResultPhotoPaths::fromJson($row['extra_photos'] ?? null),
         );
     }
 

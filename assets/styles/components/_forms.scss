@@ -311,6 +311,166 @@ input[type="search"]::-webkit-search-results-decoration {
   }
 }
 
+// Up to 5 photos of a result in the add/edit-time form (result_photos/_form_row.html.twig, result_photos_controller.js):
+// a row of tiles - 64 px on a phone and in the apps (thumb-sized, ×/tap targets 44 px with their padding), 96 px with
+// a mouse, where the tiles are dragged into order and photos dropped on the row
+
+.result-photos {
+  --rp-tile: 64px;
+
+  &.result-photos-pointer { --rp-tile: 96px; }
+  &.result-photos-touch .result-photos-help-pointer,
+  &.result-photos-pointer .result-photos-help-touch { display: none; }
+  // Without JavaScript only the file input and one help line
+  &:not(.result-photos-touch):not(.result-photos-pointer) .result-photos-help-pointer { display: none; }
+
+  &.is-drop-target .result-photos-drop {
+    border-color: $primary;
+    background-color: rgba($primary, .06);
+  }
+}
+
+.result-photos-drop {
+  margin-bottom: .5rem;
+  padding: .75rem;
+  border: ($input-border-width * 2) dashed $input-border-color;
+  border-radius: $border-radius;
+  color: $gray-600;
+  font-size: $font-size-sm;
+  text-align: center;
+}
+
+.result-photos-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: 0 0 .5rem;
+  padding: 0;
+}
+
+.result-photos-tile,
+.result-photos-add-tile {
+  position: relative;
+  width: var(--rp-tile);
+  height: var(--rp-tile);
+  flex: 0 0 auto;
+}
+
+.result-photos-tile-body,
+.result-photos-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid $border-color;
+  border-radius: $border-radius;
+  background: $gray-100;
+  color: $gray-600;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .bi { font-size: 1.5rem; }
+}
+
+.result-photos-add {
+  flex-direction: column;
+  gap: 2px;
+  border: ($input-border-width * 2) dashed $input-border-color;
+  background: $input-bg;
+  color: $primary;
+  font-size: .6875rem;
+  line-height: 1.1;
+
+  i { font-size: 1.25rem; }
+}
+
+.result-photos-pointer .result-photos-tile[draggable="true"] { cursor: grab; }
+
+// The cover: a ring and its label; the other tiles are a tap away from it
+.result-photos-tile.is-cover .result-photos-tile-body {
+  border: 2px solid $primary;
+}
+
+.result-photos-cover {
+  display: none;
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  padding: 2px 4px;
+  background: $primary;
+  color: $white;
+  font-size: .5625rem;
+  pointer-events: none;
+
+  .is-cover > & { display: inline-block; }
+}
+
+// × in the corner - a 28 px target that reaches past the tile (44 px with the gap around it)
+.result-photos-remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 3px solid $white;
+  border-radius: 50%;
+  background-color: $gray-200;
+  background-size: 8px;
+  opacity: 1;
+  z-index: 2;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+// Uploading: a thin bar along the bottom; waiting / failed: a short word over a dimmed photo
+.result-photos-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0;
+  background: $primary;
+  border-radius: 0 0 0 $border-radius;
+  transition: width .2s linear;
+  pointer-events: none;
+
+  .is-done > &, .is-failed > &, .is-retry > &, .is-waiting > & { display: none; }
+}
+
+.result-photos-state {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: $border-radius;
+  background: rgba($black, .55);
+  color: $white;
+  font-size: .625rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  pointer-events: none;
+
+  .is-waiting > &, .is-retry > &, .is-failed > & { display: flex; }
+}
+
+.result-photos-tile.is-preparing .result-photos-tile-body,
+.result-photos-tile.is-uploading .result-photos-tile-body img { opacity: .75; }
+
 // Custom from-to of the piece-count filter (_pieces_filter_*.html.twig):
 // as tall as the chips next to it, just wide enough for "100000"
 // (text inputs, so no spinner to make room for)

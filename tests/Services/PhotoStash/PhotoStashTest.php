@@ -135,20 +135,20 @@ final class PhotoStashTest extends KernelTestCase
         self::assertNotNull($first);
         $later = [];
 
-        for ($i = 0; $i < 20; $i++) {
+        for ($i = 0; $i < PhotoStash::MAX_PER_PLAYER; $i++) {
             $this->clock->modify('+1 second');
             $photo = $this->stash->keep($this->photo(), self::PLAYER);
             self::assertNotNull($photo);
             $later[] = $photo->token;
         }
 
-        // The oldest made way for the 21st
+        // The oldest made way for the one over the cap (50: several forms of up to 5 photos - result-photos.md)
         self::assertNull($this->stash->restore($first->token, self::PLAYER));
         self::assertNull($this->stash->describe($first->token, self::PLAYER));
         self::assertNull($this->stash->previewStream($first->token, self::PLAYER));
 
         foreach ($later as $token) {
-            self::assertNotNull($this->stash->restore($token, self::PLAYER), 'The 20 newest are all kept');
+            self::assertNotNull($this->stash->restore($token, self::PLAYER), 'The newest are all kept');
         }
 
         self::assertNotNull($this->stash->restore($theirs->token, self::OTHER_PLAYER), 'Another player has their own room');
@@ -158,7 +158,9 @@ final class PhotoStashTest extends KernelTestCase
     {
         $kept = [];
 
-        for ($i = 0; $i < 10; $i++) {
+        $half = intdiv(PhotoStash::MAX_PER_PLAYER, 2);
+
+        for ($i = 0; $i < $half; $i++) {
             $photo = $this->stash->keep($this->photo(), self::PLAYER);
             self::assertNotNull($photo);
             $kept[] = $photo->token;
@@ -167,14 +169,14 @@ final class PhotoStashTest extends KernelTestCase
 
         $reserved = [];
 
-        for ($i = 0; $i < 11; $i++) {
+        for ($i = 0; $i < PhotoStash::MAX_PER_PLAYER - $half + 1; $i++) {
             $token = $this->stash->reserve(self::PLAYER, 'box.jpg', 'image/jpeg', 1000 + $i);
             self::assertNotNull($token);
             $reserved[] = $token;
             $this->clock->modify('+1 second');
         }
 
-        self::assertNull($this->stash->describe($kept[0], self::PLAYER), 'The oldest kept photo made way for the 11th reservation');
+        self::assertNull($this->stash->describe($kept[0], self::PLAYER), 'The oldest kept photo made way for the reservation over the cap');
 
         foreach (array_slice($kept, 1) as $token) {
             self::assertNotNull($this->stash->describe($token, self::PLAYER));
@@ -191,7 +193,7 @@ final class PhotoStashTest extends KernelTestCase
         self::assertNotNull($first);
         $others = [];
 
-        for ($i = 0; $i < 19; $i++) {
+        for ($i = 0; $i < PhotoStash::MAX_PER_PLAYER - 1; $i++) {
             $this->clock->modify('+1 second');
             $token = $this->stash->reserve(self::PLAYER, 'box.jpg', 'image/jpeg', 2000);
             self::assertNotNull($token);

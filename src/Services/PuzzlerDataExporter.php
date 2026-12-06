@@ -58,6 +58,8 @@ readonly final class PuzzlerDataExporter
         'pieces_placed',
         'finished_later_seconds',
         'time_limit_seconds',
+        // photos 2-5 of the result, their URLs separated by a space (docs/features/result-photos.md)
+        'more_photo_urls',
     ];
 
     /**

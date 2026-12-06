@@ -155,6 +155,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetCommunityPulse.php' => 'The apps\' home-screen widget (docs/features/mobile-apps/widget.md): the numbers count every result of the last 24 hours except imports (`created_via`), the named rows inner-join the tracker and read solo results only - a result nobody has claimed is never named.',
         'Query/GetStopwatchMilestones.php' => self::PER_PLAYER,
         'Query/GetStoredFileReferences.php' => self::WRITE,
+        'Value/ResultPhotoPaths.php' => 'A result\'s photos 2-5 of a row the calling query already chose (docs/features/result-photos.md) - no figure, no other row.',
         'Query/GetSuggestedPlayers.php' => self::OWN,
         'Query/GetSuspicionEntryFacts.php' => self::OWN,
         'Query/GetSuspiciousTimeCaseDetail.php' => self::ADMIN,

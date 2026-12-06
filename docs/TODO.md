@@ -4,6 +4,20 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Result photos - after phase 1 (`docs/features/result-photos.md` "As built: phase 1", 2026-12-06)
+
+- [ ] Phases 2-4 (show to others, puzzle page, video) - the doc's §8
+- [ ] Undo of a removed result (graveyard restore, duplicates' auto-removal Undo) brings back the cover only, not photos 2-5
+- [ ] Duplicate merge (`takeOverFrom()`) takes over the cover only - photos 2-5 of the removed copy go with it
+- [ ] Objects of photos 2-5 of a deleted result stay in the bucket (rows go by the cascade) - add them to the
+  deletion path's file cleanup
+- [ ] No crop / rotate for photos 2-5 in the row (the single field's image editor is not wired to it)
+- [ ] Real iPhone: Take Photo from the Add tile with `multiple` (the Simulator has no camera; walked headless only)
+- [ ] Android shell: a working camera in the photo picker - ask for the `CAMERA` permission before
+  `ACTION_IMAGE_CAPTURE` (refused today while not granted) and keep the taken photo when the input has `multiple`
+  (Hotwire 1.4.1 drops it); then give the Android app `accept="image/*"` like iOS (`result_photos/_form_row.html.twig`;
+  result-photos.md "Platforms as walked") - needs a new binary
+
 ## Year of birth - age groups (`docs/features/player-birth-year.md`, 2026-12-06)
 
 - [ ] Jan: App Store Connect App Privacy - confirm "Other Data" (App Functionality) covers the year of birth (`docs/features/mobile-apps/store/privacy-answers.md`). Google Play needs no change: "Other info" was already declared as collected, optional, App functionality, not shared (checked in the console 2026-12-07)

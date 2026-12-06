@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Exceptions\CollectionAlreadyExists;
 use SpeedPuzzling\Web\Exceptions\FirstTryAlreadyTaken;
 use SpeedPuzzling\Web\Exceptions\PuzzleIdTaken;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeAlreadySaved;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdReused;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdTaken;
 use SpeedPuzzling\Web\Exceptions\SuspiciousPpm;
@@ -106,6 +107,7 @@ final class PuzzleAddController extends AbstractController
         readonly private AddFormCustomFields $addFormCustomFields,
         readonly private UnfinishedResultForm $unfinishedResultForm,
         readonly private AddFormArtists $addFormArtists,
+        readonly private ResultPhotosForm $resultPhotosForm,
     ) {
     }
 
@@ -663,6 +665,11 @@ final class PuzzleAddController extends AbstractController
                 // (docs/features/artists/README.md "P3"); every mode adds a new puzzle the same way
                 $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
 
+                // Photos 2-5 of the result (docs/features/result-photos.md) - the very last step, one that never throws
+                if ($mode !== PuzzleAddMode::Collection) {
+                    $this->resultPhotosForm->saveSubmitted($request, $timeId->toString(), $userProfile->playerId, newResult: true);
+                }
+
                 return $response;
             } catch (HandlerFailedException $exception) {
                 $refusal = $exception->getPrevious();
@@ -676,6 +683,11 @@ final class PuzzleAddController extends AbstractController
 
                     // ...and the new puzzle's artists, unless the first save stored them already
                     $this->addFormArtists->saveSubmitted($request, $addedPuzzleId);
+
+                    // ...and its other photos, unless the first save stored them already (nothing is stored twice)
+                    if ($mode !== PuzzleAddMode::Collection) {
+                        $this->resultPhotosForm->saveSubmitted($request, $refusal->timeId, $userProfile->playerId, newResult: true);
+                    }
 
                     return $resendAnswer;
                 }
@@ -693,6 +705,8 @@ final class PuzzleAddController extends AbstractController
                 $firstTry = $this->handleException($exception, $addTimeForm) ?? $firstTry;
             }
         }
+
+        $keptPhotos = $this->formPhotoStash->keep($addTimeForm, $restoredPhotos, $userProfile->playerId, $browserPhotoMetadata);
 
         return $this->render('puzzle_add.html.twig', [
             'active_stopwatch' => $activeStopwatch,
@@ -715,7 +729,9 @@ final class PuzzleAddController extends AbstractController
             'duplicate_confirmed' => $duplicateConfirmed,
             'pace_check' => $paceCheck,
             'pace_confirmed' => $paceConfirmed,
-            'kept_photos' => $this->formPhotoStash->keep($addTimeForm, $restoredPhotos, $userProfile->playerId, $browserPhotoMetadata),
+            'kept_photos' => $keptPhotos,
+            // The photo row (up to 5 photos) - null while switched off: the single photo field, byte for byte as before
+            'result_photos' => $this->resultPhotosForm->forForm($request, $userProfile->playerId, $keptPhotos, editing: false),
             'secret_puzzle_notice' => $secretPuzzleNotice,
             'official_entry' => $officialEntry,
             'official_entry_ref' => $officialEntryRef,

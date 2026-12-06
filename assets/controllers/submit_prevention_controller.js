@@ -91,8 +91,14 @@ export default class extends Controller {
         this.boundSubmitEnd = this.submitEnded.bind(this);
         this.boundPhotoChosen = this.photoChosen.bind(this);
         this.boundPhotoChecked = this.photoChecked.bind(this);
+        this.boundResultPhotosChanged = () => {
+            if (this.waitingForUploads) {
+                this.showUploadingState();
+            }
+        };
 
         this.element.addEventListener('submit', this.boundPrevent);
+        this.element.addEventListener('result-photos:changed', this.boundResultPhotosChanged);
         this.element.addEventListener('turbo:submit-end', this.boundSubmitEnd);
 
         if (this.uploadUrlValue !== '') {
@@ -108,6 +114,7 @@ export default class extends Controller {
         this.element.removeEventListener('turbo:submit-end', this.boundSubmitEnd);
         this.element.removeEventListener('change', this.boundPhotoChosen);
         this.element.removeEventListener('change', this.boundPhotoChecked);
+        this.element.removeEventListener('result-photos:changed', this.boundResultPhotosChanged);
         window.clearTimeout(this.stillSavingTimer);
 
         // The form is gone (saved, or replaced by the refused one - whose photos the server kept)
@@ -371,6 +378,36 @@ export default class extends Controller {
         return pending;
     }
 
+    // ------------------------------------------------------------------ the photo row (result_photos_controller.js)
+
+    /**
+     * The photo row of the form (up to 5 photos, docs/features/result-photos.md) uploads its photos itself: Save waits
+     * for them like for its own (`pending`), and their bytes count in the progress on the button (`all`). Nothing
+     * without the row - and nothing when asking fails
+     */
+    resultPhotoUploads() {
+        const detail = { pending: [], all: [] };
+
+        try {
+            this.element.dispatchEvent(new CustomEvent('result-photos:collect', { detail }));
+        } catch (error) {
+            return { pending: [], all: [] };
+        }
+
+        return detail;
+    }
+
+    /** The row writes what it sends (its refs, the cover in the form's own field) - asked again at every step */
+    commitResultPhotos() {
+        try {
+            this.element.dispatchEvent(new CustomEvent('result-photos:commit', {
+                detail: { markProcessed: (file) => this.processedFiles.add(file) },
+            }));
+        } catch (error) {
+            // The form saves its one photo, as before
+        }
+    }
+
     /**
      * Right before the request: an uploaded photo goes as its token (its file input left out of the request), every
      * other photo goes with the form as a file
@@ -378,6 +415,8 @@ export default class extends Controller {
     applyUploads() {
         let direct = 0;
         let inForm = 0;
+
+        this.commitResultPhotos();
 
         for (const input of this.element.querySelectorAll('.file-drop-input')) {
             const entry = this.uploads.get(input);
@@ -962,12 +1001,15 @@ export default class extends Controller {
             this.autoRetried = false;
             this.waitedMs = 0;
 
+            // The photo row's cover goes in the form's own field - in place before anything below looks at the fields
+            this.commitResultPhotos();
+
             // A photo of 0 bytes still in the form would make the request die in the browser - out it goes, the save goes on
             this.dropEmptyPhotos('save');
 
             const fileInputs = this.element.querySelectorAll('.file-drop-input');
             const filesToCompress = this.compressImagesValue ? this.findFilesToCompress(fileInputs) : [];
-            const uploads = this.pendingUploads();
+            const uploads = [...this.pendingUploads(), ...this.resultPhotoUploads().pending];
             // Photos that travel inside the request are asked for one byte first (prepare) - none when every photo was
             // uploaded in the background, the usual case
             const photosToCheck = this.countPhotosGoingWithForm();
@@ -1043,6 +1085,9 @@ export default class extends Controller {
 
             this.waitingForUploads = false;
             this.waitedMs = Date.now() - startedAt;
+
+            // The row's uploads are done (or gave up): its cover goes as a token, or as the file
+            this.commitResultPhotos();
         }
 
         // What still goes with the form as a file (an upload that gave up included): can the browser read it? A photo
@@ -1060,6 +1105,11 @@ export default class extends Controller {
                 continue;
             }
 
+            total += entry.upload.total;
+            loaded += entry.upload.state === 'uploading' ? entry.upload.loaded : entry.upload.total;
+        }
+
+        for (const entry of this.resultPhotoUploads().all) {
             total += entry.upload.total;
             loaded += entry.upload.state === 'uploading' ? entry.upload.loaded : entry.upload.total;
         }

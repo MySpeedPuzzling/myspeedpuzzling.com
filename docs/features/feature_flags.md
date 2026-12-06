@@ -364,6 +364,18 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   - `src/Controller/PhotoUploadStartController.php` — 404 while off
 - **Remove when:** a few weeks of telemetry without trouble — then drop the flag, keep the code paths.
 
+## Result photos: up to 5 per result (`RESULT_PHOTOS`)
+
+- **Feature:** the photo row of the add/edit-time form and the separate step saving photos 2-5
+  (`docs/features/result-photos.md` "As built: phase 1")
+- **Flag:** env var `RESULT_PHOTOS` → parameter `resultPhotos` (`config/services.php`), read only by
+  `ResultPhotosForm::isEnabled()` (also needs `directPhotoUploads` - photos 2-5 travel only as tokens).
+- **Default:** **ON** (`1`). It is the kill switch: `0` = the form is the single photo field again and a submitted row
+  is ignored; photos already saved stay shown.
+- **Gated files:** `src/Services/ResultPhotos/ResultPhotosForm.php` (`forForm()` null → `_solving_time_form.html.twig`
+  shows the old field; `saveSubmitted()` / `coverBeforeEdit()` do nothing)
+- **Remove when:** phase 2 has been live a few weeks without trouble - then drop the flag, keep the fail-open step.
+
 ## Spreadsheet import: the safety switch that pauses adding (`data_import_settings.adding_paused`)
 
 - **Feature:** adding an import's rows to the profile (`docs/features/data-import/adding.md` "The switch")

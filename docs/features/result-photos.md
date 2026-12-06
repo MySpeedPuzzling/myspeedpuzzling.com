@@ -5,7 +5,7 @@ YouTube video per result. Jan decided everything below on 2026-12-06. The visual
 "Result photos: up to 5, public toggle" (claude.ai artifact `c79dd7d5-ff36-495e-b329-79c7abee77b0`; its artboards are
 also in the delivering session's scratchpad as `*.dc.html`).
 
-Status: **being built** (phases below). Today, before this, a result has one photo (`puzzle_solving_time.finished_puzzle_photo`)
+Status: **phase 1 built** (2026-12-06, "As built: phase 1" below); phases 2-4 to do. Today, before this, a result has one photo (`puzzle_solving_time.finished_puzzle_photo`)
 and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_owner`, `puzzle_result/_body.html.twig`
 `isEditableBy`).
 
@@ -127,3 +127,75 @@ and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_own
 4. **Video**: the YouTube field, id parsing, thumbnail fetch, tile + viewer + apps hand-off, report/remove, moderators.
 
 Then: `LEGAL_TEXTS_V2` flag cleanup (`docs/features/feature_flags.md`), separately.
+
+## As built: phase 1 (2026-12-06)
+
+Up to 5 photos per result, still seen only by whoever may edit the result. Nothing of `puzzle_solving_time`, the form
+types, `AddPuzzleSolvingTime` / `AddPuzzleTracking` / `EditPuzzleSolvingTime` or their handlers changed; without
+JavaScript (or with the switch off) the form is the single photo field it was.
+
+- **Table** `result_photo` (`ResultPhoto`, `ResultPhotoRepository`; migration `Version20261206222818`, additive): photos
+  2-5 with `position` 2..5, the privacy-safe `upload_metadata` summary, FK `ON DELETE CASCADE`. `result_media` is not
+  built yet (it carries the switch and the video - phases 2 and 4). The `photo` → path rule: a stored photo 2-5 is
+  `players/<tracker>/<timeId>-<token>.<ext>` - deterministic, so the form's resend finds what it stored and stores
+  nothing twice (no token column needed).
+- **Form row** `templates/result_photos/_form_row.html.twig` + `assets/controllers/result_photos_controller.js`, included
+  by `_solving_time_form.html.twig` (add page, edit page, edit modal) whenever `ResultPhotosForm::forForm()` gives a
+  state. The form's own `finishedPuzzlesPhoto` input stays the picker (`multiple`, hidden behind the Add tile;
+  `accept="image/*"` + a camera icon on iOS, `accept="image/*"` on the web, **no `accept` in the Android app** - see
+  "Platforms as walked"); tiles 64 px on touch screens, 96 px + a dropzone + drag to reorder on pointer
+  devices (`(pointer: fine)`); tap a tile = make it the cover, × removes, a failed tile with a retry taps to resume. Each
+  photo uploads in the background like the cover always did (`assets/photo_upload.js`, field `resultPhotos` for the
+  telemetry); more than 5 picked = the first ones that fit + a line saying how many were left out.
+- **Wire format** (plain inputs next to the Symfony form, written by the controller right before the request -
+  `ResultPhotoRef`): `result_photos_present=1`, `result_photos[]` in order = `form` (only first: the photo of the form's
+  own field), `upload:<token>`, `stored:<path>`; `result_photos_left_out=N` (photos that could not be uploaded). On the
+  add form the cover still travels as `photo_stash[finishedPuzzlesPhoto]` (or as the file) and is stored by the
+  unchanged handler. `submit_prevention_controller.js` asks the row for its uploads (`result-photos:collect`) and lets it
+  write its inputs (`result-photos:commit`) - Save waits for every photo, as for the cover.
+- **Separate save step** `ResultPhotosForm::saveSubmitted()` - the controllers' last step after the result is saved (also
+  in the "already saved" branch of a resend); never throws (logs `'exception' => $e`, flashes
+  `result_photos.flash.save_failed` / `.not_saved`). `StoreResultPhotos` (`HandledOutsideTransaction`: restores each
+  stash token, checks it with `FinishedPuzzlePhoto::constraint()`, strips it with `ImageOptimizer` + the
+  `UploadedImageMetadata` summary, writes it) → `ArrangeResultPhotos` (`SerializedByLock` per result: the first photo
+  is the cover through `PuzzleSolvingTime::coverPhotoArranged()`, the others become rows 2..n, the rest is deleted;
+  photographer badges recalculated when the cover appears/disappears) → the removed objects go through
+  `DeleteUnreferencedStoredFiles` (`GetStoredFileReferences` knows `result_photo`). Edit with the file fallback: the
+  old cover can stay as photo 2 (`coverBeforeEdit()`).
+- **422**: `forForm()` rebuilds the row from the refs - the cover from `FormPhotoStash`, photos 2-5 from their stash
+  tokens (preview made on the spot); a photo whose token expired is counted and said.
+- **Stash cap** `PhotoStash::MAX_PER_PLAYER` 20 → 50.
+- **Read side** (still owner-only): `ResultPhotoPaths::sqlColumn()` (photos 2-5 as JSON, only for a row with a cover)
+  in `GetPlayerSolvedPuzzles` (profile rows: "+N" on the cover, all photos in the lightGallery, under the same
+  `is_owner` as the cover) and `GetPuzzleResultDetail` (gated in SQL to the viewer who may edit the result: tracker or
+  team member); `extraPhotos` on `SolvedPuzzle`, `SolvedPuzzleDetail`, `PuzzleResultAttempt`. Only imgproxy renditions
+  (`thumbnail` filter) are shown.
+- **Export**: results column `more_photo_urls` (space-separated URLs of photos 2-5, the last column).
+- **Kill switch** `RESULT_PHOTOS` (default 1, `docs/features/feature_flags.md`); also off while `DIRECT_PHOTO_UPLOADS`
+  is off (photos 2-5 travel only as tokens).
+- Tests: `tests/Controller/ResultPhotos/ResultPhotosFormTest.php` (add + resend, EXIF stripped, left-out flash, 422,
+  edit arrange/remove, no-script edit, kill switch, who sees the photos), `ResultPhotoRefTest`,
+  `StoreResultPhotosHandlerTest`; the readers are classified in the coverage tests.
+- Loose ends: `docs/TODO.md` "Result photos".
+
+### Platforms as walked (2026-12-06)
+
+Walked against an isolated copy of the dev data (`php -S` on the branch, a `_test` clone of the dev DB):
+
+- **Web, phone width (606 px) and desktop width (1280 px)**: several photos picked at once, tap = cover, × removes,
+  drag to reorder (pointer devices), a 422 (no time) restores all three in their order, Save while uploads run waits
+  ("Uploading photos… N %") and saves all of them, a store that cannot be reached = the cover goes with the form and
+  photo 2 is marked "Not uploaded"; the edit page and the edit modal arrange, add and remove; the owner's profile row
+  shows "+N" and the gallery all photos, the result detail all photos.
+- **Android app** (emulator `msp_pixel`, debug build of this branch pointed at the walk server): with
+  `accept="image/*"` Hotwire 1.4.1's `FileChooserDelegate` offers **Camera** + Photos, but the camera fails silently
+  twice over: `ACTION_IMAGE_CAPTURE` is refused while the app has not been granted the `CAMERA` permission its manifest
+  declares (online competitions) - most players never granted it - and, granted, the taken photo is dropped when the
+  input has `multiple` (it arrives without `multiple`). The Photo Picker returned 3 photos fine. So the Android app keeps
+  the picker it always had (no `accept` = the Files picker, no camera), with `multiple`: 3 photos picked at once, cover
+  changed, a 422 restored all three, Save stored cover + 2. Making the camera work is a shell change (TODO).
+- **iOS**: the branch's Debug build was built and launched in the iOS Simulator (iPhone 17, iOS 27.2) against the walk
+  server, but this Mac has no Simulator app window (headless `simctl` only) and no tap tool, so nothing could be
+  tapped; the flows were walked in Chrome with the iOS app's user agent at phone width instead (camera Add tile, app
+  markup). The Simulator has no camera anyway - Take Photo with `multiple` needs a real iPhone (TODO).
+- The form's resend (same `time_id`) is covered by `ResultPhotosFormTest`, not walked by hand.

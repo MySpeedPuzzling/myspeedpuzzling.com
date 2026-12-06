@@ -12,6 +12,9 @@ use Doctrine\DBAL\Connection;
  * a storage key is checked, so a file is only ever called unreferenced when
  * nothing at all uses it - the safety net for deleting files after the fact.
  *
+ * A result's photos: the cover (`puzzle_solving_time.finished_puzzle_photo`) and photos 2-5 (`result_photo`,
+ * docs/features/result-photos.md) - a photo moved between the two stays referenced.
+ *
  * Competition displays (D-displays-overlays.md §3.2): the design's background picture, every element's `props.path`
  * (image elements - any type, so nothing a display shows is ever called unreferenced) and the rotators' `props.images`.
  * Every display row counts, so a duplicated display keeps the files its source shares with it.
@@ -37,6 +40,7 @@ readonly final class GetStoredFileReferences
             $query = <<<SQL
 SELECT avatar AS path FROM player WHERE avatar IN (:paths)
 UNION SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE finished_puzzle_photo IN (:paths)
+UNION SELECT path FROM result_photo WHERE path IN (:paths)
 UNION SELECT image FROM puzzle WHERE image IN (:paths)
 UNION SELECT proposed_image FROM puzzle_change_request WHERE proposed_image IN (:paths)
 UNION SELECT original_image FROM puzzle_change_request WHERE original_image IN (:paths)

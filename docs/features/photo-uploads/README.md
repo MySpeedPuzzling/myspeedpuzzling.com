@@ -103,7 +103,7 @@ Why this one:
   resend of the same form (the answer got lost, the automatic retry) restores them, passes validation and is answered
   as the saved result (`SolvingTimeAlreadySaved` → "This result was already saved"). They expire after
   `PhotoStash::KEEP_HOURS` (24 h) like any kept photo; `PhotoStash::MAX_PER_PLAYER` went from 6 to 20 so used photos
-  never push out the current form's.
+  never push out the current form's, and to 50 with up to 5 photos per result (`docs/features/result-photos.md`).
 - `MultiscanTray::createPuzzle(photoToken)` - quick-add takes the background-uploaded box photo by token when no file
   comes with the action.
 - `PhotoUploadReportController` - `POST /-/photo-upload-report`, telemetry (§5).

@@ -187,5 +187,6 @@ ratings; no admin action that clears an avatar / bio / comment (content-reports.
 - Google Play: Data safety updated with C9 (live audio/video processed ephemerally) and sent for review; Purchase
   history stays Optional (nobody has to buy - Jan 2026-12-03); target audience 13+, IARC ratings as above, ads No.
 - **To update (2026-12-07, year of birth in Edit profile):** App Store Connect App Privacy - "Other Data" purposes
-  unchanged, note now covers the year of birth; Google Play Data safety - "Other info" gets the year of birth
-  (optional, App functionality, not shared). Jan in the consoles - `docs/TODO.md`.
+  unchanged, note now covers the year of birth (Jan to confirm - `docs/TODO.md`). Google Play Data safety: no change
+  needed - "Other info" was already declared (collected, not shared, not ephemeral, optional, App functionality;
+  checked in the console 2026-12-07); Google's form has no per-item list, so the year of birth falls under it.

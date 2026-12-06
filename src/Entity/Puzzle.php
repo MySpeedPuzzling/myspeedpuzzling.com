@@ -66,6 +66,11 @@ class Puzzle
     #[Column(type: Types::TEXT, nullable: true)]
     public null|string $searchNamesApostrophes = null;
 
+    // PuzzleSearchKeys::looseNames() of the names (null when none holds punctuation) - maintained here
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::TEXT, nullable: true)]
+    public null|string $searchNamesLoose = null;
+
     // PuzzleSearchKeys::codes() of the EAN and brand code - maintained here, never written by SQL
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::TEXT, nullable: true)]
@@ -350,6 +355,7 @@ class Puzzle
     {
         $this->searchNames = PuzzleSearchKeys::names($this->name, $this->alternativeNames());
         $this->searchNamesApostrophes = PuzzleSearchKeys::apostropheNames($this->name, $this->alternativeNames());
+        $this->searchNamesLoose = PuzzleSearchKeys::looseNames($this->name, $this->alternativeNames());
         $this->searchCodes = PuzzleSearchKeys::codes($this->ean, $this->identificationNumber);
     }
 
@@ -481,5 +487,6 @@ class Puzzle
         $this->alternativeNames = $alternatives->toArray();
         $this->searchNames = PuzzleSearchKeys::names($name, $alternatives);
         $this->searchNamesApostrophes = PuzzleSearchKeys::apostropheNames($name, $alternatives);
+        $this->searchNamesLoose = PuzzleSearchKeys::looseNames($name, $alternatives);
     }
 }

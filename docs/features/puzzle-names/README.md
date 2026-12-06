@@ -107,6 +107,24 @@ with it, 8 contains it); what matches and the counts stay the fold's, and withou
 Kept apart from `search_names` on purpose - its lines would make "cat" a whole word of "cat's" and reach the batch
 lookups (`sqlNameLines()`, `nameSimilarity()`). A null key (before the rebuild) is the old order.
 
+**Punctuation key** (`search_names_loose`, since `SearchText::VERSION` 5, feedback 2026-12-06): the fold keeps
+punctuation, so it had to be typed as the name writes it - `spiderman` / `spider man` found nothing for "Spider-Man",
+`mr bean` nothing for "Mr. Bean: Holiday", `rock roll` nothing for "Rock & Roll". The fold stays as it is
+(`changeNames()` drops names that fold equal, and the events search, site-search tiers, the import's pairing and the
+literal `%` `_` `\` searches depend on it); instead every name holding punctuation (anything but a letter, number,
+mark or space) is stored once more without it, two ways - each run a space and dropped
+(`SearchText::punctuationVariants()`, `PuzzleSearchKeys::looseNames()`: "Spider-Man" → `\nspider man\nspiderman\n`;
+null for names without punctuation, 8,771 of 41,282 puzzles on the dev copy). Trigram index
+`custom_puzzle_search_names_loose_trgm` (the condition's extra OR branch stays one BitmapOr, ~0.1 ms). The typed text
+(3+ characters, `PuzzleSearchQuery::MIN_VARIANT_LENGTH`) is tried against it as typed when it has no punctuation,
+else its own variants against it and against `search_names` ("mr. bean" finds "Mr Bean", "spider–man" finds
+"Spider-Man"). These matches rank 5 / 3 / 2 (whole / starts / contains) after every tier of the typed text itself, so
+a row that matched before keeps its rank. A text of punctuation only gives no variant (never `'%%'`). The marks
+(`SearchHighlighter`), the "Matched: …" line (`SearchText::foldedContains()`), the add-form picker (Tom Select field
+`loose`, `PuzzleChoicesBuilder::FORMAT_VERSION` 2) and the browser filters of the library / sell-swap lists and the
+event-offers picker (`search_fold.js` `holdsLoosely()`, pinned to PHP by `SearchFoldParityTest`) follow the same rule.
+Not covered: words (`rock and roll` for "Rock & Roll").
+
 EAN lines (`e:`) hold digits without leading zeros; brand-code lines (`c:`) hold letters and digits only. The tags
 matter: 167 brand codes equal some stored EAN. A code that is not an EAN ("X002ROECA7") is a `c:` line, never folded
 to digits.

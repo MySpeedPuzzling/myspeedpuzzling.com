@@ -62,6 +62,16 @@ final class PuzzleSearchKeysTest extends TestCase
         self::assertNull(PuzzleSearchKeys::apostropheNames('Cats', PuzzleNames::fromArray([['name' => 'Kočky', 'language' => 'cs']])));
     }
 
+    public function testLooseKeyHoldsTheNamesWithPunctuationWithoutIt(): void
+    {
+        self::assertSame("\nspider man\nspiderman\nmr bean holiday\n", PuzzleSearchKeys::looseNames('Spider-Man', PuzzleNames::fromArray([
+            ['name' => 'Mr. Bean: Holiday', 'language' => null],
+            ['name' => 'Spider–Man', 'language' => 'en'],
+            ['name' => 'Cats', 'language' => null],
+        ])));
+        self::assertNull(PuzzleSearchKeys::looseNames("Cat's Got Mail", PuzzleNames::fromArray([['name' => 'Kočky', 'language' => 'cs']])));
+    }
+
     public function testNamesKeyOfAPuzzleWithoutOtherNames(): void
     {
         self::assertSame("\nstrasse? strasse\n", PuzzleSearchKeys::names('Straße? Strasse', new PuzzleNames()));

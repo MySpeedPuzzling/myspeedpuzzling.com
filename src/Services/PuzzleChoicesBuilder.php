@@ -11,6 +11,8 @@ use SpeedPuzzling\Web\Value\BrandCodeCheckDigit;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleName;
+use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\SearchText;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -27,7 +29,7 @@ readonly final class PuzzleChoicesBuilder
      * differently for the same puzzles - a browser holding an older answer would otherwise get a 304 for it until
      * the next deploy changes the release in the ETag (on dev and in tests nothing else would).
      */
-    public const int FORMAT_VERSION = 1;
+    public const int FORMAT_VERSION = 2;
 
     /**
      * Tom Select's `searchField` for these options, weighted. Its scoring (@orchidjs/sifter) adds up, per field,
@@ -41,6 +43,8 @@ readonly final class PuzzleChoicesBuilder
         ['field' => 'name', 'weight' => 3],
         ['field' => 'names', 'weight' => 2],
         ['field' => 'codes', 'weight' => 1],
+        // Every name without its punctuation, spaced and dropped: "spiderman" finds "Spider-Man" here too
+        ['field' => 'loose', 'weight' => 1],
         ['field' => 'piecesCount', 'weight' => 1],
     ];
 
@@ -54,7 +58,7 @@ readonly final class PuzzleChoicesBuilder
     /**
      * @param iterable<AutocompletePuzzle|PuzzleOverview> $puzzles
      *
-     * @return list<array{value: string, text: string, name: string, names: string, codes: string, piecesCount: int}>
+     * @return list<array{value: string, text: string, name: string, names: string, codes: string, loose: string, piecesCount: int}>
      */
     public function build(iterable $puzzles, string $locale): array
     {
@@ -67,7 +71,7 @@ readonly final class PuzzleChoicesBuilder
      *
      * @param iterable<PuzzleOverview> $puzzles
      *
-     * @return list<array{value: string, text: string, name: string, names: string, codes: string, piecesCount: int, brand: string, brandName: string}>
+     * @return list<array{value: string, text: string, name: string, names: string, codes: string, loose: string, piecesCount: int, brand: string, brandName: string}>
      */
     public function buildWithBrands(iterable $puzzles, string $locale): array
     {
@@ -79,14 +83,14 @@ readonly final class PuzzleChoicesBuilder
             $options[$index]['brandName'] = $puzzle->manufacturerName;
         }
 
-        /** @var list<array{value: string, text: string, name: string, names: string, codes: string, piecesCount: int, brand: string, brandName: string}> $options */
+        /** @var list<array{value: string, text: string, name: string, names: string, codes: string, loose: string, piecesCount: int, brand: string, brandName: string}> $options */
         return $options;
     }
 
     /**
      * @param iterable<AutocompletePuzzle|PuzzleOverview> $puzzles
      *
-     * @return list<array{value: string, text: string, name: string, names: string, codes: string, piecesCount: int}>
+     * @return list<array{value: string, text: string, name: string, names: string, codes: string, loose: string, piecesCount: int}>
      */
     private function options(iterable $puzzles, string $locale, bool $withBrand): array
     {
@@ -149,11 +153,27 @@ HTML;
                     [$eans, $brandCodes, implode(', ', BrandCodeCheckDigit::aliases($puzzle->puzzleEan, $puzzle->puzzleIdentificationNumber))],
                     static fn (string $codes): bool => $codes !== '',
                 )),
+                'loose' => self::loose($puzzle->puzzleName, $puzzle->puzzleAlternativeNames),
                 'piecesCount' => $puzzle->piecesCount,
             ];
         }
 
         return $options;
+    }
+
+    /**
+     * The names without their punctuation (SearchText::punctuationVariants() on the names as written - Tom Select
+     * folds case and accents itself, and folding thousands of names here would cost a brand's whole list ~100 ms)
+     */
+    private static function loose(string $name, PuzzleNames $names): string
+    {
+        $lines = [];
+
+        foreach ([$name, ...array_map(static fn (PuzzleName $other): string => $other->name, $names->all())] as $text) {
+            $lines = [...$lines, ...SearchText::punctuationVariants($text)];
+        }
+
+        return implode("\n", array_unique($lines));
     }
 
     private static function escape(string $value): string

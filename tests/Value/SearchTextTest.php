@@ -51,6 +51,52 @@ final class SearchTextTest extends TestCase
         yield 'combining mark at the start or after a space removed' => ["\u{0301}mark x \u{0308}\u{0301}y e\u{0301}", 'mark x y e'];
     }
 
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('punctuationVariants')]
+    public function testPunctuationVariants(string $folded, array $expected): void
+    {
+        self::assertSame($expected, SearchText::punctuationVariants($folded));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function punctuationVariants(): iterable
+    {
+        yield 'hyphen: spaced and dropped' => ['spider-man', ['spider man', 'spiderman']];
+        yield 'dot and colon next to spaces give one variant' => ['mr. bean: holiday', ['mr bean holiday']];
+        yield 'ampersand between spaces' => ['rock & roll', ['rock roll']];
+        yield 'digits' => ['time: 10:30', ['time 10 30', 'time 1030']];
+        yield 'en dash and brackets' => ['rome (italy) – night', ['rome italy night']];
+        yield 'no punctuation' => ['cats got mail', []];
+        yield 'only punctuation' => ['%!&', []];
+        yield 'trailing punctuation' => ['wow!', ['wow']];
+        yield 'Thai and Devanagari marks are no punctuation' => ['สวัสดี-नमस्ते', ['สวัสดี नमस्ते', 'สวัสดีनमस्ते']];
+        yield 'Japanese punctuation' => ['猫の時間・夜', ['猫の時間 夜', '猫の時間夜']];
+    }
+
+    #[DataProvider('foldedContains')]
+    public function testFoldedContains(string $text, string $query, bool $expected): void
+    {
+        self::assertSame($expected, SearchText::foldedContains($text, $query));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, bool}>
+     */
+    public static function foldedContains(): iterable
+    {
+        yield 'as typed' => ['spider-man', 'der-m', true];
+        yield 'the name without its punctuation' => ['spider-man', 'spiderman', true];
+        yield 'the name spaced' => ['mr. bean: holiday', 'mr bean holiday', true];
+        yield 'the query without its punctuation' => ['mr bean', 'mr. bean', true];
+        yield 'other punctuation on both sides' => ['spider-man', 'spider–man', true];
+        yield 'not there' => ['spider-man', 'batman', false];
+        yield 'nothing typed' => ['spider-man', '', false];
+    }
+
     public function testFoldedTextNeverHoldsANewline(): void
     {
         self::assertStringNotContainsString("\n", SearchText::fold("First line\nSecond line\u{2028}Third\u{2029}"));

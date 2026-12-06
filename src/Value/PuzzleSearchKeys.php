@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * The search keys a puzzle stores (`search_names`, `search_codes`, `search_names_apostrophes`), built by the entity whenever a name or a code
+ * The search keys a puzzle stores (`search_names`, `search_codes`, `search_names_apostrophes`, `search_names_loose`), built by the entity whenever a name or a code
  * changes (docs/features/puzzle-names/README.md, "Search"). One line per name or code, with a newline before the first
  * and after the last, so a whole-line match is a plain `LIKE '%\n…\n%'`.
  */
@@ -40,6 +40,22 @@ readonly final class PuzzleSearchKeys
             if (str_contains($folded, "'")) {
                 $lines[] = $folded;
             }
+        }
+
+        return self::key($lines);
+    }
+
+    /**
+     * Every name holding punctuation once more without it, spaced and dropped (SearchText::punctuationVariants()),
+     * each line once: "Spider-Man" → "\nspider man\nspiderman\n". Null when no name has punctuation. Searched next to
+     * the names key (PuzzleTextSearch), so the punctuation need not be typed as the name writes it.
+     */
+    public static function looseNames(string $name, PuzzleNames $alternatives): null|string
+    {
+        $lines = [];
+
+        foreach ([$name, ...array_map(static fn (PuzzleName $alternative): string => $alternative->name, $alternatives->all())] as $text) {
+            $lines = [...$lines, ...SearchText::punctuationVariants(SearchText::fold($text))];
         }
 
         return self::key($lines);

@@ -29,7 +29,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  */
 #[AsCommand(
     'myspeedpuzzling:rebuild-puzzle-search-keys',
-    'Builds the search keys (search_names, search_names_apostrophes, search_codes) of every puzzle again. Safe to interrupt and to run again.',
+    'Builds the search keys (search_names, search_names_apostrophes, search_names_loose, search_codes) of every puzzle again. Safe to interrupt and to run again.',
 )]
 final class RebuildPuzzleSearchKeysConsoleCommand extends Command
 {
@@ -82,7 +82,7 @@ final class RebuildPuzzleSearchKeysConsoleCommand extends Command
                 return self::FAILURE;
             }
 
-            fputcsv($report, ['puzzle_id', 'stored_search_names', 'new_search_names', 'stored_search_codes', 'new_search_codes', 'stored_search_names_apostrophes', 'new_search_names_apostrophes'], escape: '');
+            fputcsv($report, ['puzzle_id', 'stored_search_names', 'new_search_names', 'stored_search_codes', 'new_search_codes', 'stored_search_names_apostrophes', 'new_search_names_apostrophes', 'stored_search_names_loose', 'new_search_names_loose'], escape: '');
         }
 
         $io->writeln(sprintf('Search fold version %d%s', SearchText::VERSION, $dryRun ? ' - dry run, nothing is written' : ''));
@@ -108,6 +108,8 @@ final class RebuildPuzzleSearchKeysConsoleCommand extends Command
                             self::readable($drift->expectedCodes),
                             self::readable($drift->storedApostrophes),
                             self::readable($drift->expectedApostrophes),
+                            self::readable($drift->storedLoose),
+                            self::readable($drift->expectedLoose),
                         ], escape: '');
                     }
                 }

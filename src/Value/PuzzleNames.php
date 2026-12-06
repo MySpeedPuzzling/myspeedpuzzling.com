@@ -155,16 +155,17 @@ readonly final class PuzzleNames implements Countable
      */
     public function matching(PuzzleSearchQuery $query, string $mainTitle, null|PuzzleName $shown): null|PuzzleName
     {
-        if ($query->isEmpty() || str_contains(SearchText::fold($mainTitle), $query->folded)) {
+        // As the search finds it: the punctuation of either side spaced or dropped too ("spiderman" ~ "Spider-Man")
+        if ($query->isEmpty() || SearchText::foldedContains(SearchText::fold($mainTitle), $query->folded)) {
             return null;
         }
 
-        if ($shown !== null && str_contains(SearchText::fold($shown->name), $query->folded)) {
+        if ($shown !== null && SearchText::foldedContains(SearchText::fold($shown->name), $query->folded)) {
             return null;
         }
 
         foreach ($this->names as $name) {
-            if (str_contains(SearchText::fold($name->name), $query->folded)) {
+            if (SearchText::foldedContains(SearchText::fold($name->name), $query->folded)) {
                 return $name;
             }
         }

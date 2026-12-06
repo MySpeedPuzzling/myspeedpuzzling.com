@@ -392,6 +392,8 @@ function createCustomIndexes(): void
     // Puzzle search keys of every name and code (Version20261004203522)
     $pdo->exec('CREATE INDEX IF NOT EXISTS custom_puzzle_search_names_trgm ON puzzle USING GIN (search_names gin_trgm_ops)');
     $pdo->exec('CREATE INDEX IF NOT EXISTS custom_puzzle_search_codes_trgm ON puzzle USING GIN (search_codes gin_trgm_ops)');
+    // The punctuation key (Version20261206182907)
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_puzzle_search_names_loose_trgm ON puzzle USING GIN (search_names_loose gin_trgm_ops)');
 
     // Query optimization composite indexes (Version20260102230000; custom_pst_tracked_at_type dropped in Version20260930163200)
     $pdo->exec('CREATE INDEX IF NOT EXISTS custom_pst_player_puzzle_type ON puzzle_solving_time (player_id, puzzle_id, puzzling_type)');

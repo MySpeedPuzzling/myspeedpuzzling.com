@@ -54,6 +54,13 @@ final class SearchHighlighterTest extends TestCase
         // The whole query where the text holds it - never each short word anywhere ("g" in "Salvage Hunting")
         yield ['Crazy Cats Go Salvage Hunting', "Cat's g", 'Crazy <span class="search-highlight">Cats G</span>o Salvage Hunting'];
         yield ['Bring Your Own Puzzle', "Cat's g", 'Bring Your Own Puzzle'];
+        // The punctuation of either side spaced or dropped, as the search finds it
+        yield ['Spider-Man', 'spiderman', '<span class="search-highlight">Spider-Man</span>'];
+        yield ['Spider-Man: Homecoming', 'spider man home', '<span class="search-highlight">Spider-Man: Home</span>coming'];
+        yield ['Mr. Bean: Holiday', 'mr bean holiday', '<span class="search-highlight">Mr. Bean: Holiday</span>'];
+        yield ['Mr Bean', 'mr. bean', '<span class="search-highlight">Mr Bean</span>'];
+        yield ['Spider-Man', 'spider–man', '<span class="search-highlight">Spider-Man</span>'];
+        yield ['Time: 10:30', 'time 1030', '<span class="search-highlight">Time: 10:30</span>'];
         // Word by word when the text does not hold the whole query: 3+ characters anywhere, shorter at a word start
         yield ['Puzzle Moment: Parrot', 'parrot moment', 'Puzzle <span class="search-highlight">Moment</span>: <span class="search-highlight">Parrot</span>'];
         yield ['Wildcats Galore', 'cats g', 'Wild<span class="search-highlight">cats G</span>alore'];

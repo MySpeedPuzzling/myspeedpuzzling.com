@@ -282,6 +282,16 @@ record. Design of record: `sharing.md`; README "Sharing with chosen people" upda
   resolved to nothing (no dividers, no dashed add tile); `tertiary-bg` / `secondary-color` do not exist here (Sass
   grays). Photos are a sheet section like their neighbours; shorter copies / photos texts; the sharing page shows 8
   favourites and the rest behind "Show N more" so the chosen list stays in sight; clearer sharing texts.
+- S4 merged after review. Orchestrator changes: a player's own text field turns one-line with suggestions only once
+  its texts are short (a new own field / one used for notes keeps the textarea); shelf labels are web only for now.
+  Walk (390 px + 1280 px, 368 real cards): **the Not solved / At home chips filtered nothing** - `'0' ?: 'all'` is
+  `'all'` in Twig, so their labels clicked the All radio (fixed, pinned by `CollectionFilterToolsTest`); **a sort took
+  about a second to the next paint** (every card moved at once) - now painted by CSS `order` in ~30 ms, the cards
+  follow in the DOM in idle chunks (focus order = what is seen; `CollectionFilterScriptTest`); small labels let
+  brand · pieces wrap; My data totals had no room between the figures (no `column-gap-*` utilities in this build -
+  other pages using them have the same gap, outside this branch) and the pile fold got a chevron. Walked fine: Set a
+  field (one field = no picker step, "Set on 3 puzzles", selection cleared, 3 rows written), the labels page both
+  sizes, "In your collection · 2 copies · Your copy" in the search opening the sheet in the modal.
 - Added: `custom_copy_photo_path`, `custom_copy_photo_thumbnail_path`, `custom_listing_photo_path` (the reference check
   before deleting an object, the daily prune).
 

@@ -74,18 +74,25 @@
             {{ form_end(form) }}
 
             {% if suggestions is not empty %}
-                <hr>
-                <p class="fs-sm text-muted mb-2">{{ 'collection_sharing.suggestions'|trans }}</p>
-                <div class="d-flex flex-wrap gap-2">
-                    {% for suggestion in suggestions %}
-                        <form action="{{ path('collection_sharing_add', {collectionId: route_collection_id, playerId: suggestion.playerId}) }}" method="post">
-                            <input type="hidden" name="_token" value="{{ csrf }}">
-                            <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill collection-sharing-target d-inline-flex align-items-center gap-1">
-                                <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                                <span class="text-truncate collection-sharing-name">{{ player_display_name(suggestion.playerName, suggestion.playerCode) }}</span>
-                            </button>
-                        </form>
-                    {% endfor %}
+                {# One tap each; past the first few the rest wait behind "Show all" - the list of chosen people stays in sight #}
+                {% set shown_first = 8 %}
+                <div class="border-top mt-3 pt-3">
+                    <p class="fs-sm text-muted mb-2">{{ 'collection_sharing.suggestions'|trans }}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for suggestion in suggestions|slice(0, shown_first) %}
+                            {{ include('collection_sharing/_suggestion.html.twig', {suggestion: suggestion, route_collection_id: route_collection_id, csrf: csrf}, with_context = false) }}
+                        {% endfor %}
+                    </div>
+                    {% if suggestions|length > shown_first %}
+                        <details class="mt-2 collection-sharing-more">
+                            <summary class="fs-sm text-primary collection-sharing-target d-inline-flex align-items-center">{{ 'collection_sharing.suggestions_more'|trans({'%count%': suggestions|length - shown_first}) }}</summary>
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                {% for suggestion in suggestions|slice(shown_first) %}
+                                    {{ include('collection_sharing/_suggestion.html.twig', {suggestion: suggestion, route_collection_id: route_collection_id, csrf: csrf}, with_context = false) }}
+                                {% endfor %}
+                            </div>
+                        </details>
+                    {% endif %}
                 </div>
             {% endif %}
         {% endif %}

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -90,7 +91,7 @@ final class CollectionSharingControllerTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, self::MEMBER);
         $browser->getContainer()->get(Connection::class)->executeStatement(
-            "INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (gen_random_uuid(), :owner, NULL, :viewer, NOW())",
+            "INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (gen_uuid_v7(), :owner, NULL, :viewer, " . TestClock::SQL_NOW . ")",
             ['owner' => self::MEMBER, 'viewer' => PlayerFixture::PLAYER_ADMIN],
         );
 
@@ -152,7 +153,7 @@ final class CollectionSharingControllerTest extends WebTestCase
         $database->executeStatement("UPDATE collection SET visibility = 'shared' WHERE id = :id", ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
         $database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::MEMBER]);
         $database->executeStatement(
-            "INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (gen_random_uuid(), :owner, :collection, :viewer, NOW())",
+            "INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (gen_uuid_v7(), :owner, :collection, :viewer, " . TestClock::SQL_NOW . ")",
             ['owner' => self::MEMBER, 'collection' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'viewer' => PlayerFixture::PLAYER_ADMIN],
         );
 
@@ -182,7 +183,7 @@ final class CollectionSharingControllerTest extends WebTestCase
         $database = $browser->getContainer()->get(Connection::class);
         $database->executeStatement("UPDATE collection SET visibility = 'shared' WHERE id = :id", ['id' => CollectionFixture::COLLECTION_STRIPE_TREFL]);
         $database->executeStatement(
-            "INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (gen_random_uuid(), :owner, :collection, :viewer, NOW())",
+            "INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (gen_uuid_v7(), :owner, :collection, :viewer, " . TestClock::SQL_NOW . ")",
             ['owner' => self::MEMBER, 'collection' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'viewer' => PlayerFixture::PLAYER_ADMIN],
         );
 

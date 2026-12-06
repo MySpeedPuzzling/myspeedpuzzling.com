@@ -102,9 +102,9 @@
 }
 
 .stopwatch-actions {
-    // Reserve space so buttons don't cause layout shift when swapping
-    // Large button (48px) + mt-3 gap (16px) + secondary row (~31px) + pb-2 (8px)
-    min-height: 59px;
+    // One big button's height (52px) + pb-2 (8px): Start and Stop swap without the card jumping; after Stop the paused
+    // block (Add time, Continue, Reset) is taller and grows below
+    min-height: 60px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -112,6 +112,31 @@
 
     .btn-lg {
         min-width: 160px;
+    }
+}
+
+// After Stop (R4-7, stopwatch.html.twig): one column - "Completed! Add time" first and biggest, Continue second, Reset a
+// quiet text button under them (the apps since 2026-12-04, the web since 2026-12-06); a phone on its side: one row
+.stopwatch-paused-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: .75rem;
+    width: 100%;
+    max-width: 22rem;
+    margin: 0 auto;
+
+    &.d-none {
+        display: none !important;
+    }
+
+    .btn-lg {
+        min-width: 0;
+    }
+
+    .stopwatch-reset-link {
+        align-self: center;
+        text-decoration: none;
     }
 }
 
@@ -233,6 +258,13 @@
         [data-stopwatch-target="finishBtn"] {
             margin-top: 0 !important;
         }
+    }
+
+    .stopwatch-paused-actions {
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        max-width: none;
     }
 
     // Rank badge

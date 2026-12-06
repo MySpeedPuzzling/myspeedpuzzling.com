@@ -1,5 +1,7 @@
 {#
-    A country select that country_typeahead_controller.js turns into a typeahead: a flag before every name, the number
+    A country select that country_typeahead_controller.js turns into a typeahead: a flag before every name (the short one
+    in the page's language, CountryCode::localizedName() - as the Players page's chips; typing finds the English name and
+    the code too, `data-search`), the number
     of registered puzzlers after it, World first, then the countries with the most puzzlers. Without JavaScript it is a
     plain select (docs/features/players-page/README.md).
 
@@ -9,14 +11,23 @@
       - selected (null|CountryCode): null = World
       - world_value (string): what World submits - 'world' on the Players page, '' in the directory
       - action (string, optional): data-action of the select
+      - placeholder (string, optional): what it reads while nothing is picked - the Players page's "Another country…",
+        whose chips show the scope on screen; nothing is selected then (World neither). The blank line after its endif
+        keeps the Directory's bytes (Twig drops the newline right after a tag)
 #}
+{% set placeholder = placeholder|default(null) %}
 <select id="{{ id }}" name="{{ name }}" class="form-select form-select-sm country-typeahead"
         data-controller="country-typeahead"
         data-country-typeahead-no-results-value="{{ 'players.scope.no_country'|trans }}"
+        {%- if placeholder is not null %} data-country-typeahead-placeholder-value="{{ placeholder }}"{% endif %}
         {%- if action is defined %} data-action="{{ action }}"{% endif %}>
-    <option value="{{ world_value }}" data-icon="bi bi-globe2"{% if selected is null %} selected{% endif %}>{{ 'players.scope.world'|trans }}</option>
+    {%- if placeholder is not null %}
+    <option value="" selected>{{ placeholder }}</option>
+    {%- endif %}
+
+    <option value="{{ world_value }}" data-icon="bi bi-globe2"{% if selected is null and placeholder is null %} selected{% endif %}>{{ 'players.scope.world'|trans }}</option>
     {% for statistics in countries %}
         {% set country = statistics.country %}
-        <option value="{{ country.name }}" data-icon="fi fi-{{ country.name }}" data-count="{{ statistics.registeredPlayers|plain_number }}"{% if selected == country %} selected{% endif %}>{{ country.value }}</option>
+        <option value="{{ country.name }}" data-icon="fi fi-{{ country.name }}" data-count="{{ statistics.registeredPlayers|plain_number }}" data-search="{{ country.value }} {{ country.name }}"{% if selected == country and placeholder is null %} selected{% endif %}>{{ country.localizedName(app.request.locale) }}</option>
     {% endfor %}
 </select>

@@ -6,10 +6,15 @@
 
     Inputs: scope (CommunityScope), home_country (null|CountryCode), scope_countries (list<CommunityScopeStatistics>, most
     puzzlers first)
+
+    The chips name a country in the page's language, the short way (CountryCode::localizedName(): "United Kingdom", not
+    the list's "United Kingdom of Great Britain and Northern Ireland" - R4-18); the select under them picks *another*
+    country, so it never repeats the chip on screen: it reads "Another country…" (also when World is shown).
 #}
+{% set locale = app.request.locale %}
 {% set country_names = {} %}
 {% for statistics in scope_countries %}
-    {% set country_names = country_names|merge({(statistics.country.name): statistics.country.value}) %}
+    {% set country_names = country_names|merge({(statistics.country.name): statistics.country.localizedName(locale)}) %}
 {% endfor %}
 <nav class="players-scope"
      aria-label="{{ 'players.scope.label'|trans }}"
@@ -25,12 +30,12 @@
         </a>
         {% if home_country is not null %}
             <a href="{{ path('players', {scope: home_country.name}) }}" class="players-scope-option{{ scope.country == home_country ? ' is-active' }}"{% if scope.country == home_country %} aria-current="page"{% endif %}>
-                <i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i><span class="players-scope-option-name">{{ home_country.value }}</span>
+                <i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i><span class="players-scope-option-name" title="{{ home_country.localizedName(locale) }}">{{ home_country.localizedName(locale) }}</span>
             </a>
         {% endif %}
         {% if scope.country is not null and scope.country != home_country %}
             <a href="{{ path('players', {scope: scope.country.name}) }}" class="players-scope-option is-active" aria-current="page">
-                <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i><span class="players-scope-option-name">{{ scope.country.value }}</span>
+                <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i><span class="players-scope-option-name" title="{{ scope.country.localizedName(locale) }}">{{ scope.country.localizedName(locale) }}</span>
             </a>
         {% endif %}
         <a href="#" class="players-scope-option" hidden data-players-scope-guess-target="chip">
@@ -46,6 +51,7 @@
             countries: scope_countries,
             selected: scope.country,
             world_value: 'world',
+            placeholder: 'players.scope.another'|trans,
             action: 'players-scope-guess#pick',
         }) }}
         <noscript><button type="submit" class="btn btn-sm btn-outline-primary">{{ 'players.scope.show'|trans }}</button></noscript>

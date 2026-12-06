@@ -41,7 +41,13 @@ export default class extends Controller {
     pick(event) {
         const code = event.target.value;
 
-        if (code === '' || code === this.currentValue) {
+        if (code === '') {
+            return;
+        }
+
+        // The scope already on screen (its chip is the active one): back to "Another country…", nothing to open
+        if (code === this.currentValue) {
+            event.target.tomselect?.clear(true);
             return;
         }
 

@@ -17,49 +17,15 @@ html.native-app {
 }
 
 html.native-app {
-    // Stopwatch after Stop (R4-7, stopwatch.html.twig): one column of full-width buttons - "Completed! Add time" first
-    // and biggest, Continue second, Reset a quiet text button under them
-    .stopwatch-paused-actions {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: .75rem;
-        width: 100%;
-        max-width: 22rem;
-        margin: 0 auto;
-
-        &.d-none {
-            display: none !important;
-        }
-
-        .btn-lg {
-            min-width: 0;
-            min-height: 3.25rem;
-        }
-
-        .stopwatch-reset-link {
-            align-self: center;
-            text-decoration: none;
-        }
-    }
-
+    // Stopwatch after Stop (R4-7): the one column of buttons is everybody's now (components/_stopwatch.scss); the apps'
+    // big buttons are a little taller
+    .stopwatch-paused-actions .btn-lg,
     .stopwatch-actions > .btn-lg {
         min-height: 3.25rem;
     }
 
-    // A phone on its side (_stopwatch.scss compacts the page there): the three in one row
     @media (orientation: landscape) and (max-height: 500px) {
-        .stopwatch-paused-actions {
-            flex-direction: row;
-            align-items: center;
-            justify-content: center;
-            max-width: none;
-
-            .btn-lg {
-                min-height: 0;
-            }
-        }
-
+        .stopwatch-paused-actions .btn-lg,
         .stopwatch-actions > .btn-lg {
             min-height: 0;
         }
@@ -201,6 +167,27 @@ html.native-app {
             width: 44px;
             height: 44px;
         }
+    }
+}
+
+html.native-app {
+    // Why the camera (R4-10, _barcode_scanner_viewfinder.html.twig): under the spinner while the camera opens - the phone's
+    // first camera prompt comes then - gone with the picture
+    .barcode-scanner-why {
+        position: absolute;
+        top: calc(50% + 1.75rem);
+        left: 1rem;
+        right: 1rem;
+        z-index: 19;
+        margin: 0;
+        color: var(--bs-secondary-color);
+        font-size: .875rem;
+        line-height: 1.4;
+        text-align: center;
+    }
+
+    .barcode-scanner-live .barcode-scanner-why {
+        display: none;
     }
 }
 

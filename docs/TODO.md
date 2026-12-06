@@ -7,8 +7,8 @@ that would otherwise be forgotten. Newest section on top.
 ## Apps - glass top bar (`docs/features/mobile-apps/native-chrome.md` "Glass top bar", Jan's F14, 2026-12-05)
 - [ ] Jan tries the new builds and says good or not (no kill switch - a revert is the way back)
 - [ ] Walk iOS 17-18 (the solid bar, no runtime here) and a real iPhone / Android phone
-- [ ] Android: the events page's month headers stay white under the lifted grey bar - tint a docked one only if Jan
-      finds it out of place (needs script to tell a docked header from the others)
+- [x] Android: the events page's month header docked under the lifted grey bar takes its grey (`markDockedMonthHeader()`,
+      native-chrome.md "Glass top bar"), 2026-12-06 - Jan's look on a device still open
 - [ ] A native screen pushed onto a tab's stack (none today) must call `GlassTopBar.apply` and run under the bar
 
 ## Site search (`docs/features/site-search.md`, F12, 2026-12-05)
@@ -113,10 +113,11 @@ that would otherwise be forgotten. Newest section on top.
 ## Mobile apps - in-app flows left from the UX walk (`docs/features/mobile-apps/polish.md` "Night 2026-12-04", 2026-12-04)
 - [ ] R4-2: typing right after choosing a brand lands in Brand while the puzzles load (slow connection) - needs a careful focus change in the shared add-form controller
 - [ ] R4-8: the search keyboard on open (iOS needs a tap) - native search field, new binary
-- [ ] R4-10: one line of "why" before the first camera prompt of the barcode reader
-- [ ] R4-18: Community shows "World" twice for a guest; long country names cut in the chip
+- [x] R4-10: one line of "why" before the first camera prompt of the barcode reader (polish.md "Left over from R4")
+- [ ] R4-10 on a device: the "why" line under the real camera prompt (Android system dialog, iOS) - walked only in a browser
+- [x] R4-18: Community shows "World" twice for a guest; long country names cut in the chip
 - [ ] R4-23: guest puzzle detail shows the "Pending proposal" badge - product call (it links the public page on purpose)
-- [ ] R4-7 on the mobile web: the same small "Add time" next to Reset after Stop (the apps have the new order)
+- [x] R4-7 on the mobile web: the same small "Add time" next to Reset after Stop (the apps have the new order)
 
 ## Free trial without a waiting period (`docs/features/free-trial/README.md`, 2026-12-02)
 

@@ -822,7 +822,10 @@ drives it: the screen that has the shared WebView listens (`attach` / `detach` i
 starts white whenever its view is created - a new page and Back alike (Hotwire recreates the earlier screen's view) -
 and the restored scroll position lifts it again at once: its scroll event, or `sync` once the visit completed (which
 also keeps a page back at its top from a lifted bar). Only under a sheet does a bar keep its state. A docked strip takes the same grey with no shadow
-(`html.native-top-bar-lift`, `_native-app.scss`: the compact bar, the events toolbar while stuck), served only to a
+(`html.native-top-bar-lift`, `_native-app.scss`: the compact bar, the events toolbar while stuck, and since
+2026-12-06 the events page's month header docked under the bar or the toolbar - `is-docked` from
+`events_page_controller.js` `markDockedMonthHeader()`, the last header whose top reached its sticky place, bleeding
+over the 1rem gutter like the toolbar; no script runs for it on the web or older builds), served only to a
 shell advertising `top-bar-lift` - an older build keeps its white bar with the hairline and white strips. Measured: bar
 and compact bar both rgb 243/245/249 down to the strip's own bottom edge, one edge, no line at the joint. Sheets keep
 their bar. Revert: the four `TopBarLift` calls (`rest`, `attach`, `detach`, `sync`) out of `MspWebFragment` and the hairline

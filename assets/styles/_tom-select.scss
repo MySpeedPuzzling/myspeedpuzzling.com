@@ -16,7 +16,7 @@
  *
  */
 .ts-control {
-    border: 1px solid var(--bs-border-color);
+    border: 1px solid var(--#{$prefix}border-color);
     padding: 10px 16px;
     width: 100%;
     overflow: hidden;
@@ -24,7 +24,7 @@
     z-index: 1;
     box-sizing: border-box;
     box-shadow: none;
-    border-radius: var(--bs-border-radius);
+    border-radius: var(--#{$prefix}border-radius);
     display: flex;
     flex-wrap: wrap;
 }
@@ -102,7 +102,7 @@
 }
 .disabled .ts-control {
     opacity: 0.5;
-    background-color: var(--bs-secondary-bg);
+    background-color: $input-disabled-bg;
 }
 .input-hidden .ts-control > input {
     opacity: 0;
@@ -122,7 +122,7 @@
     border-top: 0 none;
     box-sizing: border-box;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    border-radius: 0 0 var(--bs-border-radius) var(--bs-border-radius);
+    border-radius: 0 0 var(--#{$prefix}border-radius) var(--#{$prefix}border-radius);
 }
 .ts-dropdown [data-selectable] {
     cursor: pointer;
@@ -160,10 +160,10 @@
 }
 .ts-dropdown .active {
     background-color: #f4f4f4;
-    color: var(--bs-body-color);
+    color: var(--#{$prefix}body-color);
 }
 .ts-dropdown .active.create {
-    color: var(--bs-body-color);
+    color: var(--#{$prefix}body-color);
 }
 .ts-dropdown .create {
     color: rgba(52, 58, 64, 0.5);
@@ -248,7 +248,7 @@
     padding: 6px 0.75rem;
     border-bottom: 1px solid #d0d0d0;
     background: color-mix(#fff, #d0d0d0, 85%);
-    border-radius: var(--bs-border-radius) var(--bs-border-radius) 0 0;
+    border-radius: var(--#{$prefix}border-radius) var(--#{$prefix}border-radius) 0 0;
 }
 .ts-wrapper .dropdown-header-close {
     position: absolute;
@@ -266,8 +266,8 @@
 
 .plugin-dropdown_input.focus.dropdown-active .ts-control {
     box-shadow: none;
-    border: 1px solid var(--bs-border-color);
-    box-shadow: var(--bs-box-shadow-inset);
+    border: 1px solid var(--#{$prefix}border-color);
+    box-shadow: $box-shadow-inset;
 }
 .plugin-dropdown_input .dropdown-input {
     border: 1px solid #d0d0d0;
@@ -436,7 +436,7 @@
     padding: 0;
     z-index: 1000;
     background: #fff;
-    border: 1px solid var(--bs-border-color-translucent);
+    border: 1px solid var(--#{$prefix}border-color-translucent);
     border-radius: 0.375rem;
     box-shadow: 0 6px 12px rgba(0, 0, 0, 0.175);
 }
@@ -454,7 +454,7 @@
     height: 0;
     margin: 0.5rem 0;
     overflow: hidden;
-    border-top: 1px solid var(--bs-border-color-translucent);
+    border-top: 1px solid var(--#{$prefix}border-color-translucent);
     margin-left: -0.75rem;
     margin-right: -0.75rem;
 }
@@ -563,7 +563,7 @@
 .ts-wrapper.is-invalid,
 .was-validated .invalid,
 .was-validated :invalid + .ts-wrapper {
-    border-color: var(--bs-form-invalid-color);
+    border-color: $form-feedback-invalid-color;
 }
 .ts-wrapper.is-invalid:not(.single),
 .was-validated .invalid:not(.single),
@@ -584,14 +584,14 @@
 .ts-wrapper.is-invalid.focus .ts-control,
 .was-validated .invalid.focus .ts-control,
 .was-validated :invalid + .ts-wrapper.focus .ts-control {
-    border-color: var(--bs-form-invalid-color);
-    box-shadow: 0 0 0 0.25rem rgba(var(--bs-form-invalid-color), 0.25);
+    border-color: $form-feedback-invalid-color;
+    box-shadow: 0 0 0 0.25rem rgba($form-feedback-invalid-color, .25);
 }
 
 .ts-wrapper.is-valid,
 .was-validated .valid,
 .was-validated :valid + .ts-wrapper {
-    border-color: var(--bs-form-valid-color);
+    border-color: $form-feedback-valid-color;
 }
 .ts-wrapper.is-valid:not(.single),
 .was-validated .valid:not(.single),
@@ -612,19 +612,19 @@
 .ts-wrapper.is-valid.focus .ts-control,
 .was-validated .valid.focus .ts-control,
 .was-validated :valid + .ts-wrapper.focus .ts-control {
-    border-color: var(--bs-form-valid-color);
-    box-shadow: 0 0 0 0.25rem rgba(var(--bs-form-valid-color), 0.25);
+    border-color: $form-feedback-valid-color;
+    box-shadow: 0 0 0 0.25rem rgba($form-feedback-valid-color, .25);
 }
 
 .ts-wrapper {
-    min-height: calc(1.5em + 0.75rem + calc(var(--bs-border-width) * 2));
+    min-height: calc(1.5em + 0.75rem + calc(var(--#{$prefix}border-width) * 2));
     display: flex;
 }
 .input-group-sm > .ts-wrapper, .ts-wrapper.form-select-sm, .ts-wrapper.form-control-sm {
-    min-height: calc(1.5em + 0.5rem + calc(var(--bs-border-width) * 2));
+    min-height: calc(1.5em + 0.5rem + calc(var(--#{$prefix}border-width) * 2));
 }
 .input-group-sm > .ts-wrapper .ts-control, .ts-wrapper.form-select-sm .ts-control, .ts-wrapper.form-control-sm .ts-control {
-    border-radius: var(--bs-border-radius-sm);
+    border-radius: var(--#{$prefix}border-radius-sm);
     font-size: 0.875rem;
 }
 .input-group-sm > .ts-wrapper.has-items .ts-control, .ts-wrapper.form-select-sm.has-items .ts-control, .ts-wrapper.form-control-sm.has-items .ts-control {
@@ -632,20 +632,20 @@
     padding-bottom: 0;
 }
 .input-group-sm > .ts-wrapper.multi.has-items .ts-control, .ts-wrapper.form-select-sm.multi.has-items .ts-control, .ts-wrapper.form-control-sm.multi.has-items .ts-control {
-    padding-top: calc((calc(1.5em + 0.5rem + calc(var(--bs-border-width) * 2)) - 1.5 * 0.875rem - calc((var(--bs-border-width) + 1px) * 2)) / 2) !important;
+    padding-top: calc((calc(1.5em + 0.5rem + calc(var(--#{$prefix}border-width) * 2)) - 1.5 * 0.875rem - calc((var(--#{$prefix}border-width) + 1px) * 2)) / 2) !important;
 }
 .ts-wrapper.multi.has-items .ts-control {
     padding-left: calc(0.75rem - 5px);
     --ts-pr-min: calc(0.75rem - 5px);
 }
 .ts-wrapper.multi .ts-control > div {
-    border-radius: calc(var(--bs-border-radius) - 1px);
+    border-radius: calc(var(--#{$prefix}border-radius) - 1px);
 }
 .input-group-lg > .ts-wrapper, .ts-wrapper.form-control-lg, .ts-wrapper.form-select-lg {
-    min-height: calc(1.5em + 1rem + calc(var(--bs-border-width) * 2));
+    min-height: calc(1.5em + 1rem + calc(var(--#{$prefix}border-width) * 2));
 }
 .input-group-lg > .ts-wrapper .ts-control, .ts-wrapper.form-control-lg .ts-control, .ts-wrapper.form-select-lg .ts-control {
-    border-radius: var(--bs-border-radius-lg);
+    border-radius: var(--#{$prefix}border-radius-lg);
     font-size: 1.25rem;
 }
 .ts-wrapper:not(.form-control, .form-select) {

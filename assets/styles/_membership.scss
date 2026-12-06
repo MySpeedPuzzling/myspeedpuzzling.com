@@ -644,7 +644,8 @@ $membership-coral-ink: #d63c42; // text-safe coral (4.58:1 on white), like the e
   display: flex;
   align-items: center;
   gap: .75rem;
-  margin: 2rem calc(var(--bs-gutter-x, .75rem) * -1) -3rem;
+  // Edge to edge on a phone: the page container is `px-3` (one $spacer)
+  margin: 2rem (-$spacer) -3rem;
   padding: .625rem 1rem calc(.625rem + env(safe-area-inset-bottom));
   border-top: 1px solid $gray-300;
   background: rgba($white, .94);

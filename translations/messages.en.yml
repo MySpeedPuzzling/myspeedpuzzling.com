@@ -7114,6 +7114,11 @@ auth:
         just_get_in: "Just want to get in?"
         get_link_instead: "Get a sign-in code instead"
         submitting: "Saving…"
+        for_account: "For %email%"
+        switch_title: "You're signed in as %current%"
+        switch_intro: "This link sets a new password for %target% and signs you in to that account. %current% is signed out here."
+        switch_continue: "Continue as %target%"
+        switch_stay: "Stay signed in as %current%"
         request_new: "Email me a new link"
     social:
         continue_with: "Continue with %provider%"

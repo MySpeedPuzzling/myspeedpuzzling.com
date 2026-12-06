@@ -120,13 +120,14 @@ progress: `STATUS.md` there.
   pending confirmation → **every exit through `NativeAuthAppRedirect`**
   (never `NativeAuthBinding::callbackUrl()` directly) → `https://<site>/native/auth/callback` (`native_auth_callback`, a
   "go back to the app" page only, never forwards). A token's mode comes from the stored pending sign-in, never the URL.
-  Links: `NativeAppLinks::ROUTES` (route → tab, exact UUID shapes) feeds `/.well-known/apple-app-site-association` and
-  the AndroidManifest App Links filter (pinned by `NativeAppLinksTest`, which also keeps every `#[NotInNativeApp]` route
-  out); `/.well-known/assetlinks.json` fingerprints from `ANDROID_APP_CERT_SHA256` (+ the Play App Signing key after the
-  first upload). The e-mailed sign-in link asks before signing in when the visitor is signed in to another account (web
-  too) or, in the apps, when this WebView did not ask for it (`SignInLinkCheckController`). Log channel `native_auth`
+  Links: `NativeAppLinks::ROUTES` (route → tab, exact UUID/token shapes, incl. the account mails' links -
+  `EmailedAccountLinksTest`) feeds `/.well-known/apple-app-site-association` and the AndroidManifest App Links filter
+  (pinned by `NativeAppLinksTest`, never a `#[NotInNativeApp]` route); `/.well-known/assetlinks.json` fingerprints from
+  `ANDROID_APP_CERT_SHA256` (+ the Play App Signing key). The e-mailed sign-in link asks before signing in when the
+  visitor is signed in to another account (web too; the reset link too - `PasswordResetController`) or, in the apps, when
+  this WebView did not ask for it (`SignInLinkCheckController`). Log channel `native_auth`
   counts hand-offs. Quick actions `/native/shortcut/{add,stopwatch,scan,search}` (`NativeShortcutController`); the tab for
-  a link or quick action = path configuration property `tab` - regenerate the bundled path configurations after a change.
+  a link or quick action = path configuration property `tab` (regenerate the bundled copies).
 - **Native chrome** (`docs/features/mobile-apps/native-chrome.md` - WP11-WP14; contract pinned by
   `NativeContractTest`, never rename a pinned name): components `auth-state` (a sign-in/out or a switch of account - `account` = the player's id - starts every tab
   except the one whose page REPORTED over from its start URL, the tab in front included (the player may switch tabs before the report; #594 -
@@ -205,12 +206,11 @@ progress: `STATUS.md` there.
   loading state = white, the A-sweep logo only over a blank screen (never over Back's screenshot), after 0.8 s, fading
   in 0.25 s, then at least 0.4 s on screen; the page fades in 0.15 s (native-chrome.md "Loading state and instant
   scroll", point 4 F13).
-- **The apps render a slimmed web header** (only shells without the `button` component, e.g. TestFlight 1.0.0) until native chrome exists (phase 5; README "Web chrome in the apps"): no
-  topbar (feedback, language and a member's Membership link live at the end of the site menu, `native/_menu_items`;
-  moderators keep the topbar), no logo / sign-in / register / add icons / guest bell / My profile / Hub-Puzzles-Players
-  items (the tab bar has them); no header at all on modal pages (`NativePathConfiguration::ALL_MODAL_ROUTES`); no
-  footer. Web output must stay unchanged - every change sits behind `is_native_app()` / `is_web()`, server-side (never
-  the JS `html.native-app` class, it flashes).
+- **Slimmed web header** (only shells without `button`, e.g. TestFlight 1.0.0; README "Web chrome in the apps"): no
+  topbar (its links end `native/_menu_items`; moderators keep it), no logo / sign-in / register / add / guest bell / My
+  profile / Hub-Puzzles-Players items; no header on modal pages (`NativePathConfiguration::ALL_MODAL_ROUTES`); no footer.
+  Web output must stay unchanged - every change behind `is_native_app()` / `is_web()`, server-side (never the JS
+  `html.native-app` class, it flashes).
 - **Top bar (Jan 2026-12-02)**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title),
   the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen (the shells
   decide by the stack), Search, Messages, Notifications / Sign in, ☰ = the menu sheet
@@ -233,16 +233,15 @@ progress: `STATUS.md` there.
   (`NavBarPrefill.kt` / `.swift`). iOS 26+ tab pages run under the system's glass bar (`GlassTopBar`, insets set by
   every screen; sheets + iOS 17-18 keep the white `TopBarAppearance`); Android's bar lifts to `$gray-200` on scroll
   (`TopBarLift`, docked strips via `html.native-top-bar-lift`) - native-chrome.md "Glass top bar".
-- **Native titles**: `<title>` in the apps = `native_title` block, default the part of `title` before the first " – ",
-  without the site name; tab roots override it with `native_app.titles.*` (same words as the tab bar), and so does any
-  page whose title is longer than a small phone's bar - `NativeTitlesTest` (every tab root and More page link, 6
-  locales, max 22 columns) fails until it gets one.
+- **Native titles**: `<title>` in the apps = `native_title` block (default: `title` before the first " – "); tab roots
+  and any title wider than a small phone's bar override it (`native_app.titles.*` = the tab bar's words) -
+  `NativeTitlesTest` (tab roots + More page links, 6 locales, max 22 columns).
 - **Auth in the tabs**: a tab root must be an ordinary page, never a modal - guest Add / Profile start on
   `native_sign_in_gate`. Sign-in / sign-up started there or on the welcome page carries `return=/native/after-sign-in`
   (`NativeHistoricalLocationController`), which sends the apps to `/refresh_historical_location` (modal closes, tab
   reloads; the gate redirects a signed-in player once) - only at the end of a Turbo form submission (`Accept` has
-  `text/vnd.turbo-stream.html`); loaded as a page it redirects to `/native/tab/profile` (a refresh of a screen whose URL
-  is that path looped on Android). The e-mailed link never lands on it (`LoginLinkSuccessHandler::linkReturnUrl()`,
+  `text/vnd.turbo-stream.html`); loaded as a page it redirects to `/native/tab/profile` (else a loop on Android). The
+  e-mailed link never lands on it (`LoginLinkSuccessHandler::linkReturnUrl()`,
   the code does) and submits through Turbo on iOS, legacy accounts excepted (links-and-quick-actions.md "Where the link
   lands in the apps").
   Never put `*_historical_location` itself into a link or query string - both shells match path rules against path +

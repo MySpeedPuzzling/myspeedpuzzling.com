@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
+use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Exceptions\InvalidPasswordResetToken;
 use SpeedPuzzling\Web\Exceptions\PasswordResetTokenExpired;
 use SpeedPuzzling\Web\FormData\ResetPasswordFormData;
@@ -13,7 +15,10 @@ use SpeedPuzzling\Web\FormType\ResetPasswordFormType;
 use SpeedPuzzling\Web\Message\ResetPassword;
 use SpeedPuzzling\Web\Security\LoginFormAuthenticator;
 use SpeedPuzzling\Web\Security\UserAccountProvider;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\ValidatePasswordResetToken;
+use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,9 +43,24 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * whoever holds a live token controls the mailbox, which is exactly what an
  * emailed sign-in link already accepts as proof - sending them to /login to type
  * the password they chose seconds ago added friction, not security.
+ *
+ * The form names the account it resets, and a visitor signed in to ANOTHER account is asked first ("You're signed in
+ * as X" - Continue / Stay), as the e-mailed sign-in link does (SignInLinkCheckController): someone could send their own
+ * reset link, and in the apps (the link opens the app, the form is a sheet without an address bar) saving it would
+ * otherwise switch the app to their account silently. Continue is a POST (CSRF token bound to this reset token) that
+ * records the consent in the session - bound to the token and to the account signed in at that moment, for a few
+ * minutes - and only then the form shows; nothing in the link itself can skip the question. Stay keeps the session and
+ * leaves the token unused.
  */
 final class PasswordResetController extends AbstractController
 {
+    /** The Continue button's field, carrying its CSRF token */
+    public const string SWITCH_FIELD = '_switch_confirm';
+
+    private const string SWITCH_SESSION_KEY = 'password_reset_switch';
+
+    private const int SWITCH_LIFETIME_SECONDS = 600;
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly ValidatePasswordResetToken $validatePasswordResetToken,
@@ -48,6 +68,8 @@ final class PasswordResetController extends AbstractController
         private readonly LoggerInterface $logger,
         private readonly Security $security,
         private readonly UserAccountProvider $userAccountProvider,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -71,6 +93,45 @@ final class PasswordResetController extends AbstractController
             return $this->renderDeadToken('expired');
         } catch (InvalidPasswordResetToken) {
             return $this->renderDeadToken('invalid');
+        }
+
+        $signedIn = $this->getUser();
+        $switching = $signedIn instanceof UserAccount && $signedIn->userId !== $userAccount->userId;
+
+        // Before the form handles anything: without the recorded Continue a POST changes nothing either
+        if ($switching) {
+            $tokenHash = hash('sha256', $token);
+
+            if (!$request->isMethodSafe() && $request->request->has(self::SWITCH_FIELD)) {
+                // Continue: recorded only with its CSRF token (a session-backed one, bound to this reset token)
+                if ($this->isCsrfTokenValid(self::switchCsrfId($tokenHash), $request->request->getString(self::SWITCH_FIELD))) {
+                    $request->getSession()->set(self::SWITCH_SESSION_KEY, [
+                        'token_hash' => $tokenHash,
+                        'user_id' => $signedIn->userId,
+                        'expires_at' => $this->clock->now()->getTimestamp() + self::SWITCH_LIFETIME_SECONDS,
+                    ]);
+                }
+
+                return $this->redirectToRoute('password_reset', ['token' => $token], Response::HTTP_SEE_OTHER);
+            }
+
+            if (!$this->switchConfirmed($request, $tokenHash, $signedIn->userId)) {
+                if (!$request->isMethodSafe()) {
+                    // Back to the question (a full-page POST never answers 200 - Turbo would discard it)
+                    return $this->redirectToRoute('password_reset', ['token' => $token], Response::HTTP_SEE_OTHER);
+                }
+
+                $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+                return $this->noReferrer($this->render('password_reset.html.twig', [
+                    'switch_from' => $profile !== null
+                        ? PlayerDisplayName::of($profile->playerName, $profile->code)
+                        : (NativeAuthPendingConfirmation::maskEmail($signedIn->email) ?? $signedIn->email),
+                    'switch_csrf_id' => self::switchCsrfId($tokenHash),
+                    'account_email' => $userAccount->email,
+                    'token' => $token,
+                ]));
+            }
         }
 
         $data = new ResetPasswordFormData();
@@ -106,7 +167,12 @@ final class PasswordResetController extends AbstractController
                 return $this->noReferrer($this->render('password_reset.html.twig', [
                     'form' => $form,
                     'account_email' => $userAccount->email,
+                    'switch_from' => null,
                 ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY)));
+            }
+
+            if ($switching) {
+                $request->getSession()->remove(self::SWITCH_SESSION_KEY);
             }
 
             /** @var HandledStamp $handledStamp */
@@ -135,7 +201,31 @@ final class PasswordResetController extends AbstractController
             // password under the right account. Not an enumeration leak - only the
             // holder of a live token for this account ever sees the page.
             'account_email' => $userAccount->email,
+            'switch_from' => null,
         ]));
+    }
+
+    public static function switchCsrfId(string $tokenHash): string
+    {
+        return 'password_reset_switch_' . $tokenHash;
+    }
+
+    /**
+     * Continue was pressed for this reset token, by the account signed in now, a few minutes ago at most.
+     */
+    private function switchConfirmed(Request $request, string $tokenHash, string $userId): bool
+    {
+        if (!$request->hasSession()) {
+            return false;
+        }
+
+        $confirmation = $request->getSession()->get(self::SWITCH_SESSION_KEY);
+
+        return is_array($confirmation)
+            && ($confirmation['token_hash'] ?? null) === $tokenHash
+            && ($confirmation['user_id'] ?? null) === $userId
+            && is_int($confirmation['expires_at'] ?? null)
+            && $confirmation['expires_at'] > $this->clock->now()->getTimestamp();
     }
 
     private function renderDeadToken(string $outcome): Response

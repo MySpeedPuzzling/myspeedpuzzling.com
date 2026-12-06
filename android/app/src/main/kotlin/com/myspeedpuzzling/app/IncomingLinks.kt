@@ -27,13 +27,17 @@ object IncomingLinks {
         if (host != linkHost.lowercase() && host != base.host?.lowercase()) return null
         // Never the app's own machinery (the sign-in hand-off, tab start URLs) from outside
         if (!path.startsWith("/") || path.startsWith("/native/")) return null
-        // A debug build opens production's links on its own site: never a sign-in link there (its secret would travel
-        // to another host, maybe over plain http)
-        if (host != base.host?.lowercase() && path.startsWith("/login-link/")) return null
+        // A debug build opens production's links on its own site: never a link carrying a secret there (sign-in,
+        // address confirmation, password reset - it would travel to another host, maybe over plain http)
+        if (host != base.host?.lowercase() && carriesSecret(path)) return null
 
         val query = uri.rawQuery?.let { "?$it" } ?: ""
         return baseUrl.trimEnd('/') + path + query
     }
+
+    /** The e-mailed links whose URL is the secret itself (NativeAppLinks::ROUTES on the server) */
+    fun carriesSecret(path: String): Boolean =
+        path.startsWith("/login-link/") || path == "/verify-email" || path.startsWith("/password-reset/")
 
     fun shortcutUrl(name: String, baseUrl: String): String? =
         if (name in shortcuts) "${baseUrl.trimEnd('/')}/native/shortcut/$name" else null

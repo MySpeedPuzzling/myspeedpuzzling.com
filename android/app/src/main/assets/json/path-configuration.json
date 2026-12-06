@@ -717,7 +717,9 @@
         },
         {
             "patterns": [
-                "^/login-link/check(?:\\?.*)?$"
+                "^/login-link/check(?:\\?.*)?$",
+                "^/password-reset/[0-9a-f]{64}(?:\\?.*)?$",
+                "^/verify-email(?:\\?.*)?$"
             ],
             "properties": {
                 "tab": "profile"

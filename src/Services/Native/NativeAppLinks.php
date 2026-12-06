@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Native;
 
+use SpeedPuzzling\Web\Value\PasswordResetToken;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
@@ -13,8 +14,9 @@ use Symfony\Component\Routing\RouterInterface;
  * page that sells membership (`#[NotInNativeApp]`), a voucher link or the membership page must stay in the browser -
  * NativeAppLinksTest walks the whole router and fails when such a route, or any route not listed here, would match.
  *
- * Each link is the exact shape of one route - an id path segment is a 36-character UUID, nothing below it - so a new
- * route under the same prefix (a PNG, a Turbo-less page) never opens the app by accident.
+ * Each link is the exact shape of one route - an id path segment is a 36-character UUID (a token one its own fixed
+ * length, TOKEN_PARAMETERS), nothing below it - so a new route under the same prefix (a PNG, a Turbo-less page,
+ * `/password-reset/sent`) never opens the app by accident.
  *
  * The value is the tab the shell opens the link in (path configuration property `tab`, NativePathConfiguration).
  */
@@ -29,10 +31,27 @@ final readonly class NativeAppLinks
         'player_profile' => 'community',
         // The e-mailed sign-in link: opened in the app it signs the app in (the GET only renders a self-submitting form)
         'sign_in_link_check' => 'profile',
+        // The e-mailed address confirmation (registration, a changed e-mail): the token proves the mailbox, the page
+        // confirms and shows the outcome - grants no session, idempotent (StateChangingGetRoutesTest)
+        'verify_email' => 'profile',
+        // The e-mailed password reset: the form opens as the sign-in funnel's sheet, its POST signs the app in
+        'password_reset' => 'profile',
     ];
 
-    /** Every path parameter of a linked route is an id - a UUID in the URL. */
+    /**
+     * Path parameters that are not an id: route => parameter => the token's exact length (lower-case hex).
+     *
+     * @var array<string, array<string, int>>
+     */
+    private const array TOKEN_PARAMETERS = [
+        'password_reset' => ['token' => PasswordResetToken::LENGTH],
+    ];
+
+    /** Every other path parameter of a linked route is an id - a UUID in the URL. */
     private const string ID = '{id}';
+
+    /** A token parameter in a path template: `{hex:<length>}` */
+    private const string TOKEN_PLACEHOLDER = '/\{hex:(\d+)\}/';
 
     private const string ID_GLOB = '????????-????-????-????-????????????';
 
@@ -46,7 +65,8 @@ final readonly class NativeAppLinks
     }
 
     /**
-     * Path templates of every linked route in every locale, an id written as `{id}` (e.g. `/en/puzzle/{id}`).
+     * Path templates of every linked route in every locale, an id written as `{id}` (e.g. `/en/puzzle/{id}`), a token
+     * as `{hex:<length>}` (`/password-reset/{hex:64}`).
      *
      * @return array<string, string> path template => route (canonical name)
      */
@@ -62,7 +82,14 @@ final readonly class NativeAppLinks
                 continue;
             }
 
-            $templates[(string) preg_replace('/\{[^}]+\}/', self::ID, $route->getPath())] = $canonical;
+            $tokens = self::TOKEN_PARAMETERS[$canonical] ?? [];
+            $template = (string) preg_replace_callback(
+                '/\{([^}]+)\}/',
+                static fn (array $match): string => isset($tokens[$match[1]]) ? '{hex:' . $tokens[$match[1]] . '}' : self::ID,
+                $route->getPath(),
+            );
+
+            $templates[$template] = $canonical;
         }
 
         ksort($templates);
@@ -82,7 +109,12 @@ final readonly class NativeAppLinks
 
         foreach ($this->pathTemplates() as $template => $route) {
             foreach (self::variants($template) as $path) {
-                $components[] = ['/' => str_replace(self::ID, self::ID_GLOB, $path), 'comment' => $route];
+                $glob = (string) preg_replace_callback(
+                    self::TOKEN_PLACEHOLDER,
+                    static fn (array $match): string => str_repeat('?', (int) $match[1]),
+                    str_replace(self::ID, self::ID_GLOB, $path),
+                );
+                $components[] = ['/' => $glob, 'comment' => $route];
             }
         }
 
@@ -97,7 +129,11 @@ final readonly class NativeAppLinks
     public function androidPathPatterns(): array
     {
         return array_map(
-            static fn (string $template): string => str_replace(self::ID, self::ID_ANDROID, $template),
+            static fn (string $template): string => (string) preg_replace_callback(
+                self::TOKEN_PLACEHOLDER,
+                static fn (array $match): string => str_repeat('.', (int) $match[1]),
+                str_replace(self::ID, self::ID_ANDROID, $template),
+            ),
             array_keys($this->pathTemplates()),
         );
     }
@@ -118,7 +154,12 @@ final readonly class NativeAppLinks
 
             foreach (self::variants($template) as $path) {
                 $escaped = (string) preg_replace('/[.\\\\+*?\[\]^$(){}|]/', '\\\\$0', $path);
-                $patterns[] = '^' . str_replace(preg_quote(self::ID, '/'), self::ID_REGEX, $escaped) . '(?:\?.*)?$';
+                $regex = (string) preg_replace_callback(
+                    '/\\\\\{hex:(\d+)\\\\\}/',
+                    static fn (array $match): string => '[0-9a-f]{' . $match[1] . '}',
+                    str_replace(preg_quote(self::ID, '/'), self::ID_REGEX, $escaped),
+                );
+                $patterns[] = '^' . $regex . '(?:\?.*)?$';
             }
         }
 
@@ -131,7 +172,7 @@ final readonly class NativeAppLinks
     private static function variants(string $template): array
     {
         $encoded = implode('/', array_map(
-            static fn (string $segment): string => $segment === self::ID ? $segment : rawurlencode($segment),
+            static fn (string $segment): string => str_starts_with($segment, '{') ? $segment : rawurlencode($segment),
             explode('/', $template),
         ));
 

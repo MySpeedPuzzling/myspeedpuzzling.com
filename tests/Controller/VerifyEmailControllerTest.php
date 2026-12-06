@@ -8,7 +8,10 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\UserAccount;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Services\EmailVerificationTokenSigner;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -139,6 +142,29 @@ final class VerifyEmailControllerTest extends WebTestCase
         $cacheControl = (string) $browser->getResponse()->headers->get('Cache-Control');
         self::assertStringContainsString('no-store', $cacheControl);
         self::assertStringNotContainsString('public', $cacheControl);
+    }
+
+    /**
+     * The page is locale-free and negotiates its language (Accept-Language and co., NativeAuthPageSubscriber): opened by a
+     * signed-in player - the usual case, and in the apps nearly always - it must not overwrite the language saved on
+     * their profile (UserLocaleListener::KEEPS_PLAYER_LOCALE).
+     */
+    public function testOpeningItSignedInKeepsThePlayersSavedLanguage(): void
+    {
+        $browser = self::createClient();
+        $userAccount = $this->seedAccount($browser);
+        $token = $this->tokenFor($browser, $userAccount);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $player = $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        $player->changeLocale('cs');
+        $browser->getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $browser->request('GET', '/verify-email?token=' . $token, server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+
+        self::assertResponseIsSuccessful();
+        $browser->getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame('cs', $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->locale);
     }
 
     private function tokenFor(KernelBrowser $browser, UserAccount $userAccount): string

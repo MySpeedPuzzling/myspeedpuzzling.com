@@ -1740,7 +1740,7 @@ puzzle_detail:
         lead: "Help improve this puzzle:"
         ean_missing: "EAN missing"
         better_image: "better image wanted"
-        wrong_picture: "wrong picture"
+        wrong_picture: "check the picture"
     moderation:
         heading: "Moderation"
         edit: "Edit puzzle"
@@ -12288,6 +12288,10 @@ puzzles_needing_improvement:
     intro: "These puzzles are missing something in our database. If you have one of them at home, or find it in a shop, you can fill it in."
     how_it_works: "The list shows puzzles without an EAN - the 13-digit number under the barcode on the box - and puzzles whose picture is too small or blurry. Click \"Suggest a change\", type the EAN or add a sharp photo of the box front, and a moderator will check it. Every approved change earns you karma."
     karma_link: "What is karma?"
+    order_explained: "Puzzles nobody has suggested anything for yet come first."
+    open_picture: "Open the picture"
+    picture_is_fine: "Picture is fine"
+    picture_confirmed: "Thanks - the picture is marked as fine and won't be flagged again."
     brand_filter: "Brand"
     all_brands: "All brands"
     apply_filter: "Show"
@@ -12296,13 +12300,13 @@ puzzles_needing_improvement:
         all: "Anything"
         ean: "EAN"
         image: "Better image"
-        wrong_picture: "Wrong picture"
+        wrong_picture: "Picture to check"
     in_my_collection: "In my collection"
     count:
         all: "{1}%total% puzzle needing improvement|[0,Inf[%total% puzzles needing improvement"
         ean: "{1}%total% puzzle without an EAN|[0,Inf[%total% puzzles without an EAN"
         image: "{1}%total% puzzle needing a better image|[0,Inf[%total% puzzles needing a better image"
-        wrong_picture: "{1}%total% puzzle with a wrong picture|[0,Inf[%total% puzzles with a wrong picture"
+        wrong_picture: "{1}%total% puzzle with a picture to check|[0,Inf[%total% puzzles with a picture to check"
     empty: "Nothing to improve here - thank you!"
     badge:
         ean_missing: "EAN missing"
@@ -12310,7 +12314,11 @@ puzzles_needing_improvement:
         ean_proposed: "EAN suggested, waiting for review"
         image_needs_improvement: "Image needs improvement"
         image_proposed: "Image suggested, waiting for review"
-        wrong_picture: "Wrong picture"
+        wrong_picture: "Check the picture: may not show the puzzle"
+        picture_confirmed: "Picture checked"
+        image_low_resolution: "Low resolution: %width% × %height% px"
+        image_small_in_photo: "Small in the photo: %width% × %height% px"
+        image_wanted: "Wanted: at least %pixels% px on the longer side"
 
 partner_finder:
     # docs/features/partner-finder.md "Shared names": each part adds its own subtrees below its line

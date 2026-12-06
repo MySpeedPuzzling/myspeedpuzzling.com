@@ -22,6 +22,7 @@ final class SecretPuzzleRouteCanaryTest extends KernelTestCase
         '_api_/v1/puzzles/{puzzleId}_get' => 'PuzzleDetailResponseProvider answers 404 while hide_until is ahead',
         '_api_/v1/me/puzzles/{puzzleId}/predicted-time_get' => 'numbers only, no name or picture (the 200 is a known existence signal, docs/TODO.md)',
         'admin_puzzle_approval_detail' => 'admins and moderators only; GetPuzzleApprovals leaves secret puzzles out, so the page is a 404',
+        'admin_confirm_puzzle_picture' => 'admins and moderators only, POST; a puzzle whose picture is hidden answers 404 with nothing stored (ConfirmPuzzlePictureHandler) - ConfirmPuzzlePictureHandlerTest',
         'admin_merge_unapproved_puzzle' => 'admins and moderators only; merges of a secret puzzle are refused (PuzzleIsStillSecret)',
         'admin_time_verification_slow_threshold' => 'admins and moderators only, POST; a secret puzzle has no card (GetSuspiciousTimeQueue leaves its times out) and is refused (PuzzleIsStillSecret)',
         'first_try_conflict_resolve' => 'POST on the player\'s own results only - nothing can be recorded before the reveal',

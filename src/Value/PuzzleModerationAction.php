@@ -25,6 +25,9 @@ enum PuzzleModerationAction: string
     case BrandDeleted = 'brand_deleted';
     // A moderator changed the puzzle directly, without a change request
     case PuzzleEdited = 'puzzle_edited';
+    // A moderator found the picture the image pipeline marks as maybe not the puzzle's fine ("Picture is fine" on
+    // "Puzzles needing improvement") - `details.image` is the picture; earns no karma (one click, KarmaDerivation)
+    case PictureConfirmed = 'picture_confirmed';
     // A moderator's artist tools (docs/features/artists/README.md) - no puzzle, the artist is in `details`; outside any
     // puzzle's history and earning no karma (KarmaDerivation lists its actions)
     case ArtistRenamed = 'artist_renamed';

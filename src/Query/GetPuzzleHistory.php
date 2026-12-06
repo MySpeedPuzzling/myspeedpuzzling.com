@@ -421,6 +421,17 @@ SQL;
                     previousImage: self::previousImage($changes ?? []),
                 );
 
+            case 'picture_confirmed':
+                return new PuzzleHistoryEntry(
+                    kind: PuzzleHistoryEntryKind::PictureConfirmed,
+                    at: $at,
+                    byId: $byId,
+                    byName: $byName,
+                    byCode: $byCode,
+                    viaInternalApi: $viaInternalApi,
+                    note: $note,
+                );
+
             case 'brand_approved':
                 return new PuzzleHistoryEntry(
                     kind: PuzzleHistoryEntryKind::BrandApproved,

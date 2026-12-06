@@ -18,9 +18,11 @@ use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
  * Approved, visible puzzles players can help complete (docs/features/puzzles-needing-improvement.md): without an EAN
  * (unless a moderator confirmed the box has no barcode at all),
  * or with a picture the image pipeline's `crop_trust` analysis marks as needing a better one (`resolution` set), and -
- * for admins and community moderators only - a picture that is not the puzzle's picture at all (`notThePicture`). An
- * analysis counts only while it describes the puzzle's current picture (its fingerprint). The most solved first: those
- * are the puzzles people scan and search most.
+ * for admins and community moderators only - a picture that may not show the puzzle at all (`notThePicture`, "Check the
+ * picture") unless a moderator confirmed that very picture (`puzzle.picture_confirmed_fingerprint`). An analysis counts
+ * only while it describes the puzzle's current picture (its fingerprint). Order: the puzzles with a need nobody has
+ * suggested anything for yet first, then those whose every need waits for review - each by the most solved (people
+ * scan and search those most).
  *
  * Performance (production-sized copy, 2026-11-23, numbers in the doc): the filter joins only the analyses that mark
  * something (~5 500 of ~41 000) and by the puzzle id alone, the fingerprint is compared for those rows only - joining
@@ -30,6 +32,17 @@ use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 readonly final class GetPuzzlesNeedingImprovement
 {
     public const int BRAND_FILTER_MIN_PUZZLES = 3;
+
+    // The image pipeline's `low_resolution_artwork` line (tools/puzzle-vision artwork_refine.py LOW_RES_ARTWORK): the
+    // puzzle's picture is shorter than this on its longer side - the page tells players what is wanted
+    public const int WANTED_IMAGE_PIXELS = 700;
+
+    // Takes a puzzle whose every listed need waits for review below every other one in the sort - more than any puzzle
+    // was ever solved
+    private const int SETTLED_PENALTY = 1_000_000_000;
+
+    // The artwork fills less of the photo's longer side than this: it is a part of a bigger photo (a box, a table)
+    private const float ARTWORK_PART_OF_PHOTO = 0.8;
 
     private const string VISIBLE = <<<SQL
 puzzle.approved = true
@@ -66,17 +79,31 @@ SQL;
      */
     public function page(ImprovementFilter $filter, int $limit, int $offset): array
     {
-        [$from, $where, $parameters] = $this->filtered($filter, withBrand: true);
+        [$from, $where, $parameters, $imageNeed] = $this->filtered($filter, withBrand: true);
         $eanMissing = self::EAN_MISSING;
-        $analysis = $this->analysisOf('page.puzzle_id', 'page.puzzle_image', 'page_analysis');
+        $analysis = $this->analysisOf('page.puzzle_id', 'page.puzzle_image', 'page_analysis', ImageAnalyzer::CropTrust);
+        $artwork = $this->analysisOf('page.puzzle_id', 'page.puzzle_image', 'page_artwork', ImageAnalyzer::Artwork);
         $imageNeedsImprovement = sprintf('COALESCE(' . self::MARK_RESOLUTION . ', false)', 'page_analysis', 'page_analysis');
         $wrongPicture = $filter->viewerModerates
-            ? sprintf('COALESCE(' . self::MARK_NOT_THE_PICTURE . ', false)', 'page_analysis')
+            ? sprintf('COALESCE(' . self::MARK_NOT_THE_PICTURE . ' AND %s, false)', 'page_analysis', self::notConfirmed('page.picture_confirmed_fingerprint', 'page_analysis.image_fingerprint'))
             : 'false';
+        $eanProposed = 'COALESCE(pending.ean_proposed, false)';
+        $imageProposed = 'COALESCE(pending.image_proposed, false)';
 
-        // The page is cut first and only its rows get the brand, the badges and the pending-proposal checks. Sorted by
-        // the solved count and the id only (paged sorts end on the id) - adding the name made the sort of ~17 000 rows
-        // three times slower (45 ms vs 13 ms warm on a production-sized copy, 2026-10-21)
+        // Every need the filter lists already has a suggestion waiting for review - such puzzles go last, so the first
+        // pages are work nobody has done yet (1 728 puzzles had a pending request on 2026-12-06). One integer sort key
+        // (the solved count, a billion lower when settled): the boolean as a sort key of its own made the sort of every
+        // listed puzzle 1.7x slower on production (image filter 85 vs 52 ms, 2026-12-06)
+        $settled = match ($filter->need) {
+            ImprovementNeed::All => "((NOT {$eanMissing} OR {$eanProposed}) AND (NOT {$imageNeed} OR {$imageProposed}))",
+            ImprovementNeed::Ean => $eanProposed,
+            ImprovementNeed::Image, ImprovementNeed::WrongPicture => $imageProposed,
+        };
+
+        // The page is cut first and only its rows get the brand, the badges and the picture's size. Sorted by what is
+        // settled, the solved count and the id only (paged sorts end on the id) - adding the name made the sort of
+        // ~17 000 rows three times slower (45 ms vs 13 ms warm on a production-sized copy, 2026-10-21). The pending
+        // requests are few (~1 800) - aggregated once and hash-joined, not looked up for every listed puzzle
         $query = <<<SQL
 SELECT
     page.puzzle_id,
@@ -88,22 +115,10 @@ SELECT
     page.ean_missing,
     {$imageNeedsImprovement} AS image_needs_improvement,
     {$wrongPicture} AS wrong_picture,
-    EXISTS (
-        SELECT 1 FROM puzzle_change_request
-        WHERE puzzle_change_request.puzzle_id = page.puzzle_id
-            AND puzzle_change_request.status = 'pending'
-            AND (
-                (puzzle_change_request.proposed_ean IS NOT NULL AND puzzle_change_request.proposed_ean <> '')
-                -- "The box has no barcode" waits for its review just the same
-                OR puzzle_change_request.proposed_ean_absent = true
-            )
-    ) AS ean_proposed,
-    EXISTS (
-        SELECT 1 FROM puzzle_change_request
-        WHERE puzzle_change_request.puzzle_id = page.puzzle_id
-            AND puzzle_change_request.status = 'pending'
-            AND puzzle_change_request.proposed_image IS NOT NULL
-    ) AS image_proposed
+    page.ean_proposed,
+    page.image_proposed,
+    page_artwork.result -> 'quality' -> 'artworkPixels' AS artwork_pixels,
+    page_artwork.result -> 'quality' -> 'originalSize' AS original_size
 FROM (
     SELECT
         puzzle.id AS puzzle_id,
@@ -111,38 +126,63 @@ FROM (
         puzzle.image AS puzzle_image,
         puzzle.pieces_count,
         puzzle.manufacturer_id,
+        puzzle.picture_confirmed_fingerprint,
         COALESCE(puzzle_statistics.solved_times_count, 0) AS solved_times_count,
-        {$eanMissing} AS ean_missing
+        {$eanMissing} AS ean_missing,
+        {$eanProposed} AS ean_proposed,
+        {$imageProposed} AS image_proposed,
+        CASE WHEN {$settled} THEN COALESCE(puzzle_statistics.solved_times_count, 0) - :settledPenalty ELSE COALESCE(puzzle_statistics.solved_times_count, 0) END AS priority
     {$from}
     LEFT JOIN puzzle_statistics ON puzzle_statistics.puzzle_id = puzzle.id
+    LEFT JOIN (
+        SELECT
+            puzzle_id,
+            -- "The box has no barcode" waits for its review just the same
+            bool_or((proposed_ean IS NOT NULL AND proposed_ean <> '') OR proposed_ean_absent = true) AS ean_proposed,
+            bool_or(proposed_image IS NOT NULL) AS image_proposed
+        FROM puzzle_change_request
+        WHERE status = 'pending'
+        GROUP BY puzzle_id
+    ) pending ON pending.puzzle_id = puzzle.id
     WHERE {$where}
-    ORDER BY solved_times_count DESC, puzzle.id
+    ORDER BY priority DESC, puzzle.id
     LIMIT :limit OFFSET :offset
 ) page
 LEFT JOIN manufacturer ON manufacturer.id = page.manufacturer_id
 {$analysis}
-ORDER BY page.solved_times_count DESC, page.puzzle_id
+{$artwork}
+ORDER BY page.priority DESC, page.puzzle_id
 SQL;
 
-        /** @var list<array{puzzle_id: string, puzzle_name: string, puzzle_image: null|string, pieces_count: int|string, manufacturer_name: null|string, solved_times_count: int|string, ean_missing: bool, image_needs_improvement: bool, wrong_picture: bool, ean_proposed: bool, image_proposed: bool}> $rows */
+        /** @var list<array{puzzle_id: string, puzzle_name: string, puzzle_image: null|string, pieces_count: int|string, manufacturer_name: null|string, solved_times_count: int|string, ean_missing: bool, image_needs_improvement: bool, wrong_picture: bool, ean_proposed: bool, image_proposed: bool, artwork_pixels: null|string, original_size: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, $parameters + [
             'limit' => $limit,
             'offset' => $offset,
+            'settledPenalty' => self::SETTLED_PENALTY,
         ]);
 
-        return array_map(static fn (array $row): PuzzleNeedingImprovement => new PuzzleNeedingImprovement(
-            puzzleId: $row['puzzle_id'],
-            puzzleName: $row['puzzle_name'],
-            puzzleImage: $row['puzzle_image'],
-            piecesCount: (int) $row['pieces_count'],
-            manufacturerName: $row['manufacturer_name'],
-            solvedTimesCount: (int) $row['solved_times_count'],
-            eanMissing: $row['ean_missing'],
-            eanProposed: $row['ean_proposed'],
-            imageNeedsImprovement: $row['image_needs_improvement'],
-            wrongPicture: $row['wrong_picture'],
-            imageProposed: $row['image_proposed'],
-        ), $rows);
+        return array_map(static function (array $row): PuzzleNeedingImprovement {
+            $artwork = self::pixels($row['artwork_pixels']);
+            $original = self::pixels($row['original_size']);
+
+            return new PuzzleNeedingImprovement(
+                puzzleId: $row['puzzle_id'],
+                puzzleName: $row['puzzle_name'],
+                puzzleImage: $row['puzzle_image'],
+                piecesCount: (int) $row['pieces_count'],
+                manufacturerName: $row['manufacturer_name'],
+                solvedTimesCount: (int) $row['solved_times_count'],
+                eanMissing: $row['ean_missing'],
+                eanProposed: $row['ean_proposed'],
+                imageNeedsImprovement: $row['image_needs_improvement'],
+                wrongPicture: $row['wrong_picture'],
+                imageProposed: $row['image_proposed'],
+                imageWidth: $artwork[0] ?? null,
+                imageHeight: $artwork[1] ?? null,
+                imagePartOfPhoto: $artwork !== null && $original !== null
+                    && max($artwork) < self::ARTWORK_PART_OF_PHOTO * max($original),
+            );
+        }, $rows);
     }
 
     /**
@@ -188,10 +228,10 @@ SQL;
     {
         $visible = self::VISIBLE;
         $eanMissing = self::EAN_MISSING;
-        $analysis = $this->analysisOf('puzzle.id', 'puzzle.image', 'crop_trust');
+        $analysis = $this->analysisOf('puzzle.id', 'puzzle.image', 'crop_trust', ImageAnalyzer::CropTrust);
         $imageNeedsImprovement = sprintf('COALESCE(' . self::MARK_RESOLUTION . ', false)', 'crop_trust', 'crop_trust');
         $wrongPicture = $viewerModerates
-            ? sprintf('COALESCE(' . self::MARK_NOT_THE_PICTURE . ', false)', 'crop_trust')
+            ? sprintf('COALESCE(' . self::MARK_NOT_THE_PICTURE . ' AND %s, false)', 'crop_trust', self::notConfirmed('puzzle.picture_confirmed_fingerprint', 'crop_trust.image_fingerprint'))
             : 'false';
 
         $query = <<<SQL
@@ -222,10 +262,11 @@ SQL;
     }
 
     /**
-     * The FROM clause (puzzle, plus the marking analyses when the need asks about the image), the WHERE condition and
-     * their parameters.
+     * The FROM clause (puzzle, plus the marking analyses when the need asks about the image), the WHERE condition,
+     * their parameters and the condition "the puzzle needs an image the filter lists" ('false' for the EAN filter,
+     * which joins no analysis).
      *
-     * @return array{string, string, array<string, null|string>}
+     * @return array{string, string, array<string, null|string>, string}
      */
     private function filtered(ImprovementFilter $filter, bool $withBrand): array
     {
@@ -235,7 +276,7 @@ SQL;
         $conditions = [self::VISIBLE];
 
         $imageNeedsImprovement = $this->currentMark('resolution_marked');
-        $wrongPicture = $this->currentMark('not_the_picture');
+        $wrongPicture = $this->currentMark('not_the_picture', unlessConfirmed: true);
         $imageNeed = $filter->viewerModerates
             ? "({$imageNeedsImprovement} OR {$wrongPicture})"
             : $imageNeedsImprovement;
@@ -263,6 +304,7 @@ SQL;
             $filter->need === ImprovementNeed::Ean ? 'FROM puzzle' : 'FROM puzzle ' . $this->markingAnalyses(),
             implode("\n    AND ", $conditions),
             $parameters,
+            $filter->need === ImprovementNeed::Ean ? 'false' : $imageNeed,
         ];
     }
 
@@ -290,22 +332,51 @@ SQL;
      * A marking analysis that describes the picture the puzzle has now. The CASE evaluates the fingerprint for the
      * marked puzzles only - as a join condition the planner made it a hash key and computed it for every puzzle
      */
-    private function currentMark(string $mark): string
+    private function currentMark(string $mark, bool $unlessConfirmed = false): string
     {
         $fingerprint = PuzzleImageFingerprint::sql('puzzle.image');
+        $confirmed = $unlessConfirmed ? ' AND ' . self::notConfirmed('puzzle.picture_confirmed_fingerprint', 'marking.image_fingerprint') : '';
 
-        return "(CASE WHEN marking.puzzle_id IS NULL THEN false ELSE marking.{$mark} AND marking.image_fingerprint = {$fingerprint} END)";
+        return "(CASE WHEN marking.puzzle_id IS NULL THEN false ELSE marking.{$mark} AND marking.image_fingerprint = {$fingerprint}{$confirmed} END)";
     }
 
     /**
-     * One puzzle's crop_trust analysis of its current picture - for a few rows (index on analyzer + puzzle)
+     * A moderator has not confirmed this picture ("Picture is fine", Puzzle::confirmPictureShowsPuzzle()) - the
+     * analysis' fingerprint is the picture's, compared once the analysis is known to be current
      */
-    private function analysisOf(string $puzzleIdColumn, string $imageColumn, string $alias): string
+    private static function notConfirmed(string $confirmedColumn, string $fingerprintColumn): string
     {
-        $analyzer = ImageAnalyzer::CropTrust->value;
+        return "{$confirmedColumn} IS DISTINCT FROM {$fingerprintColumn}";
+    }
+
+    /**
+     * The `{"width": …, "height": …}` of an `artwork` payload (JSON text), null when it is not there
+     *
+     * @return null|array{int, int}
+     */
+    private static function pixels(null|string $json): null|array
+    {
+        if ($json === null) {
+            return null;
+        }
+
+        $size = json_decode($json, true);
+
+        if (!is_array($size) || !is_int($size['width'] ?? null) || !is_int($size['height'] ?? null)) {
+            return null;
+        }
+
+        return [$size['width'], $size['height']];
+    }
+
+    /**
+     * One puzzle's analysis of its current picture - for a few rows (index on analyzer + puzzle)
+     */
+    private function analysisOf(string $puzzleIdColumn, string $imageColumn, string $alias, ImageAnalyzer $analyzer): string
+    {
         $fingerprint = PuzzleImageFingerprint::sql($imageColumn);
 
-        return "LEFT JOIN puzzle_image_analysis {$alias} ON {$alias}.analyzer = '{$analyzer}' AND {$alias}.puzzle_id = {$puzzleIdColumn} AND {$alias}.image_fingerprint = {$fingerprint}";
+        return "LEFT JOIN puzzle_image_analysis {$alias} ON {$alias}.analyzer = '{$analyzer->value}' AND {$alias}.puzzle_id = {$puzzleIdColumn} AND {$alias}.image_fingerprint = {$fingerprint}";
     }
 
     private function now(): string

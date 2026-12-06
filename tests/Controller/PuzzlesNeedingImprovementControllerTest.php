@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\GrantModeratorRole;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -12,6 +13,7 @@ use SpeedPuzzling\Web\Tests\SeedsCropTrustAnalyses;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Twig\Environment;
 
 final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
@@ -173,7 +175,86 @@ final class PuzzlesNeedingImprovementControllerTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $crawler = $browser->request('GET', '/en/puzzle/' . PuzzleFixture::PUZZLE_1500_01);
-        self::assertStringContainsString('wrong picture', $crawler->filter('#puzzle-improvement-hint')->text());
+        self::assertStringContainsString('check the picture', $crawler->filter('#puzzle-improvement-hint')->text());
+    }
+
+    /**
+     * The thumbnail opens the picture big (lightGallery, as on the puzzle page) - a small picture looks fine as a
+     * thumbnail; the badge names its size. The name still leads to the puzzle page.
+     */
+    public function testThePictureOpensBigAndTheBadgeSaysWhy(): void
+    {
+        $browser = $this->client();
+
+        $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=image');
+
+        $this->assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('ul.gallery'));
+        $picture = $crawler->filter('ul.gallery a.gallery-item[href*="improve-300.jpg"]');
+        self::assertCount(1, $picture);
+        self::assertStringContainsString('preset:puzzle_large', (string) $picture->attr('href'));
+        self::assertCount(1, $crawler->filter('a[href="/en/puzzle/' . PuzzleFixture::PUZZLE_300 . '"]'));
+
+        self::assertStringContainsString('Low resolution: 600 × 441 px', $crawler->filter('#improvement-image-' . PuzzleFixture::PUZZLE_300)->text());
+        self::assertStringContainsString('Small in the photo: 482 × 340 px', $crawler->filter('#improvement-image-' . PuzzleFixture::PUZZLE_2000)->text());
+        self::assertStringContainsString('at least 700 px', (string) $crawler->filter('#improvement-image-' . PuzzleFixture::PUZZLE_300)->attr('title'));
+    }
+
+    public function testAModeratorMarksAPictureFineInPlace(): void
+    {
+        $browser = $this->client();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $list = '/en/puzzles-needing-improvement?missing=wrong-picture';
+
+        $crawler = $browser->request('GET', $list);
+        $form = $crawler->filter('#improvement-picture-fine-' . PuzzleFixture::PUZZLE_1500_01);
+        self::assertCount(1, $form);
+        self::assertStringContainsString('Check the picture', $crawler->filter('#improvement-wrong-picture-' . PuzzleFixture::PUZZLE_1500_01)->text());
+
+        $browser->request('POST', (string) $form->attr('action'), [
+            '_token' => $form->filter('input[name="_token"]')->attr('value'),
+            'return' => $list,
+        ], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+
+        $this->assertResponseIsSuccessful();
+        $stream = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('target="improvement-wrong-picture-' . PuzzleFixture::PUZZLE_1500_01 . '"', $stream);
+        self::assertStringContainsString('Picture checked', $stream);
+        self::assertStringContainsString('action="remove" target="improvement-picture-fine-' . PuzzleFixture::PUZZLE_1500_01 . '"', $stream);
+
+        $crawler = $browser->request('GET', $list);
+        self::assertCount(0, $crawler->filter('.list-group-item'));
+    }
+
+    public function testACommunityModeratorMarksAPictureFineWithoutTurbo(): void
+    {
+        $browser = $this->client();
+        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new GrantModeratorRole(PlayerFixture::PLAYER_REGULAR));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $list = '/en/puzzles-needing-improvement?missing=wrong-picture';
+
+        $form = $browser->request('GET', $list)->filter('#improvement-picture-fine-' . PuzzleFixture::PUZZLE_1500_01);
+        self::assertCount(1, $form);
+
+        $browser->request('POST', (string) $form->attr('action'), [
+            '_token' => $form->filter('input[name="_token"]')->attr('value'),
+            'return' => $list,
+        ]);
+
+        $this->assertResponseRedirects($list, 303);
+        self::assertCount(0, $browser->request('GET', $list)->filter('.list-group-item'));
+    }
+
+    public function testOnlyModeratorsMarkAPictureFine(): void
+    {
+        $browser = $this->client();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzles-needing-improvement');
+        self::assertCount(0, $crawler->filter('[id^="improvement-picture-fine-"]'));
+
+        $browser->request('POST', '/admin/puzzles/' . PuzzleFixture::PUZZLE_1500_01 . '/picture-is-fine', ['_token' => 'x']);
+        $this->assertResponseStatusCodeSame(403);
     }
 
     private function client(): KernelBrowser

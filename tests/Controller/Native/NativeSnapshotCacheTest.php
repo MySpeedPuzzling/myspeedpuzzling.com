@@ -169,7 +169,6 @@ final class NativeSnapshotCacheTest extends WebTestCase
     public static function freshPages(): iterable
     {
         yield 'notifications' => ['/en/notifications'];
-        yield 'messages' => ['/en/messages'];
         yield 'add form' => ['/en/puzzle-add'];
         yield 'stopwatch' => ['/en/stopwatch'];
         yield 'puzzle list' => ['/en/puzzle'];
@@ -189,6 +188,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
         yield 'brand' => ['/en/puzzle/brand/ravensburger'];
         yield 'brand directory' => ['/en/puzzle/brands'];
         yield 'puzzlers' => ['/en/puzzlers'];
+        yield 'messages' => ['/en/messages'];
     }
 
     #[DataProvider('refreshedPages')]

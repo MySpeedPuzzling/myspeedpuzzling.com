@@ -248,6 +248,8 @@ const nextFrame = (win, run) => (typeof win.requestAnimationFrame === 'function'
  * frame. Whatever scrolled the page in between wins and nothing is laid back: the player (a fling goes on with no touch
  * event), Chromium's own scroll anchoring, or an earlier change's anchor laid back in the same frame (it already moved
  * the page for everything above, this change included). So does the player's touch, wheel or key, and the next visit.
+ * Not laid back net of a fling either: on iOS a `scrollBy` during momentum stops the fling dead (walked 2026-12-06 -
+ * native-chrome.md "Rows that arrive above during a fling"); the row moves the content instead, the fling goes on.
  */
 function anchorKeeper(doc, win) {
     let input = 0;

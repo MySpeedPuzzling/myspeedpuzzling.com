@@ -8,7 +8,7 @@
             {% for solved_puzzle in solved_puzzles %}
                 {% set puzzle = solved_puzzle[0] %}
                 {% set is_owner = logged_user.profile is not null and logged_user.profile.playerId is same as puzzle.playerId %}
-                <tr class="{{ puzzle.suspicious ? 'table-warning' }}" data-controller="row-link" data-action="click->row-link#open">
+                <tr id="solved-{{ category }}-{{ puzzle.puzzleId }}{{ category != 'solo' ? '-' ~ (puzzle.teamId ?? puzzle.timeId) }}" class="{{ puzzle.suspicious ? 'table-warning' }}" data-controller="row-link" data-action="click->row-link#open">
                     <td class="ps-image">
                         <div class="position-relative diff-corner-host">
                             <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">

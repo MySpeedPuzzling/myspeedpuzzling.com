@@ -41,7 +41,7 @@
                     {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
                     {% set difficulty_tiers = this.difficultyTiers %}
                     {% for most_solved_puzzle in this.puzzles %}
-                        <tr class="{{ this.showLimit > 0 and loop.index > this.showLimit ? 'd-none' }}">
+                        <tr id="most-solved-{{ most_solved_puzzle.puzzleId }}" class="{{ this.showLimit > 0 and loop.index > this.showLimit ? 'd-none' }}">
                             <td class="text-center">
                                 <div class="diff-corner-host">
                                     <a href="{{ path('puzzle_detail', {puzzleId: most_solved_puzzle.puzzleId}) }}">

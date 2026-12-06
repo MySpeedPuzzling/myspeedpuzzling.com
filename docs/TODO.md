@@ -45,15 +45,13 @@ that would otherwise be forgotten. Newest section on top.
 ## Apps: page cache, after stage B (`docs/features/mobile-apps/native-chrome.md` "Page cache, stage B")
 - [ ] The puzzle list (Puzzles tab root) as B: `puzzle_load_more_controller.js` must not append its pages again on a
       restored copy, and PuzzleSearch must not be re-rendered while appended pages are shown (it drops them - a jump)
-- [ ] Ladders as B once the ladder cache stream has landed (`LadderTable` is lazy, 4 per page)
-- [ ] Messages list as B with the optimistic read on tap (proposal section 6)
-- [ ] Rows without an id are morphed by position (Idiomorph outside components, morphdom inside): give the rows of
-      reorderable lists on B pages (leaderboard, feed, brand lists) a stable id where cheap - no row keeps an open state
-      today (dropdowns are closed in the copy), so a moved row shows the right content in any case
-- [ ] Rows that arrive above during the player's fling stay unanchored (F16, #611): the anchor is laid back only when
-      nothing scrolled since the change started; correcting net of the scroll in between (top now - (top then -
-      (scrollY - at))) would keep them, but a `scrollBy` during iOS momentum needs a walk on the simulator first (main
-      corrected at once, inside `render:finished`)
+- [ ] Ladders as B once the ladder cache stream has landed (`LadderTable` is lazy, 4 per page) - and after PR #624 (only the
+      new rows of "Show more" / gap rows are sent): check that a B refresh keeps the rows a player revealed
+- [x] Messages list as B with the optimistic read on tap (proposal section 6) - 2026-12-06
+- [x] Rows without an id are morphed by position: every list row of a B page has a stable id (native-chrome.md "Page
+      cache, after stage B") - 2026-12-06
+- [x] Rows that arrive above during the player's fling stay unanchored (F16, #611) - walked 2026-12-06: a `scrollBy`
+      during iOS momentum stops the fling dead, so the skip stays (native-chrome.md "Page cache, after stage B")
 - [ ] Tempo after the deploy: `/_components/*` requests per app page view on B pages must not rise (a component with the
       fresh page's props re-renders from that markup); compare a week before / after
 - [ ] Forward previews (`content="cache"` instead of `no-preview`) need an app build first: iOS `LoadingState` fades in

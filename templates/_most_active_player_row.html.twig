@@ -8,7 +8,7 @@
       - hidden (bool): beyond the "show more" limit
 #}
 {% set is_own_row = logged_user.profile is not null and player.playerId is same as logged_user.profile.playerId %}
-<tr class="{{ is_own_row ? 'table-active-player' }} {{ hidden ? 'd-none' }}">
+<tr id="most-active-{{ player.playerId }}" class="{{ is_own_row ? 'table-active-player' }} {{ hidden ? 'd-none' }}">
     <td class="rank"><span class="lb-rank">{{ rank }}</span></td>
     <td class="lb-solver">
         {{ include('_leaderboard_player.html.twig', {player: player, show_tier: false}) }}

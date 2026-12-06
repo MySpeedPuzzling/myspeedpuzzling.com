@@ -1510,7 +1510,7 @@ Left out on purpose (C, as before): **the puzzle list** (`puzzles`, the Puzzles 
 already brings back the appended pages and the scroll position on Back from sessionStorage (built for no-cache), a
 re-render of PuzzleSearch drops the appended pages (a jump), and its four TomSelect filters sync the URL; worth its own
 step. **Ladders** - another stream is reworking their caches (`LadderTable`, `GetFastest*`); add them once that lands.
-**Messages** - needs the optimistic read on tap first (proposal section 6); notifications, the chat, every form, clock and
+**Messages** - B since 2026-12-06 ("Page cache, after stage B" below); notifications, the chat, every form, clock and
 live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" page and the profile's sub-tabs stay C.
 
 **How the refresh runs** (`assets/native_page_refresh.js`, apps only, installed by `app.js` next to `native_page_cache.js`):
@@ -1555,7 +1555,8 @@ live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" pa
   controller targets `hidden`, `inert`, `tabindex` (the Puzzlers tabs); a form with a field the player touched or the
   field in focus; TomSelect / flatpickr widgets; a loaded `<turbo-frame src>` and a `data-live-ignore` part while the
   fresh page still has them (the MSP rating card keeps the copy's content, at most 10 minutes old; it goes when the
-  fresh page has no card - a profile turned private). Rows without an id are morphed by position (docs/TODO.md).
+  fresh page has no card - a profile turned private). Every list row of a B page carries a stable id ("Page cache,
+  after stage B" below) - a row without one would be morphed by position.
 - **Live Components are never morphed from outside**: their own morph would then keep the foreign nodes as "external"
   changes (rows doubled at the next 60 s refresh). A component the fresh page no longer has goes; a new one comes fresh.
 - Fallback to Turbo's own same-URL `replace` visit (the shells treat it as a refresh of the page, no new screen; the
@@ -1666,7 +1667,8 @@ API 36 emulator, Debug builds of main's shells, fixtures data):
   re-render: no scroll; a row that came above: the page follows it by its height).
 - Left as it was: a row that comes above the anchor *inside* a list whose rows have no id (the profile's results, a
   new fastest time while away) - the morph matches rows by position, so the anchor row keeps its place and its content
-  changes; the rows the player saw move down by one row (docs/TODO.md "Rows without an id").
+  changes; the rows the player saw move down by one row. Fixed 2026-12-06: the profile's results carry ids now
+  ("Page cache, after stage B" below).
 
 **Walked again after the review of PR #605** (both platforms, the same setup): the feed opened with "Show more", then
 Back - still expanded after the refresh, the new row on top, the feed re-rendered from the fresh page's markup (no
@@ -1674,6 +1676,67 @@ component request); "All my times" opened on a puzzle, then Back - still open, t
 position (420 px), the leaderboard from the fresh page; the Puzzlers "Most puzzlers" tab, then Back - still selected,
 its panel shown, the fresh numbers in place; a 500 from the server on Back and the server unreachable on Back - the
 copy stays, no error screen, no component left busy.
+
+## Page cache, after stage B (2026-12-06)
+
+The open items of docs/TODO.md "Apps: page cache, after stage B". Server + page JS only, no app build.
+
+**Rows keyed by id.** Idiomorph - Turbo's outside a Live Component, the library's own inside one (the vendored
+`live_controller.js` uses Idiomorph too) - matches elements by id, else by position: a row that arrives above rewrites
+every row below it, the node the player looked at gets the next row's content, and an anchor inside the list follows
+the wrong row. `NativePageRefreshScriptTest::testRowsWithIdsKeepTheirNodesWhenARowArrivesAbove` pins both (outside and
+inside a component, with the real library): with ids the old node keeps its row, without them it is rewritten. Already
+keyed before: the feed (`activity-{all|favorites|player}-{id}`), the leaderboard (`leaderboard-row-{timeId}`), the brand
+and catalogue lists (`puzzle-list-item-{puzzleId}`). Keyed now (ids only, on the existing line - the web's HTML gains
+the attribute and nothing else; no golden file covers these lists):
+- the profile's results `_player_solvings.html.twig` - `solved-{category}-{puzzleId}` for solo, `-{teamId ?? timeId}`
+  added for pairs and teams (the grouping key of `PuzzlesSorter`, never the best attempt's time: a new fastest time
+  keeps its row);
+- the Hub's Most active / Most solved - `most-active-{playerId}`, `most-solved-{puzzleId}`;
+- the Puzzlers page: spotlight lists `spotlight-{active|followed|newest}-{playerId}`, This week `this-week-{playerId}`,
+  suggestions `suggestion-{playerId}`, country tiles `country-tile-{order}-{code}`, the countries table
+  `country-row-{code}`, the Country Cup `cup-{period}-{measure}-{code}`;
+- Messages `conversation-{conversationId}`.
+`RefreshedPageRowIdsTest` renders the Hub (with its lazy components), a profile, a puzzle page, the Puzzlers page (after
+the community recalculation) and Messages in an app and checks that every result row carries an id and no row id is used
+twice on a page. (Form controls repeated by several components of the profile - `only-first-attempt` - are another,
+older matter: each component morphs only itself.)
+
+**Rows that arrive above during a fling stay unanchored - kept on purpose, walked.** Correcting net of the scroll in
+between (`top now - (top then - (scrollY - at))`) was built and walked on the iOS 26.1 simulator: Home scrolled, the
+address's state changed out of band (the banner comes or goes above the anchor, 140 pt), back to Home and a fling at
+once, the Hub's answer held back by a local proxy so that the refresh lands during the momentum; `scrollY` logged every
+frame from the page. Twice the same: the `scrollBy` lands a frame later (one frame without movement), then the momentum
+**stops dead** - 513 → 373 and no frame after it moved (the fling was still at ~13 pt per frame); the other way
+146 → 100 → 239, then still. WebKit ends the momentum on a programmatic scroll. Without the correction the content moves
+by the banner's height under the finger and the fling goes on - the lesser evil. So the anchor is still laid back only
+when nothing scrolled since the change started (`anchorKeeper`, the reason in its comment; the harness case `fling` keeps
+`[0, 800]`). Android (Chromium) has its own scroll anchoring (`overflow-anchor`); iOS has none (`CSS.supports` false on
+the simulator).
+
+**Messages as B** (proposal section 6). `conversations_list` moves from `NEVER_KEPT_ROUTES` to `REFRESH_ROUTES` (and
+`NEVER_INSTANT_ROUTES`: never A) - a change of the "pages Jan named" pin in `NativeSnapshotPolicyTest`, made openly:
+- the list's GET marks nothing read (opening a thread does, and pushes the new count by Mercure);
+- **the optimistic read on tap**: in the apps the row's link carries `data-action="conversation-list#readOnTap"` and the
+  row's unread marks carry `data-unread` (classes to take away) / `data-read` / `data-unread-badge` (apps only - the web
+  gets only the row id). The action runs on the link before Turbo's visit starts (Turbo starts it from the document's
+  bubbling listener), so the copy Turbo keeps for Back and the shell's screenshot already show the conversation read;
+  `ConversationListReadScriptTest` (the real Stimulus in jsdom) pins that the row is read when a document listener sees
+  the click;
+- Back shows the copy at once, the refresh brings the server's word (another conversation's message, a pending request)
+  a round trip later, the list's own Mercure refresh (`conversation_list_controller.js`) goes on; the badges in the top
+  bar never come from a copy (stage A rule);
+- the request cards' Accept / Ignore forms hold hidden fields only (not "touched"); `conversations_list_tab` (the
+  fragment the list's Mercure refresh fetches) stays never kept.
+
+**Ladders - not yet.** PR #624 (open) changes how the boards' "Show more" and gap rows add rows (only the new rows are
+sent). A B refresh re-renders every loaded `LadderTable` from its props; whether the rows a player revealed survive that
+depends on #624's mechanism - decided after it merges (docs/TODO.md).
+
+**The puzzle list** (Puzzles tab root) as B: its own change after PR #619 (the filters sheet) - see below when it lands.
+
+**Tempo** (`/_components/*` per app page view on B pages must not rise) can only be read with real traffic after a
+release - left open in docs/TODO.md.
 
 ## Fresh when shown again (Jan's F17, 2026-12-06)
 

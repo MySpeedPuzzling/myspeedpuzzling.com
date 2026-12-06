@@ -175,7 +175,9 @@ final class NativePageRefreshScriptTest extends TestCase
         $touched = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true, 'grown' => true, 'touch' => true]);
         self::assertSame(0, $touched['scrolled'], 'nothing laid back after a touch');
 
-        // The player flings the page while the refresh runs (no touch event comes with the fling): their scroll wins
+        // The player flings the page while the refresh runs (no touch event comes with the fling): their scroll wins - also
+        // net of the fling nothing is laid back: on iOS a scrollBy during momentum stops the fling dead (walked 2026-12-06,
+        // native-chrome.md "Rows that arrive above during a fling")
         $flung = $this->anchor(['scenario' => 'anchor', 'start' => 'live', 'real' => true, 'picker' => true, 'grown' => true, 'fling' => true]);
         self::assertSame([0, 800], [$flung['scrolled'], $flung['y']], 'never pulled back to where the refresh started');
     }
@@ -348,6 +350,33 @@ final class NativePageRefreshScriptTest extends TestCase
             self::assertCount(1, $this->list($result, 'noticeRequests'), "{$label}: the notices instead");
             $after = $this->after($result);
             self::assertSame(['puzzle v1', false], [$after['text'], $after['banner']], $label);
+        }
+    }
+
+    /**
+     * Why the B pages' rows carry ids (RefreshedPageRowIdsTest pins that they do): a row that arrives above is inserted,
+     * and the row the player looked at keeps its node and its content - without ids Idiomorph (Turbo's outside a
+     * component, the library's own inside one) rewrites every row by its position
+     */
+    public function testRowsWithIdsKeepTheirNodesWhenARowArrivesAbove(): void
+    {
+        $rows = static fn (bool $ids, bool $above): string => '<ul>'
+            . ($above ? '<li data-row="carol"' . ($ids ? ' id="r-carol"' : '') . '>Carol</li>' : '')
+            . '<li data-row="alice"' . ($ids ? ' id="r-alice"' : '') . '>Alice</li>'
+            . '<li data-row="bob"' . ($ids ? ' id="r-bob"' : '') . '>Bob</li></ul>';
+
+        foreach (['outside' => [], 'inside a Live Component' => ['start' => 'live', 'real' => true]] as $where => $start) {
+            $key = static fn (bool $ids): array => $where === 'outside'
+                ? ['extraMain' => $rows($ids, false), 'freshExtraMain' => $rows($ids, true)]
+                : ['list' => $rows($ids, false), 'freshList' => $rows($ids, true)];
+
+            $keyed = $this->harness(['scenario' => 'row-identity', ...$start, ...$key(true)]);
+            self::assertSame(['Carol', 'Alice', 'Bob'], $keyed['order'], $where);
+            self::assertSame([['mark' => 'alice', 'text' => 'Alice', 'connected' => true], ['mark' => 'bob', 'text' => 'Bob', 'connected' => true]], $keyed['rows'], "{$where}: with ids every row keeps its node");
+
+            $positional = $this->harness(['scenario' => 'row-identity', ...$start, ...$key(false)]);
+            self::assertSame(['Carol', 'Alice', 'Bob'], $positional['order'], $where);
+            self::assertSame('Carol', $this->list($positional, 'rows')[0]['text'], "{$where}: without ids the first row's node is rewritten");
         }
     }
 

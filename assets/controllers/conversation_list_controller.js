@@ -29,6 +29,30 @@ export default class extends Controller {
         }
     }
 
+    /**
+     * The apps (the action is rendered only there): the tapped conversation shows as read at once - before the visit
+     * starts, so the copy Turbo keeps for Back and the shell's screenshot of the screen already have it read. The list is
+     * a class B page (docs/features/mobile-apps/native-chrome.md "Messages as B"): Back shows that copy, and its refresh
+     * brings the server's word a round trip later (opening the thread marked it read there)
+     */
+    readOnTap(event) {
+        const row = event.currentTarget.closest('.conversation-unread');
+        if (row === null) {
+            return;
+        }
+
+        row.classList.remove('conversation-unread');
+        row.querySelectorAll('[data-unread]').forEach((element) => {
+            element.classList.remove(...element.dataset.unread.split(' '));
+            if (element.dataset.read) {
+                element.classList.add(...element.dataset.read.split(' '));
+            }
+            element.removeAttribute('data-unread');
+            element.removeAttribute('data-read');
+        });
+        row.querySelectorAll('[data-unread-badge]').forEach((badge) => badge.remove());
+    }
+
     debouncedRefresh() {
         if (this._refreshTimeout) {
             clearTimeout(this._refreshTimeout);

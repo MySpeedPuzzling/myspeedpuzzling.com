@@ -4,8 +4,8 @@
     JavaScript the default board stays. The viewer's country is highlighted and, like the page scope's country, added
     under the leaders with its real position when it is not among them.
 #}
-{% macro row(row, per_puzzler, minimum) %}
-    <tr class="players-cup-row{{ row.isViewerCountry ? ' is-viewer' }}{{ row.isScopeCountry ? ' is-scope' }}">
+{% macro row(row, per_puzzler, minimum, board_key) %}
+    <tr id="cup-{{ board_key }}-{{ row.country.name }}" class="players-cup-row{{ row.isViewerCountry ? ' is-viewer' }}{{ row.isScopeCountry ? ' is-scope' }}">
         <td class="players-cup-position">{{ row.position ?? '–' }}</td>
         <th scope="row" class="players-cup-country">
             <a href="{{ path('players', {scope: row.country.name}) }}" title="{{ row.country.value }}">
@@ -118,13 +118,13 @@
                             </thead>
                             <tbody>
                                 {% for row in board.top %}
-                                    {{ _self.row(row, per_puzzler, minimum) }}
+                                    {{ _self.row(row, per_puzzler, minimum, board.period.value ~ '-' ~ board.measure.value) }}
                                 {% endfor %}
                             </tbody>
                             {% if board.marked is not empty %}
                                 <tbody class="players-cup-marked">
                                     {% for row in board.marked %}
-                                        {{ _self.row(row, per_puzzler, minimum) }}
+                                        {{ _self.row(row, per_puzzler, minimum, board.period.value ~ '-' ~ board.measure.value) }}
                                     {% endfor %}
                                 </tbody>
                             {% endif %}

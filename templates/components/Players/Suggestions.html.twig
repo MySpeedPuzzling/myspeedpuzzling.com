@@ -15,7 +15,7 @@
         <ul class="players-suggestions-list">
             {% for suggestion in suggestions %}
                 {% set reason = suggestion.reason.value %}
-                <li class="players-suggestion{{ loop.index > constant('SpeedPuzzling\\Web\\Component\\Players\\Suggestions::MOBILE_VISIBLE') ? ' players-suggestion-extra' }}">
+                <li id="suggestion-{{ suggestion.playerId }}" class="players-suggestion{{ loop.index > constant('SpeedPuzzling\\Web\\Component\\Players\\Suggestions::MOBILE_VISIBLE') ? ' players-suggestion-extra' }}">
                     {{ include('players/_person.html.twig', {player: suggestion}) }}
 
                     <p class="players-suggestion-reason">

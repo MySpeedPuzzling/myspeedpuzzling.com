@@ -48,6 +48,34 @@ final class PuzzleLoadMoreScriptTest extends TestCase
         self::assertNull($afterFilter['hold'], 'page one again: nothing appended to hold');
     }
 
+    /**
+     * A copy taken while a page loaded (a disabled button with its spinner) shows the button ready again on Back - and
+     * while a page loads the button is `aria-busy`, so such a page is not kept at all (native_page_cache.js)
+     */
+    public function testACopyTakenMidLoadShowsTheButtonReady(): void
+    {
+        $result = $this->harness(['hold' => 1, 'midLoad' => true]);
+        self::assertSame(['disabled' => false, 'spinner' => false, 'label' => true, 'busy' => null], $result['buttonAtConnect']);
+
+        $loading = $this->harness(['busyWhileLoading' => true]);
+        self::assertSame(['disabled' => true, 'spinner' => true, 'label' => false, 'busy' => 'true'], $loading['whileLoading']);
+        self::assertSame(['disabled' => false, 'spinner' => false, 'label' => true, 'busy' => null], $loading['afterLoading']);
+    }
+
+    /**
+     * "Show more" tapped while the list re-renders (the background refresh's quiet render, or the library's own - a filter): it waits for that render (which puts page one
+     * back) and then loads page two from page one's button - never a page appended under a render that drops it
+     */
+    public function testATapDuringABackgroundReRenderWaitsForIt(): void
+    {
+        foreach (['quiet', 'busy'] as $render) {
+            $result = $this->harness([$render => true]);
+
+            self::assertSame([], $result['fetchedWhileQuiet'], $render);
+            self::assertSame(['fetched' => ['/en/puzzle-search-items?page=2'], 'items' => 4, 'hold' => '1'], $result['afterQuiet'], $render);
+        }
+    }
+
     public function testTheWebNeverMarksTheGrid(): void
     {
         $web = $this->harness(['app' => false, 'thenLoad' => true]);

@@ -157,6 +157,9 @@ const fetchStub = async (url, options = {}) => {
         return new Response(`<div id="msp-account-notices">${input.freshNotices ?? ''}</div>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     requests.push({ path: target.pathname, accept: String(accept ?? '') });
+    if (input.holdDuringGet && target.pathname === '/en/puzzle/1' && !String(accept ?? '').includes('turbo-stream')) {
+        w.document.getElementById('times')?.insertAdjacentHTML('beforeend', '<span hidden data-msp-refresh-hold="1"></span>');
+    }
     const { status, body, redirected = false } = answer(target.pathname);
     const response = new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     if (redirected) {
@@ -215,17 +218,23 @@ cache.installNativePageCache(Turbo, w);
 const refresh = await import('../assets/native_page_refresh.js');
 
 // Live Components: each re-render is recorded and sends the request the library sends (window.fetch, `X-Live-Url`) -
-// and whether the page was marked quiet meanwhile (no loading state for a background re-render)
+// and whether the component was marked quiet meanwhile (no loading state for a background re-render) - the component
+// only, never the whole page (`quietPageWide`: <html> or <main> marked)
+// `dirty`: the component has a change of the player's waiting for its debounce (a typed search)
 const rendered = [];
 const quietDuringRender = [];
+const quietPageWide = [];
 const liveComponentOf = (element) => Promise.resolve({
     backendRequest: null,
+    valueStore: input.dirty ? { getDirtyProps: () => input.dirty, getOriginalProps: () => ({ query: null, brand: null }) } : undefined,
+    pendingActions: [],
     on() {},
     off() {},
     render() {
         const name = element.getAttribute('data-live-name-value');
         rendered.push(name);
-        quietDuringRender.push(w.document.documentElement.hasAttribute('data-msp-quiet-render'));
+        quietDuringRender.push(element.hasAttribute('data-msp-quiet-render'));
+        quietPageWide.push(w.document.documentElement.hasAttribute('data-msp-quiet-render') || ($('main')?.hasAttribute('data-msp-quiet-render') ?? false));
         // A re-render whose answer never comes (the player went on meanwhile)
         if (input.renderHangs) {
             return new Promise(() => {});
@@ -262,7 +271,7 @@ if (input.real) {
         }
     });
 }
-const installed = refresh.installNativePageRefresh(Turbo, w, live ? live.getComponent : liveComponentOf);
+const installed = refresh.installNativePageRefresh(Turbo, w, live ? live.getComponent : liveComponentOf, { quietCapMs: input.quietCapMs ?? 10000 });
 
 const settle = (ms = 120) => new Promise((resolve) => setTimeout(resolve, ms));
 const until = async (done, cap = 3000) => {
@@ -308,7 +317,7 @@ const state = () => ({
     spacers: w.document.querySelectorAll('body > .comparison-launcher-spacer').length,
 });
 
-const out = { installed, log, requests, rendered, componentRequests, noticeRequests, quietDuringRender };
+const out = { installed, log, requests, rendered, componentRequests, noticeRequests, quietDuringRender, quietPageWide };
 
 await settle();
 
@@ -324,7 +333,7 @@ switch (input.scenario) {
     // Back to a class B page: the copy at once, then the fresh <main> morphed in with what the player opened kept
     case 'back': {
         openThings();
-        out.quietBefore = w.document.documentElement.hasAttribute('data-msp-quiet-render');
+        out.quietBefore = w.document.querySelector('[data-msp-quiet-render]') !== null;
         const fetchedBefore = w.document.body.getAttribute('data-msp-fetched-at');
         await leave();
         log.length = 0;
@@ -338,7 +347,7 @@ switch (input.scenario) {
         out.atRender = atRender;
         out.after = state();
         out.fetchedBefore = fetchedBefore;
-        out.quietAfter = w.document.documentElement.hasAttribute('data-msp-quiet-render');
+        out.quietAfter = w.document.querySelector('[data-msp-quiet-render]') !== null;
         break;
     }
     // A class A page (no refresh meta) restored: nothing is fetched
@@ -740,9 +749,18 @@ switch (input.scenario) {
     case 'quiet-left': {
         await leave();
         await back();
-        out.quietWhileHanging = w.document.documentElement.hasAttribute('data-msp-quiet-render');
+        out.quietWhileHanging = w.document.querySelector('[data-msp-quiet-render]') !== null;
         await visit('/en/guides', { response: response(otherPage('guides')) });
-        out.quietOnTheNextPage = w.document.documentElement.hasAttribute('data-msp-quiet-render');
+        out.quietOnTheNextPage = w.document.querySelector('[data-msp-quiet-render]') !== null;
+        break;
+    }
+    // A background re-render whose answer never comes: after the cap its component shows loading states again
+    case 'quiet-cap': {
+        await leave();
+        await back();
+        out.quietWhileHanging = w.document.querySelector('[data-msp-quiet-render]') !== null;
+        await settle(input.quietCapMs + 200);
+        out.quietAfterCap = w.document.querySelector('[data-msp-quiet-render]') !== null;
         break;
     }
     // Back while offline keeps the copy as it is; the connection back brings the refresh (a copy that shows something the

@@ -1783,7 +1783,15 @@ depends on #624's mechanism - decided after it merges (docs/TODO.md).
   refresh that held a component), so the copies' 10-minute cap counts from the list's own fetch - Back after that loads
   it fresh (and the remembered pages again); dropping the pages under the player would be the worse jump. Cost: every
   Back and every showing again (5 s apart) of a held list still sends the page's GET for the rest of `<main>` - one
-  `/en/puzzle` render (watch it with the Tempo line of docs/TODO.md).
+  `/en/puzzle` render (watch it with the Tempo line of docs/TODO.md). The hold is asked for again after the GET, right
+  before each re-render and for the stamps: "Show more" tapped while the GET ran holds the list as well.
+- **"Show more" mid-load and during a render**: while a page loads the button is `aria-busy="true"` (inside the
+  footer: the controller mutates only inside its `data-skip-morph` containers) - a page in that state is never kept for
+  Back (`native_page_cache.js` `BUSY`); a copy kept anyway (an older shell, a race) shows the button ready again at
+  `connect()` (disabled / spinner / label reset). A tap while PuzzleSearch re-renders (the library's `aria-busy` on its
+  root, or the refresh's `data-msp-quiet-render` set just before) waits for that render - it puts page one's grid and
+  button in place - and then loads from the button it left (at most 10 s), so no page is appended under a render that
+  drops it.
 - **Page one only**: PuzzleSearch is re-rendered from the fresh page. Its grid carries `data-skip-morph` (the library
   replaces it as a whole - the appended items must go on a filter change), so its pictures come as new nodes: the refresh
   gives `loaded` back to every new picture of a `src` that was shown, in the same task, before anything is painted - no
@@ -1791,18 +1799,32 @@ depends on #624's mechanism - decided after it merges (docs/TODO.md).
   changes behind ("" vs null), so the re-render asks the server instead of answering from the fresh markup (one
   `_components` request).
 - **No loading state for a background re-render**: the library shows "Searching…" / spinners / a dimmed list during any
-  re-render - `native_page_refresh.js` sets `data-msp-quiet-render` on `<html>` while one of its re-renders runs and
-  `_native-app.scss` keeps those loading states hidden (`data-loading="show"`, `removeClass(d-none|invisible)`,
-  `addClass(opacity-50)`, a button disabled by `addAttribute(disabled)`); all B pages profit (PuzzleTimes, the profile's
-  results also showed theirs when their props differed). The mark goes with the next Turbo visit too (a re-render whose
-  answer never comes must not leave the next page quiet).
+  re-render - `native_page_refresh.js` sets `data-msp-quiet-render` on **the root of the component it re-renders** (never
+  on `<html>`: a component the player works with meanwhile shows its own spinner) and `_native-app.scss` keeps those
+  loading states hidden inside it only (`data-loading="show"`, `removeClass(d-none|invisible)`, `addClass(opacity-50)`,
+  a button disabled by `addAttribute(disabled)` keeps its look there and nowhere else); all B pages profit (PuzzleTimes,
+  the profile's results also showed theirs when their props differed). Not for a render that carries the player's own
+  change (an action, or a search typed while the GET ran, waiting for its debounce): that one shows its loading state
+  and keeps `X-Live-Url` (the URL of their search is theirs); only our own renders drop it. What a restored copy's
+  rebuilt pickers leave (`""` over `null` - the puzzle list's filters on every Back) is not the player's change
+  (`sameValue`: null, `""` and `[]` are one "nothing chosen"): that render asks the server (the change is unsent) but
+  stays quiet and without the URL. The mark goes after
+  `quietCapMs` (10 s) at the latest - a hung render gives the loading state back - and with the next Turbo visit (a
+  re-render whose answer never comes must not leave the next page quiet).
 - Pins: `NativePageRefreshScriptTest` (a held component is not re-rendered on Back nor when shown again and the page
-  keeps its stamp; a library re-render takes the mark away; the grid's pictures stay shown; quiet only during the
-  re-render, never on the next page), `PuzzleLoadMoreScriptTest` (a copy loads nothing again and continues after its
-  pages; a fresh page loads the remembered pages; a filter change drops the mark; the web never marks).
+  keeps its stamp; a hold that came during the GET stops the re-render; a library re-render takes the mark away; the
+  grid's pictures stay shown; quiet only the component and only during the re-render, never on the next page, never past
+  the cap; a render with the player's change is not quiet and keeps its URL), `PuzzleLoadMoreScriptTest` (a copy loads
+  nothing again and continues after its pages; a copy taken mid-load shows the button ready, the footer is busy while a
+  page loads; a tap during a background render waits for it; a fresh page loads the remembered pages; a filter change
+  drops the mark; the web never marks).
 - Walked on iOS (26.1 simulator): "Show more" twice (46 items, mark 2), scrolled to 2600, a puzzle opened, Back - the
   copy at 2600 with 46 items, one `puzzles` GET, no `puzzle_search_items`, no component request; page one only - Back,
   recorded at 30 fps: the cards and pictures stay, no fade, no "Searching…" (it showed before the quiet render).
+- Walked again after the review fixes (iOS 26.1 simulator, 2026-12-06): "Show more" (40 items, mark 1), scrolled to 2600, a
+  puzzle, Back - the copy at 2600 with 40 items, one `puzzles` GET, no component request; page one only, Back - one
+  `puzzles` GET + one `_components` request (the pickers' `""` over `null`), PuzzleSearch's root alone carried
+  `data-msp-quiet-render` for its ~60 ms render (`aria-busy` on it), no loading state visible, `<html>` never marked.
 
 **Tempo** (`/_components/*` per app page view on B pages must not rise) can only be read with real traffic after a
 release - left open in docs/TODO.md.

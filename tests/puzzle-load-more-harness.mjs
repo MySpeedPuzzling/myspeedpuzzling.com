@@ -28,12 +28,17 @@ registerHooks({
 });
 
 const hold = input.hold ? `<span hidden data-msp-refresh-hold="${input.hold}"></span>` : '';
+// `midLoad`: the copy was taken while a page loaded - the button disabled, the spinner shown, the label hidden
+const midLoad = input.midLoad === true;
+// `quiet`: the background refresh re-renders the component (its root carries `data-msp-quiet-render`); `busy`: the library
+// re-renders it (a filter: `aria-busy` on the root)
+const quiet = input.quiet === true ? ' data-msp-quiet-render' : (input.busy === true ? ' aria-busy="true"' : '');
 const items = (from, count) => Array.from({ length: count }, (_, i) => `<div class="item">puzzle ${from + i}</div>`).join('');
-const dom = new JSDOM(`<!doctype html><html><body><div data-controller="puzzle-load-more">`
+const dom = new JSDOM(`<!doctype html><html><body><div id="root" data-controller="live"${quiet}><div data-controller="puzzle-load-more">`
     + `<div data-puzzle-load-more-target="grid">${hold}${items(1, 2 + 2 * (Number(input.hold) || 0))}</div>`
-    + `<p data-puzzle-load-more-target="footer"><button data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/puzzle-search-items?page=${2 + (Number(input.hold) || 0)}">`
-    + `<span data-puzzle-load-more-target="spinner" class="d-none"></span><span data-puzzle-load-more-target="label">Show more</span></button>`
-    + `<small data-puzzle-load-more-target="remaining">40 more</small></p></div></body></html>`, { url: 'https://msp.test/en/puzzle' });
+    + `<p data-puzzle-load-more-target="footer"><button data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/puzzle-search-items?page=${2 + (Number(input.hold) || 0)}"${midLoad ? ' disabled' : ''}>`
+    + `<span data-puzzle-load-more-target="spinner" class="${midLoad ? '' : 'd-none'}"></span><span data-puzzle-load-more-target="label" class="${midLoad ? 'd-none' : ''}">Show more</span></button>`
+    + `<small data-puzzle-load-more-target="remaining">40 more</small></p></div></div></body></html>`, { url: 'https://msp.test/en/puzzle' });
 const { window } = dom;
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'MouseEvent', 'KeyboardEvent', 'sessionStorage', 'location']) {
     globalThis[name] = name === 'window' ? window : window[name];
@@ -66,7 +71,49 @@ const grid = () => window.document.querySelector('[data-puzzle-load-more-target=
 const items_ = () => grid().querySelectorAll('.item').length;
 // The mark of the appended pages: a hidden child of the grid
 const hold_ = () => grid().querySelector('[data-msp-refresh-hold]')?.getAttribute('data-msp-refresh-hold') ?? null;
-const out = { fetchedAtConnect: [...fetched], itemsAtConnect: items_(), holdAtConnect: hold_(), gridAttribute: grid().hasAttribute('data-msp-refresh-hold') };
+const button = () => window.document.querySelector('button');
+const buttonState = () => ({
+    disabled: button().disabled,
+    spinner: !window.document.querySelector('[data-puzzle-load-more-target="spinner"]').classList.contains('d-none'),
+    label: !window.document.querySelector('[data-puzzle-load-more-target="label"]').classList.contains('d-none'),
+    busy: button().getAttribute('aria-busy'),
+});
+const out = { fetchedAtConnect: [...fetched], itemsAtConnect: items_(), holdAtConnect: hold_(), gridAttribute: grid().hasAttribute('data-msp-refresh-hold'), buttonAtConnect: buttonState() };
+
+// While a page loads the footer is busy (a page in that state is not kept for Back)
+if (input.busyWhileLoading) {
+    let release;
+    const gate = new Promise((resolve) => {
+        release = resolve;
+    });
+    const real = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+        await gate;
+        return real(url);
+    };
+    button().dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    await settle();
+    out.whileLoading = buttonState();
+    release();
+    await settle();
+    out.afterLoading = buttonState();
+}
+
+// Tapped while the background refresh re-renders the component: the load waits for that render (it puts page one's grid
+// and button in place), then loads from the button it left
+if (input.quiet || input.busy) {
+    button().dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    await settle();
+    out.fetchedWhileQuiet = [...fetched];
+    // The render's answer: page one's grid and button
+    grid().innerHTML = items(1, 2);
+    window.document.querySelector('[data-puzzle-load-more-target="footer"]').innerHTML = '<button data-action="puzzle-load-more#load" data-puzzle-load-more-target="button" data-next-url="/en/puzzle-search-items?page=2"><span data-puzzle-load-more-target="spinner" class="d-none"></span><span data-puzzle-load-more-target="label">Show more</span></button><small data-puzzle-load-more-target="remaining">40 more</small>';
+    window.document.getElementById('root').removeAttribute('data-msp-quiet-render');
+    window.document.getElementById('root').removeAttribute('aria-busy');
+    await settle();
+    await settle();
+    out.afterQuiet = { fetched: [...fetched], items: items_(), hold: hold_() };
+}
 
 if (input.thenLoad) {
     window.document.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));

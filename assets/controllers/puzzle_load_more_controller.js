@@ -31,6 +31,10 @@ const HOLD = 'data-msp-refresh-hold';
  * The mark is a child of the grid, never an attribute of it: the library lays attributes a script set back over its
  * re-renders, but replaces the grid's content as a whole (data-skip-morph) - any re-render (a filter) takes the mark away
  * with the pages.
+ * While a page loads the button is `aria-busy` (a page in that state is never kept for Back - native_page_cache.js); a copy
+ * kept anyway shows the button ready again. A tap while PuzzleSearch re-renders (the library's `aria-busy` on its root, or
+ * the background refresh's `data-msp-quiet-render` set just before) waits for that render: it would replace the grid with
+ * page one under the appended page.
  */
 export default class extends Controller {
     static targets = ['grid', 'footer', 'button', 'spinner', 'label', 'remaining'];
@@ -41,6 +45,10 @@ export default class extends Controller {
         if (!window.isNativeApp) {
             return;
         }
+
+        // A copy taken while a page loaded: the button is ready again (that load ended with the page it was on)
+        this.loading = false;
+        this.ready();
 
         this.restoreKey = this.keyForHere();
         const saved = this.read();
@@ -150,19 +158,63 @@ export default class extends Controller {
         return mark;
     }
 
-    async load() {
-        const url = this.buttonTarget.dataset.nextUrl;
+    ready() {
+        if (this.hasButtonTarget) {
+            this.buttonTarget.removeAttribute('aria-busy');
+            this.buttonTarget.disabled = false;
+            if (this.hasSpinnerTarget) {
+                this.spinnerTarget.classList.add('d-none');
+            }
+            if (this.hasLabelTarget) {
+                this.labelTarget.classList.remove('d-none');
+            }
+        }
+    }
 
-        if (this.loading || !url) {
+    // A re-render of the component running (the library's own `aria-busy` on its root, or the background refresh's mark):
+    // done when its root has neither (or after 10 s)
+    renderDone() {
+        const root = this.element.closest('[data-controller~="live"]') ?? this.element.closest('[data-msp-quiet-render]');
+        const rendering = () => root !== null && (root.getAttribute('aria-busy') === 'true' || root.hasAttribute('data-msp-quiet-render'));
+        if (!rendering()) {
+            return Promise.resolve();
+        }
+
+        return new Promise((resolve) => {
+            const observer = new MutationObserver(() => {
+                if (!rendering()) {
+                    finish();
+                }
+            });
+            const timer = setTimeout(() => finish(), 10000);
+            const finish = () => {
+                observer.disconnect();
+                clearTimeout(timer);
+                resolve();
+            };
+            observer.observe(root, { attributes: true, attributeFilter: ['aria-busy', 'data-msp-quiet-render'] });
+        });
+    }
+
+    async load() {
+        if (this.loading || !this.hasButtonTarget || !this.buttonTarget.dataset.nextUrl) {
             return;
         }
 
         this.loading = true;
+        this.buttonTarget.setAttribute('aria-busy', 'true');
         this.buttonTarget.disabled = true;
         this.spinnerTarget.classList.remove('d-none');
         this.labelTarget.classList.add('d-none');
 
         try {
+            await this.renderDone();
+            // After a background re-render the button is page one's: its URL is the one to load
+            const url = this.hasButtonTarget ? this.buttonTarget.dataset.nextUrl : null;
+            if (!url) {
+                return;
+            }
+
             const response = await fetch(url, {
                 headers: { 'Accept': 'application/json' },
             });
@@ -191,12 +243,7 @@ export default class extends Controller {
             }
         } finally {
             this.loading = false;
-
-            if (this.hasButtonTarget) {
-                this.buttonTarget.disabled = false;
-                this.spinnerTarget.classList.add('d-none');
-                this.labelTarget.classList.remove('d-none');
-            }
+            this.ready();
         }
     }
 }

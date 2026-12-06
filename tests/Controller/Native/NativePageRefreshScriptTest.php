@@ -60,8 +60,10 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertSame('times v1', $after['times'], 'the stub component renders nothing');
         self::assertSame(['PuzzleTimes'], $result['rendered']);
         self::assertSame([], $result['componentRequests']);
-        // No loading state of its own for a background re-render: the page is marked quiet only while it runs
+        // No loading state of its own for a background re-render: the component (never the whole page) is marked quiet
+        // only while it runs
         self::assertSame([false, [true], false], [$result['quietBefore'], $result['quietDuringRender'], $result['quietAfter']]);
+        self::assertSame([false], $result['quietPageWide']);
 
         // A fresh page now: no longer a copy, stamped again (a later copy starts its 10 minutes from now)
         self::assertFalse($after['restored']);
@@ -110,6 +112,50 @@ final class NativePageRefreshScriptTest extends TestCase
         $result = $this->harness(['scenario' => 'quiet-left', 'renderHangs' => true]);
 
         self::assertSame([true, false], [$result['quietWhileHanging'], $result['quietOnTheNextPage']]);
+
+        // A hung render on a page the player stays on: its loading states come back after the cap
+        $capped = $this->harness(['scenario' => 'quiet-cap', 'renderHangs' => true, 'quietCapMs' => 2000]);
+        self::assertSame([true, false], [$capped['quietWhileHanging'], $capped['quietAfterCap']]);
+    }
+
+    /**
+     * A re-render that carries the player's own change (a search typed while the GET ran, waiting for its debounce): it
+     * asks the server with the page's URL (the search's URL is theirs) and shows its loading state - they asked for it
+     */
+    public function testARenderCarryingThePlayersChangeIsNotQuietAndKeepsItsUrl(): void
+    {
+        $result = $this->harness(['scenario' => 'back', 'dirty' => ['query' => 'ravens']]);
+
+        self::assertSame(['PuzzleTimes'], $result['rendered']);
+        self::assertSame([false], $result['quietDuringRender']);
+        $requests = $this->list($result, 'componentRequests');
+        self::assertCount(1, $requests);
+        /** @var array<string, mixed> $request */
+        $request = $requests[0];
+        self::assertSame('/en/puzzle/1', $request['liveUrl']);
+
+        // What a restored copy's rebuilt picker leaves (the puzzle list's filters: "" over null) is no change of the
+        // player's: the server is asked (the change is unsent), quietly and without the page's URL
+        $artefact = $this->harness(['scenario' => 'back', 'dirty' => ['brand' => '']]);
+        self::assertSame([true], $artefact['quietDuringRender']);
+        $requests = $this->list($artefact, 'componentRequests');
+        self::assertCount(1, $requests);
+        /** @var array<string, mixed> $request */
+        $request = $requests[0];
+        self::assertNull($request['liveUrl']);
+    }
+
+    /**
+     * "Show more" tapped while the refresh's GET runs: the component holds the pages now - asked again right before its
+     * re-render, it is not re-rendered, and the page keeps its stamps (the held list is as old as the copy)
+     */
+    public function testAHoldThatCameDuringTheRequestStopsTheReRender(): void
+    {
+        $result = $this->harness(['scenario' => 'back', 'holdDuringGet' => true]);
+
+        self::assertSame([], $result['rendered']);
+        self::assertSame('puzzle v2', $this->after($result)['text'], 'the page around it is refreshed');
+        self::assertSame($result['fetchedBefore'], $this->after($result)['fetchedAt']);
     }
 
     public function testTheConnectionBackRefreshesACopyShownOffline(): void

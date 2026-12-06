@@ -1687,7 +1687,12 @@ after - switched to each tab 6+ s later, the banner was gone 1.5 s after the swi
 (`native_account_notices` only) and Me (`native_you` GET + morph), on both platforms; foreground after 6 s: only the
 tab in front asked (iOS and the Android build with `TabVisibility`), the banner came back when the address was made
 unverified again. A frame-by-frame recording of the iOS switch (20 fps) shows the tab's page at once, then the banner
-coming in ~0.4 s later - no white frame, no loading logo. Pins: `NativePageRefreshScriptTest` (shown again: morph,
+coming in ~0.4 s later - no white frame, no loading logo. In-tab navigation on iOS (a feed row pushed from Home 6+ s
+after its load, then Back): no `visibilitychange` at all on push or pop, one `puzzle_detail` GET for the push and one
+`hub` GET for Back (stage B) - no request of this feature; `MIN_HIDDEN_MS` and the pending-visit check guard the case
+where a shell's WebView move does hide the page for a moment. **Not walked on Android with the final build** (the shared
+emulator was taken): Back within a tab, a sign-out / sign-in start-over of the tabs, a running stopwatch left in a hidden
+tab, a camera page in a hidden tab - first thing to check on the next Android build. Pins: `NativePageRefreshScriptTest` (shown again: morph,
 notices only, threshold, rapid switching, overlay, Turbo's visit proposed, typed text kept, the launcher, a flash kept,
 a class A copy's notices), `NativeAccountNoticesTest`, `NativeSnapshotPolicyTest` (`REVISIT_ROUTES`).
 

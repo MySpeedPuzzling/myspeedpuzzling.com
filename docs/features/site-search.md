@@ -42,10 +42,16 @@ One markup for every host (`mode` = overlay | page | native):
   PHP-filtered lists before the cut; puzzles: the existing count) - so a blocked player, a private one found by name, a
   draft or unapproved event, a secret puzzle's artist is never in a number. A chip asks the same endpoint with `type`
   (`SiteSearchResults::type()` = whitelist, anything else = All) at once: that group only, up to 30
-  (`SiteSearch::TYPE_LIMIT`; puzzles then "Show all N puzzles"); the other groups are still read with their usual
-  limits (the chips' numbers). The chosen chip stays while typing (Spotify); a text with none of it answers All - the
+  (`SiteSearch::TYPE_LIMIT`); the other groups are still read with their usual limits (the chips' numbers). When the
+  type has more, it ends with "Show all N …" (`_show_all.html.twig`, the same option as the puzzles' one) to the
+  group's own list with the text: puzzles `puzzles?search=`, players the Players page's instant search
+  (`players?search=`, the code without "#"), organizers the directory's filter box (`organizations?q=` - the box starts
+  with it), events the events page's search (`events?q=`), artists `artists?q=`; brands: the A–Z directory has no text
+  filter - "Brands A–Z" at the typed text's first letter (`#brands-<letter>`, else `#brands-other`), no number. The chosen chip stays while typing (Spotify); a text with none of it answers All - the
   server decides (`data-type` of the answer). Clearing the text goes back to All. The order of the chips is decided by
-  the mixed view's rows, so a chip never reorders the chips. Toggle buttons (`aria-pressed`) in a labelled
+  the mixed view's rows, so a chip never reorders the chips - brands included: the chosen Brands chip puts an exact
+  name from further down first in its list, but the group order is read from the statement's first three, sorted as
+  the mixed view sorts them. Toggle buttons (`aria-pressed`) in a labelled
   `role=group`, outside the results' listbox (a listbox holds options only); Tab reaches them, Enter/Space choose and
   keep the focus on the chip; a mouse click leaves the focus in the field (the arrow keys keep moving through the
   results); the status line says the type ("Puzzles – Results: 30"). **Pinned** (`position: sticky`) at the top of

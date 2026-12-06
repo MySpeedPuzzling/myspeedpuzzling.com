@@ -126,7 +126,13 @@ readonly final class SiteSearch
             : $this->getArtists->forFilterCounted($query, $limit(SiteSearchResults::ARTISTS, self::ARTISTS_LIMIT));
         // SearchBrands puts an exact name first by Postgres' fold - the same by SearchText::fold() (apostrophes, ß…)
         [$brands, $brandsCount] = $this->searchBrands->byName($query, $limit(SiteSearchResults::BRANDS, self::BRANDS_LIMIT));
-        usort($brands, static fn ($a, $b): int => (self::tier($query, $textQuery, $b->name) === self::TIER_EXACT) <=> (self::tier($query, $textQuery, $a->name) === self::TIER_EXACT));
+        $exactFirst = static fn ($a, $b): int => (self::tier($query, $textQuery, $b->name) === self::TIER_EXACT) <=> (self::tier($query, $textQuery, $a->name) === self::TIER_EXACT);
+        // The mixed view's brands: the statement's first ones, an exact name among them first. With the Brands chip
+        // chosen, an exact name further down comes first in the list - but the order of the groups (the chips) is
+        // decided by the mixed view's rows, never by one a chip brought up
+        $mixedViewBrands = array_slice($brands, 0, self::BRANDS_LIMIT);
+        usort($mixedViewBrands, $exactFirst);
+        usort($brands, $exactFirst);
         [$organizers, $organizersCount] = $this->organizers($query, $textQuery, $locale, $limit(SiteSearchResults::ORGANIZERS, self::ORGANIZERS_LIMIT));
         [$events, $eventsCount] = $this->events($query, $textQuery, $locale, $limit(SiteSearchResults::EVENTS, self::EVENTS_LIMIT));
 
@@ -140,7 +146,7 @@ readonly final class SiteSearch
                 $this->bestTier($playerQuery, $textQuery, array_map(static fn ($player): string => $player->playerCode, $shownPlayers)),
             ),
             SiteSearchResults::ORGANIZERS => $this->bestTier($query, $textQuery, array_map(static fn (SiteSearchOrganizer $organizer): string => $organizer->name, array_slice($organizers, 0, self::ORGANIZERS_LIMIT))),
-            SiteSearchResults::BRANDS => $this->bestTier($query, $textQuery, array_map(static fn ($brand): string => $brand->name, array_slice($brands, 0, self::BRANDS_LIMIT))),
+            SiteSearchResults::BRANDS => $this->bestTier($query, $textQuery, array_map(static fn ($brand): string => $brand->name, $mixedViewBrands)),
             SiteSearchResults::EVENTS => $this->bestTier($query, $textQuery, array_map(static fn (SiteSearchEvent $event): string => $event->name, array_slice($events, 0, self::EVENTS_LIMIT))),
             SiteSearchResults::ARTISTS => $this->bestTier($query, $textQuery, array_map(static fn ($artist): string => $artist->name, array_slice($artists, 0, self::ARTISTS_LIMIT))),
         ];

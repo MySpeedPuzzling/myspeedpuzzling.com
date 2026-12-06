@@ -17983,6 +17983,12 @@ site_search:
     filters:
         label: "Filtrer les résultats par type"
         all: "Tout"
+    # "Show all N …" at the end of a chosen filter chip's group (site_search/_show_all.html.twig)
+    show_all:
+        players: "Voir %count% joueur|Voir les %count% joueurs"
+        organizers: "Voir %count% organisateur|Voir les %count% organisateurs"
+        events: "Voir %count% événement|Voir les %count% événements"
+        artists: "Voir %count% artiste|Voir les %count% artistes"
     groups:
         puzzles: "Puzzles"
         players: "Joueurs"

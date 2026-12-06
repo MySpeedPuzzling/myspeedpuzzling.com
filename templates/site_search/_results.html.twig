@@ -1,8 +1,9 @@
 {#
     The site search's groups while typing (SiteSearch, docs/features/site-search.md), in `results.order` - the group with
     the best name match first; with a filter chip chosen (`results.type`) only that group, with up to
-    SiteSearch::TYPE_LIMIT rows (puzzles then "Show all N puzzles"). Every value is escaped by Twig (highlight() escapes before it marks); player names go
-    through player_display_name(), a private player arrives masked (SearchPlayers). Each row is an option of the
+    SiteSearch::TYPE_LIMIT rows and, when there are more, "Show all N …" to the group's own list page
+    (_show_all.html.twig; puzzles have theirs in every view). Every value is escaped by Twig (highlight() escapes
+    before it marks); player names go through player_display_name(), a private player arrives masked (SearchPlayers). Each row is an option of the
     panel's listbox (`role=option`, `data-site-search-option`) in a `role=group` named by its heading (hidden from the
     tree: a listbox holds options and groups only) - arrow keys move through them, a tap stores the text as a recent
     search. "No matches" holds no option: the panel then drops the listbox role (site_search_controller.js).
@@ -73,6 +74,7 @@
                         {% endif %}
                     </a>
                 {% endfor %}
+                {{ include('site_search/_show_all.html.twig', {results: results, group: 'players'}, with_context = false) }}
             </section>
         {% elseif group == 'organizers' and results.organizers|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-organizers" data-site-search-group="organizers">
@@ -97,6 +99,7 @@
                         <i class="ci-arrow-right ss-row-go" aria-hidden="true"></i>
                     </a>
                 {% endfor %}
+                {{ include('site_search/_show_all.html.twig', {results: results, group: 'organizers'}, with_context = false) }}
             </section>
         {% elseif group == 'brands' and results.brands|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-brands" data-site-search-group="brands">
@@ -115,6 +118,7 @@
                         <i class="ci-arrow-right ss-row-go" aria-hidden="true"></i>
                     </a>
                 {% endfor %}
+                {{ include('site_search/_show_all.html.twig', {results: results, group: 'brands'}, with_context = false) }}
             </section>
         {% elseif group == 'events' and results.events|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-events" data-site-search-group="events">
@@ -139,6 +143,7 @@
                         </span>
                     </a>
                 {% endfor %}
+                {{ include('site_search/_show_all.html.twig', {results: results, group: 'events'}, with_context = false) }}
             </section>
         {% elseif group == 'artists' and results.artists|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-artists" data-site-search-group="artists">
@@ -152,6 +157,7 @@
                         </span>
                     </a>
                 {% endfor %}
+                {{ include('site_search/_show_all.html.twig', {results: results, group: 'artists'}, with_context = false) }}
             </section>
         {% endif %}
     {% endfor %}

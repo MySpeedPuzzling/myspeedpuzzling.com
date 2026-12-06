@@ -238,6 +238,27 @@ final class SiteSearchTest extends KernelTestCase
         self::assertSame(35, $puzzles->puzzlesCount(), 'Then "Show all 35 puzzles"');
     }
 
+    /**
+     * An exact name only the PHP fold sees (an invisible character Postgres keeps) far down the brands statement: the
+     * Brands chip lists it first, but the chips keep the mixed view's order - decided by the statement's first brands
+     */
+    public function testAnExactBrandBroughtUpByTheChipNeverReordersTheChips(): void
+    {
+        for ($i = 1; $i <= 4; $i++) {
+            $this->addBrand('Yakbox ' . $i, 'yakbox-' . $i, puzzles: 5);
+        }
+        // "yakbox" + a zero-width space: the statement's prefix tier, the fewest puzzles - fifth; SearchText::fold() exact
+        $this->addBrand("Yakbox\u{200B}", 'yakbox-zw', puzzles: 1);
+
+        $all = $this->search('yakbox');
+        $brands = $this->searchType('yakbox', SiteSearchResults::BRANDS);
+
+        self::assertNotContains("Yakbox\u{200B}", array_map(static fn (SiteSearchBrand $brand): string => $brand->name, $all->brands), 'No canary: the exact one is in the mixed view');
+        self::assertSame("Yakbox\u{200B}", ($brands->brands[0] ?? null)?->name, 'The chosen chip lists the exact name first');
+        self::assertSame(SiteSearchResults::PUZZLES, $all->order[0]);
+        self::assertSame($all->order, $brands->order, 'Choosing a chip never reorders the chips');
+    }
+
     public function testATypeWithNothingForTheTextAnswersAll(): void
     {
         $results = $this->searchType('riverbend', SiteSearchResults::ARTISTS);

@@ -27,6 +27,16 @@ final class TabRetapTests: XCTestCase {
         }
     }
 
+    func testAGuestsQuickActionReplacesTheAddTabsGate() {
+        // The Add tab shows only a guest's gate: the quick action's gate (its own words, `for`) takes its place - one gate
+        XCTAssertTrue(QuickActionGateRouteDecisionHandler.replacesTheGate(screens: 1, presenting: false, rootIsAddForm: false))
+        // A signed-in player's form stays below the stopwatch
+        XCTAssertFalse(QuickActionGateRouteDecisionHandler.replacesTheGate(screens: 1, presenting: false, rootIsAddForm: true))
+        // A page pushed on the gate, or a sheet over it: pushed as before (the tab's first screen is never swapped then)
+        XCTAssertFalse(QuickActionGateRouteDecisionHandler.replacesTheGate(screens: 2, presenting: false, rootIsAddForm: false))
+        XCTAssertFalse(QuickActionGateRouteDecisionHandler.replacesTheGate(screens: 1, presenting: true, rootIsAddForm: false))
+    }
+
     func testTheRootTapFollowsOnlyTheMarkedLink() {
         XCTAssertTrue(TabRetap.followLinkScript.contains("a[data-native-tab-retap][href]"))
         XCTAssertTrue(TabRetap.followLinkScript.contains("a.origin!==location.origin"))

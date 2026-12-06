@@ -74,24 +74,68 @@ final class LaunchCover {
 /// the player opened meanwhile, or one a link/push already started, is left alone (`Navigator.start` needs an empty
 /// stack). A tab it loads is marked as loaded hidden (`willLoad`): its page's reports do not count until a visit starts
 /// there in front (TabStartOver.counts, #594).
+///
+/// Nothing loads while the tab bar presents a screen - the search screen, the ☰ or sign-in sheet (F19b): Hotwire's route
+/// of a tab's first page dismisses whatever is presented over that tab's stack, and a hidden tab's navigation controller
+/// reaches the screen the tab bar presents for the tab in front - a search opened within ~2 s of the launch closed by
+/// itself. The load waits until the screen is gone, then goes on.
 enum TabPreload {
     static let tabs = ["puzzles", "community", "profile"]
     /// After the first render: the page in front gets the network and the CPU first
     static let firstDelay: TimeInterval = 1.0
     static let spacing: TimeInterval = 0.6
+    /// While a screen is presented: checked again this often
+    static let presentedRecheck: TimeInterval = 0.5
 
+    enum Step: Equatable {
+        case load, skip, wait
+    }
+
+    /// One tab's turn: load it, leave it (already started - opened by the player, a link or a push), or wait - while the
+    /// tab bar presents a screen (the route would close it) or the app is in the background (nothing loads there; the
+    /// wait goes on once it is back in front - review of #626: a search open at launch, then Home pressed, dropped the
+    /// preload for good)
+    static func step(started: Bool, inBackground: Bool, presenting: Bool) -> Step {
+        if started { return .skip }
+        return presenting || inBackground ? .wait : .load
+    }
+
+    /// When the next turn comes: the next tab `spacing` after this one (loaded or left alone - as the fixed 1.0 / 1.6 /
+    /// 2.2 s before; after a wait the tabs still come one by one, never all at once when a screen closes), the same tab
+    /// again after `presentedRecheck` while it waits
+    static func delay(after step: Step) -> TimeInterval {
+        step == .wait ? presentedRecheck : spacing
+    }
+
+    /// One tab after the other, in `tabs` order, from `firstDelay` after the first render
     @MainActor static func start(in controller: HotwireTabBarController, willLoad: @escaping @MainActor (HotwireTab) -> Void = { _ in }) {
-        for (offset, name) in tabs.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + firstDelay + Double(offset) * spacing) { [weak controller] in
-                guard let controller,
-                      let tab = HotwireTab.all.first(where: { $0.url.lastPathComponent == name }),
-                      let navigator = controller.navigator(for: tab),
-                      navigator.rootViewController.viewControllers.isEmpty,
-                      navigator.modalRootViewController.viewControllers.isEmpty,
-                      UIApplication.shared.applicationState != .background else { return }
-                if navigator !== controller.activeNavigator { willLoad(tab) }
-                navigator.start()
-            }
+        DispatchQueue.main.asyncAfter(deadline: .now() + firstDelay) { [weak controller] in
+            guard let controller else { return }
+            turn(0, in: controller, willLoad: willLoad)
+        }
+    }
+
+    @MainActor private static func turn(_ index: Int, in controller: HotwireTabBarController, willLoad: @escaping @MainActor (HotwireTab) -> Void) {
+        guard tabs.indices.contains(index) else { return }
+        guard let tab = HotwireTab.all.first(where: { $0.url.lastPathComponent == tabs[index] }),
+              let navigator = controller.navigator(for: tab) else {
+            turn(index + 1, in: controller, willLoad: willLoad)
+            return
+        }
+
+        let step = step(
+            started: !navigator.rootViewController.viewControllers.isEmpty || !navigator.modalRootViewController.viewControllers.isEmpty,
+            inBackground: UIApplication.shared.applicationState == .background,
+            presenting: controller.presentedViewController != nil
+        )
+        if step == .load {
+            if navigator !== controller.activeNavigator { willLoad(tab) }
+            navigator.start()
+        }
+        let next = step == .wait ? index : index + 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay(after: step)) { [weak controller] in
+            guard let controller else { return }
+            turn(next, in: controller, willLoad: willLoad)
         }
     }
 }

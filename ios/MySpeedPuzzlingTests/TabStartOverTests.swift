@@ -52,6 +52,52 @@ final class TabStartOverTests: XCTestCase {
         XCTAssertFalse(restarted.contains("profile"))
     }
 
+    func testAnAccountSwitchDropsThePagesBetweenTheRootAndTheReporter() {
+        // [You page, old profile, old edit profile, the link's landing]: the root (its URL is the tab's own, loaded again
+        // on Back) and the landing stay
+        XCTAssertEqual(TabStartOver.keptAfterAccountSwitch(count: 4, reporterAt: 3), [0, 3])
+        // Pages pushed above the landing meanwhile are the new account's
+        XCTAssertEqual(TabStartOver.keptAfterAccountSwitch(count: 5, reporterAt: 2), [0, 2, 3, 4])
+        // Nothing between: nothing to drop
+        XCTAssertEqual(TabStartOver.keptAfterAccountSwitch(count: 2, reporterAt: 1), [0, 1])
+        XCTAssertEqual(TabStartOver.keptAfterAccountSwitch(count: 1, reporterAt: 0), [0])
+    }
+
+    func testASignOutLoadsHomeOnce() {
+        let now = Date()
+        // The landing went to Home just before the report: the report leaves Home alone (and the other way round)
+        XCTAssertTrue(TabStartOver.homeAlreadyLoadsGuestPage(since: now.addingTimeInterval(-0.05), now: now))
+        // No landing (signed out elsewhere, the session ended): Home starts over as before
+        XCTAssertFalse(TabStartOver.homeAlreadyLoadsGuestPage(since: nil, now: now))
+        // A landing of an earlier sign-out says nothing about this one
+        XCTAssertFalse(TabStartOver.homeAlreadyLoadsGuestPage(since: now.addingTimeInterval(-TabStartOver.signOutHomeWindow - 1), now: now))
+    }
+
+    func testHomeLoadsOnceInEitherOrder() {
+        let now = Date()
+        var landingFirst = TabStartOver.SignOutHome()
+        XCTAssertTrue(landingFirst.landingRoutesHome(now: now))
+        XCTAssertFalse(landingFirst.reportRestartsHome(now: now.addingTimeInterval(0.02)))
+
+        var reportFirst = TabStartOver.SignOutHome()
+        XCTAssertTrue(reportFirst.reportRestartsHome(now: now))
+        XCTAssertFalse(reportFirst.landingRoutesHome(now: now.addingTimeInterval(0.4)))
+    }
+
+    func testALandingThatNeverRanLeavesHomeToTheReport() {
+        // Review of #626: the landing was proposed, but its work was never run (a transition that could not queue it) -
+        // nothing was recorded for it, so the report still starts Home over (before: Home kept the signed-in page)
+        var home = TabStartOver.SignOutHome()
+        XCTAssertTrue(home.reportRestartsHome(now: Date()))
+    }
+
+    func testTheVisitThatClearsTheHiddenMark() {
+        // Pull to refresh, Try again, a reload where the player looks: the load is the player's
+        XCTAssertTrue(TabStartOver.visitClearsMark(inFront: true))
+        // A hidden tab's own load (preload, start-over) keeps it
+        XCTAssertFalse(TabStartOver.visitClearsMark(inFront: false))
+    }
+
     func testTheReporterIsNeverStartedOver() {
         for reporter in tabs {
             XCTAssertEqual(TabStartOver.tabsToStartOver(all: tabs, reporter: reporter), tabs.filter { $0 != reporter })

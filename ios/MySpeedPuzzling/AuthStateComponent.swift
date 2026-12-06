@@ -35,24 +35,47 @@ final class AuthStateComponent: BridgeComponent {
                 reporter = tab
             }
             Self.onAvatar?(data.signedIn, data.avatar, data.initials)
-            if Self.record(signedIn: data.signedIn, account: data.account.flatMap { $0.isEmpty ? nil : $0 }) {
+            let change = Self.change(signedIn: data.signedIn, account: data.account.flatMap { $0.isEmpty ? nil : $0 })
+            if change != .none {
                 Self.onChange?(data.signedIn, reporter)
             }
+            // Signed in as someone else (the e-mailed link of another address): the reporting page's own stack holds
+            // the previous account's pages under it
+            if change == .account, let page = self.delegate?.destination as? UIViewController {
+                Self.onAccountSwitch?(page)
+            }
         }
+    }
+
+    /// Set by SceneController: the reporting page's tab drops the previous account's pages below it
+    @MainActor static var onAccountSwitch: ((_ reporterPage: UIViewController) -> Void)?
+
+    enum Change: Equatable {
+        /// The first report, or nothing new
+        case none
+        /// Signed in or out
+        case state
+        /// Signed in before and after, as another account
+        case account
     }
 
     /// Remembers the state; true when it changed (not for the first report). Another account counts only when both
     /// reports name one - a page rendered before the server sent `account` names none.
     @MainActor static func record(signedIn: Bool, account: String? = nil) -> Bool {
+        change(signedIn: signedIn, account: account) != .none
+    }
+
+    /// Remembers the state and says what changed (`record`'s rules)
+    @MainActor static func change(signedIn: Bool, account: String? = nil) -> Change {
         let previous = lastKnown
         let previousAccount = lastAccount
         lastKnown = signedIn
         if account != nil || !signedIn { lastAccount = account }
 
-        guard let previous else { return false }
-        if previous != signedIn { return true }
-        guard signedIn, let account, let previousAccount else { return false }
-        return account != previousAccount
+        guard let previous else { return .none }
+        if previous != signedIn { return .state }
+        guard signedIn, let account, let previousAccount else { return .none }
+        return account != previousAccount ? .account : .none
     }
 
     @MainActor static func forget() {

@@ -45,6 +45,7 @@ installDefaultOptionBadges();
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
+import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { getComponent } from '@symfony/ux-live-component';
@@ -96,6 +97,8 @@ document.addEventListener('chartjs:init', function (event) {
 // A page loaded again in the apps starts at the top, not where the previous load was scrolled (native_scroll_restoration.js)
 if (window.isNativeApp) {
     keepScrollRestorationManualInApps();
+    // The add form after a save (Back from the recap, a re-tap of Add) starts at the top too (native_add_form_scroll.js)
+    installNativeAddFormScroll();
 }
 
 // The apps' page cache (class A pages, NativeSnapshotPolicy): the rules that keep Turbo's copies honest - Hotwire iOS

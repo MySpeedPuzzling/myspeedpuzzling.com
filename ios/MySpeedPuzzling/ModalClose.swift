@@ -176,6 +176,9 @@ final class MspWebViewController: HotwireWebViewController {
     // Our loading logo instead of Hotwire's grey spinner (LoadingState)
     override func showVisitableActivityIndicator() {
         loading.loadingStarted()
+        // Hotwire calls this when a visit of this page starts (a reload, pull to refresh and Try again too), never for a
+        // tab merely shown: a load in front makes the tab the player's again (TabStartOver.visitStarted)
+        TabStartOver.visitStarted?(self)
     }
 
     override func hideVisitableActivityIndicator() {

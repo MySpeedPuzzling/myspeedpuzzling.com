@@ -28,12 +28,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Re-read the waits (`native_timing`) once real players are on the new builds: the share of pushes over 0.86 s (logo) and in 0.86-1.26 s (page held under it) per platform and region; move the delay if it is far off
 
 ## Apps - auth state: the reporting tab (`docs/features/mobile-apps/native-chrome.md` "Auth state: the reporting tab", #594/#595, 2026-12-05)
-- [ ] iOS sign-out loads Home twice: the reported change restarts Home (`/native/tab/home`) and the `replace_root` landing routes the welcome page into it too - skip Home in the start-over when a landing is under way
-- [ ] Android: no dedupe of front start-overs - two quick reports (e.g. a state change, then an account change) poll and REPLACE the tab in front twice
-- [ ] iOS: the hidden-load mark is cleared only in `handle(proposal:from:)` - a pull-to-refresh, an error screen's Try again or a reload in a preloaded tab do not clear it (its reports keep not counting until the next visit there)
-- [ ] The reporter's own back stack survives an account switch by an e-mailed link (Back reaches the old account's pages) - pre-existing; start the reporter's tab over below its current page, or clear its back stack, on an account change
 - [ ] Coverage beyond the pure functions: the mark set/clear, `TabStartOver.tab(of:in:)` (sheets), the sheet wait with its kept reporter and Android `pollFrontStartOver` are only walked, not tested
 - [ ] Walk an iOS front start-over that lands exactly during a running push (the 2026-12-05 walk's link push came just after the restart)
+- [ ] iOS (F19b leftover): after a sign-in or sign-out the hidden tabs start over, and their start redirects are routed
+      0.3-3 s later - Hotwire's route of those still dismisses a search screen or sheet opened in that window (the launch
+      preload waits since 2026-12-06, `TabPreload.step`); make the start-over's routes wait the same way
+- [ ] iOS: walk an account switch by the e-mailed link on a device (the simulator opens production's links in Safari, so
+      the 2026-12-06 change - the reporting tab drops the previous account's pages, `TabStartOver.keptAfterAccountSwitch` -
+      is unit-tested only; Android walked in #621)
 
 ## iOS top bar pre-fill + one surface (`docs/features/mobile-apps/native-chrome.md` "iOS top bar", Jan's F3 + F4, 2026-12-05)
 - [ ] Walk the two pre-fill drops on a device: an error screen after a push (the buttons go), and a page without the `button` component (they go after 1.5 s)
@@ -84,8 +86,6 @@ that would otherwise be forgotten. Newest section on top.
       guests) to the Puzzles tab, Events / Leaderboards / Latest times to Community - after Jan's feedback round on
       the "You" page
 - [x] Profile tab's label → "Me" (F9, PR #599; needs new app builds) - re-tap on the You page opens the own profile
-- [ ] After a save on the Add tab, the fresh root form (a re-tap or Back) opens at its old scroll offset (at Save) -
-      a restore visit keeps its scroll (native-chrome.md "Tab re-tap"); scroll it to the top in the shells after the pop
 
 ## Mobile apps - Jan's decisions 2026-12-04 (morning after the night's review round)
 - [x] Portrait only on phones, iOS + Android, everywhere (also the online competition page) - #570
@@ -105,7 +105,6 @@ that would otherwise be forgotten. Newest section on top.
 ## Mobile apps - release QA fixes left open (`docs/features/mobile-apps/native-chrome.md` "QA fixes", 2026-12-04)
 - [ ] iOS: the recap after Save sometimes opens mid-page (2 of 2 saves without a probe on the 26.1 simulator; cause not traced, regression status undetermined) - bisect with several saves per side, then 27.2
 - [ ] iOS sign-out landing (`animated: false`): walk on 27.2, from Profile, with a page pushed on Home, and with the pre-#563 TestFlight build
-- [ ] iOS: why the sign-out `replace_root` landing at Home is routed twice (SceneController) - harmless since `animated: false`
 - [ ] Walk Back on a scrolled list after `native_scroll_restoration.js` (both shells; it should keep its place - Turbo restore visit)
 
 ## Mobile apps - in-app flows left from the UX walk (`docs/features/mobile-apps/polish.md` "Night 2026-12-04", 2026-12-04)
@@ -176,8 +175,6 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 - [ ] Security follow-up (review of #530/#533, 2026-12-02): sign-out is a plain `GET /logout` without CSRF, on the
       web and in the apps (the menu sheet's Sign out) - a third-party page could sign a player out. Behaviour unchanged
       for now; move to a POST with a token (web header, More page / menu sheet, `NativeSignOutSubscriber`).
-- [ ] A guest's Add / Stopwatch / Scan quick action pushes the sign-in gate over the Add tab's own gate (two gates,
-      Back shows the second) - harmless, polish when the native bar buttons come.
 - [ ] iOS CI on Xcode 27+: GitHub's `macos-26` image has no Xcode 27 yet, so `ios.yml` falls back to the newest Xcode
       26.x with a warning. Apple refuses uploads built with an older SDK than iOS 27 from **April 2027** (ITMS-90725).
       Switch the runner label (`macos-27`) or install Xcode 27 in the job before March 2027

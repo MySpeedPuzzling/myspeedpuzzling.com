@@ -33,7 +33,7 @@
         </div>
     {% endif %}
 
-    <div data-controller="puzzle-add-form" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}" data-puzzle-add-form-system-id-value="{{ system_collection_id }}">
+    <div data-controller="puzzle-add-form" data-puzzle-add-form-mode-value="{{ initial_mode|default('speed_puzzling') }}" data-puzzle-add-form-system-id-value="{{ system_collection_id }}"{% if is_native_app() %} data-native-add-form{% endif %}>
         <div class="mb-4">
             <div class="btn-group w-100" role="group" aria-label="Form mode selection">
                 <input type="radio" class="btn-check" name="form-mode" id="mode-speed" autocomplete="off"

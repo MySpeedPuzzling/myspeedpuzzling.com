@@ -441,9 +441,25 @@ would keep the scrolling" (F11).
   form); a re-tap pops and the root form loads fresh (iOS reloads it in `clearAll`; Android's restore visit fetches it,
   class C - no page cache), Back from the recap too. The root itself is never the recap, so "scroll" never strands a
   submitted form. Add's root is recognised by the WebView's URL (`add_form` path property) - after the start redirect.
-  Walked: save → Back shows the root form empty (iOS and Android), so a re-tap there only scrolls. Left open
-  (docs/TODO.md): after a save, the fresh root form - by a re-tap or Back - opens at its old scroll offset (at Save; a
-  restore visit keeps its scroll, `native_scroll_restoration.js` covers only in-place reloads); one more tap scrolls up.
+  Walked: save → Back shows the root form empty (iOS and Android), so a re-tap there only scrolls. The fresh root form
+  after a save - by a re-tap or Back - opens at the top (2026-12-06; before: at its old offset at Save, the restore
+  visit kept it): `assets/native_add_form_scroll.js` (apps only) marks a time form's successful submission
+  (`turbo:submit-end`, `success`) in the WebView's sessionStorage, and the first time form loaded after it scrolls to the
+  top in `turbo:load` - the same task in which Turbo restored the old position, so nothing is drawn in between. Only
+  that one load and only the add page's form (its wrapper carries `data-native-add-form` in the apps - the edit page,
+  the edit modal and My data's row form share the time form and are left alone): any other Back keeps its place;
+  without storage nothing changes (`NativeAddFormScrollScriptTest`).
+  Server side only - reaches the shipped binaries. Walked on the Android emulator (Back from the recap and a re-tap after
+  a second save: the form at the top, #621's walk); not walked on iOS, where Back and the re-tap's reload end in the same
+  `turbo:load`.
+- **A guest's quick action shows one gate** (2026-12-06; before: Add / Stopwatch pushed the quick action's gate over the
+  Add tab's own gate, Back showed the second). iOS `QuickActionGateRouteDecisionHandler`: a `/native/shortcut/…` routed
+  into the Add tab while it shows only a root that is not the add form (a guest's gate) replaces that root - the one gate
+  keeps the quick action's words and destination (`for`). Signed in from it, the tab's root becomes the stopwatch: a
+  re-tap of Add on a root that is not the form now starts the tab over from its start URL (`replace_root` of
+  `/native/tab/add`, the add form for a signed-in player) instead of reloading the root's own URL. Walked on 26.1
+  (`QuickActionGateTests`, cold start and with the app running): before, a back button to the second gate; after, one
+  gate. Android: its own PR.
 - Interplay: Android's programmatic tab selections never re-select the tab in front (`IncomingRouting.needsTabSelection`),
   so a link, the logo or a start-over never fires this (the sign-out landing at Home too since #599 -
   `IncomingRoutingTest` checks every `selectTab` in `MainActivity`); Android tab preload, `TabStartOver`, the auth-state reporting
@@ -786,6 +802,14 @@ an Android build that advertises `top-bar-lift`.
   the area under the glass (the iOS 26 scroll pocket, as in Safari 26): the compact bar of the player and puzzle pages
   and the events page's toolbar (back on a scroll up) read as one white block with the bar. Pages without a strip (the
   Hub, lists, ladders) show their content blurred under the glass.
+- **A modal's or sheet's backdrop never turns the bar's area black** (2026-12-06): the same extension took Bootstrap's
+  `.modal-backdrop` / `.offcanvas-backdrop` (a fixed box docked at the top edge, opaque black dimmed by `opacity`) and
+  filled the area under the glass with black at full strength - also with a translucent `rgba` colour (walked). In the
+  apps the backdrop starts 2 px below the edge, its shadow covers those 2 px, and its dimming is a translucent colour at
+  full opacity (`_native-app.scss`): WebKit then shows the page under the bar dimmed like the rest. Walked on the 26.1
+  simulator: a guest's members-only modal on a puzzle page (`ModalUnderGlassBarWalkTests` reads the pixels under the bar),
+  before black, after dimmed. The multiscan tray's backdrop (`.multiscan-sheet-backdrop`) gets the same 2 px - not walked
+  (members only); `.offcanvas-backdrop` waits for the filters sheet (#619); iOS 27.2 not walked.
 - **One look per stack.** A native screen pushed onto a tab's stack must call `GlassTopBar.apply` on its item too
   (and run under the bar), or Back brings F3's grey band back (the mockup's variant 3: bar patch 218). None is pushed
   today: the search screen is a full-screen modal.
@@ -1235,6 +1259,29 @@ Two gaps after a sign-in, sign-out or account switch, both "a tab keeps the prev
 - Holding the whole sign-out round trip (every page and `/native/unread-counts` 3 s) signed the player in again on iOS
   - the badge poll still carried the remember-me cookie (the race `SceneController.handle` describes for a sign-out), not
   this change.
+
+**Leftovers fixed on iOS (2026-12-06)**:
+- **A sign-out loads Home once.** Logged out on another tab (the You page on Me): the landing (`replace_root` of
+  `native_signed_out`) is proposed by that tab and re-routed to Home (`handle` rejects it there and routes it on Home -
+  the "routed twice" of the QA notes: one rejected, one routed; a running transition defers it once more,
+  `RedirectAfterTransition`), and the signed-out report restarted every tab but the reporter - Home too, to
+  `/native/tab/home`, i.e. the same welcome page. Walked on 26.1: Home got both, ~20 ms apart, in either order (the
+  report came first when the landing waited for the push of `/logout`). Now whichever comes second leaves Home alone
+  when the other went there within 5 s (`TabStartOver.SignOutHome`, `TabStartOverTests`) - each recorded only when it
+  really goes to Home, so a landing that never ran cannot keep the report from restarting it; the landing waits for a
+  running transition and runs on the next turn when the coordinator cannot queue it (`afterTransition`, review of #626).
+  A sign-out with no landing (the session ended elsewhere) still restarts Home.
+- **The hidden-load mark goes on any load in front**, not only on a proposal routed there: `MspWebViewController`
+  `showVisitableActivityIndicator` (Hotwire calls it when a visit starts - a tap, pull to refresh, the error screen's
+  Try again, a reload; never for a tab merely shown or a restore from a copy) → `TabStartOver.visitStarted` → the mark
+  goes when that page's tab is in front. Walked: preloaded Puzzles, tapped (mark kept), pulled to refresh (mark gone,
+  the page's report counts).
+- **An account switch drops the previous account's pages from the reporting tab** (the e-mailed link of another
+  address; `AuthStateComponent.change` = `.account`): the reporting page's stack keeps its first screen (the tab's
+  account-free page - the You page - fetched again on Back, class C) and the reporting page with what is above it
+  (`TabStartOver.keptAfterAccountSwitch`). Reported from a sheet (a legacy account's "Set a fresh password?" after the
+  link): the drop waits until the sheet is gone and then works on the tab's own stack, its top standing for the
+  reporter. Android: its own PR (#621).
 
 ## Navigation timing (2026-12-05)
 

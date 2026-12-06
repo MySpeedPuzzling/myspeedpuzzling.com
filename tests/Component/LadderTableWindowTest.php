@@ -7,9 +7,9 @@ namespace SpeedPuzzling\Web\Tests\Component;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
-use SpeedPuzzling\Web\Tests\LiveComponentBrowserRequests;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\TimesBoardOnScreen;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -24,7 +24,6 @@ use Symfony\Component\DomCrawler\Crawler;
 final class LadderTableWindowTest extends WebTestCase
 {
     use LeaderboardSeeding;
-    use LiveComponentBrowserRequests;
     use QueryCountAssertions;
 
     private KernelBrowser $client;
@@ -52,19 +51,24 @@ final class LadderTableWindowTest extends WebTestCase
         self::assertStringContainsString('64', $board->filter('[data-testid="lb-position"]')->text());
         self::assertCount(0, $board->filter('[data-testid="lb-not-on-board"]'));
 
-        $revealed = $board;
+        $onScreen = new TimesBoardOnScreen($board);
+        $this->startCountingQueries($this->client);
+        $onScreen->tap($this->client, 'down');
+        self::assertCount(1, array_filter($this->executedSql($this->client), static fn (string $sql): bool => str_contains($sql, 'own_position')), 'One board statement per tap');
+        self::assertStringNotContainsString('<html', $onScreen->answers);
+        // Only the new rows travel: 26-60 (and the board's controls), never the rows on screen
+        self::assertSame(35, substr_count($onScreen->answers, 'class="lb-rank"'));
 
-        for ($tap = 0; $tap < 10 && $revealed->filter('.lb-gap-row')->count() > 0; $tap++) {
-            $revealed = $this->board($this->browserLiveRequest($this->client, $revealed, 'revealGap'));
+        for ($tap = 0; $tap < 10 && $onScreen->hasGapRow(); $tap++) {
+            $onScreen->tap($this->client, 'down');
         }
 
-        self::assertSame(range(1, 64), $this->ranks($revealed));
+        self::assertFalse($onScreen->hasGapRow());
+        self::assertSame(range(1, 64), $onScreen->ranks());
 
         // Focus moves to the first new row (#26) and a polite live region announces the rows
-        $announcer = $revealed->filter('[data-controller="leaderboard-window"]');
-        self::assertCount(1, $announcer);
-        $focusId = (string) $announcer->attr('data-leaderboard-window-focus-value');
-        self::assertSame('26', trim($revealed->filter('#' . $focusId . ' .lb-rank')->text()));
+        self::assertNotNull($onScreen->focusId);
+        self::assertSame('26', trim($onScreen->table()->filter('#' . $onScreen->focusId . ' .lb-rank')->text()));
     }
 
     public function testALongGapOpensUpwardsFromTheViewersRows(): void
@@ -73,15 +77,18 @@ final class LadderTableWindowTest extends WebTestCase
         $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 120, firstSeconds: 100);
         TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_REGULAR);
 
-        $board = $this->board($this->client->request('GET', '/en/ladder/solo/500-pieces'));
-        self::assertSame(['Show ranks 26–75', 'Show ranks 71–120'], $board->filter('.lb-gap-row button')->each(static fn (Crawler $button): string => trim($button->text())));
+        $onScreen = new TimesBoardOnScreen($this->board($this->client->request('GET', '/en/ladder/solo/500-pieces')));
+        self::assertSame(['Show ranks 26–75', 'Show ranks 71–120'], $onScreen->gapButtons());
 
-        $up = $this->board($this->browserLiveRequest($this->client, $board, 'revealGapAbove'));
-        self::assertSame([...range(1, 25), ...range(71, 124)], $this->ranks($up));
-        self::assertCount(1, $up->filter('.lb-gap-row button'), '45 left: one button');
+        $onScreen->tap($this->client, 'up');
+        self::assertSame([...range(1, 25), ...range(71, 124)], $onScreen->ranks());
+        self::assertCount(1, $onScreen->gapButtons(), '45 left: one button');
+        self::assertSame('71', trim($onScreen->table()->filter('#' . $onScreen->focusId . ' .lb-rank')->text()));
 
-        $closed = $this->board($this->browserLiveRequest($this->client, $up, 'revealGap'));
-        self::assertSame(range(1, 124), $this->ranks($closed));
+        $onScreen->tap($this->client, 'down');
+        self::assertSame(range(1, 124), $onScreen->ranks());
+        // The viewer's own row is still the one on screen, once
+        self::assertCount(1, $onScreen->table()->filter('#leaderboard-me'));
     }
 
     public function testShowMoreContinuesAfterTheLastRowShown(): void
@@ -92,10 +99,26 @@ final class LadderTableWindowTest extends WebTestCase
         self::assertSame(range(1, 25), $this->ranks($board));
         self::assertCount(1, $board->filter('.lb-show-more'));
 
-        $more = $this->board($this->browserLiveRequest($this->client, $board, 'showMore'));
-        $ranks = $this->ranks($more);
-        self::assertGreaterThan(25, count($ranks));
-        self::assertSame(range(1, count($ranks)), $ranks);
+        $onScreen = new TimesBoardOnScreen($board);
+        $onScreen->tap($this->client, 'more');
+        self::assertSame(range(1, 64), $onScreen->ranks());
+        self::assertFalse($onScreen->hasShowMore(), 'Nothing left below');
+    }
+
+    public function testShowMoreKeepsTheCountryAndAPageRequestGoesBackToTheBoard(): void
+    {
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 30, firstSeconds: 100, country: 'cz');
+
+        $onScreen = new TimesBoardOnScreen($this->board($this->client->request('GET', '/en/ladder/solo/500-pieces/country/cz')));
+        self::assertSame(range(1, 25), $onScreen->ranks());
+        $onScreen->tap($this->client, 'more');
+        self::assertGreaterThan(30, count($onScreen->ranks()));
+        self::assertSame(range(1, count($onScreen->ranks())), $onScreen->ranks());
+        self::assertFalse($onScreen->hasShowMore());
+
+        // Opened as a page (no JavaScript): back to the board
+        $this->client->request('GET', '/en/ladder-rows/solo/500?country=cz&step=more&limit=25&total=32');
+        self::assertResponseRedirects('/en/ladder/solo/500-pieces/country/cz');
     }
 
     public function testEqualBestTimesShareTheRank(): void

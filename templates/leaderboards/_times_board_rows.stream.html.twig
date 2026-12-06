@@ -1,0 +1,42 @@
+{#-
+    LadderRowsController's answer to a tap on a full Times board's gap row or "Show more": the new rows next to the ones on
+    screen, the gap row and "Show more" with the new window (or gone), and the announcer (focus the first new row, say
+    what came - _window_announcer.html.twig).
+-#}
+{%- set component = 'SpeedPuzzling\\Web\\Component\\LadderTable::' -%}
+{%- set gap_id = constant(component ~ 'GAP_ROW_ID') -%}
+{%- set rows_html -%}
+    {%- for solving_time in rows -%}
+        {{ include('leaderboards/_times_board_row.html.twig', {
+            solving_time: solving_time,
+            rank: ranks[loop.index0],
+            gaps: gaps[loop.index0],
+            row_id: row_ids[loop.index0],
+            difficulty_tiers: difficulty_tiers,
+            position: reveal.from + loop.index0,
+        }) }}
+    {%- endfor -%}
+{%- endset -%}
+{%- if step == 'down' %}
+<turbo-stream action="before" target="{{ gap_id }}"><template>{{ rows_html }}</template></turbo-stream>
+{%- elseif step == 'up' %}
+<turbo-stream action="after" target="{{ gap_id }}"><template>{{ rows_html }}</template></turbo-stream>
+{%- else %}
+<turbo-stream action="append" target="{{ constant(component ~ 'ROWS_ID') }}"><template>{{ rows_html }}</template></turbo-stream>
+{%- endif %}
+{%- set gaps_before = window.gapsBefore %}
+{%- if gaps_before is empty %}
+<turbo-stream action="remove" target="{{ gap_id }}"></turbo-stream>
+{%- else %}
+<turbo-stream action="replace" target="{{ gap_id }}"><template>
+    {{- include('leaderboards/_times_board_gap_row.html.twig', {count: gaps_before|first, reveal: window.gapReveal, reveal_above: window.gapRevealAbove, total: window.totalRows, reveal_url: reveal_url, reveal_params: reveal_params}) -}}
+</template></turbo-stream>
+{%- endif %}
+<turbo-stream action="replace" target="{{ constant(component ~ 'SHOW_MORE_ID') }}"><template>
+    {{- include('leaderboards/_times_board_show_more.html.twig', {rows_below: window.rowsBelow, count: window.showMoreCount, reveal_url: reveal_url, reveal_params: reveal_params}) -}}
+</template></turbo-stream>
+{%- if focus_id is not null %}
+<turbo-stream action="update" target="{{ constant(component ~ 'ANNOUNCER_ID') }}"><template>
+    {{- include('leaderboards/_window_announcer.html.twig', {focus_id: focus_id, reveal: reveal, total: window.totalRows}) -}}
+</template></turbo-stream>
+{%- endif %}

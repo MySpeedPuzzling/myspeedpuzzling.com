@@ -99,6 +99,22 @@ that shipped this has the before/after numbers.
   and costs ~157 ms, so at today's traffic (~57 % of solo page views hit) the average page gains little; the board's
   actions ("Show more", the gap row) nearly always hit. On since Jan's call (`TIMES_BOARD_SNAPSHOT`,
   `docs/features/feature_flags.md` has the numbers).
+- **The full board's "Show more" and gap row send only the new rows** (2026-12-06): a tap was a Live re-render of the
+  whole board - every row shown went over the wire again (~2.9 KB of HTML per row) and was morphed in the browser;
+  one session of ~40 taps on 2026-12-02 grew from 3 s to 16 s per tap (Tempo). Now both are GET forms
+  (`data-turbo-stream`) to `LadderRowsController` (`/{_locale}/ladder-rows/{type}/{pieces}`): the window on screen
+  travels as plain numbers (`LadderTable::revealParamsOf()`), the reveal comes from the same `LeaderboardWindow`
+  methods, and the board's own statement is cut to the revealed positions (`GetFastest*::window(range:)` -
+  `TimesLeaderboardSql::board()` with `:rangeFrom..:rangeTo` + the first row for the gap to the leader; the window's
+  SQL text is unchanged without a range), so the snapshot, `$onBoard` and `HiddenPlayers` are the board's. The answer
+  inserts at most 50 rows (`before` / `after` the gap row, `append` to the rows), replaces the gap row and "Show more"
+  and fills the announcer - each tap costs the same whatever was shown before. Rows already on screen are not
+  refreshed: a board that changed since the page loaded may skip or repeat a row at the edge of the new ones (a
+  repeated id is dropped by `times_board_controller.js`); the counts are always the fresh ones. One reveal at a time:
+  while an answer is on its way the board's other reveal buttons are disabled and a further submit is stopped; nothing
+  to reveal (204) keeps focus on the button and says "No more rows to show" (`leaderboards.nothing_more`). Bad input is
+  a 400/404, a tampered window stays within the board's rules (`LadderRowsControllerTest`). Pinned by
+  `LadderTableWindowTest` (`TimesBoardOnScreen` applies the answers like Turbo) and the board canaries.
 - **The other boards** (measured 2026-12-05 for Jan's "cache the ladders that only change on a recalculation";
   production EXPLAIN ANALYZE + Tempo, 72 h, people only):
 
@@ -111,8 +127,8 @@ that shipped this has the before/after numbers.
   | Players page spotlight (`GetSpotlightPeople`) | 115 / 176 ms (whole page) | 23-26 ms -> **12-14 ms** | the 15-minute community stats | **query fix, no cache**: one read of the people who can be on a list, a top-N cut before ranking (the ranks of the first rows only count the rows above them) - same rows, always fresh |
   | Players page moments, suggestions | - | < 7 ms; suggestions are per viewer | - | nothing to do |
 
-  The MSP ladder's "Show more" / gap row (Tempo: p50 174-231 ms, p90 0.5-1.2 s) is the same pattern as the Times boards':
-  the whole list re-rendered per tap - `docs/TODO.md`.
+  The MSP ladder's "Show more" / gap row (Tempo: p50 174-231 ms, p90 0.5-1.2 s) is the pattern the Times boards had
+  before 2026-12-06: the whole list re-rendered per tap - `docs/TODO.md`.
 - **Hub "Most solved"** (`MostSolvedPuzzles`): the "My time" line asked `GetRanking::allForPlayer()` - the player's
   rank on every puzzle they ever solved (84 ms on production for ~1,800 puzzles) - to show the best time of 20 rows;
   now `GetPlayerBestSoloTimes::forPuzzles()` like the activity feed. The month list counts per puzzle before joining

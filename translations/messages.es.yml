@@ -10248,6 +10248,7 @@ leaderboards:
         reveal_range: "Ver puestos %from%–%to%"
         hidden_of_total: "⋯ %number% más de %total%"
     announce: "Mostrando puestos %from%–%to% de %total%"
+    nothing_more: "No hay más filas"
 
 modal:
     load_failed: "No se ha podido cargar. Comprueba tu conexión e inténtalo de nuevo."

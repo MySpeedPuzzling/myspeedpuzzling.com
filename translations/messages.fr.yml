@@ -10243,6 +10243,7 @@ leaderboards:
         reveal_range: "Voir les rangs %from%–%to%"
         hidden_of_total: "⋯ %number% de plus sur %total%"
     announce: "Rangs %from%–%to% sur %total% affichés"
+    nothing_more: "Aucune autre ligne à afficher"
 
 modal:
     load_failed: "Impossible de charger ce contenu. Vérifiez votre connexion et réessayez."

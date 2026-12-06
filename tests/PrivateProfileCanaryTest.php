@@ -44,6 +44,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     use TrackerlessTimeSeeding;
     use ParticipantLinkSuggestionsSeeding;
     use TimesBoardSnapshotSwitch;
+    use LeaderboardSeeding;
 
     private const string OWNER = PlayerFixture::PLAYER_PRIVATE;
     private const string OWNER_NAME = 'Jane Smith';
@@ -291,6 +292,99 @@ final class PrivateProfileCanaryTest extends WebTestCase
     {
         $this->useTheSharedBoardSnapshot();
         $this->testOnlyTheAllowedFriendSeesThePrivatePlayer('/en/ladder/pairs/1000-pieces');
+    }
+
+    /**
+     * The Times boards read from a snapshot an earlier request built (production's usual path - the canaries above build
+     * it in every request): the guest, strangers and the friend after a warm-up request, her pair named for the friend only
+     */
+    #[DataProvider('provideTimesBoards')]
+    public function testTimesBoardsShowThePrivatePlayerToNobodyFromAnEarlierSnapshot(string $url): void
+    {
+        $this->useTheSharedBoardSnapshot();
+        $browser = self::createClient();
+        $this->keepTheBoardSnapshotBetweenRequests($browser);
+        $this->get($browser, $url);
+
+        $this->profileTheNextRequest($browser);
+        self::assertStringNotContainsString(self::OWNER_NAME, $this->get($browser, $url), 'A guest is shown a private player.');
+        $this->assertTheBoardWasReadFromTheSnapshot($browser);
+
+        foreach ([...array_values(self::STRANGERS), self::FRIEND] as $viewerId) {
+            TestingLogin::asPlayer($browser, $viewerId);
+            $this->profileTheNextRequest($browser);
+            self::assertStringNotContainsString(self::OWNER_NAME, $this->get($browser, $url));
+            $this->assertTheBoardWasReadFromTheSnapshot($browser);
+        }
+    }
+
+    public function testHerPairOnTheBoardNamesHerForTheFriendOnlyFromAnEarlierSnapshot(): void
+    {
+        $this->useTheSharedBoardSnapshot();
+        $browser = self::createClient();
+        $this->keepTheBoardSnapshotBetweenRequests($browser);
+        $url = '/en/ladder/pairs/1000-pieces';
+        $this->get($browser, $url);
+
+        $this->profileTheNextRequest($browser);
+        $this->get($browser, $url);
+        $this->assertTheBoardWasReadFromTheSnapshot($browser);
+
+        // Guest, strangers and the friend, every one of them reading the snapshot built above
+        $this->assertOnlyTheFriendSees($browser, $url, self::OWNER_NAME);
+    }
+
+    /**
+     * A public player on the board turns private after the snapshot was built: gone at once for everybody - the guest,
+     * strangers and a friend on his own allow list (global rankings stay closed to private players, friends included) -
+     * on the board and in the rows its "Show more" adds (LadderRowsController). The snapshot keeps his best time; who
+     * stands on the board is decided at read.
+     */
+    public function testAPlayerTurningPrivateLeavesTheBoardBuiltBeforeAndItsAddedRows(): void
+    {
+        $this->useTheSharedBoardSnapshot();
+        $browser = self::createClient();
+        $this->keepTheBoardSnapshotBetweenRequests($browser);
+        // 30 solvers faster than every fixture time: John Doe (28:20) stands below the first 25 rows
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 30, firstSeconds: 100);
+        $url = '/en/ladder/solo/500-pieces';
+        $john = PlayerFixture::PLAYER_REGULAR_NAME;
+
+        $onScreen = new TimesBoardOnScreen((new Crawler($this->get($browser, $url), 'http://localhost/'))->filter('[data-live-name-value="LadderTable"]'));
+        $onScreen->revealAll($browser);
+        self::assertStringContainsString($john, $onScreen->answers, 'John Doe must be on the board before - else this is no canary.');
+        // A private player's row would show as a hidden puzzler, so the rows are counted too: his must be gone, not masked
+        $rowsBefore = count($onScreen->ranks());
+
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        // His own friend (the class's FRIEND is Jane's): allowed to see his profile, still not on the global board
+        $database->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => PlayerFixture::PLAYER_REGULAR, 'viewer' => self::FRIEND],
+        );
+
+        foreach ([null, ...array_values(self::STRANGERS), self::FRIEND] as $viewerId) {
+            if ($viewerId === null) {
+                $browser->getCookieJar()->clear();
+            } else {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            $who = $viewerId ?? 'guest';
+            $this->profileTheNextRequest($browser);
+            $page = $this->get($browser, $url);
+            $this->assertTheBoardWasReadFromTheSnapshot($browser);
+            self::assertStringNotContainsString($john, $page, "A player who turned private is still on the board for {$who}.");
+
+            $onScreen = new TimesBoardOnScreen((new Crawler($page, 'http://localhost/'))->filter('[data-live-name-value="LadderTable"]'));
+            $this->profileTheNextRequest($browser);
+            $onScreen->tap($browser, $onScreen->hasGapRow() ? 'down' : 'more');
+            $this->assertTheBoardWasReadFromTheSnapshot($browser);
+            $onScreen->revealAll($browser);
+            self::assertStringNotContainsString($john, $onScreen->answers, "A player who turned private is still in the added rows for {$who}.");
+            self::assertCount($rowsBefore - 1, $onScreen->ranks(), "A player who turned private still has a row on the board for {$who}.");
+        }
     }
 
     /**

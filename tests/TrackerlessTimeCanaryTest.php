@@ -461,6 +461,26 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $boardIds = array_map(static fn (SolvedPuzzle $row): string => $row->timeId, [...$groups, ...$pairs]);
         self::assertSame([], array_values(array_intersect($ours, $boardIds)));
 
+        // The rows the full board's "Show more" / gap row add: the board's statement cut to positions (window(range:))
+        $range = ['from' => 1, 'to' => 10000];
+        $added = [
+            ...self::getContainer()->get(GetFastestGroups::class)->window(1000, null, 1, range: $range)->rows,
+            ...self::getContainer()->get(GetFastestPairs::class)->window(1000, null, 1, range: $range)->rows,
+        ];
+        self::assertNotSame([], $added);
+        self::assertSame([], array_values(array_intersect($ours, array_map(static fn (SolvedPuzzle $row): string => $row->timeId, $added))));
+
+        // ... and as the endpoint answers them (a guest's "Show more" from the first row on)
+        foreach (['pairs', 'groups'] as $type) {
+            $this->browser->request('GET', "/en/ladder-rows/{$type}/1000", ['step' => 'more', 'limit' => 1, 'total' => 10000], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+            $answer = (string) $this->browser->getResponse()->getContent();
+            self::assertContains($this->browser->getResponse()->getStatusCode(), [200, 204], $type);
+
+            foreach ($ours as $timeId) {
+                self::assertStringNotContainsString($timeId, $answer, "{$type}: an anonymous result in the rows the board adds.");
+            }
+        }
+
         $feed = self::getContainer()->get(GetRecentActivity::class)->latest(10000);
         $feedIds = array_map(static fn (RecentActivityItem $item): string => $item->id, $feed);
         self::assertNotSame([], $feedIds);
@@ -686,6 +706,9 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
 
         $board = self::getContainer()->get(GetFastestPlayers::class)->perPiecesCount(1000, 10000, null);
         self::assertSame([], array_values(array_intersect($ours, array_map(static fn (SolvedPuzzle $row): string => $row->timeId, $board))));
+        $added = self::getContainer()->get(GetFastestPlayers::class)->window(1000, null, 1, range: ['from' => 1, 'to' => 10000])->rows;
+        self::assertNotSame([], $added);
+        self::assertSame([], array_values(array_intersect($ours, array_map(static fn (SolvedPuzzle $row): string => $row->timeId, $added))), 'The rows the full board adds.');
 
         $feed = self::getContainer()->get(GetRecentActivity::class)->latest(10000);
         self::assertSame([], array_values(array_intersect($ours, array_map(static fn (RecentActivityItem $item): string => $item->id, $feed))));

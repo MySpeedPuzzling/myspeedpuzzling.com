@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspiciousDirectly;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -28,6 +29,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class SeriesPickCanaryTest extends WebTestCase
 {
     use TimesBoardSnapshotSwitch;
+    use LeaderboardSeeding;
 
     private const string SERIES_LEVEL_PLAYER = PlayerFixture::PLAYER_REGULAR;
     private const string SERIES_LEVEL_USER = PlayerFixture::PLAYER_REGULAR_USER_ID;
@@ -97,6 +99,25 @@ final class SeriesPickCanaryTest extends WebTestCase
     {
         $this->useTheSharedBoardSnapshot();
         $this->testLadder();
+    }
+
+    /**
+     * The rows the full board's "Show more" / gap row add (LadderRowsController, its own row partial): 30 solvers
+     * faster than both times put them below the first 25 rows, so only the added rows can show their badges
+     */
+    public function testTheRowsTheFullBoardAdds(): void
+    {
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 30, firstSeconds: 10);
+
+        // A guest: no own rows around the viewer's place, only the top rows and "Show more"
+        $crawler = $this->browser->request('GET', '/en/ladder/solo/500-pieces');
+        self::assertResponseIsSuccessful();
+        $onScreen = new TimesBoardOnScreen($crawler->filter('[data-live-name-value="LadderTable"]'));
+        self::assertCount(0, $onScreen->table()->filter(sprintf('a[href="%s"], a[href="%s"]', $this->seriesUrl, $this->editionUrl)), 'The times must stand below the first rows.');
+
+        $onScreen->revealAll($this->browser);
+        $this->assertSeriesBadge($onScreen->table());
+        $this->assertEditionBadge($onScreen->table());
     }
 
     public function testRecentActivity(): void

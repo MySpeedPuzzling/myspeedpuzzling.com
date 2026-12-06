@@ -10251,6 +10251,7 @@ leaderboards:
         reveal_range: "Zobrazit místa %from%–%to%"
         hidden_of_total: "⋯ další %number% z %total%|⋯ další %number% z %total%|⋯ dalších %number% z %total%"
     announce: "Zobrazena místa %from%–%to% z %total%"
+    nothing_more: "Další řádky už nejsou"
 
 modal:
     load_failed: "Nepodařilo se to načíst. Zkontroluj připojení a zkus to znovu."

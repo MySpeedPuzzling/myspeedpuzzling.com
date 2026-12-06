@@ -66,11 +66,11 @@ that would otherwise be forgotten. Newest section on top.
       (native-chrome.md "Considered and not done")
 
 ## Ladder Times boards - "Show more" (`docs/performance-optimizations.md` "Server time of the lazy parts", 2026-12-05)
-- [ ] "Show more" and the gap row re-render and re-send the whole full board on every tap (~2.9 KB of HTML per row): one
-  session of ~40 taps on 2026-12-02 grew from 3 s to 16 s per tap (Tempo). An append-only reveal of the new rows
-  instead of a Live re-render would keep each tap small - a bigger change, Jan's call. The board statement itself
-  reads the shared snapshot since PR #587. The MSP Rating ladder's "Show more" / gap row are the same (Tempo 2026-12:
-  p50 174-231 ms, p90 0.5-1.2 s).
+- [x] "Show more" and the gap row re-rendered and re-sent the whole full board on every tap (~2.9 KB of HTML per row) -
+  now only the new rows (`LadderRowsController`, Turbo Stream), 2026-12-06
+- [ ] Tempo after the deploy: `ladder_rows` p50/p90 per tap against the old `/_components/LadderTable/*` numbers
+- [ ] The MSP Rating ladder's "Show more" / gap row are the same pattern (Tempo 2026-12: p50 174-231 ms, p90 0.5-1.2 s):
+  the same append-only answer would fit (`MspRatingLadder`, `GetPlayerRatingRanking::window()`)
 
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it

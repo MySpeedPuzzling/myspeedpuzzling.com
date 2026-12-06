@@ -43,6 +43,27 @@ readonly final class CustomFieldRepository
     }
 
     /**
+     * The player's own field by the player's id (no player loaded) - another player's is "not found" like one that
+     * does not exist.
+     *
+     * @throws CustomFieldNotFound
+     */
+    public function getOwnedByPlayerId(string $customFieldId, string $playerId): CustomField
+    {
+        if (Uuid::isValid($customFieldId) === false || Uuid::isValid($playerId) === false) {
+            throw new CustomFieldNotFound();
+        }
+
+        $customField = $this->entityManager->find(CustomField::class, $customFieldId);
+
+        if ($customField === null || $customField->player->id->toString() !== strtolower($playerId)) {
+            throw new CustomFieldNotFound();
+        }
+
+        return $customField;
+    }
+
+    /**
      * Every field of the player, the archived ones too, in their order.
      *
      * @return list<CustomField>

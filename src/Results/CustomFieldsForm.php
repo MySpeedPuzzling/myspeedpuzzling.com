@@ -20,12 +20,33 @@ readonly final class CustomFieldsForm
      * @param list<CustomFieldOverview> $fields
      * @param array<string, string> $inputs what each input holds, keyed by field id - as typed, or the stored value
      * @param array<string, CustomValueProblem> $problems keyed by field id
+     * @param array<string, list<string>> $suggestions the owner's own earlier texts of a one-line text field, keyed by
+     *                                                 field id (OwnValueSuggestions) - a field listed here (even with
+     *                                                 none yet) is one line with a `<datalist>`, any other text field a
+     *                                                 textarea
      */
     public function __construct(
         public array $fields,
         public array $inputs = [],
         public array $problems = [],
+        public array $suggestions = [],
     ) {
+    }
+
+    /**
+     * A one-line input with suggestions - never while the value holds a line break (an input would drop it)
+     */
+    public function isOneLine(CustomFieldOverview $field): bool
+    {
+        return array_key_exists($field->fieldId, $this->suggestions) && str_contains($this->input($field), "\n") === false && str_contains($this->input($field), "\r") === false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function suggestionsOf(CustomFieldOverview $field): array
+    {
+        return $this->suggestions[$field->fieldId] ?? [];
     }
 
     public function input(CustomFieldOverview $field): string

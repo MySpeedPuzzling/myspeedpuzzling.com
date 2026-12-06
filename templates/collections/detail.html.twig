@@ -7,6 +7,7 @@
 
 {% set can_select = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and logged_user.profile.activeMembership %}
 <div data-controller="collection-items collection-filter{{ can_select ? ' collection-selection' }}"
+     data-collection-filter-sort-key-value="collection-sort:{{ collection.collectionId ?? ('main:' ~ collection.playerId) }}"
      {% if can_select %}
      data-collection-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}"
      data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape turbo:submit-end@document->collection-selection#submitted"
@@ -81,6 +82,12 @@
                     <i class="bi bi-shuffle me-1"></i> {{ 'puzzle_picker.pick_from_collection'|trans }}
                 </a>
                 {{ include('multiscan/_entry_button.html.twig', {params: {context: collection.collectionId ?? system_collection_id}}) }}
+                {# Shelf labels of the whole collection - a print page of its own (Owner tools); web only, printing inside the native apps is unverified #}
+                {% if not is_native_app() %}
+                    <a href="{{ path('collection_labels', {collectionId: collection.collectionId ?? system_collection_id}) }}" class="btn btn-sm btn-outline-primary" rel="nofollow" data-turbo="false" data-testid="collection-labels-link">
+                        <i class="bi bi-printer me-1" aria-hidden="true"></i> {{ 'collection_tools.labels.button'|trans }}
+                    </a>
+                {% endif %}
                 {% if collection.collectionId %}
                     <a href="{{ path('puzzle_add') }}?mode=collection&collection={{ collection.collectionId }}" class="btn btn-sm btn-outline-primary">
                         {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'collections.add_puzzle_here.button'|trans }}
@@ -139,7 +146,7 @@
                 </div>
 
                 {{ include('_difficulty_filter_chips.html.twig') }}
-                {{ include('_difficulty_sort.html.twig') }}
+                {{ include('collections/_filter_tools.html.twig') }}
             </div>
         </div>
     {% endif %}

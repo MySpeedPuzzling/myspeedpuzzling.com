@@ -411,9 +411,9 @@ final class YourCopyTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', self::IN_COLLECTION);
         self::assertResponseIsSuccessful();
-        // One more than without fields: the item's values (GetCollectionItemCustomValues) - 11 before "Your copy", the
-        // photos of the copy included
-        $this->assertQueryCountAtMost($browser, 11, 'Your copy of a member with a field and a stored value');
+        // One more than without fields: the item's values (GetCollectionItemCustomValues) - 11 before "Your copy"; one
+        // for the photos of the copy, one for the owner's earlier texts offered by the one-line text field (Owner tools)
+        $this->assertQueryCountAtMost($browser, 12, 'Your copy of a member with a text field and a stored value');
 
         self::ensureKernelShutdown();
         $browser = self::createClient();
@@ -426,6 +426,95 @@ final class YourCopyTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // No collections to move to are read for a player without membership - 9 before "Your copy", the photos included
         $this->assertQueryCountAtMost($browser, 9, 'Your copy of a player without membership');
+    }
+
+    /**
+     * "Where it is" / "Bought from" are one line with the owner's own earlier texts as suggestions (Owner tools) - one
+     * statement, only when such a field is in the sheet; a text with a line break keeps the textarea.
+     */
+    public function testWhereItIsOffersTheOwnersEarlierPlacesForOneStatementMore(): void
+    {
+        $browser = self::createClient();
+        $scenario = new CustomFieldsScenario(self::getContainer());
+        $where = $scenario->readyMade(self::OWNER, StandardCustomField::WhereItIs);
+        $from = $scenario->readyMade(self::OWNER, StandardCustomField::BoughtFrom);
+        $scenario->setItemValues(self::ITEM, self::OWNER, [$where => 'Attic']);
+        $other = $scenario->itemId(self::OWNER, PuzzleFixture::PUZZLE_500_02, CollectionFixture::COLLECTION_PUBLIC);
+        self::assertIsString($other);
+        $scenario->setItemValues($other, self::OWNER, [$where => 'Shelf B', $from => "A fair\nin Brno"]);
+        TestingLogin::asPlayer($browser, self::OWNER);
+        $browser->request('GET', self::IN_COLLECTION);
+
+        $this->startCountingQueries($browser);
+        $crawler = $browser->request('GET', self::IN_COLLECTION);
+        self::assertResponseIsSuccessful();
+        // The sheet with a field and a stored value (10) and the suggestions
+        $this->assertQueryCountAtMost($browser, 11, 'Your copy with "Where it is"');
+
+        $input = $crawler->filter('input[name="my_fields[' . $where . ']"]');
+        self::assertSame('Attic', $input->attr('value'));
+        self::assertSame(['Attic', 'Shelf B'], $crawler->filter('datalist#' . $input->attr('list') . ' option')->each(static fn (Crawler $option): string => (string) $option->attr('value')));
+        // No earlier one-line text: an input without a list
+        self::assertSame('text', $crawler->filter('input[name="my_fields[' . $from . ']"]')->attr('type'));
+        self::assertNull($crawler->filter('input[name="my_fields[' . $from . ']"]')->attr('list'));
+
+        // A stored text of several lines keeps its lines
+        $crawler = $browser->request('GET', '/en/my-data/puzzle/' . $other . '?context=collection');
+        self::assertCount(1, $crawler->filter('textarea[name="my_fields[' . $from . ']"]'));
+        self::assertSame("A fair\nin Brno", $crawler->filter('textarea[name="my_fields[' . $from . ']"]')->text(normalizeWhitespace: false));
+    }
+
+    /**
+     * A player's own text field is one line with suggestions only once their earlier texts in it are short - at least
+     * one, none of several lines (OwnValueSuggestions); a new own field, one used for notes and "Private notes" keep
+     * their textarea. Only the owner's own texts are offered, never another player's.
+     */
+    public function testAnOwnTextFieldIsOneLineOnlyOnceItHoldsShortTexts(): void
+    {
+        $browser = self::createClient();
+        $scenario = new CustomFieldsScenario(self::getContainer());
+        $box = $scenario->field(self::OWNER, 'Box', forResults: false, forCollectionItems: true);
+        $shelf = $scenario->field(self::OWNER, 'Shelf', forResults: false, forCollectionItems: true);
+        $story = $scenario->field(self::OWNER, 'Story', forResults: false, forCollectionItems: true);
+        $notes = $scenario->readyMade(self::OWNER, StandardCustomField::PrivateNotes);
+        $where = $scenario->readyMade(self::OWNER, StandardCustomField::WhereItIs);
+
+        $second = $scenario->itemId(self::OWNER, PuzzleFixture::PUZZLE_500_02, CollectionFixture::COLLECTION_PUBLIC);
+        $third = $scenario->itemId(self::OWNER, PuzzleFixture::PUZZLE_1000_01, CollectionFixture::COLLECTION_PUBLIC);
+        self::assertIsString($second);
+        self::assertIsString($third);
+        $scenario->setItemValues($second, self::OWNER, [$shelf => 'Shelf B', $story => 'A gift', $notes => 'Short note', $where => 'Attic']);
+        $scenario->setItemValues($third, self::OWNER, [$shelf => 'Shelf C', $story => "From grandma\nfor Christmas"]);
+
+        // Another player's texts under the owner's field ids - never offered to the owner
+        $neighbour = $scenario->readyMade(PlayerFixture::PLAYER_REGULAR, StandardCustomField::WhereItIs);
+        $scenario->setItemValues(CollectionItemFixture::ITEM_04, PlayerFixture::PLAYER_REGULAR, [$neighbour => 'Garage']);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE collection_item SET custom_values = custom_values || jsonb_build_object(CAST(:shelf AS text), CAST(:text AS text), CAST(:box AS text), CAST(:text AS text)) WHERE id = :id',
+            ['shelf' => $shelf, 'box' => $box, 'text' => 'Neighbour shelf', 'id' => CollectionItemFixture::ITEM_04],
+        );
+
+        TestingLogin::asPlayer($browser, self::OWNER);
+        $crawler = $browser->request('GET', self::IN_COLLECTION);
+        self::assertResponseIsSuccessful();
+
+        // Own field, no texts yet: the textarea (the neighbour's text under its id changes nothing)
+        self::assertCount(1, $crawler->filter('textarea[name="my_fields[' . $box . ']"]'));
+        self::assertCount(0, $crawler->filter('input[name="my_fields[' . $box . ']"]'));
+        // Own field of short texts: one line with them, the neighbour's not among them
+        $input = $crawler->filter('input[name="my_fields[' . $shelf . ']"]');
+        self::assertSame('text', $input->attr('type'));
+        self::assertSame(['Shelf B', 'Shelf C'], $this->suggestions($crawler, $input));
+        // Own field with one text of several lines: the textarea
+        self::assertCount(1, $crawler->filter('textarea[name="my_fields[' . $story . ']"]'));
+        self::assertCount(0, $crawler->filter('datalist option[value="A gift"]'));
+        // "Private notes" stays a textarea whatever it holds
+        self::assertCount(1, $crawler->filter('textarea[name="my_fields[' . $notes . ']"]'));
+        // The ready-made "Where it is": one line with the owner's places only
+        $input = $crawler->filter('input[name="my_fields[' . $where . ']"]');
+        self::assertSame(['Attic'], $this->suggestions($crawler, $input));
+        self::assertStringNotContainsString('Garage', (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString('Neighbour shelf', (string) $browser->getResponse()->getContent());
     }
 
     public function testTheCollectionPageRunsNoStatementForTheSheet(): void
@@ -510,5 +599,16 @@ final class YourCopyTest extends WebTestCase
         }
 
         return $all;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function suggestions(Crawler $crawler, Crawler $input): array
+    {
+        $list = $input->attr('list');
+        self::assertIsString($list);
+
+        return $crawler->filter('datalist#' . $list . ' option')->each(static fn (Crawler $option): string => (string) $option->attr('value'));
     }
 }

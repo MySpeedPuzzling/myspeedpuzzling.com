@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Query\GetYourCopy;
 use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\CustomFieldsForm;
+use SpeedPuzzling\Web\Services\CustomFields\OwnValueSuggestions;
 use SpeedPuzzling\Web\Services\CustomFields\SubmittedCustomValues;
 use SpeedPuzzling\Web\Services\MyData\CustomFieldsOfMyDataRow;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -65,6 +66,7 @@ final class MyDataPuzzleRowController extends AbstractController
     private const string COMMENT_TOO_LONG = 'This value is too long. It should have {{ limit }} character or less.|This value is too long. It should have {{ limit }} characters or less.';
 
     public function __construct(
+        readonly private OwnValueSuggestions $ownValueSuggestions,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private CollectionItemRepository $collectionItemRepository,
         readonly private CollectionRepository $collectionRepository,
@@ -248,7 +250,8 @@ final class MyDataPuzzleRowController extends AbstractController
             'collection_error' => $collectionError,
             'comment_error' => $commentError,
             'solved' => $this->getExportablePuzzleSolveSummary->forPuzzles($viewer->playerId, [$puzzleId])[$puzzleId] ?? null,
-            'my_fields' => new CustomFieldsForm($ownFields->fields, $inputs, $problems),
+            // "Where it is" / "Bought from" offer the owner's own earlier texts (one statement, only with such a field)
+            'my_fields' => new CustomFieldsForm($ownFields->fields, $inputs, $problems, $this->ownValueSuggestions->forCollectionItemFieldsOfSignedInViewer($ownFields->fields)),
             'return_url' => $returnUrl,
             'context' => $context,
             'in_modal' => $isModal,

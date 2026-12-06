@@ -207,6 +207,8 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
             '/en/custom-fields',
             '/en/my-data/puzzle/' . CollectionItemFixture::ITEM_04 . '?context=collection',
             '/en/collection/' . CollectionFixture::COLLECTION_PRIVATE,
+            // Shelf labels of their own collection (Owner tools)
+            '/en/collection/' . CollectionFixture::COLLECTION_PRIVATE . '/labels',
             '/en/puzzle-collection/' . self::A,
             '/en/puzzle-library/' . self::A,
             '/en/my-data?tab=puzzles',
@@ -248,6 +250,10 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
             self::assertContains($browser->getResponse()->getStatusCode(), $viewer === null ? [302] : [404], $sheet);
         }
 
+        // ... nor the shelf labels of the owner's collection
+        $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC . '/labels');
+        self::assertContains($browser->getResponse()->getStatusCode(), $viewer === null ? [302] : [404]);
+
         // ... and the old address of its edit form only sends there (a guest to sign in)
         $browser->request('GET', '/en/edit-collection-item-comment/' . CollectionItemFixture::ITEM_01);
         self::assertContains($browser->getResponse()->getStatusCode(), $viewer === null ? [302] : [301]);
@@ -274,6 +280,8 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
                 '/en/my-profile',
                 '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01,
                 '/en/export-puzzler-data/' . self::COLLECTOR . '/download/json',
+                // The shelf labels print the ready-made "Where it is" only - none of the owner's own fields
+                '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC . '/labels',
                 // The other tabs of "My data" have nothing of the items' values
                 '/en/my-data',
                 '/en/my-data?tab=wishlist',

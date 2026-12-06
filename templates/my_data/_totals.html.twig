@@ -1,0 +1,64 @@
+{#
+    The totals of My data's Puzzles tab (OwnCollectionTotals, docs/features/collections/home-collection/README.md
+    "Owner tools"): of the collection the filter shows, or of all the player's puzzles - each puzzle once. The
+    puzzles with missing pieces and the sum of "Price paid" only when the player has those fields; the price is a plain number - the field holds no
+    currency. The unsolved pile is folded.
+
+    Expects: totals (null|MyCollectionTotalsStrip), criteria, collections
+#}
+{% if totals is not null and totals.totals.puzzles > 0 %}
+    {% set sums = totals.totals %}
+    {% set scope = null %}
+    {% if criteria.collectionParam == 'main' %}
+        {% set scope = 'my_data.main_collection'|trans %}
+    {% elseif criteria.collectionParam is not null %}
+        {% for collection in collections|filter(collection => collection.collectionId == criteria.collectionParam) %}
+            {% set scope = collection.name %}
+        {% endfor %}
+    {% endif %}
+
+    <section class="border rounded-3 px-3 py-2 mb-3" aria-labelledby="my-data-totals-title" data-testid="my-data-totals">
+        <h2 class="visually-hidden" id="my-data-totals-title">{{ 'collection_tools.totals.title'|trans }}</h2>
+        <p class="fs-xs text-muted mb-1">{{ scope is null ? 'collection_tools.totals.scope_all'|trans : 'collection_tools.totals.scope_one'|trans({'%collection%': scope}) }}</p>
+        <dl class="my-data-totals d-flex flex-wrap column-gap-4 row-gap-1 mb-0">
+            <div data-testid="my-data-totals-puzzles"><dt class="visually-hidden">{{ 'collection_tools.totals.puzzles_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.puzzles'|trans({'%count%': sums.puzzles, '%formatted%': sums.puzzles|format_number}) }}</dd></div>
+            {% if sums.copies != sums.puzzles %}
+                <div data-testid="my-data-totals-copies"><dt class="visually-hidden">{{ 'collection_tools.totals.copies_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.copies'|trans({'%count%': sums.copies, '%formatted%': sums.copies|format_number}) }}</dd></div>
+            {% endif %}
+            <div data-testid="my-data-totals-pieces"><dt class="visually-hidden">{{ 'collection_tools.totals.pieces_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.pieces'|trans({'%formatted%': sums.pieces|format_number}) }}</dd></div>
+            <div data-testid="my-data-totals-solved"><dt class="visually-hidden">{{ 'collection_tools.totals.solved_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.solved'|trans({'%percent%': sums.solvedPercent, '%solved%': sums.solved|format_number}) }}</dd></div>
+            {% if totals.withMissingPieces is not null %}
+                <div data-testid="my-data-totals-missing"><dt class="visually-hidden">{{ 'collection_tools.totals.missing_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.missing'|trans({'%count%': totals.withMissingPieces, '%formatted%': totals.withMissingPieces|format_number}) }}</dd></div>
+            {% endif %}
+            {% if totals.pricePaid is not null %}
+                <div data-testid="my-data-totals-price"><dt class="visually-hidden">{{ 'collection_tools.totals.price_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.price'|trans({'%formatted%': totals.pricePaid|format_number}) }}</dd></div>
+            {% endif %}
+        </dl>
+
+        {% if sums.unsolved > 0 %}
+            <details class="mt-2" data-testid="my-data-pile">
+                <summary class="fs-sm" style="min-height: 44px; display: flex; align-items: center; cursor: pointer;">{{ 'collection_tools.totals.pile'|trans({'%count%': sums.unsolved, '%formatted%': sums.unsolved|format_number}) }}</summary>
+                <div class="row g-3 pb-2 fs-sm">
+                    {% if sums.unsolvedBrands is not empty %}
+                        <div class="col-12 col-sm-6">
+                            <h3 class="fs-sm fw-semibold mb-1">{{ 'collection_tools.totals.pile_brands'|trans }}</h3>
+                            <ul class="list-unstyled mb-0" data-testid="my-data-pile-brands">
+                                {% for brand in sums.unsolvedBrands %}
+                                    <li class="d-flex justify-content-between gap-3"><span class="text-truncate">{{ brand.name }}</span><span class="text-muted">{{ brand.puzzles|format_number }}</span></li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                    <div class="col-12 col-sm-6">
+                        <h3 class="fs-sm fw-semibold mb-1">{{ 'collection_tools.totals.pile_pieces'|trans }}</h3>
+                        <ul class="list-unstyled mb-0" data-testid="my-data-pile-pieces">
+                            {% for band, count in sums.unsolvedPieces|filter(count => count > 0) %}
+                                <li class="d-flex justify-content-between gap-3" data-band="{{ band }}"><span>{{ ('collection_tools.totals.band.' ~ band)|trans }}</span><span class="text-muted">{{ count|format_number }}</span></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </details>
+        {% endif %}
+    </section>
+{% endif %}

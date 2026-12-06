@@ -46,6 +46,19 @@
                             </span>
                         </span>
                     </a>
+                    {# "You own this" (Owner tools): the signed-in viewer's own copies - "Your copy" in the modal (the
+                       apps: a page of its own); a tap closes the search first. `return` = the puzzle's page, never the
+                       item's collection page: a move saved here must not take a card off whatever page is behind #}
+                    {% set own_copy = results.ownCopyOf(puzzle.puzzleId) %}
+                    {% if own_copy is not null %}
+                        <a class="ss-own" role="option" data-site-search-option data-testid="site-search-own-copy"
+                           href="{{ path('my_data_puzzle_row', {itemId: own_copy.collectionItemId, context: 'collection', return: path('puzzle_detail', {puzzleId: puzzle.puzzleId})}) }}"
+                           {% if not is_native_app() %}data-turbo-frame="modal-frame" data-action="site-search#cancel"{% endif %}>
+                            <i class="bi bi-house-check" aria-hidden="true"></i>
+                            <span>{{ 'collection_tools.own.in_collection'|trans }}{% if own_copy.copies > 1 %} · {{ 'collection_tools.own.copies'|trans({'%count%': own_copy.copies}) }}{% endif %}</span>
+                            <span class="ss-own-open">{{ 'collection_tools.own.your_copy'|trans }} <i class="ci-arrow-right" aria-hidden="true"></i></span>
+                        </a>
+                    {% endif %}
                 {% endfor %}
                 {% if results.puzzlesCount > results.puzzles|length %}
                     <a class="ss-more" role="option" data-site-search-option data-site-search-hit href="{{ path('puzzles', {search: q}) }}">{{ 'global_search.show_all_puzzles'|trans({'%count%': results.puzzlesCount}) }} <i class="ci-arrow-right" aria-hidden="true"></i></a>

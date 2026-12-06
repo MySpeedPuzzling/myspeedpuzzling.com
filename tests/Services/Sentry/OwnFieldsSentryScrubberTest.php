@@ -12,6 +12,7 @@ use Sentry\Serializer\RepresentationSerializer;
 use Sentry\Stacktrace;
 use Sentry\State\HubInterface;
 use SpeedPuzzling\Web\Message\SetCollectionItemCustomValues;
+use SpeedPuzzling\Web\Message\SetCollectionItemsCustomValue;
 use SpeedPuzzling\Web\Message\SetSolvingTimeCustomValues;
 use SpeedPuzzling\Web\Results\CustomFieldsForm;
 use SpeedPuzzling\Web\Services\Sentry\GenericObjectSerializer;
@@ -121,15 +122,20 @@ final class OwnFieldsSentryScrubberTest extends KernelTestCase
         $ofItem = $serializer(new SetCollectionItemCustomValues('item-id', 'player-id', $values));
         self::assertSame(['collectionItemId' => 'item-id', 'playerId' => 'player-id', 'values' => '[REDACTED]'], $ofItem);
 
-        // The objects that hold values, nested in whatever is printed
-        $holder = new class (new CustomValues($values), new CustomFieldsForm([], [self::FIELD_ID => self::SECRET])) {
+        // "Set a field…" on selected collection puzzles
+        $ofSelected = $serializer(new SetCollectionItemsCustomValue('player-id', null, ['puzzle-id'], 'field-id', self::SECRET, true));
+        self::assertSame('[REDACTED]', $ofSelected['value']);
+        self::assertSame('player-id', $ofSelected['playerId']);
+
+        // The objects that hold values, nested in whatever is printed - the suggestions of earlier texts too
+        $holder = new class (new CustomValues($values), new CustomFieldsForm([], [self::FIELD_ID => self::SECRET], [], [self::FIELD_ID => [self::OTHER_SECRET]])) {
             public function __construct(
                 public CustomValues $stored,
                 public CustomFieldsForm $form,
             ) {
             }
         };
-        $this->assertCarriesNothing((string) json_encode([$ofResult, $ofItem, $serializer($holder)]));
+        $this->assertCarriesNothing((string) json_encode([$ofResult, $ofItem, $ofSelected, $serializer($holder)]));
     }
 
     /**
@@ -161,6 +167,7 @@ final class OwnFieldsSentryScrubberTest extends KernelTestCase
             [
                 new SetSolvingTimeCustomValues('time-id', 'player-id', [self::FIELD_ID => self::SECRET]),
                 new SetCollectionItemCustomValues('item-id', 'player-id', [self::FIELD_ID => self::SECRET]),
+                new SetCollectionItemsCustomValue('player-id', null, ['puzzle-id'], 'field-id', self::SECRET, false),
             ] as $message
         ) {
             $printed = (string) json_encode($serializer->representationSerialize($message));

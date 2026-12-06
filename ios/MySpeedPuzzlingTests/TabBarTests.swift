@@ -13,7 +13,36 @@ final class TabBarTests: XCTestCase {
             let choice = TabIcons.choice(tab: tab, strategy: .selectedImage)
             XCTAssertEqual(choice.idle.rendering, .idleGrey, tab)
             XCTAssertEqual(choice.selected?.rendering, .selectedCoral, tab)
-            XCTAssertEqual(choice.selected?.asset, choice.idle.asset + "Selected", tab)
+            if choice.idle.source == .asset {
+                XCTAssertEqual(choice.selected?.asset, choice.idle.asset + "Selected", tab)
+            }
+        }
+    }
+
+    /// Jan 2026-12-06: Puzzles is Apple's own piece on iOS - outline idle, fill selected - drawn on the glyphs' line
+    func testPuzzlesIsTheSFSymbolPiece() {
+        for strategy in [TabIcons.Strategy.selectedImage, .tintOnly, .tabBarItem] {
+            let choice = TabIcons.choice(tab: "puzzles", strategy: strategy)
+            XCTAssertEqual(choice.idle.source, .symbol)
+            XCTAssertEqual(choice.idle.asset, "puzzlepiece")
+            if let selected = choice.selected {
+                XCTAssertEqual(selected, TabIcons.Choice(asset: "puzzlepiece.fill", rendering: .selectedCoral, source: .symbol))
+            }
+        }
+        XCTAssertNil(UIImage(named: "TabPuzzles"), "the old image set is gone")
+    }
+
+    /// Like the image sets: as tall as they are, the symbol's visible bottom on the image's bottom edge, centred across
+    func testTheSymbolEndsOnTheGlyphsLine() throws {
+        for name in ["puzzlepiece", "puzzlepiece.fill"] {
+            let image = try XCTUnwrap(TabSymbol.image(named: name), name)
+            XCTAssertEqual(image.size.height, TabSymbol.canvas, accuracy: 1 / image.scale, name)
+            XCTAssertGreaterThanOrEqual(image.size.width, TabSymbol.canvas, name)
+            XCTAssertEqual(image.renderingMode, .alwaysTemplate, name)
+            let ink = try XCTUnwrap(TabSymbol.inkBounds(of: image), name)
+            XCTAssertEqual(ink.maxY, image.size.height, accuracy: 1 / image.scale + 0.01, name)
+            XCTAssertEqual(ink.midX, image.size.width / 2, accuracy: 1 / image.scale + 0.01, name)
+            XCTAssertGreaterThan(ink.minX, 0, "not clipped: \(name)")
         }
     }
 

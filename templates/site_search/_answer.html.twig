@@ -1,0 +1,7 @@
+{#
+    The results endpoint's answer while typing (site_search_results, docs/features/site-search.md): the filter chips and
+    the groups. site_search_controller.js puts the chips into their own place above the results' listbox and the rest
+    into the listbox.
+#}
+{{ include('site_search/_filters.html.twig', {results: results, mode: null}) }}
+{{ include('site_search/_results.html.twig', {results: results}) }}

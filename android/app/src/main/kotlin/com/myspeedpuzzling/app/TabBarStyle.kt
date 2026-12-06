@@ -15,7 +15,8 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
  * The bottom tab bar's look (Jan's pick 2026-12-03, proposal C - docs/features/mobile-apps/native-chrome.md "Tab bar").
  * Hotwire only fills the menu; everything visual is ours: the layout (activity_main.xml - white bar with a hairline,
  * 11 sp labels, 36 dp icons), the tile behind the selected item (TabTileDrawable) and the drawables (res/drawable/ic_tab_*: Phosphor
- * outline when idle, fill when selected, colours baked in; Add = a coral disc; tools/store-assets/tabs).
+ * outline when idle, fill when selected - Puzzles: Lucide's puzzle, outline -> filled, as on the website -, colours baked in;
+ * Add = a coral disc; tools/store-assets/tabs).
  */
 object TabBarStyle {
     /**

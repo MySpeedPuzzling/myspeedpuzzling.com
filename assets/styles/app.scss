@@ -242,6 +242,13 @@ body {
 
 main {
     flex-grow: 1;
+
+    // The full-bleed tables below reach the screen edges by `50vw`, which counts a desktop browser's classic scrollbar
+    // too: in a narrowed window they stuck out by half its width and the whole page scrolled sideways. `clip` cuts that
+    // off without making <main> a scroll container (sticky elements keep working); phones have overlay scrollbars
+    @media (max-width: 575.98px) {
+        overflow-x: clip;
+    }
 }
 
 @media (min-width: 992px) {

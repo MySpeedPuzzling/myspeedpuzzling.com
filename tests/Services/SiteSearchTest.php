@@ -192,6 +192,99 @@ final class SiteSearchTest extends KernelTestCase
         self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $players[0]->playerId ?? null);
     }
 
+    /**
+     * The filter chips' numbers (Jan's F18): real totals, not the capped rows - and exactly what the chosen type lists
+     * (up to TYPE_LIMIT), so a number never holds an item the rows would not show
+     */
+    public function testEveryCountIsTheWholeListTheChosenTypeShows(): void
+    {
+        for ($i = 1; $i <= 5; $i++) {
+            $this->addBrand('Zebrabox ' . $i, 'zebrabox-' . $i, puzzles: $i);
+        }
+
+        $all = $this->search('zebrabox');
+        self::assertSame(SiteSearchResults::ALL, $all->type);
+        self::assertCount(SiteSearch::BRANDS_LIMIT, $all->brands);
+        self::assertSame(5, $all->count(SiteSearchResults::BRANDS));
+        // Their puzzles are named after them
+        self::assertSame(15, $all->count(SiteSearchResults::PUZZLES));
+        self::assertTrue($all->showsFilters());
+        self::assertSame([SiteSearchResults::PUZZLES, SiteSearchResults::BRANDS], $all->types());
+
+        foreach ([SiteSearchResults::BRANDS, SiteSearchResults::PUZZLES] as $type) {
+            $chosen = $this->searchType('zebrabox', $type);
+            self::assertSame($type, $chosen->type);
+            self::assertSame([$type], $chosen->shownGroups());
+            self::assertSame($all->counts, $chosen->counts, 'The numbers do not depend on the chip');
+            self::assertSame($all->order, $chosen->order, 'Choosing a chip never reorders the chips');
+        }
+
+        self::assertCount(5, $this->searchType('zebrabox', SiteSearchResults::BRANDS)->brands);
+        self::assertCount(15, $this->searchType('zebrabox', SiteSearchResults::PUZZLES)->puzzles);
+    }
+
+    public function testAChosenTypeShowsUpToThirty(): void
+    {
+        for ($i = 1; $i <= 35; $i++) {
+            $this->addBrand('Quokkabox ' . $i, 'quokkabox-' . $i, puzzles: 1);
+        }
+
+        $brands = $this->searchType('quokkabox', SiteSearchResults::BRANDS);
+        self::assertCount(SiteSearch::TYPE_LIMIT, $brands->brands);
+        self::assertSame(35, $brands->count(SiteSearchResults::BRANDS));
+
+        $puzzles = $this->searchType('quokkabox', SiteSearchResults::PUZZLES);
+        self::assertCount(SiteSearch::TYPE_LIMIT, $puzzles->puzzles);
+        self::assertSame(35, $puzzles->puzzlesCount(), 'Then "Show all 35 puzzles"');
+    }
+
+    public function testATypeWithNothingForTheTextAnswersAll(): void
+    {
+        $results = $this->searchType('riverbend', SiteSearchResults::ARTISTS);
+
+        self::assertSame(SiteSearchResults::ALL, $results->type);
+        self::assertSame($results->order, $results->shownGroups());
+        self::assertSame(SiteSearchResults::ALL, SiteSearchResults::type('drop table'));
+        self::assertSame(SiteSearchResults::ALL, SiteSearchResults::type(['events']));
+        self::assertSame(SiteSearchResults::EVENTS, SiteSearchResults::type('events'));
+    }
+
+    /**
+     * Organizers and events are counted from the publicly visible lists after the series rule - the same list the
+     * chosen type shows, never a draft or an unapproved item
+     */
+    public function testOrganizersAndEventsCountWhatTheListShows(): void
+    {
+        $all = $this->search('riverbend');
+
+        foreach ([SiteSearchResults::EVENTS, SiteSearchResults::ORGANIZERS] as $type) {
+            $chosen = $this->searchType('riverbend', $type);
+            $rows = $type === SiteSearchResults::EVENTS ? $chosen->events : $chosen->organizers;
+            self::assertLessThan(SiteSearch::TYPE_LIMIT, count($rows));
+            self::assertSame(count($rows), $all->count($type), $type);
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideItemsNeverFound')]
+    public function testADraftOrAnUnapprovedItemIsNeverCounted(string $name): void
+    {
+        $all = $this->search($name);
+        $events = $this->searchType($name, SiteSearchResults::EVENTS);
+        $organizers = $this->searchType($name, SiteSearchResults::ORGANIZERS);
+
+        self::assertSame(count($events->type === SiteSearchResults::EVENTS ? $events->events : []), $all->count(SiteSearchResults::EVENTS));
+        self::assertSame(count($organizers->type === SiteSearchResults::ORGANIZERS ? $organizers->organizers : []), $all->count(SiteSearchResults::ORGANIZERS));
+        self::assertNotContains($name, $this->eventNames($events));
+        self::assertNotContains($name, $this->organizerNames($organizers));
+    }
+
+    private function searchType(string $query, string $type): SiteSearchResults
+    {
+        self::bootKernel();
+
+        return self::getContainer()->get(SiteSearch::class)->search($query, 'en', $type);
+    }
+
     private function addBrand(string $name, string $slug, int $puzzles): void
     {
         self::bootKernel();

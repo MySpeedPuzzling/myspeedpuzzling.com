@@ -1,0 +1,29 @@
+{#
+    The site search's filter chips (docs/features/site-search.md, Jan's pick 2026-12-06): All · Puzzles 128 · Players 12 …
+    in the order the results use, each with its type's real total (SiteSearchResults::$counts - counted by the very
+    statements that read the rows, so blocked, private-masked, draft or secret items are never in a number). Only types
+    with results, and only when at least two have some. A single-select group of toggle buttons (aria-pressed); the
+    chosen type stays while typing, a text without it answers All (decided by the server: `data-type` is the type shown).
+    Pinned at the top of the results while they scroll (_site-search.scss). Outside the results' listbox - a listbox holds
+    options only; the arrow keys stay with the results.
+    The search page renders it as submit buttons of its own form (a type without JavaScript); elsewhere plain buttons.
+
+    Inputs: results (null|SiteSearchResults), mode ('page' | anything else)
+#}
+{% set ss_filters_shown = results is not null and results.query != '' and results.showsFilters %}
+<div class="ss-filters" data-site-search-target="filters" data-site-search-filters data-type="{{ results is not null ? results.type : 'all' }}"{% if not ss_filters_shown %} hidden{% endif %}>
+    {%- if ss_filters_shown -%}
+        <div class="ss-filters-row" role="group" aria-label="{{ 'site_search.filters.label'|trans }}">
+            {%- for type in ['all']|merge(results.types) -%}
+                {%- set label = type == 'all' ? 'site_search.filters.all'|trans : (type == 'artists' ? 'artists.global_search.title'|trans : ('site_search.groups.' ~ type)|trans) -%}
+                <button type="{{ mode|default(null) == 'page' ? 'submit' : 'button' }}" class="ss-filter"
+                        aria-pressed="{{ results.type == type ? 'true' : 'false' }}" data-type="{{ type }}" data-label="{{ label }}"
+                        {% if mode|default(null) == 'page' %}form="ss-form-page" name="type" value="{{ type }}"{% endif %}
+                        data-action="pointerdown->site-search#keepFocus click->site-search#filter">
+                    {{- label -}}
+                    {%- if type != 'all' %} <span class="ss-filter-count">{{ results.count(type)|format_number }}</span>{% endif -%}
+                </button>
+            {%- endfor -%}
+        </div>
+    {%- endif -%}
+</div>

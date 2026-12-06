@@ -1191,6 +1191,19 @@ profile, B = the tiles on the profile page, C = the Profile tab opens a "You" pa
   2.0) one column. Not on a real phone yet.
 - **Later**: docs/TODO.md "the Profile tab's You page" (the ☰ further after Jan's feedback round; the tab's label).
 
+## Stream: app-links-account-emails (2026-12-06, branch `app-links-account-emails`)
+
+Jan, TestFlight 1191 (production build), iOS Mail: the e-mail confirmation link opened Safari. Cause: `/verify-email` (and
+`/password-reset/{64 hex}`) were never in the AASA / Android filter - live file and Apple's CDN copy checked once on
+2026-12-06 (22 components: puzzle, result, profile, `/login-link/check`). Both are now on `NativeAppLinks::ROUTES` (Me
+tab), shells' Debug host guard covers them too. Details: links-and-quick-actions.md "E-mailed account links".
+
+Verified: `EmailedAccountLinksTest` (links from the mails as sent; confirmation and reset with both app user agents,
+signed out / another account), `NativeAppLinksTest`, the mails in Mailpit from a local server (direct site links, no
+redirect), iOS `LinksAndSignInTests` (simulator, 12 passed), Android `IncomingLinksTest` (5 passed) + debug APK build.
+Not walked: the Android emulator (shared lock held by another stream the whole time) and a real phone - iOS needs no
+build (AASA via Apple's CDN, delayed), Android needs the next build (manifest).
+
 ## Later phases
 
 See README.md phases 2-7.

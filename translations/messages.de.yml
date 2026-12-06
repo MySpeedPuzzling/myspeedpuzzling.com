@@ -6586,6 +6586,11 @@ auth:
         just_get_in: "Sie möchten einfach nur hinein?"
         get_link_instead: "Stattdessen einen Anmeldecode anfordern"
         submitting: "Wird gespeichert…"
+        for_account: "Für %email%"
+        switch_title: "Sie sind als %current% angemeldet"
+        switch_intro: "Dieser Link legt ein neues Passwort für %target% fest und meldet Sie mit diesem Konto an. %current% wird hier abgemeldet."
+        switch_continue: "Als %target% fortfahren"
+        switch_stay: "Als %current% angemeldet bleiben"
         request_new: "Neuen Link senden"
     social:
         continue_with: "Weiter mit %provider%"
@@ -17960,7 +17965,7 @@ league_api:
 site_search:
     placeholder: "Puzzles, Puzzler, Events, EAN…"
     clear: "Suche leeren"
-    cancel: "Abbrechen"
+    close: "Suche schließen"
     results_count: "Ergebnisse: %count%"
     recent:
         title: "Letzte Suchen"
@@ -17972,12 +17977,16 @@ site_search:
         members_only: "Für Mitglieder"
     favorites:
         title: "Deine Lieblingspuzzler"
+        see_all: "Alle anzeigen"
     browse:
         title: "Stöbern"
         puzzles: "Puzzles"
         brands: "Marken A–Z"
         players: "Puzzler"
         events: "Events"
+    filters:
+        label: "Ergebnisse nach Art filtern"
+        all: "Alle"
     groups:
         puzzles: "Puzzles"
         players: "Puzzler"

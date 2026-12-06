@@ -39,7 +39,7 @@
                                 </div>
                             </div>
                             <a href="{{ path('manage_round_puzzles', {roundId: round.id}|merge(toolkit_return)) }}" class="btn btn-sm btn-outline-primary ms-auto">
-                                <i class="bi bi-puzzle me-1"></i>{{ 'competition.puzzles'|trans }}
+                                {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'competition.puzzles'|trans }}
                             </a>
                         </li>
                     {% endfor %}

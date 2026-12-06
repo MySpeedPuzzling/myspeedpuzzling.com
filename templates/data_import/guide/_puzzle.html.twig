@@ -1,6 +1,6 @@
 {# One invented puzzle as the screens show a puzzle: a picture's place, name, brand · pieces. Variables: row, state (optional text), state_class. #}
 <div class="d-flex align-items-center gap-2 bg-white border rounded-2 p-2">
-    <span class="d-flex align-items-center justify-content-center rounded-2 bg-secondary-subtle text-muted flex-shrink-0" style="width: 48px; height: 48px;" aria-hidden="true"><i class="bi bi-puzzle"></i></span>
+    <span class="d-flex align-items-center justify-content-center rounded-2 bg-secondary-subtle text-muted flex-shrink-0" style="width: 48px; height: 48px;" aria-hidden="true">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}</span>
     <span style="min-width: 0;">
         <span class="d-block fw-medium text-break">{{ ('import_guide.sample.puzzle' ~ row.number)|trans }}</span>
         <span class="d-block fs-sm text-muted">

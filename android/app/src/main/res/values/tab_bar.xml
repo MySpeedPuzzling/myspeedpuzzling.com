@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The bottom tab bar (Jan's pick 2026-12-03, proposal C - docs/features/mobile-apps/native-chrome.md "Tab bar"):
-     a white bar with a hairline, the whole item on a tinted tile when selected, Phosphor outline -> fill, Add as a
-     coral disc. Light only, like the rest of the app (no values-night). -->
+     a white bar with a hairline, the whole item on a tinted tile when selected, Phosphor outline -> fill (Puzzles: Lucide's
+     puzzle), Add as a coral disc. Light only, like the rest of the app (no values-night). -->
 <resources>
     <!-- Idle icons and labels: the site's $gray-700, 7.4:1 on white -->
     <color name="msp_tab_idle">#4B566B</color>

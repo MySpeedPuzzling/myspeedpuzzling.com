@@ -253,7 +253,7 @@
             {% for level in breadcrumb %}
                 {% if loop.first %}
                     <li class="breadcrumb-item flex-shrink-0">
-                        <a href="{{ level.url }}" aria-label="{{ level.label }}" title="{{ level.label }}"><i class="bi bi-puzzle d-block d-sm-none me-0" aria-hidden="true"></i><span class="d-none d-sm-inline">{{ level.label }}</span></a>
+                        <a href="{{ level.url }}" aria-label="{{ level.label }}" title="{{ level.label }}">{{ include('_puzzle_icon.html.twig', {class: 'bi d-block d-sm-none me-0'}) }}<span class="d-none d-sm-inline">{{ level.label }}</span></a>
                     </li>
                 {% elseif loop.last %}
                     <li class="breadcrumb-item active text-truncate d-none d-md-block" style="min-width: 0;" aria-current="page">{{ level.label }}</li>

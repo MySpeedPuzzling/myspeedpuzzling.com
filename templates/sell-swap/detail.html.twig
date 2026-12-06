@@ -40,7 +40,7 @@
                         <i class="bi bi-chat-dots me-1"></i>{{ 'listing_request.list.link'|trans({'%count%': waiting_listing_requests}) }}</a>
                     <span class="text-muted px-2">•</span>
                 {% endif %}
-                <i class="bi bi-puzzle me-1"></i>
+                {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}
                 {{ 'sell_swap_list.items_count'|trans({'%count%': '<span id="sellswap-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}
                 {% if player.ratingCount > 0 %}
                     <span class="text-muted px-2">•</span>

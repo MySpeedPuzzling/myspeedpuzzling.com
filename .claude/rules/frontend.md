@@ -23,6 +23,7 @@ paths:
 
 
 ## Frontend Architecture
+- **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`
 - **Stimulus Controllers** (`assets/controllers/`): Interactive components (stopwatch, barcode scanner, charts)
 - **Live Components** (`src/Component/`): Server-rendered dynamic components
 - **Twig Templates** (`templates/`): Server-side rendered views with reusable partials

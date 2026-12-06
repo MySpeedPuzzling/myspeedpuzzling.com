@@ -56,13 +56,14 @@ class TabBarStyleTest {
 
     @Test
     fun everyGlyphEndsOnTheSlotsBottomEdge() {
-        // Visible bottom of each glyph in Phosphor's 256-unit box (build_tab_icons.py BOTTOM)
-        val bottoms = mapOf("home" to 224, "puzzles" to 224, "community" to 208, "profile" to 232)
+        // Visible bottom of each glyph in its 24 dp box: Phosphor's 256-unit box (build_tab_icons.py BOTTOM), Lucide's
+        // puzzle reaches 22 of its 24 units plus half its 1.5-unit line (LUCIDE_BOTTOM)
+        val bottoms = mapOf("home" to 224 * 24f / 256f, "puzzles" to 22.75f, "community" to 208 * 24f / 256f, "profile" to 232 * 24f / 256f)
         for ((tab, bottom) in bottoms) {
             for (state in listOf("outline", "fill")) {
                 val xml = File(res, "drawable/ic_tab_${tab}_$state.xml").readText()
                 val top = Regex("""translateY="([0-9.]+)"""").find(xml)!!.groupValues[1].toFloat()
-                assertEquals("$tab $state", 34f, top + bottom * 24f / 256f, 0.01f)
+                assertEquals("$tab $state", 34f, top + bottom, 0.01f)
             }
         }
         assertTrue(File(res, "drawable/ic_tab_add.xml").readText().contains("""android:width="34dp""""))

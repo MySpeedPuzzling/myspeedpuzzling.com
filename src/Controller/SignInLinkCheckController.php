@@ -51,7 +51,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *   would otherwise sign the app in on its own. "Asked for here" = this session
  *   holds the pending sign-in code of the link's request (SignInCodePending).
  * The account is looked up by the link's hash in our own request rows, so nothing
- * is shown for a link we never issued.
+ * is shown for a link we never issued. Another site cannot skip this page by posting
+ * a link of its own: SignInLinkCrossSiteGuard sends a cross-site POST back here as a GET.
  */
 final class SignInLinkCheckController extends AbstractController
 {

@@ -12,6 +12,9 @@ final readonly class PasswordResetToken
     private const int SELECTOR_HEX_LENGTH = 32;
     private const int VERIFIER_HEX_LENGTH = 32;
 
+    /** Lower-case hex characters of the whole token (the e-mailed link's shape - NativeAppLinks) */
+    public const int LENGTH = self::SELECTOR_HEX_LENGTH + self::VERIFIER_HEX_LENGTH;
+
     private function __construct(
         public string $selector,
         #[SensitiveParameter]
@@ -32,7 +35,7 @@ final readonly class PasswordResetToken
      */
     public static function fromString(#[SensitiveParameter] string $token): self
     {
-        if (preg_match('/^[0-9a-f]{64}$/', $token) !== 1) {
+        if (preg_match('/^[0-9a-f]{' . self::LENGTH . '}$/', $token) !== 1) {
             throw new InvalidPasswordResetToken();
         }
 

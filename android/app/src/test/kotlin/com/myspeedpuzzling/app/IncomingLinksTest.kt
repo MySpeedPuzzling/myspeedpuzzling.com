@@ -37,6 +37,17 @@ class IncomingLinksTest {
     }
 
     @Test
+    fun aConfirmationOrResetLinkNeverTravelsToAnotherHost() {
+        for (link in listOf(
+            "https://myspeedpuzzling.com/verify-email?token=abc.def",
+            "https://myspeedpuzzling.com/password-reset/" + "a".repeat(64),
+        )) {
+            assertNull(IncomingLinks.appUrl(link, "myspeedpuzzling.com", "http://localhost:8080"))
+            assertEquals(link, IncomingLinks.appUrl(link, "myspeedpuzzling.com", "https://myspeedpuzzling.com"))
+        }
+    }
+
+    @Test
     fun onlyTheFourQuickActionsExist() {
         assertEquals("https://myspeedpuzzling.com/native/shortcut/scan", IncomingLinks.shortcutUrl("scan", "https://myspeedpuzzling.com/"))
         assertNull(IncomingLinks.shortcutUrl("../membership", "https://myspeedpuzzling.com"))

@@ -777,6 +777,36 @@ a.lb-event-link:focus-visible {
     }
 }
 
+// A round's times (round_results/_player_times.html.twig, also inline on the event page): the table must fit a phone
+// without scrolling. An unclaimed team's name wraps, with "4 puzzlers" on its own line below (not one 28 px line beside
+// it), and on phones the two gaps stack under the time like on the ladders above
+.rr-times-table {
+    .lb-anonymous-team {
+        display: block;
+        height: auto;
+        line-height: 1.3;
+    }
+
+    .lb-anonymous-team .lb-name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .rr-times-table .lb-gaps {
+        display: block;
+
+        .lb-gap {
+            display: block;
+        }
+
+        .lb-gap:empty {
+            display: none;
+        }
+    }
+}
+
 // The tab's numbers above the leaderboard (PuzzleTimes): fastest · median · average · the viewer's best, equal cells
 // in one rounded strip (the 1px gaps over the strip's background are the dividers); the viewer's cell is tinted and
 // jumps to their row. Four cells fold into two rows on phones - "Durchschnitt" does not fit a quarter of 375 px

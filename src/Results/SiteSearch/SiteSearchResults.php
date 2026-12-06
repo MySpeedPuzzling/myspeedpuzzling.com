@@ -10,10 +10,13 @@ use SpeedPuzzling\Web\Results\PuzzleOverview;
 
 /**
  * What the site search answers for a typed text (SiteSearch): the groups and the order to show them in - the group
- * holding the best name match first.
+ * holding the best name match first -, every group's real total (the filter chips' numbers, counted by the very
+ * statements that read the rows) and the type shown: `all` (the mixed view) or one group with up to
+ * SiteSearch::TYPE_LIMIT rows.
  */
 readonly final class SiteSearchResults
 {
+    public const string ALL = 'all';
     public const string PUZZLES = 'puzzles';
     public const string PLAYERS = 'players';
     public const string ORGANIZERS = 'organizers';
@@ -34,18 +37,29 @@ readonly final class SiteSearchResults
      * @param list<SiteSearchEvent> $events
      * @param list<ArtistOption> $artists
      * @param list<string> $order every group name once
+     * @param array<string, int> $counts every group's total, by group name
+     * @param string $type self::ALL or one group name
      */
     public function __construct(
         public string $query,
         public array $puzzles,
-        public int $puzzlesCount,
         public array $players,
         public array $organizers,
         public array $brands,
         public array $events,
         public array $artists,
         public array $order,
+        public array $counts = [],
+        public string $type = self::ALL,
     ) {
+    }
+
+    /**
+     * A requested type as one the search knows - anything else is the mixed view
+     */
+    public static function type(mixed $requested): string
+    {
+        return is_string($requested) && in_array($requested, self::DEFAULT_ORDER, true) ? $requested : self::ALL;
     }
 
     public function isEmpty(): bool
@@ -56,5 +70,43 @@ readonly final class SiteSearchResults
             && $this->brands === []
             && $this->events === []
             && $this->artists === [];
+    }
+
+    public function count(string $group): int
+    {
+        return $this->counts[$group] ?? 0;
+    }
+
+    public function puzzlesCount(): int
+    {
+        return $this->count(self::PUZZLES);
+    }
+
+    /**
+     * The groups with any result, in the order they are shown
+     *
+     * @return list<string>
+     */
+    public function types(): array
+    {
+        return array_values(array_filter($this->order, fn (string $group): bool => $this->count($group) > 0));
+    }
+
+    /**
+     * The chip row shows only when there is something to choose from: at least two kinds of results
+     */
+    public function showsFilters(): bool
+    {
+        return count($this->types()) >= 2;
+    }
+
+    /**
+     * The groups shown: all of them in the mixed view, the one chosen otherwise
+     *
+     * @return list<string>
+     */
+    public function shownGroups(): array
+    {
+        return $this->type === self::ALL ? $this->order : [$this->type];
     }
 }

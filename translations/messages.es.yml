@@ -6587,6 +6587,11 @@ guides:
     "just_get_in": "¿Solo quieres entrar?"
     "get_link_instead": "Pide un código de acceso"
     "submitting": "Guardando…"
+    "for_account": "Para %email%"
+    "switch_title": "Has iniciado sesión como %current%"
+    "switch_intro": "Este enlace pone una contraseña nueva a %target% e inicia sesión con esa cuenta. %current% cerrará sesión aquí."
+    "switch_continue": "Continuar como %target%"
+    "switch_stay": "Seguir con la sesión de %current%"
     "request_new": "Envíame un enlace nuevo"
   "social":
     "continue_with": "Continuar con %provider%"
@@ -17961,7 +17966,7 @@ league_api:
 site_search:
     placeholder: "Puzzles, jugadores, eventos, EAN…"
     clear: "Borrar la búsqueda"
-    cancel: "Cancelar"
+    close: "Cerrar la búsqueda"
     results_count: "Resultados: %count%"
     recent:
         title: "Búsquedas recientes"
@@ -17973,12 +17978,16 @@ site_search:
         members_only: "Para miembros"
     favorites:
         title: "Tus puzzlers favoritos"
+        see_all: "Ver todos"
     browse:
         title: "Explorar"
         puzzles: "Puzzles"
         brands: "Marcas A–Z"
         players: "Jugadores"
         events: "Eventos"
+    filters:
+        label: "Filtrar los resultados por tipo"
+        all: "Todo"
     groups:
         puzzles: "Puzzles"
         players: "Jugadores"

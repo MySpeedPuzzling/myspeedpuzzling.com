@@ -457,16 +457,30 @@ page (proposals A/B/C, contrast table, locale check). Both bars stay the platfor
 colours and the Android item background change. Five labelled tabs as before; behaviour (re-tap resets, the Add
 tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
 
-- **Icons**: Phosphor (`@phosphor-icons/core` 2.1.1, MIT) - house, puzzle-piece (a real jigsaw piece), users,
-  user-circle (a guest's Profile); outline (regular) when idle, fill when selected. **Add** = a brand-coral disc
+- **Icons**: Phosphor (`@phosphor-icons/core` 2.1.1, MIT) - house, users, user-circle (a guest's Profile); outline
+  (regular) when idle, fill when selected. **Puzzles** (Jan 2026-12-06, F22b - replaced Phosphor's puzzle-piece; he
+  compared 14 candidates): **iOS = Apple's SF Symbol `puzzlepiece` / `puzzlepiece.fill`** (card B - the system's own
+  piece, the native look on iPhone), **Android and the website = Lucide's `puzzle`** (card E, lucide-static 1.88.0,
+  ISC). The split is forced: Apple's SF Symbols licence allows the symbols only in apps for Apple platforms, so
+  Android and the web cannot use them; Lucide is the closest freely licensed piece, and the website and Android share
+  it so the piece looks the same everywhere outside iOS. Lucide draws lines of 2 in its 24 box; ours are 1.5 (Android
+  vectors, the website's `templates/_puzzle_icon.html.twig`) - Phosphor regular's and Bootstrap Icons' weight, so the
+  piece is not heavier than its neighbours; selected on Android = the same path filled and stroked in the selected
+  coral. iOS draws the symbol in code (`TabBar.swift` `TabSymbol`: 19 pt, medium - chosen on the simulator next to
+  house/users), on the glyphs' 26.25 pt canvas with its visible bottom on the bottom edge (measured from the drawn
+  pixels, so a different symbol revision still ends on the line) and widened when the piece is wider - a flattened
+  bitmap like the profile picture, so the Large Content Viewer scales it (not vector). No `TabPuzzles*` image sets any
+  more. The iOS widget's pieces stat keeps `puzzlepiece.fill` / `puzzlepiece.extension.fill` (SF Symbols, Apple-only
+  anyway). **Add** = a brand-coral disc
   (#FE696A) with a white bold plus, an untinted image, still a normal tab with its label (VoiceOver / TalkBack, the
   lozenge / tile, re-tap to reset keep working). **Profile** of a signed-in player = their picture (the initial on
-  coral until it loads), with a coral ring (1.5 gap + 1.5 line) when selected. Only the nine glyphs used are in the
-  repo: `tools/store-assets/tabs/phosphor/` + `build_tab_icons.py`, which writes the iOS image sets
-  (`Assets.xcassets/Tab*`, SVG, vector data kept for the Large Content Viewer) and the Android vectors
-  (`res/drawable/ic_tab_*`) - rerun it after changing a glyph, size or colour, never edit the outputs. The MIT notice
-  ships in both apps (iOS `LICENSE-phosphor.txt` in the bundle, Android `assets/licences/`); the apps have no
-  licences screen and need none for MIT.
+  coral until it loads), with a coral ring (1.5 gap + 1.5 line) when selected. Only the glyphs used are in the
+  repo: `tools/store-assets/tabs/phosphor/` (seven) + `tools/store-assets/tabs/lucide/` (puzzle) + `build_tab_icons.py`,
+  which writes the iOS image sets (`Assets.xcassets/Tab*`, SVG, vector data kept for the Large Content Viewer; none
+  for Puzzles) and the Android vectors (`res/drawable/ic_tab_*`) - rerun it after changing a glyph, size or colour,
+  never edit the outputs. The notices ship in the apps (iOS `LICENSE-phosphor.txt` in the bundle, Android
+  `assets/licences/` - Phosphor MIT + Lucide ISC); the apps have no licences screen and need none for MIT/ISC. The
+  website's copy of the Lucide notice: `assets/icons/lucide/`.
 - **Colours**: idle #4B566B (the site's $gray-700, 7.4:1 on white), selected glyph #E5484D (3.2:1 on the iOS lozenge
   and the Android tile - graphics ≥ 3:1; brand coral would be 2.3:1), Android selected label #2B3445 on the tile
   #FFE1E1 (10.2:1), hairline #E3E9EF. **iOS selected label #C22B2F** (4.6:1 on the lozenge, AA for its 10 pt text -
@@ -475,7 +489,7 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   the system UITabBar - Liquid Glass on iOS 26+, the classic bar on 17.4-18. **Every icon ends on one line** (Jan
   2026-12-03: one icon → label gap on all five tabs, 4 pt): the bar centres each image, so each image ends exactly at
   its shape - the glyph images are 26.25 pt (Phosphor's box at 30 pt), cut so each glyph's visible bottom is the
-  image's bottom edge; the disc (30 pt, 16 pt plus) and the picture (26 pt, ring 32 pt) get empty space under them on
+  image's bottom edge (the Puzzles symbol is drawn the same way - `TabSymbol`); the disc (30 pt, 16 pt plus) and the picture (26 pt, ring 32 pt) get empty space under them on
   a taller image, so they end on the same line and the bigger disc rises above the glyphs instead of reaching down to
   "Add". The unselected picture ends 3 pt higher than its ring would (same image size in both states - no jump). Per iOS generation (`TabIcons.Strategy`, unit-tested in `TabBarTests`):
   - 26.1+: `UITab.selectedImage` (set by name - the iOS 26.5 SDK of CI's Xcode 26.6 does not declare it) - the outline drawn grey into the image (the glass bar ignores
@@ -498,7 +512,7 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   - **`prominentTabIdentifier` (iOS 27) was tried and not used**: it takes Add out of the bar into its own glass
     circle at the right edge, without its label - not the mockup.
   - The tab bar does not grow with Dynamic Type (checked at the largest accessibility size); long press shows the
-    Large Content Viewer (vector assets; not walked).
+    Large Content Viewer (vector assets; the Puzzles symbol is a bitmap since F22b - not walked).
 - **Android** (`TabBarStyle.kt`, `TabTileDrawable.kt`, `activity_main.xml`, `res/values/tab_bar.xml`, `res/drawable/tab_*`, `res/color/tab_label.xml`):
   BottomNavigationView, 80 dp, white with a 1 dp hairline (no Material You lilac, no elevation). Material's active
   indicator (a pill around the icon only) is off; the items' background (`TabTileDrawable`, set in code) = a ripple

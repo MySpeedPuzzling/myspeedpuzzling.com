@@ -473,6 +473,16 @@ primary action per page), the `?email=` URL hand-off.
 - **Sign the user in after the reset** (change from today, where they are sent back to `/login`
   to type the password they just chose). Owner decision — see §7 D4. If rejected, keep the button
   label "Save new password" and redirect to `/login` with the email prefilled.
+- **Never a silent account switch (2026-12-06)**: the form shows the account under the title ("For
+  jan@example.com"), and a visitor signed in to ANOTHER account first gets "You're signed in as X" with
+  "Continue as jan@example.com" and "Stay signed in as X" (to the profile, the link stays unused). Continue is a POST
+  with a session-backed CSRF token bound to this reset token (`password_reset_switch_<sha256 of the token>`); it records
+  the consent in the session (token hash + the account signed in at that moment, 10 minutes) and redirects back - only
+  then the form shows, and its POST needs the same recorded consent. Nothing in the link (a crafted `?switch=1`) can
+  skip the question; a consent given by one account does not count for another - the pattern of the sign-in link's switch step. Someone could
+  send their own reset link; in the apps the link opens the app and the form is a sheet without an address bar
+  (mobile-apps/links-and-quick-actions.md "E-mailed account links"). `PasswordResetAccountSwitchTest` (web + both
+  apps).
 - Dead token page: keep, add "‹ Back to sign in" above h1, primary button "Email me a new link".
 
 ### 4.7 Social sign-up interstitial — `/register/social`
@@ -604,6 +614,15 @@ Where: `/login` and `/register`, above the provider buttons:
 - Remember-me stays always on, no checkbox (Baymard #7: ≥ 14 days). No shared-computer line on the
   form (adds noise for 99 %); add a one-line FAQ entry "Signed in on a shared computer? Sign out when
   you're done — you stay signed in for 30 days otherwise." Owner may want it on the page — §7 D6.
+- **The sign-in link's POST only from our own page (2026-12-06)**: `/login-link/check` signs in only by the POST of its
+  own page, which carries no CSRF token (the signed hash is the proof) and asks first when the visitor is signed in to
+  another account. Another site posting its own valid link straight there would skip that question (login CSRF - the
+  SameSite=Lax session cookie is not sent with a cross-site POST, the response signs the browser in to the sender's
+  account). `SignInLinkCrossSiteGuard` (kernel.request, before the firewall) sends such a POST back to the link page as
+  a GET (303) - signed in to nobody; the visitor's cookies come along on that navigation, so the usual rules apply
+  there. Cross-site = `Sec-Fetch-Site` present and not `same-origin` / `none`; without it (older browsers) an
+  `Origin` present that is not this site's own (`null` is let through). No headers = as before. The apps' WebViews post
+  same-origin. Logged at info. Tests: `SignInLinkCrossSiteGuardTest`.
 
 ---
 

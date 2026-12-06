@@ -25,6 +25,12 @@ import {
  * on the search page also in the address (`?q=`), and a phone's keyboard goes away. An input method's composing keys
  * (keyCode 229) are never ours.
  *
+ * Filter chips (All · Puzzles 128 · Players 12 …, _filters.html.twig): toggle buttons above the listbox, pinned while
+ * the results scroll. A chip asks the same endpoint with `type` at once; the chosen type stays while typing and the
+ * server answers All when the new text has none of it (the answer's `data-type` is the truth). Clearing the text goes
+ * back to All. A mouse click leaves the focus in the field (the arrow keys keep working); a keyboard press keeps it on
+ * the chip.
+ *
  * In the native screen (mode `native`) the shell's field drives the panel through native_search_controller.js:
  * setQuery() from the shell, and the panel tells it a text it chose itself (a recent search, a scan) by the
  * `site-search:fill` event.
@@ -38,7 +44,7 @@ function isTouchScreen() {
 }
 
 export default class extends Controller {
-    static targets = ['input', 'clear', 'empty', 'results', 'recent', 'recentList', 'recentTemplate', 'suggestions', 'status', 'scanButton'];
+    static targets = ['input', 'clear', 'empty', 'filters', 'results', 'recent', 'recentList', 'recentTemplate', 'suggestions', 'status', 'scanButton'];
 
     static values = {
         mode: String,
@@ -55,6 +61,9 @@ export default class extends Controller {
         this.request = null;
         this.shownQuery = normalizeQuery(this.inputTarget.value);
         this.typedQuery = this.shownQuery;
+        // The type the page was rendered with (the search page's ?type=), else All
+        this.type = this.hasFiltersTarget ? (this.filtersTarget.dataset.type || 'all') : 'all';
+        this.shownType = this.type;
         this.onClick = (event) => this.clicked(event);
         this.element.addEventListener('click', this.onClick);
         this.renderRecent();
@@ -89,41 +98,52 @@ export default class extends Controller {
             this.request?.abort();
             this.request = null;
             this.shownQuery = '';
+            // A new search starts from All
+            this.type = 'all';
+            this.shownType = 'all';
             this.resultsTarget.replaceChildren();
+            this.clearFilters();
             this.statusTarget.textContent = '';
             this.markPopup();
             return;
         }
 
-        if (query === this.shownQuery && this.resultsTarget.childElementCount > 0) {
+        if (query === this.shownQuery && this.type === this.shownType && this.resultsTarget.childElementCount > 0) {
             return;
         }
 
         this.timer = setTimeout(() => this.fetchResults(query), DEBOUNCE_MS);
     }
 
-    async fetchResults(query) {
+    async fetchResults(query, { focusType = null } = {}) {
         this.request?.abort();
         const request = new AbortController();
         this.request = request;
+        const type = this.type;
         this.element.setAttribute('aria-busy', 'true');
 
         try {
             const url = new URL(this.resultsUrlValue, window.location.href);
             url.searchParams.set('q', query);
+            if (type !== 'all') {
+                url.searchParams.set('type', type);
+            }
             const response = await fetch(url, { signal: request.signal, headers: { Accept: 'text/html' }, credentials: 'same-origin' });
             if (!response.ok) {
                 return;
             }
             const html = await response.text();
-            if (this.request !== request || this.query !== query) {
+            if (this.request !== request || this.query !== query || this.type !== type) {
                 return;
             }
-            this.resultsTarget.innerHTML = html;
+            this.render(html);
             this.shownQuery = query;
             this.markPopup();
             this.setActive(-1);
             this.announce();
+            if (focusType !== null) {
+                this.focusChip(focusType);
+            }
         } catch (error) {
             // Aborted by newer typing, or the network failed: the next keystroke asks again
         } finally {
@@ -134,11 +154,94 @@ export default class extends Controller {
         }
     }
 
-    /** Screen readers hear how many results there are (or the "No matches" line) */
+    /** The answer: the chips go to their own place above the listbox, the groups into it */
+    render(html) {
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        const filters = template.content.querySelector('[data-site-search-filters]');
+        filters?.remove();
+        if (filters && this.hasFiltersTarget) {
+            this.filtersTarget.replaceWith(filters);
+        }
+        // What the server showed: a type with nothing for this text came back as All
+        this.type = filters?.dataset.type || 'all';
+        this.shownType = this.type;
+        // The search page's address keeps a chosen type only while it is shown
+        if (this.modeValue === 'page' && this.type === 'all' && new URL(window.location.href).searchParams.has('type')) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('type');
+            window.history.replaceState(window.history.state, '', url.toString());
+        }
+        this.resultsTarget.replaceChildren(template.content);
+        this.revealChosenChip();
+        if (this.hasFiltersTarget && this.resultsTarget.hidden) {
+            this.filtersTarget.hidden = true;
+        }
+    }
+
+    /** The new chip row starts scrolled to its start: the chosen chip is scrolled into the row's view (a phone) */
+    revealChosenChip() {
+        const chip = this.hasFiltersTarget ? this.filtersTarget.querySelector('[aria-pressed="true"]') : null;
+        const row = chip?.parentElement;
+        if (!row || this.type === 'all') {
+            return;
+        }
+        const end = chip.offsetLeft + chip.offsetWidth;
+        if (chip.offsetLeft < row.scrollLeft || end > row.scrollLeft + row.clientWidth) {
+            row.scrollLeft = Math.max(0, end - row.clientWidth + 16);
+        }
+    }
+
+    clearFilters() {
+        if (!this.hasFiltersTarget) {
+            return;
+        }
+        this.filtersTarget.replaceChildren();
+        this.filtersTarget.dataset.type = 'all';
+        this.filtersTarget.hidden = true;
+    }
+
+    /** A chip: that type at once (no pause - the text did not change) */
+    filter(event) {
+        // The search page's chips are its form's submit buttons (for a page without JavaScript)
+        event.preventDefault();
+        const type = event.currentTarget.dataset.type || 'all';
+        if (type === this.type || this.query === '') {
+            return;
+        }
+        this.type = type;
+        this.filtersTarget.querySelectorAll('[data-type][aria-pressed]').forEach((chip) => {
+            chip.setAttribute('aria-pressed', chip.dataset.type === type ? 'true' : 'false');
+        });
+        clearTimeout(this.timer);
+        // A keyboard press (Enter/Space: no pointer, detail 0) keeps the focus on the chip it pressed
+        this.fetchResults(this.query, { focusType: event.detail === 0 ? type : null });
+        if (this.modeValue === 'page') {
+            this.keepAddress();
+        }
+    }
+
+    /** A mouse click on a chip leaves the focus in the field - the arrow keys still move through the results */
+    keepFocus(event) {
+        if (event.pointerType === 'mouse' && this.modeValue !== 'native' && document.activeElement === this.inputTarget) {
+            event.preventDefault();
+        }
+    }
+
+    focusChip(type) {
+        if (this.hasFiltersTarget) {
+            // The types are the server's own words (a whitelist) - nothing to escape
+            this.filtersTarget.querySelector(`[data-type="${type}"]`)?.focus({ preventScroll: true });
+        }
+    }
+
+    /** Screen readers hear the type shown and how many results there are (or the "No matches" line) */
     announce() {
         const none = this.resultsTarget.querySelector('[data-site-search-none]');
         const count = this.resultsTarget.querySelectorAll('[data-site-search-option]').length;
-        this.statusTarget.textContent = none ? none.textContent : this.resultsLabelValue.replace('%count%', String(count));
+        const text = none ? none.textContent : this.resultsLabelValue.replace('%count%', String(count));
+        const chip = this.type !== 'all' && this.hasFiltersTarget ? this.filtersTarget.querySelector('[aria-pressed="true"]') : null;
+        this.statusTarget.textContent = chip?.dataset.label ? `${chip.dataset.label} – ${text}` : text;
     }
 
     /**
@@ -161,6 +264,10 @@ export default class extends Controller {
         this.resultsTarget.hidden = !has;
         if (this.hasClearTarget) {
             this.clearTarget.hidden = !has;
+        }
+        if (this.hasFiltersTarget) {
+            // Chips only above results that have them (the server leaves them out for a single type)
+            this.filtersTarget.hidden = !has || this.filtersTarget.childElementCount === 0;
         }
     }
 
@@ -192,18 +299,28 @@ export default class extends Controller {
         }
         // The search page keeps its address shareable (?q=); the overlay never changes the URL
         if (this.modeValue === 'page') {
-            const url = new URL(window.location.href);
-            if (this.query === '') {
-                url.searchParams.delete('q');
-            } else {
-                url.searchParams.set('q', this.query);
-            }
-            window.history.replaceState(window.history.state, '', url.toString());
+            this.keepAddress();
         }
         // A phone's Search key: the person wants to read the results - the keyboard goes away
         if (this.modeValue !== 'native' && isTouchScreen()) {
             this.inputTarget.blur();
         }
+    }
+
+    /** The search page's address: ?q= and the chosen chip's ?type= (Turbo's history state kept) */
+    keepAddress() {
+        const url = new URL(window.location.href);
+        if (this.query === '') {
+            url.searchParams.delete('q');
+        } else {
+            url.searchParams.set('q', this.query);
+        }
+        if (this.query === '' || this.type === 'all') {
+            url.searchParams.delete('type');
+        } else {
+            url.searchParams.set('type', this.type);
+        }
+        window.history.replaceState(window.history.state, '', url.toString());
     }
 
     keydown(event) {

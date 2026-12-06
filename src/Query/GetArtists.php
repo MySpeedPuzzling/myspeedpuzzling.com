@@ -180,9 +180,33 @@ SQL, [
      */
     public function forFilter(string $query, int $limit = self::FILTER_LIMIT): array
     {
+        return array_map(ArtistOption::fromDatabaseRow(...), $this->filterRows($query, $limit, withTotal: false));
+    }
+
+    /**
+     * The site search's artists (docs/features/site-search.md): forFilter()'s rows and how many artists match in all - a
+     * window count over the very same statement, so an artist only secret puzzles have is never counted
+     *
+     * @return array{list<ArtistOption>, int}
+     */
+    public function forFilterCounted(string $query, int $limit): array
+    {
+        $rows = $this->filterRows($query, $limit, withTotal: true);
+        $total = is_numeric($rows[0]['total_count'] ?? null) ? (int) $rows[0]['total_count'] : 0;
+
+        return [array_map(ArtistOption::fromDatabaseRow(...), $rows), $total];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function filterRows(string $query, int $limit, bool $withTotal): array
+    {
         $key = ArtistName::key($query);
         $hidden = PuzzleArtists::sqlHidden('puzzle');
         $condition = $key !== '' ? 'AND artist.name_key LIKE :pattern' : '';
+        // Counted before LIMIT - one row per artist
+        $total = $withTotal ? ', COUNT(*) OVER () AS total_count' : '';
 
         $parameters = [
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
@@ -193,8 +217,8 @@ SQL, [
             $parameters['pattern'] = '%' . addcslashes($key, '%_\\') . '%';
         }
 
-        $rows = $this->database->executeQuery(<<<SQL
-SELECT artist.id, artist.name, artist.slug, COUNT(*) AS puzzles_count
+        return $this->database->executeQuery(<<<SQL
+SELECT artist.id, artist.name, artist.slug, COUNT(*) AS puzzles_count{$total}
 FROM artist
 INNER JOIN puzzle_artist ON puzzle_artist.artist_id = artist.id
 INNER JOIN puzzle ON puzzle.id = puzzle_artist.puzzle_id
@@ -204,8 +228,6 @@ GROUP BY artist.id
 ORDER BY puzzles_count DESC, artist.name, artist.id
 LIMIT :limit
 SQL, $parameters)->fetchAllAssociative();
-
-        return array_map(ArtistOption::fromDatabaseRow(...), $rows);
     }
 
     /**

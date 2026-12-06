@@ -1,12 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
-import { isTypingIn, opensSearch, trapIndex } from '../site_search.js';
+import { isTypingIn, lockPageScroll, opensSearch, trapIndex } from '../site_search.js';
 
 /*
  * The web's search overlay (templates/site_search/_overlay.html.twig, docs/features/site-search.md), on <body> for web
  * visitors. Opened by the header's search link, `/` or Ctrl/⌘+K; the field gets the focus in the same tap - a phone
  * raises its keyboard only for a focus inside the person's own gesture, so nothing here waits for a frame or a fetch
- * before focus(). Closed by Esc, Cancel, a click outside or a visit. While open: Tab stays inside (focus trap), the
- * page does not scroll, and `body.global-search-shown` tells the floating page parts (compare bar, homepage CTA,
+ * before focus(). Closed by Esc, the × button, a click outside or a visit. While open: Tab stays inside (focus trap), the
+ * page does not scroll - without moving sideways: a classic scrollbar's width is given to the page as padding while it
+ * is hidden (lockPageScroll(), Bootstrap's modal recipe; released once the fade has ended, so the sheet does not slide
+ * either) -, and `body.global-search-shown` tells the floating page parts (compare bar, homepage CTA,
  * collection bar) and the PWA's pull-to-refresh what the old search told them.
  */
 export default class extends Controller {
@@ -28,6 +30,7 @@ export default class extends Controller {
         document.removeEventListener('turbo:before-cache', this.onVisit);
         clearTimeout(this.closing);
         document.body.classList.remove('global-search-shown');
+        this.releaseScroll();
     }
 
     get isOpen() {
@@ -61,6 +64,8 @@ export default class extends Controller {
 
         clearTimeout(this.closing);
         this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        // Still locked when it opens again during the closing fade - never twice
+        this.unlockScroll ??= lockPageScroll(window);
         this.overlayTarget.hidden = false;
         // In the same tap, before anything else: the phone's keyboard comes up only now
         this.input?.focus({ preventScroll: true });
@@ -88,6 +93,7 @@ export default class extends Controller {
                 return;
             }
             overlay.hidden = true;
+            this.releaseScroll();
             panel?.setQuery('');
         };
         clearTimeout(this.closing);
@@ -107,8 +113,9 @@ export default class extends Controller {
         if (event.isComposing || event.keyCode === 229) {
             return;
         }
-        // A Bootstrap modal over the search (the members-only one) handles its own keys
-        if (document.querySelector('.modal.show')) {
+        // A Bootstrap modal over the search (the members-only one) handles its own keys - its Esc closes only the modal
+        // (Bootstrap has taken `.show` away by the time the key reaches the document, but not `modal-open`)
+        if (event.defaultPrevented || document.body.classList.contains('modal-open') || document.querySelector('.modal.show')) {
             return;
         }
 
@@ -126,6 +133,23 @@ export default class extends Controller {
             event.preventDefault();
             this.open();
         }
+    }
+
+    /**
+     * Gives the page its scrolling (and inline styles) back. While a Bootstrap modal is still open or closing, it restores
+     * what it found when it opened - the lock - once it is hidden, so the page is given back after that
+     */
+    releaseScroll() {
+        const unlock = this.unlockScroll;
+        this.unlockScroll = null;
+        if (!unlock) {
+            return;
+        }
+        if (document.body.classList.contains('modal-open')) {
+            document.addEventListener('hidden.bs.modal', () => unlock(), { once: true });
+            return;
+        }
+        unlock();
     }
 
     trapTab(event) {

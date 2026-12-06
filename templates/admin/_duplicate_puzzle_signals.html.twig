@@ -103,7 +103,7 @@
                                                 {% if puzzle.image is not null %}
                                                     <img src="{{ puzzle.image|thumbnail('puzzle_small') }}" alt="" loading="lazy">
                                                 {% else %}
-                                                    <i class="bi bi-puzzle" aria-hidden="true"></i>
+                                                    {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
                                                 {% endif %}
                                             </span>
                                             <a href="{{ path('puzzle_detail', {puzzleId: puzzle.id}) }}" class="text-break">{{ puzzle.name }}</a>

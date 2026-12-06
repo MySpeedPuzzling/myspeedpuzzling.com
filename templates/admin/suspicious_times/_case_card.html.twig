@@ -41,7 +41,7 @@
                     {% if case.puzzleImage %}
                         <img src="{{ case.puzzleImage|puzzle_image('puzzle_small') }}" alt="" loading="lazy">
                     {% else %}
-                        <i class="bi bi-puzzle"></i>
+                        {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
                     {% endif %}
                 </a>
             {% endif %}

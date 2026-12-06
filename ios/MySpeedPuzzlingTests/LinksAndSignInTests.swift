@@ -38,6 +38,16 @@ final class LinksAndSignInTests: XCTestCase {
         XCTAssertNotNil(IncomingLinks.appURL(for: link, linkHost: "myspeedpuzzling.com", baseURL: production))
     }
 
+    func testAConfirmationOrResetLinkNeverTravelsToAnotherHost() {
+        for link in [
+            "https://myspeedpuzzling.com/verify-email?token=abc.def",
+            "https://myspeedpuzzling.com/password-reset/\(String(repeating: "a", count: 64))",
+        ] {
+            XCTAssertNil(IncomingLinks.appURL(for: URL(string: link)!, linkHost: "myspeedpuzzling.com", baseURL: local), link)
+            XCTAssertEqual(IncomingLinks.appURL(for: URL(string: link)!, linkHost: "myspeedpuzzling.com", baseURL: production), URL(string: link), link)
+        }
+    }
+
     func testOnlyTheFourQuickActionsExist() {
         XCTAssertEqual(
             IncomingLinks.shortcutURL(type: "com.myspeedpuzzling.app.shortcut.scan", baseURL: production),

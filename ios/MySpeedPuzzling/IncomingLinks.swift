@@ -5,7 +5,7 @@ import UIKit
 /// (docs/features/mobile-apps/links-and-quick-actions.md).
 ///
 /// Which links reach the app is decided by the server's apple-app-site-association (a short allow-list: a puzzle, a
-/// result, a player profile, the e-mailed sign-in link). The app opens one on its own site, in the tab the path
+/// result, a player profile, the e-mailed sign-in, address confirmation and password reset links). The app opens one on its own site, in the tab the path
 /// configuration names for it (property `tab`, NativePathConfiguration on the server) - a URL without that property
 /// is not a link the app routes and goes to Safari instead. Quick actions open locale-free `/native/shortcut/{name}`
 /// redirects the same way.
@@ -29,9 +29,9 @@ enum IncomingLinks {
               incoming.percentEncodedPath.hasPrefix("/"),
               // Never the app's own machinery (the sign-in hand-off, tab start URLs) from outside
               !incoming.percentEncodedPath.hasPrefix("/native/"),
-              // A Debug build opens production's links on its own site: never a sign-in link there (its secret would
-              // travel to another host, maybe over plain http)
-              host == baseURL.host?.lowercased() || !incoming.percentEncodedPath.hasPrefix("/login-link/"),
+              // A Debug build opens production's links on its own site: never a link carrying a secret there (sign-in,
+              // address confirmation, password reset - it would travel to another host, maybe over plain http)
+              host == baseURL.host?.lowercased() || !carriesSecret(path: incoming.percentEncodedPath),
               var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
             return nil
         }
@@ -41,6 +41,11 @@ enum IncomingLinks {
         components.fragment = nil
 
         return components.url
+    }
+
+    /// The e-mailed links whose URL is the secret itself (NativeAppLinks::ROUTES on the server)
+    static func carriesSecret(path: String) -> Bool {
+        path.hasPrefix("/login-link/") || path == "/verify-email" || path.hasPrefix("/password-reset/")
     }
 
     static func shortcutURL(type: String, baseURL: URL) -> URL? {

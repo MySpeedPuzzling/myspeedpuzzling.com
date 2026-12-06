@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Controller\Native\AndroidAssetLinksController;
 use SpeedPuzzling\Web\Controller\Native\AppleAppSiteAssociationController;
 use SpeedPuzzling\Web\Services\Native\NativeAppLinks;
+use SpeedPuzzling\Web\Value\PasswordResetToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\Route;
@@ -24,6 +25,9 @@ final class NativeAppLinksTest extends WebTestCase
 
     private const string SAMPLE_ID = '018f0d2c-6a4e-7b3c-9d2e-1f2a3b4c5d6e';
 
+    /** The shape of an e-mailed password reset token (PasswordResetToken: 64 lower-case hex characters) */
+    private const string SAMPLE_TOKEN = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
     /** Never in the apps by link, whatever the attribute says (pages that offer or explain buying) */
     private const array ALWAYS_EXCLUDED = ['membership', 'claim_voucher'];
 
@@ -39,6 +43,10 @@ final class NativeAppLinksTest extends WebTestCase
         $components = $association['applinks']['details'][0]['components'];
         self::assertContains(['/' => '/en/puzzle/????????-????-????-????-????????????', 'comment' => 'puzzle_detail'], $components);
         self::assertContains(['/' => '/login-link/check', 'comment' => 'sign_in_link_check'], $components);
+        // The other e-mailed links of an account (TestFlight 1191: the confirmation link opened Safari) - the reset
+        // token exactly, so /password-reset/sent and the request form stay in the browser
+        self::assertContains(['/' => '/verify-email', 'comment' => 'verify_email'], $components);
+        self::assertContains(['/' => '/password-reset/' . str_repeat('?', PasswordResetToken::LENGTH), 'comment' => 'password_reset'], $components);
         // The Japanese paths both as text and percent-encoded
         self::assertContains(['/' => '/ja/パズル/????????-????-????-????-????????????', 'comment' => 'puzzle_detail'], $components);
         self::assertContains(['/' => '/ja/' . rawurlencode('パズル') . '/????????-????-????-????-????????????', 'comment' => 'puzzle_detail'], $components);
@@ -98,18 +106,21 @@ final class NativeAppLinksTest extends WebTestCase
                 $attributeRoutes[] = $canonical;
             }
 
-            $sample = (string) preg_replace('/\{[^}]+\}/', self::SAMPLE_ID, $route->getPath());
-            $encoded = implode('/', array_map(
-                static fn (string $segment): string => $segment === self::SAMPLE_ID ? $segment : rawurlencode($segment),
-                explode('/', $sample),
-            ));
+            // Every parameter filled with an id, then with a token: either shape may be what a link pattern takes
+            foreach ([self::SAMPLE_ID, self::SAMPLE_TOKEN] as $value) {
+                $sample = (string) preg_replace('/\{[^}]+\}/', $value, $route->getPath());
+                $encoded = implode('/', array_map(
+                    static fn (string $segment): string => $segment === $value ? $segment : rawurlencode($segment),
+                    explode('/', $sample),
+                ));
 
-            foreach ([...$iosRegexes, ...$androidRegexes] as $regex) {
-                if (preg_match($regex, $sample) === 1 || preg_match($regex, $encoded) === 1) {
-                    if (array_key_exists($canonical, NativeAppLinks::ROUTES)) {
-                        $matchedAllowed[$canonical] = true;
-                    } else {
-                        $unexpected[] = "{$name} {$route->getPath()}";
+                foreach ([...$iosRegexes, ...$androidRegexes] as $regex) {
+                    if (preg_match($regex, $sample) === 1 || preg_match($regex, $encoded) === 1) {
+                        if (array_key_exists($canonical, NativeAppLinks::ROUTES)) {
+                            $matchedAllowed[$canonical] = true;
+                        } else {
+                            $unexpected[] = "{$name} {$route->getPath()}";
+                        }
                     }
                 }
             }
@@ -202,6 +213,11 @@ final class NativeAppLinksTest extends WebTestCase
         self::assertSame('community', $tabOf('/ja/プレイヤー-プロフィール/' . self::SAMPLE_ID));
         self::assertSame('community', $tabOf('/ja/' . rawurlencode('プレイヤー-プロフィール') . '/' . self::SAMPLE_ID));
         self::assertSame('profile', $tabOf('/login-link/check?user=a&expires=1&hash=b'));
+        self::assertSame('profile', $tabOf('/verify-email?token=abc.def'));
+        self::assertSame('profile', $tabOf('/password-reset/' . self::SAMPLE_TOKEN));
+        self::assertNull($tabOf('/password-reset/sent'));
+        self::assertNull($tabOf('/password-reset'));
+        self::assertNull($tabOf('/password-reset/' . self::SAMPLE_ID));
         self::assertSame('add', $tabOf('/native/shortcut/add'));
         self::assertSame('add', $tabOf('/native/shortcut/stopwatch'));
         self::assertSame('puzzles', $tabOf('/native/shortcut/scan'));

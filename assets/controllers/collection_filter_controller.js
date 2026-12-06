@@ -18,6 +18,9 @@ import { searchKeyMatcher } from '../search_fold.js';
  * Up to 1,754 cards: a filter decides every card first and writes the changed styles after; a sort reads each card's
  * key once, sorts plain values and moves the cards in one go (and not at all when the order stays).
  */
+// Cards moved per idle slice while the DOM catches up with a sort's CSS order
+const RECONCILE_CHUNK = 60;
+
 export default class extends Controller {
     static targets = [
         "item",              // Each filterable collection item - data-search holds its stored search keys (names + codes)
@@ -209,6 +212,8 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.cancelReconcile();
+
         if (this.tomSelect) {
             this.tomSelect.destroy();
             this.tomSelect = null;
@@ -434,8 +439,6 @@ export default class extends Controller {
         const items = this.itemTargets;
         if (items.length < 2) return;
 
-        const container = items[0].parentElement;
-        const anchor = items[items.length - 1].nextSibling;
         const descending = direction === 'pieces_desc' || direction === 'hardest';
         const tieByName = ['pieces_asc', 'pieces_desc', 'brand', 'ean'].includes(direction);
         const reversed = direction === 'oldest';
@@ -481,13 +484,96 @@ export default class extends Controller {
             return reversed ? b.position - a.position : a.position - b.position;
         });
 
-        if (rows.every((row, index) => row.item === items[index])) {
+        this.cancelReconcile();
+
+        const sorted = rows.map(row => row.item);
+
+        if (sorted.every((item, index) => item === items[index])) {
+            sorted.forEach((item) => { if (item.style.order !== '') item.style.order = ''; });
             return;
         }
 
-        const fragment = document.createDocumentFragment();
-        rows.forEach(row => fragment.appendChild(row.item));
-        container.insertBefore(fragment, anchor);
+        const container = items[0].parentElement;
+
+        // A list that is not a flex / grid row (`order` would do nothing there): the cards move in one go
+        if (!/flex|grid/.test(window.getComputedStyle(container).display)) {
+            const anchor = items[items.length - 1].nextSibling;
+            const fragment = document.createDocumentFragment();
+            sorted.forEach((item) => {
+                if (item.style.order !== '') item.style.order = '';
+                fragment.appendChild(item);
+            });
+            container.insertBefore(fragment, anchor);
+            return;
+        }
+
+        // Moving every card at once blocked the page: about a second from the change to the next paint for 368 cards
+        // in Chromium (each card is styled and laid out again, its Stimulus targets reconnect) - also on every visit
+        // with a remembered sort. So the new order is painted at once by the cards' CSS `order` (~30 ms), and the
+        // cards are then moved into the same order in chunks while the browser is idle (~2-4 s for 368 cards, no task
+        // over ~150 ms): keyboard focus and screen readers follow the DOM, so it must end up matching what is seen.
+        // When it does, the `order`s are cleared.
+        sorted.forEach((item, index) => {
+            const order = String(index);
+            if (item.style.order !== order) item.style.order = order;
+        });
+        this.reconcile(container, sorted);
+    }
+
+    // Moves the cards into the DOM order of `sorted`, RECONCILE_CHUNK at a time while the browser is idle. Nothing
+    // changes on screen meanwhile (the CSS order decides); a card holding the focus is never moved (moving it would
+    // blur it) - the work waits until the focus has left the list.
+    reconcile(container, sorted) {
+        let index = 0;
+
+        const step = () => {
+            this.reconcileHandle = null;
+
+            if (container.contains(document.activeElement) && document.activeElement !== container) {
+                this.reconcileHandle = { timeout: window.setTimeout(step, 300) };
+                return;
+            }
+
+            const until = Math.min(index + RECONCILE_CHUNK, sorted.length);
+
+            for (; index < until; index++) {
+                const item = sorted[index];
+
+                if (item.parentElement !== container) continue;
+
+                const reference = index === 0 ? this.firstItemIn(container) : sorted[index - 1].nextSibling;
+                if (reference !== item) container.insertBefore(item, reference);
+            }
+
+            if (index < sorted.length) {
+                this.scheduleReconcile(step);
+                return;
+            }
+
+            sorted.forEach((item) => { if (item.style.order !== '') item.style.order = ''; });
+        };
+
+        this.scheduleReconcile(step);
+    }
+
+    firstItemIn(container) {
+        const first = this.itemTargets.find(item => item.parentElement === container);
+
+        return first ?? null;
+    }
+
+    scheduleReconcile(step) {
+        this.reconcileHandle = typeof window.requestIdleCallback === 'function'
+            ? { idle: window.requestIdleCallback(step, { timeout: 50 }) }
+            : { timeout: window.setTimeout(step, 16) };
+    }
+
+    cancelReconcile() {
+        if (!this.reconcileHandle) return;
+
+        if (this.reconcileHandle.idle !== undefined) window.cancelIdleCallback(this.reconcileHandle.idle);
+        if (this.reconcileHandle.timeout !== undefined) window.clearTimeout(this.reconcileHandle.timeout);
+        this.reconcileHandle = null;
     }
 
     reset() {

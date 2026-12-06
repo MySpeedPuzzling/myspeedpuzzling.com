@@ -63,18 +63,31 @@ final class CollectionFilterScriptTest extends TestCase
         self::assertSame(['p4', 'p2', 'p5', 'p3', 'p1'], $facts['failing']);
     }
 
-    public function testSortingTheLargestCollectionMovesTheCardsInOneGo(): void
+    public function testSortingTheLargestCollectionPaintsAtOnceAndTheDomFollows(): void
     {
         ['big' => $facts] = $this->scenarios(['big']);
 
         self::assertSame(1754, $facts['cards']);
-        // The selection controller recounts once for the whole move, not once per card
-        self::assertSame(1, $facts['updatesAfterSort']);
+        // At once: the CSS order shows the sort, no card is moved yet
+        self::assertSame(0, $facts['movesAtOnce']);
         self::assertSame(['p0', 'p1383', 'p1012'], $facts['sortedRight']);
+        self::assertSame(['p0', 'p1', 'p2'], $facts['domAtOnce']);
+        // Then the DOM (focus, screen readers) is the order that is seen, and no CSS order is left
+        self::assertTrue($facts['domMatches']);
+        self::assertSame(0, $facts['left']);
         self::assertSame(1, $facts['stillSelected']);
-        // The same order again touches nothing
-        self::assertSame(0, $facts['mutationsSameOrder']);
+        self::assertSame(0, $facts['movesSameOrder']);
+        self::assertTrue($facts['secondSortWins']);
+        self::assertTrue($facts['backToPage']);
         self::assertSame(877, $facts['visibleSolved']);
+    }
+
+    public function testAListThatIsNoFlexRowMovesTheCardsAtOnce(): void
+    {
+        ['block' => $facts] = $this->scenarios(['block']);
+
+        self::assertSame(['p2', 'p4', 'p3', 'p1', 'p5'], $facts['dom']);
+        self::assertSame(0, $facts['ordersLeft']);
     }
 
     /**

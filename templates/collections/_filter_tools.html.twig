@@ -20,11 +20,11 @@
             <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="{{ 'collection_tools.filter.solved_label'|trans }}">
                 {% for value, label in {'': 'collection_tools.filter.all', '1': own_page ? 'collection_tools.filter.solved' : 'collection_tools.filter.solved_by_me', '0': own_page ? 'collection_tools.filter.not_solved' : 'collection_tools.filter.not_solved_by_me'} %}
                     <div class="form-check form-option form-check-inline mb-0">
-                        <input type="radio" class="form-check-input" name="collection-solved-filter" id="collection-solved-{{ value ?: 'all' }}" value="{{ value }}"
+                        <input type="radio" class="form-check-input" name="collection-solved-filter" id="collection-solved-{{ value == '' ? 'all' : value }}" value="{{ value }}"
                                {{ value == '' ? 'checked' }}
                                data-collection-filter-target="solvedChip"
                                data-action="change->collection-filter#filter">
-                        <label class="form-option-label" for="collection-solved-{{ value ?: 'all' }}">{{ label|trans }}</label>
+                        <label class="form-option-label" for="collection-solved-{{ value == '' ? 'all' : value }}">{{ label|trans }}</label>
                     </div>
                 {% endfor %}
             </div>
@@ -34,11 +34,11 @@
             <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="{{ 'collection_tools.filter.lent_label'|trans }}">
                 {% for value, label in {'': 'collection_tools.filter.all', '0': 'collection_tools.filter.at_home', '1': 'collection_tools.filter.lent_out'} %}
                     <div class="form-check form-option form-check-inline mb-0">
-                        <input type="radio" class="form-check-input" name="collection-lent-filter" id="collection-lent-{{ value ?: 'all' }}" value="{{ value }}"
+                        <input type="radio" class="form-check-input" name="collection-lent-filter" id="collection-lent-{{ value == '' ? 'all' : value }}" value="{{ value }}"
                                {{ value == '' ? 'checked' }}
                                data-collection-filter-target="lentChip"
                                data-action="change->collection-filter#filter">
-                        <label class="form-option-label" for="collection-lent-{{ value ?: 'all' }}">{{ label|trans }}</label>
+                        <label class="form-option-label" for="collection-lent-{{ value == '' ? 'all' : value }}">{{ label|trans }}</label>
                     </div>
                 {% endfor %}
             </div>

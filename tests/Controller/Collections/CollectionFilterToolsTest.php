@@ -49,6 +49,14 @@ final class CollectionFilterToolsTest extends WebTestCase
         self::assertCount(3, $crawler->filter('[data-collection-filter-target="solvedChip"]'));
         self::assertCount(3, $crawler->filter('[data-collection-filter-target="lentChip"]'));
         self::assertSame('Solved', trim($crawler->filter('label[for="collection-solved-1"]')->text()));
+
+        // Every chip's label clicks its own radio: "Not solved" / "At home" (value 0) never share the id of "All"
+        foreach (['solvedChip', 'lentChip'] as $target) {
+            $ids = $crawler->filter('[data-collection-filter-target="' . $target . '"]')->each(static fn (Crawler $radio): string => (string) $radio->attr('id'));
+            self::assertCount(3, array_unique($ids), $target);
+        }
+        self::assertSame('0', $crawler->filter('#' . $crawler->filter('label:contains("Not solved")')->attr('for'))->attr('value'));
+        self::assertSame('0', $crawler->filter('#' . $crawler->filter('label:contains("At home")')->attr('for'))->attr('value'));
         self::assertSame(
             ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'],
             $crawler->filter('#collection-sort option')->each(static fn (Crawler $option): string => (string) $option->attr('value')),

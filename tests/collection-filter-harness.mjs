@@ -81,7 +81,7 @@ function card(c, selectable) {
 
 const chips = (target, name) => ['', '1', '0'].map((value) => `<input type="radio" name="${name}" value="${value}" ${value === '' ? 'checked' : ''} data-collection-filter-target="${target}" data-action="change->collection-filter#filter">`).join('');
 
-async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'] } = {}) {
+async function mount(cards, { sortKey = 'collection-sort:abc', selection = false, flex = true, sortOptions = ['', 'oldest', 'name', 'pieces_asc', 'pieces_desc', 'brand', 'ean', 'easiest', 'hardest'] } = {}) {
     document.body.innerHTML = '';
     await settle();
     document.body.innerHTML = `
@@ -90,7 +90,7 @@ async function mount(cards, { sortKey = 'collection-sort:abc', selection = false
             ${chips('lentChip', 'lent')}
             <select data-collection-filter-target="sortSelect" data-action="change->collection-filter#sort">${sortOptions.map((value) => `<option value="${value}">${value}</option>`).join('')}</select>
             <span data-collection-filter-target="visibleCount"></span>
-            <div class="row" id="list">${cards.map((c) => card(c, selection)).join('')}</div>
+            <div class="row" id="list"${flex ? ' style="display: flex"' : ''}>${cards.map((c) => card(c, selection)).join('')}</div>
             ${selection ? '<form data-collection-selection-target="bar" hidden><span data-collection-selection-target="count"></span><div data-collection-selection-target="inputs"></div></form>' : ''}
             <div class="hidden" data-collection-filter-target="noResults"></div>
         </div>`;
@@ -98,7 +98,18 @@ async function mount(cards, { sortKey = 'collection-sort:abc', selection = false
 }
 
 const shown = () => [...document.querySelectorAll('[data-collection-filter-target="item"]')].filter((item) => item.style.display !== 'none').map((item) => item.dataset.puzzleId);
-const order = () => [...document.querySelectorAll('[data-collection-filter-target="item"]')].map((item) => item.dataset.puzzleId);
+// The order a person sees: the cards' CSS `order` (the sort), the page's own order where none is set
+const order = () => [...document.querySelectorAll('[data-collection-filter-target="item"]')]
+    .map((item, index) => ({ item, index, order: item.style.order === '' ? null : Number(item.style.order) }))
+    .sort((a, b) => (a.order ?? a.index) - (b.order ?? b.index))
+    .map(({ item }) => item.dataset.puzzleId);
+// The order of the DOM - what keyboard focus and screen readers follow
+const domOrder = () => [...document.querySelectorAll('[data-collection-filter-target="item"]')].map((item) => item.dataset.puzzleId);
+const ordersLeft = () => [...document.querySelectorAll('[data-collection-filter-target="item"]')].filter((item) => item.style.order !== '').length;
+// Until the cards have been moved into the sorted order in the DOM (idle chunks) and the CSS orders are cleared
+const reconciled = async () => {
+    for (let i = 0; i < 500 && ordersLeft() > 0; i++) await settle();
+};
 const pick = (name, value) => {
     const chip = document.querySelector(`input[name="${name}"][value="${value}"]`);
     chip.checked = true;
@@ -196,8 +207,8 @@ const scenarios = {
         return { stored, restored, otherCollection, unknownOption, afterReset, failing };
     },
 
-    // 1,754 cards with the selection controller on the same element: a sort moves every card in one go - the
-    // selection recounts once, not once per card - and the same order again moves nothing
+    // 1,754 cards with the selection controller on the same element: a sort paints at once by CSS order and moves no
+    // card; the cards then follow in the DOM while idle, and the orders are cleared - focus order = what is seen
     async big() {
         const cards = Array.from({ length: 1754 }, (_, index) => ({
             id: `p${index}`,
@@ -210,6 +221,7 @@ const scenarios = {
             ean: index % 3 ? String(4000000000000 + ((index * 104729) % 1754)) : '',
             score: '',
         }));
+        window.localStorage.clear();
         await mount(cards, { selection: true });
 
         const box = document.querySelector('[data-collection-selection-target="checkbox"]');
@@ -218,32 +230,55 @@ const scenarios = {
         box.checked = true;
         await settle();
 
-        let mutations = 0;
-        const observer = new MutationObserver((records) => { mutations += records.length; });
+        let moves = 0;
+        const observer = new MutationObserver((records) => { moves += records.length; });
         observer.observe(document.getElementById('list'), { childList: true });
 
+        const pageOrder = domOrder();
         updates = 0;
-        let started = performance.now();
         sortBy('name');
-        await settle();
-        const sortMs = performance.now() - started;
-        const updatesAfterSort = updates;
+        const movesAtOnce = moves;
         const sortedRight = order().slice(0, 3);
+        const domAtOnce = domOrder().slice(0, 3);
+        const seen = order();
+
+        await reconciled();
+        const domMatches = domOrder().join() === seen.join();
+        const left = ordersLeft();
         const stillSelected = document.querySelectorAll('[data-collection-selection-target="checkbox"]:checked').length;
 
-        await settle();
-        const before = mutations;
+        // The same order again touches nothing
+        const before = moves;
         sortBy('name');
-        await settle();
-        const mutationsSameOrder = mutations - before;
+        await reconciled();
+        const movesSameOrder = moves - before;
 
-        started = performance.now();
+        // A second sort while the first is still being moved ends in the second's order
+        sortBy('pieces_desc');
+        await settle();
+        sortBy('brand');
+        const brandSeen = order();
+        await reconciled();
+        const secondSortWins = domOrder().join() === brandSeen.join() && ordersLeft() === 0;
+
+        // Back to the page's order
+        sortBy('');
+        await reconciled();
+        const backToPage = domOrder().join() === pageOrder.join();
+
         pick('solved', '1');
-        const filterMs = performance.now() - started;
         const visibleSolved = shown().length;
         observer.disconnect();
 
-        return { cards: order().length, updatesAfterSort, sortedRight, stillSelected, mutationsSameOrder, visibleSolved, sortMs: Math.round(sortMs), filterMs: Math.round(filterMs) };
+        return { cards: order().length, movesAtOnce, sortedRight, domAtOnce, domMatches, left, stillSelected, movesSameOrder, secondSortWins, backToPage, visibleSolved };
+    },
+
+    // A list that is not a flex row (CSS order would do nothing): the cards move at once
+    async block() {
+        window.localStorage.clear();
+        await mount(CARDS, { flex: false });
+        sortBy('name');
+        return { dom: domOrder(), ordersLeft: ordersLeft() };
     },
 };
 

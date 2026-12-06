@@ -7802,7 +7802,7 @@ puzzle_search:
         artists: "Artistes"
     # The Filters button, its sheet (bottom sheet on phones and in the apps) and the inline filters
     filters:
-        active: "{1}1 actif|]1,Inf[%count% actifs"
+        active: "[0,1]%count% actif|]1,Inf[%count% actifs"
         pieces: "Pièces"
         clear_all: "Tout effacer"
         show_results: "{0}Aucun puzzle|{1}Voir 1 puzzle|]1,Inf[Voir %count% puzzles"

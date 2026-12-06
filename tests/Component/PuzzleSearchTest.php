@@ -295,17 +295,17 @@ final class PuzzleSearchTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.puzzle-search-chips-clear'), '"Clear all" next to two chips or more');
 
         // "Show N puzzles" counts what the list shows - the component's own total, no query of its own
-        $total = $this->puzzleSearchOf($component)->totalCount;
-        self::assertGreaterThan(0, $total);
-        self::assertStringContainsString(sprintf('Show %d puzzle', $total), $crawler->filter('[data-testid="puzzle-search-show-results"]')->text());
+        self::assertSame(1, preg_match('/Total found: (\d+)/', $crawler->text(), $found));
+        self::assertGreaterThan(0, (int) $found[1]);
+        self::assertStringContainsString(sprintf('Show %d puzzle', (int) $found[1]), $crawler->filter('[data-testid="puzzle-search-show-results"]')->text());
 
-        // One tier's ×
+        // One tier's × (the props as the member's request left them - a reload here would have no viewer)
         $component->call('removeFilter', ['filter' => PuzzleSearch::FILTER_DIFFICULTY, 'value' => '2']);
-        self::assertSame(['3'], $this->puzzleSearchOf($component)->difficultyTiers);
+        self::assertSame(['3'], $this->propsOf($component)->difficultyTiers);
 
         // The pieces' ×: the from-to inputs empty too
         $component->call('removeFilter', ['filter' => PuzzleSearch::FILTER_PIECES]);
-        $puzzleSearch = $this->puzzleSearchOf($component);
+        $puzzleSearch = $this->propsOf($component);
         self::assertNull($puzzleSearch->pieces);
         self::assertNull($puzzleSearch->piecesMin);
         self::assertNull($puzzleSearch->piecesMax);
@@ -314,7 +314,7 @@ final class PuzzleSearchTest extends WebTestCase
         // "Clear all" keeps the typed term and the picked sort
         $component->call('changeSortBy', ['sort' => 'a-z']);
         $component->call('clearFilters');
-        $puzzleSearch = $this->puzzleSearchOf($component);
+        $puzzleSearch = $this->propsOf($component);
         self::assertNull($puzzleSearch->brandId);
         self::assertSame([], $puzzleSearch->difficultyTiers);
         self::assertSame('Puzzle', $puzzleSearch->search);
@@ -388,6 +388,17 @@ final class PuzzleSearchTest extends WebTestCase
         $puzzleSearch = $component->component();
         self::assertInstanceOf(PuzzleSearch::class, $puzzleSearch);
         $puzzleSearch->loadData();
+
+        return $puzzleSearch;
+    }
+
+    /**
+     * The props of the last response as they are (normalised by that request's viewer), without loading anything
+     */
+    private function propsOf(TestLiveComponent $component): PuzzleSearch
+    {
+        $puzzleSearch = $component->component();
+        self::assertInstanceOf(PuzzleSearch::class, $puzzleSearch);
 
         return $puzzleSearch;
     }

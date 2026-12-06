@@ -152,6 +152,40 @@ final class SiteSearchFiltersTest extends WebTestCase
     }
 
     /**
+     * The empty state's favourites (GetCoPuzzlers::favoritesInPickerOrder(), the viewer's own rules): a favourite the
+     * viewer blocked is gone, a private one is shown by code only with "See all" leading to the favourites page
+     */
+    public function testTheFavouritesRowHidesABlockedFavouriteAndMasksAPrivateOne(): void
+    {
+        $browser = $this->client();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            'UPDATE player SET favorite_players = :favorites WHERE id = :id',
+            ['favorites' => json_encode([PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_REGULAR]), 'id' => PlayerFixture::PLAYER_ADMIN],
+        );
+        // The admin is a stranger to the private player (not on her allow list)
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $before = $browser->request('GET', '/en/search/results');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(PlayerFixture::PLAYER_WITH_STRIPE, (string) $browser->getResponse()->getContent(), 'No canary: Sarah is not in the row.');
+        self::assertSame('/en/player-favorites/' . PlayerFixture::PLAYER_ADMIN, $before->filter('.ss-see-all')->attr('href'));
+        $private = $before->filter('.ss-person[href$="' . PlayerFixture::PLAYER_PRIVATE . '"]');
+        self::assertCount(1, $private);
+        self::assertSame('#PLAYER2', $private->attr('aria-label'), 'Private: by code only');
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_ADMIN, 'blocked' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+        $after = $browser->request('GET', '/en/search/results');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE, (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE_NAME, (string) $browser->getResponse()->getContent());
+        self::assertCount(2, $after->filter('.ss-person'));
+    }
+
+    /**
      * The players listed with `type=players` and their chip's number (the chip row shows only with a second type: the
      * number is then read from the mixed view of the same text)
      *

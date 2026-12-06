@@ -19,7 +19,7 @@
     {% for group in results.shownGroups %}
         {% if group == 'puzzles' and results.puzzles|length > 0 %}
             <section class="ss-section" role="group" aria-labelledby="ss-g-puzzles" data-site-search-group="puzzles">
-                <h2 class="ss-label" id="ss-g-puzzles" aria-hidden="true">{{ 'site_search.groups.puzzles'|trans }}{% if results.puzzlesCount > results.puzzles|length %} <span class="ss-label-count">{{ results.puzzlesCount }}</span>{% endif %}</h2>
+                <h2 class="ss-label" id="ss-g-puzzles" aria-hidden="true">{{ 'site_search.groups.puzzles'|trans }}{% if results.puzzlesCount > results.puzzles|length %} <span class="ss-label-count">{{ results.puzzlesCount|format_number }}</span>{% endif %}</h2>
                 {% for puzzle in results.puzzles %}
                     <a class="ss-row" role="option" data-site-search-option data-site-search-hit href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
                         <span class="ss-thumb">

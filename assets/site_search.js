@@ -175,6 +175,9 @@ export function lockPageScroll(win) {
         set(element, property, `${current + delta}px`);
     };
 
+    // The scrollbar goes first (Bootstrap's order): the full-width bars are then as wide as the viewport and pass the
+    // width check below
+    set(body, 'overflow', 'hidden');
     if (width > 0) {
         adjust(body, 'padding-right', width);
         doc.querySelectorAll(FIXED_CONTENT).forEach((element) => {
@@ -189,7 +192,6 @@ export function lockPageScroll(win) {
             }
         });
     }
-    set(body, 'overflow', 'hidden');
 
     return () => {
         restores.reverse().forEach((restore) => restore());

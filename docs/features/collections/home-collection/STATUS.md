@@ -264,6 +264,27 @@ record. Design of record: `sharing.md`; README "Sharing with chosen people" upda
 - Canary mutation check: `canView()` letting any non-private collection through fails 4 of its tests (guest,
   stranger, blocked, private owner).
 
+## Integration record (orchestrator)
+
+- 2026-12-06: F, S1, S2, S3 merged into `home-collection` one at a time after reading each diff. Conflicts only in the
+  shared SCSS / STATUS / export columns (`collection_items` carries `copies` and `photos`).
+- Whole Project Test Suite on the integrated branch (paratest, 6 workers): 20,567 tests, 1 failure - a new sharing
+  test read the database clock (`DatabaseClockCoverageTest`), fixed. cs, PHPStan max, mapping green. The "Your copy"
+  statement budgets now count the photos statement (+1 with `COPY_PHOTOS` on).
+- Browser walk (own Selenium Chromium + `php -S` on a clone of the dev data, 390 px phone emulation and 1280 px):
+  "Your copy" from the card menu, copies stepper, two photos uploaded (the form path: `DIRECT_PHOTO_UPLOADS=0` in the
+  walk - the presigned PUT is the add form's proven path), thumbnails through presigned URLs, lightbox (arrow keys,
+  a real Esc closes only the lightbox and gives focus back), caption via the ⋯ menu, delete with its confirm, save →
+  only the card's comment + "2 copies" badge replaced, toast, no refresh; a guest's collection page / sheet / section
+  carry no `private/copies` key or signature; an unsigned storage GET is 403. Sharing page for the main collection
+  (favourite added with one tap).
+- Fixed in the walk: **the site's CSS variables are `--cz-*`** (`$prefix: cz-`) - every `var(--bs-…)` of the new SCSS
+  resolved to nothing (no dividers, no dashed add tile); `tertiary-bg` / `secondary-color` do not exist here (Sass
+  grays). Photos are a sheet section like their neighbours; shorter copies / photos texts; the sharing page shows 8
+  favourites and the rest behind "Show N more" so the chosen list stays in sight; clearer sharing texts.
+- Added: `custom_copy_photo_path`, `custom_copy_photo_thumbnail_path`, `custom_listing_photo_path` (the reference check
+  before deleting an object, the daily prune).
+
 ## Launch list (Jan / ops)
 
 - [ ] lily.srv images nginx: deny `private/` **and** allow only `/preset:<name>/plain/` + `/original/` (the spike: a

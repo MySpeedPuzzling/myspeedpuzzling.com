@@ -42,7 +42,7 @@
         <div class="card card-body shadow">
             <div class="d-flex justify-content-between">
                 <h4 class="mb-0">
-                    <i class="bi-puzzle"></i>
+                    {{ include('_puzzle_icon.html.twig', {class: ''}) }}
                     {{ statistics.totalPieces }}
                 </h4>
                 <div class="text-end">
@@ -65,7 +65,7 @@
             <div class="card card-body shadow" data-testid="pieces-card-{{ pieces_statistics.pieces }}">
                 <div class="d-flex justify-content-between">
                     <h4 class="mb-0 text-center">
-                        <i class="bi-puzzle"></i>
+                        {{ include('_puzzle_icon.html.twig', {class: ''}) }}
                         {{ pieces_statistics.pieces }}<br>
                         <small>{{ pieces_statistics.count }}&times;</small>
                     </h4>

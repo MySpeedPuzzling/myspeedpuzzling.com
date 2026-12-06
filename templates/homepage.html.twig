@@ -164,7 +164,7 @@
                 {% else %}
                     <div class="col-md-4 text-center">
                         <div class="homepage-feature-icon" aria-hidden="true">
-                            <i class="bi {{ section.icon }}"></i>
+                            {% if section.icon == 'bi-puzzle' %}{{ include('_puzzle_icon.html.twig') }}{% else %}<i class="bi {{ section.icon }}"></i>{% endif %}
                         </div>
                     </div>
                     <div class="col-md-8">

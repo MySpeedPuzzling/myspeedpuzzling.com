@@ -35,6 +35,7 @@ SELECT
     c.name AS collection_name,
     ci.added_at,
     ci.comment,
+    ci.copies,
     {$puzzleColumns}
 FROM collection_item ci
 INNER JOIN puzzle p ON p.id = ci.puzzle_id

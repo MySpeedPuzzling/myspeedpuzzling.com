@@ -34,7 +34,7 @@ enum MyDataTab: string
     {
         return match ($this) {
             self::Results => ['brand', 'pieces', 'time', 'date', 'group', 'first_try', 'comment', 'photo', 'source', 'ppm'],
-            self::Puzzles => ['brand', 'pieces', 'collection', 'added', 'comment', 'solved', 'lent'],
+            self::Puzzles => ['brand', 'pieces', 'collection', 'copies', 'added', 'comment', 'solved', 'lent'],
             self::WishList => ['brand', 'pieces', 'added', 'solved'],
         };
     }

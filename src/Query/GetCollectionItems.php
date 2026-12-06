@@ -36,6 +36,7 @@ readonly final class GetCollectionItems
 SELECT
     ci.id as collection_item_id,
     ci.comment,
+    ci.copies,
     ci.added_at,
     p.id as puzzle_id,
     p.name as puzzle_name,
@@ -61,6 +62,7 @@ SQL;
             /** @var array{
              *     collection_item_id: string,
              *     comment: string|null,
+             *     copies: int,
              *     added_at: string,
              *     puzzle_id: string,
              *     puzzle_name: string,
@@ -87,6 +89,7 @@ SQL;
                 imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
                 comment: $row['comment'],
                 addedAt: new DateTimeImmutable($row['added_at']),
+                copies: $row['copies'],
             );
         }, $data);
     }
@@ -130,6 +133,7 @@ SQL;
 SELECT
     ci.id as collection_item_id,
     ci.comment,
+    ci.copies,
     ci.added_at,
     p.id as puzzle_id,
     p.name as puzzle_name,
@@ -149,6 +153,7 @@ SQL;
         /** @var array{
          *     collection_item_id: string,
          *     comment: string|null,
+         *     copies: int,
          *     added_at: string,
          *     puzzle_id: string,
          *     puzzle_name: string,
@@ -182,6 +187,7 @@ SQL;
             imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
             comment: $row['comment'],
             addedAt: new DateTimeImmutable($row['added_at']),
+            copies: $row['copies'],
         );
     }
 }

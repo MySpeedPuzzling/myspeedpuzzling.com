@@ -142,12 +142,14 @@ SQL;
     NULL AS collection_id,
     NULL AS collection_name,
     NULL AS comment,
+    NULL AS copies,
     false AS lent_out,
 SQL
             : <<<SQL
     item.collection_id,
     c.name AS collection_name,
     item.comment,
+    item.copies,
     EXISTS (
         SELECT 1
         FROM lent_puzzle lp

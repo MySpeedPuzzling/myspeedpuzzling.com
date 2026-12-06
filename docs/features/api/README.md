@@ -85,7 +85,7 @@ hand-typed `SOLVING_TIMES` variant silently matched nothing until 2026-08 (PR #1
 | POST | `/api/v1/me/solving-times` | PAT or `solving-times:write`. The response carries the parsed `time_seconds`, the event link as saved (`round_id`, `competition_id`, `series_id`) and `prediction` - the time prediction that applied *before* this solve (solo times, token owner a member who has not opted out, PAT or `results:read`; else `null`) - see the POST section below |
 | PUT | `/api/v1/me/solving-times/{timeId}` | PAT or `solving-times:write`. Without `competition_id` / `series_id` the event link stays exactly as it is - see Linking a time to an event below |
 | GET | `/api/v1/me/collections` | PAT or `collections:read` |
-| GET | `/api/v1/me/collections/{id}/items` | PAT or `collections:read`. Each item also carries `statistics` (public), `difficulty` (members), `prediction` (members, not opted out, PAT or `results:read`) and `solves` (own history, PAT or `results:read`) - see Insights on lists below |
+| GET | `/api/v1/me/collections/{id}/items` | PAT or `collections:read`. Each item has `copies` (how many of the puzzle the owner keeps in that collection, 1-99 - public like the comment, added 2026-12 for the home collection) and also carries `statistics` (public), `difficulty` (members), `prediction` (members, not opted out, PAT or `results:read`) and `solves` (own history, PAT or `results:read`) - see Insights on lists below |
 | POST | `/api/v1/me/collections` | PAT or `collections:write` (members only) |
 | PUT | `/api/v1/me/collections/{id}` | PAT or `collections:write` (members only) |
 | DELETE | `/api/v1/me/collections/{id}` | PAT or `collections:write` (members only) |

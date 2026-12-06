@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
 
 /**
- * The backlog of every review queue, as badges next to their links in the key menu (base.html.twig): one statement
+ * The backlog of every review queue, as badges next to their links in the key menu (_admin_menu_items.html.twig - the web header and the apps' ☰ sheet): one statement
  * per page, run only for admins and moderators (the menu is inside PUZZLE_MODERATION_ACCESS); the admin-only queues
  * are not even counted for a moderator. Each count is the queue's own definition of "waiting" - pinned against the
  * queues' own counts by GetAdminQueueCountsTest:

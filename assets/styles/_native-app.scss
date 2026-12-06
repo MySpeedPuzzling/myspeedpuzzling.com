@@ -347,6 +347,19 @@ html.native-app {
             line-break: strict;
             word-break: auto-phrase;
         }
+
+        // The admin menu's queue count at the tile's end, as next to the web key menu's links
+        // (_admin_menu_macros.html.twig) - a badge, not a label: no line clamp, never shrinks
+        > .native-menu-tile-badge {
+            display: inline-block;
+            flex: none;
+            margin-left: auto;
+        }
+
+        // The count takes the label's room: up to three lines there, so "Puzzle Change Requests" is never cut
+        &:has(> .native-menu-tile-badge) > span:not(.native-menu-tile-badge) {
+            -webkit-line-clamp: 3;
+        }
     }
 
     // One column when two would cut a word: native_menu_controller.js marks the menu at a text scale of 1.25+ (Android's

@@ -46,7 +46,9 @@ Granting twice keeps the original date; revoking sets it back to `NULL`.
   every other admin controller stays on `ADMIN_ACCESS`.
 - `PlayerProfile::$isModerator` (from `GetPlayerProfile`) is what the voter reads.
 - The top-bar key menu shows for `PUZZLE_MODERATION_ACCESS`; the admin-only entries inside it are
-  wrapped in `is_granted('ADMIN_ACCESS')`.
+  wrapped in `is_granted('ADMIN_ACCESS')`. Its items are one list, `_admin_menu_items.html.twig`, which the apps' ☰
+  sheet draws too ("Moderation" + "Admin" tiles - `docs/features/mobile-apps/native-chrome.md`): a new admin page's
+  link goes there, never straight into base.html.twig.
 
 ## Becoming a moderator - invitation, guide, pledge (2026-10-20)
 

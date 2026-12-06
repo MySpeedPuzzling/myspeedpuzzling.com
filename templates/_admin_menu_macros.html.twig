@@ -1,0 +1,32 @@
+{#
+    One item of the moderators' and admins' menu (_admin_menu_items.html.twig), drawn for where it is shown:
+
+    - `dropdown` - the web header's key menu (base.html.twig). These bytes are exactly the markup the menu had before it
+      became a list of items (2026-12-06), so the web's HTML did not change: a queue's line (`queue` given) holds its
+      count badge - or nothing for a count that is not counted for the viewer (null) - and closes the link on the same
+      line. `dropdown_icon` draws the icon in the dropdown too (only the guide has one there).
+    - `moderation` / `admin` - the apps' menu sheet (native/more.html.twig): a compact tile with the icon, the web's
+      label and the same count badge (not the web's "experimental" - a tile has no room), only the items of that group
+      (default `moderation`; the admin tools are `admin`).
+
+    Item: {href, icon, label, active (bool), group ('moderation' default | 'admin'), queue (the badge's test id suffix -
+    with `count`), count (int|null), experimental (bool), dropdown_icon (bool)}
+#}
+{% macro item(mode, i) -%}
+    {%- if mode == 'dropdown' -%}
+<li>
+                                        <a class="dropdown-item pb-1 {{ i.active|default(false) ? 'active' }}" href="{{ i.href }}">
+                                            {% if i.dropdown_icon|default(false) %}<i class="bi {{ i.icon }} me-1" aria-hidden="true"></i> {% endif %}{{ i.label }}{{ i.experimental|default(false) ? ' <span class="badge bg-secondary ms-1">experimental</span>'|raw : '' }}
+{% if i.queue is defined %}                                            {% if i.count is not null %}<span class="badge {{ i.count > 0 ? 'bg-warning text-dark' : 'bg-success' }} ms-1" data-testid="queue-count-{{ i.queue }}">{{ i.count }}</span>{% endif %}{% endif %}                                        </a>
+                                    </li>
+    {%- elseif mode == i.group|default('moderation') -%}
+        <li><a class="native-menu-tile" href="{{ i.href }}" data-admin-menu-item><i class="bi {{ i.icon }}" aria-hidden="true"></i><span>{{ i.label }}</span>
+            {%- if i.queue is defined and i.count is not null %}<span class="badge {{ i.count > 0 ? 'bg-warning text-dark' : 'bg-success' }} native-menu-tile-badge" data-testid="queue-count-{{ i.queue }}">{{ i.count }}</span>{% endif -%}
+        </a></li>
+    {%- endif -%}
+{%- endmacro %}
+
+{# The divider after the guide - the menu sheet groups by its own headings #}
+{% macro divider(mode) -%}
+    {%- if mode == 'dropdown' -%}<li><hr class="dropdown-divider"></li>{%- endif -%}
+{%- endmacro %}

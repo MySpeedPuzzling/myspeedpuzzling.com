@@ -17123,6 +17123,7 @@ native_chrome:
         title: "Další"
         account: "Váš účet"
         moderation: "Moderování"
+        admin: "Administrace"
         explore: "Objevujte"
         about: "Pomoc a informace"
         delete_account: "Smazat účet"

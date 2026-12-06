@@ -17381,6 +17381,7 @@ native_chrome:
         title: "More"
         account: "Your account"
         moderation: "Moderation"
+        admin: "Admin"
         explore: "Explore"
         about: "Help and about"
         delete_account: "Delete account"

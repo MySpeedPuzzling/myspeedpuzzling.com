@@ -1709,7 +1709,8 @@ once, the Hub's answer held back by a local proxy so that the refresh lands duri
 frame from the page. Twice the same: the `scrollBy` lands a frame later (one frame without movement), then the momentum
 **stops dead** - 513 → 373 and no frame after it moved (the fling was still at ~13 pt per frame); the other way
 146 → 100 → 239, then still. WebKit ends the momentum on a programmatic scroll. Without the correction the content moves
-by the banner's height under the finger and the fling goes on - the lesser evil. So the anchor is still laid back only
+by the banner's height under the finger and the fling goes on - the lesser evil (expected: nothing scrolls the page
+then; only the corrected runs were measured). So the anchor is still laid back only
 when nothing scrolled since the change started (`anchorKeeper`, the reason in its comment; the harness case `fling` keeps
 `[0, 800]`). Android (Chromium) has its own scroll anchoring (`overflow-anchor`); iOS has none (`CSS.supports` false on
 the simulator).

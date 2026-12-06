@@ -47,6 +47,19 @@ final class RefreshedPageRowIdsTest extends WebTestCase
         self::assertGreaterThan(0, new Crawler($page)->filter('tr[id^="solved-solo-"]')->count(), 'the solo results');
         $this->assertRowLinksHaveIds($page);
         $this->assertUniqueIds($page, 'profile');
+
+        // Pairs (teams take the same expression - the fixtures have no team result): one row per puzzle and pair, keyed by
+        // both (the time id where no team is known)
+        foreach (['duo' => 'duo'] as $category => $prefix) {
+            $rows = $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'category' => $category], $browser)->render()->toString();
+            $keyed = new Crawler($rows)->filter('tr[id^="solved-' . $prefix . '-"]');
+            self::assertGreaterThan(0, $keyed->count(), "the {$prefix} results");
+            foreach ($keyed as $row) {
+                self::assertInstanceOf(\DOMElement::class, $row);
+                self::assertMatchesRegularExpression('/^solved-' . $prefix . '-[0-9a-f-]{36}-[0-9a-f-]{36}$/', $row->getAttribute('id'));
+            }
+            $this->assertUniqueIds($rows, $prefix);
+        }
     }
 
     public function testThePuzzlePageAndThePuzzlersKeyTheirRows(): void

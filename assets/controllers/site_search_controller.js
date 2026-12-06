@@ -173,8 +173,22 @@ export default class extends Controller {
             window.history.replaceState(window.history.state, '', url.toString());
         }
         this.resultsTarget.replaceChildren(template.content);
+        this.revealChosenChip();
         if (this.hasFiltersTarget && this.resultsTarget.hidden) {
             this.filtersTarget.hidden = true;
+        }
+    }
+
+    /** The new chip row starts scrolled to its start: the chosen chip is scrolled into the row's view (a phone) */
+    revealChosenChip() {
+        const chip = this.hasFiltersTarget ? this.filtersTarget.querySelector('[aria-pressed="true"]') : null;
+        const row = chip?.parentElement;
+        if (!row || this.type === 'all') {
+            return;
+        }
+        const end = chip.offsetLeft + chip.offsetWidth;
+        if (chip.offsetLeft < row.scrollLeft || end > row.scrollLeft + row.clientWidth) {
+            row.scrollLeft = Math.max(0, end - row.clientWidth + 16);
         }
     }
 

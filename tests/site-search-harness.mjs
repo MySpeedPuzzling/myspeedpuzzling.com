@@ -535,6 +535,27 @@ const scenarios = {
         app.stop();
     },
 
+    'a modal over the overlay: its Esc closes only the modal; a lock it gives back is released after it': async () => {
+        const app = await page();
+        $('#open').click();
+        // Bootstrap handles Esc on the modal first (preventDefault) and takes `.show` away at once; `modal-open` stays
+        document.body.classList.add('modal-open');
+        const escape = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        escape.preventDefault();
+        input().dispatchEvent(escape);
+        assert.equal($('.ss-overlay').classList.contains('is-open'), true, 'the overlay stays');
+
+        // Closed while the modal is still closing (a visit): the modal restores the lock it found when it is hidden -
+        // the page is given back after that
+        $('#cancel').click();
+        await wait(OverlayController.CLOSE_MS + 20);
+        assert.equal(document.body.style.overflow, 'hidden', 'not yet: the modal is still there');
+        document.body.classList.remove('modal-open');
+        document.dispatchEvent(new window.Event('hidden.bs.modal', { bubbles: true }));
+        assert.equal(document.body.getAttribute('style') ?? '', '');
+        app.stop();
+    },
+
     // --- the native screen's side (native_search_controller.js calls these) ---
     'native: the shell\'s text is not echoed back; a picked recent search and a scan are': async () => {
         const app = await page({ mode: 'native', recent: JSON.stringify(['ravensburger']) });

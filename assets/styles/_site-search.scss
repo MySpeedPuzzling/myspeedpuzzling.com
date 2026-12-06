@@ -116,17 +116,18 @@
     font-size: .65rem;
 }
 
-// The overlay's close (Jan's F21): the scan button's twin - same height, corners and ground - with the "Esc" hint inside
-// where a keyboard is likely (a fine pointer that hovers, from md up); on touch just the ×
+// The overlay's close (Jan's F21): the scan button's twin - the same square, corners and ground - with a small "esc"
+// under the × where a keyboard is likely (a fine pointer that hovers, from md up); on touch just the ×
 .ss-close {
     flex: none;
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: .375rem;
-    min-width: 2.75rem;
+    gap: .0625rem;
+    width: 2.75rem;
     height: 2.75rem;
-    padding: 0 .75rem;
+    padding: 0;
     border: 0;
     border-radius: .875rem;
     background: var(--ss-soft);
@@ -162,6 +163,8 @@
 }
 
 .ss-filters-row {
+    // The chips' offsetParent: the chosen one is scrolled into view by its offset (site_search_controller.js)
+    position: relative;
     display: flex;
     gap: .5rem;
     padding: .625rem 1rem;
@@ -663,13 +666,14 @@ body.ss-native-page main#main-content {
 // The "Esc" hint only where a keyboard is likely: a fine pointer that hovers, a wide screen
 @media (hover: hover) and (pointer: fine) and (min-width: map-get($grid-breakpoints, md)) {
     .ss-esc {
-        display: inline-block;
-        padding: .2rem .35rem;
-        border: 1px solid #cfd6df;
-        border-radius: .3125rem;
-        background: #fff;
+        display: block;
+        padding: 0;
+        border: 0;
+        background: none;
         color: var(--ss-muted);
-        font: 500 .6875rem/1 $font-family-sans-serif;
+        font: 600 .5625rem/1 $font-family-sans-serif;
+        letter-spacing: .04em;
+        text-transform: lowercase;
     }
 }
 

@@ -52,7 +52,8 @@ One markup for every host (`mode` = overlay | page | native):
   the results: the overlay's scroller, under the site header on the search page (`--header-height`), right under the
   shell's field in the apps (the search screen keeps its white bar - not under the iOS 26 glass); options reached by
   the arrow keys scroll clear of it (`scroll-margin-top`). The search page renders them as its form's submit buttons
-  (`?q=&type=` without JavaScript) and keeps `?type=` in the address.
+  (`?q=&type=` without JavaScript) and keeps `?type=` in the address. On a phone the row scrolls sideways; the chosen
+  chip is scrolled into view after every answer.
 - **Keyboard (combobox)**: the focus stays in the field; ↑/↓/Home/End move the active option
   (`aria-activedescendant`, `role=option` set on the fly), Enter opens it; a `change` on Enter keeps the option. Results
   and empty state live in one `role=listbox` with a `role=group` per section; a polite status line says the count or
@@ -71,7 +72,11 @@ One markup for every host (`mode` = overlay | page | native):
   so its background reaches the edge) and gives every value back once the close fade has ended (the sheet does not
   slide either); re-opened during the fade it is not locked twice. Overlay scrollbars (macOS "when scrolling", phones)
   are 0 px: only the overflow changes. A Bootstrap modal opened over it measures no scrollbar, adds nothing and restores
-  what it found. `body.global-search-shown` is kept as the open signal, so the floating page parts (compare bar,
+  what it found; its Esc closes only the modal (Bootstrap takes `.show` away before the key reaches the document, so the
+  overlay also checks `defaultPrevented` / `body.modal-open` - before this one Esc closed both), and a lock released
+  while a modal is still there waits for its `hidden.bs.modal` (else the modal would put the lock back afterwards).
+  Measured (Chromium, classic 15 px scrollbar, 1280 px): header and content left edges 0 px apart before / open /
+  closed, and with the members-only modal opened over it and both closed. `body.global-search-shown` is kept as the open signal, so the floating page parts (compare bar,
   homepage CTA, collection bar) and the PWA's pull-to-refresh behave as with the old search. z-index under Bootstrap's
   modals (the members-only modal opens over it).
 - Rules without a page are in `assets/site_search.js` (recent list, arrow keys, focus trap, shortcuts, scroll lock) -

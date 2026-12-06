@@ -30,8 +30,7 @@ export default class extends Controller {
         document.removeEventListener('turbo:before-cache', this.onVisit);
         clearTimeout(this.closing);
         document.body.classList.remove('global-search-shown');
-        this.unlockScroll?.();
-        this.unlockScroll = null;
+        this.releaseScroll();
     }
 
     get isOpen() {
@@ -94,8 +93,7 @@ export default class extends Controller {
                 return;
             }
             overlay.hidden = true;
-            this.unlockScroll?.();
-            this.unlockScroll = null;
+            this.releaseScroll();
             panel?.setQuery('');
         };
         clearTimeout(this.closing);
@@ -115,8 +113,9 @@ export default class extends Controller {
         if (event.isComposing || event.keyCode === 229) {
             return;
         }
-        // A Bootstrap modal over the search (the members-only one) handles its own keys
-        if (document.querySelector('.modal.show')) {
+        // A Bootstrap modal over the search (the members-only one) handles its own keys - its Esc closes only the modal
+        // (Bootstrap has taken `.show` away by the time the key reaches the document, but not `modal-open`)
+        if (event.defaultPrevented || document.body.classList.contains('modal-open') || document.querySelector('.modal.show')) {
             return;
         }
 
@@ -134,6 +133,23 @@ export default class extends Controller {
             event.preventDefault();
             this.open();
         }
+    }
+
+    /**
+     * Gives the page its scrolling (and inline styles) back. While a Bootstrap modal is still open or closing, it restores
+     * what it found when it opened - the lock - once it is hidden, so the page is given back after that
+     */
+    releaseScroll() {
+        const unlock = this.unlockScroll;
+        this.unlockScroll = null;
+        if (!unlock) {
+            return;
+        }
+        if (document.body.classList.contains('modal-open')) {
+            document.addEventListener('hidden.bs.modal', () => unlock(), { once: true });
+            return;
+        }
+        unlock();
     }
 
     trapTab(event) {

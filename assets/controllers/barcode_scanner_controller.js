@@ -49,6 +49,8 @@ const CAMERA_REFUSED = ['NotAllowedError', 'PermissionDeniedError', 'SecurityErr
 const STORAGE_CAMERA = 'msp-scan-camera';
 const STORAGE_ZOOM = 'msp-scan-zoom';
 const STORAGE_SOUND = 'msp-scan-sound';
+// A camera started once on this device: the "why" line before the camera prompt is not shown again (R4-10)
+const STORAGE_CAMERA_STARTED = 'msp-scan-camera-started';
 
 export default class extends Controller {
     static targets = [
@@ -68,6 +70,7 @@ export default class extends Controller {
         "flash",
         "soundButton",
         "cameraProblem",
+        "why",
     ];
 
     // Continuous mode (multiscan): keep the camera running after a read, ignore the
@@ -276,18 +279,23 @@ export default class extends Controller {
         const session = ++this.cameraSession;
         // Download the decoders while the camera opens, not after
         this._warmDecoders();
+        this._showWhyUntilStarted();
 
         let opened;
         try {
             opened = await this._openStream();
         } catch (error) {
             console.error('Error accessing the camera:', error);
+            this._hideWhy();
             if (session === this.cameraSession) {
                 this.stopScanning();
                 this._showCameraProblem(error);
             }
             return;
         }
+
+        this._hideWhy();
+        this._rememberCameraStarted();
 
         // Stopped (or started again) while the camera was opening
         if (session !== this.cameraSession) {
@@ -1255,6 +1263,7 @@ export default class extends Controller {
         this.cameraSession = (this.cameraSession || 0) + 1;
         this.wrapperTarget.classList.add('d-none');
         this._hideCameraProblem();
+        this._hideWhy();
         this.retryWhenVisible = false;
         this.toggleButtonTarget.classList.remove('active');
         this._stopDebug();
@@ -1282,6 +1291,54 @@ export default class extends Controller {
         this._updateHud();
         this.paused = false;
         this.acceptedAt = new Map();
+    }
+
+    // --- Why the camera (the apps, R4-10): one line next to the phone's first camera prompt ---
+
+    /**
+     * Shown while the camera opens - the phone asks for it then - until a camera has started once on this device. The
+     * permission's state (where a web view answers it) only hides it sooner; an unknown state shows it (fail open).
+     */
+    _showWhyUntilStarted() {
+        if (!this.hasWhyTarget || this._cameraStartedBefore()) {
+            return;
+        }
+
+        this.whyTarget.classList.remove('d-none');
+
+        try {
+            navigator.permissions?.query({ name: 'camera' })
+                .then((status) => {
+                    if (status.state === 'granted') {
+                        this._hideWhy();
+                    }
+                })
+                .catch(() => {});
+        } catch {
+            // A web view without the camera permission name: the line stays
+        }
+    }
+
+    _hideWhy() {
+        if (this.hasWhyTarget) {
+            this.whyTarget.classList.add('d-none');
+        }
+    }
+
+    _cameraStartedBefore() {
+        try {
+            return localStorage.getItem(STORAGE_CAMERA_STARTED) === '1';
+        } catch {
+            return false;
+        }
+    }
+
+    _rememberCameraStarted() {
+        try {
+            localStorage.setItem(STORAGE_CAMERA_STARTED, '1');
+        } catch {
+            // Storage refused: the line shows again next time, nothing else changes
+        }
     }
 
     // --- The camera refused or not started: say so instead of an empty box (mobile-apps STATUS.md known issue #3) ---

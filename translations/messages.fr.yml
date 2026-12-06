@@ -2201,6 +2201,7 @@ competition_referees:
   "zoom_level": "Zoom %zoom%×"
   "zoom_in": "Zoomer"
   "zoom_out": "Dézoomer"
+  "camera_why": "La caméra lit seulement le code-barres de la boîte - aucune image n'est enregistrée ni envoyée."
   "camera_problem":
     "denied_title": "La caméra n'est pas autorisée"
     "denied_app": "Pour scanner des codes-barres, autorisez MySpeedPuzzling à utiliser la caméra dans les réglages de votre téléphone."

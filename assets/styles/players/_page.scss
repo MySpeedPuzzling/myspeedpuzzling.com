@@ -67,11 +67,11 @@
     }
 }
 
-// A long country name ("United Kingdom of Great Britain and Northern Ireland") shortens instead of widening the page -
-// short enough that two chips still share a row on a phone
+// The chips name a country the short way ("United Kingdom", CountryCode::localizedName()); the rare longer name still
+// shortens instead of widening the page (its title has it whole) - two chips still share a row on a phone
 .players-scope-option-name {
     min-width: 0;
-    max-width: 9rem;
+    max-width: 12rem;
     overflow: hidden;
     text-overflow: ellipsis;
 

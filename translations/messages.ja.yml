@@ -2424,6 +2424,7 @@ badges:
   "zoom_level": "ズーム %zoom%×"
   "zoom_in": "ズームイン"
   "zoom_out": "ズームアウト"
+  "camera_why": "カメラは箱のバーコードを読み取るだけです。画像は保存も送信もされません。"
   "camera_problem":
     "denied_title": "カメラが許可されていません"
     "denied_app": "バーコードをスキャンするには、端末の設定でMySpeedPuzzlingにカメラの使用を許可してください。"

@@ -83,17 +83,44 @@ final class PlayersControllerTest extends WebTestCase
         $select = $crawler->filter('select#players-scope-select[data-controller="country-typeahead"]');
         self::assertCount(1, $select);
 
+        // It picks another country than the chips show (R4-18): "Another country…", then World, then the countries
         $options = $select->filter('option');
-        self::assertSame('world', $options->first()->attr('value'));
-        self::assertSame('bi bi-globe2', $options->first()->attr('data-icon'));
-        self::assertSame('cz', $select->filter('option[selected]')->attr('value'));
+        self::assertSame('', $options->first()->attr('value'));
+        self::assertSame('Another country…', $options->first()->text());
+        self::assertSame('Another country…', $select->attr('data-country-typeahead-placeholder-value'));
+        self::assertSame([''], $select->filter('option[selected]')->each(static fn ($option): string => (string) $option->attr('value')));
+        self::assertSame('world', $options->eq(1)->attr('value'));
+        self::assertSame('bi bi-globe2', $options->eq(1)->attr('data-icon'));
 
-        $counts = $options->slice(1)->each(static fn ($option): int => (int) str_replace(',', '', (string) $option->attr('data-count')));
+        $counts = $options->slice(2)->each(static fn ($option): int => (int) str_replace(',', '', (string) $option->attr('data-count')));
         self::assertNotEmpty($counts);
         $sorted = $counts;
         rsort($sorted);
         self::assertSame($sorted, $counts, 'Most puzzlers first');
         self::assertSame('fi fi-cz', $select->filter('option[value="cz"]')->attr('data-icon'));
+    }
+
+    /**
+     * R4-18: a guest on the world saw "World" twice - the active chip and the select under it. The chips name the
+     * country the short way, in the page's language
+     */
+    public function testWorldIsNamedOnceAndTheChipsUseTheShortLocalisedName(): void
+    {
+        $browser = self::createClient();
+        (self::getContainer()->get(RecalculateCommunityStatsHandler::class))(new RecalculateCommunityStats());
+
+        $crawler = $browser->request('GET', '/en/puzzlers');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#players-scope-select option[selected][value="world"]'));
+        self::assertSame(['World'], $crawler->filter('.players-scope-switch .players-scope-option:not([hidden])')->each(static fn ($chip): string => trim($chip->text())));
+
+        $crawler = $browser->request('GET', '/en/puzzlers?scope=gb');
+        self::assertResponseIsSuccessful();
+        self::assertSame('United Kingdom', trim($crawler->filter('.players-scope-option.is-active .players-scope-option-name')->text()));
+
+        $crawler = $browser->request('GET', '/puzzleri?scope=gb');
+        self::assertResponseIsSuccessful();
+        self::assertSame('Spojené království', trim($crawler->filter('.players-scope-option.is-active .players-scope-option-name')->text()));
     }
 
     public function testThePageNoLongerListsTheViewersFavorites(): void

@@ -527,6 +527,8 @@ export default class extends Controller {
         }
 
         this.updateControls();
+        // Groups shown or hidden move the month headers: which one is docked is decided again
+        this.markDockedMonthHeader();
 
         if (!initial) {
             this.updateUrl();
@@ -1099,6 +1101,7 @@ export default class extends Controller {
         cancelAnimationFrame(this.scrollFrame);
         this.scrollFrame = null;
         clearTimeout(this.awayTimer);
+        clearTimeout(this.dockedTimer);
     }
 
     followScroll() {
@@ -1107,6 +1110,7 @@ export default class extends Controller {
         const headerHeight = this.headerHeight();
 
         toolbar.classList.toggle('is-stuck', y > 0 && toolbar.getBoundingClientRect().top <= headerHeight + 1);
+        this.markDockedMonthHeader(headerHeight);
 
         const sheetOpen = this.hasSheetTarget && this.sheetTarget.classList.contains('is-open');
         const searching = document.activeElement === (this.hasSearchTarget ? this.searchTarget : null);
@@ -1137,11 +1141,53 @@ export default class extends Controller {
             this.awayTimer = setTimeout(() => {
                 if (this.toolbarTarget.classList.contains('is-away')) {
                     this.element.style.setProperty('--ev-toolbar-height', '0px');
+                    this.markDockedWhenMoved();
                 }
             }, this.reducedMotion() ? 0 : SLIDE_MS);
         } else {
             this.measureToolbar();
         }
+    }
+
+    /**
+     * The apps' lifting top bar (Android, `html.native-top-bar-lift` - docs/features/mobile-apps/native-chrome.md "Glass
+     * top bar"): the month header docked right under it (or under the stuck toolbar) takes the bar's grey, so bar,
+     * toolbar and header lift as one block. A docked header is the last one whose top reached its sticky place; the web
+     * and older app builds never get the class.
+     */
+    markDockedMonthHeader(headerHeight = null) {
+        if (!document.documentElement.classList.contains('native-top-bar-lift')) {
+            return;
+        }
+
+        const barHeight = headerHeight ?? this.headerHeight();
+        let docked = null;
+
+        if (window.scrollY > 0) {
+            for (const header of this.element.querySelectorAll('.ev-month-header')) {
+                if (header.offsetParent === null) {
+                    continue;
+                }
+
+                const rect = header.getBoundingClientRect();
+                const stickyTop = parseFloat(getComputedStyle(header).top) || 0;
+
+                if (rect.top > stickyTop + 1) {
+                    break;
+                }
+
+                if (rect.bottom > barHeight) {
+                    docked = header;
+                }
+            }
+        }
+
+        this.element.querySelectorAll('.ev-month-header.is-docked').forEach((header) => {
+            if (header !== docked) {
+                header.classList.remove('is-docked');
+            }
+        });
+        docked?.classList.add('is-docked');
     }
 
     measureToolbar() {
@@ -1150,6 +1196,17 @@ export default class extends Controller {
         }
 
         this.element.style.setProperty('--ev-toolbar-height', `${Math.round(this.toolbarTarget.getBoundingClientRect().height)}px`);
+        this.markDockedWhenMoved();
+    }
+
+    // The month headers' sticky place moved with the toolbar (their `top` eases over SLIDE_MS): decide again once there
+    markDockedWhenMoved() {
+        if (!document.documentElement.classList.contains('native-top-bar-lift')) {
+            return;
+        }
+
+        clearTimeout(this.dockedTimer);
+        this.dockedTimer = setTimeout(() => this.markDockedMonthHeader(), (this.reducedMotion() ? 0 : SLIDE_MS) + 30);
     }
 
     scrollToList() {

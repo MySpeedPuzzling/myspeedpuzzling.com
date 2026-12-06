@@ -115,6 +115,31 @@
     }
 }
 
+// After Stop (R4-7, stopwatch.html.twig): one column - "Completed! Add time" first and biggest, Continue second, Reset a
+// quiet text button under them (the apps since 2026-12-04, the web since 2026-12-06); a phone on its side: one row
+.stopwatch-paused-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: .75rem;
+    width: 100%;
+    max-width: 22rem;
+    margin: 0 auto;
+
+    &.d-none {
+        display: none !important;
+    }
+
+    .btn-lg {
+        min-width: 0;
+    }
+
+    .stopwatch-reset-link {
+        align-self: center;
+        text-decoration: none;
+    }
+}
+
 // Space / Enter start and stop the stopwatch everywhere; the hint shows only where a keyboard is likely
 .stopwatch-keyboard-hint {
     display: none;
@@ -233,6 +258,13 @@
         [data-stopwatch-target="finishBtn"] {
             margin-top: 0 !important;
         }
+    }
+
+    .stopwatch-paused-actions {
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        max-width: none;
     }
 
     // Rank badge

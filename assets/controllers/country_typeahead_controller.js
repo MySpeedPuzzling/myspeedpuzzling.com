@@ -10,6 +10,8 @@ import { Controller } from '@hotwired/stimulus';
 export default class extends Controller {
     static values = {
         noResults: String,
+        // The Players page: the select picks another country than the chips show - it reads this, nothing selected
+        placeholder: String,
     };
 
     connect() {
@@ -23,8 +25,9 @@ export default class extends Controller {
 
             this.tomSelect = new TomSelect(this.element, {
                 maxOptions: null,
-                // World submits '' in the directory
-                allowEmptyOption: true,
+                // World submits '' in the directory; with a placeholder the empty option is the placeholder, not a choice
+                allowEmptyOption: !this.placeholderValue,
+                placeholder: this.placeholderValue || undefined,
                 searchField: ['text'],
                 sortField: [{ field: '$score' }, { field: '$order' }],
                 closeAfterSelect: true,

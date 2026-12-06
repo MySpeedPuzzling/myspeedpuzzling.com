@@ -2172,6 +2172,7 @@ badges:
   "zoom_level": "Zoom %zoom%×"
   "zoom_in": "Acercar"
   "zoom_out": "Alejar"
+  "camera_why": "La cámara solo lee el código de barras de la caja: no se guarda ni se envía ninguna imagen."
   "camera_problem":
     "denied_title": "La cámara no está permitida"
     "denied_app": "Para escanear códigos de barras, permite que MySpeedPuzzling use la cámara en los ajustes de tu teléfono."

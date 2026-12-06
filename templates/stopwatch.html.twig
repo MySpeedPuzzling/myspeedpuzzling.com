@@ -100,9 +100,8 @@
                         <i class="ci-time me-1"></i> {{ 'stopwatch.stop'|trans }}
                     </button>
 
-                    {% if is_native_app() %}
-                    {# The apps (R4-7, polish.md "Night 2026-12-04"): after Stop, saving the time is the big first action,
-                       Continue the second, Reset a quiet text button that asks first - it deletes the stopwatch #}
+                    {# After Stop (R4-7, polish.md "Night 2026-12-04" - the apps first, the web since 2026-12-06): saving the time
+                       is the big first action, Continue the second, Reset a quiet text button - in the apps it asks first #}
                     <div class="stopwatch-paused-actions {{ active_stopwatch is null or active_stopwatch.status.value != 'paused' ? 'd-none' : '' }}" data-stopwatch-target="finishBtn">
                         <a href="{{ active_stopwatch is not null ? path('finish_stopwatch', {stopwatchId: active_stopwatch.stopwatchId}) : '#' }}" class="btn btn-primary btn-lg" data-stopwatch-target="finishLink" data-turbo-prefetch="false">
                             <i class="ci-check me-1"></i> {{ 'stopwatch.finish'|trans }}
@@ -117,32 +116,13 @@
                         <button type="button"
                             class="btn btn-link text-danger stopwatch-reset-link"
                             data-action="stopwatch#reset"
+                            {%- if is_native_app() %}
                             data-stopwatch-confirm-param="{{ 'stopwatch.delete_confirm'|trans }}"
+                            {%- endif %}
                         >
                             <i class="ci-reload me-1"></i> {{ 'stopwatch.reset'|trans }}
                         </button>
                     </div>
-                    {% else %}
-                    <button type="button"
-                        class="btn btn-accent btn-lg {{ active_stopwatch is null or active_stopwatch.status.value != 'paused' ? 'd-none' : '' }}"
-                        data-stopwatch-target="resumeBtn"
-                        data-action="stopwatch#resume"
-                    >
-                        <i class="ci-play me-1"></i> {{ 'stopwatch.continue'|trans }}
-                    </button>
-
-                    <div class="d-flex justify-content-center gap-2 mt-3 {{ active_stopwatch is null or active_stopwatch.status.value != 'paused' ? 'd-none' : '' }}" data-stopwatch-target="finishBtn">
-                        <a href="{{ active_stopwatch is not null ? path('finish_stopwatch', {stopwatchId: active_stopwatch.stopwatchId}) : '#' }}" class="btn btn-outline-success btn-sm" data-stopwatch-target="finishLink" data-turbo-prefetch="false">
-                            <i class="ci-check me-1"></i> {{ 'stopwatch.finish'|trans }}
-                        </a>
-                        <button type="button"
-                            class="btn btn-outline-danger btn-sm"
-                            data-action="stopwatch#reset"
-                        >
-                            <i class="ci-reload me-1"></i> {{ 'stopwatch.reset'|trans }}
-                        </button>
-                    </div>
-                    {% endif %}
                 </div>
 
                 {# Only where a keyboard is likely (mouse/trackpad), see _stopwatch.scss #}

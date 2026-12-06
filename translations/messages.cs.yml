@@ -2207,6 +2207,7 @@ badges:
   "zoom_level": "Přiblížení %zoom%×"
   "zoom_in": "Přiblížit"
   "zoom_out": "Oddálit"
+  "camera_why": "Kamera jen přečte čárový kód na krabici - žádný snímek se neukládá ani neodesílá."
   "camera_problem":
     "denied_title": "Kamera není povolená"
     "denied_app": "Pro skenování čárových kódů povol aplikaci MySpeedPuzzling přístup ke kameře v nastavení telefonu."

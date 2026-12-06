@@ -525,4 +525,13 @@ html.native-top-bar-lift {
         background: $gray-200;
         backdrop-filter: none;
     }
+
+    // The events page's month header while it is docked under the bar or the stuck toolbar
+    // (events_page_controller.js `markDockedMonthHeader()`): the same grey, out to the page's edges like the toolbar
+    // (it bleeds 1rem over the gutter), the text where it was
+    .ev-month-header.is-docked {
+        background: $gray-200;
+        box-shadow: 0 0 0 1rem $gray-200;
+        clip-path: inset(0 -1rem);
+    }
 }

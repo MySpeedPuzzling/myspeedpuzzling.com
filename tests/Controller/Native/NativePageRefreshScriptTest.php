@@ -295,7 +295,7 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertSame([], $this->harness(['scenario' => 'shown-again', 'age' => 1000])['requests']);
 
         // Rapid switching: one request, the next showings are within the threshold of it
-        self::assertCount(1, $this->list($this->harness(['scenario' => 'shown-again', 'shows' => 3, 'between' => 60]), 'requests'));
+        self::assertCount(1, $this->list($this->harness(['scenario' => 'shown-again', 'shows' => 3, 'between' => 60, 'hiddenFor' => 1050]), 'requests'));
 
         // Something open over the page (a modal, the search): not under the player's eyes now
         self::assertSame([], $this->harness(['scenario' => 'shown-again', 'overlay' => true])['requests']);
@@ -305,6 +305,11 @@ final class NativePageRefreshScriptTest extends TestCase
 
         // Only hidden: nothing
         self::assertSame([], $this->harness(['scenario' => 'shown-again', 'staysHidden' => true])['requests']);
+
+        // A screen pushed or popped in the same tab: its WebView is hidden only for the moment it moves - the visit brings
+        // the page
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'hiddenFor' => 50])['requests']);
+        self::assertSame([], $this->harness(['scenario' => 'shown-again', 'visitFirst' => true])['requests']);
     }
 
     public function testWhatThePlayerTypedOnAPageShownAgainIsKept(): void

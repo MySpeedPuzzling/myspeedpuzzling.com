@@ -1652,9 +1652,11 @@ builds of main against a local server):
     banner's "Send the link again" comes back to.
   - Never while something is open over the page (a modal, offcanvas, dialog, the search) or a Live Component is busy;
     never two at once per page (a stalled one holds the next back 20 s at most); at most one per 5 s per page (the time
-    of the last one asked counts, also when it failed - an offline phone does not retry on every switch); never when
-    Turbo's own visit was proposed on the same event (pwa-lifecycle's 15-minute reload brings the page itself); nothing
-    while `navigator.onLine` is false.
+    of the last one asked counts, also when it failed - an offline phone does not retry on every switch); never while a
+    Turbo visit is on its way (a tapped link, Back, pwa-lifecycle's 15-minute reload proposed on the same event - the
+    visit brings the page; one the shell never starts here holds nothing back after 3 s); never for a page hidden less
+    than `MIN_HIDDEN_MS` (1 s) - a screen pushed or popped in the same tab moves the WebView, which may hide it for a
+    moment, and that is no "shown again"; nothing while `navigator.onLine` is false.
   - Flash messages still on the live page stay through the morph (an id of their own for the morph, so Idiomorph does not
     morph them into the next anonymous container); a copy has none anyway.
   - Outside `<main>` the fresh page also brings the **comparison launcher** (`.comparison-launcher` + its spacer, the

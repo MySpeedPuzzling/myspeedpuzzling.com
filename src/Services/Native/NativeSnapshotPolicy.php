@@ -25,6 +25,9 @@ use Symfony\Component\HttpFoundation\RequestStack;
  *   each Live Component re-renders itself). Pages whose content moves with other players' activity, but where the copy
  *   being wrong for one round trip is fine: no clock, no form whose state matters, nothing that marks something read;
  * - class C, everything else: `no-cache`, fetched fresh as before. Forgetting a page here makes it fresh, never stale.
+ *   The C pages of `REVISIT_ROUTES` carry REFRESH_META all the same: never kept for Back, but refreshed in place when
+ *   shown again (a tab switch, the app back in front - native-chrome.md "Fresh when shown again"); every other page
+ *   then gets only its account notices.
  *
  * The web always sends `no-cache` (its Back is a full page load, assets/app.js), and so does any shell that does not
  * advertise both `top-bar` and `nav-badges`: those builds draw unread counts from the page itself (the slim web header,

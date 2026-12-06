@@ -39,8 +39,9 @@
 // NativeSnapshotPolicy::REVISIT_ROUTES) by the refresh above; any other page only by its account notices (the e-mail
 // banners, `#msp-account-notices`) from `native_account_notices` - the page itself is never fetched again (it may mark
 // something read or be a form). Never while something is open over the page or a component is busy, never twice at
-// once, at most once per SHOWN_AGAIN_AFTER_MS, and never when Turbo's own visit is on its way (pwa-lifecycle's reload
-// after 15 minutes). Flash messages still on the live page stay (the player may not have read them yet).
+// once, at most once per SHOWN_AGAIN_AFTER_MS, never when Turbo's own visit is on its way (a tapped link, Back,
+// pwa-lifecycle's reload after 15 minutes) and never for a page hidden less than MIN_HIDDEN_MS (a screen pushed or popped
+// in its tab moves the WebView). Flash messages still on the live page stay (the player may not have read them yet).
 //
 // Outside <main> the fresh page also brings the comparison launcher (`.comparison-launcher` + its spacer, the body's
 // `has-comparison-launcher`) - the only server-rendered part out there that changes with the player's own actions in
@@ -59,8 +60,15 @@ export const REFRESHED_EVENT = 'msp:page-refreshed';
 export const SHOWN_AGAIN_AFTER_MS = 5000;
 /** The account notices' region in the apps (base.html.twig, native/account_notices.html.twig) */
 export const NOTICES_REGION = 'msp-account-notices';
+/**
+ * Hidden at least this long (ms) to count as shown again: a tab switch or the app in the background hides a page for
+ * seconds; a screen pushed or popped in the same tab only for the moment its WebView moves between the screens
+ */
+export const MIN_HIDDEN_MS = 1000;
 /** A refresh still waiting for its answer after this long no longer holds the next one back (a stalled connection) */
 const STALLED_AFTER_MS = 20000;
+/** A Turbo visit started (or proposed) this recently and not loaded yet brings the page itself */
+const VISIT_PENDING_MS = 3000;
 // Server-rendered parts outside <main> that follow the fresh page (direct children of <body>)
 const OUTSIDE_PARTS = '.comparison-launcher, .comparison-launcher-spacer';
 const OUTSIDE_BODY_CLASSES = ['has-comparison-launcher'];
@@ -775,26 +783,47 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         exclusive(body, () => (refreshesInPlace(doc) ? refresh() : refreshNotices()));
     };
 
-    // Turbo's own visits proposed (pwa-lifecycle's reload of a page hidden for 15 minutes is one, on the same event)
-    let proposed = 0;
+    // Turbo's own visits: one on its way brings the next page itself (a tapped link, Back, pwa-lifecycle's reload of a page
+    // hidden for 15 minutes - proposed by a listener of the same event). A visit the shell never starts here (a modal
+    // route, an external link) holds nothing back for longer than VISIT_PENDING_MS
+    let visitAt = 0;
+    let loadedAt = Date.now();
+    const visitPending = () => visitAt >= loadedAt && Date.now() - visitAt < VISIT_PENDING_MS;
     doc.addEventListener('turbo:before-visit', () => {
-        proposed += 1;
+        visitAt = Date.now();
     });
+    doc.addEventListener('turbo:visit', () => {
+        visitAt = Date.now();
+    });
+
+    // Since when this WebView's page is hidden: a screen pushed or popped in the same tab hides it only for the moment
+    // its WebView moves to the next screen - that is no "shown again" (the visit brings the page)
+    let hiddenSince = doc.visibilityState === 'hidden' ? Date.now() : null;
     doc.addEventListener('visibilitychange', () => {
-        if (doc.visibilityState !== 'visible' || !doc.body) {
+        if (doc.visibilityState === 'hidden') {
+            hiddenSince = hiddenSince ?? Date.now();
+            return;
+        }
+        const since = hiddenSince;
+        hiddenSince = null;
+        if (doc.visibilityState !== 'visible' || !doc.body || since === null || Date.now() - since < MIN_HIDDEN_MS) {
             return;
         }
         const body = doc.body;
-        const seen = proposed;
         // After every listener of this event: a visit proposed by one of them brings the page itself
         win.setTimeout(() => {
-            if (proposed === seen) {
+            if (!visitPending()) {
                 showAgain(body);
             }
         }, 0);
     });
 
     doc.addEventListener('turbo:load', () => {
+        loadedAt = Date.now();
+        if (doc.visibilityState === 'hidden') {
+            // Loaded in a hidden tab (a preload, a start-over): hidden from now on at least
+            hiddenSince = hiddenSince ?? Date.now();
+        }
         const body = doc.body;
         if (!body || !body.hasAttribute(RESTORED)) {
             return;

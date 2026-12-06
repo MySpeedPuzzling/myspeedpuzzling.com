@@ -625,11 +625,17 @@ switch (input.scenario) {
         log.length = 0;
         requests.length = 0;
         for (let shown = 0; shown < (input.shows ?? 1); shown++) {
+            // A link tapped: Turbo's visit proposed, then the shell moves the WebView to the next screen
+            if (input.visitFirst) {
+                w.document.dispatchEvent(new w.CustomEvent('turbo:before-visit', { detail: { url: 'https://msp.test/en/faq' } }));
+            }
             visibility = 'hidden';
             w.document.dispatchEvent(new w.Event('visibilitychange'));
             if (input.staysHidden) {
                 break;
             }
+            // A tab switch or the background: seconds; a screen pushed or popped in the same tab: a moment
+            await settle(input.hiddenFor ?? 1100);
             visibility = 'visible';
             w.document.dispatchEvent(new w.Event('visibilitychange'));
             // pwa-lifecycle's reload after 15 minutes hidden: Turbo's own visit proposed by a listener of the same event

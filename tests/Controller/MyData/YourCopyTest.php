@@ -383,6 +383,21 @@ final class YourCopyTest extends WebTestCase
         $this->assertQueryCountAtMost($browser, 9, 'Your copy of a member without fields');
     }
 
+    public function testASaveDoesNotReadWhatOnlyTheSheetShows(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::OWNER);
+        $browser->request('GET', self::IN_COLLECTION);
+
+        $this->startCountingQueries($browser);
+        $browser->request('POST', self::SHEET, ['_token' => 'csrf-token', 'context' => 'collection', 'comment' => 'Changed', 'copies' => '2'], [], self::MODAL_STREAM);
+
+        self::assertResponseIsSuccessful();
+        foreach ($this->executedSql($browser) as $sql) {
+            self::assertStringNotContainsString('also_in', $sql);
+        }
+    }
+
     public function testTheSheetWithOwnFieldsAndForAPlayerWithoutMembership(): void
     {
         $browser = self::createClient();

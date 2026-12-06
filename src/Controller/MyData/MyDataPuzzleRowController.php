@@ -100,8 +100,6 @@ final class MyDataPuzzleRowController extends AbstractController
 
         $itemId = $item->id->toString();
         $puzzleId = $item->puzzle->id->toString();
-        // What the sheet shows beside its form - one statement, in place of loading the puzzle and its brand
-        $copy = $this->getYourCopy->ofOwnItem($itemId, $viewer->playerId) ?? throw new CollectionItemNotFound();
         $isModal = $request->headers->get('Turbo-Frame') === 'modal-frame';
         $sent = $request->isMethod('POST') ? $request->request : $request->query;
         $context = $sent->getString('context') === self::CONTEXT_COLLECTION ? self::CONTEXT_COLLECTION : null;
@@ -234,6 +232,10 @@ final class MyDataPuzzleRowController extends AbstractController
                 return $this->redirect($returnUrl, Response::HTTP_SEE_OTHER);
             }
         }
+
+        // What the sheet shows beside its form - one statement, in place of loading the puzzle and its brand; read only
+        // when the sheet is shown, so a save costs nothing more
+        $copy = $this->getYourCopy->ofOwnItem($itemId, $viewer->playerId) ?? throw new CollectionItemNotFound();
 
         $response = $this->render($isModal ? 'my_data/_puzzle_row_modal.html.twig' : 'my_data/puzzle_row.html.twig', [
             'item' => $item,

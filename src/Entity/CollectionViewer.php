@@ -33,6 +33,9 @@ use Ramsey\Uuid\UuidInterface;
 #[Index(columns: ['viewer_id'])]
 class CollectionViewer
 {
+    /** At most this many people per collection (the private profile allow list's cap) */
+    public const int MAX_PER_COLLECTION = 200;
+
     public function __construct(
         #[Id]
         #[Immutable]

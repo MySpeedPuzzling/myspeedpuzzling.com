@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\BorrowCandidate;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 
 /**
  * Who the asker may ask to borrow these puzzles from (docs/features/wishlist-availability.md) - the one rule, for the
@@ -15,7 +16,8 @@ use SpeedPuzzling\Web\Results\BorrowCandidate;
  *
  * - candidate_owners: the asker's favorites. The one place to widen when anybody with a public collection may be asked.
  * - the puzzle is in a collection of theirs that anybody may see: the system collection while their "Puzzle collection"
- *   list is public, a custom collection while that collection is public - nothing that is not on their pages already
+ *   list is public, a custom collection while that collection is public - nothing that is not on their pages already;
+ *   a collection shared with chosen people counts when the asker is one of them (CollectionAccess's fragments)
  * - a private owner only when they have the asker on their allow list; never with a block between the two, either way
  * - never a secret puzzle, only a puzzle on the asker's wishlist
  */
@@ -39,6 +41,9 @@ readonly final class GetBorrowCandidates
         if ($puzzleIds === [] || Uuid::isValid($askerId) === false) {
             return [];
         }
+
+        $sharedMain = CollectionAccess::sqlSharedMainCollection('owner', ':askerId');
+        $sharedCustom = CollectionAccess::sqlSharedCustomCollection('c', ':askerId');
 
         $query = <<<SQL
 WITH candidate_owners AS (
@@ -66,8 +71,9 @@ LEFT JOIN collection c ON c.id = ci.collection_id
 JOIN puzzle p ON p.id = ci.puzzle_id
 WHERE owner.id <> :askerId
     AND (
-        (ci.collection_id IS NULL AND owner.puzzle_collection_visibility = 'public')
+        (ci.collection_id IS NULL AND (owner.puzzle_collection_visibility = 'public' OR {$sharedMain}))
         OR c.visibility = 'public'
+        OR (c.id IS NOT NULL AND {$sharedCustom})
     )
     AND (p.hide_until IS NULL OR p.hide_until <= :now::timestamp)
     AND EXISTS (SELECT 1 FROM wish_list_item wli WHERE wli.player_id = :askerId AND wli.puzzle_id = ci.puzzle_id)

@@ -30,5 +30,9 @@ final class CreateCollectionInput
     #[Assert\Length(max: 500)]
     public null|string $description = null;
 
+    /**
+     * "public", "private" or "shared" (only the people you choose on the website see it - the list of people is
+     * managed there). Anything else is stored as "private".
+     */
     public string $visibility = 'private';
 }

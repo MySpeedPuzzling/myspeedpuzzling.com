@@ -28,6 +28,7 @@ final class EditSystemCollectionFormType extends AbstractType
             'choices' => [
                 'form.visibility_public' => CollectionVisibility::Public,
                 'form.visibility_private' => CollectionVisibility::Private,
+                'collection_sharing.visibility_shared' => CollectionVisibility::Shared,
             ],
         ]);
     }

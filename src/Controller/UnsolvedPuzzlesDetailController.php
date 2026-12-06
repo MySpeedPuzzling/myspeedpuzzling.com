@@ -63,7 +63,7 @@ final class UnsolvedPuzzlesDetailController extends AbstractController
         $collectionName = $this->translator->trans('unsolved_puzzles.name');
 
         // Check visibility permissions
-        if ($visibility === CollectionVisibility::Private && $playerId !== $loggedPlayerProfile?->playerId) {
+        if ($visibility !== CollectionVisibility::Public && $playerId !== $loggedPlayerProfile?->playerId) {
             return $this->render('unsolved_puzzles/private.html.twig', [
                 'player' => $player,
                 'collectionName' => $collectionName,

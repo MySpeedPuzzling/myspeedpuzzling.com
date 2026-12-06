@@ -363,6 +363,24 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   - `src/Controller/PhotoUploadStartController.php` — 404 while off
 - **Remove when:** a few weeks of telemetry without trouble — then drop the flag, keep the code paths.
 
+## Photos of the player's own copy (`COPY_PHOTOS`)
+
+- **Feature:** up to 6 private photos on a collection item ("Your copy"), kept on "Previously owned" and offered to a
+  sell/swap listing as public copies (`docs/features/collections/home-collection/README.md` D2/D3). The objects live
+  under `private/copies/<playerId>/` in the site's bucket and are shown to the owner through short-lived presigned GET
+  URLs - never through the images host.
+- **Flag:** env var `COPY_PHOTOS` → parameter `copyPhotos` (`config/services.php`, default `0` as an `env(...)` parameter
+  too), exposed as Twig global `copy_photos`. Twig global — keep it resolvable in `.env` (see the operational note at
+  the top).
+- **Default:** **OFF** in `.env` (production). **On** in dev (`compose.yml`, `web` + `messenger-consumer`) and in tests
+  (`.env.test`).
+- **Launch gate:** production stays off until the lily.srv images nginx denies `private/` (as it denies `online/`) and a
+  fetch of a `private/` key through `img.*` answers 404 - one successful fetch would be cached by Cloudflare for a year.
+  The dev mirror of that deny is in `.docker/nginx-imgproxy.conf` (STATUS.md "Spike - private storage").
+- **Gated files:** `templates/copy_photos/_section.html.twig` (renders nothing while off) and the photo controllers of
+  stream S2 (added by S2).
+- **Remove when:** the photos are live in production and the deny is verified - then drop the flag, keep the code.
+
 ## Spreadsheet import: the safety switch that pauses adding (`data_import_settings.adding_paused`)
 
 - **Feature:** adding an import's rows to the profile (`docs/features/data-import/adding.md` "The switch")

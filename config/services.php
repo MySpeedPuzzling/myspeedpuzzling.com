@@ -144,6 +144,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(CUSTOM_FIELDS_IN_ADD_FORM)', '1');
     $parameters->set('customFieldsInAddForm', '%env(bool:CUSTOM_FIELDS_IN_ADD_FORM)%');
 
+    // Photos of the player's own copy of a collection puzzle (docs/features/feature_flags.md "COPY_PHOTOS"): off by
+    // default - production stays off until the lily.srv images nginx denies `private/`; on in dev (compose.yml) and tests
+    $parameters->set('env(COPY_PHOTOS)', '0');
+    $parameters->set('copyPhotos', '%env(bool:COPY_PHOTOS)%');
+
     // The privacy policy and Terms drafts of the mobile apps work (docs/features/feature_flags.md "LEGAL_TEXTS_V2"):
     // off by default - the pages keep the texts in force until Jan approves the drafts (the *_v2 translation keys)
     $parameters->set('env(LEGAL_TEXTS_V2)', '0');

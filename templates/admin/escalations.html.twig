@@ -68,7 +68,7 @@
                                 {% if item.puzzleImage %}
                                     <img src="{{ item.puzzleImage|puzzle_image('puzzle_small') }}" alt="" class="rounded" style="max-height: 56px; max-width: 56px;" loading="lazy">
                                 {% else %}
-                                    <i class="bi bi-puzzle text-muted fs-3" aria-hidden="true"></i>
+                                    {{ include('_puzzle_icon.html.twig', {class: 'bi text-muted fs-3'}) }}
                                 {% endif %}
                             </div>
                             <div class="flex-grow-1 min-w-0">

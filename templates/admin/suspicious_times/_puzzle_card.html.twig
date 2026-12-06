@@ -12,7 +12,7 @@
             {% if card.image %}
                 <img src="{{ card.image|puzzle_image('puzzle_small') }}" alt="" loading="lazy">
             {% else %}
-                <i class="bi bi-puzzle"></i>
+                {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
             {% endif %}
         </a>
         <div class="flex-grow-1 min-w-0">

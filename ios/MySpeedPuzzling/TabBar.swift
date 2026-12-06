@@ -6,7 +6,9 @@ import WebKit
 /// the system UITabBar (Liquid Glass on iOS 26+, the classic bar before), Phosphor outlines in grey when idle, the
 /// filled glyph in a deeper coral when selected, Add as a brand-coral disc (an untinted image - still a normal tab with
 /// its label), the player's picture on Profile with a coral ring when selected.
-/// Icons: Assets.xcassets `Tab*` (tools/store-assets/tabs/build_tab_icons.py; Phosphor, MIT - LICENSE-phosphor.txt).
+/// Icons: Assets.xcassets `Tab*` (tools/store-assets/tabs/build_tab_icons.py; Phosphor, MIT - LICENSE-phosphor.txt),
+/// except Puzzles: Apple's SF Symbol `puzzlepiece` / `puzzlepiece.fill` (Jan 2026-12-06 - the system's own piece; SF
+/// Symbols may be used on Apple platforms only, so Android and the website draw Lucide's `puzzle` - TabSymbol below).
 enum TabBarStyle {
     /// Idle icons (and labels where the bar honours it - not the Liquid Glass bar): the site's $gray-700, 7.4:1 on white
     static let idle = UIColor(red: 0x4B / 255, green: 0x56 / 255, blue: 0x6B / 255, alpha: 1)
@@ -58,10 +60,22 @@ enum TabIcons {
         case template, idleGrey, selectedCoral, original
     }
 
+    /// Where an image comes from: an image set of Assets.xcassets, or an SF Symbol drawn by TabSymbol
+    enum Source: Hashable {
+        case asset, symbol
+    }
+
     struct Choice: Hashable {
+        /// The image set's name, or the symbol's name
         let asset: String
         let rendering: Rendering
+        var source: Source = .asset
     }
+
+    /// Tabs drawn with an SF Symbol instead of an image set: outline when idle, fill when selected
+    static let symbols: [String: (idle: String, selected: String)] = [
+        "puzzles": ("puzzlepiece", "puzzlepiece.fill"),
+    ]
 
     /// A tab's (`home`, `puzzles`, ...) idle image and selected image (nil = the system shows the idle one, tinted).
     /// Add is the same disc in both states (the lozenge and the label mark it). Profile here = a guest's icon; a
@@ -72,13 +86,15 @@ enum TabIcons {
             let disc = Choice(asset: base, rendering: .original)
             return (disc, strategy == .tintOnly ? nil : disc)
         }
+        let (idleName, selectedName, source): (String, String, Source) = symbols[tab].map { ($0.idle, $0.selected, .symbol) }
+            ?? (base, base + "Selected", .asset)
         switch strategy {
         case .selectedImage:
-            return (Choice(asset: base, rendering: .idleGrey), Choice(asset: base + "Selected", rendering: .selectedCoral))
+            return (Choice(asset: idleName, rendering: .idleGrey, source: source), Choice(asset: selectedName, rendering: .selectedCoral, source: source))
         case .tintOnly:
-            return (Choice(asset: base, rendering: .template), nil)
+            return (Choice(asset: idleName, rendering: .template, source: source), nil)
         case .tabBarItem:
-            return (Choice(asset: base, rendering: .template), Choice(asset: base + "Selected", rendering: .selectedCoral))
+            return (Choice(asset: idleName, rendering: .template, source: source), Choice(asset: selectedName, rendering: .selectedCoral, source: source))
         }
     }
 
@@ -87,7 +103,11 @@ enum TabIcons {
 
     static func image(_ choice: Choice) -> UIImage? {
         if let image = cache[choice] { return image }
-        guard let asset = UIImage(named: choice.asset) else { return nil }
+        let base = switch choice.source {
+        case .asset: UIImage(named: choice.asset)
+        case .symbol: TabSymbol.image(named: choice.asset)
+        }
+        guard let asset = base else { return nil }
         let image = switch choice.rendering {
         case .template: asset.withRenderingMode(.alwaysTemplate)
         case .idleGrey: asset.withTintColor(TabBarStyle.idle, renderingMode: .alwaysOriginal)
@@ -101,6 +121,61 @@ enum TabIcons {
     static func images(tab: String, strategy: Strategy = .current) -> (idle: UIImage?, selected: UIImage?) {
         let choice = choice(tab: tab, strategy: strategy)
         return (image(choice.idle), choice.selected.flatMap(image))
+    }
+}
+
+/// An SF Symbol drawn the way the image sets are cut (build_tab_icons.py): a 26.25 pt square whose bottom edge is the
+/// symbol's visible bottom, the symbol centred across it - so it ends on the glyphs' line (one icon -> label gap on all
+/// five tabs) whatever padding the symbol's own image carries. Drawn, not handed to the bar as a symbol: the bar would
+/// place a symbol by its baseline, not by its ink. Size and weight chosen on the simulator next to the Phosphor
+/// glyphs (house, users - 1.9 pt lines, ~24 pt tall): no bigger, no heavier.
+enum TabSymbol {
+    static let canvas: CGFloat = 26.25
+    static let pointSize: CGFloat = 19
+    static let weight: UIImage.SymbolWeight = .medium
+
+    static func image(named name: String) -> UIImage? {
+        let configuration = UIImage.SymbolConfiguration(pointSize: pointSize, weight: weight)
+        guard let symbol = UIImage(systemName: name, withConfiguration: configuration)?
+            .withTintColor(.black, renderingMode: .alwaysOriginal) else { return nil }
+        let format = UIGraphicsImageRendererFormat.preferred()
+        let probe = UIGraphicsImageRenderer(size: symbol.size, format: format).image { _ in symbol.draw(at: .zero) }
+        guard let ink = inkBounds(of: probe) else { return nil }
+        // As tall as the image sets (in whole pixels - the renderer rounds up); wider when the symbol is (the bar
+        // centres the image across the tab)
+        let height = (canvas * format.scale).rounded(.up) / format.scale
+        let width = max(canvas, (ink.width + 1).rounded(.up))
+        let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { _ in
+            symbol.draw(at: CGPoint(x: (width - ink.width) / 2 - ink.minX, y: height - ink.maxY))
+        }
+        return image.withRenderingMode(.alwaysTemplate)
+    }
+
+    /// The part of the image that is drawn (alpha at least half), in points
+    static func inkBounds(of image: UIImage) -> CGRect? {
+        guard let cgImage = image.cgImage else { return nil }
+        let width = cgImage.width, height = cgImage.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        var minX = width, minY = height, maxX = -1, maxY = -1
+        for y in 0..<height {
+            for x in 0..<width where pixels[(y * width + x) * 4 + 3] >= 128 {
+                minX = min(minX, x); maxX = max(maxX, x)
+                minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        guard maxX >= 0 else { return nil }
+        // The buffer's first row is the image's top row
+        let scale = image.scale
+        return CGRect(x: CGFloat(minX) / scale, y: CGFloat(minY) / scale,
+                      width: CGFloat(maxX - minX + 1) / scale, height: CGFloat(maxY - minY + 1) / scale)
     }
 }
 

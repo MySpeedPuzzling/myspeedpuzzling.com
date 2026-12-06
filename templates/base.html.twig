@@ -522,7 +522,7 @@
                             {% if is_web() %}
                             <li class="nav-item">
                                 <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('puzzles') %}active{% endif %}" href="{{ path('puzzles') }}">
-                                    <i class="me-1 me-lg-0 bi bi-puzzle"></i>
+                                    {{ include('_puzzle_icon.html.twig', {class: 'me-1 me-lg-0 bi'}) }}
                                     <small class="d-none d-lg-block">{{ 'menu.puzzles_overview'|trans }}</small>
                                     <span class="d-lg-none">{{ 'menu.puzzles_overview'|trans }}</span>
                                 </a>

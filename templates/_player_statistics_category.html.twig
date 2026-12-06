@@ -3,7 +3,7 @@
         <div class="card card-body shadow">
             <div class="d-flex justify-content-between">
                 <h4 class="mb-0">
-                    <i class="bi-puzzle"></i>
+                    {{ include('_puzzle_icon.html.twig', {class: ''}) }}
                     {{ statistics.solvedPuzzle.count }}
                 </h4>
                 <div class="text-end">

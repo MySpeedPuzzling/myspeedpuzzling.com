@@ -113,7 +113,7 @@
             {% else %}
                 <p class="text-muted mb-2">{{ 'data_import.undo.wrong_puzzle.hint'|trans }}</p>
                 <a href="{{ path('data_import_puzzles', {importId: import.importId}) }}" class="btn btn-outline-primary text-wrap d-inline-flex align-items-center align-self-start" style="min-height: 44px;">
-                    <i class="bi bi-puzzle me-1" aria-hidden="true"></i>{{ 'data_import.puzzles.open'|trans }}
+                    {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'data_import.puzzles.open'|trans }}
                 </a>
             {% endif %}
         </div>

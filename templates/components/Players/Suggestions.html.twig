@@ -35,7 +35,7 @@
                             <i class="bi bi-stopwatch" aria-hidden="true"></i>
                             <span>{{ 'players.suggestions.reason.similar_time'|trans({'%time%': suggestion.best500Seconds|default(0)|puzzlingTime}) }}</span>
                         {% else %}
-                            <i class="bi bi-puzzle" aria-hidden="true"></i>
+                            {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
                             <span>{{ 'players.suggestions.reason.puzzles_in_common'|trans({'%count%': suggestion.sharedPuzzles|default(0)|plain_number}) }}</span>
                         {% endif %}
                     </p>

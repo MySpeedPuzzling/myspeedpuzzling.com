@@ -1,7 +1,7 @@
 {#- One puzzle every viewer may see (VisibleRoundPuzzle): its picture unless still under wraps, name, pieces · brand. Expects: puzzle -#}
 <span class="competitor-puzzle" data-competitor-puzzle="{{ puzzle.puzzleId }}">
     {%- if puzzle.imageHidden or puzzle.puzzleImage is null -%}
-        <span class="competitor-puzzle-tile" aria-hidden="true"><i class="bi {{ puzzle.imageHidden ? 'bi-eye-slash' : 'bi-puzzle' }}"></i></span>
+        <span class="competitor-puzzle-tile" aria-hidden="true">{% if puzzle.imageHidden %}<i class="bi bi-eye-slash"></i>{% else %}{{ include('_puzzle_icon.html.twig') }}{% endif %}</span>
     {%- else -%}
         <img class="competitor-puzzle-thumb" src="{{ puzzle.puzzleImage|thumbnail('puzzle_small') }}" alt="" width="48" height="48" loading="lazy">
     {%- endif -%}

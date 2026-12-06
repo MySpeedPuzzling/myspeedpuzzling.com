@@ -21,7 +21,7 @@
     {% if primary is defined and primary is not null %}
         <a href="{{ primary.url }}" class="btn btn-primary btn-lg w-100 text-wrap d-flex align-items-center justify-content-center" style="min-height: 52px;"
            data-testid="{{ primary.testid|default('import-flow-primary') }}"{% if primary.nofollow|default(false) %} rel="nofollow"{% endif %}>
-            {% if primary.icon|default('') != '' %}<i class="bi {{ primary.icon }} me-2" aria-hidden="true"></i>{% endif %}{{ primary.label }}
+            {% if primary.icon|default('') == 'bi-puzzle' %}{{ include('_puzzle_icon.html.twig', {class: 'bi me-2'}) }}{% elseif primary.icon|default('') != '' %}<i class="bi {{ primary.icon }} me-2" aria-hidden="true"></i>{% endif %}{{ primary.label }}
         </a>
     {% elseif continue_after is defined and continue_after is not null %}
         <a href="{{ continue_after == 'add' ? detail_url : path('data_import_detail', {importId: import.importId, after: continue_after}) }}"

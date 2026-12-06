@@ -15,7 +15,7 @@
            seven small buttons in three rows #}
         <div class="d-flex gap-2 mb-4 native-library-toolbar" data-testid="native-library-toolbar">
             <a href="{{ path('puzzle_add') }}?mode=collection" class="btn btn-outline-primary flex-grow-1">
-                <i class="bi bi-puzzle me-1"></i>{{ 'collections.add_puzzle_form.button'|trans }}
+                {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'collections.add_puzzle_form.button'|trans }}
             </a>
             {{ include('multiscan/_entry_button.html.twig', {extra_class: 'flex-grow-1 btn-native-library'}) }}
             <div class="dropdown">
@@ -45,7 +45,7 @@
                     <i class="bi bi-shuffle me-1"></i>{{ 'puzzle_picker.menu_label'|trans }}
                 </a>
                 <a href="{{ path('puzzle_add') }}?mode=collection" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-puzzle me-1"></i>{{ 'collections.add_puzzle_form.button'|trans }}
+                    {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'collections.add_puzzle_form.button'|trans }}
                 </a>
                 {{ include('multiscan/_entry_button.html.twig', {}) }}
                 <a href="{{ path('export_puzzler_data', {playerId: player.playerId}) }}#puzzle-library" class="btn btn-sm btn-outline-secondary" title="{{ 'export.library.heading'|trans }}">
@@ -240,7 +240,7 @@
                                 {% endif %}
 
                                 <div class="small">
-                                    <i class="bi bi-puzzle me-1"></i>
+                                    {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}
                                     {% if collection.isLendBorrowList %}
                                         {{ 'lend_borrow.lent_count'|trans({'%count%': collection.lentCount}) }}
                                         <span class="text-muted">·</span>

@@ -59,7 +59,7 @@
                         {% endif %}
                         <i class="bi bi-list-ol me-1"></i>{{ edition.roundCount }} {{ 'competition.rounds_count'|trans }}
                         <span class="mx-1">&middot;</span>
-                        <i class="bi bi-puzzle me-1"></i>{{ edition.puzzleCount }}
+                        {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ edition.puzzleCount }}
                         <span class="mx-1">&middot;</span>
                         <i class="bi bi-people me-1"></i>{{ edition.participantCount }}
                     </div>

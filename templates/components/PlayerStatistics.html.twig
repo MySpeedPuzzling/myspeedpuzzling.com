@@ -50,7 +50,7 @@
                     <div class="card card-body shadow">
                         <div class="d-flex justify-content-between">
                             <h4 class="mb-0">
-                                <i class="bi-puzzle"></i>
+                                {{ include('_puzzle_icon.html.twig', {class: ''}) }}
                                 {{ overallStatistics.solvedPuzzle.count }}
                             </h4>
                             <div class="text-end">
@@ -110,7 +110,7 @@
                             <div class="card card-body shadow mt-2">
                                 <div class="d-flex justify-content-between">
                                     <h4 class="mb-0">
-                                        <i class="bi-puzzle"></i>
+                                        {{ include('_puzzle_icon.html.twig', {class: ''}) }}
                                         {% for manufacturer, solvedCount in overallStatistics.solvedPuzzle.countPerManufacturer %}
                                             {% if loop.first %}
                                                 {{ solvedCount }}&times;<br>

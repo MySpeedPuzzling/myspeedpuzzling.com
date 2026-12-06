@@ -40,7 +40,7 @@
                     {{ profile_name(player) }}
                     <span class="text-muted px-2">•</span>
                 {% endif %}
-                <i class="bi bi-puzzle me-1"></i>
+                {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}
                 {{ 'collections.items_count'|trans({'%count%': '<span id="collection-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}
             </p>
         </div>
@@ -69,14 +69,14 @@
                 {{ include('multiscan/_entry_button.html.twig', {params: {context: collection.collectionId ?? system_collection_id}}) }}
                 {% if collection.collectionId %}
                     <a href="{{ path('puzzle_add') }}?mode=collection&collection={{ collection.collectionId }}" class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-puzzle me-1"></i> {{ 'collections.add_puzzle_here.button'|trans }}
+                        {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'collections.add_puzzle_here.button'|trans }}
                     </a>
                     <a href="{{ path('edit_collection', {collectionId: collection.collectionId, 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="btn btn-sm btn-outline-primary">
                         <i class="ci-edit me-1"></i> {{ 'edit'|trans }}
                     </a>
                 {% else %}
                     <a href="{{ path('puzzle_add') }}?mode=collection&collection={{ system_collection_id }}" class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-puzzle me-1"></i> {{ 'collections.add_puzzle_here.button'|trans }}
+                        {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'collections.add_puzzle_here.button'|trans }}
                     </a>
                     <a href="{{ path('edit_system_collection', {playerId: player.playerId, 'return': path('system_collection_detail', {playerId: player.playerId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="btn btn-sm btn-outline-primary">
                         <i class="ci-edit me-1"></i> {{ 'edit'|trans }}

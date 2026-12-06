@@ -21,7 +21,7 @@
 
                 <div class="mb-3">
                     <a href="{{ path('manage_round_puzzles', {'roundId': round.id, return: path('edit_competition_round', {roundId: round.id}), return_title: 'competition.edit_round'|trans}) }}" class="btn btn-outline-primary">
-                        <i class="bi bi-puzzle me-1"></i>{{ 'competition.manage_puzzles'|trans }}
+                        {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'competition.manage_puzzles'|trans }}
                     </a>
                 </div>
 

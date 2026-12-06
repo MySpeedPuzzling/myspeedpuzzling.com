@@ -36,7 +36,7 @@
                                     {% else %}
                                         <div class="rounded bg-secondary d-flex align-items-center justify-content-center"
                                              style="width: 50px; height: 50px;">
-                                            <i class="bi bi-puzzle text-white"></i>
+                                            {{ include('_puzzle_icon.html.twig', {class: 'bi text-white'}) }}
                                         </div>
                                     {% endif %}
                                     <div class="flex-grow-1 min-width-0">

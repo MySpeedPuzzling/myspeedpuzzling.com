@@ -68,7 +68,7 @@
     <div class="card shadow-sm mb-3">
         <div class="card-header d-flex align-items-center justify-content-between py-2 px-3">
             <span class="fw-medium">
-                <i class="bi-puzzle me-1"></i>{{ 'multiscan.tray.title'|trans }}
+                {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'multiscan.tray.title'|trans }}
                 <span class="badge rounded-pill text-bg-primary ms-1">{{ actionable|length }}</span>
             </span>
             {% if rows|length > 0 %}

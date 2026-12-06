@@ -1,0 +1,10 @@
+{#-
+    The full Times board's "Show more" (LadderTable, and LadderRowsController's answer after a tap) in a box the answer
+    updates - empty once nothing is left below. A GET form with the window on screen, answered with the new rows only.
+    Inputs: rows_below, count, reveal_url, reveal_params (LadderTable::revealParamsOf())
+-#}
+<div id="{{ constant('SpeedPuzzling\\Web\\Component\\LadderTable::SHOW_MORE_ID') }}">
+    {%- if rows_below > 0 %}
+        {{ include('leaderboards/_show_more.html.twig', {count: count, form: {action: reveal_url, params: reveal_params|merge({step: 'more'}), stream: true}}) }}
+    {%- endif %}
+</div>

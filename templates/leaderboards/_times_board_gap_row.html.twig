@@ -1,0 +1,15 @@
+{#-
+    The full Times board's gap row (LadderTable, and LadderRowsController's answer after a tap): both buttons are GET forms
+    with the window on screen, answered with the new rows only (Turbo Stream).
+    Inputs: count, reveal, reveal_above, total (as _gap_row), reveal_url, reveal_params (LadderTable::revealParamsOf())
+-#}
+{{ include('leaderboards/_gap_row.html.twig', {
+    id: constant('SpeedPuzzling\\Web\\Component\\LadderTable::GAP_ROW_ID'),
+    count: count,
+    reveal: reveal,
+    reveal_above: reveal_above,
+    total: total,
+    colspan: 4,
+    form: {action: reveal_url, params: reveal_params|merge({step: 'down'}), stream: true},
+    form_above: {action: reveal_url, params: reveal_params|merge({step: 'up'}), stream: true},
+}) }}

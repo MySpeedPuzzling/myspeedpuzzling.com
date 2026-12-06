@@ -39,9 +39,14 @@
     {# Same row as the player profile results and the puzzle leaderboards (_leaderboard_player, _leaderboard_time_badges,
        _leaderboard.scss): rank · image · whoever solved it with the puzzle · time - never scrolls sideways. A tap on the row
        opens the result detail (docs/features/puzzle-result-detail.md) #}
+    {# Full board: the gap row and "Show more" are GET forms answered with the new rows only (LadderRowsController) #}
+    {% if full_board %}
+        {% set reveal_url = path('ladder_rows', {type: this.type, piecesCount: this.piecesCount}) %}
+        {% set reveal_params = this.revealParams %}
+    {% endif %}
     <div class="custom-table-wrapper ps-wrapper mt-3 mb-3">
-        <table class="table table-hover ps-table mb-0">
-            <tbody>
+        <table class="table table-hover ps-table mb-0"{% if full_board %} data-controller="times-board"{% endif %}>
+            <tbody{% if full_board %} id="{{ constant('SpeedPuzzling\\Web\\Component\\LadderTable::ROWS_ID') }}"{% endif %}>
             {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
             {% set difficulty_tiers = this.difficultyTiers %}
             {% set ranks = this.ranks %}
@@ -51,76 +56,19 @@
                 {# Full board: "⋯ N more" reveals exactly the rows it counts. Overview: a quiet "⋯" before the viewer's own row #}
                 {% if gaps_before[loop.index0] is defined %}
                     {% if full_board %}
-                        {{ include('leaderboards/_gap_row.html.twig', {count: gaps_before[loop.index0], reveal: this.gapReveal, reveal_above: this.gapRevealAbove, total: this.totalCount, colspan: 4, live_action: 'revealGap', live_action_above: 'revealGapAbove'}) }}
+                        {{ include('leaderboards/_times_board_gap_row.html.twig', {count: gaps_before[loop.index0], reveal: this.gapReveal, reveal_above: this.gapRevealAbove, total: this.totalCount, reveal_url: reveal_url, reveal_params: reveal_params}) }}
                     {% else %}
                         <tr class="lb-gap-row lb-gap-row-quiet" aria-hidden="true"><td colspan="4" class="text-center text-muted">⋯</td></tr>
                     {% endif %}
                 {% endif %}
-                {# The viewer's own row - solo, or a pair/team they are a member of (not only the one who tracked it) #}
-                {% set is_own_row = logged_user.profile is not null and (
-                    solving_time.players is null
-                        ? solving_time.playerId is same as logged_user.profile.playerId
-                        : logged_user.profile.playerId in solving_time.players|map(member => member.playerId)
-                ) %}
-                <tr{% if full_board %} id="{{ this.rowId(loop.index0) }}" tabindex="-1"{% endif %} class="{{ is_own_row ? 'table-active-player' }}" data-controller="row-link" data-action="click->row-link#open">
-                    <td class="rank"><span class="lb-rank">{{ ranks[loop.index0]|plain_number }}</span></td>
-
-                    <td class="ps-image">
-                        <div class="diff-corner-host">
-                            <a href="{{ path('puzzle_detail', {puzzleId: solving_time.puzzleId}) }}">
-                                {{ include('_puzzle_row_image.html.twig', {image: solving_time.puzzleImage, alt: 'puzzle_img_alt'|trans({'%puzzle%': solving_time.manufacturerName ~ ' ' ~ solving_time.puzzleName}), position: loop.index, ratio: solving_time.puzzleImageRatio}) }}
-                            </a>
-
-                            {% if difficulty_tiers is not null %}
-                                {{ include('_difficulty_corner.html.twig', {tier: difficulty_tiers[solving_time.puzzleId] ?? null}) }}
-                            {% endif %}
-                        </div>
-                    </td>
-
-                    {# On a ladder the player leads, the puzzle is the context under it #}
-                    <td class="ps-info">
-                        <div class="ps-members ps-members-lead">
-                            {% if solving_time.players is null %}
-                                {{ include('_leaderboard_player.html.twig', {player: solving_time}) }}
-                            {% else %}
-                                {% for puzzle_solver in solving_time.players %}
-                                    {{ include('_leaderboard_player.html.twig', {player: puzzle_solver, small: true}) }}
-                                {% endfor %}
-                            {% endif %}
-                        </div>
-
-                        {# Every row of a ladder has the same piece count - the brand is enough #}
-                        <div class="ps-puzzle-line">
-                            <a href="{{ path('puzzle_detail', {puzzleId: solving_time.puzzleId}) }}">{{ solving_time.puzzleName }}</a>
-                        </div>
-                        <div class="ps-puzzle-sub">{{ solving_time.manufacturerName }}</div>
-
-                        <div class="ps-tags">
-                            {{ include('_leaderboard_time_badges.html.twig', {time: solving_time, attempts: solving_time.solvedTimes, skip_first_try: true}) }}
-                        </div>
-                    </td>
-
-                    <td class="ps-time">
-                        {# The row's real link to the result detail - a tap anywhere else on the row clicks it #}
-                        <a
-                            class="ps-time-value"
-                            href="{{ path('puzzle_result_detail', {timeId: solving_time.timeId}) }}"
-                            data-row-link-target="link"
-                            data-turbo-frame="modal-frame"
-                            rel="nofollow"
-                        >{{ solving_time.time|puzzlingTime }}</a>
-
-                        {# Like the puzzle leaderboard: the date (with 1st try on the same line), then both gaps in two slots #}
-                        {{ include('_time_date_line.html.twig', {time: solving_time}) }}
-                        {% set gaps = all_gaps[loop.index0] %}
-                        {% if gaps.leader is not null %}
-                            {{ include('_time_gaps.html.twig', {
-                                to_leader: gaps.faster is not null ? gaps.leader : null,
-                                to_faster: gaps.faster ?? gaps.leader,
-                            }) }}
-                        {% endif %}
-                    </td>
-                </tr>
+                {{ include('leaderboards/_times_board_row.html.twig', {
+                    solving_time: solving_time,
+                    rank: ranks[loop.index0],
+                    gaps: all_gaps[loop.index0],
+                    row_id: full_board ? this.rowId(loop.index0) : null,
+                    difficulty_tiers: difficulty_tiers,
+                    position: loop.index,
+                }) }}
             {% endfor %}
             {% if items is empty and full_board %}
                 <tr>
@@ -137,14 +85,10 @@
         </table>
     </div>
 
-    {% if full_board and this.rowsBelowCount > 0 %}
-        {{ include('leaderboards/_show_more.html.twig', {count: this.showMoreCount, live_action: 'showMore'}) }}
-    {% endif %}
-
-    {# Only in the response to a tap on the gap row or "Show more": focus the first new row, announce the rows #}
-    {% set announcement = full_board ? this.revealAnnouncement : null %}
-    {% if announcement is not null %}
-        {{ include('leaderboards/_window_announcer.html.twig', announcement) }}
+    {% if full_board %}
+        {{ include('leaderboards/_times_board_show_more.html.twig', {rows_below: this.rowsBelowCount, count: this.showMoreCount, reveal_url: reveal_url, reveal_params: reveal_params}) }}
+        {# Filled by the answer to a tap on the gap row or "Show more": focus the first new row, announce the rows #}
+        <div id="{{ constant('SpeedPuzzling\\Web\\Component\\LadderTable::ANNOUNCER_ID') }}"></div>
     {% endif %}
 
     {# Overview: the viewer stands below the top rows - the full board opens around them #}

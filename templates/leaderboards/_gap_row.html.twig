@@ -10,10 +10,11 @@
       {{ include('leaderboards/_gap_row.html.twig', {…, reveal_above: window.gapRevealAbove(), live_action_above: 'revealGapAbove'}) }}
       {{ include('leaderboards/_gap_row.html.twig', {…, reveal_above: …, form_above: {action: url, params: {...}, frame: …}}) }}
     The puzzle page (no reveal): the old "⋯ N more" button revealing every row it counts.
-    colspan = the table's columns (default 3). After the tap, focus the first new row + announce it:
+    colspan = the table's columns (default 3), id = the row's id (optional - a Times board's stream replaces it). After the
+    tap, focus the first new row + announce it:
     templates/leaderboards/_window_announcer.html.twig.
 -#}
-<tr class="leaderboard-gap lb-gap-row">
+<tr{% if id|default(null) %} id="{{ id }}"{% endif %} class="leaderboard-gap lb-gap-row">
     <td colspan="{{ colspan|default(3) }}" class="p-0">
         {%- if reveal|default(null) is not null and reveal_above|default(null) is not null %}
             {#- Both ends: where each button sits is what it does - the top one opens downwards from the top rows, the

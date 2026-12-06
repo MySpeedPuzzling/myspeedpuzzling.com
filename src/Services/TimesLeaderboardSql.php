@@ -17,16 +17,24 @@ use SpeedPuzzling\Web\Value\LeaderboardPosition;
  * stable), finds the viewer's row and keeps the rows to show in
  * `shown (entry_id, best_seconds, rank, position, total, closest_faster)`. The statement joins its details onto `shown`
  * (carrying `rank`, `position`, `total` and `closest_faster`) and ends with selectWithOwn(), whose rows slice() turns
- * into a LeaderboardSlice. Parameters: :limit, :above, :below, :milestones (milestones()) and whatever the viewer condition uses.
+ * into a LeaderboardSlice. Parameters: :limit, :above, :below (or :rangeFrom, :rangeTo), :milestones (milestones()) and
+ * whatever the viewer condition uses.
  */
 final class TimesLeaderboardSql
 {
     /**
      * @param string $viewerCondition SQL on `board` - the rows that are the viewer's (their player id, or every pair/team
      *                                they are in: the best of them is theirs, like on the puzzle page)
+     * @param bool $range `shown` = the positions :rangeFrom..:rangeTo and the first one (the leader's time for the gaps)
+     *                    instead of the window - the rows a full board's "Show more" or gap row adds
      */
-    public static function board(string $viewerCondition): string
+    public static function board(string $viewerCondition, bool $range = false): string
     {
+        $shown = $range
+            ? 'board.position BETWEEN :rangeFrom AND :rangeTo OR board.position = 1'
+            : 'board.position <= :limit
+        OR board.position BETWEEN own.own_position - :above AND own.own_position + :below';
+
         return <<<SQL
 board AS MATERIALIZED (
     SELECT
@@ -58,8 +66,7 @@ shown AS (
     SELECT board.*
     FROM board
     LEFT JOIN own ON TRUE
-    WHERE board.position <= :limit
-        OR board.position BETWEEN own.own_position - :above AND own.own_position + :below
+    WHERE {$shown}
 )
 SQL;
     }

@@ -16,7 +16,6 @@ use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\LeaderboardPosition;
 use SpeedPuzzling\Web\Value\LeaderboardWindow;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
-use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\Attribute\PreReRender;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
@@ -26,7 +25,9 @@ use Symfony\UX\TwigComponent\Attribute\PostMount;
  * A Times board (fastest solo / pair / team times of a piece count), "where am I" on every one
  * (docs/features/xp-levels/ux-polish/design-spec.md §4), loaded by one window statement:
  *  - the full board (`fullBoard`, /ladder/{type}/{pieces}): the top 25, a "⋯ N more" row revealing exactly the rows it
- *    counts, the viewer's row with 2 above and 2 below, "Show more" after the last row shown, the position line;
+ *    counts, the viewer's row with 2 above and 2 below, "Show more" after the last row shown, the position line. The gap
+ *    row and "Show more" are GET forms answered by LadderRowsController with the new rows only (Turbo Stream) - the
+ *    board itself is rendered once;
  *  - the /ladder overview's top 10: the viewer's own row after a "⋯" when they are further down, and a link to the full
  *    board around them - in the same statement, so the table costs no extra query.
  * On the pair and team boards the viewer's best pair/team is their row, like on the puzzle page.
@@ -39,14 +40,19 @@ final class LadderTable
     // Where the full board's own row sits - the overview's "Full board, around you" link jumps to it
     public const string OWN_ROW_ANCHOR = 'leaderboard-me';
 
+    // The full board's parts the rows of "Show more" and the gap row go into (LadderRowsController's Turbo Streams)
+    public const string ROWS_ID = 'times-board-rows';
+    public const string GAP_ROW_ID = 'times-board-gap';
+    public const string SHOW_MORE_ID = 'times-board-more';
+    public const string ANNOUNCER_ID = 'times-board-announcer';
+
     #[LiveProp]
     public string $type = 'solo';
 
     #[LiveProp]
     public int $piecesCount = 500;
 
-    // The top rows shown. On the full board changed only by the actions (type, pieces and country never change here,
-    // so the revealed rows always belong to the list on screen)
+    // The top rows shown when the board renders - the rows "Show more" and the gap row add come from LadderRowsController
     #[LiveProp]
     public int $limit = 10;
 
@@ -59,16 +65,9 @@ final class LadderTable
     #[LiveProp]
     public int $belowOwnRow = LeaderboardWindow::NEIGHBOURS;
 
-    // The rows above the viewer's own row on the full board - grows with the gap row's "up from you" button
+    // The rows above the viewer's own row on the full board (the page opens with the neighbours)
     #[LiveProp]
     public int $aboveOwnRow = LeaderboardWindow::NEIGHBOURS;
-
-    // The list as the visitor saw it on the last render - the gap row and "Show more" act on what was shown
-    #[LiveProp]
-    public int $shownTotal = 0;
-
-    #[LiveProp]
-    public null|int $shownOwnPosition = null;
 
     /** @var null|LeaderboardSlice<SolvedPuzzle> */
     private null|LeaderboardSlice $slice = null;
@@ -80,17 +79,6 @@ final class LadderTable
 
     private bool $difficultyTiersResolved = false;
 
-    /**
-     * The rows the action of this request revealed (1-based positions), for the focus + announcement
-     *
-     * @var null|array{from: int, to: int}
-     */
-    private null|array $revealed = null;
-
-    private bool $showMoreRequested = false;
-    private bool $revealGapRequested = false;
-    private bool $revealGapAboveRequested = false;
-
     public function __construct(
         readonly private GetFastestPlayers $getFastestPlayers,
         readonly private GetFastestPairs $getFastestPairs,
@@ -98,27 +86,6 @@ final class LadderTable
         readonly private ResolveDifficultyTiers $resolveDifficultyTiers,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
-    }
-
-    // The "⋯ N more" row of the full board: every row it counts, down to the viewer's rows
-    #[LiveAction]
-    public function revealGap(): void
-    {
-        $this->revealGapRequested = true;
-    }
-
-    // The full board's gap row, second button: the rows right above the viewer's own rows
-    #[LiveAction]
-    public function revealGapAbove(): void
-    {
-        $this->revealGapAboveRequested = true;
-    }
-
-    // "Show more" under the full board: the next rows after the last one shown
-    #[LiveAction]
-    public function showMore(): void
-    {
-        $this->showMoreRequested = true;
     }
 
     /**
@@ -134,7 +101,7 @@ final class LadderTable
         }
     }
 
-    // A Live request (an action, or a deferred table): the rows are loaded after the action ran
+    // A Live request (a deferred table): the rows are loaded for the re-render
     #[PreReRender]
     public function reload(): void
     {
@@ -269,23 +236,14 @@ final class LadderTable
             return self::OWN_ROW_ANCHOR;
         }
 
-        return 'ladder-row-' . ($this->getSlice()->rows[$index]->timeId ?? $index);
+        $row = $this->getSlice()->rows[$index] ?? null;
+
+        return $row !== null ? self::rowIdOf($row) : 'ladder-row-' . $index;
     }
 
-    /**
-     * After a tap on the gap row or "Show more": the first new row to focus and what to announce - null otherwise
-     *
-     * @return null|array{focus_id: string, reveal: array{from: int, to: int}, total: int}
-     */
-    public function getRevealAnnouncement(): null|array
+    public static function rowIdOf(SolvedPuzzle $row): string
     {
-        if ($this->revealed === null) {
-            return null;
-        }
-
-        $index = array_search($this->revealed['from'] - 1, $this->getSlice()->positions, true);
-
-        return is_int($index) ? ['focus_id' => $this->rowId($index), 'reveal' => $this->revealed, 'total' => $this->getSlice()->total] : null;
+        return 'ladder-row-' . $row->timeId;
     }
 
     public function getTotalCount(): int
@@ -306,9 +264,41 @@ final class LadderTable
     // The full board of this table - the overview's "Full board, around you"
     public function getFullBoardRoute(): string
     {
-        $type = in_array($this->type, ['pairs', 'groups'], true) ? $this->type : 'solo';
+        return self::fullBoardRouteOf($this->type, $this->piecesCount, $this->getCountry());
+    }
 
-        return 'ladder_' . $type . '_' . $this->piecesCount . '_pieces' . ($this->getCountry() !== null ? '_country' : '');
+    public static function fullBoardRouteOf(string $type, int $piecesCount, null|CountryCode $country): string
+    {
+        $type = in_array($type, ['pairs', 'groups'], true) ? $type : 'solo';
+
+        return 'ladder_' . $type . '_' . $piecesCount . '_pieces' . ($country !== null ? '_country' : '');
+    }
+
+    /**
+     * The window on screen for the gap row's and "Show more"'s forms (LadderRowsController reads them back)
+     *
+     * @return array<string, int|string>
+     */
+    public function getRevealParams(): array
+    {
+        return self::revealParamsOf($this->getWindow(), $this->getCountry());
+    }
+
+    /**
+     * The board's country goes with them, not into the form's action: a GET form replaces the action's query
+     *
+     * @return array<string, int|string>
+     */
+    public static function revealParamsOf(LeaderboardWindow $window, null|CountryCode $country): array
+    {
+        return [
+            'country' => $country->name ?? '',
+            'limit' => $window->limit(),
+            'below' => $window->belowOwnRow(),
+            'above' => $window->aboveOwnRow(),
+            'total' => $window->totalRows,
+            'own' => $window->ownPosition ?? '',
+        ];
     }
 
     /**
@@ -354,9 +344,18 @@ final class LadderTable
     public function getGaps(): array
     {
         $items = $this->getItems();
-        $closestBetter = $this->getSlice()->closestBetter;
+
         // Position 0 is always loaded (the top rows come first), so the first row is the fastest time of the board
-        $leaderTime = $items[0]->time ?? null;
+        return self::gapsOf($items, $this->getSlice()->closestBetter, $items[0]->time ?? null);
+    }
+
+    /**
+     * @param list<SolvedPuzzle> $items
+     * @param list<null|int> $closestBetter the closest faster time of the whole board for each item
+     * @return list<array{leader: null|int, faster: null|int}>
+     */
+    public static function gapsOf(array $items, array $closestBetter, null|int $leaderTime): array
+    {
         $gaps = [];
 
         foreach ($items as $index => $item) {
@@ -381,24 +380,7 @@ final class LadderTable
             return $this->slice;
         }
 
-        $asked = $this->windowOf($this->shownTotal, $this->shownOwnPosition);
-        $this->revealed = null;
-
-        if ($this->fullBoard && $this->revealGapRequested) {
-            $this->revealed = $asked->gapReveal();
-            $asked = $asked->revealGap();
-        }
-
-        if ($this->fullBoard && $this->revealGapAboveRequested) {
-            $this->revealed = $asked->gapRevealAbove();
-            $asked = $asked->revealGapAbove();
-        }
-
-        if ($this->fullBoard && $this->showMoreRequested) {
-            $this->revealed = $asked->showMoreReveal();
-            $asked = $asked->showMore();
-        }
-
+        $asked = $this->windowOf(0, null);
         $this->limit = $asked->limit();
         $this->belowOwnRow = $asked->belowOwnRow();
         $this->aboveOwnRow = $asked->aboveOwnRow();
@@ -413,15 +395,13 @@ final class LadderTable
 
         $this->slice = $query->window($this->piecesCount, $country, $this->limit, $asked->aboveOwnRow(), $this->belowOwnRow, $viewerPlayerId);
         $this->window = $this->windowOf($this->slice->total, $this->slice->ownPosition);
-        $this->shownTotal = $this->slice->total;
-        $this->shownOwnPosition = $this->slice->ownPosition;
 
         return $this->slice;
     }
 
     /**
-     * Board windows (design-spec §8.4): the full board's top 25 with the viewer's rows, the gap row and "Show more"
-     * revealing at most 50 rows per tap; the overview's top 10 and the viewer's own row alone
+     * Board windows (design-spec §8.4): the full board's top 25 with the viewer's rows (the gap row and "Show more" reveal
+     * at most 50 rows per tap - LadderRowsController); the overview's top 10 and the viewer's own row alone
      */
     private function windowOf(int $totalRows, null|int $ownPosition): LeaderboardWindow
     {

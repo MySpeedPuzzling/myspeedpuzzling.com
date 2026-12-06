@@ -44,6 +44,7 @@ final class BlocklistCanaryTest extends WebTestCase
     use TrackerlessTimeSeeding;
     use ParticipantLinkSuggestionsSeeding;
     use TimesBoardSnapshotSwitch;
+    use LeaderboardSeeding;
 
     private const string BLOCKER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string BLOCKER_NAME = PlayerFixture::PLAYER_WITH_FAVORITES_NAME;
@@ -87,6 +88,100 @@ final class BlocklistCanaryTest extends WebTestCase
     {
         $this->useTheSharedBoardSnapshot();
         $this->testBlockedPlayerIsNowhereOnThePage($url);
+    }
+
+    /**
+     * The same with the snapshot kept between requests: the first request builds it, the bystander's second one reads
+     * and checks it (production's usual path), the blocker still sees nobody he blocked
+     */
+    #[DataProvider('provideBoardPages')]
+    public function testBlockedPlayerIsNowhereOnTheBoardReadFromAnEarlierSnapshot(string $url): void
+    {
+        $this->useTheSharedBoardSnapshot();
+        $browser = self::createClient();
+        $this->keepTheBoardSnapshotBetweenRequests($browser);
+        $this->block();
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+
+        $this->profileTheNextRequest($browser);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        $this->assertTheBoardWasReadFromTheSnapshot($browser);
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The page does not show the player to anyone - it is no canary.');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is shown a player they blocked.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
+    }
+
+    /**
+     * The rows a full Times board's "Show more" and gap row add (LadderRowsController - only those rows, as a Turbo
+     * Stream): the blocked player stands below the first 25 rows, so the bystander meets him in the added rows only,
+     * the blocker never. Live, and from a snapshot an earlier request built.
+     *
+     * @return iterable<string, array{bool}>
+     */
+    public static function provideSnapshotUse(): iterable
+    {
+        yield 'live board' => [false];
+        yield 'snapshot built earlier' => [true];
+    }
+
+    #[DataProvider('provideSnapshotUse')]
+    public function testBlockedPlayerIsNowhereInTheRowsTheFullBoardAdds(bool $snapshot): void
+    {
+        if ($snapshot) {
+            $this->useTheSharedBoardSnapshot();
+        }
+
+        $browser = self::createClient();
+
+        if ($snapshot) {
+            $this->keepTheBoardSnapshotBetweenRequests($browser);
+        }
+
+        // 30 solvers faster than every fixture time: the blocked player (Sarah, 20:00 on a 500-piece puzzle) is #31+
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 30, firstSeconds: 100);
+        $this->block();
+        $url = '/en/ladder/solo/500-pieces';
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $onScreen = new TimesBoardOnScreen($browser->request('GET', $url)->filter('[data-live-name-value="LadderTable"]'));
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $onScreen->table()->text(), 'The blocked player must stand below the first rows.');
+
+        if ($snapshot) {
+            $this->profileTheNextRequest($browser);
+        }
+
+        $onScreen->tap($browser, $onScreen->hasGapRow() ? 'down' : 'more');
+
+        if ($snapshot) {
+            $this->assertTheBoardWasReadFromTheSnapshot($browser);
+        }
+
+        $onScreen->revealAll($browser);
+        self::assertStringContainsString(self::BLOCKED_NAME, $onScreen->answers, 'The added rows do not show the player to anyone - it is no canary.');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $onScreen = new TimesBoardOnScreen($browser->request('GET', $url)->filter('[data-live-name-value="LadderTable"]'));
+        $onScreen->revealAll($browser);
+        self::assertNotSame('', $onScreen->answers, 'The blocker\'s board must add rows too.');
+        self::assertStringNotContainsString(self::BLOCKED, $onScreen->answers, 'The blocker is shown a player they blocked.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $onScreen->answers, 'The blocker is shown a player they blocked.');
+    }
+
+    private function block(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
     }
 
     /**

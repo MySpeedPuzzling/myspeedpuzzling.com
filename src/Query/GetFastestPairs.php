@@ -50,6 +50,10 @@ readonly final class GetFastestPairs
      * before the ranking, so a country sees all of its pairs and a rank is the rank in it. Equal bests share the rank
      * and are ordered by the team id; a pair's equal best times show the earliest.
      *
+     * $range (1-based positions, both included): only those rows of the board, plus the first one for the gap to the
+     * leader - what the full board's "Show more" and gap row add (LadderRowsController), instead of the window
+     *
+     * @param null|array{from: int, to: int} $range
      * @return LeaderboardSlice<SolvedPuzzle>
      */
     public function window(
@@ -59,6 +63,7 @@ readonly final class GetFastestPairs
         int $above = 0,
         int $below = 0,
         null|string $viewerPlayerId = null,
+        null|array $range = null,
     ): LeaderboardSlice {
         $notHidden = $this->hiddenPlayers->sqlExcludeTeam('pst.team');
 
@@ -91,7 +96,7 @@ SQL;
     WHERE {$onBoard('team_best.entry_id')}
 SQL;
 
-        $board = TimesLeaderboardSql::board('board.entry_id IN (' . $viewerTeams . ')');
+        $board = TimesLeaderboardSql::board('board.entry_id IN (' . $viewerTeams . ')', $range !== null);
         $select = TimesLeaderboardSql::selectWithOwn('player_data');
 
         $statement = fn (string $bestTimesBody): string => <<<SQL
@@ -183,9 +188,10 @@ SQL;
 
         // A guest (no viewer, nobody blocked) gets the same rows as every other guest - cached for a minute
         $data = $this->guestCache->rows(
-            $viewerPlayerId === null && $notHidden === '',
+            // A range (the full board's added rows) is not kept: its numbers come from the page, and the snapshot makes it cheap
+            $viewerPlayerId === null && $notHidden === '' && $range === null,
             implode('|', ['pairs', $piecesCount, $countryCode->name ?? '', $limit, $above, $below]),
-            function () use ($pool, $onBoard, $bestTimes, $statement, $viewerTeams, $notHidden, $piecesCount, $countryCode, $limit, $above, $below, $viewerPlayerId): array {
+            function () use ($pool, $onBoard, $bestTimes, $statement, $viewerTeams, $notHidden, $piecesCount, $countryCode, $limit, $above, $below, $viewerPlayerId, $range): array {
                 // Nobody hidden: every team's best comes from the shared snapshot, the changed ones and the viewer's live
                 $snapshot = $this->snapshot->bestTimes(
                     $notHidden === '',
@@ -213,6 +219,8 @@ SQL;
                         'limit' => max(1, $limit),
                         'above' => max(0, $above),
                         'below' => max(0, $below),
+                        'rangeFrom' => $range['from'] ?? null,
+                        'rangeTo' => $range['to'] ?? null,
                         'viewerPlayerId' => $viewerPlayerId,
                         'milestones' => TimesLeaderboardSql::milestones(),
                         'now' => $this->clock->now()->format('Y-m-d H:i:s'),

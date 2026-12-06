@@ -240,3 +240,58 @@ empty state after the last card is moved away, the hint's link leaving the modal
 - `my_data.column.copies` lives in `my_data.*` (the column chooser reads that namespace), not `your_copy.*`.
 - `NativePathConfiguration` still names `edit_collection_item_comment` (harmless: it redirects).
 - `collections.edit_comment.*` translation keys are unused - left for the locales pass (docs/TODO.md).
+
+## S4 - as built
+
+Owner tools (branch `hc-s4`) - the design of record is README "Owner tools - as built"; the bar's two new actions are
+in `docs/features/collections/bulk-actions.md`.
+
+- **Filters and sorts** (`collections/_filter_tools.html.twig`, `collection_filter_controller.js`): Solved / Not solved
+  (the viewer's own; "Solved by me" for a visitor, nothing for a guest), At home / Lent out (owner), 7 sorts + the
+  members' Easiest / Hardest, remembered per collection in `localStorage`, "Filter by my fields" → My data. Card data
+  attributes on collection pages only (`CollectionItemOverview::$ean` + `firstEan()`, `UserPuzzleStatuses::isSolved()` /
+  `isLent()`); no statement. `collection_selection_controller.js` recounts once per batch (was once per moved card).
+  jsdom (`CollectionFilterScriptTest`, real Stimulus, both controllers): 1,754 cards sorted with **1** recount, the same
+  order again **0** DOM moves; measured in jsdom ~1 s per sort, ~0.2 s per filter (a browser is faster - not measured).
+- **Set a field…** (`SetFieldOnSelectedPuzzlesController`, `SetCollectionItemsCustomValue` + handler,
+  `my_fields/set_on_selected_modal.html.twig`): field → value + "Only where it is empty" / "Overwrite"; 422 for an
+  invalid or empty value, nothing written; toast without refresh; no-JS 303 + flash. The submit's SELECTs: 6 for any
+  selection (4 of the request and the form, the handler's 2). `GenericObjectSerializer` redacts `value`,
+  `CustomFieldsForm::$suggestions` too.
+- **Suggestions** (`OwnValueSuggestions`): every text field of collection puzzles but Private notes / What to work on is
+  one line with a `<datalist>` of the owner's earlier texts (one statement, only when rendered). "Your copy" with a text
+  field: 11 statements (was 10).
+- **Totals** (`OwnCollectionTotals`, `GetMyCollectionTotals`, `numberTotalsOfViewer()`): 2 statements, Puzzles tab only
+  (My data puzzles budget 11 → 13). Pieces bands keyed `under_500` / `from_500`… (YAML reads `500_999` as a number).
+- **Shelf labels** (`collection_labels`, `ShelfLabelQrCode`, `collections/labels.html.twig`): 3 statements of its own
+  (collections, items, "Where it is"), 7 in all; 168 labels a page; on `SilentFormSubmissionGuard::NATIVE_FORM_ROUTES`
+  (a native POST into a new tab) and carries `turbo-cache-control: no-cache` (NativeSnapshotCacheTest).
+- **You own this** (`GetOwnCopiesOfPuzzles`, `SiteSearchResults::$ownCopies`): +1 statement signed in with puzzles
+  found (`SiteSearchQueryBudgetTest`: 10 for `?q=puzzle`).
+- **Membership:** `membership.benefits.items.collection_tools` (English only).
+- Coverage: `CustomValuesCoverageTest` (4 files + 2 no-player-id services), `CustomValuesPrivacyCanaryTest` (labels pages),
+  `SuspiciousTime…` / `TrackerlessTime…CoverageTest` (`GetMyCollectionTotals` = own), scrubber test. The rating styles
+  of `my_fields/_inputs.html.twig` use `--cz-btn-*` (were `--bs-`, which resolved to nothing).
+
+**Gates** (`gates.sh`, serial): cs `8 / 8 (100%)` clean; PHPStan `[OK] No errors`; schema `[OK] The mapping files are
+correct.`; phpunit `OK, but some tests were skipped! Tests: 6222, Assertions: 376988, Skipped: 7` over every top-level
+`tests/*Test.php`, Collections, MyData, SiteSearch, CustomFields, Api, Native, SellSwap, the collection / library /
+list pages, Membership, Sentry, all MessageHandler and Query tests. SCSS compiles (sass). The whole suite was not run.
+
+**Not verified in a browser:** the chips and sort on a 390 px phone and on 1,754 real cards; the bar's ⋯ menu on a
+laptop (menu items only there) and "Print labels" opening a new tab with the selection kept; step 2 of "Set a field…"
+(focus on the value), the datalist on iOS / Android; the toast without refresh; the labels on real sticker sheets
+(named `@page` margins - Safari may ignore them and use 10 mm), the size toggle (`:has()`), print preview; the totals
+strip and the folded pile; Enter on "Your copy" in the search overlay closing it and opening the modal; the apps'
+WebView with `window.print()` and `formtarget="_blank"`. No EXPLAIN was run for the totals statement.
+
+**Open questions / decisions for Jan**
+- "Missing pieces" in the totals = how many puzzles have some (not the pieces summed); "Price paid" = a plain sum.
+- Each puzzle counts once in the totals (in two collections: the larger copies / number); pieces are × copies.
+- Suggestions on own text fields make them one line (a typed line break is no longer possible there unless the value
+  already has one) - Private notes / What to work on stay multi-line.
+- Labels: 168 a page (a first print of 1,754 draws ~10 s of QR codes before the cache); the picture is `puzzle_small`
+  also on the large label.
+- The header's "Shelf labels" shows in the apps too - print from a WebView unverified.
+- "Set a field…" clears the selection after it (like Move); keeping it for a second field is an option.
+- Visitors' chips say "Solved by me" / "Not solved by me".

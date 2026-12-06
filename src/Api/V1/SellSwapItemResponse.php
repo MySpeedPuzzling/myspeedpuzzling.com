@@ -12,7 +12,9 @@ namespace SpeedPuzzling\Web\Api\V1;
  * missing_pieces), the seller's comment, whether the offer is reserved and
  * whether it is published on the marketplace. Who an offer is reserved for
  * is the seller's business and is not exposed. The four trailing objects
- * follow WishlistItemResponse.
+ * follow WishlistItemResponse. photos: the public URLs of the photos of
+ * the seller's own copy they chose to show on the listing, in their order
+ * (empty for none) - never a private photo.
  */
 final class SellSwapItemResponse
 {
@@ -35,6 +37,8 @@ final class SellSwapItemResponse
         public null|PuzzleDifficultyResponse $difficulty,
         public null|TimePredictionResponse $prediction,
         public null|PlayerSolvesResponse $solves,
+        /** @var list<string> */
+        public array $photos = [],
     ) {
     }
 }

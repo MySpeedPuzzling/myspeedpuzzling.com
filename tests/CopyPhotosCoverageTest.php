@@ -60,6 +60,15 @@ final class CopyPhotosCoverageTest extends TestCase
         'Query/GetStoredFileReferences.php' => 'Which of the given keys a row still names (copy_photo among the other tables) - the clean-ups ask it before they delete; returns keys, never shown.',
         'Query/GetExportableCollectionItems.php' => 'The owner-only library export: COUNT(*) of the item\'s photos - a number, never a key or URL.',
 
+        // S5 - "Previously owned" and photos on a listing (docs/features/collections/home-collection/README.md "Selling and swapping", "On a listing")
+        'Services/PreviouslyOwned/SoldCopyLeavesHome.php' => self::ROWS . ' The last copy sold: its photo rows are re-pointed to the entry before the items go.',
+        'MessageHandler/DeletePreviouslyOwnedPuzzleHandler.php' => self::WRITE . ' Deletes the entry\'s photo rows; their objects after the commit, only when unreferenced.',
+        'Query/GetPreviouslyOwnedPuzzles.php' => 'The owner\'s own "Previously owned" list (bound to the signed-in player\'s id by PreviouslyOwnedOfViewer): COUNT(*) of the entry\'s photos - a number, never a key or URL.',
+        'Query/GetExportablePreviouslyOwned.php' => 'The owner-only library export: COUNT(*) of the entry\'s photos - a number, never a key or URL.',
+        'Services/PreviouslyOwned/PreviouslyOwnedOfViewer.php' => 'The read-only sheet of the signed-in player\'s own entry: its photos through CopyPhotoUrls::ofPreviouslyOwnedPuzzle() - takes no player id.',
+        'Services/ListingPhotos/ListingPhotoPicker.php' => '"Show on the listing" on the seller\'s own add / edit listing form: the photos of their own copies through CopyPhotoUrls::ofOwnPuzzle() - takes no player id; the published ones by their public copy.',
+        'MessageHandler/PublishListingPhotosHandler.php' => 'D3: the seller ticks their own photo (getOwnedBy, somebody else\'s is "not found") - its object is COPIED to a public key under players/<id>/; the private key itself is never shown or published.',
+
         'Services/Sentry/GenericObjectSerializer.php' => 'Keeps the owner\'s captions out of what is sent to Sentry: names the classes whose caption it withholds - reads nothing.',
     ];
 
@@ -125,7 +134,7 @@ final class CopyPhotosCoverageTest extends TestCase
             static fn (string $name): bool => $name !== '__construct',
         ));
 
-        self::assertSame(['ofCollectionItem', 'hasMinted', 'reset'], $public, 'A new public method is a new way to hand the photos out - decide it here.');
+        self::assertSame(['ofCollectionItem', 'ofOwnPuzzle', 'ofPreviouslyOwnedPuzzle', 'hasMinted', 'reset'], $public, 'A new public method is a new way to hand the photos out - decide it here.');
 
         foreach ($public as $name) {
             foreach ($reflection->getMethod($name)->getParameters() as $parameter) {

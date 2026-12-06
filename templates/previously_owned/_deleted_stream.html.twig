@@ -1,0 +1,4 @@
+{# An entry deleted from its sheet over the list: the modal closes, the row goes, a toast says so #}
+{{ include('_modal_close_stream.html.twig') }}
+<turbo-stream action="remove" target="previously-owned-{{ entry_id }}"></turbo-stream>
+{{ include('_toast_stream.html.twig', {message: message}) }}

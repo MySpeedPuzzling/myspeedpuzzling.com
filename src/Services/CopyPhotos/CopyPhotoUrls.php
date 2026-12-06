@@ -88,11 +88,82 @@ final class CopyPhotoUrls implements ResetInterface
     }
 
     /**
+     * The signed-in player's photos of their copies of one puzzle (every item of theirs holding it, one per stored
+     * object) - for the "Show on the listing" picker of their own listing form. Empty when the flag is off, nobody is
+     * signed in or they hold none.
+     *
+     * @return list<CopyPhotoView>
+     */
+    public function ofOwnPuzzle(string $puzzleId): array
+    {
+        $playerId = $this->signedInPlayerId();
+
+        if ($playerId === null) {
+            return [];
+        }
+
+        return $this->views($this->getOwnCopyPhotos->ofOwnPuzzle($puzzleId, $playerId));
+    }
+
+    /**
+     * The photos of one of the signed-in player's "Previously owned" entries - for its read-only sheet. Empty when the
+     * flag is off, nobody is signed in, the entry is somebody else's (never told apart) or it holds none.
+     *
+     * @return list<CopyPhotoView>
+     */
+    public function ofPreviouslyOwnedPuzzle(string $previouslyOwnedPuzzleId): array
+    {
+        $playerId = $this->signedInPlayerId();
+
+        if ($playerId === null) {
+            return [];
+        }
+
+        return $this->views($this->getOwnCopyPhotos->ofPreviouslyOwnedPuzzle($previouslyOwnedPuzzleId, $playerId));
+    }
+
+    /**
      * Whether this request put the owner's photos (or their section) on its answer
      */
     public function hasMinted(): bool
     {
         return $this->minted;
+    }
+
+    private function signedInPlayerId(): null|string
+    {
+        if ($this->enabled === false) {
+            return null;
+        }
+
+        return $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+    }
+
+    /**
+     * @param list<array{id: string, path: string, thumbnail_path: string, caption: null|string}> $photos
+     * @return list<CopyPhotoView>
+     */
+    private function views(array $photos): array
+    {
+        // The owner's own photos are on this answer - even none asked for counts: never a shared cache
+        $this->minted = true;
+
+        if ($photos === []) {
+            return [];
+        }
+
+        $now = $this->clock->now();
+        $location = $this->stores->publicLocation(OnlineMediaStore::Primary);
+
+        return array_map(
+            fn (array $photo): CopyPhotoView => new CopyPhotoView(
+                id: $photo['id'],
+                caption: $photo['caption'],
+                url: $this->presigner->presign($location, 'GET', $photo['path'], [], $now, self::URL_SECONDS),
+                thumbnailUrl: $this->presigner->presign($location, 'GET', $photo['thumbnail_path'], [], $now, self::URL_SECONDS),
+            ),
+            $photos,
+        );
     }
 
     public function reset(): void

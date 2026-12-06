@@ -7,11 +7,13 @@ namespace SpeedPuzzling\Web\Controller\SellSwap;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\MarkPuzzleAsSoldOrSwapped;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Results\PreviouslyOwned\SaleAtHome;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -43,7 +45,7 @@ final class MarkAsSoldToPlayerController extends AbstractController
         $buyer = $this->playerRepository->get($buyerPlayerId);
 
         try {
-            $this->messageBus->dispatch(new MarkPuzzleAsSoldOrSwapped(
+            $envelope = $this->messageBus->dispatch(new MarkPuzzleAsSoldOrSwapped(
                 sellSwapListItemId: $itemId,
                 playerId: $loggedPlayer->playerId,
                 buyerInput: '#' . $buyer->code,
@@ -55,7 +57,10 @@ final class MarkAsSoldToPlayerController extends AbstractController
             return $this->redirectToRoute('sell_swap_list_detail', ['playerId' => $loggedPlayer->playerId]);
         }
 
-        $this->addFlash('success', $this->translator->trans('sell_swap_list.mark_sold.success'));
+        // The sold dialog's defaults: one copy less, or the last copy into "Previously owned"
+        $atHome = $envelope->last(HandledStamp::class)?->getResult();
+        $outcome = $atHome instanceof SaleAtHome ? $atHome : new SaleAtHome(SaleAtHome::NOT_OWNED);
+        $this->addFlash('success', $this->translator->trans('previously_owned.sold.' . $outcome->outcome, ['%count%' => $outcome->copiesLeft]));
 
         $referer = $request->headers->get('referer');
         if ($referer !== null && $referer !== '') {

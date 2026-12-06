@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\ListingPhoto;
@@ -45,6 +46,36 @@ readonly final class ListingPhotoRepository
             ->where('photo.listing = :listing')
             ->setParameter('listing', $listing->id->toString())
             ->orderBy('photo.position', 'ASC')
+            ->addOrderBy('photo.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $photos;
+    }
+
+    /**
+     * The photos of several listings in one statement, in their order (listing, position, id)
+     *
+     * @param array<SellSwapListItem> $listings
+     * @return list<ListingPhoto>
+     */
+    public function ofListings(array $listings): array
+    {
+        if ($listings === []) {
+            return [];
+        }
+
+        /** @var list<ListingPhoto> $photos */
+        $photos = $this->entityManager->createQueryBuilder()
+            ->select('photo')
+            ->from(ListingPhoto::class, 'photo')
+            ->where('photo.listing IN (:listings)')
+            ->setParameter('listings', array_values(array_unique(array_map(
+                static fn (SellSwapListItem $listing): string => $listing->id->toString(),
+                $listings,
+            ))), ArrayParameterType::STRING)
+            ->orderBy('photo.listing', 'ASC')
+            ->addOrderBy('photo.position', 'ASC')
             ->addOrderBy('photo.id', 'ASC')
             ->getQuery()
             ->getResult();

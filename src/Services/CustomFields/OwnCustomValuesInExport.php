@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\CustomFields;
 use SpeedPuzzling\Web\Query\GetCollectionItemCustomValues;
 use SpeedPuzzling\Web\Query\GetCustomFields;
 use SpeedPuzzling\Web\Query\GetCustomValues;
+use SpeedPuzzling\Web\Query\GetPreviouslyOwnedPuzzleValues;
 use SpeedPuzzling\Web\Results\CustomFieldOverview;
 use SpeedPuzzling\Web\Results\Export\OwnCustomColumns;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -31,6 +32,7 @@ readonly final class OwnCustomValuesInExport
         private GetCustomFields $getCustomFields,
         private GetCustomValues $getCustomValues,
         private GetCollectionItemCustomValues $getCollectionItemCustomValues,
+        private GetPreviouslyOwnedPuzzleValues $getPreviouslyOwnedPuzzleValues,
     ) {
     }
 
@@ -53,6 +55,18 @@ readonly final class OwnCustomValuesInExport
         return $this->columns(
             static fn (CustomFieldOverview $field): bool => $field->isUsableOnCollectionItems(),
             fn (string $viewerId): array => $this->getCollectionItemCustomValues->allOfViewer($viewerId),
+        );
+    }
+
+    /**
+     * Keyed by "Previously owned" entry id - the values the collection items held when the puzzle left home, so the
+     * columns are the fields for collection items (and any other field an entry holds a value of).
+     */
+    public function onPreviouslyOwnedOfSignedInViewer(): OwnCustomColumns
+    {
+        return $this->columns(
+            static fn (CustomFieldOverview $field): bool => $field->isUsableOnCollectionItems(),
+            fn (string $viewerId): array => $this->getPreviouslyOwnedPuzzleValues->allOfViewer($viewerId),
         );
     }
 

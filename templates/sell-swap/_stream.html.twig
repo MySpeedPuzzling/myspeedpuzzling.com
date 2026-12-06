@@ -56,6 +56,13 @@
         logged_user: logged_user,
         isOwnProfile: true,
     }) }}
+{% elseif context|default('detail') == 'list' and item is defined %}
+    {# The seller's own sell/swap list: the card again (price, condition, photos) #}
+    <turbo-stream action="replace" target="library-sell-swap-{{ item.puzzleId }}">
+        <template>
+            {{ include('sell-swap/_item.html.twig', {item: item, settings: settings, isOwnProfile: true}, with_context = false) }}
+        </template>
+    </turbo-stream>
 {% else %}
     {# Puzzle detail page: update badges and dropdown #}
     <turbo-stream action="update" target="puzzle-badges-{{ puzzle_id }}">
@@ -73,4 +80,4 @@
     }) }}
 {% endif %}
 
-{{ include('_toast_stream.html.twig', {message: message}) }}
+{{ include('_toast_stream.html.twig', {message: message, type: message_type|default('success')}) }}

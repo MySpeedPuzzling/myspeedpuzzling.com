@@ -154,6 +154,8 @@
                             <span class="badge bg-danger" style="font-size: 0.75rem;">{{ 'marketplace.listing_type.free'|trans }}</span>
                         {% endif %}
 
+                        {{ include('sell-swap/_listing_photos_badge.html.twig', {count: item.photoCount|default(0)}, with_context = false) }}
+
                         {% if item.condition == 'new' %}
                             <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'marketplace.condition.new'|trans }}</span>
                         {% elseif item.condition == 'like_new' %}

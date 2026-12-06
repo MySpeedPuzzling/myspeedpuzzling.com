@@ -1,0 +1,18 @@
+{#
+    How one "Previously owned" entry left, as the sold/swapped history words it: "Sold · 3 Dec 2026 · 25 · to Jana",
+    "2 copies" when more than one left together.
+
+    Variables: row (PreviouslyOwnedRow)
+#}
+<span class="badge previously-owned-how previously-owned-how-{{ row.how.value }}">{{ ('previously_owned.how.' ~ row.how.value)|trans }}</span>
+<span>{{ row.leftAt|format_date('medium') }}</span>
+{%- if row.price is not null and row.price > 0 %}
+    <span aria-hidden="true">·</span> <span data-testid="previously-owned-price">{{ row.price }}</span>
+{%- endif %}
+{%- if row.hasCounterparty %}
+    <span aria-hidden="true">·</span>
+    <span>{{ ('previously_owned.counterparty.' ~ row.how.value)|trans({'%name%': row.buyerPlayerId is not null ? player_display_name(row.buyerPlayerName, row.buyerPlayerCode) : row.buyerName}) }}</span>
+{%- endif %}
+{%- if row.copies > 1 %}
+    <span aria-hidden="true">·</span> <span>{{ 'previously_owned.copies'|trans({'%count%': row.copies}) }}</span>
+{%- endif %}

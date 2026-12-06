@@ -1,0 +1,18 @@
+{#
+    The photos a seller shows on a listing (docs/features/collections/home-collection/README.md "On a listing", D3):
+    public copies the seller published from the photos of their own copy - never a private key. Small square
+    thumbnails through the images host (`|thumbnail`), each opening the large one in the site's gallery (lightGallery,
+    `.gallery`; without it the link opens the picture).
+
+    Variables: paths (list of public keys, in their order), puzzle_name
+#}
+{% if paths is not empty %}
+    <div class="listing-photos gallery mb-1" data-testid="listing-photos">
+        {% for path in paths %}
+            <a class="gallery-item listing-photos-item" href="{{ path|thumbnail('puzzle_large') }}" target="_blank" rel="noopener"
+               aria-label="{{ 'listing_photos.open'|trans({'%index%': loop.index, '%count%': paths|length, '%name%': puzzle_name}) }}">
+                <img src="{{ path|thumbnail('puzzle_small') }}" alt="" loading="lazy" width="56" height="56">
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}

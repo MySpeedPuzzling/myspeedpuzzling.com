@@ -44,6 +44,7 @@ final readonly class PuzzleLibraryItemsFactory
         private GetLentPuzzles $getLentPuzzles,
         private GetSellSwapListItems $getSellSwapListItems,
         private PuzzleResponseFactory $puzzleResponseFactory,
+        private string $uploadedAssetsBaseUrl,
     ) {
     }
 
@@ -200,6 +201,9 @@ final readonly class PuzzleLibraryItemsFactory
             ? null
             : ($settings->customCurrency ?? ($settings->currency !== 'custom' ? $settings->currency : null));
 
+        // Listing photos (docs/features/collections/home-collection/README.md "On a listing"): public copies, as URLs
+        $baseUrl = $this->uploadedAssetsBaseUrl;
+
         return array_values(array_map(
             static fn (SellSwapListItemOverview $item): SellSwapItemResponse => new SellSwapItemResponse(
                 itemId: $item->sellSwapListItemId,
@@ -220,6 +224,7 @@ final readonly class PuzzleLibraryItemsFactory
                 difficulty: $insights->difficulty($item->puzzleId),
                 prediction: $insights->prediction($item->puzzleId),
                 solves: $insights->solves($item->puzzleId),
+                photos: array_map(static fn (string $path): string => $baseUrl . '/' . $path, $item->photoPaths),
             ),
             $items,
         ));

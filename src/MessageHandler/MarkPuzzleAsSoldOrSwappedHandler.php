@@ -12,13 +12,15 @@ use SpeedPuzzling\Web\Entity\SoldSwappedItem;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\MarkPuzzleAsSoldOrSwapped;
-use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Repository\ConversationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Repository\SoldSwappedItemRepository;
-use SpeedPuzzling\Web\Repository\WishListItemRepository;
+use SpeedPuzzling\Web\Results\PreviouslyOwned\SaleAtHome;
+use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotosGoing;
+use SpeedPuzzling\Web\Services\PreviouslyOwned\SoldCopyLeavesHome;
 use SpeedPuzzling\Web\Services\SystemMessageSender;
+use SpeedPuzzling\Web\Value\HowPuzzleLeft;
 use SpeedPuzzling\Web\Value\SystemMessageType;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestCloser;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -28,11 +30,11 @@ readonly final class MarkPuzzleAsSoldOrSwappedHandler
 {
     public function __construct(
         private ListingRequestCloser $listingRequestCloser,
+        private ListingPhotosGoing $listingPhotosGoing,
         private ConversationRepository $conversationRepository,
         private SellSwapListItemRepository $sellSwapListItemRepository,
         private SoldSwappedItemRepository $soldSwappedItemRepository,
-        private CollectionItemRepository $collectionItemRepository,
-        private WishListItemRepository $wishListItemRepository,
+        private SoldCopyLeavesHome $soldCopyLeavesHome,
         private PlayerRepository $playerRepository,
         private SystemMessageSender $systemMessageSender,
         private ClockInterface $clock,
@@ -42,7 +44,7 @@ readonly final class MarkPuzzleAsSoldOrSwappedHandler
     /**
      * @throws SellSwapListItemNotFound
      */
-    public function __invoke(MarkPuzzleAsSoldOrSwapped $message): void
+    public function __invoke(MarkPuzzleAsSoldOrSwapped $message): SaleAtHome
     {
         $item = $this->sellSwapListItemRepository->get($message->sellSwapListItemId);
 
@@ -64,8 +66,14 @@ readonly final class MarkPuzzleAsSoldOrSwappedHandler
         // Asks for the listing close before it goes: sold to the buyer who asked (named, or nobody named while it was
         // reserved for them), unavailable for everybody else - a name typed by hand is somebody else
         $this->listingRequestCloser->listingsGoing([$item], isSale: $buyerName === null, soldTo: $buyerPlayer);
-        $this->recordSale($item, $buyerPlayer, $buyerName);
-        $this->removeEverywhere($item);
+        $sale = $this->recordSale($item, $buyerPlayer, $buyerName);
+
+        return $this->removeEverywhere(
+            $item,
+            $sale,
+            HowPuzzleLeft::fromListing($item->listingType, $message->howForBoth),
+            $message->keepInCollection,
+        );
     }
 
     /**
@@ -73,7 +81,7 @@ readonly final class MarkPuzzleAsSoldOrSwappedHandler
      * batch (MarkPuzzlesAsSoldOrSwappedHandler): the message sender flushes, and a flush must not meet a conversation
      * whose listing an earlier step of the same batch already deleted.
      */
-    public function recordSale(SellSwapListItem $item, null|Player $buyerPlayer, null|string $buyerName): void
+    public function recordSale(SellSwapListItem $item, null|Player $buyerPlayer, null|string $buyerName): SoldSwappedItem
     {
         // Create history record (TransactionCompleted domain event is dispatched from entity after flush)
         $soldSwappedItem = new SoldSwappedItem(
@@ -95,34 +103,30 @@ readonly final class MarkPuzzleAsSoldOrSwappedHandler
             SystemMessageType::ListingSold,
             $buyerPlayer?->id,
         );
+
+        return $soldSwappedItem;
     }
 
     /**
-     * The listing leaves the sell/swap list, every collection and the wishlist.
+     * The listing leaves the sell/swap list with its public photos; what happens at home - one copy less, the puzzle
+     * gone into "Previously owned", or nothing - is SoldCopyLeavesHome's (call it after recordSale(), whose sender
+     * flushes).
      */
-    public function removeEverywhere(SellSwapListItem $item): void
-    {
+    public function removeEverywhere(
+        SellSwapListItem $item,
+        SoldSwappedItem $sale,
+        HowPuzzleLeft $how,
+        bool $keepInCollection = false,
+    ): SaleAtHome {
         // The chats about it stay; their link goes before a later flush of this request meets the deleted listing
         foreach ($this->conversationRepository->findAllByListItem($item) as $conversation) {
             $conversation->listingLeft();
         }
 
+        $this->listingPhotosGoing->listingsGoing([$item]);
         $this->sellSwapListItemRepository->delete($item);
 
-        $collectionItems = $this->collectionItemRepository->findByPlayerAndPuzzle(
-            $item->player->id->toString(),
-            $item->puzzle->id->toString(),
-        );
-
-        foreach ($collectionItems as $collectionItem) {
-            $this->collectionItemRepository->delete($collectionItem);
-        }
-
-        $wishListItem = $this->wishListItemRepository->findByPlayerAndPuzzle($item->player, $item->puzzle);
-
-        if ($wishListItem !== null) {
-            $this->wishListItemRepository->delete($wishListItem);
-        }
+        return $this->soldCopyLeavesHome->afterSale($sale, $how, $keepInCollection);
     }
 
     /**

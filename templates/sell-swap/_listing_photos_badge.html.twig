@@ -1,0 +1,12 @@
+{#
+    "📷 N" on a listing card: how many photos of their own copy the seller shows on it (docs/features/collections/
+    home-collection/README.md "On a listing"). Nothing at none.
+
+    Variables: count
+#}
+{% if count > 0 %}
+    <span class="badge bg-light text-dark border fw-normal" style="font-size: 0.75rem;" data-testid="listing-photo-count"
+          title="{{ 'listing_photos.count'|trans({'%count%': count}) }}">
+        <i class="bi bi-camera me-1" aria-hidden="true"></i>{{ count }}<span class="visually-hidden"> {{ 'listing_photos.count'|trans({'%count%': count}) }}</span>
+    </span>
+{% endif %}

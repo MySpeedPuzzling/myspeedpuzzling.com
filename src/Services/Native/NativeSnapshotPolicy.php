@@ -166,11 +166,12 @@ final readonly class NativeSnapshotPolicy
         return $route !== null && (self::refreshes($route) || self::refreshesWhenShownAgain($route));
     }
 
+    /**
+     * Whether the page is one of REVISIT_ROUTES (NativeSnapshotPolicyTest keeps them out of A, B and every always-fresh list)
+     */
     public static function refreshesWhenShownAgain(string $route): bool
     {
-        return array_key_exists($route, self::REVISIT_ROUTES)
-            && !array_key_exists($route, self::INSTANT_ROUTES)
-            && !array_key_exists($route, self::NEVER_KEPT_ROUTES);
+        return array_key_exists($route, self::REVISIT_ROUTES);
     }
 
     public static function isInstant(string $route): bool

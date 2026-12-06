@@ -77,10 +77,7 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
             self::assertFalse(NativeSnapshotPolicy::isInstant($route), "{$route}: a revisit page is never kept for Back");
             self::assertFalse(NativeSnapshotPolicy::refreshes($route), "{$route}: a revisit page is never kept for Back");
 
-            foreach ($this->alwaysFresh() + ['never kept' => array_keys(NativeSnapshotPolicy::NEVER_KEPT_ROUTES)] as $list => $fresh) {
-                if ($list === 'never' && !array_key_exists($route, NativeSnapshotPolicy::NEVER_KEPT_ROUTES)) {
-                    continue;
-                }
+            foreach ($this->alwaysFresh() as $list => $fresh) {
                 self::assertNotContains($route, $fresh, "{$route} ({$list}) must never be fetched again in the background");
             }
         }

@@ -1538,7 +1538,7 @@ not change, not even a newline):
 - `brand_puzzles`, `brand_puzzles_page`, `brand_pieces_puzzles`, `puzzle_brands`: lists with counts and the viewer's badges;
 - `players` (Puzzlers): precomputed every 15 minutes + the viewer's suggestions.
 
-Left out on purpose (C, as before): ~~the puzzle list~~ - B since 2026-12-06 ("The puzzle list as B" below). **Ladders** - another stream is reworking their caches (`LadderTable`, `GetFastest*`); add them once that lands.
+Left out on purpose (C, as before): ~~the puzzle list~~ - B since 2026-12-06 ("The puzzle list as B" below). **Ladders** - the overview is B since 2026-12-06, the full boards stay C ("Times boards as B" below).
 **Messages** - B since 2026-12-06 ("Page cache, after stage B" below); notifications, the chat, every form, clock and
 live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" page and the profile's sub-tabs stay C.
 
@@ -1963,6 +1963,26 @@ live page), `ShownAgainTest`, `NativeAccountNoticesTest`, `NativeSnapshotPolicyT
   tab → Back and re-tap → the form at the top (`native_add_form_scroll.js`). The joined front start-over is JVM-tested
   only (two reports in a row were not produced on the emulator). With a first page slower than 20 s, a quick action is
   routed before the tab's start redirect and the redirect still replaces it (the generic gate) - older than this change.
+
+## Times boards as B (2026-12-06)
+
+After PR #624 (the full boards' "Show more" and gap row are GET forms answered by `LadderRowsController` with Turbo
+Streams - the rows are appended next to the ones on screen, outside the board's Live renders).
+
+- **The overview is B** (`ladder`, `ladder_country`): six Top 10 boards (`LadderTable`, two rendered at once, four lazy),
+  no reveal on them - their "Show more" is a link to the full board. The refresh re-renders each loaded board with its
+  props: the two eager ones from the fresh page's markup, the four lazy ones from the server (the fresh page has their
+  placeholders) - the same requests as a fresh load of the page (the page + four boards). Walked on the iOS 26.1
+  simulator and the API 36 emulator: the overview scrolled to its lazy boards, a profile, Back - the copy at once at the
+  same place (1416 / 1396 px), one `ladder` GET + four `LadderTable` renders, nothing moved.
+- **The full boards stay C** (`ladder_*_pieces*`): `NativePageRefreshScriptTest::testAFullBoardStaysFreshItsRevealedRowsWouldNotSurviveARefresh`
+  runs the real Live library on a board whose gap row was revealed by a stream-like change: on **Back** the copy's rows
+  are the library's own and the fresh markup holds the first window - the revealed rows are gone, the gap row is back,
+  the form's window is back at the start; on a live page **shown again** the revealed rows stay (they are the script's)
+  but the gap row comes back between them. Neither is clean. Making them B needs the puzzle list's hold
+  (`data-msp-refresh-hold`: a component holding the mark is never re-rendered by the refresh) - `times_board_controller.js`
+  would put the mark into the board after its first reveal; a board with nothing revealed could re-render as the
+  overview's do (docs/TODO.md).
 
 ## Verified
 

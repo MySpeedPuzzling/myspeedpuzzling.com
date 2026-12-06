@@ -171,7 +171,9 @@ final class NativeSnapshotCacheTest extends WebTestCase
         yield 'notifications' => ['/en/notifications'];
         yield 'add form' => ['/en/puzzle-add'];
         yield 'stopwatch' => ['/en/stopwatch'];
-        yield 'ladder' => ['/en/ladder'];
+        // A full Times board: rows a reveal ("Show more", the gap row) brought by a Turbo Stream would be lost or doubled
+        // by the refresh's re-render (NativePageRefreshScriptTest::testAFullBoardStaysFreshItsRevealedRowsWouldNotSurviveARefresh)
+        yield 'full board' => ['/en/ladder/solo/500-pieces'];
         yield 'more' => ['/native/en/more'];
     }
 
@@ -189,6 +191,7 @@ final class NativeSnapshotCacheTest extends WebTestCase
         yield 'puzzlers' => ['/en/puzzlers'];
         yield 'messages' => ['/en/messages'];
         yield 'puzzle list' => ['/en/puzzle'];
+        yield 'ladder' => ['/en/ladder'];
     }
 
     #[DataProvider('refreshedPages')]

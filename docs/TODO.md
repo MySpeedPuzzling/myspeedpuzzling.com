@@ -55,8 +55,10 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Apps: page cache, after stage B (`docs/features/mobile-apps/native-chrome.md` "Page cache, stage B")
 - [x] The puzzle list (Puzzles tab root) as B - 2026-12-06 (native-chrome.md "The puzzle list as B")
-- [ ] Ladders as B once the ladder cache stream has landed (`LadderTable` is lazy, 4 per page) - and after PR #624 (only the
-      new rows of "Show more" / gap rows are sent): check that a B refresh keeps the rows a player revealed
+- [x] Ladders as B: the overview (`ladder`, `ladder_country`) - 2026-12-06 (native-chrome.md "Times boards as B")
+- [ ] The full Times boards as B with the puzzle list's hold: `times_board_controller.js` marks the board after its first
+      reveal (`data-msp-refresh-hold`), so the refresh never re-renders a board with revealed rows (it would lose them on
+      Back and put the gap row back between them when shown again - `NativePageRefreshScriptTest`)
 - [x] Messages list as B with the optimistic read on tap (proposal section 6) - 2026-12-06
 - [x] Rows without an id are morphed by position: every list row of a B page has a stable id (native-chrome.md "Page
       cache, after stage B") - 2026-12-06

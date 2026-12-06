@@ -73,6 +73,25 @@ final class NativePageRefreshScriptTest extends TestCase
     }
 
     /**
+     * Why the full Times boards stay class C (the overview with its Top 10 boards is B): "Show more" and the gap row bring
+     * rows by a Turbo Stream, outside the board's Live renders (#624) - a refresh's re-render of the board loses them on
+     * Back (the copy's rows are the library's own, the fresh markup has the first window: the gap row is back, the
+     * revealed rows gone, the form's window back to the start) and puts the gap row back between them on a live page
+     * shown again. Making them B needs a hold of the revealed board (the puzzle list's `data-msp-refresh-hold`)
+     */
+    public function testAFullBoardStaysFreshItsRevealedRowsWouldNotSurviveARefresh(): void
+    {
+        $back = $this->harness(['scenario' => 'revealed-rows', 'start' => 'live', 'real' => true, 'via' => 'back']);
+        self::assertSame(['row-0', 'row-1', 'row-2', 'row-3', 'row-4', 'row-5', 'row-6', 'row-7', 'row-8'], $back['revealed']);
+        self::assertSame(['rows' => ['row-0', 'row-1', 'gap', 'row-8'], 'limit' => '2'], $back['board'], 'Back: the revealed rows are gone');
+
+        $shown = $this->harness(['scenario' => 'revealed-rows', 'start' => 'live', 'real' => true, 'via' => 'shown']);
+        /** @var array{rows: list<string>} $board */
+        $board = $shown['board'];
+        self::assertContains('gap', $board['rows'], 'shown again: the gap row is back between rows already revealed');
+    }
+
+    /**
      * The puzzle list (class B): while "Show more" appended pages, its grid carries `data-msp-refresh-hold` - PuzzleSearch
      * is not re-rendered (that would drop the pages, a jump) on Back nor when shown again; the rest of the page is
      */

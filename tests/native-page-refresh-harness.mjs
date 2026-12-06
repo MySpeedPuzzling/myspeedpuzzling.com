@@ -698,6 +698,49 @@ switch (input.scenario) {
         out.after = state();
         break;
     }
+    // A full Times board (LadderTable, fullBoard): its "Show more" / gap row bring rows by a Turbo Stream, outside the Live
+    // Component's own renders (LadderRowsController, #624). What does a refresh's re-render of the board do with them?
+    // `via`: `back` (the copy restored, then refreshed) or `shown` (the live page shown again)
+    case 'revealed-rows': {
+        const board = (version) => `<table><tbody id="rows"><tr id="row-0"><td>1 ${version}</td></tr><tr id="row-1"><td>2 ${version}</td></tr>`
+            + `<tr class="gap"><td>6 more</td></tr><tr id="row-8"><td>9 ${version}</td></tr></tbody></table>`
+            + `<form id="more" data-turbo-stream><input name="limit" value="2"></form>`;
+        const withBoard = (html, version) => html.replace('<p id="times-text">', `${board(version)}<p id="times-text">`);
+        let visibility = 'visible';
+        Object.defineProperty(w.document, 'visibilityState', { get: () => visibility, configurable: true });
+        // The board as the server rendered it first (a render of the component itself)
+        componentAnswer = () => ({ status: 200, body: withBoard(liveRoot('v1'), 'v1') });
+        await settle(50);
+        const component = await live.getComponent($('#live-1'));
+        await component.render();
+        await settle(100);
+        // The player taps the gap row: the stream puts rows 3-8 in its place and the form's window moves on
+        const gap = $('#rows .gap');
+        gap.insertAdjacentHTML('afterend', [3, 4, 5, 6, 7, 8].map((rank) => `<tr id="row-${rank - 1}"><td>${rank} v1</td></tr>`).join(''));
+        gap.remove();
+        $('#more').outerHTML = '<form id="more" data-turbo-stream><input name="limit" value="8"></form>';
+        out.revealed = [...w.document.querySelectorAll('#rows tr')].map((row) => row.id || row.className);
+        answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? withBoard(livePage('v2'), 'v2') : otherPage(`${path} fetched`) });
+        componentAnswer = () => ({ status: 200, body: withBoard(liveRoot('v3'), 'v3') });
+        if (input.via === 'shown') {
+            w.document.body.setAttribute('data-msp-fetched-at', String(Date.now() - 60000));
+            visibility = 'hidden';
+            w.document.dispatchEvent(new w.Event('visibilitychange'));
+            await settle(1100);
+            visibility = 'visible';
+            w.document.dispatchEvent(new w.Event('visibilitychange'));
+            await settle(800);
+        } else {
+            await leave();
+            await back();
+            await settle(600);
+        }
+        out.board = {
+            rows: [...w.document.querySelectorAll('#rows tr')].map((row) => row.id || row.className),
+            limit: w.document.querySelector('#more input')?.getAttribute('value') ?? null,
+        };
+        break;
+    }
     // Rows keyed by id or not: a row that arrives above on a page shown again (outside a component Turbo's morph, inside
     // one the library's own) - does the node the player looked at keep its row, or is it rewritten by position?
     case 'row-identity': {

@@ -198,8 +198,8 @@ Membership) opening in the browser is by design.
 - [x] Google Analytics off in the apps (`is_web()`; Jan can veto) - privacy-answers.md updated (Tracking: No)
 - [x] "Report" on profiles, result comments, marketplace listings + admin section + e-mail
   ([../content-reports.md](../content-reports.md)); migration `Version20261202010348` (new table only)
-- [ ] **Jan approves** the privacy policy + Terms draft (all 6 locales; until then behind `LEGAL_TEXTS_V2`, off - turn
-  it on before any store review): apps section 19, children section 20 (minimum age since 2026-12-03), reports kept after the
+- [x] **Jan approves** the privacy policy + Terms draft (approved 2026-12-03, `LEGAL_TEXTS_V2=1` live on production and
+  sandbox): apps section 19, children section 20 (minimum age since 2026-12-03), reports kept after the
   reported player's deletion (section 18), Turnstile + jsDelivr added; Terms split into general
   (account, children, community rules with "as soon as we can", your content) / the Stripe membership terms (shown on
   the web only) / in-app membership / final. Review fixes of 2026-12-03 in (operator + publisher, retention after

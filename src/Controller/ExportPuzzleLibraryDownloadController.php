@@ -56,11 +56,8 @@ final class ExportPuzzleLibraryDownloadController extends AbstractController
 
         // The player's own fields on their collection items and "Previously owned" entries - of whoever is signed in,
         // which is this player
-        $document = $this->exportBuilder->build(
-            $player,
-            $this->ownCustomValuesInExport->onCollectionItemsOfSignedInViewer(),
-            $this->ownCustomValuesInExport->onPreviouslyOwnedOfSignedInViewer(),
-        );
+        [$onItems, $onPreviouslyOwned] = $this->ownCustomValuesInExport->onLibraryOfSignedInViewer();
+        $document = $this->exportBuilder->build($player, $onItems, $onPreviouslyOwned);
         $file = $this->writer->write($document, ExportFormat::from($format));
 
         $filename = sprintf(

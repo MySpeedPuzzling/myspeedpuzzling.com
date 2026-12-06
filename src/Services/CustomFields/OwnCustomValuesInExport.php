@@ -59,15 +59,32 @@ readonly final class OwnCustomValuesInExport
     }
 
     /**
-     * Keyed by "Previously owned" entry id - the values the collection items held when the puzzle left home, so the
-     * columns are the fields for collection items (and any other field an entry holds a value of).
+     * The library export's two sections at once - keyed by collection item id and by "Previously owned" entry id
+     * (the values the items held when the puzzle left home). The player's fields are read once for both: one
+     * statement for a player without fields, three with (the fields, the items' values, the entries' values).
+     *
+     * @return array{OwnCustomColumns, OwnCustomColumns} collection items, "Previously owned"
      */
-    public function onPreviouslyOwnedOfSignedInViewer(): OwnCustomColumns
+    public function onLibraryOfSignedInViewer(): array
     {
-        return $this->columns(
-            static fn (CustomFieldOverview $field): bool => $field->isUsableOnCollectionItems(),
-            fn (string $viewerId): array => $this->getPreviouslyOwnedPuzzleValues->allOfViewer($viewerId),
-        );
+        $viewerId = $this->retrieveLoggedUserProfile->getProfile()?->playerId;
+
+        if ($viewerId === null) {
+            return [new OwnCustomColumns(), new OwnCustomColumns()];
+        }
+
+        $fields = $this->getCustomFields->ofPlayer($viewerId);
+
+        if ($fields === []) {
+            return [new OwnCustomColumns(), new OwnCustomColumns()];
+        }
+
+        $usableOnItems = static fn (CustomFieldOverview $field): bool => $field->isUsableOnCollectionItems();
+
+        return [
+            $this->columnsOf($fields, $usableOnItems, $this->getCollectionItemCustomValues->allOfViewer($viewerId)),
+            $this->columnsOf($fields, $usableOnItems, $this->getPreviouslyOwnedPuzzleValues->allOfViewer($viewerId)),
+        ];
     }
 
     /**
@@ -88,7 +105,16 @@ readonly final class OwnCustomValuesInExport
             return new OwnCustomColumns();
         }
 
-        $values = $valuesOf($viewerId);
+        return $this->columnsOf($fields, $inUseHere, $valuesOf($viewerId));
+    }
+
+    /**
+     * @param list<CustomFieldOverview> $fields
+     * @param callable(CustomFieldOverview): bool $inUseHere
+     * @param array<string, CustomValues> $values
+     */
+    private function columnsOf(array $fields, callable $inUseHere, array $values): OwnCustomColumns
+    {
         $held = [];
 
         foreach ($values as $rowValues) {

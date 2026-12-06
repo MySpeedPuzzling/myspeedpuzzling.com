@@ -108,7 +108,7 @@ final class CustomValuesCoverageTest extends TestCase
 
         // The owner-only exports
         'Controller/ExportPuzzlerDataDownloadController.php' => 'The results export (403 unless the URL\'s player is the signed-in one): calls OwnCustomValuesInExport::onResultsOfSignedInViewer(), which takes no player id.',
-        'Controller/ExportPuzzleLibraryDownloadController.php' => 'The library export (403 unless the URL\'s player is the signed-in one): calls OwnCustomValuesInExport::onCollectionItemsOfSignedInViewer() / onPreviouslyOwnedOfSignedInViewer(), which take no player id.',
+        'Controller/ExportPuzzleLibraryDownloadController.php' => 'The library export (403 unless the URL\'s player is the signed-in one): calls OwnCustomValuesInExport::onLibraryOfSignedInViewer(), which takes no player id.',
         'Services/PuzzlerDataExporter.php' => self::EXPORT_WRITER,
         'Services/Export/SectionedExportWriter.php' => self::EXPORT_WRITER,
         'Services/Export/PuzzleLibraryExportBuilder.php' => 'Builds the owner-only library export: puts the OwnCustomColumns it is handed onto the `collection_items` rows by item id and the `previously_owned` rows by entry id - its own queries (GetExportable…) select nothing of the values.',
@@ -191,7 +191,7 @@ final class CustomValuesCoverageTest extends TestCase
             \SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesOnResults::class => ['ofSignedInViewer'],
             \SpeedPuzzling\Web\Services\CustomFields\AddFormCustomFields::class => ['forForm', 'saveSubmitted'],
             // Not a shared page, but the same rule: an export can only carry the downloading player's own
-            \SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesInExport::class => ['onResultsOfSignedInViewer', 'onCollectionItemsOfSignedInViewer', 'onPreviouslyOwnedOfSignedInViewer'],
+            \SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesInExport::class => ['onResultsOfSignedInViewer', 'onCollectionItemsOfSignedInViewer', 'onLibraryOfSignedInViewer'],
             // "Previously owned": the list and the read-only sheet can only be the signed-in player's own
             \SpeedPuzzling\Web\Services\PreviouslyOwned\PreviouslyOwnedOfViewer::class => ['listOfSignedInViewer', 'entryOfSignedInViewer'],
             // "My data": the same rule - the table can only carry the signed-in player's own

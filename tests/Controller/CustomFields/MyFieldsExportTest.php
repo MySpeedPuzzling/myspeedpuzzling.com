@@ -227,9 +227,10 @@ final class MyFieldsExportTest extends WebTestCase
             }
         });
 
-        // One statement for a player without any field (the fields), two with fields (+ the values) - constant
+        // One statement for a player without any field (the fields); with fields + the values of each section - the
+        // library has two (collection items, "Previously owned"). Constant whatever they hold.
         self::assertSame($withField, $withMany, $url . ': more fields and values must not cost more statements');
-        self::assertSame(1, $withField - $without, $url . ': a player with fields pays one statement more than one without');
+        self::assertSame($url === self::LIBRARY ? 2 : 1, $withField - $without, $url . ': a player with fields pays one statement more per section of values');
     }
 
     public function testThePlayerWithoutFieldsPaysOneStatementAndGetsTheFilesAsTheyWere(): void

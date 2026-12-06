@@ -107,7 +107,7 @@
             <section class="ss-section" aria-labelledby="ss-browse-{{ mode }}">
                 <h2 class="ss-label" id="ss-browse-{{ mode }}">{{ 'site_search.browse.title'|trans }}</h2>
                 <div class="ss-chips">
-                    <a class="ss-chip" href="{{ path('puzzles') }}"><i class="bi-puzzle" aria-hidden="true"></i> {{ 'site_search.browse.puzzles'|trans }}</a>
+                    <a class="ss-chip" href="{{ path('puzzles') }}">{{ include('_puzzle_icon.html.twig') }} {{ 'site_search.browse.puzzles'|trans }}</a>
                     <a class="ss-chip" href="{{ path('puzzle_brands') }}"><i class="ci-view-grid" aria-hidden="true"></i> {{ 'site_search.browse.brands'|trans }}</a>
                     <a class="ss-chip" href="{{ path('players') }}"><i class="bi-people" aria-hidden="true"></i> {{ 'site_search.browse.players'|trans }}</a>
                     <a class="ss-chip" href="{{ path('events') }}"><i class="ci-calendar" aria-hidden="true"></i> {{ 'site_search.browse.events'|trans }}</a>

@@ -26,7 +26,7 @@
                             {% if puzzle.puzzleImage %}
                                 {{ lazy_puzzle_image(puzzle.puzzleImage, 'puzzle_small', '', loop.index, 56, 'ss-thumb-img', 56, puzzle.puzzleImageRatio) }}
                             {% else %}
-                                <i class="bi-puzzle" aria-hidden="true"></i>
+                                {{ include('_puzzle_icon.html.twig') }}
                             {% endif %}
                         </span>
                         <span class="ss-row-text">

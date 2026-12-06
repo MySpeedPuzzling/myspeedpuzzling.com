@@ -11,8 +11,10 @@ use SpeedPuzzling\Web\Results\MyRelaxSolve;
 use SpeedPuzzling\Web\Results\PlayersPerCountry;
 use SpeedPuzzling\Web\Results\PuzzleSolver;
 use SpeedPuzzling\Web\Results\PuzzleSolversGroup;
+use SpeedPuzzling\Web\Results\RelaxPuzzleSolve;
 use SpeedPuzzling\Web\Results\UnfinishedPuzzleResult;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
+use SpeedPuzzling\Web\Services\RelaxSolvesBoard;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UnfinishedResultsBoard;
 use SpeedPuzzling\Web\Value\PuzzlingType;
@@ -122,9 +124,22 @@ final class PuzzleTimes
     public int $soloTimesCount = 0;
     public int $duoTimesCount = 0;
     public int $groupTimesCount = 0;
+    // Every relax solve of the tab (untimedCountsByPuzzleId()) - before the blocklist and the filters: it gates the
+    // statements of the relax rows and keeps a tab with relax solves only clickable
     public int $soloRelaxCount = 0;
     public int $duoRelaxCount = 0;
     public int $groupRelaxCount = 0;
+
+    /**
+     * "Solved in relax mode" of the tab, after the leaderboard (RelaxSolvesBoard, docs/features/relax-solves.md): one row
+     * per player or pair/team, newest solve first - the solves of a row newest first
+     *
+     * @var array<string, non-empty-list<RelaxPuzzleSolve>>
+     */
+    public array $relaxRows = [];
+
+    // The relax solves in $relaxRows - the count on the button above the leaderboard and on the list's heading
+    public int $relaxSolvesCount = 0;
 
     /**
      * The whole filtered leaderboard - the chart, the median/average and "your rank" read all of it
@@ -225,6 +240,7 @@ final class PuzzleTimes
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private GetMyRelaxSolves $getMyRelaxSolves,
+        readonly private RelaxSolvesBoard $relaxSolvesBoard,
     ) {
     }
 
@@ -457,6 +473,13 @@ final class PuzzleTimes
                 : null,
         );
 
+        $this->populateRelaxRows(
+            loggedPlayerId: $loggedPlayerId,
+            activeCountry: $activeCountry,
+            favoritePlayers: $this->onlyFavoritePlayers === true && $loggedProfile !== null
+                ? [...array_values($loggedProfile->favoritePlayers), ...($loggedPlayerId !== null ? [$loggedPlayerId] : [])]
+                : null,
+        );
         $this->populateMyRelaxAttempts($loggedPlayerId);
 
         $this->myAttempts = [];
@@ -791,6 +814,55 @@ final class PuzzleTimes
 
                 $this->myUnfinishedAttempts = $mine;
             }
+        }
+    }
+
+    /**
+     * "Solved in relax mode" of the tab (docs/features/relax-solves.md "Puzzle page, who solved it relaxed"): loaded only
+     * when the tab counts a relax solve - no statement more for every other puzzle and tab. Never part of $times.
+     *
+     * @param null|list<string> $favoritePlayers
+     */
+    private function populateRelaxRows(
+        null|string $loggedPlayerId,
+        null|CountryCode $activeCountry,
+        null|array $favoritePlayers,
+    ): void {
+        $this->relaxRows = [];
+        $this->relaxSolvesCount = 0;
+
+        $tabRelaxCount = match ($this->category) {
+            'duo' => $this->duoRelaxCount,
+            'group' => $this->groupRelaxCount,
+            default => $this->soloRelaxCount,
+        };
+
+        if ($tabRelaxCount === 0) {
+            return;
+        }
+
+        assert($this->puzzleId !== null);
+        $tabType = match ($this->category) {
+            'duo' => PuzzlingType::Duo,
+            'group' => PuzzlingType::Team,
+            default => PuzzlingType::Solo,
+        };
+
+        $this->relaxRows = $this->relaxSolvesBoard->rows(
+            solves: array_values(array_filter(
+                $this->getPuzzleSolvers->relaxByPuzzleId($this->puzzleId),
+                static fn (RelaxPuzzleSolve $solve): bool => $solve->puzzlingType === $tabType,
+            )),
+            viewerId: $loggedPlayerId,
+            onlyFirstTries: $this->onlyFirstTries,
+            onlyUnboxed: $this->onlyUnboxed,
+            country: $activeCountry,
+            favoritePlayers: $favoritePlayers,
+            onlyMyTeams: $this->onlyMyTeams === true && $loggedPlayerId !== null && $this->category !== 'solo',
+        );
+
+        foreach ($this->relaxRows as $row) {
+            $this->relaxSolvesCount += count($row);
         }
     }
 

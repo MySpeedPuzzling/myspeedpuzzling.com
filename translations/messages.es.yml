@@ -18033,3 +18033,11 @@ site_search:
         title: "Sin resultados para «%query%»"
         text: "Prueba un nombre más corto, el código de marca de la caja o escanea su código de barras."
         add_puzzle: "Añadir un puzzle que falta"
+relax_solvers:
+    heading: "Resuelto en modo relax (%count%×)"
+    note: "Sin tiempo, sin posición. Lo más reciente primero."
+    no_date: "Sin fecha"
+    photo: "Foto del puzzle terminado"
+    solved_times: "Resuelto %count%×"
+    no_times_heading: "Aún no hay tiempos"
+    no_times_text: "%count%× resuelto en modo relax. Cronometra tu resolución y sé el primero en la clasificación."

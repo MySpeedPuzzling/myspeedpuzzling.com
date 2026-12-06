@@ -18032,3 +18032,11 @@ site_search:
         title: "Keine Treffer für „%query%“"
         text: "Versuche einen kürzeren Namen, den Markencode auf der Schachtel oder scanne den Barcode."
         add_puzzle: "Fehlendes Puzzle hinzufügen"
+relax_solvers:
+    heading: "Im Relax-Modus gelöst (%count%×)"
+    note: "Keine Zeit, kein Rang. Neueste zuerst."
+    no_date: "Kein Datum"
+    photo: "Foto vom fertigen Puzzle"
+    solved_times: "%count%× gelöst"
+    no_times_heading: "Noch keine Zeiten"
+    no_times_text: "%count%× im Relax-Modus gelöst. Miss deine Zeit und setz dich an die Spitze der Rangliste."

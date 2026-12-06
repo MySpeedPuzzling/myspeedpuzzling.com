@@ -41,6 +41,7 @@ final class BlocklistCanaryTest extends WebTestCase
     use AnalyticsStudioTesting;
     use InteractsWithLiveComponents;
     use UnfinishedResultSeeding;
+    use RelaxSolveSeeding;
     use TrackerlessTimeSeeding;
     use ParticipantLinkSuggestionsSeeding;
     use TimesBoardSnapshotSwitch;
@@ -389,6 +390,41 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
+    }
+
+    /**
+     * "Solved in relax mode" after the puzzle page's leaderboard (docs/features/relax-solves.md): the blocked player's own
+     * relax solve and a pair they are in - the bystander sees both, the blocker neither, not even counted on the link
+     */
+    public function testBlockedPlayersRelaxSolvesAreNowhereOnThePuzzlePage(): void
+    {
+        $browser = self::createClient();
+        $puzzle = PuzzleFixture::PUZZLE_500_05;
+
+        $this->seedRelaxSolve(self::BLOCKED, $puzzle);
+        $this->seedRelaxSolve(self::BYSTANDER, $puzzle, puzzlers: [self::BYSTANDER, self::BLOCKED]);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+
+        foreach (['solo', 'duo'] as $category) {
+            foreach ([self::BYSTANDER => true, self::BLOCKER => false] as $viewer => $sees) {
+                TestingLogin::asPlayer($browser, $viewer);
+                $component = $this->createLiveComponent('PuzzleTimes', ['puzzleId' => $puzzle, 'piecesCount' => 500, 'category' => $category], $browser);
+                $component->setRouteLocale('en');
+                $html = $component->render()->toString();
+
+                if ($sees) {
+                    self::assertStringContainsString(self::BLOCKED_NAME, $html, "No canary: the bystander does not see the {$category} relax solve.");
+                    self::assertStringContainsString('data-testid="relax-row"', $html);
+                } else {
+                    self::assertStringNotContainsString(self::BLOCKED, $html, 'The blocker is shown a player they blocked.');
+                    self::assertStringNotContainsString(self::BLOCKED_NAME, $html, 'The blocker is shown a player they blocked.');
+                    self::assertStringNotContainsString('data-testid="relax-row"', $html);
+                }
+            }
+        }
     }
 
     public function testBlockedPlayersUnfinishedResultsAreNowhereOnThePuzzlePage(): void

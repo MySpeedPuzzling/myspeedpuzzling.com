@@ -17994,3 +17994,11 @@ site_search:
         title: "「%query%」に一致するものはありません"
         text: "短い名前、箱のブランドコードで試すか、バーコードをスキャンしてください。"
         add_puzzle: "足りないパズルを追加"
+relax_solvers:
+    heading: "リラックスモードで完成（%count%回）"
+    note: "タイムなし・順位なし。新しい順。"
+    no_date: "日付なし"
+    photo: "完成写真"
+    solved_times: "%count%回完成"
+    no_times_heading: "まだタイムがありません"
+    no_times_text: "リラックスモードで%count%回完成しています。タイムを計って、ランキングの最初の一人になりましょう。"

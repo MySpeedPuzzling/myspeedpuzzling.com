@@ -41,6 +41,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
 {
     use AnalyticsStudioTesting;
     use UnfinishedResultSeeding;
+    use RelaxSolveSeeding;
     use TrackerlessTimeSeeding;
     use ParticipantLinkSuggestionsSeeding;
     use TimesBoardSnapshotSwitch;
@@ -134,6 +135,19 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         $this->assertOnlyTheFriendSees($browser, '/en/puzzle/' . PuzzleFixture::PUZZLE_1500_01, self::OWNER_NAME);
         self::assertStringContainsString('data-testid="unfinished-row"', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * "Solved in relax mode" (docs/features/relax-solves.md) - on a puzzle she has no time of, so the relax list is the
+     * only place that could name her
+     */
+    public function testHerRelaxSolveOnThePuzzlePageNamesHerForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $this->seedRelaxSolve(self::OWNER, PuzzleFixture::PUZZLE_1500_01);
+
+        $this->assertOnlyTheFriendSees($browser, '/en/puzzle/' . PuzzleFixture::PUZZLE_1500_01, self::OWNER_NAME);
+        self::assertStringContainsString('data-testid="relax-row"', (string) $browser->getResponse()->getContent());
     }
 
     private function makeHerAnArtist(): void

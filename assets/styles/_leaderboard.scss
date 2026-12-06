@@ -1078,3 +1078,92 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
         text-align: start;
     }
 }
+
+// Relax solves (docs/features/relax-solves.md "Puzzle page, who solved it relaxed"): the link above the leaderboard - the
+// newest solvers' faces, the count - and the list after it, tinted like tea so it reads as its own list, not ranked rows
+$lb-relax-ground: #f7f1e8;
+$lb-relax-ink: #7a5a2e;
+
+.lb-relax-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 3px 10px 3px 4px;
+    border-radius: 999px;
+    background: $lb-relax-ground;
+    color: $lb-relax-ink;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        color: $lb-relax-ink;
+        text-decoration: underline;
+    }
+}
+
+.lb-relax-faces {
+    display: inline-flex;
+
+    .lb-avatar {
+        margin: 0;
+        box-shadow: 0 0 0 2px $lb-relax-ground;
+        border-radius: 50%;
+    }
+
+    .lb-avatar + .lb-avatar {
+        margin-left: -6px;
+    }
+}
+
+.lb-relax {
+    padding: 10px 8px 6px;
+    border-radius: 12px;
+    background: $lb-relax-ground;
+    // The link above the leaderboard lands below the site header and the compact bar, like "Jump to me"
+    scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + .75rem);
+
+    .lb-table {
+        --bs-table-bg: transparent;
+        --bs-table-striped-bg: transparent;
+    }
+}
+
+.lb-relax-heading {
+    margin: 0 2px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: $lb-relax-ink;
+}
+
+.lb-relax-note {
+    margin: 2px 2px 6px;
+    font-size: .75rem;
+    color: $lb-secondary;
+}
+
+.lb-relax-row .lb-time-date {
+    margin-top: 0;
+    line-height: $lb-line;
+}
+
+.lb-relax-extras {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    padding-left: $lb-indent;
+    font-size: .75rem;
+}
+
+.lb-relax-extras .badge {
+    // The striped rows are as light as a secondary pill - a hairline keeps "×2" visible on every row
+    border: 1px solid rgba(0, 0, 0, .12);
+    background: #fff !important;
+    color: $lb-secondary;
+    font-weight: 500;
+}
+
+.lb-relax-more[aria-expanded="true"] {
+    display: none;
+}

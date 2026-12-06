@@ -18036,3 +18036,11 @@ site_search:
         title: "Nic neodpovídá „%query%“"
         text: "Zkus kratší název, kód značky z krabice nebo naskenuj čárový kód."
         add_puzzle: "Přidat chybějící puzzle"
+relax_solvers:
+    heading: "Složeno v relax módu (%count%×)"
+    note: "Bez času, bez pořadí. Nejnovější nahoře."
+    no_date: "Bez data"
+    photo: "Fotka složených puzzle"
+    solved_times: "Složeno %count%×"
+    no_times_heading: "Zatím žádné časy"
+    no_times_text: "%count%× složeno v relax módu. Změř si čas a buď první v žebříčku."

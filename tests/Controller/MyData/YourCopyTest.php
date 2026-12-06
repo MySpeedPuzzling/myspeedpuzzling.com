@@ -379,8 +379,9 @@ final class YourCopyTest extends WebTestCase
         $browser->request('GET', self::IN_COLLECTION);
 
         self::assertResponseIsSuccessful();
-        // 10 before "Your copy" (the puzzle and its brand loaded lazily); now one statement reads what the sheet shows
-        $this->assertQueryCountAtMost($browser, 9, 'Your copy of a member without fields');
+        // 10 before "Your copy" (the puzzle and its brand loaded lazily); now one statement reads what the sheet shows,
+        // plus one for the photos of the copy (GetOwnCopyPhotos - COPY_PHOTOS is on in tests)
+        $this->assertQueryCountAtMost($browser, 10, 'Your copy of a member without fields');
     }
 
     public function testASaveDoesNotReadWhatOnlyTheSheetShows(): void
@@ -410,8 +411,9 @@ final class YourCopyTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', self::IN_COLLECTION);
         self::assertResponseIsSuccessful();
-        // One more than without fields: the item's values (GetCollectionItemCustomValues) - 11 before "Your copy"
-        $this->assertQueryCountAtMost($browser, 10, 'Your copy of a member with a field and a stored value');
+        // One more than without fields: the item's values (GetCollectionItemCustomValues) - 11 before "Your copy", the
+        // photos of the copy included
+        $this->assertQueryCountAtMost($browser, 11, 'Your copy of a member with a field and a stored value');
 
         self::ensureKernelShutdown();
         $browser = self::createClient();
@@ -422,8 +424,8 @@ final class YourCopyTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', $page);
         self::assertResponseIsSuccessful();
-        // No collections to move to are read for a player without membership - 9 before "Your copy"
-        $this->assertQueryCountAtMost($browser, 8, 'Your copy of a player without membership');
+        // No collections to move to are read for a player without membership - 9 before "Your copy", the photos included
+        $this->assertQueryCountAtMost($browser, 9, 'Your copy of a player without membership');
     }
 
     public function testTheCollectionPageRunsNoStatementForTheSheet(): void

@@ -6654,6 +6654,11 @@ edition:
     "just_get_in": "Vous voulez simplement entrer ?"
     "get_link_instead": "Recevoir plutôt un code de connexion"
     "submitting": "Enregistrement…"
+    "for_account": "Pour %email%"
+    "switch_title": "Vous êtes connecté en tant que %current%"
+    "switch_intro": "Ce lien définit un nouveau mot de passe pour %target% et vous connecte à ce compte. %current% sera déconnecté ici."
+    "switch_continue": "Continuer en tant que %target%"
+    "switch_stay": "Rester connecté en tant que %current%"
     "request_new": "Recevoir un nouveau lien"
   "social":
     "continue_with": "Continuer avec %provider%"

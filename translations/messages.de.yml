@@ -6586,6 +6586,11 @@ auth:
         just_get_in: "Sie möchten einfach nur hinein?"
         get_link_instead: "Stattdessen einen Anmeldecode anfordern"
         submitting: "Wird gespeichert…"
+        for_account: "Für %email%"
+        switch_title: "Sie sind als %current% angemeldet"
+        switch_intro: "Dieser Link legt ein neues Passwort für %target% fest und meldet Sie mit diesem Konto an. %current% wird hier abgemeldet."
+        switch_continue: "Als %target% fortfahren"
+        switch_stay: "Als %current% angemeldet bleiben"
         request_new: "Neuen Link senden"
     social:
         continue_with: "Weiter mit %provider%"

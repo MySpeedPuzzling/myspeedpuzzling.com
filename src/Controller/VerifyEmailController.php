@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
 use SpeedPuzzling\Web\Exceptions\EmailVerificationTokenExpired;
 use SpeedPuzzling\Web\Exceptions\InvalidEmailVerificationToken;
 use SpeedPuzzling\Web\Message\VerifyEmail;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,7 +39,9 @@ final class VerifyEmailController extends AbstractController
     #[Route(
         path: '/verify-email',
         name: 'verify_email',
-        defaults: [NativeAuthPageSubscriber::ROUTE_DEFAULT => true],
+        // Opened by signed-in players above all (in the apps nearly always): the negotiated page language must not
+        // overwrite the one saved on their profile
+        defaults: [NativeAuthPageSubscriber::ROUTE_DEFAULT => true, UserLocaleListener::KEEPS_PLAYER_LOCALE => true],
         methods: ['GET'],
     )]
     public function __invoke(Request $request): Response

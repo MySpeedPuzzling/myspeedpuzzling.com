@@ -6576,6 +6576,11 @@ guides:
     "just_get_in": "とにかくサインインしたいですか？"
     "get_link_instead": "代わりにサインインコードを受け取る"
     "submitting": "保存中…"
+    "for_account": "%email% のアカウント"
+    "switch_title": "%current% としてサインイン中です"
+    "switch_intro": "このリンクは %target% の新しいパスワードを設定し、そのアカウントでサインインします。ここでの %current% はサインアウトされます。"
+    "switch_continue": "%target% として続ける"
+    "switch_stay": "%current% のままにする"
     "request_new": "新しいリンクを受け取る"
   "social":
     "continue_with": "%provider%で続ける"

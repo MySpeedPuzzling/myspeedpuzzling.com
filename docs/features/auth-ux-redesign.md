@@ -473,6 +473,13 @@ primary action per page), the `?email=` URL hand-off.
 - **Sign the user in after the reset** (change from today, where they are sent back to `/login`
   to type the password they just chose). Owner decision — see §7 D4. If rejected, keep the button
   label "Save new password" and redirect to `/login` with the email prefilled.
+- **Never a silent account switch (2026-12-06)**: the form shows the account under the title ("For
+  jan@example.com"), and a visitor signed in to ANOTHER account first gets "You're signed in as X" with
+  "Continue as jan@example.com" (`?switch=1`, only then the form; its POST keeps the flag) and "Stay signed in
+  as X" (to the profile, the link stays unused) - the pattern of the sign-in link's switch step. Someone could
+  send their own reset link; in the apps the link opens the app and the form is a sheet without an address bar
+  (mobile-apps/links-and-quick-actions.md "E-mailed account links"). `PasswordResetAccountSwitchTest` (web + both
+  apps).
 - Dead token page: keep, add "‹ Back to sign in" above h1, primary button "Email me a new link".
 
 ### 4.7 Social sign-up interstitial — `/register/social`

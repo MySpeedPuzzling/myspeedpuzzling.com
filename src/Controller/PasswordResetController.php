@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
+use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Exceptions\InvalidPasswordResetToken;
 use SpeedPuzzling\Web\Exceptions\PasswordResetTokenExpired;
 use SpeedPuzzling\Web\FormData\ResetPasswordFormData;
@@ -13,7 +14,10 @@ use SpeedPuzzling\Web\FormType\ResetPasswordFormType;
 use SpeedPuzzling\Web\Message\ResetPassword;
 use SpeedPuzzling\Web\Security\LoginFormAuthenticator;
 use SpeedPuzzling\Web\Security\UserAccountProvider;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\ValidatePasswordResetToken;
+use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,9 +42,17 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * whoever holds a live token controls the mailbox, which is exactly what an
  * emailed sign-in link already accepts as proof - sending them to /login to type
  * the password they chose seconds ago added friction, not security.
+ *
+ * The form names the account it resets, and a visitor signed in to ANOTHER account is asked first ("You're signed in
+ * as X" - Continue / Stay), as the e-mailed sign-in link does (SignInLinkCheckController): someone could send their own
+ * reset link, and in the apps (the link opens the app, the form is a sheet without an address bar) saving it would
+ * otherwise switch the app to their account silently. Only Continue (`?switch=1`) shows the form; Stay keeps the
+ * session and leaves the token unused.
  */
 final class PasswordResetController extends AbstractController
 {
+    public const string SWITCH_QUERY = 'switch';
+
     public function __construct(
         private readonly MessageBusInterface $messageBus,
         private readonly ValidatePasswordResetToken $validatePasswordResetToken,
@@ -48,6 +60,7 @@ final class PasswordResetController extends AbstractController
         private readonly LoggerInterface $logger,
         private readonly Security $security,
         private readonly UserAccountProvider $userAccountProvider,
+        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -73,8 +86,32 @@ final class PasswordResetController extends AbstractController
             return $this->renderDeadToken('invalid');
         }
 
+        $signedIn = $this->getUser();
+        $switching = $signedIn instanceof UserAccount && $signedIn->userId !== $userAccount->userId;
+
+        // Before the form handles anything: a POST without the confirmation changes nothing either
+        if ($switching && $request->query->get(self::SWITCH_QUERY) !== '1') {
+            if (!$request->isMethodSafe()) {
+                // Back to the question (a full-page POST never answers 200 - Turbo would discard it)
+                return $this->redirectToRoute('password_reset', ['token' => $token], Response::HTTP_SEE_OTHER);
+            }
+
+            $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+            return $this->noReferrer($this->render('password_reset.html.twig', [
+                'switch_from' => $profile !== null
+                    ? PlayerDisplayName::of($profile->playerName, $profile->code)
+                    : (NativeAuthPendingConfirmation::maskEmail($signedIn->email) ?? $signedIn->email),
+                'account_email' => $userAccount->email,
+                'token' => $token,
+            ]));
+        }
+
         $data = new ResetPasswordFormData();
-        $form = $this->createForm(ResetPasswordFormType::class, $data);
+        // After Continue the form's own POST keeps the confirmation
+        $form = $this->createForm(ResetPasswordFormType::class, $data, $switching ? [
+            'action' => $this->generateUrl('password_reset', ['token' => $token, self::SWITCH_QUERY => '1']),
+        ] : []);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -106,6 +143,7 @@ final class PasswordResetController extends AbstractController
                 return $this->noReferrer($this->render('password_reset.html.twig', [
                     'form' => $form,
                     'account_email' => $userAccount->email,
+                    'switch_from' => null,
                 ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY)));
             }
 
@@ -135,6 +173,7 @@ final class PasswordResetController extends AbstractController
             // password under the right account. Not an enumeration leak - only the
             // holder of a live token for this account ever sees the page.
             'account_email' => $userAccount->email,
+            'switch_from' => null,
         ]));
     }
 

@@ -135,7 +135,7 @@ verified association. Tests: `SignInLinkInTheAppsTest`, `NativeEndpointsTest::te
 | Login CSRF through the sign-in link | The guard above: no silent session swap, no self-submit in the apps for a link this WebView did not ask for. |
 | A relaunch from Recents re-opens an old link | Android ignores a launch intent with `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` and replaces a used intent (`setIntent`). |
 | A Debug build's link secrets on another host | A Debug build opens production's links on its own base URL - but never a link that is a secret (both shells refuse `/login-link/*`, `/verify-email`, `/password-reset/*` when the link host is not the base host - `IncomingLinks.carriesSecret`). For a local test build of these links set the link host = base host (`-Pmsp.linkHost=localhost`, `MSP_LINK_HOST`). |
-| A reset or confirmation link someone else sent, opened in an app signed in to another account | Confirmation: confirms the link's own account, signs nobody in or out (`EmailedAccountLinksTest`). Reset: the form names nobody, and saving signs the app in as the link's account - the same as the web does today (auth-ux-redesign.md D4: a live token proves the mailbox). Not new with the apps. |
+| A reset or confirmation link someone else sent, opened in an app signed in to another account | Confirmation: confirms the link's own account, signs nobody in or out (`EmailedAccountLinksTest`). Reset: the form names its account, and signed in to another account the page asks first ("You're signed in as X" - Continue / Stay; Stay keeps the session and the link unused) - web and apps (`PasswordResetAccountSwitchTest`, auth-ux-redesign.md §4.6). |
 
 ## Jan's console steps
 
@@ -187,9 +187,11 @@ In the app:
 - **Confirmation** opens as a page in the Me tab: the GET confirms (idempotent, `StateChangingGetRoutesTest`) and shows
   "Email address confirmed" with a link to the profile, whether the app is signed out, signed in to the same account or
   to another one (the link's account is confirmed; nobody is signed in or out). The unverified banner on pages already
-  open in other tabs goes at their next load.
+  open in other tabs goes at their next load. The page keeps the signed-in player's saved language
+  (`UserLocaleListener::KEEPS_PLAYER_LOCALE` - it negotiates its own from the phone).
 - **Password reset** opens as the sign-in funnel's sheet (`NativePathConfiguration::MODAL_ROUTES`) over the Me tab;
-  saving signs the app's WebView in and lands on the profile (the 303 to `my_profile` leaves the sheet), the profile
+  the form names the account, and an app signed in to another account is asked first (Continue / Stay, as the sign-in
+  link does); saving signs the app's WebView in and lands on the profile (the 303 to `my_profile` leaves the sheet), the profile
   reports `auth-state` and the other tabs start over signed in. Before, the reset happened in Safari and signed in
   Safari only.
 - **When it reaches the phones**: iOS needs no new build - the app routes by the server's path configuration, and iOS

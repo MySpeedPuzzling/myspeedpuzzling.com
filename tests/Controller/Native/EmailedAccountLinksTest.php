@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Message\SendEmailVerificationLink;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Services\Native\NativeAppLinks;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -84,7 +85,7 @@ final class EmailedAccountLinksTest extends WebTestCase
 
                 if ($signedIn) {
                     self::assertInstanceOf(UserAccount::class, $user, $message);
-                    self::assertNotSame($account, $user->email, $message . ': the app stays signed in as itself');
+                    self::assertSame(self::regularPlayersEmail(), $user->email, $message . ': the app stays signed in as itself');
                 } else {
                     self::assertNull($user, $message . ': a confirmation is not a sign-in');
                 }
@@ -114,6 +115,16 @@ final class EmailedAccountLinksTest extends WebTestCase
             self::assertInstanceOf(UserAccount::class, $user, $platform);
             self::assertSame($account, $user->email, $platform);
         }
+    }
+
+    private static function regularPlayersEmail(): string
+    {
+        $player = self::getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertNotNull($player->userId);
+        $account = self::getContainer()->get(UserAccountRepository::class)->findByUserId($player->userId);
+        self::assertNotNull($account);
+
+        return $account->email;
     }
 
     private function signInLinkUrl(KernelBrowser $browser, string $email): string

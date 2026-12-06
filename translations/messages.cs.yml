@@ -6662,6 +6662,11 @@ auth:
         just_get_in: "Chcete se jen dostat dovnitř?"
         get_link_instead: "Pošlete si přihlašovací kód"
         submitting: "Ukládáme…"
+        for_account: "Pro účet %email%"
+        switch_title: "Jste přihlášeni jako %current%"
+        switch_intro: "Tento odkaz nastaví nové heslo účtu %target% a přihlásí vás do něj. %current% se tady odhlásí."
+        switch_continue: "Pokračovat jako %target%"
+        switch_stay: "Zůstat přihlášen jako %current%"
         request_new: "Poslat mi nový odkaz"
     social:
         continue_with: "Pokračovat přes %provider%"

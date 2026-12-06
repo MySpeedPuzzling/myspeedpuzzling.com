@@ -45,7 +45,7 @@
     's-artist-twice': {title: 'The same artist exists twice', where: 'Artists', keywords: 'merge duplicate'},
     's-artist-not-artist': {title: 'An “artist” is really a brand, a title or nonsense', where: 'Artists', keywords: 'delete wrong remove'},
     's-artist-page': {title: 'An artist page needs a photo, bio or links', where: 'Artists', keywords: 'edit page profile'},
-    's-wrong-picture': {title: 'A puzzle shows the wrong picture', where: 'Needs improvement', keywords: 'image photo wrong picture'},
+    's-wrong-picture': {title: 'A picture to check', where: 'Needs improvement', keywords: 'image photo wrong picture check fine'},
     's-time-typo': {title: 'A time is clearly a typo', where: 'Time verification', keywords: 'too fast too slow hours minutes pair solo'},
     's-time-real': {title: 'A time is surprising, but could be real', where: 'Time verification', keywords: 'fast top puzzler plausible looks fine'},
     's-time-replied': {title: 'The player replied to “Needs verification”', where: 'Time verification', keywords: 'player replied keep it marked unmark'},
@@ -410,11 +410,11 @@
                 <section id="improvement" class="mg-section">
                     <h2><span class="mg-section-icon"><i class="bi bi-wrench-adjustable" aria-hidden="true"></i></span>Puzzles needing improvement</h2>
                     <div class="mg-where"><i class="bi bi-link-45deg" aria-hidden="true"></i><a href="{{ path('puzzles_needing_improvement') }}">Puzzles needing improvement</a> (footer)</div>
-                    <p>A public work list: puzzles without an EAN, and pictures that need improving. Filter by brand or by your own collection - the boxes on your shelf are the easiest to fix. As a moderator you also see the filter and badge <span class="badge bg-danger">Wrong picture</span>.</p>
+                    <p>A public work list: puzzles without an EAN, and pictures that need improving. Filter by brand or by your own collection - the boxes on your shelf are the easiest to fix. As a moderator you also see the filter and badge <span class="badge bg-danger">Check the picture: may not show the puzzle</span>. Click a picture to see it big.</p>
                     <div class="mg-situations">
                         {{ _self.situation_start(situations, 's-wrong-picture') }}
-                            <p>The analysis thinks the picture is not this puzzle at all. It can be wrong too.</p>
-                            <p class="mg-do"><span class="mg-do-label">Do</span>Compare with the name, brand and pieces. Really wrong → <span class="mg-btn is-primary">Edit puzzle</span> and upload a picture of the right box. Unsure → leave it.</p>
+                            <p>The analysis thinks the picture may not show the puzzle's image. It is right for packaging photos (a tube, a tin, a bag, a closed cube box) and often wrong for a photographed artwork (food, flowers, pins).</p>
+                            <p class="mg-do"><span class="mg-do-label">Do</span>Open the picture and compare with the name, brand and pieces. Fine → <span class="mg-btn is-approve">Picture is fine</span>: it leaves the list until the picture changes (the puzzle's history names you). Really wrong → <span class="mg-btn is-primary">Edit puzzle</span> and upload a picture of the right box. Unsure → leave it.</p>
                         </div></details>
                     </div>
                 </section>

@@ -1,0 +1,12 @@
+{#
+    "Picture is fine" on "Puzzles needing improvement" (ConfirmPuzzlePictureController): the row's "Check the picture"
+    badge becomes "Picture checked" and the button goes; a toast says so.
+
+    Parameters: puzzle_id, message
+#}
+{{ include('_toast_stream.html.twig', {message: message}) }}
+
+<turbo-stream action="replace" target="improvement-wrong-picture-{{ puzzle_id }}">
+    <template>{{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle_id, need: 'picture_confirmed'}, with_context = false) }}</template>
+</turbo-stream>
+<turbo-stream action="remove" target="improvement-picture-fine-{{ puzzle_id }}"></turbo-stream>

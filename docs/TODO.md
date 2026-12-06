@@ -4,6 +4,17 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Puzzles needing improvement - smart order + "Check the picture" (`docs/features/puzzles-needing-improvement.md`, 2026-12-06)
+- [ ] The image pipeline's `notThePicture` (artwork kind `other`) is mostly wrong on photographed artwork (food, flowers,
+      pins - nearly all of the 40 most-solved of 171 marks, 2026-12-06); right on packaging photos (tubes, tins, pouches,
+      cube boxes). Moderators clear false alarms one by one ("Picture is fine") - the real fix is in the pipeline's kind
+      check (tools/puzzle-vision `artwork_refine.py`), and the same mark sets `crop_trust.estimateLowConfidence` for the
+      difficulty estimates
+- [ ] Jan's call: "Picture is fine" earns no karma (one click) - change in `KarmaDerivation` if it should
+- [ ] The wanted size (700 px on the longer side) is only in the image badge's `title` - phones never show it
+- [ ] Pages shift under a helper as their suggestions move rows to the end (page 2 may skip a few) - a "from where I
+      was" cursor if it bothers people
+
 ## Apps - glass top bar (`docs/features/mobile-apps/native-chrome.md` "Glass top bar", Jan's F14, 2026-12-05)
 - [ ] Jan tries the new builds and says good or not (no kill switch - a revert is the way back)
 - [ ] Walk iOS 17-18 (the solid bar, no runtime here) and a real iPhone / Android phone

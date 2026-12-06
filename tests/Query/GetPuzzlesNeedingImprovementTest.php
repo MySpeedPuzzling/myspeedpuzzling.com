@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\SeedsCropTrustAnalyses;
 use SpeedPuzzling\Web\Value\ImprovementFilter;
 use SpeedPuzzling\Web\Value\ImprovementNeed;
+use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -155,6 +156,66 @@ final class GetPuzzlesNeedingImprovementTest extends KernelTestCase
 
         self::assertTrue($rows[PuzzleFixture::PUZZLE_500_01]->eanProposed);
         self::assertFalse($rows[PuzzleFixture::PUZZLE_9000]->eanProposed);
+    }
+
+    /**
+     * The first pages are work nobody has done yet: a puzzle whose every listed need already has a suggestion waiting
+     * for review comes after all others, whatever its solved count (Jan, 2026-12-06)
+     */
+    public function testPuzzlesWhoseEveryNeedIsSuggestedComeLast(): void
+    {
+        // CHANGE_REQUEST_WITH_IMAGE proposes a new photo of PUZZLE_500_02 (which has its EAN)
+        $image = $this->ids($this->query->page(new ImprovementFilter(need: ImprovementNeed::Image), 1000, 0));
+        self::assertSame(PuzzleFixture::PUZZLE_500_02, $image[count($image) - 1]);
+
+        $all = $this->byId($this->query->page(new ImprovementFilter(), 1000, 0));
+        self::assertSame(PuzzleFixture::PUZZLE_500_02, array_key_last($all));
+
+        // CHANGE_REQUEST_PENDING proposes an EAN for PUZZLE_500_01: last among the puzzles without one
+        self::changePuzzleEan(PuzzleFixture::PUZZLE_500_01, null);
+        $ean = $this->ids($this->query->page(new ImprovementFilter(need: ImprovementNeed::Ean), 1000, 0));
+        self::assertSame(PuzzleFixture::PUZZLE_500_01, $ean[count($ean) - 1]);
+
+        // The order holds across pages: the second page continues where the first ended
+        $firstTwo = $this->ids($this->query->page(new ImprovementFilter(need: ImprovementNeed::Ean), 2, 0));
+        $next = $this->ids($this->query->page(new ImprovementFilter(need: ImprovementNeed::Ean), 2, 2));
+        self::assertSame(array_slice($ean, 0, 4), [...$firstTwo, ...$next]);
+    }
+
+    public function testTheImageSizeSaysWhyItNeedsImproving(): void
+    {
+        $rows = $this->byId($this->query->page(new ImprovementFilter(need: ImprovementNeed::Image), 1000, 0));
+
+        self::assertSame([600, 441, false], [$rows[PuzzleFixture::PUZZLE_300]->imageWidth, $rows[PuzzleFixture::PUZZLE_300]->imageHeight, $rows[PuzzleFixture::PUZZLE_300]->imagePartOfPhoto]);
+        self::assertSame([482, 340, true], [$rows[PuzzleFixture::PUZZLE_2000]->imageWidth, $rows[PuzzleFixture::PUZZLE_2000]->imageHeight, $rows[PuzzleFixture::PUZZLE_2000]->imagePartOfPhoto]);
+        self::assertNull($rows[PuzzleFixture::PUZZLE_500_02]->imageWidth, 'no artwork analysis');
+
+        // An analysis of an earlier picture says nothing about this one
+        self::seedArtwork(self::getContainer()->get(Connection::class), PuzzleFixture::PUZZLE_300, 'improve-300-old.jpg', artwork: [100, 100], original: [100, 100]);
+        $rows = $this->byId($this->query->page(new ImprovementFilter(need: ImprovementNeed::Image), 1000, 0));
+        self::assertNull($rows[PuzzleFixture::PUZZLE_300]->imageWidth);
+    }
+
+    public function testAPictureAModeratorFoundFineIsNotCheckedAgain(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $moderator = new ImprovementFilter(need: ImprovementNeed::WrongPicture, viewerModerates: true);
+
+        // Confirmed another picture - this one is still to check
+        $database->executeStatement('UPDATE puzzle SET picture_confirmed_fingerprint = :fingerprint WHERE id = :id', [
+            'fingerprint' => PuzzleImageFingerprint::of('improve-1500-01-old.jpg'),
+            'id' => PuzzleFixture::PUZZLE_1500_01,
+        ]);
+        self::assertSame([PuzzleFixture::PUZZLE_1500_01], $this->ids($this->query->page($moderator, 1000, 0)));
+
+        $database->executeStatement('UPDATE puzzle SET picture_confirmed_fingerprint = :fingerprint WHERE id = :id', [
+            'fingerprint' => PuzzleImageFingerprint::of('improve-1500-01.jpg'),
+            'id' => PuzzleFixture::PUZZLE_1500_01,
+        ]);
+        self::assertSame([], $this->ids($this->query->page($moderator, 1000, 0)));
+        self::assertSame(0, $this->query->count($moderator));
+        self::assertNotContains(PuzzleFixture::PUZZLE_1500_01, $this->ids($this->query->page(new ImprovementFilter(viewerModerates: true), 1000, 0)));
+        self::assertTrue($this->query->hintForPuzzle(PuzzleFixture::PUZZLE_1500_01, true)?->isEmpty());
     }
 
     public function testHintForOnePuzzle(): void

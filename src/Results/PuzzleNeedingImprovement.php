@@ -18,10 +18,15 @@ readonly final class PuzzleNeedingImprovement
         public bool $eanProposed,
         /** The current picture's crop_trust analysis marks its resolution (low resolution artwork, small original) */
         public bool $imageNeedsImprovement,
-        /** The current picture is not the puzzle's picture - only ever true for moderating viewers */
+        /** The current picture may not show the puzzle and no moderator confirmed it - only ever true for moderating viewers */
         public bool $wrongPicture,
         /** A player's proposal with a new photo waits for a moderator */
         public bool $imageProposed,
+        /** The puzzle's picture (the artwork found in the photo) in pixels - the current picture's `artwork` analysis; null when not analysed */
+        public null|int $imageWidth = null,
+        public null|int $imageHeight = null,
+        /** The artwork is only a part of a bigger photo (a box, a table) - "too small in the photo" rather than "low resolution" */
+        public bool $imagePartOfPhoto = false,
     ) {
     }
 }

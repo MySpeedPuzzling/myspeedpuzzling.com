@@ -448,8 +448,8 @@ final class YourCopyTest extends WebTestCase
         $this->startCountingQueries($browser);
         $crawler = $browser->request('GET', self::IN_COLLECTION);
         self::assertResponseIsSuccessful();
-        // The sheet with a field and a stored value (10) and the suggestions
-        $this->assertQueryCountAtMost($browser, 11, 'Your copy with "Where it is"');
+        // The sheet with a field and a stored value (10), the photos of the copy and the suggestions
+        $this->assertQueryCountAtMost($browser, 12, 'Your copy with "Where it is"');
 
         $input = $crawler->filter('input[name="my_fields[' . $where . ']"]');
         self::assertSame('Attic', $input->attr('value'));

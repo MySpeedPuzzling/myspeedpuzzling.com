@@ -41,7 +41,7 @@ final class GetSuspiciousTimeCaseDetailTest extends KernelTestCase
 
     public function testTheCardShowsTheTimeTheExpectationThePuzzleAndThePlayer(): void
     {
-        $cards = $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_FAST]);
+        $cards = $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_FAST], isAdmin: true);
 
         self::assertCount(1, $cards);
         $card = $cards[0];
@@ -85,7 +85,7 @@ final class GetSuspiciousTimeCaseDetailTest extends KernelTestCase
         );
         $this->cloneSolvingTime(SuspiciousTimesFixture::TIME_STEADY_FAST, ['player_id' => SuspiciousTimesFixture::PLAYER_EDITION, 'seconds_to_solve' => 8000]);
 
-        $card = $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_FAST])[0];
+        $card = $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_FAST], isAdmin: true)[0];
 
         self::assertContains(['pieces' => 4000, 'seconds' => 34200, 'type' => 'direct', 'solves' => 5], $card->baselines);
         self::assertCount(1, $card->sameDay);
@@ -95,7 +95,7 @@ final class GetSuspiciousTimeCaseDetailTest extends KernelTestCase
 
         // A puzzle a competition keeps secret is never listed - like in every moderator queue
         $this->database->executeStatement("UPDATE puzzle SET hide_until = " . TestClock::SQL_NOW . " + INTERVAL '30 days' WHERE id = :id", ['id' => SuspiciousTimesFixture::PUZZLE_ORCHARD]);
-        self::assertSame([], $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_FAST])[0]->sameDay);
+        self::assertSame([], $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_FAST], isAdmin: true)[0]->sameDay);
     }
 
     public function testAnotherEditionKeptSecretSinceIsNeverNamed(): void
@@ -107,14 +107,39 @@ final class GetSuspiciousTimeCaseDetailTest extends KernelTestCase
                 'reasons' => '[{"code": "faster_than_usual", "params": {"expected": 3600, "entered": 1300, "ratio": 2.77, "pieces": 520, "source": "pace"}}, {"code": "other_edition", "params": {"puzzle_id": "' . SuspiciousTimesFixture::PUZZLE_LIGHTHOUSE_1600 . '", "name": "Lighthouse Cove", "pieces": 1600}}]',
             ],
         );
-        self::assertCount(2, $this->detail->cards([SuspiciousTimesFixture::CASE_MARKED])[0]->reasons);
+        self::assertCount(2, $this->detail->cards([SuspiciousTimesFixture::CASE_MARKED], isAdmin: true)[0]->reasons);
 
         // A competition hides the 1600-piece puzzle after the scan named it
         $this->database->executeStatement("UPDATE puzzle SET hide_until = " . TestClock::SQL_NOW . " + INTERVAL '30 days' WHERE id = :id", ['id' => SuspiciousTimesFixture::PUZZLE_LIGHTHOUSE_1600]);
 
-        $card = $this->detail->cards([SuspiciousTimesFixture::CASE_MARKED])[0];
+        $card = $this->detail->cards([SuspiciousTimesFixture::CASE_MARKED], isAdmin: true)[0];
         self::assertSame([SuspiciousTimeReasonCode::FasterThanUsual], array_map(static fn ($reason) => $reason->code, $card->reasons));
         self::assertSame([SuspiciousTimeReasonCode::FasterThanUsual], array_map(static fn ($reason) => $reason->code, $card->reasonsShown));
+    }
+
+    public function testAPrivateTrackersTimeIsNoCardForAModerator(): void
+    {
+        $this->database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => SuspiciousTimesFixture::PLAYER_STEADY]);
+
+        // Asked for by its id, a moderator gets nothing of it (docs/features/suspicious-time-review.md "Private profiles")
+        self::assertSame([], $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_FAST], isAdmin: false));
+        self::assertSame([SuspiciousTimesFixture::CASE_MARKED], array_map(
+            static fn ($card): string => $card->caseId,
+            $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_FAST, SuspiciousTimesFixture::CASE_MARKED], isAdmin: false),
+        ));
+
+        $card = $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_FAST], isAdmin: true)[0];
+        self::assertSame('Sam Steady', $card->playerName);
+        self::assertTrue($card->playerPrivate);
+    }
+
+    public function testAPrivateMemberOfAPairIsMaskedForAModerator(): void
+    {
+        $pair = $this->raiseCopyOf(SuspiciousTimesFixture::TIME_SLOW_PAIR, [], trigger: SuspiciousTimeReasonCode::BelowSlowFloor, score: 15.0, expectedSeconds: 36000);
+        $this->database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => SuspiciousTimesFixture::PLAYER_FLAGGED]);
+
+        self::assertSame(['Pat Partner', 'Private player'], $this->detail->cards([$pair['caseId']], isAdmin: false)[0]->groupMembers);
+        self::assertSame(['Pat Partner', 'Fay Flagged'], $this->detail->cards([$pair['caseId']], isAdmin: true)[0]->groupMembers);
     }
 
     public function testAPairsPeopleAndTheNoticesOfTheMark(): void
@@ -125,7 +150,7 @@ final class GetSuspiciousTimeCaseDetailTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         // In the order asked for
-        $cards = $this->detail->cards([$pair['caseId'], SuspiciousTimesFixture::CASE_MARKED]);
+        $cards = $this->detail->cards([$pair['caseId'], SuspiciousTimesFixture::CASE_MARKED], isAdmin: true);
 
         self::assertSame([$pair['caseId'], SuspiciousTimesFixture::CASE_MARKED], [$cards[0]->caseId, $cards[1]->caseId]);
         self::assertSame(SuspicionDirection::Slow, $cards[0]->direction);
@@ -152,7 +177,7 @@ final class GetSuspiciousTimeCaseDetailTest extends KernelTestCase
         $caseId = $this->database->fetchOne('SELECT id FROM suspicious_time_case WHERE time_id = :id', ['id' => SuspiciousTimesFixture::TIME_SLOW_PAIR]);
         self::assertIsString($caseId);
 
-        $card = $this->detail->cards([$caseId])[0];
+        $card = $this->detail->cards([$caseId], isAdmin: true)[0];
 
         self::assertNull($card->expectedSeconds);
         self::assertNull($card->ratio());
@@ -162,7 +187,7 @@ final class GetSuspiciousTimeCaseDetailTest extends KernelTestCase
         self::assertEqualsWithDelta(540000 / $median, $card->communityRatio(), 0.001);
 
         // A case with an expectation of the player's own has none
-        $own = $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_SLOW])[0];
+        $own = $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_SLOW], isAdmin: true)[0];
         self::assertNull($own->communityMedianSeconds());
         self::assertNull($own->communityRatio());
     }
@@ -171,7 +196,7 @@ final class GetSuspiciousTimeCaseDetailTest extends KernelTestCase
     {
         $this->database->executeStatement('UPDATE puzzle_solving_time SET seconds_to_solve = 27000 WHERE id = :id', ['id' => SuspiciousTimesFixture::TIME_STEADY_FAST]);
 
-        $card = $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_FAST])[0];
+        $card = $this->detail->cards([SuspiciousTimesFixture::CASE_PENDING_FAST], isAdmin: true)[0];
 
         self::assertTrue($card->isEditedSinceScan());
         self::assertSame(27000, $card->seconds);

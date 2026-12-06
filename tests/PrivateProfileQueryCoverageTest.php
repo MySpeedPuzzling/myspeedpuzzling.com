@@ -17,7 +17,7 @@ final class PrivateProfileQueryCoverageTest extends TestCase
 {
     private const string GLOBAL_RANKING = 'Global ranking / leaderboard: private players are left out for everybody - nobody is ranked differently for different viewers.';
     private const string BACKGROUND = 'Background job with no viewer (cron, sync, sitemap).';
-    private const string TIME_VERIFICATION = 'Time verification queue (admins and moderators): a private player\'s queued times are shown - only those, with the numbers the card needs (docs/features/suspicious-time-review.md, Jan 2026-10-07); the raw setting is a badge on the card.';
+    private const string TIME_VERIFICATION = 'Time verification queue: a private player\'s queued times are shown to admins only - only those, with the numbers the card needs; moderators never see them (TimeVerificationPrivacy, docs/features/suspicious-time-review.md, Jan 2026-12-06); the raw setting is a badge on the card.';
 
     /** Files allowed to read the raw column, besides going through PrivateProfileAccess */
     private const array RAW_COLUMN = [
@@ -69,6 +69,7 @@ final class PrivateProfileQueryCoverageTest extends TestCase
         'Services/ComparisonSubjectVisibility.php' => 'Write side with an explicit owner id: the owner\'s allow-list row is read in the same statement - handlers never see the ambient viewer.',
         'Services/Digest/PlayerPeriodActivityReader.php' => 'The activity digest (a background e-mail) and the owner\'s "Your week" page for one player: applies that recipient\'s allow-list rows and blocks in the SQL itself - a consumer has no viewer for the service.',
         'Services/PrivateProfileAccess.php' => 'The one place that decides.',
+        'Value/TimeVerificationPrivacy.php' => 'The time verification queue\'s rule by the reviewer\'s role, not by a viewer\'s allow list: a private player\'s times are for admins only (docs/features/suspicious-time-review.md, Jan 2026-12-06).',
         'Services/PuzzleIntelligence/MspRatingCalculator.php' => self::BACKGROUND,
         'Services/PuzzleIntelligence/PuzzleIntelligenceRecalculator.php' => self::BACKGROUND,
         'Services/PuzzleIntelligence/RatingEntriesSync.php' => self::BACKGROUND,

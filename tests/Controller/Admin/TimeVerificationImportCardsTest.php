@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Value\ExpectedTimeSource;
 use SpeedPuzzling\Web\Value\SuspicionAssessment;
 use SpeedPuzzling\Web\Value\SuspicionCheckOutcome;
 use SpeedPuzzling\Web\Value\SuspicionDirection;
+use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReason;
 use SpeedPuzzling\Web\Value\SuspiciousTimeReasonCode;
 use SpeedPuzzling\Web\Value\SuspiciousTimeTier;
@@ -123,6 +124,38 @@ final class TimeVerificationImportCardsTest extends WebTestCase
         $this->browser->request('POST', '/admin/time-verification/' . $scenario['cases'][0] . '/trust', $fields);
         self::assertResponseRedirects('/admin/time-verification?tab=fast&import=' . $scenario['batch']);
         self::assertCount(2, $this->browser->followRedirect()->filter('[data-testid="time-verification-case"]'));
+    }
+
+    public function testAPrivatePlayersImportIsForAdminsOnly(): void
+    {
+        $scenario = $this->importWithRaisedResults('cardprivate', importedSeconds: [3050, 3150, 3250], raised: 3);
+        $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(new GrantModeratorRole(PlayerFixture::PLAYER_REGULAR));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $card = '[data-testid="time-verification-import-card"][data-batch-id="' . $scenario['batch'] . '"]';
+        $form = $this->browser->request('GET', '/admin/time-verification')->filter($card)->filter('form[action$="/trust"]');
+        $fields = self::hidden($form);
+        $this->database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => $scenario['player']->id->toString()]);
+
+        // Gone from the moderator's queue (docs/features/suspicious-time-review.md "Private profiles")
+        $crawler = $this->browser->request('GET', '/admin/time-verification');
+        self::assertCount(0, $crawler->filter($card));
+        self::assertCount(0, $crawler->filter('[data-testid="time-verification-case"]')->reduce(
+            static fn (Crawler $case): bool => in_array(substr((string) $case->attr('id'), 5), $scenario['cases'], true),
+        ));
+        self::assertCount(0, $this->browser->request('GET', '/admin/time-verification?tab=fast&import=' . $scenario['batch'])->filter('[data-testid="time-verification-case"]'));
+
+        // "Looks fine - all 3" from the page opened before decides nothing
+        $this->browser->request('POST', (string) $form->attr('action'), $fields);
+        self::assertResponseRedirects();
+        self::assertSame(3, $this->database->fetchOne(
+            'SELECT COUNT(*) FROM suspicious_time_case WHERE id IN (:ids) AND status = :pending',
+            ['ids' => $scenario['cases'], 'pending' => SuspiciousTimeCaseStatus::Pending->value],
+            ['ids' => ArrayParameterType::STRING],
+        ));
+
+        // An admin still gets the card
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        self::assertCount(1, $this->browser->request('GET', '/admin/time-verification')->filter($card));
     }
 
     public function testLooksFineForAllTrustsEveryCaseAsTheSingleDecisionDoes(): void

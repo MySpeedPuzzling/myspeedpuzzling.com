@@ -217,7 +217,8 @@ function dismiss(entry) {
     entry.xhr?.abort();
     entry.dismissed = true;
     forget(entry);
-    wrapperOf(entry.itemId)?.querySelector('[data-copy-photos-target="addTile"] label')?.focus();
+    // The file input (visually hidden, still focusable - its tile shows the focus)
+    wrapperOf(entry.itemId)?.querySelector('[data-copy-photos-target="input"]')?.focus();
 }
 
 function retry(entry) {
@@ -292,7 +293,8 @@ function attach(entry) {
                 headers: { Accept: `${STREAM}, text/html` },
             });
 
-            if (await applyAnswer(response)) {
+            // 5xx: not stored (the server keeps the uploaded photo) - "Try again" sends the same token
+            if (response.status < 500 && await applyAnswer(response)) {
                 saved(entry, response.ok);
                 return;
             }
@@ -348,7 +350,7 @@ function sendFile(entry) {
             entry.xhr = null;
             const type = xhr.getResponseHeader('Content-Type') || '';
 
-            if (type.includes(STREAM)) {
+            if (xhr.status < 500 && type.includes(STREAM)) {
                 Turbo.renderStreamMessage(xhr.responseText);
                 saved(entry, xhr.status >= 200 && xhr.status < 300);
             } else {
@@ -914,7 +916,7 @@ export default class extends Controller {
 
         if (intent.action === 'delete') {
             const photos = this.photoTargets;
-            target = linkOf(photos[Math.min(intent.index, photos.length - 1)]) || this.addTileTarget?.querySelector('label');
+            target = linkOf(photos[Math.min(intent.index, photos.length - 1)]) || (this.hasInputTarget ? this.inputTarget : null);
         } else if (intent.action === 'caption' && byId?.querySelector('.copy-photo-caption-form.is-editing')) {
             target = byId.querySelector('input[name="caption"]');
         } else {

@@ -89,7 +89,10 @@ final class AttachCopyPhotoController extends AbstractController
         }
 
         if ($refusal !== null) {
-            return $this->copyPhotosAnswer->answer($request, $collectionItemId, $refusal, Response::HTTP_UNPROCESSABLE_ENTITY);
+            // Not stored (storage or database down): 503 - the script keeps the photo's tile and offers "Try again"
+            $status = $refusal === CopyPhotoAttacher::NOT_SAVED ? Response::HTTP_SERVICE_UNAVAILABLE : Response::HTTP_UNPROCESSABLE_ENTITY;
+
+            return $this->copyPhotosAnswer->answer($request, $collectionItemId, $refusal, $status);
         }
 
         return $this->copyPhotosAnswer->answer($request, $collectionItemId);

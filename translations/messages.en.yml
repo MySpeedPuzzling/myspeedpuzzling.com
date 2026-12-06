@@ -8410,7 +8410,6 @@ copy_photos:
         not_image: "Only photos can be added here."
         not_saved: "Not saved"
         retry: "Try again"
-        saving: "Saving the photo…"
         too_many: "Only %count% more photos fit - the first ones you picked are being added."
         unreadable: "This photo could not be read from your device. Pick it again from your gallery."
         uploading: "Uploading the photo… %percent% %"

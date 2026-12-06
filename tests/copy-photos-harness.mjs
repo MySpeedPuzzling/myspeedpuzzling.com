@@ -327,13 +327,21 @@ const scenarios = {
         pending('fail')[0].querySelector('.copy-photo-pending-retry').click();
         await settle();
         const again = { calls: callsTo('/attach').length, token: callsTo('/attach')[1]?.body?.photo_token ?? null };
-        answer(callsTo('/attach')[1], stream('fail', 1, { error: 'This puzzle has 6 photos already.' }), 422);
+        // Not stored on the server (503): the tile stays "Not saved" and the next try sends the same token again
+        answer(callsTo('/attach')[1], stream('fail', 1, { error: 'Could not be saved right now.' }), 503);
+        await settle();
+        const unavailable = { tile: tile(pending('fail')[0]), error: grid('fail').closest('section').querySelector('[data-testid="copy-photos-error"]')?.textContent ?? null };
+        pending('fail')[0].querySelector('.copy-photo-pending-retry').click();
+        await settle();
+        const third = callsTo('/attach')[2]?.body?.photo_token ?? null;
+        answer(callsTo('/attach')[2], stream('fail', 1, { error: 'This puzzle has 6 photos already.' }), 422);
         await settle();
 
-        // The unreadable tile is dismissed by hand
+        // The unreadable tile is dismissed by hand - focus goes to "Add photo"
         pending('fail')[0]?.querySelector('.copy-photo-pending-dismiss').click();
+        const afterDismiss = document.activeElement?.getAttribute('data-copy-photos-target') ?? null;
 
-        return { unreadable, gaveUp, retried, asFile, afterFile, notSaved, again, end: { tiles: pending('fail').length, error: grid('fail').closest('section').querySelector('[data-testid="copy-photos-error"]')?.textContent ?? null } };
+        return { unreadable, gaveUp, retried, asFile, afterFile, notSaved, again, unavailable, third, afterDismiss, end: { tiles: pending('fail').length, error: grid('fail').closest('section').querySelector('[data-testid="copy-photos-error"]')?.textContent ?? null } };
     },
 
     // The sheet is closed while a photo uploads and opened again: its tile is there again, and it is still attached

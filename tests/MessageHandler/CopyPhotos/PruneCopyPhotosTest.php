@@ -28,7 +28,7 @@ final class PruneCopyPhotosTest extends KernelTestCase
 {
     public function testOldObjectsNothingReferencesGoEverythingElseStays(): void
     {
-        self::bootKernel();
+        $kernel = self::bootKernel();
         $container = self::getContainer();
         $filesystem = $container->get(Filesystem::class);
         $old = TestClock::now()->modify('-' . (PruneCopyPhotosHandler::KEEP_HOURS + 1) . ' hours')->getTimestamp();
@@ -53,7 +53,7 @@ final class PruneCopyPhotosTest extends KernelTestCase
         $entityManager->persist(new CopyPhoto(Uuid::uuid7(), $item, $referenced[0], $referenced[1], 0, null, null, TestClock::now()));
         $entityManager->flush();
 
-        $application = new Application(self::$kernel);
+        $application = new Application($kernel);
         $tester = new CommandTester($application->find('myspeedpuzzling:prune-copy-photos'));
         $tester->execute([]);
 

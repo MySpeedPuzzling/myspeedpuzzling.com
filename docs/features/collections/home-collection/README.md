@@ -84,7 +84,8 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
 
 #### As built (S2, 2026-12-06)
 
-- **The section** `templates/copy_photos/_section.html.twig` (`item_id`, optional `section`, `return_url`; `player_id`
+- **The section** `templates/copy_photos/_section.html.twig` (`item_id`, optional `copy_photos_section`,
+  `copy_photos_return` - prefixed, as an include sees the sheet's own `return_url`; `player_id`
   / `is_modal` are accepted and not read): renders nothing with the flag off or for anybody but the signed-in owner;
   include it **outside** any `<form>` (its actions are small forms of their own). The part every change replaces is
   `#copy-photos-<itemId>` (`_photos.html.twig`); the wrapper with the script and the lightbox `<dialog>` stays. Also on
@@ -113,7 +114,8 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
 - **Server:** `AttachCopyPhotoController` restores the token with `PhotoStash::restore($token, $playerId)` (the multiscan
   recipe; another player's token = nothing), takes the browser's summary (`photo_metadata`, else the reservation's),
   dispatches `AddCopyPhoto` through `CopyPhotoAttacher` (the finish photo's image rule) and **lets the stash entry go at
-  once** (`PhotoStash::discard()`) - also on a refusal; only "could not be stored" keeps it for a retry. A token that
+  once** (`PhotoStash::discard()`) - also on a refusal; only "could not be stored" (503) keeps it, and the tile
+  stays "Not saved" with "Try again" (same token). A token that
   is not there any more answers the section with a calm note (the attach was resent after its answer got lost).
   `AddCopyPhotoHandler` refuses a 7th (`CopyPhotoLimitReached`, 422, before anything is written), `CopyPhotoStorage`
   writes the photo (`ImageOptimizer::optimize()` - EXIF stripped, summary via `UploadedImageMetadata::preferring()`;

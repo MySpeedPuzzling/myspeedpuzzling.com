@@ -101,6 +101,35 @@ final class CopyPhotoHandlersTest extends KernelTestCase
         self::assertStringContainsString('Apple', $row['upload_metadata']);
     }
 
+    /**
+     * The common case - a JPEG straight from a phone (kept as the optimiser left it) - and an iPhone's HEIC (converted):
+     * both stored as JPEGs without EXIF, the summary of what the file carried kept on the row
+     */
+    public function testAJpegAndAHeicFromAPhoneAreStoredWithoutTheirExif(): void
+    {
+        foreach (['jpg' => ExifPhotos::iphoneJpeg(800, 600), 'heic' => ExifPhotos::heic(800, 600, ExifPhotos::iphoneExif())] as $extension => $content) {
+            $id = Uuid::uuid7();
+            $this->messageBus->dispatch(new AddCopyPhoto($id, self::ITEM, self::OWNER, $this->upload($content, $extension)));
+
+            $row = $this->database->fetchAssociative('SELECT path, thumbnail_path, upload_metadata FROM copy_photo WHERE id = :id', ['id' => $id->toString()]);
+            self::assertIsArray($row);
+            self::assertIsString($row['upload_metadata']);
+            self::assertStringContainsString('Apple', $row['upload_metadata'], $extension);
+
+            foreach ([$row['path'], $row['thumbnail_path']] as $path) {
+                self::assertIsString($path);
+                $stored = $this->filesystem->read($path);
+                self::assertSame("\xFF\xD8", substr($stored, 0, 2), "$extension: $path is a JPEG");
+                self::assertSame('image/jpeg', $this->filesystem->mimeType($path));
+
+                $image = new Imagick();
+                $image->readImageBlob($stored);
+                self::assertSame([], $image->getImageProperties('exif:*'), "$extension: $path carries no EXIF");
+                self::assertStringNotContainsString('Apple', $stored, "$extension: $path carries no maker");
+            }
+        }
+    }
+
     public function testASeventhPhotoIsRefusedAndNothingIsStored(): void
     {
         $this->addRows(self::ITEM, CopyPhotoLimits::MAX_PER_ITEM);
@@ -153,11 +182,7 @@ final class CopyPhotoHandlersTest extends KernelTestCase
 
         foreach ($attempts as $who => $messages) {
             foreach ($messages as $message) {
-                try {
-                    $this->messageBus->dispatch($message);
-                    self::fail($message::class . " by $who must be refused");
-                } catch (CopyPhotoNotFound) {
-                }
+                self::assertInstanceOf(CopyPhotoNotFound::class, $this->refusal($message), $message::class . " by $who must be refused");
             }
         }
 
@@ -216,9 +241,9 @@ final class CopyPhotoHandlersTest extends KernelTestCase
         $this->messageBus->dispatch(new MoveCopyPhoto(self::ITEM, $a, self::OWNER, CopyPhotoMove::Right));
         self::assertSame([$b, $c, $a], $this->order(self::ITEM), 'The last one stays last');
 
-        self::assertSame(
+        self::assertEquals(
             [0, 1, 2],
-            array_map(intval(...), $this->database->fetchFirstColumn('SELECT position FROM copy_photo WHERE collection_item_id = :item ORDER BY position', ['item' => self::ITEM])),
+            $this->database->fetchFirstColumn('SELECT position FROM copy_photo WHERE collection_item_id = :item ORDER BY position', ['item' => self::ITEM]),
             'Positions are numbered again without gaps',
         );
     }
@@ -244,6 +269,17 @@ final class CopyPhotoHandlersTest extends KernelTestCase
 
         $this->messageBus->dispatch(new CaptionCopyPhoto(self::ITEM, $photo, self::OWNER, '   '));
         self::assertNull($this->captionOf($photo));
+    }
+
+    private function refusal(object $message): null|\Throwable
+    {
+        try {
+            $this->messageBus->dispatch($message);
+        } catch (\Throwable $refusal) {
+            return $refusal;
+        }
+
+        return null;
     }
 
     /**
@@ -337,7 +373,10 @@ final class CopyPhotoHandlersTest extends KernelTestCase
 
     private function photoCount(string $itemId): int
     {
-        return (int) $this->database->fetchOne('SELECT COUNT(*) FROM copy_photo WHERE collection_item_id = :item', ['item' => $itemId]);
+        $count = $this->database->fetchOne('SELECT COUNT(*) FROM copy_photo WHERE collection_item_id = :item', ['item' => $itemId]);
+        self::assertIsInt($count);
+
+        return $count;
     }
 
     private function objectCount(): int

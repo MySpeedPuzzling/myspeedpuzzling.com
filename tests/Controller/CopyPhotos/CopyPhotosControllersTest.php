@@ -354,7 +354,10 @@ final class CopyPhotosControllersTest extends WebTestCase
 
     private function photoCount(): int
     {
-        return (int) $this->database()->fetchOne('SELECT COUNT(*) FROM copy_photo WHERE collection_item_id = :item', ['item' => self::ITEM]);
+        $count = $this->database()->fetchOne('SELECT COUNT(*) FROM copy_photo WHERE collection_item_id = :item', ['item' => self::ITEM]);
+        self::assertIsInt($count);
+
+        return $count;
     }
 
     private function database(): Connection

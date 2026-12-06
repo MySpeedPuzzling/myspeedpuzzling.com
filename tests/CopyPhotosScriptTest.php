@@ -26,8 +26,8 @@ final class CopyPhotosScriptTest extends TestCase
 
         // Four photos there, five files picked, one of them no photo: the first two photos go up, each as a tile with
         // a progress ring, "Add photo" is gone, and what was left out is said
-        self::assertSame(['a.jpg', 'b.jpg'], array_column(self::list($many['uploads']), 'name'));
-        self::assertSame([['/en/photo-upload'], ['start-csrf'], ['copy_photo']], [array_unique(array_column(self::list($many['uploads']), 'startUrl')), array_unique(array_column(self::list($many['uploads']), 'csrf')), array_unique(array_column(self::list($many['uploads']), 'field'))]);
+        $upload = static fn (string $name): array => ['name' => $name, 'startUrl' => '/en/photo-upload', 'csrf' => 'start-csrf', 'field' => 'copy_photo'];
+        self::assertSame([$upload('a.jpg'), $upload('b.jpg')], $many['uploads']);
         self::assertSame(2, $many['tiles']);
         self::assertTrue($many['addTileHidden']);
         self::assertSame('Only 2 more fit', $many['note']);
@@ -80,8 +80,14 @@ final class CopyPhotosScriptTest extends TestCase
         self::assertSame(['failed' => true, 'text' => 'Not saved', 'retry' => true, 'busy' => 'false'], $failures['notSaved']);
         self::assertSame(['calls' => 2, 'token' => 'tok-c'], $failures['again']);
 
+        // Still not stored on the server (503): the tile stays, the next try sends the same token once more
+        self::assertSame(['failed' => true, 'text' => 'Not saved', 'retry' => true, 'busy' => 'false'], self::at($failures, 'unavailable', 'tile'));
+        self::assertNull(self::at($failures, 'unavailable', 'error'), 'The 503 stream is not put in place');
+        self::assertSame('tok-c', $failures['third']);
+
         // Refused (the 7th): the tile goes, the section the stream brought says why
         self::assertSame(['tiles' => 0, 'error' => 'This puzzle has 6 photos already.'], $failures['end']);
+        self::assertSame('input', $failures['afterDismiss'], 'A dismissed tile hands focus to "Add photo"');
     }
 
     public function testMenusCaptionsAndTheLightboxWorkByKeyboardAndEscNeverClosesTheSheet(): void

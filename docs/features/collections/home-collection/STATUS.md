@@ -147,7 +147,8 @@ Branch `hc-s2` (not pushed), on top of F. The design as built is README "Photos 
 is the record of what a reviewer and S1 need.
 
 **For S1 (the "Your copy" sheet):** `{{ include('copy_photos/_section.html.twig', {item_id: item.id, player_id: …,
-is_modal: true}) }}` **outside** the sheet's own `<form>` (the section's actions are forms of their own; nested forms
+is_modal: true}) }}` **outside** the sheet's own `<form>` (the sheet's own `return_url` does not leak in - the
+section's optional inputs are `copy_photos_section` / `copy_photos_return`; `CopyPhotosSectionTemplateTest`) (the section's actions are forms of their own; nested forms
 break). It renders nothing with the flag off or for anybody but the owner, so no condition is needed around it. It
 costs one statement (`GetOwnCopyPhotos`) and marks the answer `private, no-store`. Its forms set explicit actions and
 answer streams when the `Turbo-Frame` header is there, so it works inside `modal-frame`.
@@ -171,6 +172,7 @@ answer streams when the `Turbo-Frame` header is there, so it works inside `modal
   `caption` of `CaptionCopyPhoto` and `CopyPhoto`.
 - Export: `collection_items.photos` (count subquery in the same statement), `docs/features/data-export.md`.
 - Tests: `tests/MessageHandler/CopyPhotos/` (handlers, prune), `tests/Controller/CopyPhotos/`, `tests/Services/CopyPhotos/`,
+  `tests/Twig/CopyPhotosSectionTemplateTest` (the include S1 uses),
   `PuzzleLibraryExportBuilderTest` (photos column), `CopyPhotosCoverageTest`, `CopyPhotosPrivacyCanaryTest`,
   `CopyPhotosScriptTest` + `copy-photos-harness.mjs`, `Services/Sentry/CopyPhotoCaptionSentryTest`.
 
@@ -181,6 +183,8 @@ answer streams when the `Turbo-Frame` header is there, so it works inside `modal
   tabs adding at the same moment (then 7 is possible, the counter shows "7 photos", nothing breaks).
 - A stash token that is gone answers the section with a calm note, 200 (not an error): it is almost always a resent
   attach whose first answer got lost.
+- "Could not be stored" (storage / database failing) answers 503 and keeps the stash entry; the script keeps the tile
+  "Not saved" + "Try again" (same token) instead of putting that stream in place.
 - "N photos" instead of "N of 6" above 6 (two items with photos became one - F keeps the union up to 6, so only a
   race or old data gets there).
 - The section has its own page (`copy_photos_section`) for the no-JS path and as the stream source for URL refresh.
@@ -191,11 +195,19 @@ answer streams when the `Turbo-Frame` header is there, so it works inside `modal
 the ⋯ menu panel position in the first / last column and near the bottom of the modal; the lightbox `<dialog>`
 above the Bootstrap modal (top layer, focus, Esc not closing the sheet, swipe-free prev/next on a phone); `object-fit`
 crops; the file picker with `multiple` on iOS / Android (camera option); `aria-live` status lines with a screen reader;
-the no-JS form path (the file input + Upload button) visually.
+the no-JS form path (the file input + Upload button) visually; focus after a move / delete / caption save through
+a real Turbo stream (jsdom fakes Turbo); the controller through the real webpack build (the harness imports it as an
+ES module with every other import faked).
 
 **Open questions:**
 - Locales: `copy_photos.*` is English only (brief); the 5 other locales are needed before the PR.
 - Should the lightbox support swipe on phones? Not built (buttons + arrow keys only).
+- **Index for the reference check:** `GetStoredFileReferences` looks up `copy_photo.path IN (…)` and
+  `thumbnail_path IN (…)` (F's query) on every remove and every prune batch of 500 - no index on either column. Fine
+  while the table is small; a schema change (two btree indexes, or one on `path` + the thumbnail derived) is F's /
+  Jan's call - not done in S2.
+- Objects are written without an ACL (as every object: `oneup_flysystem.php` sets no `visibility`), so they are as
+  private as the bucket - the spike's finding. Production's Hetzner bucket must stay private (it is today).
 
 ## Launch list (Jan / ops)
 

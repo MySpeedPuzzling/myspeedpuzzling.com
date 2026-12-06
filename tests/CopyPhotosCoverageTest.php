@@ -13,8 +13,8 @@ use SpeedPuzzling\Web\Services\CopyPhotos\CopyPhotoUrls;
  * mints for the signed-in player. That holds only while nobody reads the rows or the objects "just this once" for a
  * shared page. So every file under src/ whose code (comments aside) reads the table `copy_photo`, names the entity
  * `CopyPhoto`, its repository, reader or storage, the URL service, or the storage prefix (`private/copies`,
- * `CopyPhotoLimits::STORAGE_PREFIX` / `directoryOf()`) is listed here with the reason it may - and every template that
- * asks for the URLs (`own_copy_photos()`) too.
+ * `CopyPhotoLimits::STORAGE_PREFIX` / `directoryOf()`) is listed here with the reason it may - and no template outside
+ * templates/copy_photos/ asks for the URLs (`own_copy_photos()`): the others include the section.
  *
  * What the test can not see: what a listed file does. The reasons say it, for a review; CopyPhotosPrivacyCanaryTest
  * checks the pages from the outside.
@@ -63,9 +63,6 @@ final class CopyPhotosCoverageTest extends TestCase
         'Services/Sentry/GenericObjectSerializer.php' => 'Keeps the owner\'s captions out of what is sent to Sentry: names the classes whose caption it withholds - reads nothing.',
     ];
 
-    /** Templates outside templates/copy_photos/ that may ask for the URLs */
-    private const array ALLOWED_TEMPLATES = [];
-
     private const string TEMPLATE_NEEDLES = '/own_copy_photos|private\/copies|X-Amz/';
 
     public function testOnlyTheListedFilesReadThePhotosOfACopy(): void
@@ -109,7 +106,7 @@ final class CopyPhotosCoverageTest extends TestCase
 
             $withoutComments = (string) preg_replace('/\{#.*?#\}/s', '', (string) file_get_contents($file->getPathname()));
 
-            if (preg_match(self::TEMPLATE_NEEDLES, $withoutComments) === 1 && array_key_exists($relative, self::ALLOWED_TEMPLATES) === false) {
+            if (preg_match(self::TEMPLATE_NEEDLES, $withoutComments) === 1) {
                 $unlisted[] = $relative;
             }
         }

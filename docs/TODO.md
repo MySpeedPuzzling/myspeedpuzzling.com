@@ -6,6 +6,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Year of birth - age groups (`docs/features/player-birth-year.md`, 2026-12-06)
 
+- [ ] Jan: store privacy answers - Google Play Data safety "Other info" + year of birth (optional, App functionality, not shared); App Store Connect "Other Data" already declared (App Functionality) - confirm (`docs/features/mobile-apps/store/privacy-answers.md`)
 - [ ] Age-group filters/statistics once enough players gave a year (group bounds, small-group hiding, SQL-only derivation, extend `BirthYearPrivacyCoverageTest`)
 
 ## Puzzles needing improvement - smart order + "Check the picture" (`docs/features/puzzles-needing-improvement.md`, 2026-12-06)

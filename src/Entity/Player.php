@@ -127,7 +127,8 @@ class Player
      * The player's year of birth (docs/features/player-birth-year.md) - optional, chosen in the profile settings, null =
      * not given. Only ever a year BirthYear allows. Private: never shown nor shared; it exists only to place the player
      * into an age group (future filters and statistics), and only GetPlayerProfile::byUserId() - the owner's own row -
-     * selects it. Never on public pages, in API v1, in the sandbox copy or in logs.
+     * selects it. Never on public pages, in API v1 or in the sandbox copy, and our code never logs it (an error report of
+     * a failed Edit profile request may hold the submitted form, like every other field).
      */
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::SMALLINT, nullable: true)]

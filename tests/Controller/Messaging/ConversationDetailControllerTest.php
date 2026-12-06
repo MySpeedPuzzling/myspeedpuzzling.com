@@ -33,6 +33,45 @@ final class ConversationDetailControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    /**
+     * A prefetch (Sec-Purpose / X-Sec-Purpose / Purpose: prefetch) shows the conversation without marking its messages
+     * read - only opening it does
+     */
+    public function testAPrefetchMarksNoMessageRead(): void
+    {
+        $browser = self::createClient();
+        // PLAYER_ADMIN is the recipient of CONVERSATION_ACCEPTED
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $connection = $browser->getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'UPDATE chat_message SET read_at = NULL WHERE conversation_id = :conversation AND sender_id <> :reader',
+            ['conversation' => ConversationFixture::CONVERSATION_ACCEPTED, 'reader' => PlayerFixture::PLAYER_ADMIN],
+        );
+        $unread = $this->unreadFor($connection, PlayerFixture::PLAYER_ADMIN);
+        self::assertGreaterThan(0, $unread, 'The conversation needs a message to the reader');
+
+        foreach (['HTTP_SEC_PURPOSE' => 'prefetch;prerender', 'HTTP_X_SEC_PURPOSE' => 'prefetch', 'HTTP_PURPOSE' => 'prefetch', 'HTTP_X_PURPOSE' => 'preview'] as $header => $value) {
+            $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED, server: [$header => $value]);
+            $this->assertResponseIsSuccessful();
+            self::assertSame($unread, $this->unreadFor($connection, PlayerFixture::PLAYER_ADMIN), $header);
+        }
+
+        $browser->request('GET', '/en/messages/' . ConversationFixture::CONVERSATION_ACCEPTED);
+        $this->assertResponseIsSuccessful();
+        self::assertSame(0, $this->unreadFor($connection, PlayerFixture::PLAYER_ADMIN));
+    }
+
+    private function unreadFor(Connection $connection, string $readerId): int
+    {
+        /** @var int|string $count */
+        $count = $connection->fetchOne(
+            'SELECT COUNT(*) FROM chat_message WHERE conversation_id = :conversation AND sender_id <> :reader AND read_at IS NULL',
+            ['conversation' => ConversationFixture::CONVERSATION_ACCEPTED, 'reader' => $readerId],
+        );
+
+        return (int) $count;
+    }
+
     public function testRecipientCanView(): void
     {
         $browser = self::createClient();

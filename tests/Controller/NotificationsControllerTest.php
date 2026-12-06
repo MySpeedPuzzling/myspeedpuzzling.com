@@ -228,6 +228,46 @@ final class NotificationsControllerTest extends WebTestCase
         self::assertSame(0, $this->unreadCount($browser->getContainer()->get(Connection::class)));
     }
 
+    /**
+     * A prefetch or prerender (docs/features/mobile-apps/native-chrome.md "Considered and not done") is nobody looking:
+     * the page and the dropdown answer as usual, nothing is marked read and the bell keeps its count
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function providePrefetchHeaders(): iterable
+    {
+        yield 'Sec-Purpose (browsers, speculation rules)' => ['HTTP_SEC_PURPOSE', 'prefetch'];
+        yield 'Sec-Purpose prerender' => ['HTTP_SEC_PURPOSE', 'prefetch;prerender'];
+        yield 'X-Sec-Purpose (Turbo)' => ['HTTP_X_SEC_PURPOSE', 'prefetch'];
+        yield 'Purpose (older browsers)' => ['HTTP_PURPOSE', 'prefetch'];
+        yield 'X-Purpose: preview (old Safari Top Sites)' => ['HTTP_X_PURPOSE', 'preview'];
+        yield 'Purpose: preview' => ['HTTP_PURPOSE', 'preview'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('providePrefetchHeaders')]
+    public function testAPrefetchOfThePageOrTheDropdownMarksNothingRead(string $header, string $value): void
+    {
+        $browser = self::createClient();
+        $this->addNotifications($browser, PlayerFixture::PLAYER_WITH_FAVORITES, 3);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $connection = $browser->getContainer()->get(Connection::class);
+        $unread = $this->unreadCount($connection);
+        self::assertGreaterThan(0, $unread);
+
+        $crawler = $browser->request('GET', '/en/notifications', server: [$header => $value]);
+        self::assertResponseIsSuccessful();
+        self::assertSame($unread, $this->unreadCount($connection));
+        self::assertSame((string) $unread, $crawler->filter(self::BADGE)->text());
+
+        $browser->request('GET', '/en/notifications-dropdown', server: ['HTTP_TURBO_FRAME' => 'notifications-dropdown', $header => $value]);
+        self::assertResponseIsSuccessful();
+        self::assertSame($unread, $this->unreadCount($connection));
+
+        // The visit itself still marks them
+        $browser->request('GET', '/en/notifications');
+        self::assertSame(0, $this->unreadCount($connection));
+    }
+
     public function testTheBellShows99PlusFromTheCapOn(): void
     {
         $browser = self::createClient();

@@ -59,8 +59,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Forward previews (`content="cache"` instead of `no-preview`) need an app build first: iOS `LoadingState` fades in
       every render on a screen without a page screenshot - walked: the preview fades in, then the fresh page flashes
       white and fades in again
-- [ ] Mark-read GETs (notifications, the dropdown, a conversation) skip marking when `Sec-Purpose: prefetch` arrives, with
-      a test - before any prefetch or preload is switched on
+- [x] Mark-read GETs (notifications, the dropdown, a conversation) skip marking when `Sec-Purpose: prefetch` arrives, with
+      a test - `Value\PrefetchRequest` (also Turbo's `X-Sec-Purpose` and `Purpose`), 2026-12-06
+- [ ] A prefetched or prerendered page is shown without a second request (Chrome prerenders some typed URLs today), so
+      those three pages need a mark-read POST once shown - before any prefetch or preload of ours is switched on
+      (native-chrome.md "Considered and not done")
 
 ## Ladder Times boards - "Show more" (`docs/performance-optimizations.md` "Server time of the lazy parts", 2026-12-05)
 - [ ] "Show more" and the gap row re-render and re-send the whole full board on every tap (~2.9 KB of HTML per row): one

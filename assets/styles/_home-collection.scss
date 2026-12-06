@@ -598,3 +598,36 @@
 .collection-sharing-pill {
     vertical-align: middle;
 }
+
+// My data's totals (Owner tools): the figures side by side with room between them - this Bootstrap build has no
+// column-gap utilities
+.my-data-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+
+    > div:first-child dd {
+        font-weight: 600;
+    }
+}
+
+.my-data-pile-summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+    list-style: none;
+    color: var(--#{$prefix}primary);
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    .bi {
+        transition: transform 0.15s ease;
+    }
+
+    .my-data-pile[open] & .bi {
+        transform: rotate(180deg);
+    }
+}

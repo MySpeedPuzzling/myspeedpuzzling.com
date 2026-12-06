@@ -20,7 +20,7 @@
     <section class="border rounded-3 px-3 py-2 mb-3" aria-labelledby="my-data-totals-title" data-testid="my-data-totals">
         <h2 class="visually-hidden" id="my-data-totals-title">{{ 'collection_tools.totals.title'|trans }}</h2>
         <p class="fs-xs text-muted mb-1">{{ scope is null ? 'collection_tools.totals.scope_all'|trans : 'collection_tools.totals.scope_one'|trans({'%collection%': scope}) }}</p>
-        <dl class="my-data-totals d-flex flex-wrap column-gap-4 row-gap-1 mb-0">
+        <dl class="my-data-totals mb-0">
             <div data-testid="my-data-totals-puzzles"><dt class="visually-hidden">{{ 'collection_tools.totals.puzzles_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.puzzles'|trans({'%count%': sums.puzzles, '%formatted%': sums.puzzles|format_number}) }}</dd></div>
             {% if sums.copies != sums.puzzles %}
                 <div data-testid="my-data-totals-copies"><dt class="visually-hidden">{{ 'collection_tools.totals.copies_label'|trans }}</dt><dd class="mb-0">{{ 'collection_tools.totals.copies'|trans({'%count%': sums.copies, '%formatted%': sums.copies|format_number}) }}</dd></div>
@@ -36,8 +36,8 @@
         </dl>
 
         {% if sums.unsolved > 0 %}
-            <details class="mt-2" data-testid="my-data-pile">
-                <summary class="fs-sm" style="min-height: 44px; display: flex; align-items: center; cursor: pointer;">{{ 'collection_tools.totals.pile'|trans({'%count%': sums.unsolved, '%formatted%': sums.unsolved|format_number}) }}</summary>
+            <details class="my-data-pile mt-1" data-testid="my-data-pile">
+                <summary class="my-data-pile-summary fs-sm">{{ 'collection_tools.totals.pile'|trans({'%count%': sums.unsolved, '%formatted%': sums.unsolved|format_number}) }}<i class="bi bi-chevron-down ms-1" aria-hidden="true"></i></summary>
                 <div class="row g-3 pb-2 fs-sm">
                     {% if sums.unsolvedBrands is not empty %}
                         <div class="col-12 col-sm-6">

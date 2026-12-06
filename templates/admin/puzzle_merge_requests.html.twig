@@ -66,7 +66,7 @@
                                      class="rounded"
                                      style="max-height: 56px; max-width: 56px;">
                             {% else %}
-                                <i class="bi bi-puzzle text-muted fs-3"></i>
+                                {{ include('_puzzle_icon.html.twig', {class: 'bi text-muted fs-3'}) }}
                             {% endif %}
                         </div>
                         <div class="flex-grow-1 min-w-0">

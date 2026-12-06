@@ -18,7 +18,7 @@
     {% elseif puzzle.puzzleImage %}
         <img class="ev-round-puzzle-thumb" src="{{ puzzle.puzzleImage|thumbnail('puzzle_small') }}" alt="" width="44" height="44" loading="lazy">
     {% else %}
-        <span class="ev-round-puzzle-tile" aria-hidden="true"><i class="bi bi-puzzle"></i></span>
+        <span class="ev-round-puzzle-tile" aria-hidden="true">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}</span>
     {% endif %}
     <span class="ev-round-puzzle-text">
         {% if puzzle.imageHidden %}

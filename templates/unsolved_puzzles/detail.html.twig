@@ -31,7 +31,7 @@
                     {{ profile_name(player) }}
                     <span class="text-muted px-2">•</span>
                 {% endif %}
-                <i class="bi bi-puzzle me-1"></i>
+                {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}
                 {{ 'unsolved_puzzles.items_count'|trans({'%count%': '<span id="unsolved-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}
             </p>
             {% if collection.description %}

@@ -7,7 +7,7 @@
     <ul class="list-unstyled fs-sm mb-0" data-testid="import-not-ready">
         {% if add.undecided > 0 %}
             <li class="d-flex justify-content-between align-items-center gap-2 py-1" data-testid="not-ready-undecided" data-rows="{{ add.undecided }}">
-                <span><i class="bi bi-puzzle me-2" aria-hidden="true"></i>{{ 'data_import.add.not_ready.undecided'|trans({'%number%': add.undecided|format_number}) }}</span>
+                <span>{{ include('_puzzle_icon.html.twig', {class: 'bi me-2'}) }}{{ 'data_import.add.not_ready.undecided'|trans({'%number%': add.undecided|format_number}) }}</span>
                 <a href="{{ path('data_import_puzzles', {importId: import_id}) }}" class="d-inline-flex align-items-center flex-shrink-0 text-nowrap fw-medium" style="min-height: 44px;">
                     {{ 'data_import.add_review.verb.match'|trans }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
                 </a>

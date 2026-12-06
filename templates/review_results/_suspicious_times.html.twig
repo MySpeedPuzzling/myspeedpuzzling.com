@@ -94,7 +94,7 @@
                         {% endif %}
                         {% if item.suggestsOtherEdition and item.isTrackedBy(player_id) %}
                             <a href="{{ path('edit_time', edit_params) }}" class="btn btn-sm btn-outline-primary" data-testid="suspicious-time-change-puzzle">
-                                <i class="bi bi-puzzle me-1"></i>{{ 'suspicious_time.review.change_puzzle'|trans }}
+                                {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'suspicious_time.review.change_puzzle'|trans }}
                             </a>
                         {% endif %}
                     </div>

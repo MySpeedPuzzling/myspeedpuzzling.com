@@ -8,7 +8,7 @@
 {#- The organizer's results (imported from their results sheet) are the official ones: their places in a first column -#}
 {% set with_rank = page.hasOrganizerResults() %}
 <div class="table-responsive custom-table-wrapper mb-4">
-                <table class="table custom-table table-striped table-hover mb-0">
+                <table class="table custom-table table-striped table-hover mb-0 rr-times-table">
                     <thead>
                     <tr>
                         {% if with_rank %}<th class="text-center" style="width: 3rem;">#</th>{% endif %}

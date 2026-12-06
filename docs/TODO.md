@@ -28,9 +28,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Re-read the waits (`native_timing`) once real players are on the new builds: the share of pushes over 0.86 s (logo) and in 0.86-1.26 s (page held under it) per platform and region; move the delay if it is far off
 
 ## Apps - auth state: the reporting tab (`docs/features/mobile-apps/native-chrome.md` "Auth state: the reporting tab", #594/#595, 2026-12-05)
-- [ ] iOS sign-out loads Home twice: the reported change restarts Home (`/native/tab/home`) and the `replace_root` landing routes the welcome page into it too - skip Home in the start-over when a landing is under way
 - [ ] Android: no dedupe of front start-overs - two quick reports (e.g. a state change, then an account change) poll and REPLACE the tab in front twice
-- [ ] iOS: the hidden-load mark is cleared only in `handle(proposal:from:)` - a pull-to-refresh, an error screen's Try again or a reload in a preloaded tab do not clear it (its reports keep not counting until the next visit there)
 - [ ] The reporter's own back stack survives an account switch by an e-mailed link (Back reaches the old account's pages) - pre-existing; start the reporter's tab over below its current page, or clear its back stack, on an account change
 - [ ] Coverage beyond the pure functions: the mark set/clear, `TabStartOver.tab(of:in:)` (sheets), the sheet wait with its kept reporter and Android `pollFrontStartOver` are only walked, not tested
 - [ ] Walk an iOS front start-over that lands exactly during a running push (the 2026-12-05 walk's link push came just after the restart)
@@ -84,8 +82,6 @@ that would otherwise be forgotten. Newest section on top.
       guests) to the Puzzles tab, Events / Leaderboards / Latest times to Community - after Jan's feedback round on
       the "You" page
 - [x] Profile tab's label → "Me" (F9, PR #599; needs new app builds) - re-tap on the You page opens the own profile
-- [ ] After a save on the Add tab, the fresh root form (a re-tap or Back) opens at its old scroll offset (at Save) -
-      a restore visit keeps its scroll (native-chrome.md "Tab re-tap"); scroll it to the top in the shells after the pop
 
 ## Mobile apps - Jan's decisions 2026-12-04 (morning after the night's review round)
 - [x] Portrait only on phones, iOS + Android, everywhere (also the online competition page) - #570
@@ -105,7 +101,6 @@ that would otherwise be forgotten. Newest section on top.
 ## Mobile apps - release QA fixes left open (`docs/features/mobile-apps/native-chrome.md` "QA fixes", 2026-12-04)
 - [ ] iOS: the recap after Save sometimes opens mid-page (2 of 2 saves without a probe on the 26.1 simulator; cause not traced, regression status undetermined) - bisect with several saves per side, then 27.2
 - [ ] iOS sign-out landing (`animated: false`): walk on 27.2, from Profile, with a page pushed on Home, and with the pre-#563 TestFlight build
-- [ ] iOS: why the sign-out `replace_root` landing at Home is routed twice (SceneController) - harmless since `animated: false`
 - [ ] Walk Back on a scrolled list after `native_scroll_restoration.js` (both shells; it should keep its place - Turbo restore visit)
 
 ## Mobile apps - in-app flows left from the UX walk (`docs/features/mobile-apps/polish.md` "Night 2026-12-04", 2026-12-04)

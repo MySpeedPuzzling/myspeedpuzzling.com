@@ -23,6 +23,30 @@ enum TabStartOver {
         all.filter { $0 != reporter }
     }
 
+    /// How long a sign-out's load of Home counts as "Home is getting its guest page" (below)
+    static let signOutHomeWindow: TimeInterval = 5
+
+    /// A sign-out on another tab than Home loads Home twice otherwise: its `replace_root` landing routes the welcome page
+    /// into Home (SceneController.handle) and its auth-state report starts every tab but the reporter over - Home too,
+    /// to its start URL, which gives a guest the same welcome page. Whichever of the two comes second leaves Home alone
+    /// when the other one went there within the last few seconds (`since`). The landing's proposal comes with the
+    /// response, the report after the page has drawn - so it is normally the report that skips Home. No landing (a
+    /// session that ended elsewhere): the report starts Home over, as before.
+    static func homeAlreadyLoadsGuestPage(since: Date?, now: Date) -> Bool {
+        guard let since else { return false }
+        let age = now.timeIntervalSince(since)
+        return age >= 0 && age < signOutHomeWindow
+    }
+
+    /// After an account switch (the e-mailed sign-in link of another address, AuthStateComponent `.account`): which
+    /// screens of the reporting page's stack stay, by index - the tab's first screen (its URL is the tab's own, account-
+    /// free page, loaded again from the network on Back) and the reporting page with what is above it. The pages between
+    /// were the previous account's: Back reached them.
+    static func keptAfterAccountSwitch(count: Int, reporterAt: Int) -> [Int] {
+        guard reporterAt > 0, reporterAt < count else { return Array(0..<count) }
+        return [0] + Array(reporterAt..<count)
+    }
+
     /// The tab a page belongs to: its own stack, or the sheet stack of that tab's navigator
     @MainActor static func tab(of viewController: UIViewController, in controller: HotwireTabBarController) -> HotwireTab? {
         guard let stack = viewController.navigationController else { return nil }
@@ -34,6 +58,17 @@ enum TabStartOver {
 
     /// Set by SceneController: the tab of a reporting page when its report counts, else nil (or a detached page)
     @MainActor static var reportingTab: ((UIViewController) -> HotwireTab?)?
+
+    /// Set by SceneController: a visit of this page starts (MspWebViewController.showVisitableActivityIndicator - every
+    /// visit that loads: a tap, a reload, pull to refresh, the error screen's Try again; not a restore from a copy, not a
+    /// tab merely shown). Its tab in front: the mark of a hidden load goes - the player started this load
+    @MainActor static var visitStarted: ((UIViewController) -> Void)?
+
+    /// Whether a visit starting on a page ends its tab's hidden-load mark: only a visit the player sees start (#594 -
+    /// a hidden tab's own loads keep it)
+    static func visitClearsMark(inFront: Bool) -> Bool {
+        inFront
+    }
 
     /// Whether a page's report counts, for the components that only need a yes (no SceneController: counts)
     @MainActor static func reportCounts(_ viewController: UIViewController?) -> Bool {

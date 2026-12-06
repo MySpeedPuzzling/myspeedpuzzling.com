@@ -74,24 +74,58 @@ final class LaunchCover {
 /// the player opened meanwhile, or one a link/push already started, is left alone (`Navigator.start` needs an empty
 /// stack). A tab it loads is marked as loaded hidden (`willLoad`): its page's reports do not count until a visit starts
 /// there in front (TabStartOver.counts, #594).
+///
+/// Nothing loads while the tab bar presents a screen - the search screen, the ☰ or sign-in sheet (F19b): Hotwire's route
+/// of a tab's first page dismisses whatever is presented over that tab's stack, and a hidden tab's navigation controller
+/// reaches the screen the tab bar presents for the tab in front - a search opened within ~2 s of the launch closed by
+/// itself. The load waits until the screen is gone, then goes on.
 enum TabPreload {
     static let tabs = ["puzzles", "community", "profile"]
     /// After the first render: the page in front gets the network and the CPU first
     static let firstDelay: TimeInterval = 1.0
     static let spacing: TimeInterval = 0.6
+    /// While a screen is presented: checked again this often
+    static let presentedRecheck: TimeInterval = 0.5
+
+    enum Step: Equatable {
+        case load, skip, wait
+    }
+
+    /// One tab's turn: load it, leave it (already started - opened by the player, a link or a push -, or the app is in
+    /// the background), or wait while the tab bar presents a screen (the route would close it)
+    static func step(started: Bool, inBackground: Bool, presenting: Bool) -> Step {
+        if started || inBackground { return .skip }
+        return presenting ? .wait : .load
+    }
 
     @MainActor static func start(in controller: HotwireTabBarController, willLoad: @escaping @MainActor (HotwireTab) -> Void = { _ in }) {
         for (offset, name) in tabs.enumerated() {
             DispatchQueue.main.asyncAfter(deadline: .now() + firstDelay + Double(offset) * spacing) { [weak controller] in
-                guard let controller,
-                      let tab = HotwireTab.all.first(where: { $0.url.lastPathComponent == name }),
-                      let navigator = controller.navigator(for: tab),
-                      navigator.rootViewController.viewControllers.isEmpty,
-                      navigator.modalRootViewController.viewControllers.isEmpty,
-                      UIApplication.shared.applicationState != .background else { return }
-                if navigator !== controller.activeNavigator { willLoad(tab) }
-                navigator.start()
+                guard let controller else { return }
+                load(name, in: controller, willLoad: willLoad)
             }
+        }
+    }
+
+    @MainActor private static func load(_ name: String, in controller: HotwireTabBarController, willLoad: @escaping @MainActor (HotwireTab) -> Void) {
+        guard let tab = HotwireTab.all.first(where: { $0.url.lastPathComponent == name }),
+              let navigator = controller.navigator(for: tab) else { return }
+
+        switch step(
+            started: !navigator.rootViewController.viewControllers.isEmpty || !navigator.modalRootViewController.viewControllers.isEmpty,
+            inBackground: UIApplication.shared.applicationState == .background,
+            presenting: controller.presentedViewController != nil
+        ) {
+        case .skip:
+            return
+        case .wait:
+            DispatchQueue.main.asyncAfter(deadline: .now() + presentedRecheck) { [weak controller] in
+                guard let controller else { return }
+                load(name, in: controller, willLoad: willLoad)
+            }
+        case .load:
+            if navigator !== controller.activeNavigator { willLoad(tab) }
+            navigator.start()
         }
     }
 }

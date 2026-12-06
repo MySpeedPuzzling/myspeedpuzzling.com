@@ -64,6 +64,46 @@ final class AddFlowRouteDecisionHandler: RouteDecisionHandler {
     }
 }
 
+/// A home-screen quick action (`/native/shortcut/add|stopwatch`) opened in the Add tab while that tab shows only a
+/// guest's sign-in gate: the quick action's page - the same gate, with the quick action's words and destination (`for`)
+/// - takes the gate's place instead of being pushed over it. Pushed, the tab held two gates and Back showed the second.
+/// Every other case is pushed as before (a signed-in player's form below, a page pushed on the gate, another tab).
+final class QuickActionGateRouteDecisionHandler: RouteDecisionHandler {
+    let name = "quick-action-gate"
+
+    static let routedMark = "msp_quick_action_routed"
+
+    func matches(proposal: VisitProposal, configuration: Navigator.Configuration) -> Bool {
+        proposal.properties[Self.routedMark] == nil
+            && proposal.options.action == .advance
+            && proposal.context == .default
+            && proposal.url.path.hasPrefix("/native/shortcut/")
+            && AddFlowRouteDecisionHandler.isAddTab(configuration)
+    }
+
+    func handle(proposal: VisitProposal, configuration: Navigator.Configuration, navigator: Navigating) -> Router.Decision {
+        let stack = navigator.rootViewController
+        let root = stack.viewControllers.first as? Visitable
+        let rootURL = root?.visitableView.webView?.url ?? root?.currentVisitableURL
+        var properties = proposal.properties
+        properties[Self.routedMark] = true
+
+        let action: VisitAction = Self.replacesTheGate(
+            screens: stack.viewControllers.count,
+            presenting: stack.presentedViewController != nil,
+            rootIsAddForm: rootURL.map { Hotwire.config.pathConfiguration.properties(for: $0)["add_form"] as? Bool == true } ?? true
+        ) ? .replace : .advance
+        navigator.route(VisitProposal(url: proposal.url, options: VisitOptions(action: action), properties: properties, parameters: proposal.parameters))
+
+        return .cancel
+    }
+
+    /// The Add tab shows one screen, not the add form (a guest's gate) and nothing over it: the quick action replaces it
+    static func replacesTheGate(screens: Int, presenting: Bool, rootIsAddForm: Bool) -> Bool {
+        screens == 1 && !presenting && !rootIsAddForm
+    }
+}
+
 /// The tab bar: what a re-tap does (TabRetap). Its icons: TabBar.swift.
 final class MspTabBarController: HotwireTabBarController {
     /// The player's picture for the Profile tab, idle and selected (TopBar.swift ProfileTabAvatar); nil = a guest's icon
@@ -107,15 +147,26 @@ final class MspTabBarController: HotwireTabBarController {
         let rootURL = (stack.viewControllers.first as? Visitable)?.visitableView.webView?.url
             ?? (stack.viewControllers.first as? Visitable)?.currentVisitableURL
 
+        let rootIsAddForm = rootURL.map { Hotwire.config.pathConfiguration.properties(for: $0)["add_form"] as? Bool == true } ?? false
         switch TabRetap.decide(
             isAddTab: tab.url.path.hasSuffix("/native/tab/add"),
             atRoot: stack.viewControllers.count == 1 && stack.presentedViewController == nil,
-            rootIsAddForm: rootURL.map { Hotwire.config.pathConfiguration.properties(for: $0)["add_form"] as? Bool == true } ?? false
+            rootIsAddForm: rootIsAddForm
         ) {
         case .startOver:
-            // Back to the root and a fresh load of it (`clearAll` pops and reloads the root)
-            if !stack.viewControllers.isEmpty {
+            guard !stack.viewControllers.isEmpty else { break }
+            if rootIsAddForm {
+                // Back to the root and a fresh load of it (`clearAll` pops and reloads the root)
                 navigator.clearAll(animated: false)
+            } else {
+                // A root that is not the form - a guest's gate, or the page a quick action's gate led to after signing
+                // in (QuickActionGateRouteDecisionHandler: the stopwatch) - starts over from the tab's start URL, which
+                // gives the form to a signed-in player (as SceneController.startOver: no landing at Home for a tab URL)
+                navigator.route(VisitProposal(
+                    url: tab.url,
+                    options: VisitOptions(action: .replace),
+                    properties: ["context": "default", "presentation": "replace_root", "animated": false]
+                ))
             }
         case .popToRoot:
             break

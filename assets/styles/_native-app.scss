@@ -19,6 +19,24 @@ html.native-app {
         min-height: 100dvh;
     }
 
+    // An open modal or sheet dims the page under the iOS 26 glass top bar too, never black (2026-12-06). WebKit fills the
+    // area under the bar with the background colour of a `position: fixed` box docked at the top edge of the viewport
+    // (GlassTopBar.swift) - the backdrop's black, at full strength whatever its opacity or alpha (walked: an rgba colour
+    // alone stayed black). 2 px off the edge it is no docked box, and WebKit shows the dimmed page there as it is; its
+    // shadow covers those 2 px. The dimming is a translucent colour at full opacity, so the shadow matches it. Android
+    // and iOS 17-18 draw the same as before.
+    .modal-backdrop,
+    .offcanvas-backdrop {
+        $native-backdrop: rgba(0, 0, 0, .5);
+        top: 2px;
+        background-color: $native-backdrop;
+        box-shadow: 0 -2px 0 0 $native-backdrop;
+
+        &.show {
+            opacity: 1;
+        }
+    }
+
     // No grey flash on every tap: buttons and links get an :active state instead
     -webkit-tap-highlight-color: transparent;
 

@@ -127,6 +127,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Hotwire.registerRouteDecisionHandlers([
             SystemBrowserRouteDecisionHandler(),
             AddFlowRouteDecisionHandler(),
+            QuickActionGateRouteDecisionHandler(),
             AppNavigationRouteDecisionHandler(),
             SafariViewControllerRouteDecisionHandler(),
             SystemNavigationRouteDecisionHandler(),

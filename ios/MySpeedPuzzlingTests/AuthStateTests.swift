@@ -28,4 +28,15 @@ final class AuthStateTests: XCTestCase {
         XCTAssertFalse(AuthStateComponent.record(signedIn: true, account: nil))
         XCTAssertFalse(AuthStateComponent.record(signedIn: true, account: "player-b"))
     }
+
+    func testOnlyAnotherAccountIsAnAccountSwitch() {
+        XCTAssertEqual(AuthStateComponent.change(signedIn: false), .none)
+        // A sign-in (from a guest) and a sign-out are state changes - the tab's earlier pages stay
+        XCTAssertEqual(AuthStateComponent.change(signedIn: true, account: "player-a"), .state)
+        XCTAssertEqual(AuthStateComponent.change(signedIn: true, account: "player-a"), .none)
+        // The e-mailed link of another address: the reporter's tab drops player-a's pages
+        XCTAssertEqual(AuthStateComponent.change(signedIn: true, account: "player-b"), .account)
+        XCTAssertEqual(AuthStateComponent.change(signedIn: true, account: nil), .none)
+        XCTAssertEqual(AuthStateComponent.change(signedIn: false), .state)
+    }
 }

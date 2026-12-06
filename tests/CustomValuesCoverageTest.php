@@ -100,6 +100,7 @@ final class CustomValuesCoverageTest extends TestCase
         'Controller/MyData/MyDataPuzzleRowController.php' => 'The row sheet of one collection puzzle (signed-in only, 404 unless the item is RetrieveLoggedUserProfile\'s player\'s): calls CustomFieldsOfMyDataRow::onCollectionItemOfSignedInViewer() / saveOnCollectionItemOfSignedInViewer(), which take no player id.',
         // Owner tools of a collection (docs/features/collections/home-collection/README.md "Owner tools")
         'Services/CustomFields/OwnValueSuggestions.php' => 'Suggestions for the one-line text fields ("Where it is", "Bought from") of the owner\'s own forms ("Your copy", "Set a field…"). Takes no player id: resolves the signed-in player itself and reads that player\'s own earlier texts through the viewer-bound GetCollectionItemCustomValues::textsOfViewer().',
+        'Services/MyData/OwnCollectionTotals.php' => 'The totals strip of the owner-only page "My data". Takes no player id: resolves the signed-in player itself and reads, through the viewer-bound GetCollectionItemCustomValues::numberSumsOfViewer(), the sums of that player\'s own "Missing pieces" / "Price paid" - sums only, never a value of one puzzle.',
         'Controller/Collections/SetFieldOnSelectedPuzzlesController.php' => '"Set a field…" for the puzzles selected on the owner\'s collection page (members, signed-in only): the fields of RetrieveLoggedUserProfile\'s player (GetCustomFields with that id), a value checked by SubmittedValuesChange, dispatched with that player\'s id - the handler touches only that player\'s items. Reads no stored value; the value travels as `my_fields[…]`, the name OwnFieldsSentryScrubber withholds.',
         'MessageHandler/SetCollectionItemsCustomValueHandler.php' => 'The bulk writer of one value on collection items: the acting player\'s own field for collection items (anybody else\'s is "not found"), on the acting player\'s own items of one collection, loaded by player id - another player\'s item is never found. Reads a stored value only to leave a filled one as it is ("Only where it is empty"); shows and logs nothing.',
         'Controller/MyData/MyDataCellController.php' => 'One cell of "My data" saved in place (signed-in only, 404 unless the row is the signed-in player\'s): an own field\'s cell goes through CustomFieldsOfMyDataRow (no player id) and answers that one cell of the signed-in player\'s own values; the value travels as `my_fields[…]`, the name OwnFieldsSentryScrubber withholds.',
@@ -190,6 +191,8 @@ final class CustomValuesCoverageTest extends TestCase
             \SpeedPuzzling\Web\Services\MyData\CustomFieldsOfMyDataRow::class => ['onResultOfSignedInViewer', 'onCollectionItemOfSignedInViewer', 'saveOnResultOfSignedInViewer', 'saveOnCollectionItemOfSignedInViewer'],
             // The owner's own earlier texts as suggestions in the owner's own forms
             \SpeedPuzzling\Web\Services\CustomFields\OwnValueSuggestions::class => ['forCollectionItemFieldsOfSignedInViewer'],
+            // ... and the totals of My data
+            \SpeedPuzzling\Web\Services\MyData\OwnCollectionTotals::class => ['ofSignedInViewer'],
         ];
 
         foreach ($services as $class => $expectedMethods) {

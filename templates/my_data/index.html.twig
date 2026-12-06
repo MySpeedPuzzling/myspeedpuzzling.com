@@ -38,6 +38,10 @@
 
     {{ include('my_data/_toolbar.html.twig') }}
 
+    {% if tab == 'puzzles' %}
+        {{ include('my_data/_totals.html.twig', {totals: totals|default(null)}) }}
+    {% endif %}
+
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
         <p class="fs-sm text-muted mb-0" data-testid="my-data-summary" data-total="{{ page.total }}">
             {% if page.total > 0 %}

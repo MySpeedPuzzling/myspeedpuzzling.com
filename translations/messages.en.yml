@@ -9855,6 +9855,31 @@ collection_tools:
         pieces_asc: "Pieces ↑"
         pieces_desc: "Pieces ↓"
         recent: "Recently added"
+    totals:
+        band:
+            1000_1499: "1000–1499 pieces"
+            1500_2999: "1500–2999 pieces"
+            3000_more: "3000 pieces and more"
+            500_999: "500–999 pieces"
+            under_500: "Under 500 pieces"
+        copies: "1 copy|%formatted% copies"
+        copies_label: "Copies"
+        missing: "1 missing piece|%formatted% missing pieces"
+        missing_label: "Missing pieces"
+        pieces: "%formatted% pieces in total"
+        pieces_label: "Pieces"
+        pile: "What's on the unsolved pile (1 puzzle)|What's on the unsolved pile (%formatted% puzzles)"
+        pile_brands: "Brands"
+        pile_pieces: "Pieces"
+        price: "%formatted% paid in total"
+        price_label: "Price paid"
+        puzzles: "1 puzzle|%formatted% puzzles"
+        puzzles_label: "Puzzles"
+        scope_all: "All your puzzles"
+        scope_one: "In %collection%"
+        solved: "%percent%% solved (%solved%)"
+        solved_label: "Solved"
+        title: "Totals"
 
 # Select several puzzles on a collection page (docs/features/collections/bulk-actions.md)
 collection_selection:

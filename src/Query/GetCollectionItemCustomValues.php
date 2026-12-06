@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Value\CustomValues;
 
 /**
@@ -81,6 +82,62 @@ SQL;
         $rows = $this->database->executeQuery($query, ['viewerPlayerId' => $viewerPlayerId])->fetchAllAssociative();
 
         return self::byItem($rows);
+    }
+
+    /**
+     * The viewer's own sums of numbers over their collection puzzles for their ready-made fields with the given keys
+     * (My data's totals: "Missing pieces", "Price paid") - all, or one collection (Collection::SYSTEM_ID = the main
+     * one); each puzzle once (in two collections: the larger number). Keyed by the field's key - only the fields the
+     * viewer has (in use, for collection puzzles), a sum of none = 0. One statement.
+     *
+     * @param list<string> $standardKeys
+     * @return array<string, int|float>
+     */
+    public function numberSumsOfViewer(array $standardKeys, string $viewerPlayerId, null|string $collectionId): array
+    {
+        if ($standardKeys === [] || Uuid::isValid($viewerPlayerId) === false) {
+            return [];
+        }
+
+        $parameters = ['viewerPlayerId' => $viewerPlayerId, 'keys' => $standardKeys];
+        $collectionCondition = '';
+
+        if ($collectionId === Collection::SYSTEM_ID) {
+            $collectionCondition = 'AND ci.collection_id IS NULL';
+        } elseif ($collectionId !== null && Uuid::isValid($collectionId)) {
+            $collectionCondition = 'AND ci.collection_id = :collectionId';
+            $parameters['collectionId'] = $collectionId;
+        }
+
+        $query = <<<SQL
+SELECT per_puzzle.standard_key, COALESCE(SUM(per_puzzle.number), 0) AS total
+FROM (
+    SELECT f.standard_key, ci.puzzle_id, MAX((ci.custom_values ->> f.id::text)::numeric) AS number
+    FROM player_custom_field f
+    LEFT JOIN collection_item ci ON ci.player_id = f.player_id
+        AND ci.custom_values IS NOT NULL
+        AND jsonb_typeof(ci.custom_values -> f.id::text) = 'number'
+        {$collectionCondition}
+    WHERE f.player_id = :viewerPlayerId
+        AND f.standard_key IN (:keys)
+        AND f.archived_at IS NULL
+        AND f.for_collection_items = true
+    GROUP BY f.standard_key, ci.puzzle_id
+) AS per_puzzle
+GROUP BY per_puzzle.standard_key
+SQL;
+
+        /** @var list<array{standard_key: string, total: int|string|float}> $rows */
+        $rows = $this->database->executeQuery($query, $parameters, ['keys' => ArrayParameterType::STRING])->fetchAllAssociative();
+
+        $sums = [];
+
+        foreach ($rows as $row) {
+            $total = (float) $row['total'];
+            $sums[$row['standard_key']] = floor($total) === $total ? (int) $total : round($total, 2);
+        }
+
+        return $sums;
     }
 
     /**

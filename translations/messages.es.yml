@@ -2415,6 +2415,9 @@ badges:
         "title": "Escaneo múltiple"
         "text": "Escanea un montón de cajas y añádelas, muévelas o préstalas todas a la vez."
         "short": "Añade un montón de cajas"
+      "collection_tools":
+        "title": "Muchos puzzles a la vez"
+        "text": "Marca puzzles en la página de tu colección para rellenar uno de tus propios campos en todos ellos (un estante, un precio) o para imprimir etiquetas para estantes con un código QR."
       "search_scanner":
         "title": "Escanea desde el buscador"
         "text": "Encuentra cualquier puzzle apuntando la cámara a su código de barras, en el buscador y en la base de datos de puzzles."
@@ -3218,11 +3221,6 @@ badges:
       "title": "Editar colección %name%"
     "submit": "Guardar cambios"
     "title": "Editar colección %name%"
-  "edit_comment":
-    "meta":
-      "title": "Editar comentario - %name%"
-    "submit": "Guardar"
-    "title": "Editar comentario"
   "edit_system":
     "info": "Solo puedes cambiar la visibilidad de tu Colección de Puzzles. El nombre y la descripción no se pueden modificar."
     "meta":
@@ -7240,6 +7238,7 @@ private_profile_viewers:
     add_submit: "Añadir"
     choose_player: "Elige al menos un jugador."
     suggestions: "Jugadores que sigues:"
+    suggestions_more: "Mostrar %count% más"
     list_title: "Personas que pueden verme (%count%)"
     empty: "Nadie todavía: estás oculto para todos."
     remove: "Quitar"
@@ -7840,6 +7839,55 @@ duplicate_check:
         with_viewer_team: "%name% ya guardó vuestro resultado en equipo con exactamente %time% (%date%) – está en tu perfil"
         teammate: "%name% ya tiene exactamente %time% en este rompecabezas del %date%"
         teammate_other_day: "%name% tiene %time% en este rompecabezas del %date%"
+
+copy_photos:
+    title: "Fotos de tu ejemplar"
+    private: "Solo tú ves estas fotos."
+    empty: "La caja, su estado, una pieza que falta. Solo tú las ves."
+    add: "Añadir foto"
+    upload_button: "Subir"
+    counter: "%count% de %max%"
+    counter_over: "%count% fotos"
+    photo_label: "Foto %number% de %count%: abrir a tamaño completo"
+    photo_label_captioned: "Foto %number% de %count%: %caption% (abrir a tamaño completo)"
+    caption:
+        label: "Pie de la foto %number%"
+        placeholder: "Añade un pie de foto"
+    menu:
+        label: "Opciones de la foto %number%"
+        add_caption: "Añadir pie de foto"
+        edit_caption: "Editar pie de foto"
+        move_left: "Mover a la izquierda"
+        move_right: "Mover a la derecha"
+        delete: "Eliminar"
+    delete:
+        question: "¿Eliminar esta foto? No se puede deshacer."
+        confirm: "Eliminar foto"
+    lightbox:
+        label: "Foto de tu ejemplar"
+        previous: "Foto anterior"
+        next: "Foto siguiente"
+        position: "%number% de %count%"
+    upload:
+        uploading: "Subiendo la foto… %percent% %"
+        uploading_many: "Subiendo %count% fotos… %percent% %"
+        added: "Foto añadida."
+        failed: "La subida ha fallado"
+        not_saved: "No guardada"
+        retry: "Reintentar"
+        dismiss: "Quitar"
+        not_image: "Aquí solo se pueden añadir fotos."
+        too_many: "Caben %count% más: se añaden las primeras que elegiste."
+        unreadable: "No se pudo leer esta foto de tu dispositivo. Vuelve a elegirla desde tu galería."
+    error:
+        no_photo: "Primero elige una foto."
+        limit: "Este puzzle ya tiene 6 fotos. Elimina una para añadir otra."
+        caption: "El pie de foto es texto sin formato de 80 caracteres como máximo."
+        expired: "Esta página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
+        unreadable: "Este archivo no se pudo leer como foto. Elige una foto JPEG, PNG, HEIC o WebP."
+        not_saved: "Ahora mismo no se pudo guardar la foto. Inténtalo de nuevo en un momento."
+        photo_gone: "Esta foto ya no está esperando a añadirse. Si no aparece aquí, vuelve a elegirla."
+
 photo_upload:
     uploading: "Subiendo la foto… %percent% %"
     uploading_slow: "Conexión lenta: subiendo la foto… %percent% %. Puedes seguir rellenando el formulario."
@@ -9476,6 +9524,85 @@ participants_sheet_people:
   "next_year": "Año siguiente: %year%"
   "back": "Próximos eventos"
 
+collection_tools:
+    sort:
+        recent: "Añadidos recientemente"
+        oldest: "Más antiguos primero"
+        name: "Nombre A–Z"
+        brand: "Marca A–Z"
+        pieces_asc: "Piezas ↑"
+        pieces_desc: "Piezas ↓"
+        ean: "EAN"
+    filter:
+        by_my_fields: "Filtrar por mis campos"
+        all: "Todos"
+        solved_label: "Resuelto o no"
+        solved: "Resueltos"
+        not_solved: "Sin resolver"
+        solved_by_me: "Resueltos por mí"
+        not_solved_by_me: "No resueltos por mí"
+        lent_label: "En casa o prestado"
+        at_home: "En casa"
+        lent_out: "Prestados"
+    totals:
+        title: "Totales"
+        scope_all: "Todos tus puzzles"
+        scope_one: "En %collection%"
+        puzzles_label: "Puzzles"
+        puzzles: "1 puzzle|%formatted% puzzles"
+        copies_label: "Ejemplares"
+        copies: "1 ejemplar|%formatted% ejemplares"
+        pieces_label: "Piezas"
+        pieces: "%formatted% piezas en total"
+        solved_label: "Resueltos"
+        solved: "%percent%% resueltos (%solved%)"
+        price_label: "Precio pagado"
+        price: "%formatted% pagados en total"
+        missing_label: "Piezas que faltan"
+        missing: "1 con piezas que faltan|%formatted% con piezas que faltan"
+        pile: "Tu pila de pendientes (1 puzzle)|Tu pila de pendientes (%formatted% puzzles)"
+        pile_pieces: "Piezas"
+        pile_brands: "Marcas"
+        band:
+            under_500: "Menos de 500 piezas"
+            from_500: "500–999 piezas"
+            from_1000: "1000–1499 piezas"
+            from_1500: "1500–2999 piezas"
+            from_3000: "3000 piezas o más"
+    set_field:
+        action: "Rellenar un campo…"
+        title: "Rellenar un campo en 1 puzzle|Rellenar un campo en %count% puzzles"
+        pick: "¿Qué campo?"
+        other_field: "Otro campo"
+        make_field: "Crear un campo"
+        no_fields: "Aún no tienes campos para tus puzzles. Crea uno (un estante, un precio, una valoración) y rellénalo aquí en muchos puzzles a la vez."
+        mode_label: "Puzzles que ya tienen un valor"
+        mode_empty: "Solo donde está vacío"
+        mode_overwrite: "Sobrescribir"
+        empty: "Escribe un valor para rellenar: esto nunca borra valores."
+        submit: "Rellenar en 1 puzzle|Rellenar en %count% puzzles"
+        done: "Rellenado en 1 puzzle|Rellenado en %count% puzzles"
+        already_had_value: "1 ya tenía un valor|%count% ya tenían un valor"
+        skipped: "1 ya no estaba aquí|%count% ya no estaban aquí"
+    labels:
+        button: "Etiquetas para estantes"
+        print_selected: "Imprimir etiquetas"
+        title: "Etiquetas para estantes"
+        size: "Tamaño de la etiqueta"
+        small: "Pequeña 64 × 38 mm (21 por hoja)"
+        large: "Grande 99 × 68 mm (8 por hoja)"
+        print: "Imprimir"
+        hint: "Elige el tamaño de tu hoja de etiquetas adhesivas y pulsa Imprimir. En la ventana de impresión elige A4, escala 100 % («Tamaño real», no «Ajustar a la página») y sin encabezados ni pies de página. Prueba primero una hoja en papel normal y ponla sobre tus etiquetas para comprobar que coinciden."
+        count: "1 etiqueta|%formatted% etiquetas"
+        count_range: "Etiquetas %from%–%to% de %total%"
+        pages: "Páginas de etiquetas"
+        empty: "No hay puzzles para los que imprimir etiquetas."
+        pieces: "1 pieza|%count% piezas"
+    own:
+        in_collection: "En tu colección"
+        copies: "1 ejemplar|%count% ejemplares"
+        your_copy: "Tu ejemplar"
+
 # Select several puzzles on a collection page (docs/features/collections/bulk-actions.md)
 collection_selection:
     lend: "Prestar a…"
@@ -9513,6 +9640,42 @@ collection_selection:
         already_there: "1 ya estaba allí.|%count% ya estaban allí."
         skipped: "1 ya no estaba aquí.|%count% ya no estaban aquí."
         open: "Abrir"
+
+collection_sharing:
+    title: "Quién puede ver «%name%»"
+    short_title: "Quién puede verla"
+    intro: "Esta colección solo es visible para ti y para las personas de esta lista. Nadie recibe un aviso cuando lo añades: la encuentran en tu biblioteca de puzzles."
+    status:
+        shared: "Esta colección solo es visible para ti y para las personas de abajo."
+        private: "Ahora mismo esta colección es privada, así que solo la ves tú. Las personas de abajo la verán cuando elijas «Solo las personas que yo elija»."
+        public: "Ahora mismo esta colección es pública, así que la ve todo el mundo. Elige «Solo las personas que yo elija» para mostrarla solo a las personas de abajo."
+    change_visibility: "Cambiar la visibilidad"
+    private_profile: "Tu perfil es privado. Las personas de aquí solo pueden abrir esta colección si también están en tu lista «Quién puede ver mi perfil»."
+    private_profile_link: "Quién puede ver mi perfil"
+    add_title: "Añadir personas"
+    add_label: "Jugadores"
+    add_help: "Busca por nombre o código de jugador. Nadie recibe ninguna notificación."
+    add_submit: "Añadir"
+    suggestions: "Jugadores que sigues:"
+    list_title: "Personas que elegiste (%count%)"
+    empty: "Nadie todavía. Añade a las personas que deben ver esta colección."
+    remove: "Quitar"
+    remove_label: "Quitar a %name%"
+    not_on_profile_list: "Aún no puede abrirla: no está en tu lista «Quién puede ver mi perfil»"
+    added: "Se ha añadido a la lista."
+    removed: "Quitado. Ya no puede abrir esta colección."
+    limit_note: "Una colección se puede compartir con hasta %limit% personas."
+    limit_reached: "Esta colección está compartida con %limit% personas, el máximo posible. Quita a alguien para añadir a otra persona."
+    members_only: "Elegir personas para tus propias colecciones forma parte de la membresía. Puedes seguir quitando personas."
+    visibility_shared: "Solo las personas que yo elija"
+    form_help: "Solo las personas que yo elija: las eliges después de guardar y nadie más ve la colección."
+    now_choose: "Guardado. Ahora elige quién puede verla."
+    choose_people: "Elegir personas…"
+    pill: "Compartida con 1|Compartida con %count%"
+    shared_with_you: "Compartida contigo"
+    with_you:
+        title: "Compartidas contigo"
+        intro: "Colecciones que otros jugadores decidieron mostrarte."
 
 puzzle_selection:
     add_to_collection: "Añadir a colección…"
@@ -14351,6 +14514,90 @@ unlisted_puzzles:
         moved_since: "Moviste este puzzle a otra colección después del emparejamiento, así que al deshacer se quedó allí."
         error: "Algo ha fallado por nuestra parte con este. Lo sabemos: sigue fuera del catálogo y puedes intentarlo de nuevo."
 
+your_copy:
+    title: "Tu ejemplar"
+    menu: "Tu ejemplar"
+    add_details: "Añadir detalles"
+    also_in: "También en"
+    private_notes: "Notas privadas"
+    copies_count: "1 ejemplar|%count% ejemplares"
+    copies:
+        label: "Ejemplares"
+        help: "Cuántos ejemplares de este puzzle guardas aquí."
+        help_public: "Cuántos guardas aquí. A partir de 2, la colección lo muestra."
+        less: "Un ejemplar menos"
+        more: "Un ejemplar más"
+        invalid: "Escribe un número entero del 1 al %max%."
+    comment_hint:
+        public: "Todos los que pueden ver esta colección ven el comentario. Para tus propias notas usa %private_notes%."
+        not_public: "El comentario se muestra con la colección a quien pueda verla. Para tus propias notas usa %private_notes%."
+        on_add: "Todos los que pueden ver la colección ven el comentario. Tus notas privadas van en «Tu ejemplar» una vez añadido el puzzle."
+    saved: "Tu ejemplar se ha guardado."
+    moved: "Guardado. El puzzle está ahora en %collection%."
+    not_moved: "Todo lo demás se ha guardado. No se pudo mover el puzzle; inténtalo de nuevo."
+    fields_not_saved: "Todo lo demás se ha guardado. Tus propios campos no se pudieron guardar; inténtalo de nuevo."
+
+listing_photos:
+    count: "1 foto|%count% fotos"
+    open: "Foto %index% de %count%: %name%"
+    picker:
+        legend: "Mostrar en el anuncio"
+        help: "Tus propias fotos de este ejemplar siguen siendo privadas. Las que marques se muestran a todos en el anuncio (hasta %max%)."
+        photo: "Foto %index%"
+        orphans: "Estas fotos se muestran en el anuncio, pero su original privado ya no existe. Desmarca una para quitarla."
+    flash:
+        saved_without_photos: "Guardado, pero %reason%."
+        not_saved: "no se pudieron guardar las fotos; inténtalo de nuevo"
+        too_many: "un anuncio muestra como máximo %max% fotos"
+
+previously_owned:
+    title: "Puzzles que tuve"
+    tab: "Puzzles que tuve"
+    history_link: "Puzzles que tuve"
+    intro: "Los puzzles que salieron de tu casa (vendidos, intercambiados o regalados) con lo que guardaste sobre ellos. Solo tú ves esto."
+    count: "1 puzzle|%count% puzzles"
+    copies: "1 ejemplar|%count% ejemplares"
+    photos: "1 foto|%count% fotos"
+    how:
+        sold: "Vendido"
+        swapped: "Intercambiado"
+        given_away: "Regalado"
+    counterparty:
+        sold: "a %name%"
+        swapped: "con %name%"
+        given_away: "a %name%"
+    empty:
+        title: "Todavía no ha salido nada de tu casa"
+        text: "Cuando marcas un anuncio como vendido o intercambiado, el ejemplar que se va se guarda aquí, con su comentario, tus propios campos y sus fotos."
+    sheet:
+        title: "Puzzles que tuve"
+        owned_since: "En tu colección desde"
+        collections: "Estaba en"
+        comment: "Comentario"
+        my_fields: "Mis campos"
+        photos: "Fotos"
+        private: "Solo tú ves estas fotos."
+    delete:
+        button: "Eliminar entrada"
+        confirm: "La entrada, tus campos y las fotos de este ejemplar se eliminan para siempre. Tu historial de vendidos/intercambiados conserva su registro."
+        submit: "Eliminar para siempre"
+        done: "La entrada se ha eliminado."
+        expired: "La página estuvo abierta demasiado tiempo; inténtalo de nuevo."
+    dialog:
+        how: "¿Qué pasó?"
+        leaves_list: "El anuncio sale de tu lista de venta/intercambio y pasa a tu historial de vendidos/intercambiados."
+        remove: "Quitarlo también de mi colección"
+        remove_help: "Su comentario, tus propios campos y sus fotos se guardan en Puzzles que tuve (Mis datos). Desactívalo si todavía tienes el puzzle."
+        copies: "Tienes %owned% ejemplares: 1 se queda en tu colección.|Tienes %owned% ejemplares: %count% se quedan en tu colección."
+        copies_help: "El ejemplar que se va se guarda en Puzzles que tuve (Mis datos) con su comentario y tus propios campos."
+    sold:
+        kept: "Marcado como vendido/intercambiado. El puzzle se queda en tu colección."
+        not_owned: "Marcado como vendido/intercambiado."
+        one_copy_less: "Marcado como vendido/intercambiado. 1 ejemplar se queda en tu colección.|Marcado como vendido/intercambiado. %count% ejemplares se quedan en tu colección."
+        removed: "Marcado como vendido/intercambiado y quitado de tus colecciones. Su comentario, tus campos y sus fotos se guardan en Puzzles que tuve (Mis datos)."
+    bulk:
+        message: "Salen de tu lista de venta/intercambio y pasan a tu historial de vendidos/intercambiados. Donde tienes más ejemplares, en tu colección queda uno menos; un último ejemplar sale de tus colecciones y de tu lista de deseos, y su comentario, tus propios campos y sus fotos se guardan en Puzzles que tuve (Mis datos). Se avisa a las personas que te escribieron sobre ellos. No se registra ningún comprador: marca un anuncio por separado para indicarlo."
+
 my_data:
     title: "Mis datos"
     intro: "Tus resultados y puzzles en una tabla: solo tú ves esta página."
@@ -14404,6 +14651,7 @@ my_data:
         source: "Añadido con"
         ppm: "Piezas por minuto"
         collection: "Colección"
+        copies: "Ejemplares"
         added: "Añadido el"
         solved: "Tus resultados"
         lent: "Préstamo"

@@ -8414,7 +8414,7 @@ copy_photos:
         not_image: "Only photos can be added here."
         not_saved: "Not saved"
         retry: "Try again"
-        too_many: "Only %count% more photos fit - the first ones you picked are being added."
+        too_many: "Room for %count% more - the first ones you picked are being added."
         unreadable: "This photo could not be read from your device. Pick it again from your gallery."
         uploading: "Uploading the photo… %percent% %"
         uploading_many: "Uploading %count% photos… %percent% %"
@@ -14819,7 +14819,7 @@ previously_owned:
         swapped: "with %name%"
     delete:
         button: "Delete entry"
-        confirm: "The entry, your fields and the photos of this copy are deleted for good. The sale stays in your sold/swapped history."
+        confirm: "The entry, your fields and the photos of this copy are deleted for good. Your sold/swapped history keeps its line."
         done: "The entry is deleted."
         expired: "The page was open too long - please try again."
         submit: "Delete for good"
@@ -14852,7 +14852,7 @@ previously_owned:
         kept: "Marked as sold/swapped. The puzzle stays in your collection."
         not_owned: "Marked as sold/swapped."
         one_copy_less: "Marked as sold/swapped. 1 copy stays in your collection.|Marked as sold/swapped. %count% copies stay in your collection."
-        removed: "Marked as sold/swapped. It left your collections - what it kept is in Previously owned (My data)."
+        removed: "Marked as sold/swapped and taken out of your collections. Its comment, your fields and its photos are kept in Previously owned (My data)."
     tab: "Previously owned"
     title: "Previously owned"
 my_data:

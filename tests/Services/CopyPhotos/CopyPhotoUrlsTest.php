@@ -6,8 +6,6 @@ namespace SpeedPuzzling\Web\Tests\Services\CopyPhotos;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
-use ReflectionClass;
-use ReflectionMethod;
 use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Services\CopyPhotos\CopyPhotoUrls;
@@ -20,8 +18,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * docs/features/collections/home-collection/README.md "Photos of your copy": the photos of a copy reach a browser only
- * as presigned GET URLs minted for their signed-in owner, for 15 minutes - and nobody can ask for somebody else's,
- * because the service takes no player id at all.
+ * as presigned GET URLs minted for their signed-in owner, for 15 minutes (that it takes no player id at all:
+ * CopyPhotosCoverageTest).
  */
 final class CopyPhotoUrlsTest extends KernelTestCase
 {
@@ -98,25 +96,6 @@ final class CopyPhotoUrlsTest extends KernelTestCase
         self::assertNull($this->urls->ofCollectionItem('not-an-id'));
 
         self::assertFalse($this->urls->hasMinted());
-    }
-
-    public function testNoPublicMethodTakesAPlayer(): void
-    {
-        $reflection = new ReflectionClass(CopyPhotoUrls::class);
-
-        foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            if ($method->isConstructor()) {
-                continue;
-            }
-
-            foreach ($method->getParameters() as $parameter) {
-                self::assertDoesNotMatchRegularExpression(
-                    '/player|viewer|user|owner|profile/i',
-                    $parameter->getName(),
-                    sprintf('%s::%s() must resolve the signed-in player itself, never take one', CopyPhotoUrls::class, $method->getName()),
-                );
-            }
-        }
     }
 
     /**

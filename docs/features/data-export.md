@@ -97,8 +97,9 @@ language is, so:
 - **Every spreadsheet cell goes through `SpreadsheetSafeValue`**, a header is written as text: a value or tag starting
   with `=`, `+`, `-`, `@` is text in XLSX and gets the leading `'` in CSV; markup in a field's name is an attribute
   value in XML and a string in JSON.
-- **Cost: two statements per download** (the player's fields, their values - `GetCustomValues::allOfViewer()` /
-  `GetCollectionItemCustomValues::allOfViewer()`), **one** for a player without any field; constant in the number of
+- **Cost: the player's fields + one statement of values per section** - two for the results (`GetCustomValues::allOfViewer()`),
+  three for the library (`GetCollectionItemCustomValues::allOfViewer()` + `GetPreviouslyOwnedPuzzleValues::allOfViewer()`,
+  the fields read once - `OwnCustomValuesInExport::onLibraryOfSignedInViewer()`), **one** for a player without any field; constant in the number of
   results, items, fields and values (`MyFieldsExportTest`; the library's own guard "a larger library costs no more"
   is unchanged and green). The exports' own queries select nothing of the values.
 - The CSV ZIP's README gets two lines about the `custom:` columns when a section has any.

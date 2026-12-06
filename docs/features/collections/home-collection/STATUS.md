@@ -298,7 +298,8 @@ record. Design of record: `sharing.md`; README "Sharing with chosen people" upda
 - Translations: every new key in cs, de, es, fr, ja (one translator per locale, then a parity check - 0 missing, no
   placeholder drift); English fixed where they found it unclear. fr: "tu" on My data surfaces, "vous" on collection
   pages. The unused `collections.edit_comment.*` removed in all 6.
-- Review agent (privacy, authorization, Turbo, statements): no confirmed defect. The library export read the
+- Review agent on F + S1-S4 (read-only, no shell; privacy, authorization, Turbo, statements): no confirmed defect -
+  S5 reviewed separately (below). The library export read the
   player's fields twice (both sections) - one read now (`onLibraryOfSignedInViewer()`).
 - Final gates after merging main: cs, PHPStan max, mapping, all migrations from scratch = in sync with the
   mapping, Project Test Suite (paratest) 20,771 tests - 1 failure (a test asserting reworded English), fixed and

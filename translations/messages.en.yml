@@ -2973,7 +2973,7 @@ membership:
                 text: "See how you perform with the people you puzzle with."
             collections:
                 title: "Your own collections"
-                text: "As many as you like, one of them picked by default when you add a puzzle, with your times and predictions on every puzzle."
+                text: "As many as you like, one of them picked by default when you add a puzzle, with your times and predictions on every puzzle - and shared with the people you choose."
                 short: "As many as you like"
             multiscan:
                 title: "Multiscan"

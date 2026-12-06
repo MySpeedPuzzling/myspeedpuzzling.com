@@ -245,9 +245,13 @@ After "Add to collection" the toast offers "Add details" (opens the sheet).
   the members' Easiest / Hardest; missing values last, equal pieces / brand / EAN by name. The sort is remembered per
   collection in `localStorage` (`collection-sort:<id>` / `collection-sort:main:<player>`; an option the page no longer
   offers is ignored; a throwing storage changes nothing) and Reset forgets it. One pass over the cards, display
-  written only where it changes, a sort moves the cards once (a `DocumentFragment`) and not at all when the order is
-  the same; `collection_selection_controller.js` recounts once per batch of disconnected checkboxes (a sort of 1,754
-  cards was 1,754 recounts). The owner gets "Filter by my fields" → My data `?tab=puzzles&collection=<id|main>`.
+  written only where it changes. **A sort is painted at once by the cards' CSS `order`** (the list is a flex row; ~30 ms
+  for 368 cards in Chromium, where moving every card took about a second to the next paint), then the cards are moved
+  into the same DOM order in idle chunks of 60 and the orders cleared - keyboard focus and screen readers follow the
+  DOM, so it ends up matching what is seen; a card holding the focus is never moved (the work waits until the focus
+  leaves the list), a new sort cancels the pending one; a list that is no flex / grid row moves the cards at once; the
+  same order again writes nothing. `collection_selection_controller.js` recounts once per batch of disconnected
+  checkboxes. The owner gets "Filter by my fields" → My data `?tab=puzzles&collection=<id|main>`.
 - **"Set a field…"** (selection bar, members; behind ⋯ on every screen): `SetFieldOnSelectedPuzzlesController`
   (`collection_selected_set_field`) - step 1 the owner's fields for collection puzzles (skipped with one), step 2 that
   field's input (`my_fields/_inputs.html.twig`), "Only where it is empty" (default) / "Overwrite", "Set for N puzzles".

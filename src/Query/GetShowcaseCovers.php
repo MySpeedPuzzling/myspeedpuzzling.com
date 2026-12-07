@@ -21,10 +21,13 @@ readonly final class GetShowcaseCovers
     /**
      * Licensed-character art never goes on the wall (decided 2026-12-07): a marketing collage of Disney / Marvel / … art
      * on the apps' first screen is an IP risk in App Review (guideline 5.2), and on the public homepage hero later too.
-     * Matched on the puzzle's name (`ILIKE`, `_` = any one letter: Pokémon / Pokemon). Only the wall - the real solves
-     * in "Today in the community" stay as they are.
+     * Matched on the puzzle's name and on its image's file name, which carries the licence where the name does not
+     * ("Puzzling Emotions - Inside Out 2" = ravensburger-disney-pixar-…; `ILIKE`, `_` = any one letter, Pokémon / Pokemon;
+     * a space also matches a dash or an underscore in the file name). Only the wall - the real solves in "Today in the
+     * community" stay as they are.
      */
-    public const array LICENSED_NAME_PATTERNS = ['%disney%', '%pixar%', '%marvel%', '%star wars%', '%harry potter%', '%pok_mon%'];
+    // "Inside Out" = a Pixar film among the most solved covers, named and filed without the licence
+    public const array LICENSED_NAME_PATTERNS = ['%disney%', '%pixar%', '%marvel%', '%star_wars%', '%harry_potter%', '%pok_mon%', '%inside_out%'];
 
     public function __construct(
         private Connection $database,
@@ -52,6 +55,7 @@ WHERE puzzle_statistics.solved_times_count > 0
     AND (puzzle.hide_image_until IS NULL OR puzzle.hide_image_until <= CAST(:now AS timestamp))
     AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= CAST(:now AS timestamp))
     AND NOT (puzzle.name ILIKE ANY (ARRAY[:licensed]))
+    AND NOT (puzzle.image ILIKE ANY (ARRAY[:licensed]))
 ORDER BY puzzle_statistics.solved_times_count DESC, puzzle.id
 LIMIT :limit
 SQL;

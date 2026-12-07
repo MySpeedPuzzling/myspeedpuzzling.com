@@ -57,10 +57,11 @@ and the page's own `.guest-home*` (under `html.native-app`).
 Canaries: `BlocklistCanaryTest` and `PrivateProfileCanaryTest` (the widget's tests request the guest Home too).
 Tests: `NativeGuestHomeTest`, `NativeEndpointsTest`, `AccountDeletedNoticeTest`.
 
-**No licensed-character art on the wall** (decided 2026-12-07): a puzzle whose name matches
+**No licensed-character art on the wall** (decided 2026-12-07): a puzzle whose name or image file name matches
 `GetShowcaseCovers::LICENSED_NAME_PATTERNS` (Disney, Pixar, Marvel, Star Wars, Harry Potter, Pokémon - about 1,700 on
-production) never becomes a wall tile - a marketing collage of such art on the apps' first screen is an IP risk in App
-Review (guideline 5.2), and on the public homepage hero later. "Today in the community" shows real solves unfiltered.
+production) and "Inside Out" (Pixar, among the most solved covers, named without the licence) never becomes a wall tile - a marketing collage of such art on the apps' first screen is an IP risk in App
+Review (guideline 5.2), and on the public homepage hero later. A licensed title named and filed without its licence
+("Inside Out 2" by a brand whose file name omits Disney/Pixar) can still slip through - add a pattern when one shows up. "Today in the community" shows real solves unfiltered.
 
 ## Motion
 

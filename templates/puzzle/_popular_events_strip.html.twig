@@ -1,37 +1,61 @@
 {# "At events this week" (docs/features/puzzle-overview/popular-puzzles.md "Strips"): the public events and series most
-   puzzlers came through this week - each card its name (linked when it has a page), up to 4 of its puzzles and its
-   puzzlers. Same scroller as the other strips (_popular_strip.html.twig). Params: events (list<PopularEventStrip>) #}
-<section class="popular-strip popular-events" id="popular-strip-events" aria-labelledby="popular-strip-events-title" data-live-ignore data-controller="popular-strip" data-testid="popular-strip-events">
+   puzzlers came through this week. A card: the logo (or the name's initials on a soft square), the name (2 lines), one
+   meta line (Online / Online series / Series / "City · 5 Dec" of a one-time event), up to 3 of its puzzles' covers at
+   their own shape and "N puzzlers this week ›" - the whole card opens the event's page (a card without a page is no
+   link). Same scroller as Trending (_popular_strip.html.twig). Params: events (list<PopularEventStrip>) #}
+{% set platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+<section class="popular-strip popular-events popular-strip-{{ platform }}" id="popular-strip-events" aria-labelledby="popular-strip-events-title" data-live-ignore data-controller="popular-strip" data-testid="popular-strip-events">
     <div class="popular-strip-head">
-        <h2 class="popular-strip-title" id="popular-strip-events-title">{{ 'popular_puzzles.strip.events'|trans }}</h2>
+        <div class="popular-section-heading">
+            <h2 class="popular-section-title popular-strip-title" id="popular-strip-events-title">{{ 'popular_puzzles.strip.events'|trans }}</h2>
+            <p class="popular-section-subtitle">{{ 'popular_puzzles.strip.events_subtitle'|trans }}</p>
+        </div>
         {{ include('puzzle/_popular_strip_nav.html.twig') }}
     </div>
     <ul class="popular-strip-track" data-popular-strip-target="track">
         {% for item in events %}
             {% set event = item.event %}
+            {% set event_url = event.slug is null ? null : (event.kind.value == 'series' ? path('competition_series_detail', {slug: event.slug}) : path('event_detail', {slug: event.slug})) %}
+            {% if event.isOnline %}
+                {% set event_meta = (event.kind.value == 'series' ? 'popular_puzzles.event.online_series' : 'popular_puzzles.event.online')|trans %}
+            {% elseif event.kind.value == 'series' %}
+                {% set event_meta = 'popular_puzzles.event.series'|trans %}
+            {% else %}
+                {% set event_meta = [event.location, event.dateFrom is not null ? event.dateFrom|events_date('MMMd') : null]|filter(part => part is not null)|join(' · ') %}
+            {% endif %}
             <li class="popular-event-card" id="popular-event-{{ event.kind.value }}-{{ event.id }}">
-                {% if event.slug is not null %}
-                    <a class="popular-event-name" data-turbo-frame="_top" href="{{ event.kind.value == 'series' ? path('competition_series_detail', {slug: event.slug}) : path('event_detail', {slug: event.slug}) }}">{{ event.name }}</a>
-                {% else %}
-                    <span class="popular-event-name">{{ event.name }}</span>
-                {% endif %}
-                <span class="popular-event-puzzles">
-                    {% for card in item.puzzles %}
-                        <a class="popular-event-puzzle" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: card.puzzle.puzzleId}) }}" title="{{ card.puzzle.manufacturerName }} {{ card.puzzle.puzzleName }}">
-                            {{ lazy_puzzle_image(
-                                card.puzzle.puzzleImage,
-                                'puzzle_small',
-                                'puzzle_img_alt'|trans({'%puzzle%': card.puzzle.manufacturerName ~ ' ' ~ card.puzzle.puzzleName}),
-                                999,
-                                48,
-                                'rounded-1',
-                                48,
-                                card.puzzle.puzzleImageRatio
-                            ) }}
-                        </a>
-                    {% endfor %}
-                </span>
-                <span class="popular-event-figure">{{ 'popular_puzzles.figure.puzzlers'|trans({'%count%': item.players}) }}</span>
+                <{{ event_url is not null ? 'a' : 'div' }} class="popular-event-link"{% if event_url is not null %} data-turbo-frame="_top" href="{{ event_url }}"{% endif %}>
+                    <span class="popular-event-head">
+                        {% if event.logo is not null %}
+                            <span class="popular-event-logo"><img src="{{ event.logo|thumbnail('puzzle_small') }}" alt="" width="40" height="40" loading="lazy"></span>
+                        {% else %}
+                            <span class="popular-event-logo popular-event-initials" aria-hidden="true">{{ event.initials }}</span>
+                        {% endif %}
+                        <span class="popular-event-text">
+                            <span class="popular-event-name">{{ event.name }}</span>
+                            {% if event_meta is not empty %}<span class="popular-event-meta">{{ event_meta }}</span>{% endif %}
+                        </span>
+                    </span>
+                    <span class="popular-event-puzzles">
+                        {% for card in item.puzzles|slice(0, 3) %}
+                            <span class="popular-event-puzzle">
+                                {{ lazy_puzzle_image(
+                                    card.puzzle.puzzleImage,
+                                    'puzzle_small',
+                                    'puzzle_img_alt'|trans({'%puzzle%': card.puzzle.manufacturerName ~ ' ' ~ card.puzzle.puzzleName}),
+                                    999,
+                                    64,
+                                    'popular-event-cover',
+                                    64,
+                                    card.puzzle.puzzleImageRatio,
+                                    false,
+                                    true
+                                ) }}
+                            </span>
+                        {% endfor %}
+                    </span>
+                    <span class="popular-event-figure">{{ 'popular_puzzles.event.puzzlers_this_week'|trans({'%count%': item.players}) }} <span aria-hidden="true">›</span></span>
+                </{{ event_url is not null ? 'a' : 'div' }}>
             </li>
         {% endfor %}
     </ul>

@@ -50,6 +50,9 @@ final class LazyImageTwigExtension extends AbstractExtension
      * @param int $size Display size in pixels (60, 80, or 90)
      * @param string $class Additional CSS classes for the wrapper
      * @param bool $fetchpriorityHigh Marks the image as the likely LCP element (only applied to eager images)
+     * @param bool $shaped The wrapper (and its grey placeholder) takes the picture's own box from $imageRatio instead of
+     *                     the square $size x $maxHeight - no grey bands around a landscape or portrait picture
+     *                     (`lazy-img-shaped`); without a ratio it stays the square
      */
     public function lazyPuzzleImage(
         null|string $path,
@@ -61,6 +64,7 @@ final class LazyImageTwigExtension extends AbstractExtension
         null|int $maxHeight = null,
         null|float $imageRatio = null,
         bool $fetchpriorityHigh = false,
+        bool $shaped = false,
     ): string {
         $src = $this->getImageSrc($path, $filter);
         $sizeClass = $this->getSizeClass($size);
@@ -74,7 +78,8 @@ final class LazyImageTwigExtension extends AbstractExtension
         $loading = $isEager ? 'eager' : 'lazy';
 
         // Build wrapper classes
-        $wrapperClasses = trim(sprintf('lazy-img-wrapper %s %s', $sizeClass, $class));
+        $wrapperClasses = trim(sprintf('lazy-img-wrapper %s%s %s', $sizeClass, $shaped ? ' lazy-img-shaped' : '', $class));
+        [$boxWidth, $boxHeight] = $shaped ? [$imgWidth, $imgHeight] : [$size, $maxHeight];
 
         // Build img classes and onload handler
         // Use both onload (for fresh loads) and inline complete check (for cached images after Turbo morph)
@@ -89,8 +94,8 @@ final class LazyImageTwigExtension extends AbstractExtension
         return sprintf(
             '<span class="%s" style="width:%dpx;height:%dpx"><picture><img src="%s" alt="%s" loading="%s" class="%s" width="%d" height="%d" style="max-height:%dpx"%s></picture></span>',
             htmlspecialchars($wrapperClasses, ENT_QUOTES, 'UTF-8'),
-            $size,
-            $maxHeight,
+            $boxWidth,
+            $boxHeight,
             htmlspecialchars($src, ENT_QUOTES, 'UTF-8'),
             htmlspecialchars($alt ?? '', ENT_QUOTES, 'UTF-8'),
             $loading,

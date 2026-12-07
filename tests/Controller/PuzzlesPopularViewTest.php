@@ -60,6 +60,14 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertSame('puzzle-list-item-' . $week['puzzles'][0], $rows->first()->attr('id'), 'Most puzzlers first; rows keyed by the puzzle id');
         self::assertSame('23 puzzlers', trim($crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' [data-popular-puzzlers]')->text()));
 
+        // Chart rows: the place, the movement against the week before (nobody then: every row is new), the actions
+        // behind a quiet ⋯
+        self::assertSame(array_map('strval', range(1, 10)), $rows->filter('.popular-row-place')->each(static fn (Crawler $node): string => trim($node->text())));
+        self::assertCount(10, $rows->filter('.popular-row-rank .lb-move-new'));
+        self::assertStringContainsString('not among the popular puzzles the week before', $rows->first()->filter('.lb-move-new')->text());
+        self::assertCount(10, $rows->filter('.popular-row-menu .dropdown-menu a[href*="/puzzle-add/"]'));
+        self::assertCount(10, $rows->filter('.popular-row-menu .bi-three-dots'));
+
         // The event chip: the event's name, linked to its page
         $chip = $crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' .popular-chip-event');
         self::assertSame($week['eventName'], trim($chip->text()));
@@ -82,6 +90,16 @@ final class PuzzlesPopularViewTest extends WebTestCase
             'In page order.',
         );
         self::assertSame('Trending', trim($crawler->filter('#popular-strip-trending-title')->text()));
+
+        // A tile says why: nobody before = "N puzzlers · new" (puzzle 11: 13 players)
+        self::assertSame('13 puzzlers · new', trim($crawler->filter('#popular-strip-trending .popular-card:first-child [data-popular-reason]')->text()));
+
+        // The events card: the initials without a logo, the whole card links the event, its puzzlers this week
+        $card = $crawler->filter('#popular-event-competition-' . $week['eventId']);
+        self::assertSame('PO', trim($card->filter('.popular-event-initials')->text()));
+        self::assertStringStartsWith('/en/events/popular-', (string) $card->filter('a.popular-event-link')->attr('href'));
+        self::assertStringContainsString('puzzlers this week', $card->filter('.popular-event-figure')->text());
+        self::assertCount(3, $card->filter('.popular-event-puzzle'), 'Three covers at most.');
 
         // Trending never repeats the list's first 10 rows; its first 4 pictures load at once (the page's first content)
         self::assertSame(array_slice($week['puzzles'], 10), $this->cardIds($crawler, 'trending'));
@@ -155,6 +173,8 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertSame('all-time', $this->markedPeriod($crawler));
         self::assertGreaterThan(0, $crawler->filter('[id^="puzzle-list-item-"]')->count());
         self::assertCount(0, $crawler->filter('[data-popular-puzzlers]'), 'All time keeps the solved count');
+        self::assertSame('1', trim($crawler->filter('[id^="puzzle-list-item-"] .popular-row-place')->first()->text()), 'All time: the same chart rows');
+        self::assertCount(0, $crawler->filter('[id^="puzzle-list-item-"] .lb-move'), 'All time: no movement');
         self::assertStringContainsString('Total found', $crawler->filter('[data-controller~="live"]')->text());
         self::assertStringNotContainsString('period=', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'), 'All time appends the most-solved pages as always');
         self::assertCount(1, $crawler->filter('[data-testid="popular-strip-trending"]'), 'The strips stay in every window');
@@ -246,6 +266,7 @@ final class PuzzlesPopularViewTest extends WebTestCase
         $rows = new Crawler($first['html'])->filter('[id^="puzzle-list-item-"]');
         self::assertCount(20, $rows->filter('[data-popular-puzzlers]'));
         self::assertSame('puzzle-list-item-' . $week['puzzles'][10], $rows->first()->attr('id'));
+        self::assertSame('11', trim($rows->first()->filter('.popular-row-place')->text()), 'The places go on from the offset.');
 
         $last = $this->items((string) $first['nextUrl']);
         self::assertFalse($last['hasMore']);
@@ -258,6 +279,11 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertArrayNotHasKey('endHtml', $filtered);
         self::assertGreaterThan(0, new Crawler($filtered['html'])->filter('[id^="puzzle-list-item-"]')->count());
         self::assertCount(0, new Crawler($filtered['html'])->filter('[data-popular-puzzlers]'));
+        self::assertCount(0, new Crawler($filtered['html'])->filter('.popular-row'), 'A filter keeps the cards.');
+
+        // All time's next page on the starting view: chart rows numbered on from the offset
+        $allTime = new Crawler($this->items('/en/puzzle-search-items?offset=20')['html']);
+        self::assertSame('21', trim($allTime->filter('.popular-row-place')->first()->text()));
         self::assertStringNotContainsString('period=', (string) $filtered['nextUrl']);
     }
 

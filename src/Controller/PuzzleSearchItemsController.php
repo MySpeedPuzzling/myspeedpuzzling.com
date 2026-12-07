@@ -128,6 +128,9 @@ final class PuzzleSearchItemsController extends AbstractController
             'tags' => $this->getTags->allGroupedPerPuzzle($puzzleIds),
             'offer_counts' => $this->getSellSwapListItems->countByPuzzleIds($puzzleIds),
             'difficulty_data' => $this->getPuzzleDifficulty->forPuzzleList($puzzleIds),
+            // All time's next pages on the starting view: its chart rows, numbered on from the page's offset
+            'starting_view' => $startingView,
+            'rank_offset' => $offset,
         ]);
 
         $shownCount = $offset + count($puzzles);
@@ -172,6 +175,8 @@ final class PuzzleSearchItemsController extends AbstractController
             'offer_counts' => $list->offerCounts,
             'difficulty_data' => $list->difficultyData,
             'popular' => $popular,
+            'starting_view' => true,
+            'rank_offset' => $offset,
         ]);
 
         return new JsonResponse([

@@ -18438,7 +18438,30 @@ community_today:
   "strip":
     "trending": "Tendencia"
     "events": "En eventos esta semana"
+    "trending_subtitle": "Despegan frente a una semana normal"
+    "events_subtitle": "Donde se reunieron los puzzleros"
   "show_more": "Mostrar más"
+  "reason":
+    "new": "1 puzzlero · nuevo|%count% puzzleros · nuevo"
+    "usual": "%count% · normalmente %usual% por semana"
+    "usual_under_one": "%count% · normalmente menos de 1 por semana"
+  "move":
+    "new": "Nuevo"
+    "week":
+      "up": "Sube 1 puesto respecto a la semana anterior|Sube %count% puestos respecto a la semana anterior"
+      "down": "Baja 1 puesto respecto a la semana anterior|Baja %count% puestos respecto a la semana anterior"
+      "new": "Nuevo - la semana anterior no estaba entre los populares"
+      "same": "Mismo puesto que la semana anterior"
+    "month":
+      "up": "Sube 1 puesto respecto a los 30 días anteriores|Sube %count% puestos respecto a los 30 días anteriores"
+      "down": "Baja 1 puesto respecto a los 30 días anteriores|Baja %count% puestos respecto a los 30 días anteriores"
+      "new": "Nuevo - los 30 días anteriores no estaba entre los populares"
+      "same": "Mismo puesto que los 30 días anteriores"
+  "event":
+    "online": "Online"
+    "online_series": "Serie online"
+    "series": "Serie"
+    "puzzlers_this_week": "1 puzzlero esta semana|%count% puzzleros esta semana"
   "browse_all": "Ver todos los puzzles"
   "empty":
     "week": "Todavía nada popular esta semana."

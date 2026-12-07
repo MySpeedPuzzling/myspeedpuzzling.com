@@ -72,13 +72,17 @@ readonly final class GetPopularPuzzles
      * The ranking of a window: puzzles with at least MIN_PLAYERS players, by players, then results, then id (stable
      * pages), the first $limit. `approved_at` = COALESCE(approved_at, added_at) - the "New" chip.
      *
+     * The previous window (the movement): the same statement with $now = the window's start - counted as it was then
+     * (entered and solved in that window), shown under the visibility rule of $visibleAt (today: a puzzle secret now is
+     * left out of it too).
+     *
      * @return list<array{puzzle_id: string, players: int, results: int, approved_at: null|string}>
      */
-    public function ranking(PopularWindow $window, DateTimeImmutable $now, int $limit): array
+    public function ranking(PopularWindow $window, DateTimeImmutable $now, int $limit, null|DateTimeImmutable $visibleAt = null): array
     {
         $counted = self::sqlCounted('pst');
         $players = self::sqlPlayers('pst');
-        $visible = PopularPuzzleVisibility::sqlVisible('p');
+        $visible = PopularPuzzleVisibility::sqlVisible('p', ':visibleAt');
 
         $query = <<<SQL
 WITH counted AS MATERIALIZED (
@@ -107,6 +111,7 @@ SQL;
         $rows = $this->database->fetchAllAssociative($query, [
             'since' => $window->since($now)->format('Y-m-d H:i:s'),
             'now' => $now->format('Y-m-d H:i:s'),
+            'visibleAt' => ($visibleAt ?? $now)->format('Y-m-d H:i:s'),
             'minPlayers' => self::MIN_PLAYERS,
             'limit' => $limit,
         ], [
@@ -267,9 +272,10 @@ SQL;
     /**
      * "At events this week": the public events and series with at least EVENT_MIN_PLAYERS counted players this week
      * (over the puzzles the view may show), by players, the first $eventLimit - each with its first $puzzleLimit puzzles
-     * by players. One row per event and puzzle, the events in order, their puzzles in order.
+     * by players. One row per event and puzzle, the events in order, their puzzles in order. With the card's logo, online,
+     * location and - a one-time event only - its first day.
      *
-     * @return list<array{kind: string, event_id: string, name: string, shortcut: null|string, slug: null|string, event_players: int, puzzle_id: string, puzzle_players: int}>
+     * @return list<array{kind: string, event_id: string, name: string, shortcut: null|string, slug: null|string, logo: null|string, is_online: bool, location: null|string, date_from: null|string, event_players: int, puzzle_id: string, puzzle_players: int}>
      */
     public function eventsThisWeek(DateTimeImmutable $now, int $eventLimit, int $puzzleLimit): array
     {
@@ -324,6 +330,10 @@ SELECT
     COALESCE(named_cs.name, named_c.name) AS name,
     COALESCE(named_cs.shortcut, named_c.shortcut) AS shortcut,
     COALESCE(named_cs.slug, named_c.slug) AS slug,
+    COALESCE(named_cs.logo, named_c.logo) AS logo,
+    COALESCE(named_cs.is_online, named_c.is_online) AS is_online,
+    COALESCE(named_cs.location, named_c.location) AS location,
+    named_c.date_from,
     events.players AS event_players,
     event_puzzles.puzzle_id,
     event_puzzles.players AS puzzle_players
@@ -335,7 +345,7 @@ WHERE event_puzzles.position <= :puzzleLimit
 ORDER BY events.players DESC, events.event_id, event_puzzles.position
 SQL;
 
-        /** @var list<array{kind: string, event_id: string, name: string, shortcut: null|string, slug: null|string, event_players: int, puzzle_id: string, puzzle_players: int}> $rows */
+        /** @var list<array{kind: string, event_id: string, name: string, shortcut: null|string, slug: null|string, logo: null|string, is_online: bool, location: null|string, date_from: null|string, event_players: int, puzzle_id: string, puzzle_players: int}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'since' => PopularWindow::Week->since($now)->format('Y-m-d H:i:s'),
             'now' => $now->format('Y-m-d H:i:s'),
@@ -368,16 +378,22 @@ SQL;
     }
 
     /**
-     * @param array{kind: string, event_id: string, name: string, shortcut: null|string, slug: null|string, ...} $row
+     * @param array{kind: string, event_id: string, name: string, shortcut: null|string, slug: null|string, logo?: null|string, is_online?: bool, location?: null|string, date_from?: null|string, ...} $row
      */
     public static function eventFromRow(array $row): PopularEvent
     {
+        $dateFrom = $row['date_from'] ?? null;
+
         return new PopularEvent(
             kind: PopularEventKind::from($row['kind']),
             id: $row['event_id'],
             name: $row['name'],
             shortcut: $row['shortcut'],
             slug: $row['slug'],
+            logo: $row['logo'] ?? null,
+            isOnline: (bool) ($row['is_online'] ?? false),
+            location: ($row['location'] ?? null) === '' ? null : ($row['location'] ?? null),
+            dateFrom: $dateFrom === null ? null : new DateTimeImmutable($dateFrom),
         );
     }
 }

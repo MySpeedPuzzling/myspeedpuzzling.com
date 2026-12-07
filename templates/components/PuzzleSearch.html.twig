@@ -278,12 +278,14 @@
        a changed id makes the library replace the wrapper's content (the strips leave with a filter, come back without).
        Server-rendered with the page (puzzles.html.twig), every picture box sized: nothing below them moves. #}
     {% set ps_strips_state = ps_popular is not null ? 'on' : 'off' %}
+    {# One look per platform for the rows (_popular-puzzles.scss): iOS chart rows with an inset hairline, Android ⋮ #}
+    {% set ps_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
     {# Under a strip the rows are below the fold: their pictures lazy (no eager, no fetchpriority - Trending's first card
        has it), else the first rows are the page's first content #}
     {% set ps_rows_offset = ps_popular is not null and (ps_popular.strips.trending is not empty or ps_popular.strips.eventsThisWeek is not empty) ? 999 : 0 %}
     <div id="puzzle-search-strips-{{ ps_strips_state }}">
         {% if ps_popular is not null and ps_popular.strips.trending is not empty %}
-            {{ include('puzzle/_popular_strip.html.twig', {key: 'trending', cards: ps_popular.strips.trending, figure: 'popular_puzzles.figure.puzzlers'}, with_context = false) }}
+            {{ include('puzzle/_popular_strip.html.twig', {key: 'trending', cards: ps_popular.strips.trending}, with_context = false) }}
         {% endif %}
     </div>
     <div id="puzzle-search-events-strip-{{ ps_strips_state }}">
@@ -294,7 +296,7 @@
 
     {% if ps_popular is not null %}
         <div class="popular-head" id="puzzle-search-popular-head">
-            <h2 class="popular-title">{{ 'popular_puzzles.title'|trans }}</h2>
+            <h2 class="popular-section-title popular-title">{{ 'popular_puzzles.title'|trans }}</h2>
             {{ include('puzzle/_popular_switch.html.twig', {options: this.periodOptions, shown: ps_popular.window}, with_context = false) }}
             {% if ps_popular_list is not null %}
                 <span class="popular-head-loading" style="display: none;" data-loading="show">
@@ -331,7 +333,7 @@
         {% else %}
             {# The rows are the list's own cards ("N puzzlers" + the chip instead of the solved count), keyed by puzzle id #}
             <div id="puzzle-search-results" data-controller="puzzle-load-more">
-                <div class="row g-2 g-md-3" data-skip-morph data-puzzle-load-more-target="grid" data-popular-window="{{ ps_popular.window.value }}">
+                <div class="row popular-rows popular-rows-{{ ps_platform }}" data-skip-morph data-puzzle-load-more-target="grid" data-popular-window="{{ ps_popular.window.value }}">
                     {{ include('puzzle/_search_result_items.html.twig', {
                         'puzzles': this.puzzles,
                         'search': null,
@@ -342,6 +344,7 @@
                         'offer_counts': this.offerCounts,
                         'position_offset': ps_rows_offset,
                         'popular': this.popularEntries,
+                        'starting_view': true,
                     }) }}
                 </div>
 
@@ -372,7 +375,8 @@
         </div>
     {% else %}
         <div id="puzzle-search-results" data-controller="puzzle-load-more">
-            <div class="row g-2 g-md-3" data-skip-morph data-puzzle-load-more-target="grid">
+            {# All time on the starting view: the same chart rows (no movement); a search or a filter: the cards #}
+            <div class="row {{ ps_popular is not null ? 'popular-rows popular-rows-' ~ ps_platform : 'g-2 g-md-3' }}" data-skip-morph data-puzzle-load-more-target="grid">
                 {{ include('puzzle/_search_result_items.html.twig', {
                     'puzzles': this.puzzles,
                     'search': this.search,
@@ -382,6 +386,7 @@
                     'difficulty_data': this.difficultyData,
                     'offer_counts': this.offerCounts,
                     'position_offset': ps_rows_offset,
+                    'starting_view': ps_popular is not null,
                 }) }}
             </div>
 

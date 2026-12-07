@@ -18691,7 +18691,30 @@ popular_puzzles:
     strip:
         trending: "Trending"
         events: "At events this week"
+        trending_subtitle: "Taking off compared with a usual week"
+        events_subtitle: "Where puzzlers met"
     show_more: "Show more"
+    reason:
+        new: "1 puzzler · new|%count% puzzlers · new"
+        usual: "%count% · usually %usual% a week"
+        usual_under_one: "%count% · usually under 1 a week"
+    move:
+        new: "New"
+        week:
+            up: "Up 1 place from the week before|Up %count% places from the week before"
+            down: "Down 1 place from the week before|Down %count% places from the week before"
+            new: "New - not among the popular puzzles the week before"
+            same: "Same place as the week before"
+        month:
+            up: "Up 1 place from the 30 days before|Up %count% places from the 30 days before"
+            down: "Down 1 place from the 30 days before|Down %count% places from the 30 days before"
+            new: "New - not among the popular puzzles the 30 days before"
+            same: "Same place as the 30 days before"
+    event:
+        online: "Online"
+        online_series: "Online series"
+        series: "Series"
+        puzzlers_this_week: "1 puzzler this week|%count% puzzlers this week"
     browse_all: "Browse all puzzles"
     empty:
         week: "Nothing popular this week yet."

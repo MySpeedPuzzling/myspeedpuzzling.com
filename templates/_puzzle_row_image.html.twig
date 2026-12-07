@@ -5,5 +5,7 @@
 
     Inputs:
       - image (null|string), alt (string), position (int: the first rows load eagerly), ratio (null|float)
+      - shaped (bool, optional): the box (and its grey placeholder) is the picture's own shape, not the 80 px square -
+        no grey bands beside a landscape box (the puzzle database's starting view)
 #}
-{{- lazy_puzzle_image(image, 'puzzle_small', alt, position, 80, 'rounded-2 puzzle-row-image', 80, ratio) -}}
+{{- lazy_puzzle_image(image, 'puzzle_small', alt, position, 80, 'rounded-2 puzzle-row-image', 80, ratio, false, shaped|default(false)) -}}

@@ -1,7 +1,47 @@
 // The puzzle database's starting view (components/PuzzleSearch.html.twig, docs/features/puzzle-overview/popular-puzzles.md
 // "UI"): the strips on top (Trending, At events this week) - native horizontal scrollers of small cards with previous /
 // next for a fine pointer only (popular_strip_controller.js) - then "Popular" + the window switch (one look per platform)
-// and the chip on a popular row.
+// and the chart rows (puzzle/_popular_row.html.twig). Direction "A · Chart" (Jan 2026-12-07): quiet, compact, pictures
+// at their own shape, no shadows, no washes.
+
+$popular-muted: #7d879c;
+$popular-hairline: #eef1f5;
+
+// ---- section heads ---------------------------------------------------------------------------------------------------
+
+// Trending, At events this week, Popular: one heading look; the muted subtitle beside it on a desktop only
+.popular-section-heading {
+    display: flex;
+    align-items: baseline;
+    gap: .75rem;
+    min-width: 0;
+}
+
+.popular-section-title {
+    margin: 0;
+    color: $gray-900;
+    font-size: 1.1875rem;
+    font-weight: $font-weight-semibold;
+    line-height: 1.25;
+
+    @include media-breakpoint-up(lg) {
+        font-size: 1.375rem;
+    }
+}
+
+.popular-section-subtitle {
+    display: none;
+    margin: 0;
+    overflow: hidden;
+    color: $popular-muted;
+    font-size: .875rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    @include media-breakpoint-up(lg) {
+        display: block;
+    }
+}
 
 // ---- "Popular" + the switch ------------------------------------------------------------------------------------------
 
@@ -13,12 +53,6 @@
     margin: 1rem 0 .75rem;
     // "Browse all puzzles" brings the new list's start into view - below the sticky header
     scroll-margin-top: 6rem;
-}
-
-.popular-title {
-    margin: 0;
-    font-size: 1.125rem;
-    font-weight: $font-weight-medium;
 }
 
 .popular-head-loading {
@@ -125,13 +159,6 @@
 
 // ---- the row's chip ---------------------------------------------------------------------------------------------------
 
-// The chip's own line under "N puzzlers" - the row's full width, a long event name cut with …
-.popular-row-chip {
-    display: flex;
-    min-width: 0;
-    margin-top: .25rem;
-}
-
 .popular-chip {
     display: inline-block;
     flex: 0 1 auto;
@@ -190,15 +217,10 @@
     margin-bottom: .5rem;
 }
 
-.popular-strip-title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: $font-weight-medium;
-}
-
 // Previous / next: a mouse or trackpad only - fingers swipe, and the buttons would only crowd the heading
 .popular-strip-nav {
     display: none;
+    flex: none;
     gap: .25rem;
 
     @media (hover: hover) and (pointer: fine) {
@@ -251,11 +273,16 @@
     }
 }
 
+// Trending's tiles: --popular-tile wide (web 112, iOS 120, Android 124 - the template sets it)
+.popular-tiles {
+    grid-auto-columns: var(--popular-tile, 112px);
+}
+
 .popular-card {
     display: flex;
     flex-direction: column;
     gap: .125rem;
-    font-size: $font-size-sm;
+    font-size: .875rem;
 }
 
 .popular-card-link {
@@ -265,21 +292,26 @@
     color: $gray-900;
     text-decoration: none;
 
+    &:hover {
+        color: $gray-900;
+    }
+
     &:hover .popular-card-name {
         text-decoration: underline;
     }
 }
 
-// The picture's box is reserved (100 x 100) before it loads - nothing below moves
+// The pictures stand on one line (bottom-aligned in a row as tall as the tile is wide), so the names line up; the box is
+// reserved before the picture loads - nothing below moves
 .popular-card-picture {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: center;
-    height: 100px;
+    height: var(--popular-tile, 112px);
+}
 
-    .lazy-img-wrapper {
-        background-color: transparent;
-    }
+.popular-card-image {
+    border-radius: 8px;
 }
 
 .popular-card-name {
@@ -293,55 +325,132 @@
 
 .popular-card-brand {
     overflow: hidden;
-    color: $text-muted;
+    color: $popular-muted;
     font-size: .75rem;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
-.popular-card-figure {
-    color: $gray-700;
+// Why it is here: "18 puzzlers · new" / "12 · usually 3 a week"
+.popular-card-reason {
+    overflow: hidden;
+    color: #1d7a4f;
     font-size: .75rem;
+    font-weight: $font-weight-medium;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
-// "At events this week": wider cards - the event's name, its puzzles' pictures, its puzzlers
+// Android: the Material 3 carousel's 28 dp corners
+.popular-strip-android .popular-card-image {
+    border-radius: 28px;
+}
+
+// iOS: the App Store's tiles - a bit larger corners
+.popular-strip-ios .popular-card-image {
+    border-radius: 10px;
+}
+
+// "At events this week": the whole card opens the event
 .popular-events .popular-strip-track {
-    grid-auto-columns: 15rem;
+    grid-auto-columns: 16.5rem;
 }
 
 .popular-event-card {
     display: flex;
+}
+
+.popular-event-link {
+    display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
-    gap: .5rem;
-    padding: .625rem .75rem;
-    border: 1px solid $border-color;
-    border-radius: .75rem;
-    background: linear-gradient(180deg, mix($primary, $white, 6%), $white 70%);
+    gap: .625rem;
+    min-width: 0;
+    padding: .75rem;
+    border: 1px solid #e3e9ef;
+    border-radius: 14px;
+    background: $white;
+    color: $gray-900;
+    text-decoration: none;
+
+    &:hover {
+        color: $gray-900;
+    }
+}
+
+a.popular-event-link:hover .popular-event-name {
+    text-decoration: underline;
+}
+
+.popular-event-head {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-width: 0;
+}
+
+.popular-event-logo {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    border: 1px solid $popular-hairline;
+    border-radius: 10px;
+    background: $white;
+
+    img {
+        max-width: 36px;
+        max-height: 36px;
+        object-fit: contain;
+    }
+}
+
+// No logo: the name's initials on a soft coral square
+.popular-event-initials {
+    border: 0;
+    background: mix($primary, $white, 10%);
+    color: mix($primary, $black, 78%);
+    font-size: .875rem;
+    font-weight: $font-weight-semibold;
+}
+
+.popular-event-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
 .popular-event-name {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
-    min-height: 2.5em;
     overflow: hidden;
-    color: $gray-900;
-    font-size: $font-size-sm;
-    font-weight: $font-weight-medium;
-    line-height: 1.25;
+    font-size: .9375rem;
+    font-weight: $font-weight-semibold;
+    line-height: 1.1875rem;
 }
 
-a.popular-event-name:hover {
-    color: $primary;
+.popular-event-meta {
+    overflow: hidden;
+    color: $popular-muted;
+    font-size: .75rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
-// Up to 4 pictures inside the card's 15rem: 4 x 48 px + 3 gaps = 210 px of the ~214 px it holds (60 px spilled over
-// its right edge); clipped so a future change can never push a picture out of the card again
+// Up to 3 covers at their own shape in 64 px boxes (72 on a desktop)
 .popular-event-puzzles {
     display: flex;
-    gap: .375rem;
-    height: 48px;
+    gap: .5rem;
+    height: 64px;
     overflow: hidden;
+
+    @include media-breakpoint-up(lg) {
+        height: 72px;
+    }
 }
 
 .popular-event-puzzle {
@@ -349,15 +458,307 @@ a.popular-event-name:hover {
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 48px;
+    width: 64px;
+    height: 64px;
 
-    .lazy-img-wrapper {
-        background-color: transparent;
+    @include media-breakpoint-up(lg) {
+        zoom: 1.125;
     }
 }
 
+.popular-event-cover {
+    border-radius: 6px;
+}
+
 .popular-event-figure {
-    color: $gray-700;
+    font-size: .8125rem;
+    font-weight: $font-weight-semibold;
+}
+
+// iOS: filled cards (grouped-list grey), no outline
+.popular-strip-ios .popular-event-link {
+    border-color: transparent;
+    border-radius: 16px;
+    background: #f2f2f7;
+}
+
+// Android: Material 3 outlined cards, 12 dp corners, a round logo
+.popular-strip-android {
+    .popular-event-link {
+        border-color: #d8c2c1;
+        border-radius: 12px;
+    }
+
+    .popular-event-logo {
+        border-radius: 50%;
+    }
+}
+
+// ---- the rows ---------------------------------------------------------------------------------------------------------
+
+// Chart rows (puzzle/_popular_row.html.twig): place + movement | cover | name, "Brand · N pieces", "N puzzlers" + chip
+// | ⋯. Two columns from lg (Bootstrap columns: rows appended by "Show more" keep their places). The cover column is one
+// width, the picture centred in it - the names start on one line whatever the picture's shape.
+.popular-rows {
+    --#{$prefix}gutter-x: 2.5rem;
+    --#{$prefix}gutter-y: 0;
+}
+
+.popular-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.625rem 80px minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto auto auto auto 1fr;
+    grid-template-areas:
+        "rank cover . menu"
+        "rank cover name menu"
+        "rank cover meta menu"
+        "rank cover figures menu"
+        "rank cover badges menu"
+        "rank cover . menu";
+    column-gap: .75rem;
+    padding: .625rem 0;
+    border-bottom: 1px solid $popular-hairline;
+
+    @media (max-width: 379.98px) {
+        grid-template-columns: 1.5rem 72px minmax(0, 1fr) auto;
+        column-gap: .625rem;
+    }
+}
+
+.popular-row-rank {
+    display: flex;
+    flex-direction: column;
+    grid-area: rank;
+    align-items: center;
+    align-self: center;
+    gap: 2px;
+
+    .lb-move {
+        margin: 0;
+        font-size: .625rem;
+        line-height: 1;
+    }
+}
+
+.popular-row-place {
+    color: $popular-muted;
+    font-size: .8125rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: $font-weight-semibold;
+    line-height: 1;
+}
+
+.popular-row-cover {
+    display: flex;
+    grid-area: cover;
+    align-self: center;
+    justify-self: center;
+}
+
+// The name's link covers the whole row (::after); the chip's link and the menu stay above it
+.popular-row-name {
+    display: -webkit-box;
+    grid-area: name;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: $gray-900;
+    font-size: .9375rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.1875rem;
+    text-decoration: none;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+    }
+
+    &:hover,
+    &:focus {
+        color: $gray-900;
+        text-decoration: underline;
+    }
+}
+
+.popular-row-meta {
+    grid-area: meta;
+    margin-top: 2px;
+    overflow: hidden;
+    color: $popular-muted;
     font-size: .75rem;
+    line-height: 1rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.popular-row-figures {
+    display: flex;
+    grid-area: figures;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    margin-top: .25rem;
+    font-size: .8125rem;
+    line-height: 1.125rem;
+    white-space: nowrap;
+}
+
+.popular-row-players {
+    flex: none;
+    color: $gray-900;
+    font-weight: $font-weight-semibold;
+}
+
+.popular-row-extra {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    overflow: hidden;
+
+    .popular-chip {
+        position: relative;
+        z-index: 2;
+        flex: 0 1 auto;
+    }
+}
+
+.popular-row-used-at,
+.popular-row-mine {
+    min-width: 0;
+    overflow: hidden;
+    color: $popular-muted;
+    font-size: .75rem;
+    text-overflow: ellipsis;
+}
+
+.popular-row-mine {
+    flex: none;
+}
+
+// The viewer's statuses (turbo streams replace them) - nothing drawn while there are none
+.popular-row-badges {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: badges;
+    gap: .25rem;
+
+    &:not(:has(.badge)) {
+        display: none;
+    }
+}
+
+.popular-row-menu {
+    position: relative;
+    z-index: 2;
+    grid-area: menu;
+    align-self: center;
+
+    // The open menu above every other row's button
+    &:has(> .dropdown-menu.show) {
+        z-index: $zindex-dropdown;
+    }
+}
+
+// A quiet ⋯ (web, iOS): a 44 px target
+.popular-row-menu-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: $popular-muted;
+    font-size: 1.25rem;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        background: $gray-100;
+        color: $gray-900;
+    }
+}
+
+// Desktop: the name on one line, "N puzzlers" in its own right column, the chip under the text
+@include media-breakpoint-up(lg) {
+    .popular-row {
+        grid-template-columns: 1.75rem 80px minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "rank cover . players menu"
+            "rank cover name players menu"
+            "rank cover meta players menu"
+            "rank cover figures players menu"
+            "rank cover badges players menu"
+            "rank cover . players menu";
+        padding: .75rem 0;
+    }
+
+    .popular-row-name {
+        -webkit-line-clamp: 1;
+        font-size: 1rem;
+    }
+
+    .popular-row-meta {
+        font-size: .8125rem;
+    }
+
+    .popular-row-figures {
+        display: contents;
+    }
+
+    .popular-row-players {
+        grid-area: players;
+        align-self: center;
+        font-size: .875rem;
+        text-align: right;
+    }
+
+    .popular-row-extra {
+        grid-area: figures;
+        margin-top: .25rem;
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .popular-row-place {
+        font-size: .875rem;
+    }
+}
+
+// iOS: App Store chart rows - an inset hairline under the text column only, no line under the place and the cover
+.popular-rows-ios .popular-row {
+    border-bottom: 0;
+
+    &::before {
+        content: '';
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: calc(1.625rem + 80px + 1.5rem);
+        border-bottom: .5px solid #c6c6c8;
+
+        @media (max-width: 379.98px) {
+            left: calc(1.5rem + 72px + 1.25rem);
+        }
+    }
+}
+
+// Android: a ⋮ IconButton (48 dp, round), chips with 6 dp corners
+.popular-rows-android {
+    .popular-row-menu-button {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+    }
+
+    .popular-chip {
+        border-radius: 6px;
+    }
 }

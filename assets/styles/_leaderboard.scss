@@ -695,9 +695,14 @@ a.lb-event-link:focus-visible {
 }
 
 // The puzzle image of a table row (_puzzle_row_image.html.twig): 80 px everywhere, 72 px on small phones. The lazy image
-// sets its box inline, hence !important.
+// sets its box inline, hence !important. A shaped box (its own picture's shape, `lazy-img-shaped`) is scaled as a whole
+// instead - 80 x 54 becomes 72 x 48.6, never squeezed into the square.
 @media (max-width: 379.98px) {
-    .lazy-img-wrapper.puzzle-row-image {
+    .lazy-img-wrapper.lazy-img-shaped.puzzle-row-image {
+        zoom: .9;
+    }
+
+    .lazy-img-wrapper.puzzle-row-image:not(.lazy-img-shaped) {
         width: 72px !important;
         height: 72px !important;
         max-width: 72px;

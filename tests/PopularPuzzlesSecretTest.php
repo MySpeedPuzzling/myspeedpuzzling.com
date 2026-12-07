@@ -153,6 +153,44 @@ final class PopularPuzzlesSecretTest extends WebTestCase
     }
 
     /**
+     * The movement's previous week is ranked under today's rule too: a puzzle secret now that led the week before counts
+     * there for nobody - the row behind it keeps its place ("same", not "up 1") and the payload names it nowhere. Made
+     * visible, the row behind it moved up - the test proves something.
+     */
+    #[DataProvider('provideSecretCases')]
+    public function testAPuzzleSecretNowIsNotInThePreviousWeeksRankingEither(string $case): void
+    {
+        $more = self::seedPopularPlayers(13);
+
+        // The week before: the secret puzzle 13 players, the control 11; this week the control 11 (above the 10-player
+        // fillers), the secret puzzle nobody
+        $secret = self::seedPopularPuzzle(self::SECRET_NAME);
+        self::seedPopularResults($secret, $more, trackedAgo: '-10 days', finishedAgo: '-10 days');
+        $control = self::seedPopularPuzzle(self::CONTROL_NAME);
+        self::seedPopularResults($control, array_slice($more, 0, 11), trackedAgo: '-10 days', finishedAgo: '-10 days');
+        self::seedPopularResults($control, array_slice($more, 0, 11));
+        $this->makeSecret($case, $secret);
+
+        $this->popular->refresh();
+
+        /** @var CacheItemPoolInterface $pool */
+        $pool = self::getContainer()->get('popular_puzzles_cache');
+        $payload = serialize($pool->getItem(PopularPuzzles::KEY_WEEK)->get());
+        self::assertStringNotContainsString($secret, $payload, "A secret puzzle ({$case}) is in the week's payload by id.");
+
+        $move = $this->entryOfList($this->popular->list(PopularWindow::Week)->entries, $control)?->move;
+        self::assertNotNull($move);
+        self::assertFalse($move->isNew);
+        self::assertSame(0, $move->placesGained, "The secret puzzle ({$case}) ranked in the previous week.");
+
+        // The canary: visible, it led the week before - the control moved up one place
+        $this->makeVisible($case, $secret);
+        self::clearPopularCache();
+        $this->popular->refresh();
+        self::assertSame(1, $this->entryOfList($this->popular->list(PopularWindow::Week)->entries, $control)?->move?->placesGained);
+    }
+
+    /**
      * A quiet week and month (sandbox, a quiet week): the plain starting view falls back to All time - under the same
      * rule
      */

@@ -115,4 +115,28 @@ final class LazyImageTwigExtensionTest extends TestCase
     {
         self::assertSame('width="90" height="60"', $this->extension->puzzleImageDimensions(1.5, 90, 60));
     }
+
+    public function testAShapedWrapperTakesThePicturesOwnBox(): void
+    {
+        // Landscape 1.481 in an 80 px box: 80 x 54, the placeholder the same
+        $landscape = $this->extension->lazyPuzzleImage('/img.jpg', 'puzzle_small', 'alt', 999, 80, 'rounded-2', 80, 1.481, shaped: true);
+        self::assertStringContainsString('class="lazy-img-wrapper lazy-img-80 lazy-img-shaped rounded-2" style="width:80px;height:54px"', $landscape);
+        self::assertStringContainsString('width="80" height="54"', $landscape);
+
+        // Portrait 0.675: 54 x 80
+        $portrait = $this->extension->lazyPuzzleImage('/img.jpg', 'puzzle_small', 'alt', 999, 80, '', 80, 0.675, shaped: true);
+        self::assertStringContainsString('style="width:54px;height:80px"', $portrait);
+
+        // No ratio: the square, as without the option
+        $unknown = $this->extension->lazyPuzzleImage('/img.jpg', 'puzzle_small', 'alt', 999, 80, '', 80, null, shaped: true);
+        self::assertStringContainsString('style="width:80px;height:80px"', $unknown);
+    }
+
+    public function testWithoutTheOptionTheWrapperStaysTheSquare(): void
+    {
+        $html = $this->extension->lazyPuzzleImage('/img.jpg', 'puzzle_small', 'alt', 999, 80, '', 80, 1.481);
+
+        self::assertStringContainsString('class="lazy-img-wrapper lazy-img-80" style="width:80px;height:80px"', $html);
+        self::assertStringNotContainsString('lazy-img-shaped', $html);
+    }
 }

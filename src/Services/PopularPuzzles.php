@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\PopularAllTimeList;
 use SpeedPuzzling\Web\Results\PopularAllTimePayload;
 use SpeedPuzzling\Web\Results\PopularEventStrip;
+use SpeedPuzzling\Web\Results\PopularMove;
 use SpeedPuzzling\Web\Results\PopularPuzzle;
 use SpeedPuzzling\Web\Results\PopularPuzzleChip;
 use SpeedPuzzling\Web\Results\PopularPuzzlesList;
@@ -40,7 +41,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  * on top (Trending, At events this week), then the week and month rankings with their "why" chips.
  *
  * Shared entries in `popular_puzzles_cache` (cache.app, Redis), fully hydrated, 30 minutes:
- * `popular_puzzles_v2_week`, `popular_puzzles_v2_month`, `popular_strips_v2`, All time's first page `initial_puzzles_v7`
+ * `popular_puzzles_v3_week`, `popular_puzzles_v3_month`, `popular_strips_v3`, All time's first page `initial_puzzles_v7`
  * and the starting view's count `puzzle_starting_count_v1`. `myspeedpuzzling:refresh-popular-puzzles` overwrites them
  * every 10 minutes (refresh(): compute, then save over the old value - readers always find one); a miss (cold Redis,
  * first deploy) computes on the request through CacheInterface::get(), whose lock keeps a burst to one computation.
@@ -56,11 +57,11 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 readonly final class PopularPuzzles
 {
-    /** v2: the chip Rising became Trending (the enum case is in the payload) */
-    public const string KEY_WEEK = 'popular_puzzles_v2_week';
-    public const string KEY_MONTH = 'popular_puzzles_v2_month';
-    /** v2: Trending + At events this week (v1 also held New in the catalogue and Most wanted) */
-    public const string KEY_STRIPS = 'popular_strips_v2';
+    /** v2: the chip Rising became Trending (the enum case is in the payload); v3: the previous window's places (movement) */
+    public const string KEY_WEEK = 'popular_puzzles_v3_week';
+    public const string KEY_MONTH = 'popular_puzzles_v3_month';
+    /** v2: Trending + At events this week (v1 also held New in the catalogue and Most wanted); v3: the cards' baseline, the events' logo, place and day */
+    public const string KEY_STRIPS = 'popular_strips_v3';
     /** v7: under the hard rule (v6 was PuzzleSearch's own, hide_until only) */
     public const string KEY_ALL_TIME = 'initial_puzzles_v7';
     public const string KEY_STARTING_COUNT = 'puzzle_starting_count_v1';
@@ -236,6 +237,8 @@ readonly final class PopularPuzzles
     {
         $label = $window->value;
         $ranked = $timings->measure("{$label}: ranking", fn (): array => $this->getPopularPuzzles->ranking($window, $now, self::TOP));
+        // The movement: the previous window of the same length, counted as it was then, visible as of now
+        $previous = $timings->measure("{$label}: previous ranking", fn (): array => $this->getPopularPuzzles->ranking($window, $window->since($now), self::TOP, visibleAt: $now));
 
         $rows = array_map(static fn (array $row): array => [
             'puzzleId' => $row['puzzle_id'],
@@ -276,6 +279,15 @@ readonly final class PopularPuzzles
         $otherChips = array_intersect_key($otherChips, $playersOf);
         [$overviews, $tags, $offerCounts, $difficultyData] = $this->hydrate($puzzleIds, $timings, $label, withListData: true);
 
+        // Only the ranking's own puzzles - the payload names nothing else
+        $previousRanks = [];
+
+        foreach ($previous as $index => $row) {
+            if (isset($playersOf[$row['puzzle_id']])) {
+                $previousRanks[$row['puzzle_id']] = $index + 1;
+            }
+        }
+
         return new PopularRankingPayload(
             window: $window,
             computedAt: $now,
@@ -286,6 +298,7 @@ readonly final class PopularPuzzles
             tags: $tags,
             offerCounts: $offerCounts,
             difficultyData: $difficultyData,
+            previousRanks: $previousRanks,
         );
     }
 
@@ -313,6 +326,7 @@ readonly final class PopularPuzzles
                 'puzzleId' => $row['puzzle_id'],
                 'players' => (int) $row['players'],
                 'kind' => (int) $row['players_before'] === 0 ? PopularChipKind::NewThisWeek : PopularChipKind::Trending,
+                'before' => (int) $row['players_before'],
             ];
 
             if (count($trendingCards) >= self::STRIP_STORED) {
@@ -491,7 +505,15 @@ readonly final class PopularPuzzles
                 default => null,
             };
 
-            $entries[] = new PopularPuzzle($overview, $row['players'], $row['results'], $chip);
+            $rank = count($entries) + 1;
+            $entries[] = new PopularPuzzle(
+                $overview,
+                $row['players'],
+                $row['results'],
+                $chip,
+                rank: $rank,
+                move: PopularMove::between($rank, $ranking->previousRanks[$puzzleId] ?? null, $ranking->window),
+            );
         }
 
         return new PopularPuzzlesList(
@@ -512,7 +534,7 @@ readonly final class PopularPuzzles
     private function buildStrips(PopularStripsPayload $strips, array $visibleIds, array $visibleEvents, array $firstRows = []): PopularStrips
     {
         /**
-         * @param list<array{puzzleId: string, players: int, kind?: PopularChipKind}> $items
+         * @param list<array{puzzleId: string, players: int, kind?: PopularChipKind, before?: int}> $items
          * @param array<string, true> $skip
          * @return list<PopularStripPuzzle>
          */
@@ -526,7 +548,7 @@ readonly final class PopularPuzzles
                     continue;
                 }
 
-                $cards[] = new PopularStripPuzzle($overview, $item['players'], $item['kind'] ?? null);
+                $cards[] = new PopularStripPuzzle($overview, $item['players'], $item['kind'] ?? null, $item['before'] ?? null);
 
                 if (count($cards) >= $size) {
                     break;

@@ -67,12 +67,7 @@
                 <div class="d-md-flex justify-content-between">
                     <div class="flex-md-grow-1 min-w-0">
                         <div class="d-flex justify-content-between text-nowrap puzzle-times-info">
-                            {% if popular_entry|default(null) is not null %}
-                                {# A popular window's row: its puzzlers in the window (popular-puzzles.md), the chip below #}
-                                <small class="pe-0 pe-md-2" data-popular-puzzlers="{{ popular_entry.players }}">{{ 'popular_puzzles.figure.puzzlers'|trans({'%count%': popular_entry.players}) }}</small>
-                            {% else %}
-                                <small class="pe-0 pe-md-2">{{ 'puzzle_solved_times'|trans({'%count%': puzzle.solvedTimes})|capitalize|raw }}</small>
-                            {% endif %}
+                            <small class="pe-0 pe-md-2">{{ 'puzzle_solved_times'|trans({'%count%': puzzle.solvedTimes})|capitalize|raw }}</small>
 
                             <br class="d-none d-md-block">
                             {% if my_times[puzzle.puzzleId] is defined %}
@@ -80,17 +75,11 @@
                             {% endif %}
                         </div>
 
-                        {% if popular_entry|default(null) is not null and popular_entry.chip is not null %}
-                            {# The one "why" chip of a popular row: its own line, the row's full width (cut with … beyond it) #}
-                            <div class="popular-row-chip">{{ include('puzzle/_popular_chip.html.twig', {chip: popular_entry.chip}, with_context = false) }}</div>
-                        {% endif %}
-
                         {# The competitions it was used at as one quiet line - their names are on the puzzle page (Details)
                            and in the Competition filter. The tags never hold one only of drafts (GetTags), so the count
-                           cannot give a draft away. One line at 360 px in every locale, cut rather than wrapped. A popular row
-                           whose chip names its event says it there - no second line. #}
+                           cannot give a draft away. One line at 360 px in every locale, cut rather than wrapped. #}
                         {% set puzzle_tags = tags[puzzle.puzzleId] ?? [] %}
-                        {% if puzzle_tags is not empty and (popular_entry|default(null) is null or popular_entry.chip is null or popular_entry.chip.kind.value != 'event') %}
+                        {% if puzzle_tags is not empty %}
                             <small class="d-block text-truncate text-muted mt-1" title="{{ puzzle_tags|map(tag => tag.name)|join(', ') }}" data-puzzle-used-at-count="{{ puzzle_tags|length }}">
                                 <i class="ci-diamond text-primary" aria-hidden="true"></i> {{ 'puzzle_used_at_competitions'|trans({'%count%': puzzle_tags|length}) }}
                             </small>

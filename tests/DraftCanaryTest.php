@@ -422,9 +422,10 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
-     * The same on the rendered page (`/en/puzzle`): a draft event is named neither by "At events this week", a row's
-     * chip, nor a row's "Used at N competitions" line (its tags, cached with the lists - All time's first page included)
-     * - turned back into a draft after the refresh, the next render leaves it out
+     * The same on the rendered page (`/en/puzzle`): a draft event is named neither by "At events this week" (nor its
+     * card's place or logo), a row's chip, nor a row's "Used at N competitions" line (its tags, cached with the lists -
+     * All time's first page included) - turned back into a draft after the refresh, the next render leaves it out; the
+     * same for an event no longer approved
      */
     public function testThePuzzleDatabaseStartingViewNamesNoDraftEvent(): void
     {
@@ -442,6 +443,8 @@ final class DraftCanaryTest extends WebTestCase
             $tagId = Uuid::uuid7()->toString();
             $database->executeStatement('INSERT INTO tag (id, name) VALUES (:id, :name)', ['id' => $tagId, 'name' => $name]);
             $database->executeStatement('UPDATE competition SET tag_id = :tag WHERE id = :id', ['tag' => $tagId, 'id' => $draftId]);
+            // The events card's place and logo
+            $database->executeStatement("UPDATE competition SET location = 'Draftwood Hollow', logo = 'competitions/draft-canary-logo.png', is_online = false WHERE id = :id", ['id' => $draftId]);
 
             $weekRow = self::seedPopularPuzzle('Draft canary week row');
             self::seedPopularResults($weekRow, self::seedPopularPlayers(6), competitionId: $draftId);
@@ -458,6 +461,8 @@ final class DraftCanaryTest extends WebTestCase
             $week = $browser->request('GET', '/en/puzzle?period=week');
             self::assertResponseIsSuccessful();
             self::assertStringContainsString($name, $week->filter('#popular-strip-events')->text(), 'No canary: the published event is not at events this week.');
+            self::assertStringContainsString('Draftwood Hollow', $week->filter('#popular-strip-events')->text(), 'No canary: the card does not show its place.');
+            self::assertStringContainsString('draft-canary-logo', $week->filter('#popular-strip-events')->html(), 'No canary: the card does not show its logo.');
             self::assertStringContainsString($name, $week->filter('#puzzle-list-item-' . $weekRow . ' .popular-chip-event')->attr('title') ?? '', 'No canary: the published event is not the row\'s chip.');
             $allTime = $browser->request('GET', '/en/puzzle?period=all-time');
             self::assertStringContainsString($name, $allTime->filter('#puzzle-list-item-' . $allTimeRow)->outerHtml(), 'No canary: All time\'s row does not name the published event\'s tag.');
@@ -465,8 +470,18 @@ final class DraftCanaryTest extends WebTestCase
             $this->setDraft(self::COMPETITION, $draftId, true);
 
             foreach (['/en/puzzle?period=week', '/en/puzzle?period=month', '/en/puzzle?period=all-time', '/en/puzzle'] as $url) {
-                self::assertStringNotContainsString($name, $this->surface($browser, $url, null), "{$url} names a draft event (cached entries).");
+                $html = $this->surface($browser, $url, null);
+                self::assertStringNotContainsString($name, $html, "{$url} names a draft event (cached entries).");
+                self::assertStringNotContainsString('Draftwood Hollow', $html, "{$url} shows a draft event's place.");
+                self::assertStringNotContainsString('draft-canary-logo', $html, "{$url} shows a draft event's logo.");
             }
+
+            // Published but no longer approved: the same
+            $this->setDraft(self::COMPETITION, $draftId, false);
+            $database->executeStatement('UPDATE competition SET approved_at = NULL WHERE id = :id', ['id' => $draftId]);
+            $html = $this->surface($browser, '/en/puzzle?period=week', null);
+            self::assertStringNotContainsString('Draftwood Hollow', $html, 'An unapproved event\'s place is shown.');
+            self::assertStringNotContainsString('draft-canary-logo', $html, 'An unapproved event\'s logo is shown.');
         } finally {
             self::clearPopularCache();
         }

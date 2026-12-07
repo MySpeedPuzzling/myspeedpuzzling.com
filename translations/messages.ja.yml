@@ -18399,7 +18399,30 @@ community_today:
   "strip":
     "trending": "トレンド"
     "events": "今週のイベントで"
+    "trending_subtitle": "いつもの週より伸びているパズル"
+    "events_subtitle": "パズラーが集まった場所"
   "show_more": "もっと見る"
+  "reason":
+    "new": "%count%人 · 新登場"
+    "usual": "%count%人 · 普段は週%usual%人"
+    "usual_under_one": "%count%人 · 普段は週1人未満"
+  "move":
+    "new": "新"
+    "week":
+      "up": "前の週から%count%位上昇"
+      "down": "前の週から%count%位下降"
+      "new": "新登場 - 前の週は人気パズルに入っていませんでした"
+      "same": "前の週と同じ順位"
+    "month":
+      "up": "前の30日間から%count%位上昇"
+      "down": "前の30日間から%count%位下降"
+      "new": "新登場 - 前の30日間は人気パズルに入っていませんでした"
+      "same": "前の30日間と同じ順位"
+  "event":
+    "online": "オンライン"
+    "online_series": "オンラインシリーズ"
+    "series": "シリーズ"
+    "puzzlers_this_week": "今週%count%人のパズラー"
   "browse_all": "すべてのパズルを見る"
   "empty":
     "week": "今週の人気パズルはまだありません。"

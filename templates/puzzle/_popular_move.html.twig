@@ -1,0 +1,18 @@
+{#-
+    A popular row's movement under its place (docs/features/puzzle-overview/popular-puzzles.md "Rank movement"), the
+    MSP rating ladder's look (leaderboards/_rating_move.html.twig, the `.lb-move-*` colours): "▲ 3" (up, green), "▼ 2"
+    (down, quiet grey), "New" (not in the previous window's top 100); the same place shows nothing but a sentence for
+    screen readers. move: PopularMove or null (All time - nothing rendered).
+-#}
+{%- if move is not null -%}
+    {%- set period = move.window.value -%}
+    {%- if move.isNew -%}
+        <span class="lb-move lb-move-new"><span aria-hidden="true">{{ 'popular_puzzles.move.new'|trans }}</span><span class="visually-hidden">{{ ('popular_puzzles.move.' ~ period ~ '.new')|trans }}</span></span>
+    {%- elseif move.placesGained > 0 -%}
+        <span class="lb-move lb-move-up"><span aria-hidden="true">▲&nbsp;{{ move.placesGained }}</span><span class="visually-hidden">{{ ('popular_puzzles.move.' ~ period ~ '.up')|trans({'%count%': move.placesGained}) }}</span></span>
+    {%- elseif move.placesGained < 0 -%}
+        <span class="lb-move lb-move-down"><span aria-hidden="true">▼&nbsp;{{ -move.placesGained }}</span><span class="visually-hidden">{{ ('popular_puzzles.move.' ~ period ~ '.down')|trans({'%count%': -move.placesGained}) }}</span></span>
+    {%- else -%}
+        <span class="visually-hidden">{{ ('popular_puzzles.move.' ~ period ~ '.same')|trans }}</span>
+    {%- endif -%}
+{%- endif -%}

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\PopularPuzzle;
 use SpeedPuzzling\Web\Results\PopularPuzzlesList;
+use SpeedPuzzling\Web\Results\PopularRankingPayload;
 use SpeedPuzzling\Web\Results\PopularStripPuzzle;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
@@ -319,6 +320,99 @@ final class PopularPuzzlesRankingTest extends KernelTestCase
         self::assertSame('Pine Valley Jigsaw Day', $events[0]->event->name);
         self::assertSame(9, $events[0]->players);
         self::assertSame(array_slice($puzzles, 0, 4), $this->idsOfCards($events[0]->puzzles), 'Its first 4 puzzles by players.');
+    }
+
+    public function testARowMovesAgainstThePreviousWindowOfTheSameLength(): void
+    {
+        // This week: Riser 5, Faller 4, Newcomer 3. The week before: Faller 8, Riser 3 (the 7 days before this week)
+        $riser = self::seedPopularPuzzle('Riser');
+        self::seedPopularResults($riser, $this->players(5));
+        self::seedPopularResults($riser, $this->players(3), trackedAgo: '-10 days', finishedAgo: '-10 days');
+
+        $faller = self::seedPopularPuzzle('Faller');
+        self::seedPopularResults($faller, $this->players(4));
+        self::seedPopularResults($faller, $this->players(8), trackedAgo: '-10 days', finishedAgo: '-10 days');
+
+        $newcomer = self::seedPopularPuzzle('Newcomer');
+        self::seedPopularResults($newcomer, $this->players(3));
+
+        // Only in the week before - outside this week's list, never named by its payload
+        $gone = self::seedPopularPuzzle('Gone Quiet');
+        self::seedPopularResults($gone, $this->players(6), trackedAgo: '-10 days', finishedAgo: '-10 days');
+
+        $week = $this->week();
+        self::assertSame([$riser, $faller, $newcomer], $this->idsOf($week->entries));
+        self::assertSame([1, 2, 3], array_map(static fn (PopularPuzzle $entry): int => $entry->rank, $week->entries));
+
+        // The week before: Faller 1, Gone Quiet 2, Riser 3
+        self::assertSame(2, $this->entry($week, $riser)->move?->placesGained);
+        self::assertSame(-1, $this->entry($week, $faller)->move?->placesGained);
+        self::assertTrue($this->entry($week, $newcomer)->move?->isNew);
+        self::assertSame(PopularWindow::Week, $this->entry($week, $riser)->move?->window);
+
+        $cached = self::getContainer()->get('popular_puzzles_cache')->getItem(PopularPuzzles::KEY_WEEK)->get();
+        self::assertInstanceOf(PopularRankingPayload::class, $cached);
+        self::assertArrayNotHasKey($gone, $cached->previousRanks, 'The payload names only its own rows.');
+
+        // The month against the 30 days before it: nobody then - every row is new
+        $month = $this->popular->list(PopularWindow::Month);
+        $move = $this->entry($month, $faller)->move;
+        self::assertNotNull($move);
+        self::assertTrue($move->isNew);
+        self::assertSame(PopularWindow::Month, $move->window);
+    }
+
+    public function testATrendingCardKnowsItsUsualWeek(): void
+    {
+        $players = [...$this->players, ...self::seedPopularPlayers(10)];
+
+        // The week's first 10 rows (Trending skips them)
+        foreach (range(1, PopularPuzzles::FIRST_ROWS) as $i) {
+            self::seedPopularResults(self::seedPopularPuzzle("Crowd {$i}"), array_slice($players, 0, 30));
+        }
+
+        // 12 now each; in the 4 weeks before: nobody, 8 (usually 2 a week), 2 (under 1 a week)
+        $fresh = self::seedPopularPuzzle('Fresh Tile');
+        self::seedPopularResults($fresh, array_slice($players, 0, 12));
+        $usual = self::seedPopularPuzzle('Usual Tile');
+        self::seedPopularResults($usual, array_slice($players, 0, 12));
+        self::seedPopularResults($usual, array_slice($players, 12, 8), trackedAgo: '-20 days', finishedAgo: '-20 days');
+        $rare = self::seedPopularPuzzle('Rare Tile');
+        self::seedPopularResults($rare, array_slice($players, 0, 12));
+        self::seedPopularResults($rare, array_slice($players, 12, 2), trackedAgo: '-20 days', finishedAgo: '-20 days');
+        self::seedPopularResults(self::seedPopularPuzzle('Fourth Tile'), array_slice($players, 0, 12));
+
+        $cards = [];
+        foreach ($this->popular->view()->strips->trending as $card) {
+            $cards[$card->puzzle->puzzleId] = $card;
+        }
+
+        self::assertSame(PopularChipKind::NewThisWeek, $cards[$fresh]->trending ?? null);
+        self::assertSame(0, $cards[$fresh]->before);
+        self::assertSame(PopularChipKind::Trending, $cards[$usual]->trending ?? null);
+        self::assertSame(8, $cards[$usual]->before);
+        self::assertSame(2, $cards[$usual]->usualWeek());
+        self::assertSame(2, $cards[$rare]->before ?? null);
+        self::assertSame(0, $cards[$rare]->usualWeek(), 'Under one a week.');
+    }
+
+    public function testTheEventsCardCarriesItsLogoPlaceAndDay(): void
+    {
+        $eventId = self::seedPopularEvent('Harbour Lights Open');
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE competition SET location = 'Brno', logo = 'competitions/harbour.png', is_online = false WHERE id = :id",
+            ['id' => $eventId],
+        );
+        self::seedPopularResults(self::seedPopularPuzzle('Harbour Lights'), $this->players(6), competitionId: $eventId);
+
+        $event = $this->popular->strips()->eventsThisWeek[0]->event ?? null;
+
+        self::assertNotNull($event);
+        self::assertSame('Brno', $event->location);
+        self::assertSame('competitions/harbour.png', $event->logo);
+        self::assertFalse($event->isOnline);
+        self::assertSame(TestClock::now()->modify('-2 days')->format('Y-m-d'), $event->dateFrom?->format('Y-m-d'));
+        self::assertSame('HO', $event->initials());
     }
 
     public function testTheDefaultViewFallsBackFromAThinWeekToTheMonthAndToAllTime(): void

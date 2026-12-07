@@ -6889,6 +6889,10 @@ account_deletion:
         farewell: "Mrzí nás, že odcházíte, a děkujeme za čas, který jste s MySpeedPuzzling strávili. Doufáme, že jste si ho užili."
         come_back: "Kdybyste někdy zase dostali chuť sledovat své časy, budete tu vždycky vítáni — stačí si založit nový účet. Šťastné skládání!"
         to_homepage: "Zpět na hlavní stránku"
+        other_headline: "Účet byl smazán"
+        other_done: "Účet %target% (%player%) i všechna jeho data jsou nenávratně pryč."
+        other_still_signed_in: "Jste stále přihlášeni jako %current%."
+        other_to_profile: "Zpět na můj profil"
 
 wjpf:
     connect:

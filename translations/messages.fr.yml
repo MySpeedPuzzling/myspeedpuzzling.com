@@ -6881,6 +6881,10 @@ account_deletion:
         farewell: "Désolés de vous voir partir, et merci pour le temps que vous avez passé sur MySpeedPuzzling. Nous espérons que vous l'avez apprécié."
         come_back: "Si un jour l'envie de suivre vos temps vous reprend, vous serez toujours le bienvenu — il suffit de créer un nouveau compte. Bon puzzle !"
         to_homepage: "Retour à la page d'accueil"
+        other_headline: "Le compte a été supprimé"
+        other_done: "Le compte %target% (%player%) et toutes ses données ont été définitivement supprimés."
+        other_still_signed_in: "Vous êtes toujours connecté en tant que %current%."
+        other_to_profile: "Retour à mon profil"
 
 wjpf:
     connect:

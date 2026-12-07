@@ -10,8 +10,8 @@ use Sentry\EventHint;
 
 /**
  * What every event and transaction goes through before it is sent (`before_send`, `before_send_transaction` -
- * config/packages/sentry.php, config/services.php): no personal link's token of an online competition
- * (OnlineTokenSentryScrubber), nothing a player typed into their own fields (OwnFieldsSentryScrubber), nothing of the
+ * config/packages/sentry.php, config/services.php): no personal link's token of an online competition, no e-mailed
+ * account deletion or password reset link's token (OnlineTokenSentryScrubber), nothing a player typed into their own fields (OwnFieldsSentryScrubber), nothing of the
  * apps' social sign-in hand-off - token, verifier, confirmation cookie, nonce (NativeAuthSentryScrubber), no phone's push
  * token (PushTokenSentryScrubber). Breadcrumbs (`before_breadcrumb`) lose the online tokens and the push tokens. Events
  * from the apps are tagged with the app's platform and version (NativeAppSentryTagger); the apps' JavaScript errors are

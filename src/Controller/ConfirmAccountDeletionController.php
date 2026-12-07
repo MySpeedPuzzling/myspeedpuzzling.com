@@ -162,6 +162,19 @@ final class ConfirmAccountDeletionController extends AbstractController
             $this->security->logout(validateCsrfToken: false);
         }
 
+        // Signed in to another account: the goodbye page names the account that went, as the question did (read now,
+        // the player row goes with the deletion)
+        $deletedOtherAccount = null;
+
+        if ($otherAccount) {
+            $deletedPlayer = $this->playerRepository->findByUserId($userAccount->userId);
+            $deletedOtherAccount = [
+                'email' => $userAccount->email,
+                'player' => PlayerDisplayName::orNull($deletedPlayer?->name, $deletedPlayer?->code) ?? $userAccount->email,
+                'signed_in_user_id' => $signedIn->userId,
+            ];
+        }
+
         try {
             $this->messageBus->dispatch(new ConfirmAccountDeletion(token: $token));
         } catch (HandlerFailedException $exception) {
@@ -183,8 +196,11 @@ final class ConfirmAccountDeletionController extends AbstractController
             return $this->renderDeadLink('failed');
         }
 
-        if ($otherAccount) {
-            $request->getSession()->remove(self::SWITCH_SESSION_KEY);
+        if ($deletedOtherAccount !== null) {
+            $session = $request->getSession();
+            $session->remove(self::SWITCH_SESSION_KEY);
+            // One-time marker for the goodbye page: "The account A has been deleted. You're still signed in as B."
+            $session->set(AccountDeletedController::OTHER_ACCOUNT_SESSION_KEY, $deletedOtherAccount);
         }
 
         return $this->redirectToRoute('account_deleted');

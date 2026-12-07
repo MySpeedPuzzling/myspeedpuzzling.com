@@ -6803,6 +6803,10 @@ account_deletion:
         farewell: "お別れは寂しいですが、MySpeedPuzzlingで過ごしていただいた時間に感謝します。楽しんでいただけていたら嬉しいです。"
         come_back: "いつかまたタイムを記録したくなったら、いつでもお待ちしています。新しいアカウントを作成するだけです。楽しいパズルライフを！"
         to_homepage: "ホームページに戻る"
+        other_headline: "アカウントを削除しました"
+        other_done: "アカウント %target%（%player%）とそのすべてのデータは完全に削除されました。"
+        other_still_signed_in: "引き続き %current% としてサインインしています。"
+        other_to_profile: "マイプロフィールに戻る"
 
 wjpf:
     connect:

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Controller\AccountDeletedController;
 use SpeedPuzzling\Web\Controller\ConfirmAccountDeletionController;
 use SpeedPuzzling\Web\Entity\AccountDeletionRequest;
 use SpeedPuzzling\Web\Entity\Player;
@@ -67,6 +68,11 @@ final class AccountDeletionOtherAccountTest extends WebTestCase
         self::assertResponseRedirects('/account-deleted');
         self::assertNull($this->reloadAccount($browser, $leaving));
         self::assertNull($this->reloadPlayer($browser, $player));
+
+        $crawler = $browser->followRedirect();
+        self::assertCount(0, $crawler->filter('[data-testid="account-deleted-other-account"]'));
+        self::assertStringContainsString('Your account has been deleted', $crawler->filter('main')->text());
+        self::assertSame([], $browser->getResponse()->headers->getCookies(), 'Still no session for a signed-out visitor');
     }
 
     #[DataProvider('clients')]
@@ -177,8 +183,87 @@ final class AccountDeletionOtherAccountTest extends WebTestCase
         self::assertSame($current, $this->signedInEmail(), 'The other account stays signed in');
         self::assertNull($this->sessionValue($browser, ConfirmAccountDeletionController::SWITCH_SESSION_KEY), 'The consent is used up');
 
+        // The goodbye page names the account that went and the one still signed in - never "Your account has been deleted"
+        $crawler = $browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        $main = $crawler->filter('main')->text();
+        self::assertCount(1, $crawler->filter('[data-testid="account-deleted-other-account"]'));
+        self::assertStringContainsString($leaving->email, $main);
+        self::assertStringContainsString('Leaving Soon', $main);
+        self::assertStringContainsString("You're still signed in as", $crawler->filter('[data-testid="account-deleted-still-signed-in"]')->text());
+        self::assertStringNotContainsString('Your account has been deleted', $main);
+        self::assertStringNotContainsString('create a new account', $main);
+        self::assertSame('/en/my-profile', $crawler->filter('[data-testid="account-deleted-to-profile"]')->attr('href'));
+
+        // Once: opened again it is the plain goodbye page
+        $crawler = $browser->request('GET', '/account-deleted');
+        self::assertCount(0, $crawler->filter('[data-testid="account-deleted-other-account"]'));
+
         $browser->request('GET', '/en/edit-profile');
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * The consent lasts 10 minutes: an older one - or one whose expiry is not a number - counts for nothing
+     */
+    #[DataProvider('clients')]
+    public function testAnExpiredOrMalformedConsentIsRefused(null|string $userAgent): void
+    {
+        $browser = $this->client($userAgent);
+        [$leaving] = $this->seedAccountWithPlayer($browser);
+        $path = $this->deletionPath($browser, $leaving);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', $path);
+        $browser->submit($crawler->filter('[data-testid="account-deletion-other-account-continue"]')->form());
+        $consent = $this->sessionValue($browser, ConfirmAccountDeletionController::SWITCH_SESSION_KEY);
+        self::assertIsArray($consent);
+        self::assertIsInt($consent['expires_at']);
+        $givenAt = $consent['expires_at'] - 600;
+
+        foreach (['ten minutes and a second ago' => $givenAt - 1, 'expired just now' => $givenAt, 'not a number' => 'tomorrow', 'a numeric string' => (string) ($givenAt + 3600)] as $case => $expiresAt) {
+            $this->putIntoSession($browser, ConfirmAccountDeletionController::SWITCH_SESSION_KEY, ['expires_at' => $expiresAt] + $consent);
+
+            $crawler = $browser->request('GET', $path);
+            self::assertCount(1, $crawler->filter('[data-testid="account-deletion-other-account"]'), $case);
+            self::assertCount(0, $crawler->filter('form input[name="confirm"]'), $case);
+
+            $this->confirm($browser, $path);
+            self::assertResponseRedirects($path, 303, $case);
+            self::assertNotNull($this->reloadAccount($browser, $leaving), $case);
+        }
+    }
+
+    /**
+     * The goodbye page of a signed-out visitor and of the account's own browser stays as it was - and a marker left in
+     * the session for another account does not change it
+     */
+    #[DataProvider('clients')]
+    public function testTheOwnAccountsGoodbyePageIsUnchanged(null|string $userAgent): void
+    {
+        $browser = $this->client($userAgent);
+        [$leaving] = $this->seedAccountWithPlayer($browser);
+        $path = $this->deletionPath($browser, $leaving);
+        $browser->loginUser($leaving, 'main');
+
+        $this->confirm($browser, $path);
+        self::assertResponseRedirects('/account-deleted');
+        $crawler = $browser->followRedirect();
+
+        self::assertCount(0, $crawler->filter('[data-testid="account-deleted-other-account"]'));
+        self::assertStringContainsString('Your account has been deleted', $crawler->filter('main')->text());
+        self::assertStringContainsString('create a new account', $crawler->filter('main')->text());
+
+        // A marker naming somebody else than who is signed in now: the plain page
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $this->putIntoSession($browser, AccountDeletedController::OTHER_ACCOUNT_SESSION_KEY, [
+            'email' => 'someone@example.com',
+            'player' => 'Someone',
+            'signed_in_user_id' => 'not-the-signed-in-account',
+        ]);
+        $crawler = $browser->request('GET', '/account-deleted');
+        self::assertCount(0, $crawler->filter('[data-testid="account-deleted-other-account"]'));
+        self::assertStringContainsString('Your account has been deleted', $crawler->filter('main')->text());
     }
 
     /**

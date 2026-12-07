@@ -116,4 +116,41 @@ final class OnlineTokenRedactorTest extends TestCase
 
         self::assertSame('code ' . self::TOKEN, (new OnlineTokenRedactor($requestStack))->redact('code ' . self::TOKEN));
     }
+
+    /**
+     * The e-mailed account links (account deletion, password reset): their path's 64-hex token is a one-hour power over
+     * an account - in a URL, a JSON-escaped or URL-encoded one (a Referer's `?return=`), and known everywhere else
+     */
+    public function testAnAccountLinksTokenIsRedacted(): void
+    {
+        $token = str_repeat('ab12', 16);
+        $redactor = new OnlineTokenRedactor(new RequestStack());
+
+        self::assertSame('https://myspeedpuzzling.com/delete-account/[redacted]', $redactor->redact('https://myspeedpuzzling.com/delete-account/' . $token));
+        self::assertSame('POST /password-reset/[redacted]', $redactor->redact('POST /password-reset/' . $token));
+        self::assertSame('{"url":"\/delete-account\/[redacted]"}', $redactor->redact('{"url":"\/delete-account\/' . $token . '"}'));
+        self::assertSame('/en/login?return=%2Fdelete-account%2F[redacted]', $redactor->redact('/en/login?return=%2Fdelete-account%2F' . $token));
+        // Not a token: the page after a reset request, a shorter value
+        self::assertSame('/password-reset/sent', $redactor->redact('/password-reset/sent'));
+        self::assertSame('/delete-account/abc', $redactor->redact('/delete-account/abc'));
+
+        $known = $redactor->tokensIn(['url' => 'https://x/delete-account/' . $token]);
+        self::assertSame([$token], $known);
+        self::assertSame('validate([redacted])', $redactor->redact('validate(' . $token . ')', $known));
+    }
+
+    public function testTheCurrentAccountLinksTokenIsRedactedAnywhere(): void
+    {
+        $token = str_repeat('cd34', 16);
+
+        foreach (['confirm_account_deletion' => '/delete-account/', 'password_reset' => '/password-reset/'] as $route => $path) {
+            $requestStack = new RequestStack();
+            $request = Request::create($path . $token, 'POST');
+            $request->attributes->set('_route', $route);
+            $request->attributes->set('token', $token);
+            $requestStack->push($request);
+
+            self::assertSame('WHERE selector = [redacted]', (new OnlineTokenRedactor($requestStack))->redact('WHERE selector = ' . $token), $route);
+        }
+    }
 }

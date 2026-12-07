@@ -7346,6 +7346,10 @@ account_deletion:
         farewell: "Sorry to see you go, and thank you for the time you spent with MySpeedPuzzling. We hope you enjoyed it."
         come_back: "Should you ever feel like tracking your times again, you're always welcome to come back — just create a new account. Happy puzzling!"
         to_homepage: "Back to the homepage"
+        other_headline: "The account has been deleted"
+        other_done: "The account %target% (%player%) and all its data are gone for good."
+        other_still_signed_in: "You're still signed in as %current%."
+        other_to_profile: "Back to my profile"
 
 wjpf:
     connect:

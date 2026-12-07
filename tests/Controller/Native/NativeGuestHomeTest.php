@@ -64,8 +64,8 @@ final class NativeGuestHomeTest extends WebTestCase
         self::assertCount(1, $wall);
         self::assertSame('true', $wall->attr('aria-hidden'));
         self::assertCount(4, $wall->filter('.cover-wall-row'));
-        // Each row's six covers twice (a seamless loop)
-        self::assertCount(48, $wall->filter('img'));
+        // Each row's six covers four times over (a seamless loop that never shows a row's end)
+        self::assertCount(96, $wall->filter('img'));
         $html = $wall->html();
         self::assertStringContainsString('/preset:puzzle_small/plain/puzzles/cover-', $html);
         self::assertStringNotContainsString(self::HELD_BACK_IMAGE, $html, 'A held-back cover is on the wall.');

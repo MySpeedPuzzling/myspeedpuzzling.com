@@ -14,6 +14,12 @@ that would otherwise be forgotten. Newest section on top.
   `public/img/homepage/hero-illustration.*` too (unused now; external links or caches may still ask for it)
 - [ ] The footer is 1,433 px on a phone - its own round (proposal page "Phone, 390 px")
 
+## Flaky tests
+
+- [ ] `ParticipantsSheetPublicPagesTest::testThePageIsTheSameWithTeamSizesAndReceipts` ("event page, organiser with
+  data", `/en/events/results-cup`) failed once on main CI ("the page is the same, byte for byte") and passed on a
+  re-run without changes (run 47931824260, 2026-12-07) - probably a time-dependent part of the page
+
 ## Missed scans (`docs/features/barcode-scanner/scan-misses.md`, 2026-12-07)
 
 - [ ] After ~4 weeks of data: answer the question it was built for - how many misses are boxes we do not have vs

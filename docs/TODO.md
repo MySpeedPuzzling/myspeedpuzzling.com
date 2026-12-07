@@ -21,9 +21,11 @@ that would otherwise be forgotten. Newest section on top.
   recommended way": the shell stays as it is, the guest Home says "Your account has been deleted"
   (`AccountDeletedNoticeCookie`, a 10 s grace after the first show, account-deletion.md "In the apps"); server side, so
   every build with `auth-state` gets it with no new binary
-- [ ] Walk it on the Android emulator: delete the signed-in account in the app → Home shows the notice, a reload after
-  10 s does not, Back never shows the deleted account's You page; note how many `native_welcome` GETs one landing makes
-  in the server log
+- [x] Walk it on the Android emulator (2026-12-07, debug build against a local stack, two runs): deleting the signed-in
+  account in the app lands at the guest Home with "Your account has been deleted"; a pull-to-refresh after 10 s and a
+  re-launch no longer show it; Back on Home / Puzzles / Me leaves the app - the pages opened before (puzzle detail, You
+  page, Edit profile) are gone from every tab
+- [ ] Note how many `native_welcome` GETs one landing makes in the server log (not recorded in the walk above)
 - [ ] Only if the review asks or players read mail on another device: confirm with the e-mail's 6-digit code in the app
   (needs columns on `account_deletion_request` + a migration - account-deletion.md "Not built")
 

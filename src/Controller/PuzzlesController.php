@@ -31,10 +31,13 @@ final class PuzzlesController extends AbstractController
     )]
     public function __invoke(): Response
     {
+        // Under the list, for guests only: the database in numbers and plain links into the catalogue hubs (both
+        // cached). A signed-in player knows the site - the starting view is enough for them (Jan 2026-12-08).
+        $guest = $this->getUser() === null;
+
         return $this->render('puzzles.html.twig', [
-            // Under the list: the database in numbers and plain links into the catalogue hubs (both cached)
-            'catalogue' => $this->catalogueNumbersProvider->numbers(),
-            'popular_brands' => $this->catalogueStatsProvider->mostPopularBrands(),
+            'catalogue' => $guest ? $this->catalogueNumbersProvider->numbers() : null,
+            'popular_brands' => $guest ? $this->catalogueStatsProvider->mostPopularBrands() : [],
             'allowed_pieces' => PiecesPuzzlesController::ALLOWED_PIECES,
         ]);
     }

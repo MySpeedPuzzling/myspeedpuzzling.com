@@ -47,7 +47,8 @@
 
     {# The database in numbers, then plain links into the catalogue pages - the most solved brands, the A–Z
        directory and every pieces hub (docs/features/seo/implementation-plan-2026-10.md, WS-F2). Under the list:
-       the search comes first. #}
+       the search comes first. Guests only - a signed-in player has no use for it (Jan 2026-12-08). #}
+    {% if catalogue is not null %}
     <section class="puzzle-catalogue-browse mt-5 pt-3 border-top">
         <div class="mb-4">
             {{ include('_catalogue_numbers.html.twig', {catalogue: catalogue, variant: 'compact'}) }}
@@ -70,5 +71,6 @@
             <a class="small d-inline-block ms-1" href="{{ path('guide_average_puzzle_time') }}" hreflang="en">{{ 'catalogue.guide.average_time'|trans }}</a>
         </p>
     </section>
+    {% endif %}
 
 {% endblock %}

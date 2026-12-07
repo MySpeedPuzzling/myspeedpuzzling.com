@@ -97,7 +97,7 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
 - **Trending tiles** (the extra 2): picture bottom-aligned in a row as tall as the tile is wide (names line up), name (2
   lines), brand, the green reason - "N puzzlers · new" (nobody in the 4 weeks before) or "N · usually M a week", M =
   the 4 weeks before / 4 rounded, "usually under 1 a week" below 4 in those weeks (`PopularStripPuzzle::usualWeek()`,
-  `before` in `popular_strips_v3`). Tile width: web 112, iOS 120, Android 124 (M3 carousel corners 28 dp). Advent days
+  `before` in `popular_strips_v3`). Tile width: web 124, iOS 128, Android 132 (M3 carousel corners 28 dp; widened 2026-12-08). Advent days
   stay separate tiles.
 - **Event cards** (the extra 3): the logo (`logo|thumbnail('puzzle_small')`, 40 px rounded square) or the name's
   initials on a soft coral square (`PopularEvent::initials()`), the name (2 lines), one meta line - Online / Online
@@ -111,6 +111,20 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
   0.0003 (1280) with warm caches; 0.003-0.009 of this view on a cold first load (text of the strips while fonts settle).
   A cold first load in the measuring iframe also shows a 0.35 shift of the site header (`main-content` + navbar) on
   every page - `/en/recent-activity` the same - not this view's.
+
+### Polish after launch (Jan 2026-12-08)
+
+- **Signed-in players see no catalogue block under the list** (the database in numbers, "By brand", "By size"):
+  `PuzzlesController` loads it for guests only (`catalogue` null otherwise) - guests and crawlers keep the links
+  (`CatalogueCrossLinksTest`).
+- **Trending pictures in a square grey box**, the picture centred in it, as in the rows of recent activity
+  (`lazy_puzzle_image`'s own wrapper and its #e9ecef placeholder, no longer `shaped`); tiles a bit wider: web 124,
+  iOS 128, Android 132 (the helper's `lazy-img-100` cap is lifted for this box).
+- **Event cards and, on a desktop web page, the Popular list sit on cards with the homepage's soft shadow**; the events
+  scroller leaves room for the shadow. iOS and Android event cards are white with the same lift (no grey fill, no
+  outline).
+- **The row's ⋯ is a small outlined button** (coral, like the puzzle cards' actions menu; Android: a round M3 outlined
+  icon button in its 48 dp target). **"Show more" is `btn-outline-primary`**, as in recent activity.
 
 ## Ranking rules (one definition, `PopularPuzzles`)
 

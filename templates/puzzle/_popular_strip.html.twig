@@ -1,13 +1,14 @@
 {# "Trending" on the puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md "Strips"): a
-   native horizontal scroller of small tiles - the picture at its own shape, bottom-aligned in a row of one height so the
-   names line up, the name (2 lines), the brand and the green reason ("18 puzzlers · new" / "12 · usually 3 a week").
+   native horizontal scroller of small tiles - the picture centred in a square grey box like the rows of recent activity
+   (Jan 2026-12-08), so every tile is one shape and the names line up, then the name (2 lines), the brand and the green
+   reason ("18 puzzlers · new" / "12 · usually 3 a week").
    Previous / next only for a fine pointer (popular_strip_controller.js; the CSS hides them elsewhere), never moving by
-   itself. The picture boxes are reserved (lazy_puzzle_image's shaped wrapper inside a fixed-height row) - nothing shifts
+   itself. The picture boxes are reserved (lazy_puzzle_image's square wrapper) - nothing shifts
    while they load; the strip is the page's first content, so its first 4 pictures load at once (position = the tile's
-   place), the first one with fetchpriority=high. Tile width per platform: web 112, iOS 120, Android 124 (M3 carousel,
-   28 dp corners). `data-live-ignore`: the strips are the same in every window, a switch never re-renders them.
+   place), the first one with fetchpriority=high. Tile width per platform: web 124, iOS 128, Android 132 (M3 carousel,
+   28 dp corners) - a bit wider than the first build (Jan 2026-12-08). `data-live-ignore`: the strips are the same in every window, a switch never re-renders them.
    Params: key (id + translation keys), cards (list<PopularStripPuzzle>) #}
-{% set tile = is_ios() ? 120 : (is_android() ? 124 : 112) %}
+{% set tile = is_ios() ? 128 : (is_android() ? 132 : 124) %}
 {% set platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
 <section class="popular-strip popular-strip-{{ platform }}" id="popular-strip-{{ key }}" aria-labelledby="popular-strip-{{ key }}-title" data-live-ignore data-controller="popular-strip" data-testid="popular-strip-{{ key }}">
     <div class="popular-strip-head">
@@ -32,8 +33,7 @@
                             'popular-card-image',
                             tile,
                             puzzle.puzzleImageRatio,
-                            loop.first,
-                            true
+                            loop.first
                         ) }}
                     </span>
                     <span class="popular-card-name">{{ puzzle.puzzleName }}</span>

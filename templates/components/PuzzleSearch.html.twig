@@ -352,7 +352,7 @@
                     {% if this.popularRemainingCount > 0 %}
                         <button
                             type="button"
-                            class="btn btn-sm btn-primary"
+                            class="btn btn-sm btn-outline-primary"
                             data-action="puzzle-load-more#load"
                             data-puzzle-load-more-target="button"
                             data-next-url="{{ path('puzzle_search_items', this.popularLoadMoreUrlParameters) }}"
@@ -394,7 +394,7 @@
                 <p class="text-center mt-3" data-skip-morph data-puzzle-load-more-target="footer">
                     <button
                         type="button"
-                        class="btn btn-sm btn-primary"
+                        class="btn btn-sm btn-outline-primary"
                         data-action="puzzle-load-more#load"
                         data-puzzle-load-more-target="button"
                         data-next-url="{{ path('puzzle_search_items', this.loadMoreUrlParameters) }}"

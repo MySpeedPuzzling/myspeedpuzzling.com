@@ -273,9 +273,9 @@ $popular-hairline: #eef1f5;
     }
 }
 
-// Trending's tiles: --popular-tile wide (web 112, iOS 120, Android 124 - the template sets it)
+// Trending's tiles: --popular-tile wide (web 124, iOS 128, Android 132 - the template sets it)
 .popular-tiles {
-    grid-auto-columns: var(--popular-tile, 112px);
+    grid-auto-columns: var(--popular-tile, 124px);
 }
 
 .popular-card {
@@ -288,7 +288,7 @@ $popular-hairline: #eef1f5;
 .popular-card-link {
     display: flex;
     flex-direction: column;
-    gap: .375rem;
+    gap: .5rem;
     color: $gray-900;
     text-decoration: none;
 
@@ -301,17 +301,22 @@ $popular-hairline: #eef1f5;
     }
 }
 
-// The pictures stand on one line (bottom-aligned in a row as tall as the tile is wide), so the names line up; the box is
-// reserved before the picture loads - nothing below moves
+// The picture centred in a square grey box, as in the rows of recent activity (lazy_puzzle_image's own wrapper and its
+// #e9ecef placeholder): every tile one shape, the names on one line; the box is reserved - nothing below moves
 .popular-card-picture {
     display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    height: var(--popular-tile, 112px);
+    height: var(--popular-tile, 124px);
 }
 
 .popular-card-image {
+    overflow: hidden;
     border-radius: 8px;
+}
+
+// The helper's largest size class caps a box at 100 px - the tile's box is the whole tile
+.popular-card-picture .popular-card-image.lazy-img-wrapper {
+    max-width: none;
+    max-height: none;
 }
 
 .popular-card-name {
@@ -331,7 +336,7 @@ $popular-hairline: #eef1f5;
     text-overflow: ellipsis;
 }
 
-// Why it is here: "18 puzzlers · new" / "12 · usually 3 a week" - two lines at most (a tile is 112 px narrow)
+// Why it is here: "18 puzzlers · new" / "12 · usually 3 a week" - two lines at most (a tile is 124 px narrow)
 .popular-card-reason {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -353,9 +358,21 @@ $popular-hairline: #eef1f5;
     border-radius: 10px;
 }
 
-// "At events this week": the whole card opens the event
+// "At events this week": the whole card opens the event. The scroller clips what overflows it, so it leaves room around
+// the cards for their shadow (taken back by the negative margin - the spacing under the section stays)
 .popular-events .popular-strip-track {
     grid-auto-columns: 16.5rem;
+    padding-top: .25rem;
+    padding-bottom: 2rem;
+    margin-bottom: -1.75rem;
+
+    @include media-breakpoint-up(lg) {
+        margin-right: -1rem;
+        margin-left: -1rem;
+        padding-right: 1rem;
+        padding-left: 1rem;
+        scroll-padding: 0 1rem;
+    }
 }
 
 .popular-event-card {
@@ -369,9 +386,11 @@ $popular-hairline: #eef1f5;
     gap: .625rem;
     min-width: 0;
     padding: .75rem;
-    border: 1px solid #e3e9ef;
+    border: 0;
     border-radius: 14px;
     background: $white;
+    // A soft lift off the white page - the homepage's feature cards (Jan 2026-12-08)
+    box-shadow: 0 0 0 1px rgba($gray-900, .07), 0 2px 6px -2px rgba($gray-900, .08), 0 18px 36px -20px rgba($gray-900, .3);
     color: $gray-900;
     text-decoration: none;
 
@@ -477,17 +496,14 @@ a.popular-event-link:hover .popular-event-name {
     font-weight: $font-weight-semibold;
 }
 
-// iOS: filled cards (grouped-list grey), no outline
+// iOS: the larger corners of iOS cards, the same lift
 .popular-strip-ios .popular-event-link {
-    border-color: transparent;
     border-radius: 16px;
-    background: #f2f2f7;
 }
 
-// Android: Material 3 outlined cards, 12 dp corners, a round logo
+// Android: Material 3 elevated cards, 12 dp corners, a round logo
 .popular-strip-android {
     .popular-event-link {
-        border-color: #d8c2c1;
         border-radius: 12px;
     }
 
@@ -504,6 +520,24 @@ a.popular-event-link:hover .popular-event-name {
 .popular-rows {
     --#{$prefix}gutter-x: 2.5rem;
     --#{$prefix}gutter-y: 0;
+}
+
+// Desktop web: the two columns of rows sit in one white card with the soft lift of the event cards (Jan 2026-12-08);
+// the last line of rows needs no hairline under it (the last row, and the one beside it when it opens the line)
+@include media-breakpoint-up(lg) {
+    .popular-rows-web {
+        margin-right: 0;
+        margin-left: 0;
+        padding: .375rem .25rem;
+        border-radius: 1rem;
+        background: $white;
+        box-shadow: 0 0 0 1px rgba($gray-900, .07), 0 2px 6px -2px rgba($gray-900, .08), 0 18px 36px -20px rgba($gray-900, .3);
+
+        > :last-child .popular-row,
+        > :nth-last-child(2):nth-child(odd) .popular-row {
+            border-bottom: 0;
+        }
+    }
 }
 
 .popular-row {
@@ -697,7 +731,7 @@ a.popular-event-link:hover .popular-event-name {
     }
 }
 
-// A quiet ⋯ (web, iOS): a 44 px target
+// The ⋯ as a small outlined button, like the actions menu of the puzzle cards (Jan 2026-12-08); a 44 px target around it
 .popular-row-menu-button {
     display: flex;
     align-items: center;
@@ -706,15 +740,33 @@ a.popular-event-link:hover .popular-event-name {
     height: 44px;
     padding: 0;
     border: 0;
-    border-radius: 8px;
     background: transparent;
-    color: $popular-muted;
-    font-size: 1.25rem;
+    color: $primary;
+    font-size: 1.125rem;
 
-    &:hover,
-    &[aria-expanded="true"] {
-        background: $gray-100;
-        color: $gray-900;
+    > .bi {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 28px;
+        border: 1px solid $primary;
+        border-radius: 6px;
+        @include transition(background-color .15s ease, color .15s ease);
+    }
+
+    &:hover > .bi,
+    &[aria-expanded="true"] > .bi {
+        background: $primary;
+        color: $white;
+    }
+
+    &:focus-visible {
+        outline: 0;
+
+        > .bi {
+            box-shadow: 0 0 0 .2rem rgba($primary, .25);
+        }
     }
 }
 
@@ -786,10 +838,16 @@ a.popular-event-link:hover .popular-event-name {
 
 // Android: a ⋮ IconButton (48 dp, round), chips with 6 dp corners
 .popular-rows-android {
+    // Material 3 outlined icon button: a round 40 dp outline in a 48 dp target
     .popular-row-menu-button {
         width: 48px;
         height: 48px;
-        border-radius: 50%;
+
+        > .bi {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+        }
     }
 
     .popular-chip {

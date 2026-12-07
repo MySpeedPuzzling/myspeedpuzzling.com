@@ -10,9 +10,11 @@ use SpeedPuzzling\Web\Results\DifficultyRankingBrand;
 use SpeedPuzzling\Web\Results\DifficultyRankingsAvailability;
 use SpeedPuzzling\Web\Tests\CatalogueTestData;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\TagFixture;
 use SpeedPuzzling\Web\Tests\PinsSolveTimeDistributions;
+use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -162,6 +164,20 @@ final class CatalogueCrossLinksTest extends WebTestCase
         // Under the list
         $html = (string) $browser->getResponse()->getContent();
         self::assertGreaterThan(strrpos($html, 'puzzle-list-item'), strpos($html, 'puzzle-catalogue-browse'));
+    }
+
+    public function testSignedInPlayerSeesNoCatalogueBrowseUnderTheList(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle');
+
+        $this->assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('section.puzzle-catalogue-browse'));
+        self::assertCount(0, $crawler->filter('ul.catalogue-numbers'));
+        // The starting view itself stays
+        self::assertGreaterThan(0, $crawler->filter('[id^="puzzle-list-item-"]')->count());
     }
 
     public function testPuzzleCardsLinkTheirBrandHub(): void

@@ -300,7 +300,8 @@
                     {# "Photos from players" (docs/features/result-photos.md "As built: phase 3"): a quiet link to their
                        grid, only when the puzzle has a photo shown to this viewer - never a gallery on the page itself
                        (Jan 2026-12-07: the puzzle comes first); the rows below carry a camera each. Under the box on a
-                       wide screen; a phone's box is a 112 px thumbnail, so there it is a line of the text beside it #}
+                       wide screen; a phone's box is a 112 px thumbnail, so there it is the last line of the text beside
+                       it, under difficulty, XP and offers #}
                     {% if result_photos.hasAny() %}
                         {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'aside'}, with_context = false) }}
                     {% endif %}
@@ -343,9 +344,6 @@
                             <span class="puzzle-head-artists d-block small mt-1">
                                 {{- (puzzle.artists.artists|length == 1 ? 'artists.puzzle_line_one' : 'artists.puzzle_line_many')|trans({'%names%': artist_links})|raw -}}
                             </span>
-                        {% endif %}
-                        {% if result_photos.hasAny() %}
-                            {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'info'}, with_context = false) }}
                         {% endif %}
                     </div>
 
@@ -413,6 +411,11 @@
                         :piecesCount="puzzle.piecesCount"
                         :difficultyTier="puzzle_difficulty is not null and puzzle_difficulty.difficultyTier is not null ? puzzle_difficulty.difficultyTier.value : null"
                     />
+
+                    {# Phones and tablets: after difficulty, XP and offers - they matter more here (Jan, 2026-12-07) #}
+                    {% if result_photos.hasAny() %}
+                        {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'info'}, with_context = false) }}
+                    {% endif %}
                 </div>
             </div>
 

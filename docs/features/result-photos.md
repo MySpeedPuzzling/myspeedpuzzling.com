@@ -421,7 +421,7 @@ camera. No new table, no migration; nothing of the add form, `puzzle_solving_tim
   statement, `PuzzleDetailQueryBudgetTest` + 1). `bi-camera` + "N player photos" (`result_photos.link.puzzle`), 13 px
   grey underlined text (a link that looks like one - never a button competing with the chips under it),
   `result_photos/_puzzle_link.html.twig` drawn twice, one shown per width: under the box on desktop (`-aside`, lg+);
-  on phones and tablets a line under the name and brand (`-info`), left-aligned with the text - the box is a 112 px
+  on phones and tablets the last line of the text, under difficulty, XP and offers (`-info`, Jan 2026-12-07), left-aligned with the text - the box is a 112 px
   thumbnail there and "372 player photos" wrapped centred under it (Jan 2026-12-07, "looks weird").
 - **Profile: the photo row** (unmasked, under the achievements card; Jan 2026-12-07: the profile keeps its row) -
   `result_photos/_strip.html.twig`: "Photos · N" + "See all", then the tiles: a phone's row is one line of 96 px squares

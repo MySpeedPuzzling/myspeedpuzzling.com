@@ -15,7 +15,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 #[AsCommand(
     name: 'myspeedpuzzling:prune-result-images',
-    description: 'Delete result share images kept on local disk for longer than 48 hours',
+    description: 'Delete result share images and preview cards kept on local disk for longer than 48 hours',
 )]
 final class PruneResultImagesCommand extends Command
 {
@@ -34,7 +34,7 @@ final class PruneResultImagesCommand extends Command
         /** @var int $deleted */
         $deleted = $handledStamp->getResult();
 
-        (new SymfonyStyle($input, $output))->success("Deleted {$deleted} result images.");
+        (new SymfonyStyle($input, $output))->success("Deleted {$deleted} result images and cards.");
 
         return Command::SUCCESS;
     }

@@ -205,6 +205,9 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Services/TimesLeaderboardSql.php' => 'Checks a Times board snapshot\'s stored best time by its id against its own entry (a player or a team the board took from GetFastest*, which leave a time without a tracker out) - no result of its own.',
         'Services/Xp/XpChainRecomputer.php' => 'XP of a solve\'s participants - an imported result nobody has claimed has none, so nothing happens (participantsOf()).',
         'Services/Xp/XpHistoryReplay.php' => self::OWN,
+        'Entity/GalleryItem.php' => 'A result put into an album by its id - only one the owner may edit is ever listed (D3, docs/features/galleries.md), which an imported result nobody claimed never is.',
+        'Entity/EventHiddenResult.php' => 'An event team hides one result from the event\'s Community photos, by its id - only results with a finish photo are listed there, which an imported result never has.',
+        'Services/Gallery/AlbumItemsSource.php' => 'An album lists only results its owner may edit (sqlEditableBy - a tracker or a member) and ResultPhotosVisibility refuses an imported result - an unclaimed one never shows.',
     ];
 
     public function testEveryReadOfSolvingTimesDecidesAboutATimeWithoutTracker(): void

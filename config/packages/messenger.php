@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Message\DeliverPush;
 use SpeedPuzzling\Web\Message\PushFollowedPlayerTime;
 use SpeedPuzzling\Web\Message\DeleteOnlineReferenceImage;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
+use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
 use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
 use SpeedPuzzling\Web\Message\DeletePageSectionImages;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
@@ -150,6 +151,8 @@ return App::config([
                 DeleteObsoletePuzzleImage::class => 'async',
                 DeletePageSectionImages::class => 'async',
                 DeleteCompetitionDisplayImages::class => 'async',
+                // Photos uploaded to events: their objects after the commit, unless still referenced (galleries.md §4.2)
+                DeleteEventPhotoFiles::class => 'async',
                 // A removed photo of a player's copy: its objects after the commit, unless still referenced
                 DeleteCopyPhotoObjects::class => 'async',
                 // An online round's replaced or removed reference image, after the commit (OnlineReferenceImages)

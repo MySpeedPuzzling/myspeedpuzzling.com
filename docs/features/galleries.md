@@ -1,6 +1,6 @@
 # Galleries: shareable photo walls, albums and event photos
 
-Status: **plan, not built** (2026-12-07), Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
+Status: **G0 built** (2026-12-07, "As built (G0)" at the end); G1 and later phases planned, Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
 
 The feature extends result photos (`docs/features/result-photos.md`, phases 1-3 built) and changes none of its rules. A result's photos are still shown to others only while the result's "Show to others" switch is on.
 
@@ -74,7 +74,7 @@ All ids are `Uuid::uuid7()`. Every entity is plain Doctrine with `#[Immutable]` 
 | `description` | varchar(500) null | plain text, rendered escaped with `nl2br` |
 | `visibility` | varchar(20), enum `Value\GalleryVisibility` (`only_me`, `chosen`, `link`, `profile`) | `photo_wall` is only ever `link` or `only_me` (stopped) |
 | `share_token` | varchar(22), unique | `OnlineToken::generate()` at creation; `Immutable::PRIVATE_WRITE_SCOPE`, changed only through `resetLink()` / `changeVisibility()` |
-| `link_stopped_at` | datetime null | set when the gallery goes from `link` to `only_me`; cleared by any other change and by a reset. Only while it is set may the owner "Use the old link again" (D15) |
+| `link_stopped_at` | datetime null | set when the gallery goes from `link` to `only_me`; kept while it stays `only_me` (a second "Stop sharing"), cleared by any other change and by a reset. Only while it is set may the owner "Use the old link again" (D15) |
 | `cover_solving_time_id` | uuid FK `puzzle_solving_time` null | `ON DELETE SET NULL`; null = the first item |
 | `link_shared_while_private` | bool, default false | set when a private owner confirms the warning; cleared when visibility leaves `link` |
 | `hidden_by_moderators_at` | datetime null | admin "Hide gallery" |
@@ -1182,3 +1182,71 @@ Lens: P = privacy, A = architecture, F = platforms. Severity: B = blocker, I = i
 | 59 | F | M | Walk checklists miss cases | Applied: lapsed, older shell, background/lock, link in sheet, swipe back with sheet, empty states, long titles, signed-out chosen viewer in the app |
 
 **Jan's answers (2026-12-07, section 11)** superseded three applied recommendations: #38 (`GALLERY_FREE_LIMIT` dropped, the cap is on from day one), the Q 8 purge of #7 and #33 (no purge in v1, a TODO), and the closed Community state of 4.5 (always open, protected by the hold of 3.3 / D16, which now covers Community uploads too).
+
+## As built (G0, 2026-12-07)
+
+Foundation only: no route, no page, no translation. The three flags are off in production and nothing reads them yet
+besides `GalleriesFeature` / `EventPhotosFeature`.
+
+**Built:**
+- Schema: `gallery`, `gallery_item`, `gallery_viewer`, `event_photo`, `event_hidden_result` (2.2, no notification
+  column) in `Version20261207180810` - generated against a `*_migcheck` scratch DB, purely additive; the one hand-written
+  addition is `custom_gallery_one_photo_wall` (one photo wall per player, mirrored in `tests/bootstrap.php` and
+  `docs/database-indexes.md`). Entities with their named methods (`Gallery::changeVisibility()` owns the token, stop and
+  private-owner confirmation rules), plain repositories, the enums and value objects of 2.4 (no report or notification
+  cases), `GalleryReportProof`.
+- Read model: `ResultPhotosVisibility::sqlShownInOwnersGallery()` / `sqlShownInOwnersGalleryToEveryone()`;
+  `GetSharedResultPhotos` with `listedPhotos(candidates, shown, notHidden, joins, where, columns)` whose defaults are the
+  grids' statement, plus `ofGallery()` / `summaryOfGallery()` / `communityOfCompetition()` / `summaryOfCompetition()`;
+  `GalleryPhotoSource` + `AlbumItemsSource` + `PhotoWallSource` (`GalleryPhotoSources::of()`); `GalleryView` (the row
+  `GetGallery` will read in G1); `GalleryAccess` + `SharedGalleryCacheSubscriber`.
+- Clean-ups: `GetStoredFileReferences` + `event_photo.path`; `DeleteEventPhotoFiles` (async) + handler;
+  `PruneEventPhotoFiles` + handler; `DeleteCompetitionHandler`, `DeletePlayerHandler` and `KeepDuplicateCopyHandler`
+  (through `GalleryEntriesOfRemovedCopy`, the `CustomValuesOfRemovedCopy` pattern) per 4.6 / 4.7.
+- Card infrastructure: `Services\Card\PhotoCollageCard`, `CardVersion`, `CardCache` (+ `Value\CardKind`),
+  `PruneResultImagesHandler` prunes the cards too; `base.html.twig` blocks; `templates/_share_link_button.html.twig`;
+  `OnlineTokenRedactor` gallery patterns.
+- Docs: `.claude/rules/features/galleries.md`, its CLAUDE.md row, the `queries.md` row, `account-deletion.md`,
+  `feature_flags.md`, `docs/TODO.md` "Galleries and event photos".
+
+**Verified:**
+- The grids' output is byte-identical: every page that lists result photos (the profile row, "See all" of a public and
+  a private player, the puzzle page and its photos page, the Czech grid, the home page), rendered for a guest, the
+  owner, a teammate and an admin before and after the change on the same database, compared after normalising
+  per-request values (CSP nonce, CSRF tokens, render time) - all 33 identical; the visibility fragments' SQL is pinned
+  word for word (`ResultPhotosVisibilityGalleryTest`).
+- `ConvertCompetitionToSeries` has `keepAsEdition` as 4.6 says.
+- 3.4's CSRF question: `SameOriginCsrfTokenManager::isValidOrigin()` (symfony/security-csrf) trusts `Sec-Fetch-Site`
+  when sent, else `Origin`, else `Referer`, accepting a source that starts with the request's scheme + host + `/`. An
+  origin-only `Referer` (`https://myspeedpuzzling.com/`, what `strict-origin` sends) passes - token pages may use
+  `Referrer-Policy: strict-origin` (G1).
+- `share_link_controller.js` already sends `{url, title}` only - no JS change was needed.
+
+**Deviations from this doc (the code wins):**
+- `ConvertCompetitionForeignKeyCoverageTest` classifies `event_photo.competition_id` and `event_hidden_result.competition_id`
+  as "cascades", not REFUSED: no upload route exists before E2, which adds the refusal and flips the classification (TODO).
+- 5.3 says `ResultImageText` covers CJK: it does not - `assets/fonts` has no CJK font, so a Japanese card draws boxes. No
+  font was added in G0 (TODO before G1 ships the card).
+- The og size meta is a separate, empty `{% block og_image_size %}`, not inside `og_image`: `og_image` is also printed
+  inside `twitter:image`'s `content` attribute, where a meta tag would break it. It opens the og:url line, because Twig
+  drops the newline right after a block tag - placed at the end of the og:image line it changed every page's HTML
+  (caught by the byte-identical comparison, pinned by `BaseLayoutShareMetaTest`).
+- Reached by id (`GalleryResolvedBy::Id`, an admin on a report), `ofGallery()` lists what the gallery shows to everybody
+  (the everyone fragment), never what the viewer's own allow list adds; the viewer's blocks still apply.
+- The owner's view in G0 is the guest view with the link (as 3.2 says for the token page); the owner's `my_gallery` mode
+  (every item with the reason one is not shown) comes with G2.
+- `CardCache` keeps a card under the gallery's (event's) **id** - `cards/<galleries|events>/<id>/<version>.jpg` - never
+  under the token, which must not sit in file names; the token is part of the version, so a reset is a new file and URL.
+- The collage crops each photo to cover its tile: 1 → the square, 2 → two 315×630 halves, 3 → 420×630 + two 210×315,
+  4 → 2×2 - not square crops for 2 and 3.
+- The rule file's `paths:` leaves out the globs of templates and controllers that do not exist yet
+  (`ClaudeInstructionsTest` requires every glob to match a file); each phase adds its own.
+- `EventPhotoLimits::STORAGE_ROOT` (not `STORAGE_PREFIX`): that name is a needle of `CopyPhotosCoverageTest`.
+- `PruneEventPhotoFiles` has no console command yet (it comes with its cron in E2).
+- Not covered yet (no event photo can exist before E2): `DeleteCompetitionSeriesHandler` deletes its editions with one
+  statement and `ConvertCompetitionToSeriesHandler` (`keepAsEdition: false`) removes the competition row - their
+  `event_photo` rows would cascade without a `DeleteEventPhotoFiles`. E2 queues the editions' files in the series
+  deletion and refuses the conversion (TODO).
+- The `queries.md` row names `GalleryAccessTest` until `GalleryAccessCanaryTest` arrives with the first page (G1).
+- One existing pinned number changed: `StopwatchRevealRemovalTest` counts 18 statements for deleting an event (was 17) -
+  the read of the event's photo paths before the rows cascade (4.6), with a dated comment.

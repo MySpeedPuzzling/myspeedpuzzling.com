@@ -23,6 +23,8 @@ use Doctrine\DBAL\Connection;
  * new rows on the same objects, so a photo and its thumbnail stay while any `copy_photo` row names them; the public
  * copies shown on a listing are `sell_swap_list_item_photo` rows. (No index on these path columns: the lookups are
  * clean-ups of a few paths, the tables are small next to the ones above.)
+ *
+ * Photos uploaded to events (docs/features/galleries.md §4.2): `event_photo.path` (unique, so indexed).
  */
 readonly final class GetStoredFileReferences
 {
@@ -59,6 +61,7 @@ UNION SELECT reference_image FROM online_round WHERE reference_image IN (:paths)
 UNION SELECT path FROM copy_photo WHERE path IN (:paths)
 UNION SELECT thumbnail_path FROM copy_photo WHERE thumbnail_path IN (:paths)
 UNION SELECT path FROM sell_swap_list_item_photo WHERE path IN (:paths)
+UNION SELECT path FROM event_photo WHERE path IN (:paths)
 UNION SELECT image->>'path' FROM competition_page_section, jsonb_array_elements(CASE WHEN jsonb_typeof(content->'images') = 'array' THEN content->'images' ELSE '[]'::jsonb END) AS image WHERE image->>'path' IN (:paths)
 UNION SELECT sponsor->>'logoPath' FROM competition_page_section, jsonb_array_elements(CASE WHEN jsonb_typeof(content->'sponsors') = 'array' THEN content->'sponsors' ELSE '[]'::jsonb END) AS sponsor WHERE sponsor->>'logoPath' IN (:paths)
 UNION SELECT design->'canvas'->'background'->'image'->>'path' FROM competition_display WHERE design->'canvas'->'background'->'image'->>'path' IN (:paths)

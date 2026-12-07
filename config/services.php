@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineStoreBreaker;
 use SpeedPuzzling\Web\Services\OnlineRounds\RedisOnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\S3OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\RateLimiting\RedisSlidingWindowLimiterFactory;
+use SpeedPuzzling\Web\Services\Card\CardCache;
 use SpeedPuzzling\Web\Services\ResultImageCache;
 use SpeedPuzzling\Web\Services\Sentry\SentryBeforeSend;
 use SpeedPuzzling\Web\Services\Mailer\MailStreamRouting;
@@ -159,6 +160,19 @@ return static function (ContainerConfigurator $configurator): void {
     // off by default - the pages keep the texts in force until Jan approves the drafts (the *_v2 translation keys)
     $parameters->set('env(LEGAL_TEXTS_V2)', '0');
     $parameters->set('legalTextsV2', '%env(bool:LEGAL_TEXTS_V2)%');
+
+    // Galleries (docs/features/galleries.md §8, docs/features/feature_flags.md "GALLERIES / EVENT_PHOTOS /
+    // EVENT_COMMUNITY_UPLOADS"): off by default (no .env line, the LEGAL_TEXTS_V2 precedent) - production without the
+    // variables stays off, Jan switches them on outside a store review window (D14); .env.test sets 1.
+    // GALLERIES: albums, sharing the photo wall, /g/ and the card - the 3-album cap comes with it (Q 7)
+    $parameters->set('env(GALLERIES)', '0');
+    $parameters->set('galleries', '%env(bool:GALLERIES)%');
+    // EVENT_PHOTOS: the event Photos card and pages, Official uploads
+    $parameters->set('env(EVENT_PHOTOS)', '0');
+    $parameters->set('eventPhotos', '%env(bool:EVENT_PHOTOS)%');
+    // EVENT_COMMUNITY_UPLOADS: Community uploads only - a brake on what players upload that keeps finishes and Official
+    $parameters->set('env(EVENT_COMMUNITY_UPLOADS)', '0');
+    $parameters->set('eventCommunityUploads', '%env(bool:EVENT_COMMUNITY_UPLOADS)%');
 
     // The apps' native top bar layout (docs/features/mobile-apps/native-chrome.md "Top bar"): 1 = avatar left, title,
     // actions right (Jan's pick, default); 2 = avatar left, a search field in the middle; 3 = large title, all actions
@@ -585,6 +599,10 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([service('app.storage.result_images_adapter')]);
 
     $services->set(ResultImageCache::class)
+        ->arg('$filesystem', service('app.storage.result_images'));
+
+    // Preview cards of galleries and event photos (docs/features/galleries.md §5.3) - the same local disk, under cards/
+    $services->set(CardCache::class)
         ->arg('$filesystem', service('app.storage.result_images'));
 
     $services->set(UploadSpool::class)

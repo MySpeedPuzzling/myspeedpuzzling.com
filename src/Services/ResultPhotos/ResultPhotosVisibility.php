@@ -104,8 +104,36 @@ final class ResultPhotosVisibility implements ResetInterface
         return self::sqlShown($pstAlias, $puzzleAlias, $nowParameter, 'photo_member.is_private');
     }
 
-    private static function sqlShown(string $pstAlias, string $puzzleAlias, string $nowParameter, string $memberPrivate): string
+    /**
+     * sqlShownToOthers() inside a gallery of `$ownerExpr` (a uuid expression or parameter, docs/features/galleries.md
+     * §3.1): the same, except that the gallery owner's OWN privacy is not asked - the gallery's gate
+     * (GalleryAccess) already decided whether this viewer may see the owner. Every other member of a pair/team still
+     * goes through PrivateProfileAccess, and the switch, "not imported" and "puzzle not hidden" all stay. Never loosens
+     * anything for a result whose members do not include the owner: the owner is simply not one of them.
+     */
+    public function sqlShownInOwnersGallery(string $pstAlias, string $puzzleAlias, string $ownerExpr, string $nowParameter = ':now'): string
     {
+        return self::sqlShown($pstAlias, $puzzleAlias, $nowParameter, $this->privateProfileAccess->sqlIsPrivate('photo_member'), $ownerExpr);
+    }
+
+    /**
+     * sqlShownInOwnersGallery() for nobody in particular (the sqlShownToEveryone() precedent): every other member's
+     * raw setting, nothing that depends on the viewer - the gallery's share card and the owner's own view of their link
+     * (exactly what a guest with the link sees), so a cached card never carries an owner-only or allow-list-only photo.
+     */
+    public static function sqlShownInOwnersGalleryToEveryone(string $pstAlias, string $puzzleAlias, string $ownerExpr, string $nowParameter = ':now'): string
+    {
+        return self::sqlShown($pstAlias, $puzzleAlias, $nowParameter, 'photo_member.is_private', $ownerExpr);
+    }
+
+    /**
+     * `$galleryOwnerExpr` null = everybody of the result is asked (the grids, the result card) - the string is then
+     * exactly what it always was
+     */
+    private static function sqlShown(string $pstAlias, string $puzzleAlias, string $nowParameter, string $memberPrivate, null|string $galleryOwnerExpr = null): string
+    {
+        $notTheGalleryOwner = $galleryOwnerExpr === null ? '' : " AND photo_member.id <> CAST({$galleryOwnerExpr} AS UUID)";
+
         // A CASE, so the cheap checks decide first (every result of a profile is asked): nearly every result has no row
         return "(CASE"
             . " WHEN NOT EXISTS (SELECT 1 FROM result_media photo_media WHERE photo_media.puzzle_solving_time_id = {$pstAlias}.id AND photo_media.photos_public) THEN false"
@@ -116,7 +144,7 @@ final class ResultPhotosVisibility implements ResetInterface
             . " WHERE (photo_member.id = {$pstAlias}.player_id OR photo_member.id IN ("
             . "SELECT (photo_slot.puzzler ->> 'player_id')::uuid FROM json_array_elements({$pstAlias}.team -> 'puzzlers') AS photo_slot(puzzler)"
             . " WHERE photo_slot.puzzler ->> 'player_id' IS NOT NULL))"
-            . " AND {$memberPrivate})"
+            . " AND {$memberPrivate}{$notTheGalleryOwner})"
             . ' END)';
     }
 

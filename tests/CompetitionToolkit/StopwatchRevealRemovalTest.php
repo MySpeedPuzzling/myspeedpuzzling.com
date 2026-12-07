@@ -194,7 +194,8 @@ final class StopwatchRevealRemovalTest extends WebTestCase
             // 20 + the reads of the event's standings (competition toolkit A6) and advancement steps (A8), which lose the round
             'delete round' => 22,
             // 16 + the read of its displays' uploaded pictures, deleted after the commit (D7)
-            'delete event' => 17,
+            // 17 + the read of the event's photo paths, queued for deletion after the commit (docs/features/galleries.md §4.6, 2026-12-07)
+            'delete event' => 18,
         ], $counts);
     }
 

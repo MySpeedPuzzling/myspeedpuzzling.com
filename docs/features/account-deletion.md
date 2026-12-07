@@ -97,9 +97,12 @@ when the link was opened signed out (no landing, still no cookie - #164) nor for
 cannot bring the notice back from a copy, and the "shown again" refresh replaces only `#msp-account-notices`, which
 the notice is not part of. Server-side only: the Android builds already out get it with no new binary, old shells
 (`bridge-components: []`) as well as current ones. On iOS the goodbye page stays in front; the Home tab started over
-in the background reads the cookie there, so the player sees the notice once when they open Home - fine. Back is
-unchanged: the shells start the tabs over as before (the Me tab on its sign-in gate), nothing leads back to the
-deleted account's You page. Tests: `tests/Controller/Native/AccountDeletedNoticeTest.php`.
+in the background reads the cookie there, so the player sees the notice once when they open Home - fine. Back: no
+shell or navigation change - the shells start the tabs over as before (the Me tab on its sign-in gate), so nothing
+should lead back to the deleted account's You page (read from the code, not walked yet - docs/TODO.md). Android's
+landing loads the welcome page once by the code (`startOver` → `navigator.reset()` while hidden, then `selectTab`); a
+second GET in the same landing would use the marker up before the shown page - the walk counts them. Tests:
+`tests/Controller/Native/AccountDeletedNoticeTest.php`.
 
 **A link of another account** (`ConfirmAccountDeletionController`, web and apps): the link deletes only the account it
 was issued for, but in the app there is no address bar, so a player signed in to account B who opens A's link (a shared

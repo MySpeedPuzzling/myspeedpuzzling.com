@@ -118,25 +118,61 @@ set `hide_until` ahead, render again → absent. Register new routes taking a pu
   (`LEFT JOIN unnest(:ids::uuid[], :players::int[])`), puzzles without a score after, by most solved. No aggregate on
   `puzzle_solving_time` per request.
 - Services holding per-request state implement `ResetInterface` (FrankenPHP worker mode).
-- Query budget test for the anonymous and signed-in default view.
+- Query budget test for the anonymous and signed-in default view (`PuzzlesPageQueryBudgetTest`: warm, every window = 2
+  statements for a guest - the read-time guard over the puzzle ids and the event ids - and 8 signed in).
 
-## UI
+## UI (as built, PR 1)
+
+Plan first, then what the build did where it differs.
 
 - Reuse the existing puzzle row/card markup of the list (`PuzzleSearch` templates) - same look as today; the row's count
   shows "N players" for week/month (existing "solved" count for All time). The chip sits on the row's meta line.
+  **As built:** the figure says "N puzzlers" (`popular_puzzles.figure.puzzlers`, the site's word for players), and the
+  chip sits on **its own line** under the meta line (`.popular-row-chip`) - from `md` up the meta line is 160 px wide and
+  cut an event name to three letters. Rows are `_puzzle_item.html.twig` with `popular_entry` (the
+  `PopularPuzzle` of the row); the row id is the list's own `puzzle-list-item-<puzzleId>`; the viewer's statuses and
+  best times are loaded for the shown rows as on the All time list.
 - The window switch belongs to the `PuzzleSearch` component (`LiveProp` `period`, URL-mapped, **omitted from the URL when
   `week`**, ignored as soon as a search term or a filter is set). A non-default period must not switch the page to
   `loading="defer"` (the template's `app.request.query.count > 0` check ignores it), and `isDefault()` stays true.
+  **As built:** `period` is `null|string`, normalised in `normalizeState()` (an unknown value, `week`, or any term or
+  filter = null; Live's URL builder drops null props); a picked week that has 10 rows is stored as null too. The switch
+  is plain links (`?period=month`, work without JS) whose `popular-period` controller marks the choice at once and calls
+  the `changePeriod` action under `data-msp-quiet-render` (no spinner - the action is one cache read). `puzzles.html.twig`
+  defers the component only for query keys other than `period`. **Thin fallback**: the switch marks the window shown
+  (`PopularPuzzlesView::$window`), not the one asked for; an explicitly chosen empty window shows one line
+  (`popular_puzzles.empty.*`) and a link to the next window. All time = `initial_puzzles_v6` untouched (rows, the
+  "Total found" line, its own "Show more").
 - 10 rows first; "Show more" appends 20 at a time from the cached top 100 (the existing client-side append through
   `puzzle_search_items`, extended with the period), then a "Browse all puzzles" link (switches to All time).
+  **As built:** `puzzle_search_items?period=week|month&offset=N` answers rows from `PopularPuzzles::list()` only while
+  the criteria are default (a filter = the old path, period ignored); its last page carries `endHtml` (the "Browse all
+  puzzles" link) which `puzzle_load_more_controller.js` puts into the footer. "Browse all puzzles" and the empty window's
+  offer scroll the new list's start (`#puzzle-search-popular-head`) into view. **Appended rows are marked
+  `data-msp-appended` and removed on the component's `render:started`**: the library keeps an element a script added,
+  unmorphed, when the new HTML has one with the same id - after "Show more" then All time, puzzles of both lists kept
+  their popular row. The result wrappers carry stable ids (`puzzle-search-results`, `puzzle-search-count`, ...) so the
+  morph never pairs the popular list's wrapper with another element.
 - Strips: horizontal native scrollers (`overflow-x:auto`, `scroll-snap`), small cards (picture, name, brand, one figure),
   previous/next buttons on desktop pointers, never auto-advancing. Strip heading links nowhere new (no new pages).
+  **As built:** `puzzle/_popular_strip.html.twig` / `_popular_events_strip.html.twig` (grid with column flow, snap,
+  hidden scrollbar, bleeding to the screen edge below `lg`), cards `popular-<strip>-<puzzleId>` /
+  `popular-event-<kind>-<id>`; previous/next (`popular_strip_controller.js`, lazy) only under `(hover: hover) and
+  (pointer: fine)` and hidden while the strip fits. Strips are `data-live-ignore`: a window switch never re-renders them
+  (pictures stay loaded); they are rebuilt with the page. Event cards: name (series → `competition_series_detail`,
+  competition → `event_detail`), up to 4 thumbnails, the puzzlers count. Most wanted's figure = "On N wishlists".
 - Platforms (`is_ios()` / `is_android()` / `is_web()`): iOS - the switch styled as a segmented control (HIG); Android -
   Material 3 single-select filter chips in a scrolling row (four long labels don't fit 360 dp as segmented buttons);
   web - Bootstrap button group. No spinner on a switch (one cache read), no blips, row DOM ids = puzzle ids (stable for
   the apps' background refresh - `NativeSnapshotPolicy` class B entry for `puzzles` updated if needed).
+  **As built:** `puzzle/_popular_switch.html.twig` (`.popular-switch-ios|android|web`, `data-skip-morph`, `aria-current`
+  on the shown window; Android chips show a check on the selected one). `data-msp-quiet-render` now hides
+  `[data-loading]` on the web too (`_native-app.scss`). Ids pinned in `RefreshedPageRowIdsTest`.
 - SEO: default view stays server-rendered (crawlable links in the first HTML); robots and canonical unchanged.
 - Translations: new keys in all 6 locales (en first, then cs, de, es, fr, ja) - `.claude/rules/translations.md`.
+  **As built:** block `popular_puzzles.*`; plurals are Symfony's pipe form like the rest of the catalogue (cs three
+  forms, ja one).
+- Styles: `assets/styles/_popular-puzzles.scss` (SCSS variables only, no `--bs-*`).
 
 ## Delivery
 

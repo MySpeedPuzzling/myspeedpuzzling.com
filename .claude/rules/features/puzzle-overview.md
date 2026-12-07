@@ -1,0 +1,59 @@
+---
+paths:
+  - "src/**/*Popular*"
+  - "src/Component/PuzzleSearch.php"
+  - "src/Controller/PuzzleSearchItemsController.php"
+  - "src/Controller/PuzzlesController.php"
+  - "templates/puzzles.html.twig"
+  - "templates/components/PuzzleSearch.html.twig"
+  - "templates/puzzle/_popular_*"
+  - "templates/puzzle/_search_result_items.html.twig"
+  - "assets/controllers/popular_*"
+  - "assets/controllers/puzzle_load_more_controller.js"
+  - "assets/styles/_popular-puzzles.scss"
+  - "tests/**/*Popular*"
+  - "tests/Controller/PuzzlesPageQueryBudgetTest.php"
+  - "docs/features/puzzle-overview/**"
+---
+
+# Puzzle database starting view (`/puzzle`)
+
+Loaded when you touch the puzzle list's starting view. Design of record: `docs/features/puzzle-overview/popular-puzzles.md`
+(Jan's decisions, ranking rules, secret rule, caching, "UI (as built)"). Filters, search and the card:
+`.claude/rules/features/catalogue.md` "Puzzle database filters".
+
+- **Popular now** (PR 1, 2026-12-07): with no term and no filter `PuzzleSearch` opens on "At events this week", then
+  "Popular" with the switch **This week | This month | All time** (10 rows + "Show more" 20 at a time from the cached top
+  100, then "Browse all puzzles" → All time), then the strips Rising this week, New in the catalogue, Most wanted, then
+  the catalogue-browse section. All time = the old list (`initial_puzzles_v6`) byte for byte. Search, filters and their
+  results are unchanged.
+- **One ranking definition** `PopularPuzzles` (`GetPopularPuzzles` SQL): distinct players whose result was entered AND
+  solved in the window, ≥ 3 players, top 100 per window, chip event > rising > new. Payloads `popular_puzzles_cache`
+  (week, month, strips), overwritten every 10 minutes by `myspeedpuzzling:refresh-popular-puzzles`
+  (`RefreshPopularPuzzles`), a miss computes on the request. Thin fallback: under 10 rows (`THIN_BELOW`) the default view
+  opens on the next wider window; the switch marks the window **shown** (`PopularPuzzlesView::$window`); a picked empty
+  window says so in one line and offers the next.
+- **Secret puzzles never appear** (unapproved, `hide_until` / `hide_image_until` ahead, any hidden round row):
+  `PopularPuzzleVisibility::sqlVisible()` in every statement + the read-time guard on every request (one statement over
+  the cached puzzle ids, one over the event ids). Every new surface of this view goes into `PopularPuzzlesSecretTest`
+  (it renders `/en/puzzle` anonymous and signed in, every window, every "Show more" page).
+- **`period` LiveProp** (`null|string`, `url: true`): normalised in `normalizeState()` - unknown, `week`, or any term/filter
+  = null (Live drops null from the URL); `changePeriod` action. `puzzles.html.twig` defers the component only for query
+  keys other than `period` - keep it so. The switch (`puzzle/_popular_switch.html.twig`, per platform: iOS segmented,
+  Android M3 filter chips, web button group) is links + `popular_period_controller.js` (marks the choice, runs the action
+  under `data-msp-quiet-render` - no spinner, no blip). `data-msp-quiet-render` hides `[data-loading]` on the web too.
+- **Rows**: `_puzzle_item.html.twig` with `popular_entry` ("N puzzlers", the chip on its own line `.popular-row-chip`,
+  `puzzle/_popular_chip.html.twig`); ids `puzzle-list-item-<puzzleId>`; strip cards `popular-<strip>-<puzzleId>`, event
+  cards `popular-event-<kind>-<id>` (`RefreshedPageRowIdsTest`). Strips are `data-live-ignore` (a switch never re-renders
+  them; the page does).
+- **"Show more"**: `puzzle_search_items?period=week|month&offset=N` serves the popular list only while the criteria are
+  default; its last page sends `endHtml` ("Browse all puzzles"). `puzzle_load_more_controller.js` marks appended rows
+  `data-msp-appended` and removes them on the component's `render:started` - the library keeps a script-added element
+  unmorphed when the new HTML has one with its id (stale rows after a switch or a filter). Keep the result wrappers' ids
+  (`puzzle-search-results`, `puzzle-search-count`, `puzzle-search-popular-*`). Pins: `PuzzleLoadMoreScriptTest`.
+- **Budget**: warm, every window costs 2 statements for a guest and 8 signed in (`PuzzlesPageQueryBudgetTest`); nothing
+  ranks per request. Guest HTML is shared-cacheable 60 s (`AnonymousCacheHeadersSubscriber`).
+- Tests: `PuzzlesPopularViewTest` (switch, URL, filters ignore the window, defer rule, Show more, fallback, the viewer's
+  data, platforms), `PopularPuzzlesSecretTest`, `PopularPuzzlesRankingTest` + `RefreshPopularPuzzlesHandlerTest` (ranking, refresh), seeding
+  `PopularPuzzlesSeeding` (`quietFixtures()`, `seedPopularWeek()`, clear the cache first and last).
+- Open (PR 2): "From your favourite puzzlers" strip, "Popular this week" sort for filtered views.

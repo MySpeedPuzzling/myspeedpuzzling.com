@@ -1,0 +1,81 @@
+{% extends 'base.html.twig' %}
+
+{# docs/features/barcode-scanner/scan-misses.md - English like the other moderation pages #}
+{% block title %}Unknown barcodes{% endblock %}
+
+{% block content %}
+    <h1 class="h3 mb-2">Unknown barcodes</h1>
+    <p class="text-muted fs-sm mb-3">
+        Barcodes signed-in players scanned that found no puzzle. Find the puzzle and suggest the code as its EAN, or add the
+        puzzle. A code disappears from this list once a puzzle carries it.
+    </p>
+
+    <p class="fs-sm mb-4" data-testid="unknown-barcodes-stats">
+        <strong>{{ stats.missesLast7Days }}</strong> missed scans in the last 7 days,
+        <strong>{{ stats.missesLast30Days }}</strong> in the last 30 days
+        ({{ stats.codesLast30Days }} different codes, {{ stats.resolvedPercent }} % of them on a puzzle by now).
+    </p>
+
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item">
+            <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'unknown' ? 'active' }}"
+               href="{{ path('admin_unknown_barcodes') }}">Still unknown</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link py-2 px-2 px-md-3 fs-sm {{ active_tab == 'resolved' ? 'active' }}"
+               href="{{ path('admin_unknown_barcodes', {tab: 'resolved'}) }}">Resolved (last 30 days)</a>
+        </li>
+    </ul>
+
+    {% if groups is empty %}
+        <div class="alert alert-info">
+            {{ active_tab == 'resolved' ? 'No missed barcode was resolved in the last 30 days.' : 'No unknown barcodes.' }}
+        </div>
+    {% else %}
+        <div class="card shadow">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 fs-sm">
+                    <thead>
+                        <tr>
+                            <th>Barcode</th>
+                            <th class="text-end">Players</th>
+                            <th class="text-end">Scans</th>
+                            <th>Brand (prefix)</th>
+                            <th>Where</th>
+                            <th>Last seen</th>
+                            <th>{{ active_tab == 'resolved' ? 'What came of it' : 'Next step' }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for group in groups %}
+                            <tr data-testid="unknown-barcode" data-ean="{{ group.ean }}">
+                                <td class="font-monospace text-nowrap">{{ group.ean }}</td>
+                                <td class="text-end">{{ group.players }}</td>
+                                <td class="text-end">{{ group.scans }}</td>
+                                <td>{{ group.brands is empty ? '-' : group.brands|join(', ') }}</td>
+                                <td>
+                                    {{ group.surfaces|map(surface => surface.label)|join(', ') }}
+                                    <span class="text-muted">· {{ group.platforms|map(platform => platform.label)|join(', ') }}</span>
+                                </td>
+                                <td class="text-nowrap" title="First seen {{ group.firstSeenAt|date('Y-m-d H:i') }}">{{ group.lastSeenAt|date('Y-m-d H:i') }}</td>
+                                <td>
+                                    {% if group.resolution is not null %}
+                                        {{ group.resolution.label }}
+                                        {% if group.puzzleId is not null %}
+                                            - <a href="{{ path('puzzle_detail', {puzzleId: group.puzzleId}) }}">{{ group.puzzleName }}</a>
+                                        {% endif %}
+                                    {% else %}
+                                        {% if group.proposalPending %}
+                                            <span class="badge bg-warning text-dark me-1">Proposal waiting</span>
+                                        {% endif %}
+                                        <a class="text-nowrap" href="{{ path('puzzle_add', {ean: group.ean}) }}">Add puzzle</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

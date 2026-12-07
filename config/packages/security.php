@@ -317,6 +317,12 @@ return App::config([
                 'path' => '^/admin/escalations$',
                 'roles' => [PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS],
             ],
+            // Unknown barcodes (docs/features/barcode-scanner/scan-misses.md) - the codes players scanned that found no
+            // puzzle, for admins and moderators. Must stay above ^/admin as well.
+            [
+                'path' => '^/admin/unknown-barcodes$',
+                'roles' => [PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS],
+            ],
             [
                 'path' => '^/admin',
                 'roles' => [AdminAccessVoter::ADMIN_ACCESS],

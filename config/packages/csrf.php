@@ -112,6 +112,9 @@ return App::config([
                 // Photos of the player's own copy (docs/features/collections/home-collection/README.md): the section's forms
                 // and attaches on the "Your copy" sheet, which stays open while photos upload
                 'copy_photos',
+                // A search screen's scanner reports each code it read (RecordScannedBarcodeController,
+                // docs/features/barcode-scanner/scan-misses.md): the token is rendered on every page with the header search
+                'scanned_barcode',
             ],
         ],
     ],

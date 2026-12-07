@@ -63,6 +63,7 @@ use SpeedPuzzling\Web\Value\OauthProvider;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
 use SpeedPuzzling\Web\Services\EventResultsImport\EventResultSlotRelease;
 use SpeedPuzzling\Web\Repository\ResultClaimLogRepository;
+use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinksOfDeletedAccount;
 use SpeedPuzzling\Web\Services\PuzzlingTeamMemberConversion;
 use SpeedPuzzling\Web\Value\EventResultsImport\ResultClaimAction;
@@ -81,6 +82,7 @@ final class DeletePlayerHandler
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
+        private readonly ResultPhotoRepository $resultPhotoRepository,
         private readonly PlayerRepository $playerRepository,
         private readonly StripeClient $stripeClient,
         private readonly LoggerInterface $logger,
@@ -301,6 +303,11 @@ final class DeletePlayerHandler
 
             $newPuzzlers = $this->anonymizePuzzlerInGroup($time->team, $playerId, $playerName);
             $time->transferOwnership($newOwner, new PuzzlersGroup($time->team->teamId, $newPuzzlers));
+
+            // Photos 2-5 stay with the result like its cover - without the deleted player's device summary
+            foreach ($this->resultPhotoRepository->ofSolvingTime($time) as $resultPhoto) {
+                $resultPhoto->forgetUploadMetadata();
+            }
         }
 
         $teamMemberTimes = $this->findTimesWherePlayerIsTeamMember($playerId);

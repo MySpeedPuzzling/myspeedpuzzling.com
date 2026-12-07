@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\Puzzler;
+use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 
 readonly final class SolvedPuzzle
 {
@@ -75,6 +76,9 @@ readonly final class SolvedPuzzle
         public null|string $relayRoundSlug = null,
         // An unfinished result's time limit (UnfinishedPace)
         public null|int $timeLimitSeconds = null,
+        // Photos 2-5 of the result, in order (docs/features/result-photos.md) - shown only where the cover is: its owner
+        /** @var list<string> */
+        public array $extraPhotos = [],
     ) {
     }
 
@@ -159,6 +163,7 @@ readonly final class SolvedPuzzle
      *     relay_total_seconds?: null|int,
      *     relay_puzzle_count?: null|int,
      *     relay_round_slug?: null|string,
+     *     extra_photos?: null|string,
      *     ...
      * } $row
      */
@@ -222,6 +227,7 @@ readonly final class SolvedPuzzle
             relayPuzzleCount: isset($row['relay_puzzle_count']) ? (int) $row['relay_puzzle_count'] : 0,
             relayRoundSlug: $row['relay_round_slug'] ?? null,
             timeLimitSeconds: isset($row['time_limit_seconds']) ? (int) $row['time_limit_seconds'] : null,
+            extraPhotos: ResultPhotoPaths::fromJson($row['extra_photos'] ?? null),
         );
     }
 

@@ -139,6 +139,11 @@ return static function (ContainerConfigurator $configurator): void {
     // Background photo uploads straight to object storage (docs/features/feature_flags.md): the kill switch, on by default
     $parameters->set('directPhotoUploads', '%env(bool:DIRECT_PHOTO_UPLOADS)%');
 
+    // Up to 5 photos per result in the add/edit-time form (docs/features/result-photos.md, feature_flags.md): the kill
+    // switch, on by default - 0 = the form shows the single photo field it always had (photos saved stay shown)
+    $parameters->set('env(RESULT_PHOTOS)', '1');
+    $parameters->set('resultPhotos', '%env(bool:RESULT_PHOTOS)%');
+
     // The player's own fields in the add-result form (docs/features/feature_flags.md): the kill switch, on by default -
     // 0 = the form never loads, shows or saves them (the custom fields page and the form on a result keep working)
     $parameters->set('env(CUSTOM_FIELDS_IN_ADD_FORM)', '1');

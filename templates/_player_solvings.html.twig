@@ -38,7 +38,14 @@
                             <div class="gallery ps-photo">
                                 <a class="gallery-item gallery-item-inline-block rounded-2" href="{{ puzzle.finishedPuzzlePhoto|thumbnail('puzzle_large') }}">
                                     <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) }}" class="rounded-2" loading="lazy" src="{{ puzzle.finishedPuzzlePhoto|thumbnail('puzzle_small') }}">
+                                    {# Photos 2-5 (docs/features/result-photos.md): "+N" on the cover, the gallery swipes through all #}
+                                    {% if puzzle.extraPhotos is not empty %}
+                                        <span class="ps-photo-more" aria-label="{{ 'result_photos.more'|trans({'%count%': puzzle.extraPhotos|length}) }}">+{{ puzzle.extraPhotos|length }}</span>
+                                    {% endif %}
                                 </a>
+                                {% for extraPhoto in puzzle.extraPhotos %}
+                                    <a class="gallery-item d-none" href="{{ extraPhoto|thumbnail('puzzle_large') }}" aria-hidden="true" tabindex="-1"></a>
+                                {% endfor %}
                             </div>
                         {% endif %}
                     </td>

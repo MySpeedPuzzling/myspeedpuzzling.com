@@ -48,8 +48,9 @@ final class PhotoStash implements ResetInterface
 {
     private const string PREFIX = 'tmp-uploads';
     public const int KEEP_HOURS = 24;
-    // Used photos stay until they expire (a resend must find them) - room for several forms and quick-adds in a row
-    public const int MAX_PER_PLAYER = 20;
+    // Used photos stay until they expire (a resend must find them) - room for several forms and quick-adds in a row,
+    // each with up to 5 photos (docs/features/result-photos.md)
+    public const int MAX_PER_PLAYER = 50;
     private const int PREVIEW_SIZE = 600;
 
     /** @var list<string> */

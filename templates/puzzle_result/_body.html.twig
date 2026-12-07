@@ -170,10 +170,15 @@
                 {% endif %}
 
                 {# Like on the profile: the photo of the finished puzzle only for whoever may edit the time #}
+                {# ...and its other photos (docs/features/result-photos.md) - the query gives their paths to that viewer only #}
                 {% if attempt.finishedPuzzlePhoto is not null and attempt.isEditableBy(viewer_id) %}
-                    <a class="d-inline-block mt-1" href="{{ attempt.finishedPuzzlePhoto|thumbnail('puzzle_large') }}" target="_blank" rel="noopener" data-turbo="false">
-                        <img class="rounded-2" style="max-width: 50px; max-height: 66px;" loading="lazy" alt="{{ 'puzzle_result.finished_photo'|trans }}" src="{{ attempt.finishedPuzzlePhoto|thumbnail('puzzle_small') }}">
-                    </a>
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        {% for photo in [attempt.finishedPuzzlePhoto]|merge(attempt.extraPhotos) %}
+                            <a class="d-inline-block" href="{{ photo|thumbnail('puzzle_large') }}" target="_blank" rel="noopener" data-turbo="false">
+                                <img class="rounded-2" style="max-width: 50px; max-height: 66px;" loading="lazy" alt="{{ 'puzzle_result.finished_photo'|trans }}" src="{{ photo|thumbnail('puzzle_small') }}">
+                            </a>
+                        {% endfor %}
+                    </div>
                 {% endif %}
             </li>
         {% endfor %}

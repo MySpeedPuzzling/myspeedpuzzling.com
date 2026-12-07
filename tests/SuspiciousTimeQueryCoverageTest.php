@@ -77,6 +77,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetSolvingTimePrediction.php' => self::OWN,
         'Query/GetSolvingTimesLookup.php' => self::OWN,
         'Query/GetStoredFileReferences.php' => self::WRITE,
+        'Value/ResultPhotoPaths.php' => 'A result\'s photos 2-5 of a row the calling query already chose (docs/features/result-photos.md) - no figure, no other row.',
         'Query/GetSuggestedPlayers.php' => 'Who the viewer has puzzled with, met at events or shares puzzles with - existence only, no figure.',
         'Query/GetTeamPlayers.php' => 'The members of results already selected elsewhere - no figure.',
         'Query/GetUnsolvedPuzzles.php' => self::OWN,

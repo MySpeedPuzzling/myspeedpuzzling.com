@@ -205,6 +205,8 @@ SELECT
     pst.first_attempt,
     pst.unboxed,
     pst.finished_puzzle_photo,
+    -- Photos 2-5 of the result (docs/features/result-photos.md) - the player's own, like the cover
+    (SELECT string_agg(rp.path, ' ' ORDER BY rp.position) FROM result_photo rp WHERE rp.puzzle_solving_time_id = pst.id) AS more_photos,
     pst.comment,
     pst.puzzling_type AS solving_type,
     pst.puzzlers_count AS players_count,
@@ -277,6 +279,7 @@ SQL;
          *     first_attempt: bool,
          *     unboxed: bool,
          *     finished_puzzle_photo: null|string,
+         *     more_photos?: null|string,
          *     comment: null|string,
          *     solving_type: string,
          *     players_count: int,

@@ -368,7 +368,7 @@ final class NativePageRefreshScriptTest extends TestCase
             'extraMain' => '<turbo-frame id="rating" src="/en/frame/a?v=1" loading="lazy">slot</turbo-frame>',
             'freshExtraMain' => '<turbo-frame id="rating" src="/en/frame/b?v=2" loading="lazy">slot</turbo-frame>',
         ]);
-        self::assertSame(['/en/frame/b?v=2', 'lazy'], [$notYet['frameNow']['src'], $notYet['frameNow']['loading']]);
+        self::assertSame(['/en/frame/b?v=2', 'lazy'], [$this->frameNow($notYet)['src'], $this->frameNow($notYet)['loading']]);
         self::assertSame([], $notYet['frameRequests']);
     }
 
@@ -380,7 +380,7 @@ final class NativePageRefreshScriptTest extends TestCase
             'loadFrame' => true,
             'freshExtraMain' => '<turbo-frame id="rating" src="/en/frame/b?v=2" loading="lazy"><span>slot</span></turbo-frame>',
         ]);
-        self::assertSame('frame /en/frame/b', $changed['frameNow']['text']);
+        self::assertSame('frame /en/frame/b', $this->frameNow($changed)['text']);
         self::assertSame(['/en/frame/b'], $changed['frameRequests']);
 
         $same = $this->harness([
@@ -388,7 +388,7 @@ final class NativePageRefreshScriptTest extends TestCase
             'extraMain' => '<turbo-frame id="rating" src="/en/frame/a?v=1" loading="lazy"></turbo-frame>',
             'loadFrame' => true,
         ]);
-        self::assertSame('frame /en/frame/a', $same['frameNow']['text']);
+        self::assertSame('frame /en/frame/a', $this->frameNow($same)['text']);
         self::assertSame([], $same['frameRequests']);
     }
 
@@ -713,6 +713,18 @@ final class NativePageRefreshScriptTest extends TestCase
         $anchor = $this->harness($input)['anchor'];
 
         return $anchor;
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     * @return array{text: string, src: null|string, loading: null|string}
+     */
+    private function frameNow(array $result): array
+    {
+        /** @var array{text: string, src: null|string, loading: null|string} $frame */
+        $frame = $result['frameNow'];
+
+        return $frame;
     }
 
     /**

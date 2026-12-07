@@ -6,7 +6,7 @@ YouTube video per result. Jan decided everything below on 2026-12-06. The visual
 also in the delivering session's scratchpad as `*.dc.html`).
 
 Status: **phase 1 built** (2026-12-06, "As built: phase 1" below), **phase 2 built** (2026-12-07, "As built: phase 2"
-below); phases 3-4 to do. Today, before this, a result has one photo (`puzzle_solving_time.finished_puzzle_photo`)
+below), **phase 3 built** (2026-12-07, "As built: phase 3"); phase 4 (video) to do. Today, before this, a result has one photo (`puzzle_solving_time.finished_puzzle_photo`)
 and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_owner`, `puzzle_result/_body.html.twig`
 `isEditableBy`).
 
@@ -102,9 +102,8 @@ and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_own
   first, each miniature with its player's avatar; "See all" = a grid page (paginated). Leaderboard rows: a camera (and a
   video mark) with the count, opening the result detail with its photos.
 - In the apps the puzzle page and the profile are class B (`NativeSnapshotPolicy::REFRESH_ROUTES`): the refresh never
-  morphs a loaded frame (`assets/native_page_refresh.js` `LOADED_PARTS`) - after Back the strip shows as in the copy
-  (at most 10 minutes); making a changed strip reload needs a change in that script with its tests
-  (`NativePageRefreshScriptTest`). Never stale data (Jan's rule).
+  morphs a loaded frame (`assets/native_page_refresh.js` `LOADED_PARTS`) - phase 3 made a frame whose `src` changed
+  reload (the strip's `src` carries a stamp of what it shows; "As built: phase 3"). Never stale data (Jan's rule).
 - Profile: cover on each result row (+N), recent-photos row (same frame component), "See all" grid.
 - Result detail: all photos + the video.
 - Time verification case card: photos + video for moderators.
@@ -400,3 +399,63 @@ Against an isolated copy of the dev data (`php -S` on the branch, a `_test` clon
 - Seen, not changed here: after a 422 the puzzle picked by a click came back empty (brand kept) - the same with
   `RESULT_PHOTOS=0` on the same server, so it is the add form's puzzle picker on this data, not this feature (phase 1
   recorded that a hand-picked puzzle stays; worth a look - `docs/TODO.md`).
+
+## As built: phase 3 (2026-12-07)
+
+The puzzle page's "Photos from players", the profile's "Photos", their "See all" grids and the leaderboard's camera.
+No new table, no migration; nothing of the add form, `puzzle_solving_time` or the form handlers changed.
+
+- **Read model** `GetSharedResultPhotos` (one statement for a summary, one for a page): the photos of the results
+  whose photos are **shown to others** for this viewer (`ResultPhotosVisibility::sqlShownToOthers()` - switched on, not
+  imported, the puzzle not hidden, nobody of the result masked), never a result that **needs verification**
+  (`suspicious`), never one without a tracker, and nobody of it blocked either way (`HiddenPlayers::sqlExclude()` on the
+  tracker + `sqlExcludeTeam()` on a pair/team). A puzzle's list starts from the puzzle's results with a cover (the FK
+  index on `puzzle_id`); a player's from the results they tracked (`custom_pst_player_tracked_at`) UNION the pairs/teams
+  they are in (`custom_pst_team_puzzlers_gin`, containment form). Order: newest result first (`finished_at`, else
+  `tracked_at`), each result's cover first, then photos 2-5. One tile = one photo; N = photos.
+  - The rows are what others are shown, also for whoever may edit a result: a photo they keep private is not "from
+    players" (they see it on their result). So a **private player's** photos are listed for her allow list only - her
+    own view of her profile has no row (no statement is spent on it), she finds them on her results.
+  - **Summary** = the count + a stamp (`md5` over every listed photo's id + path in order, 12 characters): any change -
+    a photo added, removed, reordered, a switch turned off, a player gone private or blocked - is another stamp.
+- **Puzzle page** (top of the main column, above the leaderboard) and **profile** (top of the unmasked profile, under
+  the header): `result_photos/_strip.html.twig` is rendered only when the summary counts a photo (one statement on
+  each page - `PuzzleDetailQueryBudgetTest` / `PlayerProfileQueryBudgetTest` + 1, masked profiles 0). The heading
+  "Photos from players · N · See all" ("Photos" on a profile) and a `<turbo-frame id="result-photos-strip"
+  loading="lazy">` holding placeholder squares at the row's final size (no layout shift: phone = one line of 96 px
+  squares, md+ = five squares of a fifth of the width). Its `src` = the grid's route + `?v=<stamp>`.
+- **The frame's answer** = the grid's own route asked with `Turbo-Frame: result-photos-strip`
+  (`PuzzlePhotosController`, `PlayerPhotosController` → `result_photos/_strip_frame.html.twig`, the first 12 photos);
+  every answer `Vary: Turbo-Frame` (same URL, two bodies - guests' pages are shared-cached). A puzzle or player gone
+  since the page was drawn answers an empty frame with 404 (never Turbo's "Content missing"); a secret puzzle before its
+  reveal is a 404 (`SecretPuzzleAccess`), a blocked or masked player too.
+- **Tiles** (`result_photos/_tiles.html.twig`): square miniatures of stripped renditions (`puzzle_small` 200 w /
+  `puzzle_medium` 400 w by `srcset`, cropped by CSS `object-fit` - never the original), lazy images; on the puzzle's
+  tiles the tracker's avatar (`_player_avatar.html.twig`: picture, else the flag / initials - the name through
+  `player_display_name()`); one `photo-viewer` per result (the phase 2 viewer with Open the result / Report photo) on
+  **all** of that result's photos - a result cut by the row's limit keeps its other photos as hidden items. Wide
+  screens: one row of 5, the fifth says "+N" and opens "See all" (`data-turbo-frame="_top"`); phones: a horizontal
+  scroll with scroll-snap, no scrollbar, ending in a "See all N" tile. Same markup in the apps (the viewer brings each
+  platform's own close/Back - phase 2); nothing branches per platform here.
+- **"See all" grids**: `puzzle_photos` (`/en/puzzle/{id}/photos`, all 6 locales) and `player_photos`
+  (`/en/player-profile/{id}/photos`): 30 photos a page (`SharedResultPhotosPage`, a page beyond the last = the last),
+  3 / 5 / 6 columns, each photo with its player (puzzle grid) or its puzzle (player grid) and the date, the viewer on a
+  tap, Back button with a fallback. `noindex, follow`: the photos are the players' own and may be switched off any
+  time - the puzzle page and the profile are what search engines get. Apps' top bar: "Photos" (`NativeTitlesTest`).
+- **Leaderboard camera** (solo, pairs, teams): `photos_count` added to the three `GetPuzzleSolvers` statements (no
+  statement more) = the count the result detail shows the viewer (`sqlVisibleToViewer()`: cover + photos 2-5, for
+  whoever may edit the result also when private); a grey pill with a camera in the row's badges
+  (`_leaderboard_time_badges.html.twig` `photos`), no thumbnail - the row itself opens the result detail. Rows keep
+  their ids and widths. The relax and unfinished rows keep their old `hasPhoto` camera (`docs/TODO.md`).
+- **Apps** (class B pages): the grids are class B (`NativeSnapshotPolicy::REFRESH_ROUTES`: links and viewers only). The
+  puzzle page and the profile keep a loaded frame on Back / shown-again as before, but `native_page_refresh.js`
+  (`reloadChangedFrame()`) loads a kept frame whose `src` the fresh page changed - the photo row with another stamp -
+  without morphing it: the old miniatures stay until the new ones are in (no blank, no placeholder flash); an
+  unchanged row is not fetched. `docs/features/mobile-apps/native-chrome.md` "Page cache, stage B";
+  `NativePageRefreshScriptTest` (Back with a loaded / not yet loaded frame, absolute vs relative URL, shown-again).
+- **Canaries**: `BlocklistCanaryTest` (the puzzle page, row and grid for the blocker; the player grid 404),
+  `PrivateProfileCanaryTest` (the puzzle's and the partner's rows and grids carry neither the photos nor her id for
+  strangers; the friend sees them; her own grid 404 for strangers), `DraftCanaryTest` (rows and grids of a hidden
+  puzzle), `TrackerlessTimeCanaryTest` (an imported result is in no row and has no camera). Feature test:
+  `tests/Controller/ResultPhotos/ResultPhotosStripTest.php`. Reader classified in `SolvingTimeReadersAreClassifiedTest`.
+

@@ -300,12 +300,12 @@ final class ResultPhotosStripTest extends WebTestCase
      */
     private function tiles(Crawler $crawler): array
     {
-        return array_values($crawler->filter('.rp-tile img')->each(static function (Crawler $img): string {
+        return $crawler->filter('.rp-tile img')->each(static function (Crawler $img): string {
             $matched = preg_match('~/players/p/([a-z0-9-]+)\.jpg$~', (string) $img->attr('src'), $match);
             self::assertSame(1, $matched);
 
             return $match[1];
-        }));
+        });
     }
 
     /**

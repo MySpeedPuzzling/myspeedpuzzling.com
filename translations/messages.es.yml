@@ -18381,6 +18381,7 @@ gallery:
         photos: "1 foto|%count% fotos"
         share: "Compartir"
         owner_bar: "Quien tenga el enlace ve esta página igual que tú."
+        owner_bar_off: "El enlace no funciona ahora mismo, así que solo tú ves esta página."
         manage: "Gestionar"
         empty: "Aún no hay fotos aquí."
         footer: "Compartido mediante enlace. Esta página no aparece en los buscadores."

@@ -18374,6 +18374,7 @@ gallery:
         photos: "{1}1 photo|[0,Inf[%count% photos"
         share: "Partager"
         owner_bar: "Toute personne ayant le lien voit cette page comme vous."
+        owner_bar_off: "Le lien ne fonctionne pas pour l'instant, donc vous seul voyez cette page."
         manage: "Gérer"
         empty: "Pas encore de photos ici."
         footer: "Partagé par lien. Cette page n'apparaît pas dans les moteurs de recherche."

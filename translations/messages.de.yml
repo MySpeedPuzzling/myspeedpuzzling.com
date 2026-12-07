@@ -18378,6 +18378,7 @@ gallery:
         photos: "1 Foto|%count% Fotos"
         share: "Teilen"
         owner_bar: "Wer den Link hat, sieht diese Seite genau wie du."
+        owner_bar_off: "Der Link funktioniert gerade nicht, daher siehst nur du diese Seite."
         manage: "Verwalten"
         empty: "Hier gibt es noch keine Fotos."
         footer: "Per Link geteilt. Diese Seite erscheint nicht in Suchmaschinen."

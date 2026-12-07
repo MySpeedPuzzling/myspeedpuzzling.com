@@ -18632,6 +18632,7 @@ gallery:
         photos: "1 photo|%count% photos"
         share: "Share"
         owner_bar: "Anyone with the link sees this page just as you do."
+        owner_bar_off: "The link doesn't work right now, so only you see this page."
         manage: "Manage"
         empty: "No photos here yet."
         footer: "Shared by link. This page is not found in search."

@@ -53,7 +53,7 @@ final class PhotoWallFlowTest extends WebTestCase
 
         // The owner on the page: what a guest sees, plus the bar
         $owners = $this->open($browser, $token);
-        self::assertCount(1, $owners->filter('[data-testid="gallery-owner-bar"]'));
+        self::assertStringContainsString('Anyone with the link sees this page just as you do.', $owners->filter('[data-testid="gallery-owner-bar"]')->text());
         $ownersCard = $owners->filter('meta[property="og:image"]')->attr('content');
 
         $browser->getCookieJar()->clear();
@@ -78,6 +78,59 @@ final class PhotoWallFlowTest extends WebTestCase
         self::assertSame($ownersCard, $crawler->filter('meta[property="og:image"]')->attr('content'), 'The card is the same for every viewer');
         self::assertCount(1, $crawler->filter('[data-controller="share-link"]'), 'A guest with the link shares it on');
         self::assertCount(1, $crawler->filter('a[href="/en/player-profile/' . self::JOHN . '"]'), 'A public owner: the way to the profile');
+        self::assertTokenOnlyInGalleryUrls($html, $token);
+
+        // A signed-in viewer's page (account menu, members modal…) carries it nowhere else either
+        TestingLogin::asPlayer($browser, self::MICHAEL);
+        $this->open($browser, $token);
+        self::assertTokenOnlyInGalleryUrls((string) $browser->getResponse()->getContent(), $token);
+    }
+
+    public function testEveryLinkIntoAGalleryLoadsTheWholeDocument(): void
+    {
+        $browser = $this->browser();
+        $this->seed();
+        TestingLogin::asPlayer($browser, self::JOHN);
+        $this->submit($browser, $this->page($browser, '/en/share-my-photos'), 'photo-wall-share');
+        $token = $this->token(self::JOHN);
+
+        // A page loading GA must never open a gallery with Turbo: gtag stays loaded in the document and the history
+        // change would report the token (§3.4) - every link there reloads, and the gallery pages ask for a reload too
+        $pages = [
+            '/en/share-my-photos' => $this->page($browser, '/en/share-my-photos'),
+            '/en/my-galleries' => $this->page($browser, '/en/my-galleries'),
+        ];
+        $links = 0;
+
+        foreach ($pages as $url => $page) {
+            $page->filter('a[href*="' . $token . '"]')->each(static function (Crawler $link) use ($url, &$links): void {
+                $links++;
+                self::assertSame('false', $link->attr('data-turbo'), $url . ': ' . $link->attr('href'));
+            });
+        }
+
+        self::assertGreaterThan(0, $links);
+        // …and no Turbo visit out of it either: Back from a page that loaded GA meanwhile would report the token
+        $gallery = $this->open($browser, $token);
+        self::assertCount(1, $gallery->filter('meta[name="turbo-visit-control"][content="reload"]'));
+        self::assertSame('false', $gallery->filter('body')->attr('data-turbo'));
+        self::assertCount(0, $gallery->filter('[data-turbo="true"]'), 'Nothing turns Turbo back on inside it');
+
+        $browser->getCookieJar()->clear();
+        $gone = $browser->request('GET', '/g/' . str_repeat('A', 22));
+        self::assertCount(1, $gone->filter('meta[name="turbo-visit-control"][content="reload"]'));
+        self::assertSame('false', $gone->filter('body')->attr('data-turbo'));
+        self::assertCount(0, $gone->filter('[data-turbo="true"]'));
+
+        // Pages with GA keep Turbo
+        self::assertNull($this->page($browser, '/en/hub')->filter('body')->attr('data-turbo'));
+
+        // The apps load no GA: their gallery page stays a Turbo visit like every other (a reload would blink)
+        $app = ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.1.0; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button auth-state top-bar nav-badges]'];
+        $native = $browser->request('GET', '/en/gallery/' . $token, server: $app);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $native->filter('meta[name="turbo-visit-control"]'));
+        self::assertNull($native->filter('body')->attr('data-turbo'));
     }
 
     public function testAResetMakesTheOldLinkTheOne404PageWithNoStore(): void
@@ -103,6 +156,12 @@ final class PhotoWallFlowTest extends WebTestCase
         $crawler = $browser->request('GET', '/g/' . $old);
         self::assertResponseStatusCodeSame(404);
         self::assertCount(0, $crawler->filter('[data-testid="gallery-link-gone-sign-in"]'));
+        // A stopped or Paused link may work again: the 404 page passes its token on to no other page either
+        $browser->request('GET', '/en/gallery/' . $old);
+        self::assertTokenOnlyInGalleryUrls((string) $browser->getResponse()->getContent(), $old);
+        $browser->getCookieJar()->clear();
+        $browser->request('GET', '/en/gallery/' . $old);
+        self::assertTokenOnlyInGalleryUrls((string) $browser->getResponse()->getContent(), $old);
     }
 
     public function testAStopAndShareAgainGiveANewLinkUnlessTheOldOneIsChosen(): void
@@ -116,6 +175,8 @@ final class PhotoWallFlowTest extends WebTestCase
         $page = $this->submit($browser, $page, 'photo-wall-stop');
         self::assertStringContainsString('Sharing stopped', $page->filter('[data-testid="photo-wall-sharing"]')->text());
         self::assertSame('Share with a new link', trim($page->filter('[data-testid="photo-wall-share"]')->text()));
+        $bar = $this->open($browser, $first)->filter('[data-testid="gallery-owner-bar"]');
+        self::assertStringContainsString("The link doesn't work right now, so only you see this page.", $bar->text(), 'The owner on their stopped page');
         $this->goneForAGuest($browser, '/g/' . $first, self::JOHN);
 
         $page = $this->submit($browser, $this->page($browser, '/en/share-my-photos'), 'photo-wall-share');
@@ -162,11 +223,16 @@ final class PhotoWallFlowTest extends WebTestCase
         $token = $this->token(self::JANE);
         self::assertCount(1, $page->filter('[data-testid="photo-wall-link"]'));
 
-        // A guest with the link sees her photos and her name, never her profile
+        // A guest with the link sees her photos and her name, never her profile. Her id is in the addresses of the
+        // photos and the avatar she shared (stored as players/<id>/…, avatars/<id>-…) - nowhere else (§3.5)
+        $this->connection()->executeStatement('UPDATE player SET avatar = :avatar WHERE id = :id', ['avatar' => 'avatars/' . self::JANE . '-1.jpg', 'id' => self::JANE]);
         $browser->getCookieJar()->clear();
         $crawler = $this->open($browser, $token);
+        $html = (string) $browser->getResponse()->getContent();
         self::assertSame(['jane-cover'], self::tiles($crawler));
-        self::assertStringNotContainsString(self::JANE, (string) $browser->getResponse()->getContent(), 'No player id of a private owner');
+        self::assertStringContainsString('/plain/avatars/' . self::JANE . '-1.jpg', $html, 'Her avatar, with her id in its address');
+        $outsideImages = (string) preg_replace('~/plain/(players/' . self::JANE . '/|avatars/' . self::JANE . '-)~i', '/plain/', $html);
+        self::assertStringNotContainsStringIgnoringCase(self::JANE, $outsideImages, 'No player id of a private owner outside her images\' addresses');
         self::assertCount(0, $crawler->filter('a[href*="/player-profile/"]'));
         self::assertCount(0, $crawler->filter('[data-result-url*="/result/"]'), 'No way to her (masked) results');
     }
@@ -188,6 +254,7 @@ final class PhotoWallFlowTest extends WebTestCase
         self::assertStringContainsString('1 link you share is paused until you confirm it.', $edit->filter('[data-testid="edit-profile-gallery-links"]')->text());
         self::assertSame('Paused', trim($this->page($browser, '/en/my-galleries')->filter('[data-testid="my-galleries-wall-state"]')->text()));
         $this->goneForAGuest($browser, '/g/' . $token, self::JOHN);
+        self::assertStringContainsString('the link doesn\'t work until you confirm it', $this->open($browser, $token)->filter('[data-testid="gallery-owner-bar"]')->text(), 'The owner on their Paused page');
 
         $page = $this->page($browser, '/en/share-my-photos');
         self::assertCount(1, $page->filter('[data-testid="photo-wall-paused"]'));
@@ -261,6 +328,24 @@ final class PhotoWallFlowTest extends WebTestCase
         self::assertSame('noindex, nofollow', $headers->get('X-Robots-Tag'));
         self::assertSame('strict-origin', $headers->get('Referrer-Policy'));
         self::assertNoStore($browser);
+    }
+
+    /**
+     * The token sits only in the gallery's own addresses (the page in every language, `/g/` = the share value, the card
+     * in og:image),
+     * never inside another route's address - a feedback `?url=` or a `?return=` would carry it to a page loading GA
+     */
+    private static function assertTokenOnlyInGalleryUrls(string $html, string $token): void
+    {
+        preg_match_all('~[^\\s"\'<>]*' . preg_quote($token, '~') . '[^\\s"\'<>]*~', $html, $matches);
+        self::assertNotEmpty($matches[0]);
+
+        foreach ($matches[0] as $url) {
+            self::assertMatchesRegularExpression(
+                '~^(http://localhost)?(/g/|(/[a-z]{2})?/(galerie|gallery|galeria|%E3%82%AE%E3%83%A3%E3%83%A9%E3%83%AA%E3%83%BC|ギャラリー)/)' . $token . '(/card-[0-9a-f]{16}\.jpg|\?page=\d+)?$~',
+                html_entity_decode($url),
+            );
+        }
     }
 
     private static function assertNoStore(KernelBrowser $browser): void
@@ -340,20 +425,21 @@ final class PhotoWallFlowTest extends WebTestCase
 
     private function seed(): void
     {
-        $this->photos(PuzzleSolvingTimeFixture::TIME_08, 'john', 3);
-        $this->photos(PuzzleSolvingTimeFixture::TIME_37, 'jane', 1);
+        // Production-shaped paths: `players/<the player who added it>/…` (AddPuzzleSolvingTimeHandler)
+        $this->photos(PuzzleSolvingTimeFixture::TIME_08, 'john', 3, self::JOHN);
+        $this->photos(PuzzleSolvingTimeFixture::TIME_37, 'jane', 1, self::JANE);
     }
 
-    private function photos(string $timeId, string $prefix, int $count): void
+    private function photos(string $timeId, string $prefix, int $count, string $folder): void
     {
         $connection = $this->connection();
         $names = ['cover', 'second', 'third'];
-        $connection->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id', ['path' => 'players/p/' . $prefix . '-cover.jpg', 'id' => $timeId]);
+        $connection->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id', ['path' => 'players/' . $folder . '/' . $prefix . '-cover.jpg', 'id' => $timeId]);
 
         for ($position = 2; $position <= $count; $position++) {
             $connection->executeStatement(
                 'INSERT INTO result_photo (id, puzzle_solving_time_id, path, position, upload_metadata, created_at) VALUES (gen_random_uuid(), :id, :path, :position, NULL, ' . TestClock::SQL_NOW . ')',
-                ['id' => $timeId, 'path' => 'players/p/' . $prefix . '-' . $names[$position - 1] . '.jpg', 'position' => $position],
+                ['id' => $timeId, 'path' => 'players/' . $folder . '/' . $prefix . '-' . $names[$position - 1] . '.jpg', 'position' => $position],
             );
         }
 
@@ -364,12 +450,12 @@ final class PhotoWallFlowTest extends WebTestCase
     }
 
     /**
-     * @return list<string> the tiles' photos in order: `john-second` for players/p/john-second.jpg
+     * @return list<string> the tiles' photos in order: `john-second` for players/<john>/john-second.jpg
      */
     private static function tiles(Crawler $crawler): array
     {
         return $crawler->filter('.rp-tile img')->each(static function (Crawler $img): string {
-            self::assertSame(1, preg_match('~/players/p/([a-z0-9-]+)\.jpg$~', (string) $img->attr('src'), $match));
+            self::assertSame(1, preg_match('~/players/[0-9a-f-]+/([a-z0-9-]+)\.jpg$~', (string) $img->attr('src'), $match));
 
             return $match[1];
         });

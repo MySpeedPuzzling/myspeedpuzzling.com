@@ -18376,6 +18376,7 @@ gallery:
         photos: "1 fotka|%count% fotky|%count% fotek"
         share: "Sdílet"
         owner_bar: "Kdo má odkaz, vidí tuhle stránku stejně jako ty."
+        owner_bar_off: "Odkaz teď nefunguje, takže tuhle stránku vidíš jen ty."
         manage: "Spravovat"
         empty: "Zatím tu nejsou žádné fotky."
         footer: "Sdíleno odkazem. Tahle stránka se nezobrazuje ve vyhledávání."

@@ -1747,7 +1747,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
     /**
      * Galleries G1 (docs/features/galleries.md §3.2, D5): her own photo wall goes out by link only after she confirmed
      * the warning - a link from before she turned private is Paused (the one 404 page, also for her friend) - and once
-     * it is out it names her, never her profile: no player id anywhere on the page
+     * it is out it names her, never her profile: no player id on the page but inside the addresses of the photos and the
+     * avatar she shared - stored as `players/<her id>/…` and `avatars/<her id>-…` (AddPuzzleSolvingTimeHandler,
+     * EditProfileHandler), the accepted limit of §3.5 written in "As built (G1)"
      */
     public function testHerPhotoWallLinkOpensOnlyAfterSheConfirmedAndCarriesNoPlayerId(): void
     {
@@ -1755,7 +1757,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $browser->disableReboot();
         $connection = self::getContainer()->get(Connection::class);
         $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
-        $this->galleryPhotos($connection, PuzzleSolvingTimeFixture::TIME_37, 'jane');
+        $this->galleryPhotos($connection, PuzzleSolvingTimeFixture::TIME_37, 'jane', self::OWNER);
+        $connection->executeStatement('UPDATE player SET avatar = :avatar WHERE id = :id', ['avatar' => 'avatars/' . self::OWNER . '-1.jpg', 'id' => self::OWNER]);
 
         // Shared while public, then private: Paused
         $connection->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
@@ -1784,8 +1787,10 @@ final class PrivateProfileCanaryTest extends WebTestCase
             }
             $content = $this->get($browser, '/en/gallery/' . $token);
             self::assertStringContainsString(self::OWNER_NAME, $content, 'No canary: the confirmed link does not show her.');
-            self::assertStringContainsString('players/p/jane-cover.jpg', $content);
-            self::assertStringNotContainsString(self::OWNER, $content, 'A player id of a private player on her shared page.');
+            self::assertStringContainsString('/plain/players/' . self::OWNER . '/jane-cover.jpg', $content);
+            self::assertStringContainsString('/plain/avatars/' . self::OWNER . '-1.jpg', $content, 'No canary: her avatar is not on the page.');
+            $outsideImages = (string) preg_replace('~/plain/(players/' . self::OWNER . '/|avatars/' . self::OWNER . '-)~i', '/plain/', $content);
+            self::assertStringNotContainsStringIgnoringCase(self::OWNER, $outsideImages, 'A player id of a private player on her shared page (outside her photos\' and avatar\'s addresses).');
         }
     }
 
@@ -1819,9 +1824,12 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString('players/p/pair-cover.jpg', $this->get($browser, '/en/gallery/' . $token), 'No canary: the friend does not see the pair.');
     }
 
-    private function galleryPhotos(Connection $connection, string $timeId, string $prefix): void
+    /**
+     * @param string $folder the path's folder - production stores `players/<the player who added it>/…`
+     */
+    private function galleryPhotos(Connection $connection, string $timeId, string $prefix, string $folder = 'p'): void
     {
-        $connection->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id', ['path' => 'players/p/' . $prefix . '-cover.jpg', 'id' => $timeId]);
+        $connection->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id', ['path' => 'players/' . $folder . '/' . $prefix . '-cover.jpg', 'id' => $timeId]);
         $connection->executeStatement(
             'INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ') ON CONFLICT (puzzle_solving_time_id) DO UPDATE SET photos_public = true',
             ['id' => $timeId],

@@ -1347,3 +1347,31 @@ before (walked, see Verified).
 link and the card when pasted into Messages / WhatsApp; Safari iOS `navigator.share` (two taps on the first share, one
 on an existing link); an older shell without `top-bar` (the in-page Share is there); the private flow from the You
 page; the warning modal and Android Back; My galleries on the You page and the native titles.
+
+**Review fixes (PR #665, 2026-12-07):**
+- On the web a token page is never part of a Turbo document that loads GA: gtag, once loaded, stays in the document,
+  and GA4's history-change page views would report the gallery address. Every link into a gallery (`photo_wall`'s
+  Open) carries `data-turbo="false"`; the gallery page and the 404 page carry `<meta name="turbo-visit-control"
+  content="reload">`, and `no_analytics` puts `data-turbo="false"` on their `<body>` (a Turbo visit out to the hub,
+  GA loading there, then Back would bring the token into that document - walked: Back now loads a fresh document).
+  All three only where `is_web()`: the apps load no GA, and a reload there would blink
+  (`PhotoWallFlowTest::testEveryLinkIntoAGalleryLoadsTheWholeDocument`). A `/g/` or gallery address of ours pasted
+  into a chat message gets `data-turbo="false"` from `chat_links` (`ChatLinksTwigExtensionTest`). On the token pages
+  the modal links (Feedback for the signed-in, the photo viewer's "Open the result" / "Report photo") open as whole
+  pages - walked: each a working page, Back a fresh gallery document without GA.
+- A page with `no_analytics` puts its own address into no other link of the layout: the topbar, footer and apps' menu
+  Feedback links lose `url`, the account menu's progression link loses `return` (flag-off bytes unchanged - the pages
+  without `no_analytics` render as before). `PhotoWallFlowTest` asserts the token appears only in the gallery's own
+  addresses (the page in every language, `/g/`, the card), for a guest, a signed-in viewer and on the 404 page.
+- A private owner's id on her shared page: photos are stored as `players/<the player who added it>/…` and avatars as
+  `avatars/<player id>-…`, and the image URLs carry the path - so her id is in the addresses of the photos and the
+  avatar she chose to share. Accepted (§3.5: she shares her name and picture; her profile and results stay masked, no
+  link, no `data-*`, no text carries the id). `PrivateProfileCanaryTest` and `PhotoWallFlowTest` seed production-shaped
+  paths and assert the id appears nowhere outside `/plain/players/<id>/` and `/plain/avatars/<id>-`.
+- `BlocklistCanaryTest::testABystandersPhotoWallHidesTheirPairWithTheBlockedPlayerFromTheBlocker`: inside a third
+  player's wall, their pair with the blocked player is gone for the blocker, present for others.
+- The owner's bar on their own stopped or Paused page says so ("The link doesn't work right now, so only you see this
+  page." / the Paused text) instead of "Anyone with the link sees this page just as you do."
+- For G3 (`docs/TODO.md`): `SharePhotoWallHandler` treats a moderator-hidden wall that is still `link` as "already
+  works" and returns, so the controller would flash success while the link 404s - G3 (which adds hiding) decides what
+  sharing a hidden wall answers.

@@ -10,7 +10,10 @@
 {% set hide_comparison_launcher = true %}
 
 {% block title %}{{ 'gallery.link_gone.title'|trans }}{% endblock %}
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block robots %}
+    <meta name="robots" content="noindex, nofollow">
+    {% if is_web() %}<meta name="turbo-visit-control" content="reload">{% endif %}
+{% endblock %}
 {% block canonical %}{% endblock %}
 {% block hreflang %}{% endblock %}
 {% block json_ld %}{% endblock %}

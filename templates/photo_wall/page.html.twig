@@ -74,7 +74,7 @@
                     </button>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
-                    <a class="btn btn-outline-secondary btn-sm" href="{{ path('gallery_link', {token: wall.shareToken}) }}" data-testid="photo-wall-open">{{ 'photo_wall.open'|trans }}</a>
+                    <a class="btn btn-outline-secondary btn-sm" href="{{ path('gallery_link', {token: wall.shareToken}) }}" {% if is_web() %}data-turbo="false" {% endif %}data-testid="photo-wall-open">{{ 'photo_wall.open'|trans }}</a>
                     {{ include('photo_wall/_stop_form.html.twig') }}
                     <form method="post" action="{{ path('photo_wall_reset_link') }}" data-turbo-confirm="{{ 'photo_wall.reset_confirm'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PhotoWall\\PhotoWallController::CSRF_TOKEN_ID')) }}">

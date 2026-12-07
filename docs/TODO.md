@@ -2522,6 +2522,9 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Purge by URL on removal for result and event photos (Q 8: cache expiry accepted for v1; `ImageCachePurgeList`)
 - [ ] App share sheets: link and card together need a new binary (iOS `[url, file]`, Android `EXTRA_TEXT` + `EXTRA_STREAM`)
 - [ ] The bar's Share (top-bar) on the gallery and `photo_wall` pages waits for the next app binary (Q 2) - G1 has the in-page Share only
+- [ ] G3 (moderator hiding): `SharePhotoWallHandler` counts a hidden wall that is still `link` as "already works" and
+      returns, so `photo_wall` would flash "Your photos are shared by link." while the link 404s - decide what sharing a
+      hidden wall answers ("As built (G1)", review fixes)
 - [ ] "Report gallery" and the owner's readiness count on the gallery page come with G3 (G1: no report on a photo wall,
       a masked private owner's wall offers no "Report photo" either - "As built (G1)")
 - [ ] The card's texts are not in `CardVersion`: a reworded `gallery.card.*` translation shows only on cards drawn after

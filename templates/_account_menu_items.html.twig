@@ -35,7 +35,7 @@
                                     {% if not logged_user.profile.experienceSystemOptedOut %}
                                         {{ account_menu.item(account_menu_mode, {href: path('xp_history'), icon: 'bi-receipt', label: 'xp.history.title'|trans, nested: true, spacer: true, active: currentRoute == 'xp_history'}) }}
                                     {% endif %}
-                                    {{ account_menu.item(account_menu_mode, {href: currentRoute == 'progression_hub' or is_native_app() ? path('progression_hub') : path('progression_hub', {return: app.request.requestUri}), icon: 'bi-question-circle', label: 'progression_hub.menu_label'|trans, rel: true, spacer: true, group: 'learn', active: currentRoute == 'progression_hub'}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: currentRoute == 'progression_hub' or is_native_app() or no_analytics|default(false) ? path('progression_hub') : path('progression_hub', {return: app.request.requestUri}), icon: 'bi-question-circle', label: 'progression_hub.menu_label'|trans, rel: true, spacer: true, group: 'learn', active: currentRoute == 'progression_hub'}) }}
                                     {% endif %}
                                     {{ account_menu.item(account_menu_mode, {href: path('pairs_and_teams'), icon: 'bi-people', label: 'menu.pairs_and_teams'|trans, spacer: true, active: currentRoute == 'pairs_and_teams'}) }}
 

@@ -57,6 +57,19 @@ final class ChatLinksTwigExtensionTest extends TestCase
             'http://localhost:8080/en/hub',
             '<a href="http://localhost:8080/en/hub">http://localhost:8080/en/hub</a>',
         ];
+        // A gallery's link loads the whole page: no Turbo visit from a page with Google Analytics (galleries §3.4)
+        yield 'a gallery link of ours opens as a whole page' => [
+            'https://myspeedpuzzling.com/g/KBEDZWxX6iwgDPyoVAGdw9',
+            '<a href="https://myspeedpuzzling.com/g/KBEDZWxX6iwgDPyoVAGdw9" data-turbo="false">https://myspeedpuzzling.com/g/KBEDZWxX6iwgDPyoVAGdw9</a>',
+        ];
+        yield 'a gallery page of ours too' => [
+            'https://myspeedpuzzling.com/galerie/KBEDZWxX6iwgDPyoVAGdw9 a https://myspeedpuzzling.com/en/gallery/KBEDZWxX6iwgDPyoVAGdw9',
+            '<a href="https://myspeedpuzzling.com/galerie/KBEDZWxX6iwgDPyoVAGdw9" data-turbo="false">https://myspeedpuzzling.com/galerie/KBEDZWxX6iwgDPyoVAGdw9</a> a <a href="https://myspeedpuzzling.com/en/gallery/KBEDZWxX6iwgDPyoVAGdw9" data-turbo="false">https://myspeedpuzzling.com/en/gallery/KBEDZWxX6iwgDPyoVAGdw9</a>',
+        ];
+        yield 'another site\'s /g/ is just another site' => [
+            'https://example.com/g/abc',
+            '<a href="https://example.com/g/abc"' . self::EXTERNAL . '>https://example.com/g/abc</a>',
+        ];
         yield 'a scheme alone is no link' => ['https:// nothing', 'https:// nothing'];
     }
 

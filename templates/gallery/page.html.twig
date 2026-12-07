@@ -4,7 +4,11 @@
     A shared gallery's page (docs/features/galleries.md §5.4, §6.2), reached by its token - in G1 the photo wall: every
     photo the owner shows to others. The token is in the address, so (§3.4) no canonical / hreflang / structured data,
     no GA, `noindex, nofollow` (+ the headers of GalleryLinkHeaders). og:image = the card (GalleryCardController), its
-    version from the same facts.
+    version from the same facts. GA, once loaded in a document, reports every history change: so on the web a token page
+    is never part of a Turbo document - `no_analytics` drops the layout links that would carry its address (feedback
+    `url`, progression `return`) and turns Turbo Drive off on its body (a Turbo visit out to a page loading GA and Back
+    would report the token), and turbo-visit-control loads it in full when a Turbo link elsewhere leads here (links
+    into it carry data-turbo="false" as well).
 
     The owner sees what a guest with the link sees, plus the bar with Manage. Share: for the owner while the link works,
     for others on what anybody with the link may open (never on a gallery shared with chosen people).
@@ -25,7 +29,10 @@
 {% block title %}{{ gallery_title }}{% endblock %}
 {% block native_title %}{{ is_wall ? 'gallery.page.photo_wall_native_title'|trans : gallery_title }}{% endblock %}
 {% block meta_description %}{{ 'gallery.page.meta_description'|trans({'%player%': owner_name}) }}{% endblock %}
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block robots %}
+    <meta name="robots" content="noindex, nofollow">
+    {% if is_web() %}<meta name="turbo-visit-control" content="reload">{% endif %}
+{% endblock %}
 {% block canonical %}{% endblock %}
 {% block hreflang %}{% endblock %}
 {% block json_ld %}{% endblock %}
@@ -39,8 +46,15 @@
 {% block content %}
     <div class="gallery-page" data-testid="gallery-page">
         {% if is_owner %}
-            <div class="alert alert-info d-flex flex-wrap align-items-center gap-2 py-2 fs-sm" data-testid="gallery-owner-bar">
-                <span class="me-auto"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar'|trans }}</span>
+            {# The owner also opens their stopped or Paused page (GalleryAccess) - then the bar says nobody else does #}
+            <div class="alert {{ gallery.linkWorks() ? 'alert-info' : 'alert-warning' }} d-flex flex-wrap align-items-center gap-2 py-2 fs-sm" data-testid="gallery-owner-bar">
+                {% if gallery.linkWorks() %}
+                    <span class="me-auto"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar'|trans }}</span>
+                {% elseif gallery.linkPaused() %}
+                    <span class="me-auto"><span class="badge bg-warning text-dark me-1">{{ 'photo_wall.paused_badge'|trans }}</span>{{ 'photo_wall.paused_text'|trans }}</span>
+                {% else %}
+                    <span class="me-auto"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar_off'|trans }}</span>
+                {% endif %}
                 <a class="btn btn-sm btn-outline-primary" href="{{ path('photo_wall') }}">{{ 'gallery.page.manage'|trans }}</a>
             </div>
         {% endif %}

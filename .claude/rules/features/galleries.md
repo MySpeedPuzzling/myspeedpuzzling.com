@@ -73,7 +73,10 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   (`GetGalleryCard`, facts from `GetSharedResultPhotos::cardFactsOfGallery()`, rule `GalleryAccess::isOpenToGuests()` -
   the same bytes for everyone, the owner's language). Every token that does not open = `gallery/link_gone.html.twig`,
   404. `GalleryLinkHeaders`: `no-store, private`, `strict-origin`, `X-Robots-Tag` on `/g/`, the page and the 404s; no
-  GA (`no_analytics`). Entry points (all inline `{% if galleries %}` so flag-off bytes stay equal): own profile photo
+  GA (`no_analytics` - which also drops the layout's feedback `url` / progression `return`, so the token goes into no
+  other route's address). On the web token pages carry `turbo-visit-control: reload` and `<body data-turbo="false">`, and every
+  link into them `data-turbo="false"` (GA loaded in a Turbo document reports every history change) - `chat_links`
+  marks a pasted gallery address of ours so too. Entry points (all inline `{% if galleries %}` so flag-off bytes stay equal): own profile photo
   row, own `player_photos`, account menu "My galleries", the Edit profile notice. Never kept in the apps:
   `my_galleries`, `photo_wall`. Guards: `GalleryAccessCanaryTest`, `PhotoWallFlowTest`, `GalleryPagesQueryBudgetTest`,
   `GalleriesFlagOffTest`, gallery cases in the Blocklist / PrivateProfile / CopyPhotos canaries.

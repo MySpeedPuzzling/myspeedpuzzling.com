@@ -6,7 +6,7 @@ YouTube video per result. Jan decided everything below on 2026-12-06. The visual
 also in the delivering session's scratchpad as `*.dc.html`).
 
 Status: **phase 1 built** (2026-12-06, "As built: phase 1" below), **phase 2 built** (2026-12-07, "As built: phase 2"
-below); phases 3-4 to do. Today, before this, a result has one photo (`puzzle_solving_time.finished_puzzle_photo`)
+below), **phase 3 built** (2026-12-07, "As built: phase 3"); phase 4 (video) to do. Today, before this, a result has one photo (`puzzle_solving_time.finished_puzzle_photo`)
 and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_owner`, `puzzle_result/_body.html.twig`
 `isEditableBy`).
 
@@ -20,8 +20,8 @@ and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_own
 | "Show to others" switch | one switch per result covering its photos **and** its video; shown only once a photo or video is in (smart forms); **starts off on every new result** unless the player set their own default in Edit profile ("Show new photos to others", default off) |
 | Older photos (~69k, uploaded owner-only) | stay private; Edit profile offers one opt-in button "Show all N older photos to others" |
 | Switch look | web: the site's Bootstrap switch (coral); **iOS app**: the iOS switch shape (51 x 31) right of its label, brand coral; **Android app**: Material 3 switch (52 x 32, check in the thumb), brand colour - `is_ios()` / `is_android()` |
-| Puzzle page | **a row of miniatures** "Photos from players · N · See all" (lazy Turbo frame, only when public photos exist) **plus** a small camera with the count on leaderboard rows (opens that result with its photos) |
-| Profile | a visitor sees the cover on each result row (+N count when more) and a row of recent photos; "See all" grid page |
+| Puzzle page | a small camera with the count on leaderboard rows (opens that result with its photos) **plus** a quiet "📷 N player photos" link under the puzzle's box to the "See all" grid, only when public photos exist. **Changed 2026-12-07 (Jan)**: the first build's row of miniatures at the top of the leaderboard column was "too disturbing - it should not be the first thing users see"; the puzzle comes first, the photos are one tap away |
+| Profile | a visitor sees the cover on each result row (+N count when more) and a quiet "📷 N photos" link to the "See all" grid page (no row of photos - Jan 2026-12-07, as on the puzzle page) |
 | Viewer | the site's lightGallery (zoom); iOS app: swipe down / round × closes; Android app: system Back closes it first (existing `overlay` bridge component); a "⋯" / "⋮" menu with **Open the result** and **Report photo** (no Share) |
 | Video | **YouTube only, one per result**; any YouTube address (watch, youtu.be, Shorts, start time) - we keep only the 11-character video id; an extra tile in the same row (not one of the 5 photos), play badge; collapsed behind "Add a YouTube video" |
 | Video playback | web: youtube-nocookie player in the viewer, loaded **only on tap**; **both apps: a tap opens YouTube outside our WebView** (no Google player inside the app - the store privacy answers stay as they are). Note: with today's binaries an off-site link opens Hotwire's in-app browser (iOS SFSafariViewController, Android Custom Tab), not necessarily the YouTube app itself - confirm what the shells do before building it and ask Jan if a true app hand-off needs a new binary |
@@ -77,7 +77,7 @@ and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_own
     (no member hidden from the viewer);
   - secret / unrevealed competition puzzles, placeholder puzzles → never;
   - a result that needs verification (suspicious time) keeps its photos on the result itself but is left out of the
-    photo rows (puzzle page, profile) until the case is settled;
+    photo grids (puzzle, profile) until the case is settled;
   - imported results have no photos.
 - Only stripped renditions (imgproxy presets, square crops for miniatures), never the uploaded original (older originals
   may carry EXIF/GPS).
@@ -97,15 +97,14 @@ and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_own
 
 ## 6. Pages
 
-- Puzzle page: the miniature row is a lazy `<turbo-frame loading="lazy">` rendered only when a cheap count says there
-  are public photos, its slot drawn at its final height (no layout shift); newest results first, each result's cover
-  first, each miniature with its player's avatar; "See all" = a grid page (paginated). Leaderboard rows: a camera (and a
-  video mark) with the count, opening the result detail with its photos.
-- In the apps the puzzle page and the profile are class B (`NativeSnapshotPolicy::REFRESH_ROUTES`): the refresh never
-  morphs a loaded frame (`assets/native_page_refresh.js` `LOADED_PARTS`) - after Back the strip shows as in the copy
-  (at most 10 minutes); making a changed strip reload needs a change in that script with its tests
-  (`NativePageRefreshScriptTest`). Never stale data (Jan's rule).
-- Profile: cover on each result row (+N), recent-photos row (same frame component), "See all" grid.
+- Puzzle page: a quiet "N player photos" link under the puzzle's box, rendered only when a cheap count says there are
+  public photos; it opens the "See all" grid page (paginated; newest results first, each result's cover first, each
+  miniature with its player's avatar). Leaderboard rows: a camera (and a video mark) with the count, opening the result
+  detail with its photos. (The first build had a lazy row of miniatures at the top of the leaderboard column - replaced
+  by the link on 2026-12-07, Jan: the gallery must not be the first thing people see.)
+- In the apps the puzzle page and the profile are class B (`NativeSnapshotPolicy::REFRESH_ROUTES`): the link is plain
+  page markup, so the refresh's morph keeps its count current (no frame to reload). Never stale data (Jan's rule).
+- Profile: cover on each result row (+N), a quiet "N photos" link, "See all" grid.
 - Result detail: all photos + the video.
 - Time verification case card: photos + video for moderators.
 
@@ -400,3 +399,75 @@ Against an isolated copy of the dev data (`php -S` on the branch, a `_test` clon
 - Seen, not changed here: after a 422 the puzzle picked by a click came back empty (brand kept) - the same with
   `RESULT_PHOTOS=0` on the same server, so it is the add form's puzzle picker on this data, not this feature (phase 1
   recorded that a hand-picked puzzle stays; worth a look - `docs/TODO.md`).
+
+## As built: phase 3 (2026-12-07)
+
+The puzzle page's "N player photos" link, the profile's "N photos" link, their "See all" grids and the leaderboard's
+camera. No new table, no migration; nothing of the add form, `puzzle_solving_time` or the form handlers changed.
+
+- **Read model** `GetSharedResultPhotos` (one statement for a count, one for a page): the photos of the results
+  whose photos are **shown to others** for this viewer (`ResultPhotosVisibility::sqlShownToOthers()` - switched on, not
+  imported, the puzzle not hidden, nobody of the result masked), never a result that **needs verification**
+  (`suspicious`), never one without a tracker, and nobody of it blocked either way (`HiddenPlayers::sqlExclude()` on the
+  tracker + `sqlExcludeTeam()` on a pair/team). A puzzle's list starts from the puzzle's results with a cover (the FK
+  index on `puzzle_id`); a player's from the results they tracked (`custom_pst_player_tracked_at`) UNION the pairs/teams
+  they are in (`custom_pst_team_puzzlers_gin`, containment form). Order: newest result first (`finished_at`, else
+  `tracked_at`), each result's cover first, then photos 2-5. One tile = one photo; N = photos.
+  - The grids are what others are shown, also for whoever may edit a result: a photo they keep private is not "from
+    players" (they see it on their result). So a **private player's** photos are listed for their allow list only -
+    their own view of their profile has no link (no statement is spent on it), they find them on their results.
+- **The links** (Jan 2026-12-07: the first build's row of miniatures at the top of the leaderboard column was "too
+  disturbing" - the puzzle comes first, the photos are one tap away): rendered only when the count is above 0 (one
+  statement on each page - `PuzzleDetailQueryBudgetTest` / `PlayerProfileQueryBudgetTest` + 1, masked profiles 0).
+  - Puzzle page: under the puzzle's box in `.puzzle-head-image` (the box and the link stack in a column - centred in the
+    phone's 112 px / tablet's 160 px column, left-aligned on desktop): `bi-camera` + "N player photos"
+    (`result_photos.link.puzzle`), 13 px grey text, `.rp-photos-link`, to `puzzle_photos`.
+  - Profile (unmasked, under the achievements card): the same link "N photos" (`result_photos.link.player`) to
+    `player_photos`.
+  - The same markup in the apps: plain page content, so the class B refresh's morph updates the count (no frame).
+- **Tiles** (`result_photos/_tiles.html.twig`): square miniatures of stripped renditions (`puzzle_small` 200 w /
+  `puzzle_medium` 400 w by `srcset`, cropped by CSS `object-fit` - never the original), lazy images; on the puzzle's
+  tiles the tracker's avatar (`_player_avatar.html.twig`: picture, else the flag / initials - the name through
+  `player_display_name()`); one `photo-viewer` per result (the phase 2 viewer with Open the result / Report photo) on
+  **all** of that result's photos - a result cut by the page keeps its other photos as hidden items. Same markup in
+  the apps (the viewer brings each platform's own close/Back - phase 2); nothing branches per platform here.
+- **"See all" grids**: `puzzle_photos` (`/en/puzzle/{id}/photos`, all 6 locales) and `player_photos`
+  (`/en/player-profile/{id}/photos`): 30 photos a page (`SharedResultPhotosPage`, a page beyond the last = the last),
+  3 / 5 / 6 columns, each photo with its player (puzzle grid) or its puzzle (player grid) and the date, the viewer on a
+  tap, Back button with a fallback. `noindex, follow`: the photos are the players' own and may be switched off any
+  time - the puzzle page and the profile are what search engines get. Apps' top bar: "Photos" (`NativeTitlesTest`).
+- **Leaderboard camera** (solo, pairs, teams): the three `GetPuzzleSolvers` statements only say whether a row has a
+  cover (`has_cover` → `PuzzleSolver::$hasCover` / `PuzzleSolversGroup::$hasCover`, a column they already read); after
+  the table picks the rows it shows, `PuzzleTimes` asks `GetResultPhotoCounts::visibleTo()` for the best times of the
+  shown rows with a cover - one statement by primary key, **none** when no shown row has a cover (every puzzle without
+  photos, all fixtures, so the page budgets did not move) - the count the result detail shows the viewer
+  (`sqlVisibleToViewer()`: cover + photos 2-5, for whoever may edit the result also when private). A grey pill with a
+  camera in the row's badges (`_leaderboard_time_badges.html.twig` `photos`), no thumbnail - the row itself opens the
+  result detail. Rows keep their ids and widths. The relax and unfinished rows keep their old `hasPhoto` camera
+  (`docs/TODO.md`).
+  - Why not inside the leaderboard statements (the first build): the visibility subqueries were costed for every
+    result of the puzzle, and the biggest puzzle's solo statement passed Postgres' JIT threshold - 28 → 58 ms, pairs
+    36 → 50 ms, teams 2.6 → 5.9 ms on the measuring copy.
+- **Performance** (measured on a clone of the dev data with 24,868 seeded `result_media` rows, 40 % shown, and 24,834
+  `result_photo` rows; best of 7): the leaderboard statements as on `main` (solo 5,048 rows 27.5 → 28.9 ms, pairs
+  37.6 → 36.4, teams 2.0 → 2.0 - noise); the camera statement for 100 shown rows with a cover 0.7-0.9 ms. Count (with
+  the first build's md5 stamp, now a plain `COUNT(*)` - no slower) + a page of photos for the puzzle with the most
+  results (5,623 results, 288 photos) 6.9 + 12.8 ms, of the puzzle with the most covers 7.4 + 9.3 ms; the heaviest
+  tracker's profile 9.7 + 10.6 ms, the heaviest team member 1.7 ms. Plans: the FK
+  index on `puzzle_id`, `idx` on `player_id`, `custom_pst_team_puzzlers_gin`, `result_photo`'s index on its result;
+  `result_media` is one hashed scan (~2 ms at this size, its primary key is used for single results; re-check when
+  it grows, `docs/TODO.md`). No `custom_*` index added.
+- **Apps** (class B pages): the grids are class B (`NativeSnapshotPolicy::REFRESH_ROUTES`: links and viewers only).
+  The first build's row came in a lazy frame whose URL carried a stamp of what it showed, with a change to
+  `native_page_refresh.js` to reload a kept frame whose `src` changed; both went with the row (2026-12-07).
+- **Walk** (2026-12-07, first build with the row, the branch served on its own on a clone of the dev data, photos from
+  the measuring seed): the grids (web desktop + 390 px phone, Android emulator, iOS Simulator), the viewer with Open the
+  result / Report photo, the leaderboard camera, and the add form (one photo + a 422 with the cover kept, then saved) -
+  phases 1 and 2 walked several photos, the camera and the apps' add form. The link that replaced the row: walked on
+  the web, desktop and phone width.
+- **Canaries**: `BlocklistCanaryTest` (the puzzle page and its grid for the blocker; the player grid 404),
+  `PrivateProfileCanaryTest` (the puzzle's and the partner's grids carry neither the photos nor their id for strangers;
+  the friend sees them; their own grid 404 for strangers), `DraftCanaryTest` (grids of a hidden puzzle),
+  `TrackerlessTimeCanaryTest` (an imported result is in no count nor grid and has no camera). Feature test:
+  `tests/Controller/ResultPhotos/ResultPhotosGridTest.php`. Reader classified in `SolvingTimeReadersAreClassifiedTest`.
+

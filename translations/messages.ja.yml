@@ -18344,3 +18344,18 @@ result_photos:
         report: "写真を報告"
         previous: "前の写真"
         next: "次の写真"
+    leaderboard:
+        photos: "写真%count%枚"
+    link:
+        puzzle: "プレイヤーの写真%count%枚"
+        player: "写真%count%枚"
+    grid:
+        alt: "%player%さんが完成させた%puzzle%"
+        puzzle_title: "%puzzle%の写真"
+        player_title: "%player%さんの写真"
+        native_title: "写真"
+        count: "写真%count%枚"
+        empty: "まだ写真はありません。"
+        pagination: "写真のページ"
+        previous: "前のページ"
+        next: "次のページ"

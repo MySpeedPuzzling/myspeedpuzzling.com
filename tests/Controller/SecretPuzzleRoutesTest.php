@@ -66,6 +66,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         yield 'suggest a change' => ['/en/puzzle/{id}/suggest-change', true];
         yield 'pending proposals' => ['/en/puzzle/{id}/pending-proposals', true];
         yield 'QR code' => ['/en/puzzle/{id}/qr-code', true];
+        yield 'photos from players' => ['/en/puzzle/{id}/photos', true];
         yield 'suggest a name' => ['/en/puzzle/{id}/suggest-name', false];
         yield 'add to a collection' => ['/en/collections/{id}/add', true];
         yield 'add to the wishlist' => ['/en/wishlist/{id}/add', true];

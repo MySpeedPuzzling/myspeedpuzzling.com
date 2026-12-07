@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Query\GetPuzzleSummary;
 use SpeedPuzzling\Web\Query\GetPuzzlesNeedingImprovement;
 use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Query\GetRelatedPuzzles;
+use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetTags;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
@@ -53,6 +54,7 @@ final class PuzzleDetailController extends AbstractController
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
         readonly private GetPuzzlesNeedingImprovement $getPuzzlesNeedingImprovement,
+        readonly private GetSharedResultPhotos $getSharedResultPhotos,
     ) {
     }
 
@@ -163,6 +165,9 @@ final class PuzzleDetailController extends AbstractController
             'puzzle_summary' => $this->getPuzzleSummary->forPuzzle($puzzleId),
             'catalogue_links' => PuzzleCatalogueLinks::forPuzzle($puzzle, $brandHub),
             'improvement_hint' => $improvementHint,
+            // "Photos from players" (docs/features/result-photos.md "As built: phase 3"): one cheap statement counts them
+            // for the link under the puzzle's box
+            'result_photos' => $this->getSharedResultPhotos->summaryOfPuzzle($puzzleId),
         ]);
     }
 }

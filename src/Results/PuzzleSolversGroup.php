@@ -39,6 +39,9 @@ readonly final class PuzzleSolversGroup
         public bool $importedFromEvent = false,
         // How exactly the solve day is known (date-precision.md): a day, or only its month or year
         public DatePrecision $datePrecision = DatePrecision::Day,
+        // A cover photo is stored: only such a row may get the leaderboard's camera (docs/features/result-photos.md "As
+        // built: phase 3" - whether the viewer sees it is asked for the rows shown, GetResultPhotoCounts)
+        public bool $hasCover = false,
     ) {
     }
 
@@ -65,6 +68,7 @@ readonly final class PuzzleSolversGroup
      *     competition_series_slug: null|string,
      *     team_name?: null|string,
      *     imported_from_event?: null|bool,
+     *     has_cover?: bool,
      * } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -91,6 +95,7 @@ readonly final class PuzzleSolversGroup
             teamName: $row['team_name'] ?? null,
             importedFromEvent: ($row['imported_from_event'] ?? false) === true,
             datePrecision: DatePrecision::ofStored($row['finished_at_precision']),
+            hasCover: ($row['has_cover'] ?? false) === true,
         );
     }
 

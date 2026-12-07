@@ -297,6 +297,15 @@
                             <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) }}" src="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }}" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 110) }} fetchpriority="high">
                         {% endif %}
                     </div>
+                    {# "Photos from players" (docs/features/result-photos.md "As built: phase 3"): a quiet link under the
+                       box to their grid, only when the puzzle has a photo shown to this viewer - never a gallery on the
+                       page itself (Jan 2026-12-07: the puzzle comes first); the rows below carry a camera each #}
+                    {% if result_photos.hasAny() %}
+                        <a class="rp-photos-link" href="{{ path('puzzle_photos', {puzzleId: puzzle.puzzleId}) }}" data-testid="result-photos-link">
+                            <i class="bi bi-camera" aria-hidden="true"></i>
+                            <span>{{ 'result_photos.link.puzzle'|trans({'%count%': result_photos.count}) }}</span>
+                        </a>
+                    {% endif %}
                 </div>
 
                 <div class="puzzle-head-info">

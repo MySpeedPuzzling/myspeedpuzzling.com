@@ -241,6 +241,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
             return [
                 'result detail' => $this->get($browser, '/en/result/' . PuzzleSolvingTimeFixture::TIME_12),
                 'partner pair results' => $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'category' => 'duo'], $browser)->render()->toString(),
+                // Phase 3: the puzzle's and the partner's "See all" grids
+                'puzzle photos grid' => $this->get($browser, '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_01 . '/photos'),
+                'partner photos grid' => $this->get($browser, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/photos'),
             ];
         };
 
@@ -257,12 +260,19 @@ final class PrivateProfileCanaryTest extends WebTestCase
             }
         }
 
+        // Her own photos grid is not there for strangers (a page about her cannot be masked); the live component test
+        // helper made the browser rethrow
+        $browser->catchExceptions(true);
+        $browser->request('GET', '/en/player-profile/' . self::OWNER . '/photos');
+        self::assertResponseStatusCodeSame(404);
+
         TestingLogin::asPlayer($browser, self::FRIEND);
 
         foreach ($surfaces() as $surface => $content) {
             self::assertStringContainsString('pair-cover.jpg', $content, $surface);
             self::assertStringContainsString('pair-second.jpg', $content, $surface);
         }
+        self::assertStringContainsString('pair-cover.jpg', $this->get($browser, '/en/player-profile/' . self::OWNER . '/photos'), 'Her own grid, for the friend');
     }
 
     /**
@@ -1715,9 +1725,12 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertStringContainsString(self::OWNER, $json, 'The allowed friend is not offered the private player - the endpoint is no canary.');
     }
 
-    private function get(KernelBrowser $browser, string $url): string
+    /**
+     * @param array<string, string> $server
+     */
+    private function get(KernelBrowser $browser, string $url, array $server = []): string
     {
-        $browser->request('GET', $url);
+        $browser->request('GET', $url, server: $server);
         self::assertResponseIsSuccessful($url);
 
         return (string) $browser->getResponse()->getContent();

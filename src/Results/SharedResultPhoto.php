@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results;
+
+use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\DatePrecision;
+
+/**
+ * One photo of the photo grids (docs/features/result-photos.md "As built: phase 3"): a result shown to others,
+ * its photo at `$position` (1 = the cover) and every photo of that result in order - the viewer opens on all of them.
+ * The player is the result's tracker (who owns its "Show to others" switch); a row is never masked - a result with
+ * anybody masked for the viewer is not listed at all.
+ */
+readonly final class SharedResultPhoto
+{
+    /**
+     * @param non-empty-list<string> $resultPhotos
+     */
+    public function __construct(
+        public string $timeId,
+        public string $path,
+        public int $position,
+        public array $resultPhotos,
+        public string $playerId,
+        public null|string $playerName,
+        public string $playerCode,
+        public null|string $playerAvatar,
+        public null|CountryCode $playerCountry,
+        public string $puzzleId,
+        public string $puzzleName,
+        public DateTimeImmutable $solvedAt,
+        public DatePrecision $solvedAtPrecision = DatePrecision::Day,
+    ) {
+    }
+
+    public function isCover(): bool
+    {
+        return $this->position === 1;
+    }
+}

@@ -27,6 +27,8 @@ use SpeedPuzzling\Web\Query\GetPlayersWithPendingPredictions;
 use SpeedPuzzling\Web\Query\GetPuzzleSolvers;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Query\GetRecentActivity;
+use SpeedPuzzling\Web\Query\GetResultPhotoCounts;
+use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
 use SpeedPuzzling\Web\Query\GetSolveTimeDistribution;
 use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
 use SpeedPuzzling\Web\Query\GetStatistics;
@@ -404,6 +406,28 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
 
         $grouped = self::getContainer()->get(PuzzlesSorter::class)->groupPlayers($ours);
         self::assertCount(2, $grouped, 'Two anonymous teams of four are two results, not one.');
+    }
+
+    /**
+     * docs/features/result-photos.md phase 3: an imported result is never counted by the photos link nor in its grid (no photos of its
+     * own; ResultPhotosVisibility leaves `event_import` out) - even when its row says "shown", and its leaderboard row has
+     * no camera
+     */
+    public function testThePuzzlesPhotosLeaveThemOut(): void
+    {
+        [$pals] = $this->seed();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/imported/team-cover.jpg' WHERE id = :id", ['id' => $pals->id->toString()]);
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => $pals->id->toString()]);
+
+        self::assertSame(0, self::getContainer()->get(GetSharedResultPhotos::class)->summaryOfPuzzle(self::PUZZLE)->count);
+        self::assertSame([], self::getContainer()->get(GetSharedResultPhotos::class)->ofPuzzle(self::PUZZLE, 30));
+
+        $page = $this->page('/en/puzzle/' . self::PUZZLE);
+        self::assertStringNotContainsString('data-testid="result-photos-link"', $page);
+        self::assertStringNotContainsString('team-cover.jpg', $this->page('/en/puzzle/' . self::PUZZLE . '/photos'));
+        self::assertSame([], self::getContainer()->get(GetResultPhotoCounts::class)->visibleTo([$pals->id->toString()]), 'An imported result has no camera');
+        self::assertStringNotContainsString('data-testid="result-photos-count"', $page);
     }
 
     public function testStatisticsCountThem(): void

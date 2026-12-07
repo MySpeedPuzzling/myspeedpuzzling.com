@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
 use Symfony\Component\Clock\MockClock;
@@ -507,10 +508,27 @@ final class BlocklistCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
         );
 
+        // The puzzle page's "N player photos" link and its "See all" grid (phase 3)
+        $puzzleId = $connection->fetchOne('SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        self::assertIsString($puzzleId);
+        $photoSurfaces = static function (KernelBrowser $browser) use ($puzzleId): array {
+            $pages = [];
+            foreach (['puzzle page' => '/en/puzzle/' . $puzzleId, 'photos grid' => '/en/puzzle/' . $puzzleId . '/photos'] as $surface => $url) {
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                $pages[$surface] = (string) $browser->getResponse()->getContent();
+            }
+
+            return $pages;
+        };
+
         TestingLogin::asPlayer($browser, self::BYSTANDER);
         $browser->request('GET', '/en/result/' . $timeId);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('shown-cover.jpg', (string) $browser->getResponse()->getContent(), 'The photo is not shown to anyone - it is no canary.');
+        $seen = $photoSurfaces($browser);
+        self::assertStringContainsString('data-testid="result-photos-link"', $seen['puzzle page'], 'No canary: the bystander gets no photos link.');
+        self::assertStringContainsString('shown-cover.jpg', $seen['photos grid'], 'No canary: the grid shows no photo.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', '/en/result/' . $timeId);
@@ -518,6 +536,13 @@ final class BlocklistCanaryTest extends WebTestCase
         // The profile whose results list it is not there for the blocker either
         $browser->request('GET', '/en/player-profile/' . self::BLOCKED);
         self::assertResponseStatusCodeSame(404);
+        $browser->request('GET', '/en/player-profile/' . self::BLOCKED . '/photos');
+        self::assertResponseStatusCodeSame(404);
+
+        foreach ($photoSurfaces($browser) as $surface => $content) {
+            self::assertStringNotContainsString('shown-cover.jpg', $content, $surface);
+            self::assertStringNotContainsString(self::BLOCKED, $content, $surface);
+        }
     }
 
     /**

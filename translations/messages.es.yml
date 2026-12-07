@@ -18383,3 +18383,18 @@ result_photos:
         report: "Reportar foto"
         previous: "Foto anterior"
         next: "Foto siguiente"
+    leaderboard:
+        photos: "1 foto|%count% fotos"
+    link:
+        puzzle: "1 foto de jugadores|%count% fotos de jugadores"
+        player: "1 foto|%count% fotos"
+    grid:
+        alt: "%puzzle% terminado por %player%"
+        puzzle_title: "Fotos de %puzzle%"
+        player_title: "Fotos de %player%"
+        native_title: "Fotos"
+        count: "1 foto|%count% fotos"
+        empty: "Aún no hay fotos."
+        pagination: "Páginas de fotos"
+        previous: "Página anterior"
+        next: "Página siguiente"

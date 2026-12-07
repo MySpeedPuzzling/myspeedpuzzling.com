@@ -18379,3 +18379,18 @@ result_photos:
         report: "Nahlásit fotku"
         previous: "Předchozí fotka"
         next: "Další fotka"
+    leaderboard:
+        photos: "1 fotka|%count% fotky|%count% fotek"
+    link:
+        puzzle: "1 fotka od hráčů|%count% fotky od hráčů|%count% fotek od hráčů"
+        player: "1 fotka|%count% fotky|%count% fotek"
+    grid:
+        alt: "Hotové puzzle %puzzle% · %player%"
+        puzzle_title: "Fotky puzzle %puzzle%"
+        player_title: "%player% - fotky"
+        native_title: "Fotky"
+        count: "1 fotka|%count% fotky|%count% fotek"
+        empty: "Zatím tu nejsou žádné fotky."
+        pagination: "Stránky s fotkami"
+        previous: "Předchozí stránka"
+        next: "Další stránka"

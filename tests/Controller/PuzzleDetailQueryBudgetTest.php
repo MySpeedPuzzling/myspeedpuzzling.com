@@ -29,15 +29,17 @@ final class PuzzleDetailQueryBudgetTest extends WebTestCase
         // Measured on the foundation commit 387125b6 (2026-10-09): "Used at" rides on the summary statement, so a puzzle
         // used at three events costs what a puzzle used nowhere costs
         // - since 2026-12-04 the pending-proposal check, signed-in viewers only (guests are not shown the badge)
-        yield 'puzzle used at events, guest' => [PuzzleFixture::PUZZLE_500_01, null, 12];
+        // + 1 since 2026-12-07 in every case: the count of the "N player photos" link (docs/features/result-photos.md
+        // "As built: phase 3" - the photos are on a page of their own; the leaderboard's cameras ride on its statements)
+        yield 'puzzle used at events, guest' => [PuzzleFixture::PUZZLE_500_01, null, 13];
         // + the signed-in overhead, the viewer's statuses and collections, and since the XP launch the XP estimate's
         // count of the viewer's solves of this puzzle (the repeat discount; its opt-out rides on the profile row)
         // + since 2026-11-23 the "Help improve this puzzle" hint (one primary-key lookup, signed-in viewers only)
-        yield 'puzzle used at events, player' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_REGULAR, 20];
+        yield 'puzzle used at events, player' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_REGULAR, 21];
         // + the member's insights (difficulty tiers, prediction)
-        yield 'puzzle used at events, member' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_WITH_STRIPE, 24];
-        yield 'puzzle used nowhere, guest' => [PuzzleFixture::PUZZLE_4000, null, 12];
-        yield 'puzzle used nowhere, player' => [PuzzleFixture::PUZZLE_4000, PlayerFixture::PLAYER_REGULAR, 20];
+        yield 'puzzle used at events, member' => [PuzzleFixture::PUZZLE_500_01, PlayerFixture::PLAYER_WITH_STRIPE, 25];
+        yield 'puzzle used nowhere, guest' => [PuzzleFixture::PUZZLE_4000, null, 13];
+        yield 'puzzle used nowhere, player' => [PuzzleFixture::PUZZLE_4000, PlayerFixture::PLAYER_REGULAR, 21];
     }
 
     #[DataProvider('providePages')]

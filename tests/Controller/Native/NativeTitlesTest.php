@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -44,6 +45,9 @@ final class NativeTitlesTest extends WebTestCase
         'guides' => [],
         'guide_average_puzzle_time' => [],
         'guide_puzzle_time_by_pieces' => [],
+        // "See all" photos: "Photos" in the bar, the puzzle's / player's name under it
+        'puzzle_photos' => ['puzzleId' => PuzzleFixture::PUZZLE_500_01],
+        'player_photos' => ['playerId' => PlayerFixture::PLAYER_REGULAR],
     ];
 
     /** Route => why its title is not checked */

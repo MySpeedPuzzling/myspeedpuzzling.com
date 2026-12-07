@@ -1,0 +1,75 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "See all" photos (docs/features/result-photos.md "As built: phase 3"), opened from the "N player photos" link under
+    the puzzle's box or the profile's "N photos": every photo of a puzzle's or a player's results shown to others, newest
+    result first, paged (SharedResultPhotosPage). Kept out of the index: the photos are the players' own, shown by a
+    switch they may turn off any time - the puzzle page and the profile are what search engines get.
+
+    Variables: kind ('puzzle' | 'player'), puzzle (PuzzleOverview|null), player (PlayerProfile|null), summary, page, groups
+#}
+{% if kind == 'puzzle' %}
+    {% set page_title = 'result_photos.grid.puzzle_title'|trans({'%puzzle%': puzzle.puzzleName}) %}
+    {% set back_url = path('puzzle_detail', {puzzleId: puzzle.puzzleId}) %}
+    {% set back_title = puzzle.puzzleName %}
+    {% set route_parameters = {puzzleId: puzzle.puzzleId} %}
+    {% set route = 'puzzle_photos' %}
+{% else %}
+    {% set player_name = player_display_name(player.playerName, player.code) %}
+    {% set page_title = 'result_photos.grid.player_title'|trans({'%player%': player_name}) %}
+    {% set back_url = path('player_profile', {playerId: player.playerId}) %}
+    {% set back_title = player_name %}
+    {% set route_parameters = {playerId: player.playerId} %}
+    {% set route = 'player_photos' %}
+{% endif %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{# The apps' top bar (NativeTitlesTest): the name would not fit next to Back - the page says it under it #}
+{% block native_title %}{{ 'result_photos.grid.native_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+
+{% block content %}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: back_url, fallbackTitle: back_title}) }}
+
+    <h1 class="h3 mb-1">{{ page_title }}</h1>
+    <p class="text-muted fs-sm mb-3" data-testid="result-photos-count">{{ 'result_photos.grid.count'|trans({'%count%': summary.count}) }}</p>
+
+    {% if groups is empty %}
+        <p class="text-muted" data-testid="result-photos-empty">{{ 'result_photos.grid.empty'|trans }}</p>
+    {% else %}
+        <div class="rp-grid" data-testid="result-photos-grid">
+            {{ include('result_photos/_tiles.html.twig', {
+                groups: groups,
+                show_player: kind == 'puzzle',
+            }) }}
+        </div>
+    {% endif %}
+
+    {% if page.pages > 1 %}
+        {% set window_from = max(1, page.number - 2) %}
+        {% set window_to = min(page.pages, page.number + 2) %}
+        <nav class="mt-4" aria-label="{{ 'result_photos.grid.pagination'|trans }}">
+            <ul class="pagination flex-wrap">
+                {% if page.hasPrevious %}
+                    <li class="page-item"><a class="page-link" href="{{ path(route, route_parameters|merge({page: page.number - 1})) }}" aria-label="{{ 'result_photos.grid.previous'|trans }}"><i class="bi bi-chevron-left" aria-hidden="true"></i></a></li>
+                {% endif %}
+                {% if window_from > 1 %}
+                    <li class="page-item"><a class="page-link" href="{{ path(route, route_parameters) }}">1</a></li>
+                    {% if window_from > 2 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+                {% endif %}
+                {% for p in window_from..window_to %}
+                    <li class="page-item {{ p == page.number ? 'active' }}">
+                        <a class="page-link" href="{{ path(route, p > 1 ? route_parameters|merge({page: p}) : route_parameters) }}" {% if p == page.number %}aria-current="page"{% endif %}>{{ p }}</a>
+                    </li>
+                {% endfor %}
+                {% if window_to < page.pages %}
+                    {% if window_to < page.pages - 1 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+                    <li class="page-item"><a class="page-link" href="{{ path(route, route_parameters|merge({page: page.pages})) }}">{{ page.pages }}</a></li>
+                {% endif %}
+                {% if page.hasNext %}
+                    <li class="page-item"><a class="page-link" href="{{ path(route, route_parameters|merge({page: page.number + 1})) }}" aria-label="{{ 'result_photos.grid.next'|trans }}"><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% endblock %}

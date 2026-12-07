@@ -91,7 +91,9 @@ $lb-tints: (
 }
 
 .lb-attempts-badge,
-.lb-team-badge {
+.lb-team-badge,
+// The camera of a result with photos the viewer may see (docs/features/result-photos.md "As built: phase 3")
+.lb-photos-badge {
     background: #eef0f4;
     color: #4b5160;
 }

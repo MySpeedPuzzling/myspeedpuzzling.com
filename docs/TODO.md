@@ -29,7 +29,17 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Result photos - after phase 1 (`docs/features/result-photos.md` "As built: phase 1", 2026-12-06)
 
-- [ ] Phases 3-4 (puzzle page, video) - the doc's §8 (phase 2 "Show to others" built 2026-12-07)
+- [ ] Phase 4 (video) - the doc's §8 (phase 2 "Show to others" and phase 3 "photo links + See all grids" built 2026-12-07)
+- [ ] Relax and unfinished rows of the puzzle page keep their old `hasPhoto` camera: it shows for any cover, also one
+  the player keeps private (it says a photo exists, the photo itself stays hidden) - give them the phase 3 count
+  (`sqlVisibleToViewer()`) or drop it (result-photos.md "As built: phase 3")
+- [ ] A private player sees no "N photos" link on their own profile and no own photos in a puzzle's grid (the grids are
+  what others are shown - their allow list sees them): fine for Jan? (result-photos.md "As built: phase 3")
+- [ ] Photo links: the leaderboard camera counts what the result detail shows (the viewer's own private photos too),
+  the links and grids only what is shown to others - check with Jan that the difference reads well
+- [ ] Photo grids: the planner reads `result_media` as one hashed scan (~2 ms with 25k rows on the measuring copy; its
+  primary key is there for lookups) - re-check the plans once players have switched on far more rows (result-photos.md
+  "As built: phase 3" Performance)
 - [ ] A removed photo stays reachable by its exact URL for up to a year (images cache on lily `proxy_cache_valid 200
   365d`, `immutable` for Cloudflare and browsers) - purge on "Remove photo" (Cloudflare purge by URL + the lily cache
   key) or accept it (result-photos.md "As built: phase 2"); `docs/features/account-deletion.md` still says

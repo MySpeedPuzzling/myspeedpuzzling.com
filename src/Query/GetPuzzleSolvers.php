@@ -95,7 +95,8 @@ SELECT
     ps.skill_tier,
     player.ranking_opted_out,
     (puzzle_solving_time.created_via = 'event_import') AS imported_from_event,
-    {$unclaimedName} AS unclaimed_name
+    {$unclaimedName} AS unclaimed_name,
+    (puzzle_solving_time.finished_puzzle_photo IS NOT NULL) AS has_cover
 FROM puzzle_solving_time
 -- No player on an imported single person nobody has claimed (solo-and-relays.md §1) - kept, every other solo row has one
 LEFT JOIN player ON puzzle_solving_time.player_id = player.id
@@ -148,6 +149,7 @@ SQL;
              *     competition_series_slug: null|string,
              *     skill_tier: null|int,
              *     ranking_opted_out: bool,
+             *     has_cover: bool,
              * } $row
              */
 
@@ -232,6 +234,7 @@ SELECT
     cs.name AS competition_series_name,
     cs.shortcut AS competition_series_shortcut,
     cs.slug AS competition_series_slug,
+    (pst.finished_puzzle_photo IS NOT NULL) AS has_cover,
     JSON_AGG(
         JSON_BUILD_OBJECT(
             'player_id', player_elem.player ->> 'player_id',
@@ -291,6 +294,7 @@ SQL;
              *     competition_series_name: null|string,
              *     competition_series_shortcut: null|string,
              *     competition_series_slug: null|string,
+             *     has_cover: bool,
              * } $row
              */
 
@@ -334,6 +338,7 @@ SELECT
     cs.name AS competition_series_name,
     cs.shortcut AS competition_series_shortcut,
     cs.slug AS competition_series_slug,
+    (pst.finished_puzzle_photo IS NOT NULL) AS has_cover,
     JSON_AGG(
         JSON_BUILD_OBJECT(
             'player_id', player_elem.player ->> 'player_id',
@@ -393,6 +398,7 @@ SQL;
              *     competition_series_name: null|string,
              *     competition_series_shortcut: null|string,
              *     competition_series_slug: null|string,
+             *     has_cover: bool,
              * } $row
              */
 

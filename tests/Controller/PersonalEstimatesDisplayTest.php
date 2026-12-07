@@ -393,7 +393,9 @@ final class PersonalEstimatesDisplayTest extends WebTestCase
         $markers = ['AS solved_at', 'SELECT pieces_count FROM puzzle WHERE id =', 'AND from_attempt =', 'global_improvement_ratio WHERE pieces_count', 'AS model_parameters', 'json_object_agg(from_attempt, median_ratio)', 'ORDER BY pst.puzzle_id, COALESCE', 'own_pace AS ('];
 
         return count(array_filter($statements, static function (string $statement) use ($markers): bool {
-            if (str_contains($statement, 'listed AS (')) {
+            // The estimate's own statement, and the count of the "N player photos" link (its `solved_at` is a photo's
+            // date - docs/features/result-photos.md "As built: phase 3")
+            if (str_contains($statement, 'listed AS (') || str_contains($statement, 'shown AS MATERIALIZED')) {
                 return false;
             }
 

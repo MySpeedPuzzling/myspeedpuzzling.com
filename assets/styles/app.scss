@@ -171,6 +171,8 @@
 @import "my-data";
 // The spreadsheet import: where a save in the row's editor lands (docs/features/data-import/pairing-screens.md)
 @import "data-import";
+// Home collection: "Your copy", photos of a copy, sharing, owner tools, previously owned (docs/features/collections/home-collection/)
+@import "home-collection";
 
 // One conversation: full-height chat, composer pinned to the bottom (templates/messaging/conversation_detail.html.twig)
 @import "conversation-page";

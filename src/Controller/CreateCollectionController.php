@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\ChangeDefaultCollection;
 use SpeedPuzzling\Web\Message\CreateCollection;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -82,6 +83,13 @@ final class CreateCollectionController extends AbstractController
 
             if ($formData->isDefault) {
                 $this->messageBus->dispatch(new ChangeDefaultCollection(playerId: $playerEntity->id->toString(), collectionId: $collectionId));
+            }
+
+            // "Only people I choose": straight on to choosing them
+            if ($formData->visibility === CollectionVisibility::Shared) {
+                $this->addFlash('success', $this->translator->trans('collection_sharing.now_choose'));
+
+                return $this->redirectToRoute('collection_sharing', ['collectionId' => $collectionId]);
             }
 
             $this->addFlash('success', $this->translator->trans('collections.flash.created'));

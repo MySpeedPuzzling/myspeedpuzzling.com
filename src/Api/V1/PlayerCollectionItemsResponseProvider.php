@@ -13,9 +13,8 @@ use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Results\PlayerProfile;
-use SpeedPuzzling\Web\Services\Api\ApiTokenOwner;
+use SpeedPuzzling\Web\Services\Api\PuzzleLibraryVisibility;
 use SpeedPuzzling\Web\Services\Api\PuzzleResponseFactory;
-use SpeedPuzzling\Web\Value\CollectionVisibility;
 
 /**
  * GET /api/v1/players/{playerId}/collections/{collectionId}/items - another
@@ -23,7 +22,8 @@ use SpeedPuzzling\Web\Value\CollectionVisibility;
  * SystemCollectionDetailController): a private profile, a private custom collection
  * and a private system collection ("default", the player's puzzle-collection
  * visibility setting) are all invisible to anyone but that player - zeroed, not 403,
- * like every /players/{id} endpoint. The player behind an authorization-code token
+ * like every /players/{id} endpoint. A collection shared with chosen people
+ * ("Only people I choose") is visible to the token's player when they are chosen. The player behind an authorization-code token
  * sees their own collections in full here, exactly as under /me.
  *
  * Per-item objects follow the website's collection page as well: "solves" are the
@@ -39,7 +39,7 @@ final readonly class PlayerCollectionItemsResponseProvider implements ProviderIn
         private GetCollectionItems $getCollectionItems,
         private GetPlayerCollections $getPlayerCollections,
         private GetPlayerProfile $getPlayerProfile,
-        private ApiTokenOwner $tokenOwner,
+        private PuzzleLibraryVisibility $libraryVisibility,
         private PuzzleResponseFactory $puzzleResponseFactory,
     ) {
     }
@@ -93,6 +93,7 @@ final readonly class PlayerCollectionItemsResponseProvider implements ProviderIn
                     image: $item->image,
                     comment: $item->comment,
                     addedAt: $item->addedAt->format('c'),
+                    copies: $item->copies,
                     statistics: $insights->statistics($item->puzzleId),
                     difficulty: $insights->difficulty($item->puzzleId),
                     prediction: $insights->prediction($item->puzzleId),
@@ -104,14 +105,18 @@ final readonly class PlayerCollectionItemsResponseProvider implements ProviderIn
     }
 
     /**
-     * The website's rule, in order: the owner always sees their own; a private
-     * profile hides everything; the system collection follows the player's
-     * puzzle-collection visibility; a custom collection its own visibility (an
-     * unknown id is indistinguishable from a private one - zeroed as well).
+     * The website's rule, in order: the owner always sees their own; a private profile hides everything; the system
+     * collection follows the player's puzzle-collection visibility; a custom collection its own visibility - public,
+     * or shared with the token's player (CollectionAccess). An unknown id is indistinguishable from a private one -
+     * zeroed as well.
      */
     private function isVisibleToTokenOwner(PlayerProfile $profile, null|string $dbCollectionId): bool
     {
-        if ($this->tokenOwner->profile()?->playerId === $profile->playerId) {
+        if ($dbCollectionId === null) {
+            return $this->libraryVisibility->isCollectionVisibleToTokenOwner($profile, null, $profile->puzzleCollectionVisibility);
+        }
+
+        if ($this->libraryVisibility->isOwnedByTokenOwner($profile)) {
             return true;
         }
 
@@ -119,12 +124,8 @@ final readonly class PlayerCollectionItemsResponseProvider implements ProviderIn
             return false;
         }
 
-        if ($dbCollectionId === null) {
-            return $profile->puzzleCollectionVisibility === CollectionVisibility::Public;
-        }
-
-        foreach ($this->getPlayerCollections->byPlayerId($profile->playerId, includePrivate: false) as $collection) {
-            if ($collection->collectionId === $dbCollectionId) {
+        foreach ($this->getPlayerCollections->byPlayerIdForViewer($profile->playerId) as $collection) {
+            if ($collection->collectionId === strtolower($dbCollectionId)) {
                 return true;
             }
         }

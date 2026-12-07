@@ -1,0 +1,148 @@
+{#
+    The part of the photos of a copy that every change replaces (#copy-photos-<item id>, a Turbo Stream - _stream.html.twig).
+    Every action is a small form of its own that works without JavaScript (POST → 303 back to `return_url`); the
+    section's script (copy_photos_controller.js) only adds the background upload, the lightbox and the inline caption.
+
+    Variables: section (CopyPhotoSection - the signed-in owner's, URLs minted for them), return_url (null|string),
+    error (null|string: a refusal, already worded), caption_error (null|{photo_id, value}: a caption that was not kept)
+#}
+{% set max_photos = constant('SpeedPuzzling\\Web\\Value\\CopyPhotoLimits::MAX_PER_ITEM') %}
+{% set caption_max = constant('SpeedPuzzling\\Web\\Value\\CopyPhotoLimits::CAPTION_MAX') %}
+{% set item_id = section.collectionItemId %}
+{% set token = csrf_token('copy_photos') %}
+{% set photo_count = section.count %}
+<section id="copy-photos-{{ item_id }}"
+         class="copy-photos-section"
+         aria-labelledby="copy-photos-title-{{ item_id }}"
+         data-copy-photos-target="section"
+         data-count="{{ photo_count }}"
+         data-urls-expire-at="{{ section.urlsExpireAt.timestamp * 1000 }}"
+         data-testid="copy-photos">
+    <div class="d-flex align-items-baseline justify-content-between gap-2 mb-1">
+        <h2 class="copy-photos-title mb-0" id="copy-photos-title-{{ item_id }}">
+            <i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'copy_photos.title'|trans }}
+        </h2>
+        <span class="copy-photos-counter small text-muted" data-testid="copy-photos-counter">
+            {%- if photo_count > max_photos -%}
+                {{ 'copy_photos.counter_over'|trans({'%count%': photo_count}) }}
+            {%- else -%}
+                {{ 'copy_photos.counter'|trans({'%count%': photo_count, '%max%': max_photos}) }}
+            {%- endif -%}
+        </span>
+    </div>
+
+    <p class="form-text mt-0 mb-2">
+        {%- if photo_count == 0 -%}
+            {{ 'copy_photos.empty'|trans }}
+        {%- else -%}
+            <i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'copy_photos.private'|trans }}
+        {%- endif -%}
+    </p>
+
+    {% if error %}
+        <div class="alert alert-warning fs-sm py-2 px-3 mb-2" role="alert" data-testid="copy-photos-error">{{ error }}</div>
+    {% endif %}
+
+    <ul class="copy-photos-grid list-unstyled mb-0" data-copy-photos-target="grid">
+        {% for photo in section.photos %}
+            {% set caption_failed = caption_error is not null and caption_error.photo_id == photo.id %}
+            {% set label = photo.caption is not null
+                ? 'copy_photos.photo_label_captioned'|trans({'%number%': loop.index, '%count%': photo_count, '%caption%': photo.caption})
+                : 'copy_photos.photo_label'|trans({'%number%': loop.index, '%count%': photo_count}) %}
+            <li class="copy-photo" id="copy-photo-{{ photo.id }}" data-copy-photos-target="photo" data-photo-id="{{ photo.id }}" data-testid="copy-photo">
+                <div class="copy-photo-frame">
+                    <a class="copy-photo-open" href="{{ photo.url }}" target="_blank" rel="noopener noreferrer"
+                       data-action="copy-photos#open"
+                       data-full-url="{{ photo.url }}"
+                       data-caption="{{ photo.caption }}"
+                       aria-label="{{ label }}">
+                        <img src="{{ photo.thumbnailUrl }}" alt="" width="480" height="480" loading="lazy" decoding="async"
+                             data-action="error->copy-photos#thumbnailFailed">
+                    </a>
+
+                    <details class="copy-photo-menu" data-copy-photos-target="menu">
+                        <summary class="copy-photo-menu-toggle" aria-label="{{ 'copy_photos.menu.label'|trans({'%number%': loop.index}) }}">
+                            <i class="bi bi-three-dots" aria-hidden="true"></i>
+                        </summary>
+                        <div class="copy-photo-menu-panel">
+                            <button type="button" class="copy-photo-menu-item" data-copy-photos-js-only hidden data-action="copy-photos#editCaption">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>{{ (photo.caption is null ? 'copy_photos.menu.add_caption' : 'copy_photos.menu.edit_caption')|trans }}
+                            </button>
+                            {% if not loop.first %}
+                                <form method="post" action="{{ path('copy_photos_move', {collectionItemId: item_id, copyPhotoId: photo.id}) }}" data-copy-photos-focus="move-left">
+                                    <input type="hidden" name="_token" value="{{ token }}">
+                                    <input type="hidden" name="direction" value="left">
+                                    {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
+                                    <button type="submit" class="copy-photo-menu-item"><i class="bi bi-arrow-left" aria-hidden="true"></i>{{ 'copy_photos.menu.move_left'|trans }}</button>
+                                </form>
+                            {% endif %}
+                            {% if not loop.last %}
+                                <form method="post" action="{{ path('copy_photos_move', {collectionItemId: item_id, copyPhotoId: photo.id}) }}" data-copy-photos-focus="move-right">
+                                    <input type="hidden" name="_token" value="{{ token }}">
+                                    <input type="hidden" name="direction" value="right">
+                                    {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
+                                    <button type="submit" class="copy-photo-menu-item"><i class="bi bi-arrow-right" aria-hidden="true"></i>{{ 'copy_photos.menu.move_right'|trans }}</button>
+                                </form>
+                            {% endif %}
+                            <details class="copy-photo-delete">
+                                <summary class="copy-photo-menu-item text-danger"><i class="bi bi-trash" aria-hidden="true"></i>{{ 'copy_photos.menu.delete'|trans }}</summary>
+                                <div class="copy-photo-delete-confirm">
+                                    <p class="mb-2">{{ 'copy_photos.delete.question'|trans }}</p>
+                                    <form method="post" action="{{ path('copy_photos_remove', {collectionItemId: item_id, copyPhotoId: photo.id}) }}" class="d-flex flex-wrap gap-2" data-copy-photos-focus="delete">
+                                        <input type="hidden" name="_token" value="{{ token }}">
+                                        {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
+                                        <button type="submit" class="btn btn-danger btn-sm" data-testid="copy-photo-delete">{{ 'copy_photos.delete.confirm'|trans }}</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-copy-photos-js-only hidden data-action="copy-photos#closeMenus">{{ 'forms.cancel'|trans }}</button>
+                                    </form>
+                                </div>
+                            </details>
+                        </div>
+                    </details>
+                </div>
+
+                {% if photo.caption is not null %}
+                    <p class="copy-photo-caption-text">{{ photo.caption }}</p>
+                {% endif %}
+
+                <form method="post" action="{{ path('copy_photos_caption', {collectionItemId: item_id, copyPhotoId: photo.id}) }}"
+                      class="copy-photo-caption-form{{ caption_failed ? ' is-editing' }}"
+                      data-copy-photos-target="captionForm"
+                      data-copy-photos-focus="caption">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
+                    <label class="visually-hidden" for="copy-photo-caption-{{ photo.id }}">{{ 'copy_photos.caption.label'|trans({'%number%': loop.index}) }}</label>
+                    <input type="text" name="caption" id="copy-photo-caption-{{ photo.id }}"
+                           class="form-control form-control-sm{{ caption_failed ? ' is-invalid' }}"
+                           value="{{ caption_failed ? caption_error.value : photo.caption }}"
+                           maxlength="{{ caption_max }}"
+                           placeholder="{{ 'copy_photos.caption.placeholder'|trans }}"
+                           enterkeyhint="done" autocomplete="off"
+                           data-action="keydown->copy-photos#captionKeydown">
+                    {% if caption_failed %}
+                        <div class="invalid-feedback d-block">{{ 'copy_photos.error.caption'|trans }}</div>
+                    {% endif %}
+                    <div class="d-flex gap-1 mt-1">
+                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">{{ 'forms.save'|trans }}</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-copy-photos-js-only hidden data-action="copy-photos#cancelCaption" aria-label="{{ 'forms.cancel'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                    </div>
+                </form>
+            </li>
+        {% endfor %}
+
+        {% if section.canAdd %}
+            <li class="copy-photo copy-photo-add" data-copy-photos-target="addTile">
+                <form method="post" action="{{ path('copy_photos_upload', {collectionItemId: item_id}) }}" enctype="multipart/form-data" class="copy-photo-add-form" data-copy-photos-target="addForm">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    {% if return_url %}<input type="hidden" name="return" value="{{ return_url }}">{% endif %}
+                    <label class="copy-photo-add-tile" for="copy-photo-add-{{ item_id }}">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                        <span>{{ 'copy_photos.add'|trans }}</span>
+                    </label>
+                    <input type="file" name="photo" id="copy-photo-add-{{ item_id }}" class="copy-photo-add-input" accept="image/*" required
+                           data-copy-photos-target="input" data-action="change->copy-photos#picked">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 mt-1 copy-photo-add-submit">{{ 'copy_photos.upload_button'|trans }}</button>
+                </form>
+            </li>
+        {% endif %}
+    </ul>
+</section>

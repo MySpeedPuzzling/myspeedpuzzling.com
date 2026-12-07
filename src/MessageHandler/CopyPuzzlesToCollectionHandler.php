@@ -13,14 +13,17 @@ use SpeedPuzzling\Web\Message\CopyPuzzlesToCollection;
 use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\CollectionItemRows;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * The selected puzzles stay in the source and are added to the target too, with the source item's added date,
- * comment and the owner's own values (docs/features/custom-fields.md "Collection items"). Puzzles the target already holds are skipped; so are puzzles no longer in the source and secret puzzles
- * (nothing personal is recorded on one before its reveal - SecretPuzzleAccess).
+ * The selected puzzles stay in the source and are added to the target too, with the source item's added date and
+ * comment, and - through CollectionItemRows::copy() - the owner's own values, the number of copies and the photos of the
+ * copy (docs/features/custom-fields.md "Collection items", docs/features/collections/home-collection/README.md).
+ * Puzzles the target already holds are skipped; so are puzzles no longer in the source and secret puzzles (nothing
+ * personal is recorded on one before its reveal - SecretPuzzleAccess).
  */
 #[AsMessageHandler]
 readonly final class CopyPuzzlesToCollectionHandler
@@ -30,6 +33,7 @@ readonly final class CopyPuzzlesToCollectionHandler
         private CollectionRepository $collectionRepository,
         private PlayerRepository $playerRepository,
         private SecretPuzzleAccess $secretPuzzleAccess,
+        private CollectionItemRows $collectionItemRows,
     ) {
     }
 
@@ -52,6 +56,8 @@ readonly final class CopyPuzzlesToCollectionHandler
         $targetItems = $this->collectionItemRepository->findByCollectionPlayerAndPuzzles($target, $player, array_keys($sourceItems));
         $copied = 0;
         $secret = 0;
+        /** @var list<array{CollectionItem, CollectionItem}> $copies */
+        $copies = [];
 
         foreach ($sourceItems as $puzzleId => $item) {
             if (isset($targetItems[$puzzleId])) {
@@ -73,12 +79,14 @@ readonly final class CopyPuzzlesToCollectionHandler
                 comment: $item->comment,
                 addedAt: $item->addedAt,
             );
-            // The owner's own fields are about the puzzle: the copy starts with what the source holds
-            $copy->changeCustomValues($item->customValues());
 
             $this->collectionItemRepository->save($copy);
+            $copies[] = [$item, $copy];
             $copied++;
         }
+
+        // The owner's own fields, the copies and the photos are about the puzzle: the copy starts with what the source holds
+        $this->collectionItemRows->copy($copies);
 
         return new SelectedPuzzlesOutcome(
             changed: $copied,

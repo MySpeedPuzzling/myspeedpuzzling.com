@@ -29,9 +29,10 @@ use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * The owner's own fields in the edit form of a collection item (docs/features/custom-fields.md "Collection items") -
- * the only page that shows an item's values. The comment keeps working as it always did
- * (EditCollectionItemCommentControllerTest); this is about the fields beside it.
+ * The owner's own fields in "Your copy" of a collection item opened from its collection page (docs/features/
+ * custom-fields.md "The item's edit form", docs/features/collections/home-collection/README.md "Your copy") - the
+ * sheet that shows an item's values. Ported from the old "Edit comment" form, which only redirects there now
+ * (EditCollectionItemCommentControllerTest): the comment keeps working whatever happens to the fields beside it.
  *
  * ITEM_01: PLAYER_WITH_STRIPE's 500_01 in their public collection, with a comment.
  */
@@ -40,7 +41,11 @@ final class CollectionItemMyFieldsTest extends WebTestCase
     private const string OWNER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string SOMEBODY_ELSE = PlayerFixture::PLAYER_REGULAR;
     private const string ITEM = CollectionItemFixture::ITEM_01;
-    private const string URL = '/en/edit-collection-item-comment/' . self::ITEM;
+    /** Where the card of the collection page opens it */
+    private const string URL = '/en/my-data/puzzle/' . self::ITEM . '?context=collection';
+    /** Where its form posts */
+    private const string ACTION = '/en/my-data/puzzle/' . self::ITEM;
+    private const string FORM = 'form[data-testid="my-data-row-form"]';
     private const string COMMENT = 'Beautiful landscape puzzle, one of my favorites!';
 
     public function testWithoutFieldsForCollectionPuzzlesTheFormIsTheCommentAndOneQuietLine(): void
@@ -53,13 +58,15 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         $crawler = $browser->request('GET', self::URL);
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('textarea[name="edit_collection_item_comment_form[comment]"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="collection-item-my-fields"]'));
+        self::assertCount(1, $crawler->filter('textarea[name="comment"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="my-data-row-my-fields"]'));
         self::assertCount(0, $crawler->filter('[name^="my_fields["]'));
         self::assertStringNotContainsString('Notes on a solve', (string) $browser->getResponse()->getContent());
-        $line = $crawler->filter('[data-testid="collection-item-no-my-fields"]');
+        $line = $crawler->filter('[data-testid="your-copy-no-my-fields"]');
         self::assertCount(1, $line);
         self::assertSame('/en/custom-fields', $line->filter('a')->attr('href'));
+        // ... and the comment's hint offers the place for private notes: the manage page, where it can be added
+        self::assertSame('/en/custom-fields', $crawler->filter('[data-testid="your-copy-comment-hint"] a')->attr('href'));
     }
 
     public function testTheOwnersFieldsForCollectionPuzzlesAreInTheFormWithWhatTheItemHolds(): void
@@ -85,16 +92,16 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
         self::assertStringContainsString('noindex', (string) $crawler->filter('meta[name="robots"]')->attr('content'));
         // An explicit action: the form posts to its own route wherever it is rendered
-        self::assertSame(self::URL, $crawler->filter('form[name="edit_collection_item_comment_form"]')->attr('action'));
+        self::assertSame(self::ACTION, $crawler->filter(self::FORM)->attr('action'));
 
-        $block = $crawler->filter('form[name="edit_collection_item_comment_form"] [data-testid="collection-item-my-fields"]');
+        $block = $crawler->filter(self::FORM . ' [data-testid="my-data-row-my-fields"]');
         self::assertCount(1, $block);
-        self::assertCount(0, $crawler->filter('[data-testid="collection-item-no-my-fields"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="your-copy-no-my-fields"]'));
         // One quiet line: only the owner sees these fields, never the collection's page
         self::assertStringContainsString('Only you see these fields', $block->text());
         self::assertStringContainsString('not even when the collection is public', $block->text());
         self::assertCount(5, $block->filter('[data-custom-field]'));
-        self::assertSame('top shelf', $block->filter('textarea[name="my_fields[' . $shelf . ']"]')->text());
+        self::assertSame('top shelf', $block->filter('input[name="my_fields[' . $shelf . ']"]')->attr('value'));
         self::assertSame('12.5', $block->filter('input[name="my_fields[' . $price . ']"]')->attr('value'));
         self::assertSame('like_new', $block->filter('select[name="my_fields[' . $condition . ']"] option[selected]')->attr('value'));
         // A ready-made field is named in the page's language
@@ -128,12 +135,14 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         $shelf = $scenario->field(self::OWNER, 'Shelf', forResults: false, forCollectionItems: true);
         $scenario->setItemValues(self::ITEM, self::OWNER, [$shelf => 'top shelf']);
 
-        // The form has no modal of its own; whatever asks for it gets the page, and the form names where it posts
+        // The modal of the collection page: the form names where it posts, whatever page is under the modal
         $crawler = $browser->request('GET', self::URL, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
 
         self::assertResponseIsSuccessful();
-        self::assertSame(self::URL, $crawler->filter('form[name="edit_collection_item_comment_form"]')->attr('action'));
-        self::assertSame('top shelf', $crawler->filter('textarea[name="my_fields[' . $shelf . ']"]')->text());
+        self::assertCount(1, $crawler->filter('turbo-frame#modal-frame [data-modal-scrollable]'));
+        self::assertSame(self::ACTION, $crawler->filter(self::FORM)->attr('action'));
+        self::assertSame('collection', $crawler->filter(self::FORM . ' input[name="context"]')->attr('value'));
+        self::assertSame('top shelf', $crawler->filter('input[name="my_fields[' . $shelf . ']"]')->attr('value'));
     }
 
     public function testSavingStoresTheFieldsAndTheCommentAndAnswersAsTheFormAlwaysDid(): void
@@ -151,15 +160,14 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         self::assertResponseRedirects('/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
         self::assertSame('A new comment', $this->comment());
         self::assertEquals([$shelf => 'top shelf', $price => 12.5, $quality => 5, $tags => ['gradient', 'cats']], $scenario->storedItemValues(self::ITEM));
-        // The fields were in play: the message does not speak of the comment alone
-        self::assertSame(['Saved.'], $this->flashes($browser, 'success'));
+        self::assertSame(['Your copy is saved.'], $this->flashes($browser, 'success'));
 
-        // Saved as it opens: nothing changes - and with only the comment in play, the comment's own words
+        // Only the comment changed: the fields stay as they are
         $this->submit($browser, 'Another comment', []);
         self::assertResponseRedirects();
         self::assertSame('Another comment', $this->comment());
         self::assertEquals([$shelf => 'top shelf', $price => 12.5, $quality => 5, $tags => ['gradient', 'cats']], $scenario->storedItemValues(self::ITEM));
-        self::assertSame(['Comment was successfully updated.'], $this->flashes($browser, 'success'));
+        self::assertSame(['Your copy is saved.'], $this->flashes($browser, 'success'));
 
         // Emptied: the values go, "No rating" takes the rating away
 
@@ -182,7 +190,7 @@ final class CollectionItemMyFieldsTest extends WebTestCase
 
         // Never a 200: Turbo Drive drops a 200 answer to a form submission
         self::assertResponseStatusCodeSame(422);
-        $block = $crawler->filter('[data-testid="collection-item-my-fields"]');
+        $block = $crawler->filter('[data-testid="my-data-row-my-fields"]');
         self::assertCount(1, $block->filter('.alert-danger'));
         // The message is at the field it is about, and only there
         $priceField = $block->filter('[data-custom-field="' . $price . '"]');
@@ -191,9 +199,9 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         self::assertCount(1, $block->filter('.invalid-feedback'));
         // What was typed is still there - everywhere
         self::assertSame('a lot', $priceField->filter('input')->attr('value'));
-        self::assertSame('bottom shelf', $block->filter('textarea[name="my_fields[' . $shelf . ']"]')->text());
+        self::assertSame('bottom shelf', $block->filter('input[name="my_fields[' . $shelf . ']"]')->attr('value'));
         self::assertSame('2026-03-01', $block->filter('input[name="my_fields[' . $bought . ']"]')->attr('value'));
-        self::assertSame('A comment that must not be saved', $crawler->filter('textarea[name="edit_collection_item_comment_form[comment]"]')->text());
+        self::assertSame('A comment that must not be saved', $crawler->filter('textarea[name="comment"]')->text());
         // Nothing was saved: not the good fields, not the comment
         self::assertSame([$shelf => 'top shelf'], $scenario->storedItemValues(self::ITEM));
         self::assertSame(self::COMMENT, $this->comment());
@@ -226,23 +234,22 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         // The form of a player without fields
         $crawler = $browser->request('GET', self::URL);
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('textarea[name="edit_collection_item_comment_form[comment]"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="collection-item-my-fields"]'));
+        self::assertCount(1, $crawler->filter('textarea[name="comment"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="my-data-row-my-fields"]'));
         self::assertCount(0, $crawler->filter('[name^="my_fields["]'));
-        self::assertCount(1, $crawler->filter('[data-testid="collection-item-no-my-fields"]'));
-        self::assertTrue($logs->hasWarningThatContains('Custom fields could not be loaded for the collection item\'s edit form'));
+        self::assertCount(1, $crawler->filter('[data-testid="your-copy-no-my-fields"]'));
+        self::assertTrue($logs->hasWarningThatContains('Custom fields could not be loaded for a row of My data'));
 
         // ...and it saves the comment - also with fields in the request (a form opened before the trouble began);
         // what the item holds stays
-        $values = $crawler->filter('form[name="edit_collection_item_comment_form"]')->form()->getPhpValues();
-        self::assertIsArray($values['edit_collection_item_comment_form'] ?? null);
-        $values['edit_collection_item_comment_form']['comment'] = 'Saved whatever happens';
-        $browser->request('POST', self::URL, [...$values, 'my_fields' => [$shelf => 'bottom shelf']]);
+        $values = $crawler->filter(self::FORM)->form()->getPhpValues();
+        $values['comment'] = 'Saved whatever happens';
+        $browser->request('POST', self::ACTION, [...$values, 'my_fields' => [$shelf => 'bottom shelf']]);
 
         self::assertResponseRedirects('/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
         self::assertSame('Saved whatever happens', $this->comment());
         self::assertSame([$shelf => 'top shelf'], $scenario->storedItemValues(self::ITEM));
-        self::assertSame(['Comment was successfully updated.'], $this->flashes($browser, 'success'));
+        self::assertSame(['Your copy is saved.'], $this->flashes($browser, 'success'));
     }
 
     public function testTheCommentIsSavedAndThePlayerIsToldWhenSavingTheFieldsFails(): void
@@ -273,11 +280,11 @@ final class CollectionItemMyFieldsTest extends WebTestCase
 
         // The player is told what was saved and what was not - and not that everything was
         self::assertSame([], $this->flashes($browser, 'success'));
-        self::assertSame(['Your comment is saved. Your own fields could not be saved - please try again.'], $this->flashes($browser, 'warning'));
+        self::assertSame(['Everything else is saved. Your own fields could not be saved - please try again.'], $this->flashes($browser, 'warning'));
 
         $warnings = array_values(array_filter(
             $logs->getRecords(),
-            static fn (LogRecord $record): bool => $record->level === Level::Warning && $record->message === 'Custom fields of a collection item could not be saved - its comment was',
+            static fn (LogRecord $record): bool => $record->level === Level::Warning && $record->message === 'Custom fields of a collection item could not be saved from My data',
         ));
         self::assertCount(1, $warnings);
         self::assertSame(self::ITEM, $warnings[0]->context['collectionItemId']);
@@ -298,13 +305,12 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         $shelf = $scenario->field(self::OWNER, 'Shelf', forResults: false, forCollectionItems: true);
 
         $crawler = $browser->request('GET', self::URL);
-        $values = $crawler->filter('form[name="edit_collection_item_comment_form"]')->form()->getPhpValues();
-        self::assertIsArray($values['edit_collection_item_comment_form'] ?? null);
-        $values['edit_collection_item_comment_form']['comment'] = 'Typed before the field went';
+        $values = $crawler->filter(self::FORM)->form()->getPhpValues();
+        $values['comment'] = 'Typed before the field went';
         // In another tab, meanwhile
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new ArchiveCustomField($shelf, self::OWNER));
 
-        $browser->request('POST', self::URL, [...$values, 'my_fields' => [$shelf => 'top shelf']]);
+        $browser->request('POST', self::ACTION, [...$values, 'my_fields' => [$shelf => 'top shelf']]);
 
         // The form no longer has the field: the comment is saved, the value is not for this form any more
         self::assertResponseRedirects('/en/collection/' . CollectionFixture::COLLECTION_PUBLIC);
@@ -323,6 +329,7 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         $crawler = $this->submit($browser, str_repeat('a', 501), [$shelf => 'top shelf', $quality => '3']);
 
         self::assertResponseStatusCodeSame(422);
+        // An own field with nothing stored yet is still a textarea (OwnValueSuggestions) - and keeps what was typed
         self::assertSame('top shelf', $crawler->filter('textarea[name="my_fields[' . $shelf . ']"]')->text());
         self::assertSame(['3'], $crawler->filter('input[type="radio"][name="my_fields[' . $quality . ']"][checked]')->each(static fn (Crawler $radio): string => (string) $radio->attr('value')));
         self::assertNull($scenario->storedItemValues(self::ITEM));
@@ -364,7 +371,7 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         $shelf = $scenario->field(self::OWNER, 'Shelf', forResults: false, forCollectionItems: true);
 
         // ITEM_23: 500_02 in the owner's system collection
-        $this->submit($browser, 'In the main collection', [$shelf => 'hall'], url: '/en/edit-collection-item-comment/' . CollectionItemFixture::ITEM_23);
+        $this->submit($browser, 'In the main collection', [$shelf => 'hall'], url: '/en/my-data/puzzle/' . CollectionItemFixture::ITEM_23 . '?context=collection');
 
         self::assertResponseRedirects('/en/puzzle-collection/' . self::OWNER);
         self::assertSame([$shelf => 'hall'], $scenario->storedItemValues(CollectionItemFixture::ITEM_23));
@@ -382,10 +389,11 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         $browser->request('GET', self::URL);
         self::assertResponseStatusCodeSame(404);
 
-        $browser->request('POST', self::URL, ['edit_collection_item_comment_form' => ['comment' => 'Taken over'], 'my_fields' => [$own => 'mine', $shelf => 'mine']]);
+        $browser->request('POST', self::ACTION, ['_token' => 'csrf-token', 'context' => 'collection', 'comment' => 'Taken over', 'copies' => '7', 'my_fields' => [$own => 'mine', $shelf => 'mine']], server: ['HTTP_ORIGIN' => 'http://localhost']);
         self::assertResponseStatusCodeSame(404);
         self::assertSame([$shelf => 'top shelf'], $scenario->storedItemValues(self::ITEM));
         self::assertSame(self::COMMENT, $this->comment());
+        self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne('SELECT copies FROM collection_item WHERE id = :id', ['id' => self::ITEM]));
     }
 
     /**
@@ -400,10 +408,11 @@ final class CollectionItemMyFieldsTest extends WebTestCase
         $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
 
-        $form = $crawler->filter('form[name="edit_collection_item_comment_form"]')->form();
+        $form = $crawler->filter(self::FORM)->form();
         $values = $form->getPhpValues();
-        self::assertIsArray($values['edit_collection_item_comment_form'] ?? null);
-        $values['edit_collection_item_comment_form']['comment'] = $comment;
+        // The copies input sits outside the form and belongs to it by its `form` attribute - the browser sends it too
+        self::assertArrayHasKey('copies', $values);
+        $values['comment'] = $comment;
 
         if ($myFields === null) {
             unset($values['my_fields']);
@@ -412,7 +421,7 @@ final class CollectionItemMyFieldsTest extends WebTestCase
             $values['my_fields'] = [...$shown, ...$myFields];
         }
 
-        return $browser->request('POST', $url, [...$values, ...$instead]);
+        return $browser->request('POST', (string) $form->getUri(), [...$values, ...$instead]);
     }
 
     /**

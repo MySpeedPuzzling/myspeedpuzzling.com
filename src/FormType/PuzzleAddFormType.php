@@ -333,6 +333,7 @@ final class PuzzleAddFormType extends AbstractType
             'choice_label' => fn(CollectionVisibility $visibility) => match ($visibility) {
                 CollectionVisibility::Private => 'form.visibility_private',
                 CollectionVisibility::Public => 'form.visibility_public',
+                CollectionVisibility::Shared => 'collection_sharing.visibility_shared',
             },
         ]);
 

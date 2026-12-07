@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{#
+    My data's tab "Previously owned" (docs/features/collections/home-collection/README.md "Selling and swapping"): the
+    signed-in player's puzzles that left home, newest first. A row opens its read-only sheet in the modal (a page of its
+    own without JavaScript).
+
+    Variables: player (PlayerProfile), entries (list of PreviouslyOwnedRow)
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'previously_owned.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<div class="my-data previously-owned" data-testid="previously-owned">
+    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+        <h1 class="h3 mb-0"><i class="bi bi-table me-2" aria-hidden="true"></i>{{ 'my_data.title'|trans }}</h1>
+        <a class="fs-sm" href="{{ path('sold_swapped_history', {playerId: player.playerId}) }}"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>{{ 'sell_swap_list.history.title'|trans }}</a>
+    </div>
+    <p class="text-muted fs-sm mb-3">{{ 'previously_owned.intro'|trans }}</p>
+
+    {{ include('my_data/_tabs.html.twig', {active: 'previously_owned'}, with_context = false) }}
+
+    <div id="previously-owned-list">
+        {% if entries is empty %}
+            {{ include('previously_owned/_empty.html.twig') }}
+        {% else %}
+            <p class="fs-sm text-muted mb-2" id="previously-owned-count" data-testid="previously-owned-count">{{ 'previously_owned.count'|trans({'%count%': entries|length}) }}</p>
+            <ul class="list-unstyled previously-owned-list mb-0">
+                {% for row in entries %}
+                    <li id="previously-owned-{{ row.entryId }}" class="previously-owned-row" data-testid="previously-owned-row">
+                        <a href="{{ path('previously_owned_entry', {entryId: row.entryId}) }}" data-turbo-frame="modal-frame"
+                           class="previously-owned-link">
+                            <span class="previously-owned-picture">
+                                {{ lazy_puzzle_image(row.image, 'puzzle_small', row.puzzleName, loop.index, 56, 'rounded', 56, row.imageRatio) }}
+                            </span>
+                            <span class="previously-owned-text">
+                                <span class="previously-owned-name">{{ row.puzzleName }}</span>
+                                <span class="d-block fs-xs text-muted">{{ row.manufacturerName ?? '' }}{{ row.manufacturerName ? ' · ' }}{{ 'pieces_count_short'|trans({'%count%': row.piecesCount})|raw }}</span>
+                                <span class="previously-owned-facts fs-xs text-muted">
+                                    {{ include('previously_owned/_facts.html.twig', {row: row}, with_context = false) }}
+                                    {%- if row.photoCount > 0 %}
+                                        <span aria-hidden="true">·</span> <span><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'previously_owned.photos'|trans({'%count%': row.photoCount}) }}</span>
+                                    {%- endif %}
+                                </span>
+                            </span>
+                            <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

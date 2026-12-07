@@ -105,22 +105,27 @@ final readonly class PuzzleLibrarySummaryFactory
         $isOwner = $this->visibility->isOwnedByTokenOwner($owner);
         $collections = [];
 
-        if ($this->visibility->isVisibleToTokenOwner($owner, $owner->puzzleCollectionVisibility)) {
+        if ($this->visibility->isCollectionVisibleToTokenOwner($owner, null, $owner->puzzleCollectionVisibility)) {
             $collections[] = new LibraryCollectionResponse(
                 collectionId: 'default',
                 name: self::SYSTEM_COLLECTION_NAME,
                 description: null,
-                visibility: $owner->puzzleCollectionVisibility->value,
+                visibility: $this->visibility->reportedCollectionVisibility($owner, $owner->puzzleCollectionVisibility),
                 itemCount: $this->getPlayerCollectionsWithCounts->countSystemCollection($owner->playerId),
             );
         }
 
-        foreach ($this->getPlayerCollectionsWithCounts->byPlayerId($owner->playerId, includePrivate: $isOwner) as $collection) {
+        // All of them for the owner, public ones and the ones shared with the token's player for anybody else
+        $custom = $isOwner
+            ? $this->getPlayerCollectionsWithCounts->byPlayerId($owner->playerId)
+            : $this->getPlayerCollectionsWithCounts->byPlayerIdForViewer($owner->playerId);
+
+        foreach ($custom as $collection) {
             $collections[] = new LibraryCollectionResponse(
                 collectionId: $collection->collectionId ?? 'default',
                 name: $collection->name,
                 description: $collection->description,
-                visibility: $collection->visibility->value,
+                visibility: $this->visibility->reportedCollectionVisibility($owner, $collection->visibility),
                 itemCount: $collection->itemCount,
             );
         }

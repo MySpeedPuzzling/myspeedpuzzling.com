@@ -106,6 +106,9 @@ return App::config([
                 // Registering the app's push token (RegisterPushDeviceController, X-CSRF-Token header): the layout of every
                 // page a signed-in player opens in the app re-checks the token - a session-backed one would write the session
                 'push_device',
+                // Photos of the player's own copy (docs/features/collections/home-collection/README.md): the section's forms
+                // and attaches on the "Your copy" sheet, which stays open while photos upload
+                'copy_photos',
             ],
         ],
     ],

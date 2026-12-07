@@ -8,7 +8,9 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\FormData\EditSystemCollectionFormData;
 use SpeedPuzzling\Web\FormType\EditSystemCollectionFormType;
+use SpeedPuzzling\Web\Controller\CollectionSharing\CollectionSharingController;
 use SpeedPuzzling\Web\Message\EditSystemCollection;
+use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
@@ -27,6 +29,7 @@ final class EditSystemCollectionController extends AbstractController
         readonly private GetPlayerProfile $getPlayerProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private GetCollectionViewers $getCollectionViewers,
     ) {
     }
 
@@ -72,6 +75,17 @@ final class EditSystemCollectionController extends AbstractController
                 ),
             );
 
+            // "Only people I choose" with nobody chosen yet (or asked from the sharing page): go and choose them
+            if ($formData->visibility === CollectionVisibility::Shared) {
+                $nobodyYet = $this->getCollectionViewers->countOf($playerId, null) === 0;
+
+                if ($nobodyYet || $request->query->getString('returnTo') === 'sharing') {
+                    $this->addFlash('success', $this->translator->trans($nobodyYet ? 'collection_sharing.now_choose' : 'collections.flash.system_updated'));
+
+                    return $this->redirectToRoute('collection_sharing', ['collectionId' => CollectionSharingController::MAIN]);
+                }
+            }
+
             $this->addFlash('success', $this->translator->trans('collections.flash.system_updated'));
 
             return $this->redirectToRoute('puzzle_library', ['playerId' => $playerId]);
@@ -85,6 +99,7 @@ final class EditSystemCollectionController extends AbstractController
             'form' => $form,
             'player' => $player,
             'cancelUrl' => $this->generateUrl('puzzle_library', ['playerId' => $playerId]),
+            'sharing_url' => $this->generateUrl('collection_sharing', ['collectionId' => CollectionSharingController::MAIN]),
         ]);
     }
 }

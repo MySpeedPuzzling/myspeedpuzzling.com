@@ -86,6 +86,8 @@
                                 <td data-column="pieces" class="text-end text-nowrap">{{ row.puzzle.piecesCount|format_number }}</td>
                             {% elseif column == 'collection' %}
                                 <td data-column="collection">{{ row.collectionName ?? 'my_data.main_collection'|trans }}</td>
+                            {% elseif column == 'copies' %}
+                                <td data-column="copies" class="text-end text-nowrap">{{ row.copies is not null ? row.copies|format_number }}</td>
                             {% elseif column == 'added' %}
                                 <td data-column="added" class="text-nowrap"><time datetime="{{ row.addedAt|date('Y-m-d') }}">{{ result_date(row.addedAt) }}</time></td>
                             {% elseif column == 'comment' %}
@@ -114,6 +116,7 @@
                         {%- if row.puzzle.brandName is not null %}{{ row.puzzle.brandName }} · {% endif -%}
                         {{ row.puzzle.piecesCount|format_number }}
                         {%- if tab == 'puzzles' %} · {{ row.collectionName ?? 'my_data.main_collection'|trans }}{% endif -%}
+                        {%- if row.copies is not null and row.copies > 1 %} · {{ 'your_copy.copies_count'|trans({'%count%': row.copies}) }}{% endif -%}
                         {%- if row.lentOut %} · {{ 'my_data.cell.lent'|trans }}{% endif -%}
                     </span>
                     {% set own_line = [] %}

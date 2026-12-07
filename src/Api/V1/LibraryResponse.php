@@ -27,7 +27,8 @@ use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
                     . '(the system collection "default" and your custom ones, each with its item count), and the counts '
                     . 'of your unsolved puzzles (puzzles in your collections you have not solved yet, borrowed ones '
                     . 'included), wishlist, lend/borrow list (lent out / borrowed), sell/swap list and solved puzzles. '
-                    . 'Each section carries your visibility setting for it ("public" or "private") - the sell/swap '
+                    . 'Each section carries your visibility setting for it ("public" or "private"; your collections '
+                    . 'also "shared" - only the people you chose see them) - the sell/swap '
                     . 'list is always public. Your own library is always complete.',
             ),
             security: "is_granted('ROLE_PAT') or is_granted('ROLE_OAUTH2_COLLECTIONS:READ')",
@@ -41,7 +42,8 @@ use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
                 summary: 'Puzzle library summary of a player',
                 description: 'The sections of a player\'s puzzle library as the website shows them to you: public '
                     . 'collections (the system collection "default" when the player made it public, custom collections '
-                    . 'that are public) with their item counts, and the counts of the unsolved puzzles, wishlist, '
+                    . 'that are public, and the ones the player shared with you - reported as "private", the value '
+                    . 'is never "shared" for anybody but the owner) with their item counts, and the counts of the unsolved puzzles, wishlist, '
                     . 'lend/borrow list, sell/swap list (always public) and solved puzzles. A section the player keeps '
                     . 'private reports count 0 and visibility "private"; a private profile reports everything as 0 / '
                     . '"private" and no collections. The player behind an authorization-code token asking for their '

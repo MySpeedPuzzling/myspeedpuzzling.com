@@ -1,0 +1,17 @@
+{#
+    "Delete entry" with its confirm step (a <details>: works without JavaScript, no confirm()). The sale stays on the
+    sold/swapped history; the entry, its values and its photos go.
+
+    Variables: entry (PreviouslyOwnedEntry), in_modal (bool)
+#}
+<details class="previously-owned-delete" data-testid="previously-owned-delete">
+    <summary class="btn btn-outline-danger">{{ 'previously_owned.delete.button'|trans }}</summary>
+    <div class="previously-owned-delete-confirm">
+        <p class="fs-sm mb-2">{{ 'previously_owned.delete.confirm'|trans }}</p>
+        <form method="post" action="{{ path('previously_owned_delete', {entryId: entry.row.entryId}) }}"
+              {% if in_modal %}data-turbo-frame="modal-frame"{% else %}data-turbo="false"{% endif %}>
+            <input type="hidden" name="_token" value="{{ csrf_token('my_data_edit') }}">
+            <button type="submit" class="btn btn-danger" data-testid="previously-owned-delete-submit">{{ 'previously_owned.delete.submit'|trans }}</button>
+        </form>
+    </div>
+</details>

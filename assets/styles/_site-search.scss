@@ -350,6 +350,34 @@
     }
 }
 
+// "You own this" under a puzzle the signed-in viewer has (docs/features/collections/home-collection/README.md "Owner
+// tools") - under the row's text, a tap target of its own
+.ss-own {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: .375rem;
+    min-height: 2.75rem;
+    margin: -.375rem 0 .25rem 3.5rem; // the thumb (2.75rem) and the gap
+    color: var(--ss-muted);
+    font-size: .8125rem;
+    text-decoration: none;
+
+    i {
+        color: var(--ss-accent);
+    }
+
+    &:hover {
+        color: var(--ss-ink);
+    }
+}
+
+.ss-own-open {
+    color: var(--ss-accent);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 .ss-row-button {
     width: 100%;
     border: 0;

@@ -1,0 +1,15 @@
+{#
+    Under the visibility field of a collection form (custom collections and the main collection): what the three
+    choices mean, and - once the collection is saved as "Only people I choose" - the way to the people it is shared
+    with. Server-rendered, no JavaScript: choosing it and saving leads to the sharing page by itself.
+    Parameters: sharing_url (null on the create form), is_shared (the saved visibility).
+#}
+<small class="form-text text-muted d-block">
+    {{ 'collections.form.visibility_help'|trans }}
+    {{ 'collection_sharing.form_help'|trans }}
+</small>
+{% if sharing_url|default(null) is not null and is_shared|default(false) %}
+    <a href="{{ sharing_url }}" data-turbo-frame="_top" class="btn btn-link btn-sm px-0 collection-sharing-target" data-testid="collection-sharing-choose-link">
+        <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'collection_sharing.choose_people'|trans }}
+    </a>
+{% endif %}

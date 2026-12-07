@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetMyDataResults;
 use SpeedPuzzling\Web\Results\MyData\MyDataOwnFields;
 use SpeedPuzzling\Web\Results\MyData\MyDataPuzzleRow;
 use SpeedPuzzling\Web\Results\MyData\MyDataResultRow;
+use SpeedPuzzling\Web\Services\MyData\OwnCollectionTotals;
 use SpeedPuzzling\Web\Services\MyData\OwnFieldsInMyData;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\MyDataCriteria;
@@ -38,6 +39,7 @@ final class MyDataController extends AbstractController
         readonly private GetMyDataColumns $getMyDataColumns,
         readonly private GetExportableCollections $getExportableCollections,
         readonly private OwnFieldsInMyData $ownFieldsInMyData,
+        readonly private OwnCollectionTotals $ownCollectionTotals,
         readonly private ClockInterface $clock,
     ) {
     }
@@ -84,6 +86,10 @@ final class MyDataController extends AbstractController
             $parameters = [
                 'all_rows' => $tab === MyDataTab::Puzzles ? $facts['collectionItems'] : $facts['wishList'],
                 'collections' => $tab === MyDataTab::Puzzles ? $this->getExportableCollections->byPlayerId($player->playerId) : [],
+                // The strip of totals: the Puzzles tab only, of the collection chosen (or all) - two statements
+                'totals' => $tab === MyDataTab::Puzzles && $facts['collectionItems'] > 0
+                    ? $this->ownCollectionTotals->ofSignedInViewer($criteria->collectionId)
+                    : null,
             ];
         }
 

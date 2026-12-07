@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Entity\ListingRequestItem;
 use SpeedPuzzling\Web\Entity\ListingRequestOffer;
 use SpeedPuzzling\Web\Entity\Manufacturer;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\PreviouslyOwnedPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
@@ -452,6 +453,16 @@ readonly final class RevertPuzzleMergeRequestHandler
             }
 
             $item->puzzle = $restored;
+
+            return true;
+        });
+
+        $movedBack['previouslyOwnedPuzzles'] = $this->each(PreviouslyOwnedPuzzle::class, self::movedIds($migrated, 'previouslyOwnedPuzzles'), static function (PreviouslyOwnedPuzzle $entry) use ($onSurvivor, $restored): bool {
+            if ($onSurvivor($entry->puzzle) === false) {
+                return false;
+            }
+
+            $entry->puzzleMergedInto($restored);
 
             return true;
         });

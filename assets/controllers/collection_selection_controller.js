@@ -30,8 +30,16 @@ export default class extends Controller {
 
     checkboxTargetDisconnected() {
         // A card removed by a Turbo Stream (moved, removed) - recount once the DOM settled, the filters' "Total found"
-        // too (collection_filter_controller.js only counts when a filter changes)
+        // too (collection_filter_controller.js only counts when a filter changes). Once per batch of changes: a sort
+        // moves every card (Stimulus reports each as disconnected and connected again) - one recount, not 1,754
+        if (this.recountQueued) {
+            return;
+        }
+
+        this.recountQueued = true;
+
         queueMicrotask(() => {
+            this.recountQueued = false;
             this.update();
 
             const visibleCount = this.element.querySelector('[data-collection-filter-target~="visibleCount"]');

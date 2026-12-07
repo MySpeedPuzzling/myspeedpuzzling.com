@@ -11,7 +11,11 @@
         </a>
     </div>
 
-    <h1 class="h3 mb-4">{{ 'sell_swap_list.history.title'|trans }}</h1>
+    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-4">
+        <h1 class="h3 mb-0">{{ 'sell_swap_list.history.title'|trans }}</h1>
+        {# The page is the owner's alone (SoldSwappedHistoryController): what the puzzles kept is in My data #}
+        <a class="fs-sm" href="{{ path('my_data_previously_owned') }}" data-testid="history-previously-owned"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>{{ 'previously_owned.history_link'|trans }}</a>
+    </div>
 
     {% if items is empty %}
         <div class="text-center py-5">

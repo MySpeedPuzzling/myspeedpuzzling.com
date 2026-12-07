@@ -63,7 +63,7 @@ final class WishListDetailController extends AbstractController
         $collectionName = $this->translator->trans('wish_list.name');
 
         // Check visibility permissions
-        if ($visibility === CollectionVisibility::Private && $playerId !== $loggedPlayerProfile?->playerId) {
+        if ($visibility !== CollectionVisibility::Public && $playerId !== $loggedPlayerProfile?->playerId) {
             return $this->render('wishlist/private.html.twig', [
                 'player' => $player,
                 'collectionName' => $collectionName,

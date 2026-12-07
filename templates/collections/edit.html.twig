@@ -28,9 +28,7 @@
                     
                     <div class="mb-4">
                         {{ form_row(form.visibility) }}
-                        <small class="form-text text-muted">
-                            {{ 'collections.form.visibility_help'|trans }}
-                        </small>
+                        {{ include('collection_sharing/_visibility_help.html.twig', {sharing_url: sharing_url, is_shared: collection.visibility.value == 'shared'}) }}
                     </div>
 
                     {% if form.isDefault is defined %}

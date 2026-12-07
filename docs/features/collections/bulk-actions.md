@@ -68,6 +68,24 @@ batch with a puzzle already in the target.
 Tests: `tests/MessageHandler/SelectedCollectionPuzzlesHandlersTest.php`,
 `tests/Controller/SelectedCollectionPuzzlesControllerTest.php`.
 
+## Set a field… and Print labels (home collection, Owner tools - 2026-12-06)
+
+Two more actions of the collection pages' bar, **behind ⋯ on every screen** (`menu: true` - a new key of
+`_puzzle_selection_bar.html.twig`, so the bar stays one line on a laptop):
+
+- **Set a field…** - `SetFieldOnSelectedPuzzlesController` (`collection_selected_set_field`): pick one of the owner's
+  fields, type one value, "Only where it is empty" (default) or "Overwrite"; `SetCollectionItemsCustomValue`, two reads
+  for any selection, stale ids skipped and counted. Answer: modal closed + one toast, no refresh (the values are on no
+  card); the selection is cleared like after Move. 403 for non-members, 404 for another player's collection, 422 for an
+  invalid or empty value (nothing written).
+- **Print labels** - posts the ticked ids to `collection_labels` **without Turbo into a new tab** (`new_tab: true` -
+  `formtarget="_blank"` + `data-turbo="false"` on the button): a print page, not a modal; this page and its selection
+  stay. Members only for a posted selection (403); the whole collection by GET is every owner's. Web only: the native
+  apps' bar has no "Print labels" (`is_native_app()`).
+
+Details: `docs/features/collections/home-collection/README.md` "Owner tools". Tests:
+`tests/Controller/Collections/SetFieldOnSelectedPuzzlesTest.php`, `tests/Controller/Collections/CollectionLabelsTest.php`.
+
 ## Other lists: wishlist, sell/swap, unsolved, lend/borrow (shipped 2026-10-08)
 
 Jan's calls: all four lists, the fuller set of actions, members only (owner of the list with an active membership).

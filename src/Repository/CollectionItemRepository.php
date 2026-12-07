@@ -115,6 +115,43 @@ readonly final class CollectionItemRepository
     }
 
     /**
+     * The player's items of the selected puzzles in one collection (null = the system collection), by player id - the
+     * bulk "Set a field…" loads nothing else (docs/features/collections/home-collection/README.md "Owner tools"). One
+     * statement; an id of another player's collection simply finds nothing.
+     *
+     * @param list<string> $puzzleIds
+     * @return list<CollectionItem>
+     */
+    public function findOfPlayerInCollection(string $playerId, null|string $collectionId, array $puzzleIds): array
+    {
+        $puzzleIds = array_values(array_filter($puzzleIds, static fn (string $id): bool => Uuid::isValid($id)));
+
+        if ($puzzleIds === [] || Uuid::isValid($playerId) === false || ($collectionId !== null && Uuid::isValid($collectionId) === false)) {
+            return [];
+        }
+
+        $queryBuilder = $this->entityManager->createQueryBuilder()
+            ->select('item')
+            ->from(CollectionItem::class, 'item')
+            ->where('item.player = :player')
+            ->andWhere('item.puzzle IN (:puzzleIds)')
+            ->setParameter('player', $playerId)
+            ->setParameter('puzzleIds', $puzzleIds, ArrayParameterType::STRING);
+
+        if ($collectionId === null) {
+            $queryBuilder->andWhere('item.collection IS NULL');
+        } else {
+            $queryBuilder->andWhere('item.collection = :collection')
+                ->setParameter('collection', $collectionId);
+        }
+
+        /** @var list<CollectionItem> $items */
+        $items = $queryBuilder->getQuery()->getResult();
+
+        return $items;
+    }
+
+    /**
      * The player's items of the selected puzzles in every collection, the system one included
      * (docs/features/collections/bulk-actions.md).
      *

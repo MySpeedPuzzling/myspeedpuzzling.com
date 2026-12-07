@@ -4,6 +4,25 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Home collection (`docs/features/collections/home-collection/README.md`, `STATUS.md`, 2026-12-06)
+
+- [ ] The Panther suite (not run by CI) has drifted red on `main`: 6 TomSelect add-to-collection pickers (`.ts-dropdown .option` never shows), `AddTimeRequiredFieldsTest` brand question, `CoPuzzlerPickerTest` order - found 2026-12-07, identical on `origin/main`.
+
+- [ ] The ready-made field "Copies" overlaps the real number of copies (`collection_item.copies`, D4): map the data
+  import's Copies column (`HeaderMatcher`) to the real number, move existing "Copies" values over, then stop offering
+  the field (`StandardCustomField::isOffered()`, like Artist) - kept for now so an import does not lose the column
+  (2026-12-06: 2 players have the field in production - retire it together with the import mapping, never before).
+- [ ] A listing photo removed by a database cascade (its private photo's item removed, collection deleted, Undo) leaves
+  its public object `players/<id>/listing-*.jpg` in the bucket (unreferenced, unguessable key) - the daily prune walks
+  only `private/copies/`; delete those objects in the handlers that remove items, or let the prune list them per player.
+- [ ] Lightbox swipe on phones (buttons + arrow keys today).
+- [ ] A commit failing after `PublishListingPhotos` copied an object leaves an unreferenced public `players/<id>/listing-*.jpg` - the daily prune walks `private/copies/` only; extend it or accept
+- [ ] The unused Live component `MarkAsSoldSwappedForm` (+ `templates/components/MarkAsSoldSwappedForm.html.twig`) still carries the old "removes from all your collections" text - delete it?
+- [ ] "Delete entry" (Previously owned) with an expired CSRF token inside the modal answers a 303 into `modal-frame` -
+  the modal goes blank and the "page was open too long" flash is lost; answer a closing stream + warning toast there
+- [ ] The sort's idle DOM catch-up waits while the focus stays inside the list (a keyboard user tabbing through cards
+  keeps the CSS `order` until they leave it) - fine for now, revisit if it shows
+
 ## Year of birth - age groups (`docs/features/player-birth-year.md`, 2026-12-06)
 
 - [ ] Jan: App Store Connect App Privacy - confirm "Other Data" (App Functionality) covers the year of birth (`docs/features/mobile-apps/store/privacy-answers.md`). Google Play needs no change: "Other info" was already declared as collected, optional, App functionality, not shared (checked in the console 2026-12-07)
@@ -591,17 +610,16 @@ Candidates for work of their own - none is part of the import. What each is and 
 - [ ] The values of a collection item go with the item when the puzzle is marked as sold or swapped - carry them
   onto the sold/swapped history and its export section (`sold_swapped`); then the ready-made field "Sold for" (taken
   out in the review of 1b: it would promise what the app drops) can come back
-- [ ] One message for the comment and the fields of the collection item's edit form (today: a check, then
-  `EditCollectionItemComment`, then `SetCollectionItemCustomValues` - two transactions)
+- [ ] One message for the comment, the copies and the fields of "Your copy" (today: a check, then
+  `EditCollectionItemComment`, `ChangeCollectionItemCopies`, then `SetCollectionItemCustomValues` - up to three
+  transactions)
 - [ ] A rollback to an image from before the `rating` type breaks the manage page (and the forms) for a player who
   made a rating field - `CustomFieldType::from()` on an unknown type. Fail open there: skip a field of a type the
   code does not know
 - [ ] In a real browser (1b, 2026-11-14): the rating's star buttons - in the add form's block, the values form of a
-  result (page and modal) and the collection item's edit form: tap targets, the lit stars, "No rating", keyboard
-- [ ] "My data" is the place to see and edit collection values in bulk (stage 2); until then they are in the item's
-  edit form and the export only - on purpose nothing on the collection page
-- [ ] The collection item's edit form is titled "Edit comment" (`collections.edit_comment.title`) although it holds
-  the player's fields too - rename when the form is next touched (6 locales)
+  result (page and modal) and "Your copy" of a collection puzzle: tap targets, the lit stars, "No rating", keyboard
+- [ ] The `collections.edit_comment.*` keys are unused since "Your copy" replaced the "Edit comment" page (home
+  collection S1) - remove them from the 6 locales with the locales pass
 - [ ] In a real browser again after the review round (2026-11-14): the values form saved from the modal over the
   full-page result (the modal closes, the page refreshes with the flash) and from inside the result detail's own
   modal (the detail comes back with the new values); the 44 px button of the result block
@@ -859,7 +877,7 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
       without `--apply` first to see the rule). Done 2026-10-14 (Jan's OK): applied; a preflight from the site's origin answers 200 with the headers, another origin 403.
 - [x] The images proxy (`img.*/original/<key>` through imgproxy) can fetch ANY key of the bucket, `online/…` evidence
       included. The keys are unguessable (UUIDv7 in the path), but before any public use deny the `online/` prefix in
-      the images nginx (lily.srv) - or move the evidence to a bucket of its own. Done 2026-10-14 (lily.srv `2b90668`): `online/` refused under `/original/`, `/puzzle/` and any `plain/` source, and only `plain/` sources accepted (the base64 form would bypass a path rule) - verified on production (404).
+      the images nginx (lily.srv) - or move the evidence to a bucket of its own. Done 2026-10-14 (lily.srv `2b90668`): `online/` refused under `/original/`, `/puzzle/` and any `plain/` source, and only `plain/` sources accepted (the base64 form would bypass a path rule) - verified on production (404). 2026-12-06 (lily.srv `5ef6806`): that check passed a base64 source with a segment reading "plain" - now an allow-list of `/preset:<name>/plain/`, `/original/`, `/puzzle/`.
 - [x] Spike S5 (`spikes.md`): does Hetzner Object Storage enforce a signed `Content-Length` / `Content-Type` in a
       presigned PUT (MinIO does: another length or type is 403 SignatureDoesNotMatch)? If not, VerifyOnlineMedia's
       size/type check is the only guard - it deletes what was not declared. **Yes** (production bucket, 2026-10-14): a presigned PUT signed for 100 B `image/jpeg` accepts exactly that (200); 200 B or `text/html` → 403 SignatureDoesNotMatch. VerifyOnlineMedia's check is the second guard, not the only one.

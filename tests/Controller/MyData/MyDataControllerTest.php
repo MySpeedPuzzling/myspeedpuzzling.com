@@ -615,10 +615,11 @@ final class MyDataControllerTest extends WebTestCase
         }
 
         // Beside the 4 every signed-in page loads - results: the facts, the page, the fields, the page's values, the
-        // chooser (5); puzzles: those + the solve summary + the collections of the filter (7); wish list: the facts,
-        // the page, the solve summary, the chooser (4)
+        // chooser (5); puzzles: those + the solve summary + the collections of the filter (7) + the totals strip and
+        // the sums of the owner's "Missing pieces" / "Price paid" (2, Owner tools); wish list: the facts, the page, the
+        // solve summary, the chooser (4)
         self::assertLessThanOrEqual(9, $small['results']);
-        self::assertLessThanOrEqual(11, $small['puzzles']);
+        self::assertLessThanOrEqual(13, $small['puzzles']);
         self::assertLessThanOrEqual(8, $small['wishlist']);
 
         // 120 more results with values, 5 more fields, values on every collection item

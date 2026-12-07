@@ -17,6 +17,7 @@ use LogicException;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Events\PuzzleAddedToCollection;
+use SpeedPuzzling\Web\Exceptions\InvalidCopies;
 use SpeedPuzzling\Web\Value\CustomValues;
 
 #[Entity]
@@ -24,6 +25,18 @@ use SpeedPuzzling\Web\Value\CustomValues;
 class CollectionItem implements EntityWithEvents
 {
     use HasEvents;
+
+    public const int MAX_COPIES = 99;
+
+    /**
+     * How many of this puzzle the owner keeps in this collection, 1 to MAX_COPIES (docs/features/collections/
+     * home-collection/README.md "The model", D4). Public like the comment - a "2 copies" badge is for everybody. How
+     * many the player owns is the largest number over their items of the puzzle; a copy to another collection takes
+     * the number along, two items becoming one keep the larger one (never the sum: the same box may be listed twice).
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::INTEGER, options: ['default' => 1])]
+    public int $copies = 1;
 
     /**
      * The owner's own values on this item, keyed by custom field id (docs/features/custom-fields.md "Collection
@@ -69,6 +82,31 @@ class CollectionItem implements EntityWithEvents
     public function changeComment(null|string $comment): void
     {
         $this->comment = $comment;
+    }
+
+    /**
+     * @throws InvalidCopies
+     */
+    public function changeCopies(int $copies): void
+    {
+        if ($copies < 1 || $copies > self::MAX_COPIES) {
+            throw new InvalidCopies();
+        }
+
+        $this->copies = $copies;
+    }
+
+    /**
+     * Two items of one player become one (CollectionItemRows::becomeOne()): the staying item keeps the larger number of
+     * copies - never the sum, the same box may have been listed in both collections.
+     */
+    public function keepTheLargerCopiesOf(self $leaving): void
+    {
+        if ($leaving->player->id->equals($this->player->id) === false) {
+            throw new LogicException('Copies never move between two players.');
+        }
+
+        $this->copies = max($this->copies, $leaving->copies);
     }
 
     /**

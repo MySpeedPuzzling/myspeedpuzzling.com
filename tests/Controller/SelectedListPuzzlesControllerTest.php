@@ -133,6 +133,35 @@ final class SelectedListPuzzlesControllerTest extends WebTestCase
         self::assertSame(0, $this->rows('sell_swap_list_item', PuzzleFixture::PUZZLE_1000_03));
     }
 
+    public function testSellOrSwapListingsAreAskedHowTheyLeftOnceForAll(): void
+    {
+        $browser = $this->member();
+
+        // PUZZLE_1000_03 is listed to sell only: nothing to ask
+        $crawler = $browser->request('POST', '/en/my-lists/sell-swap/selected/sold', ['puzzleIds' => [PuzzleFixture::PUZZLE_1000_03]], server: self::FRAME);
+        self::assertCount(0, $crawler->filter('[data-testid="bulk-sold-how"]'));
+
+        // PUZZLE_1000_01 is listed as "Either Sell or Swap" (SELLSWAP_03)
+        $crawler = $browser->request('POST', '/en/my-lists/sell-swap/selected/sold', [
+            'puzzleIds' => [PuzzleFixture::PUZZLE_1000_03, PuzzleFixture::PUZZLE_1000_01],
+        ], server: self::FRAME);
+        self::assertSame(['sold', 'swapped'], $crawler->filter('[data-testid="bulk-sold-how"] input[name="how"]')->extract(['value']));
+        self::assertNotNull($crawler->filter('[data-testid="bulk-sold-how"] input[value="sold"]')->attr('checked'));
+
+        $browser->request('POST', '/en/my-lists/sell-swap/selected/sold', [
+            '_token' => 'csrf-token',
+            'puzzleIds' => [PuzzleFixture::PUZZLE_1000_01],
+            'confirm' => '1',
+            'how' => 'swapped',
+        ], server: self::FRAME);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('swapped', $this->connection()->fetchOne(
+            'SELECT how FROM previously_owned_puzzle WHERE player_id = :player AND puzzle_id = :puzzle',
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'puzzle' => PuzzleFixture::PUZZLE_1000_01],
+        ));
+    }
+
     public function testUnsolvedLendLeavesBorrowedPuzzlesOut(): void
     {
         $browser = $this->member();

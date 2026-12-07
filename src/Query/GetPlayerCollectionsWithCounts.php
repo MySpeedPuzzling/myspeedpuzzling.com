@@ -7,12 +7,14 @@ namespace SpeedPuzzling\Web\Query;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\CollectionOverviewWithCount;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 
 readonly final class GetPlayerCollectionsWithCounts
 {
     public function __construct(
         private Connection $database,
+        private CollectionAccess $collectionAccess,
     ) {
     }
 
@@ -34,12 +36,52 @@ SQL;
     }
 
     /**
+     * The custom collections the current viewer may see (CollectionAccess): all of them for the owner, public ones
+     * for guests and tokens without a player, plus the ones shared with a chosen viewer - in the same statement.
+     *
+     * @return array<CollectionOverviewWithCount>
+     */
+    public function byPlayerIdForViewer(string $playerId): array
+    {
+        $viewerId = $this->collectionAccess->viewerId();
+
+        if ($viewerId === strtolower($playerId)) {
+            return $this->byPlayerId($playerId);
+        }
+
+        if ($viewerId === null) {
+            return $this->byPlayerId($playerId, includePrivate: false);
+        }
+
+        $shared = CollectionAccess::sqlSharedCustomCollection('c', ':viewerId');
+        $collections = $this->fetch($playerId, "AND (c.visibility = 'public' OR {$shared})", ['viewerId' => $viewerId]);
+
+        foreach ($collections as $collection) {
+            if ($collection->visibility === CollectionVisibility::Shared) {
+                $this->collectionAccess->noteSharedCollectionShown();
+            }
+        }
+
+        return $collections;
+    }
+
+    /**
+     * `includePrivate: false` = public ones only (a shared collection is not public - fails closed).
+     *
      * @return array<CollectionOverviewWithCount>
      */
     public function byPlayerId(string $playerId, bool $includePrivate = true): array
     {
-        $visibilityCondition = $includePrivate ? '' : "AND c.visibility = 'public'";
+        return $this->fetch($playerId, $includePrivate ? '' : "AND c.visibility = 'public'", []);
+    }
 
+    /**
+     * @param array<string, string> $parameters
+     *
+     * @return array<CollectionOverviewWithCount>
+     */
+    private function fetch(string $playerId, string $visibilityCondition, array $parameters): array
+    {
         $query = <<<SQL
 SELECT 
     c.id, 
@@ -62,6 +104,7 @@ SQL;
         $collections = $this->database
             ->executeQuery($query, [
                 'playerId' => $playerId,
+                ...$parameters,
             ])
             ->fetchAllAssociative();
 

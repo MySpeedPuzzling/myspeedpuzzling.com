@@ -1,0 +1,19 @@
+{#
+    The owner's own values kept on a "Previously owned" entry, read-only (docs/features/collections/home-collection/
+    README.md "Selling and swapping") - handed in by PreviouslyOwnedOfViewer, which resolves the signed-in owner itself.
+    Nothing at all when the entry holds no value.
+
+    Inputs: own_field_values (OwnCustomValues), entry_id
+#}
+{% set filled = own_field_values.filledOn(entry_id) %}
+{% if filled is not empty %}
+    <section class="mb-3" data-testid="previously-owned-my-fields">
+        <h2 class="h6 mb-2"><i class="bi bi-lock me-1 text-muted" aria-hidden="true"></i>{{ 'previously_owned.sheet.my_fields'|trans }}</h2>
+        <dl class="previously-owned-details mb-0">
+            {% for entry in filled %}
+                <dt>{{ my_field_label(entry.field) }}</dt>
+                <dd class="text-break"{% if entry.field.type.value == 'text' %} style="white-space: pre-line;"{% endif %}>{{ my_field_value_text(entry.field, entry.value) }}</dd>
+            {% endfor %}
+        </dl>
+    </section>
+{% endif %}

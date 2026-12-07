@@ -159,7 +159,9 @@ Plan first, then what the build did where it differs.
   hidden scrollbar, bleeding to the screen edge below `lg`), cards `popular-<strip>-<puzzleId>` /
   `popular-event-<kind>-<id>`; previous/next (`popular_strip_controller.js`, lazy) only under `(hover: hover) and
   (pointer: fine)` and hidden while the strip fits. Strips are `data-live-ignore`: a window switch never re-renders them
-  (pictures stay loaded); they are rebuilt with the page. Event cards: name (series → `competition_series_detail`,
+  (pictures stay loaded); they are rebuilt with the page. The library never removes a live-ignore element, so they sit in
+  wrappers rendered always whose id says starting view or search (`#puzzle-search-strips-on|off`,
+  `#puzzle-search-events-strip-on|off`) - a changed id replaces the wrapper's content, so a filter or a term drops them. Event cards: name (series → `competition_series_detail`,
   competition → `event_detail`), up to 4 thumbnails, the puzzlers count. Most wanted's figure = "On N wishlists".
 - Platforms (`is_ios()` / `is_android()` / `is_web()`): iOS - the switch styled as a segmented control (HIG); Android -
   Material 3 single-select filter chips in a scrolling row (four long labels don't fit 360 dp as segmented buttons);

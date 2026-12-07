@@ -148,6 +148,30 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertStringNotContainsString('period=', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'));
     }
 
+    /**
+     * What the morph between the views leans on (the library pairs elements by id; it never removes a `data-live-ignore`
+     * element, and replaces an element's content when its id changed): the strips sit in wrappers whose id says starting
+     * view or search - else they stayed over a filter's results - and every view's list sits in `#puzzle-search-results`
+     * (else a month → All time switch kept rows of the other list)
+     */
+    public function testTheViewsKeepTheIdsTheirMorphNeeds(): void
+    {
+        self::seedPopularWeek();
+
+        foreach ([[], ['period' => 'month'], ['period' => 'all-time']] as $data) {
+            $crawler = new Crawler($this->component($data)->render()->toString());
+            self::assertCount(1, $crawler->filter('#puzzle-search-results'));
+            self::assertCount(1, $crawler->filter('#puzzle-search-events-strip-on > .popular-strip'));
+            self::assertCount(3, $crawler->filter('#puzzle-search-strips-on > .popular-strip'));
+        }
+
+        $crawler = new Crawler($this->component(['pieces' => '1000'])->render()->toString());
+        self::assertCount(1, $crawler->filter('#puzzle-search-results'));
+        self::assertCount(1, $crawler->filter('#puzzle-search-events-strip-off'));
+        self::assertCount(1, $crawler->filter('#puzzle-search-strips-off'));
+        self::assertCount(0, $crawler->filter('#puzzle-search-strips-on, #puzzle-search-events-strip-on'));
+    }
+
     public function testShowMoreAppendsTheWindowsNextRowsThenOffersTheWholeCatalogue(): void
     {
         $week = self::seedPopularWeek(35);

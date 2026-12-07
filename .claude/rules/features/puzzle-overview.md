@@ -45,7 +45,9 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
 - **Rows**: `_puzzle_item.html.twig` with `popular_entry` ("N puzzlers", the chip on its own line `.popular-row-chip`,
   `puzzle/_popular_chip.html.twig`); ids `puzzle-list-item-<puzzleId>`; strip cards `popular-<strip>-<puzzleId>`, event
   cards `popular-event-<kind>-<id>` (`RefreshedPageRowIdsTest`). Strips are `data-live-ignore` (a switch never re-renders
-  them; the page does).
+  them; the page does) inside always-rendered wrappers `#puzzle-search-events-strip-on|off` / `#puzzle-search-strips-on|off`:
+  the library never removes a live-ignore element, a changed wrapper id makes it replace the content (a filter drops the
+  strips) - pinned by `PuzzlesPopularViewTest::testTheViewsKeepTheIdsTheirMorphNeeds`.
 - **"Show more"**: `puzzle_search_items?period=week|month&offset=N` serves the popular list only while the criteria are
   default; its last page sends `endHtml` ("Browse all puzzles"). `puzzle_load_more_controller.js` marks appended rows
   `data-msp-appended` and removes them on the component's `render:started` - the library keeps a script-added element

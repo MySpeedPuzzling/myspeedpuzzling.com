@@ -270,11 +270,17 @@
        then the strips. A term or a filter shows the search exactly as before. #}
     {% set ps_popular = this.popularView %}
     {% set ps_popular_list = ps_popular is not null ? ps_popular.list : null %}
-    {% if ps_popular is not null %}
-        {% if ps_popular.strips.eventsThisWeek is not empty %}
+    {# The strips are data-live-ignore (a window switch keeps them and their loaded pictures), and the library never removes
+       such an element - so they sit in a wrapper rendered always, whose id differs between the starting view and a search:
+       a changed id makes the library replace the wrapper's content (the strips leave with a filter, come back without). #}
+    {% set ps_strips_state = ps_popular is not null ? 'on' : 'off' %}
+    <div id="puzzle-search-events-strip-{{ ps_strips_state }}">
+        {% if ps_popular is not null and ps_popular.strips.eventsThisWeek is not empty %}
             {{ include('puzzle/_popular_events_strip.html.twig', {events: ps_popular.strips.eventsThisWeek}, with_context = false) }}
         {% endif %}
+    </div>
 
+    {% if ps_popular is not null %}
         <div class="popular-head" id="puzzle-search-popular-head">
             <h2 class="popular-title">{{ 'popular_puzzles.title'|trans }}</h2>
             {{ include('puzzle/_popular_switch.html.twig', {options: this.periodOptions, shown: ps_popular.window}, with_context = false) }}
@@ -392,18 +398,20 @@
         </div>
     {% endif %}
 
-    {% if ps_popular is not null %}
-        {% set ps_strips = ps_popular.strips %}
-        {% if ps_strips.rising is not empty %}
-            {{ include('puzzle/_popular_strip.html.twig', {key: 'rising', cards: ps_strips.rising, figure: 'popular_puzzles.figure.puzzlers'}, with_context = false) }}
+    <div id="puzzle-search-strips-{{ ps_strips_state }}">
+        {% if ps_popular is not null %}
+            {% set ps_strips = ps_popular.strips %}
+            {% if ps_strips.rising is not empty %}
+                {{ include('puzzle/_popular_strip.html.twig', {key: 'rising', cards: ps_strips.rising, figure: 'popular_puzzles.figure.puzzlers'}, with_context = false) }}
+            {% endif %}
+            {% if ps_strips.newInCatalogue is not empty %}
+                {{ include('puzzle/_popular_strip.html.twig', {key: 'new', cards: ps_strips.newInCatalogue, figure: 'popular_puzzles.figure.puzzlers'}, with_context = false) }}
+            {% endif %}
+            {% if ps_strips.mostWanted is not empty %}
+                {{ include('puzzle/_popular_strip.html.twig', {key: 'wanted', cards: ps_strips.mostWanted, figure: 'popular_puzzles.figure.wishlists'}, with_context = false) }}
+            {% endif %}
         {% endif %}
-        {% if ps_strips.newInCatalogue is not empty %}
-            {{ include('puzzle/_popular_strip.html.twig', {key: 'new', cards: ps_strips.newInCatalogue, figure: 'popular_puzzles.figure.puzzlers'}, with_context = false) }}
-        {% endif %}
-        {% if ps_strips.mostWanted is not empty %}
-            {{ include('puzzle/_popular_strip.html.twig', {key: 'wanted', cards: ps_strips.mostWanted, figure: 'popular_puzzles.figure.wishlists'}, with_context = false) }}
-        {% endif %}
-    {% endif %}
+    </div>
 </div>
 
 {% macro placeholder(props) %}

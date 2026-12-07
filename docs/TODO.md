@@ -53,14 +53,6 @@ that would otherwise be forgotten. Newest section on top.
   import's Copies column (`HeaderMatcher`) to the real number, move existing "Copies" values over, then stop offering
   the field (`StandardCustomField::isOffered()`, like Artist) - kept for now so an import does not lose the column
   (2026-12-06: 2 players have the field in production - retire it together with the import mapping, never before).
-- [ ] A listing photo removed by a database cascade (its private photo's item removed, collection deleted, Undo) leaves
-  its public object `players/<id>/listing-*.jpg` in the bucket (unreferenced, unguessable key) - the daily prune walks
-  only `private/copies/`; delete those objects in the handlers that remove items, or let the prune list them per player.
-- [ ] Lightbox swipe on phones (buttons + arrow keys today).
-- [ ] A commit failing after `PublishListingPhotos` copied an object leaves an unreferenced public `players/<id>/listing-*.jpg` - the daily prune walks `private/copies/` only; extend it or accept
-- [ ] The unused Live component `MarkAsSoldSwappedForm` (+ `templates/components/MarkAsSoldSwappedForm.html.twig`) still carries the old "removes from all your collections" text - delete it?
-- [ ] "Delete entry" (Previously owned) with an expired CSRF token inside the modal answers a 303 into `modal-frame` -
-  the modal goes blank and the "page was open too long" flash is lost; answer a closing stream + warning toast there
 - [ ] The sort's idle DOM catch-up waits while the focus stays inside the list (a keyboard user tabbing through cards
   keeps the CSS `order` until they leave it) - fine for now, revisit if it shows
 

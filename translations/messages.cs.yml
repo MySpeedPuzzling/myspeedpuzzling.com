@@ -3597,7 +3597,6 @@ recap_progress:
   "membership_required":
     "title": "Funkce pouze pro členy"
     "message": "Seznam k prodeji/výměně je dostupný výhradně členům."
-  "login_required": "Pro správu seznamu k prodeji/výměně musíte být přihlášeni."
   "listing_type":
     "sell": "Prodej"
     "swap": "Výměna"
@@ -3668,8 +3667,6 @@ recap_progress:
     "title": "Označit jako prodáno/vyměněno"
     "button": "Označit jako prodáno/vyměněno"
     "confirm": "Potvrdit"
-    "warning": "Toto odebere puzzle z vašeho seznamu k prodeji/výměně a ze všech vašich sbírek."
-    "success": "Puzzle bylo označeno jako prodáno/vyměněno a odebráno z vašich sbírek."
     "buyer_input": "Kupec"
     "buyer_input_help": "Zadejte kód hráče kupce (např. #ABC123) nebo jméno. Nechte prázdné, pokud není známo."
     "buyer_input_placeholder": "#ABC123 nebo jméno..."

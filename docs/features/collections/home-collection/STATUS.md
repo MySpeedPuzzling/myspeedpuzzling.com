@@ -562,8 +562,9 @@ removing the row); the "Saved, but …" warning toast after an edit in the modal
 - The images nginx / imgproxy must serve `players/<id>/listing-*.jpg` like other public pictures (no change expected:
   same directory as finished-puzzle photos) - check on lily before `COPY_PHOTOS` goes on.
 - A commit failing after `Filesystem::copy()` leaves an unreferenced public object; the daily prune covers
-  `private/copies/` only. Extend `PruneCopyPhotos` to `players/*/listing-*`? (not done: it would list every player
-  directory.)
+  `private/copies/` only. Extend `PruneCopyPhotos` to `players/*/listing-*`? **Done 2026-12-07** (follow-ups): the
+  prune walks `players/` too and takes only listing-photo keys (~80k objects listed a night, measured on production).
 - The unused Live component `MarkAsSoldSwappedForm` (+ its template) still exists and uses the old texts - delete it?
+  **Deleted 2026-12-07** with its three texts no other page used.
 - Bulk "Mark as sold/swapped" on a "Sell or swap" listing records sold; ask in the bulk dialog too?
 - Other locales for `previously_owned.*` / `listing_photos.*` are for the locales pass.

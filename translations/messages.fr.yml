@@ -3541,7 +3541,6 @@ competition_referees:
     "button": "Retirer de la liste vente/échange"
     "success": "Le puzzle a été retiré de votre liste vente/échange."
   "already_in_list": "Ce puzzle est déjà dans votre liste vente/échange."
-  "login_required": "Vous devez être connecté pour gérer votre liste vente/échange."
   "membership_required":
     "title": "Fonctionnalité réservée aux membres"
     "message": "La liste vente/échange est disponible exclusivement aux membres."
@@ -3549,11 +3548,9 @@ competition_referees:
     "title": "Marquer comme vendu/échangé"
     "button": "Marquer comme vendu/échangé"
     "confirm": "Confirmer"
-    "warning": "Cela retirera le puzzle de votre liste vente/échange et de toutes vos collections."
     "buyer_input": "Acheteur"
     "buyer_input_help": "Entrez le code joueur de l'acheteur (par ex. #ABC123) ou son nom. Laissez vide si inconnu."
     "buyer_input_placeholder": "#ABC123 ou nom..."
-    "success": "Le puzzle a été marqué comme vendu/échangé et retiré de vos collections."
   "back_to_list": "Retour à la liste vente/échange"
   "flash":
     "updated": "Les paramètres de la liste vente/échange ont été mis à jour avec succès."

@@ -4153,7 +4153,6 @@ sell_swap_list:
         button: "Remove from Sell/Swap List"
         success: "Puzzle was removed from your sell/swap list."
     already_in_list: "This puzzle is already in your sell/swap list."
-    login_required: "You must be logged in to manage your sell/swap list."
     not_in_collection: "Add to collection first"
     membership_required:
         title: "Members Only Feature"
@@ -4162,11 +4161,9 @@ sell_swap_list:
         title: "Mark as Sold/Swapped"
         button: "Mark as Sold/Swapped"
         confirm: "Confirm"
-        warning: "This will remove the puzzle from your sell/swap list and all your collections."
         buyer_input: "Buyer"
         buyer_input_help: "Enter the buyer's player code (e.g. #ABC123) or name. Leave empty if unknown."
         buyer_input_placeholder: "#ABC123 or name..."
-        success: "Puzzle was marked as sold/swapped and removed from your collections."
     back_to_list: "Back to Sell/Swap List"
     flash:
         updated: "Sell/swap list settings were successfully updated."

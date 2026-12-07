@@ -1,0 +1,3 @@
+{# "Delete entry" sent from the sheet with a token that expired: the modal closes, nothing is deleted, a warning toast says why #}
+{{ include('_modal_close_stream.html.twig') }}
+{{ include('_toast_stream.html.twig', {message: message, type: 'warning'}) }}

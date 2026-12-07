@@ -110,6 +110,17 @@ final class CopyPhotosScriptTest extends TestCase
         self::assertSame(['asked' => $stale['asked'], 'open' => true, 'src' => 'https://store.test/fresh0.jpg?X-Amz-Signature=x'], $stale);
     }
 
+    public function testTheLightboxFollowsASwipeOnATouchScreen(): void
+    {
+        ['swipe' => $swipe] = $this->scenarios(['swipe']);
+
+        // left → 2, left → 3, left past the last → 3, right → 2, short → 2, mouse drag → 2, pinch → 2
+        self::assertSame(['1 of 3', '2 of 3', '3 of 3', '3 of 3', '2 of 3', '2 of 3', '2 of 3', '2 of 3'], $swipe['seen']);
+        self::assertTrue($swipe['openAfterItsClick'], 'The click a swipe ends with is no tap on the backdrop');
+        self::assertTrue($swipe['openAfterShortDown']);
+        self::assertTrue($swipe['closed'], 'A swipe down closes it');
+    }
+
     /**
      * @param list<string> $names
      * @return array<string, array<mixed>>

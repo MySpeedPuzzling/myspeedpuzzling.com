@@ -159,10 +159,10 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
   the listing row goes with the private row however that row goes (deleted by hand, with its item removed from a
   collection, its collection deleted, an import's Undo); the two explicit deletes also call
   `ListingPhotosGoing::copyPhotosGoing()` first so the public object is deleted after the commit. A cascade leaves its
-  public object behind (unreferenced, an unguessable key - docs/TODO.md). Edge: a puzzle in two collections has a photo
+  public object behind until the daily prune takes it (unreferenced, an unguessable key). Edge: a puzzle in two collections has a photo
   row per item; removing it from the collection whose row was published takes the photo off the listing although the
-  other collection still shows it - tick it again. A commit failing after the copy leaves an unreferenced public object (the daily
-  prune covers `private/copies/` only).
+  other collection still shows it - tick it again. A commit failing after the copy leaves an unreferenced public object - the daily
+  prune takes it too.
 
 #### As built (S2, 2026-12-06)
 
@@ -181,8 +181,8 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
   (JS: the caption becomes an inline field, Enter saves, Esc puts it back; without JS the field is always under the
   photo), Move left / right (only where possible), Delete with a confirm step inside the menu (no `confirm()`).
 - **Lightbox:** a thumbnail is a link to the full photo (new tab without JS); with JS it opens a full-screen
-  `<dialog>`: the photo, its caption, "2 of 4", previous / next (buttons + arrow keys), Esc / ✕ closes and focus goes
-  back to the thumbnail. Esc in the lightbox, the menu or the caption never reaches the "Your copy" modal under it.
+  `<dialog>`: the photo, its caption, "2 of 4", previous / next (buttons + arrow keys; on a touch screen a swipe left /
+  right, a pinch still zooms), Esc / ✕ / a swipe down closes and focus goes back to the thumbnail. Esc in the lightbox, the menu or the caption never reaches the "Your copy" modal under it.
 - **Adding:** several photos at once (`multiple`, `accept="image/*"`), up to the places left - the rest is said above
   the grid. Each is probed (a photo the phone can not read is said on its tile and reported, `photo_readability.js`),
   shrunk like every photo (what its EXIF said read first), uploaded in the background (`PhotoUpload`, field
@@ -214,8 +214,10 @@ The sale's price is shown from `sold_swapped_item` (the entry links to it) - no 
   `Cache-Control: private, no-store` (`CopyPhotoUrlsCacheSubscriber`). The script reads the section again (GET, stream)
   before opening the lightbox when its URLs have less than 3 minutes left, and once when a thumbnail fails to load.
 - **Prune:** `myspeedpuzzling:prune-copy-photos` (daily, cron line in STATUS.md's launch list) dispatches
-  `PruneCopyPhotos` (outside a transaction): objects under `private/copies/` older than 24 h, in batches of 500, deleted
-  when no row names them.
+  `PruneCopyPhotos` (outside a transaction): objects under `private/copies/` and the listing photos among `players/`
+  (`ListingPhotoLimits::isListingPhotoPath()` - nothing else of a player's public directory) older than 24 h, in
+  batches of 500, deleted when no row names them. Walking `players/` lists every public object of every player
+  (~80k finish photos in 2026-12: ~80 list requests a night) - fine at 04:36; split it per player if it ever is not.
 - **Export:** `collection_items.photos` = the number of photos (never a URL or key). Captions are withheld from Sentry
   (`GenericObjectSerializer`).
 - **Guards:** `CopyPhotosCoverageTest` (who may read the rows / objects / URLs, the URL service's signature),

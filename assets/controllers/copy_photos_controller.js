@@ -22,7 +22,8 @@ import { probePhoto } from '../photo_readability.js';
  *   item outside the controller - a swapped section, or a sheet closed and opened again, gets the tiles of the uploads
  *   still running put back, and an upload that finishes after the sheet closed is still attached.
  * - **Lightbox**: a thumbnail opens the full photo in a <dialog> (prev / next, arrows, Esc - which never reaches the
- *   modal under it). The URLs live 15 minutes: an old section, or a picture that fails, is read again first.
+ *   modal under it; on a touch screen a swipe left / right goes to the next / previous photo and a swipe down closes
+ *   it, a pinch never counts). The URLs live 15 minutes: an old section, or a picture that fails, is read again first.
  * - **⋯ menu**: <details> (one open at a time, Esc and a tap outside close it); "Add / Edit caption" turns the caption
  *   into an inline field (Enter saves, Esc cancels); Move / Delete are Turbo form submits answered by the stream.
  * - **Focus**: a change that replaces the section puts focus back where it belongs (the moved photo, the next photo
@@ -34,6 +35,8 @@ const STREAM = 'text/vnd.turbo-stream.html';
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/avif'];
 // URLs older than this before their end are minted again before the full photo opens
 const URL_MARGIN_MS = 3 * 60 * 1000;
+// How far a finger travels before it counts as a swipe in the lightbox (down to close: 1.6× that)
+const SWIPE_MIN_PX = 50;
 const RING_LENGTH = 100;
 
 /** itemId → Map(key → entry): the uploads of an item, whatever happens to the element that started them */
@@ -500,10 +503,21 @@ export default class extends Controller {
         this.onSubmitStart = (event) => this.rememberFocus(event);
         this.onLightboxKeydown = (event) => this.lightboxKeydown(event);
         this.onLightboxClick = (event) => {
+            // The click a swipe ends with is not a tap on the backdrop
+            if (this.swipedAt > 0 && Date.now() - this.swipedAt < 400) {
+                return;
+            }
+
             if (event.target === this.lightboxTarget) {
                 this.closeLightbox();
             }
         };
+        this.swipe = null;
+        this.swipedAt = 0;
+        this.touchPointers = new Set();
+        this.onLightboxPointerDown = (event) => this.swipeStart(event);
+        this.onLightboxPointerUp = (event) => this.swipeEnd(event);
+        this.onLightboxPointerCancel = (event) => this.swipeCancel(event);
         this.onLightboxClose = () => this.lightboxClosed();
 
         this.element.addEventListener('keydown', this.onKeydown);
@@ -516,6 +530,9 @@ export default class extends Controller {
             this.lightboxTarget.addEventListener('keydown', this.onLightboxKeydown);
             this.lightboxTarget.addEventListener('click', this.onLightboxClick);
             this.lightboxTarget.addEventListener('close', this.onLightboxClose);
+            this.lightboxTarget.addEventListener('pointerdown', this.onLightboxPointerDown);
+            this.lightboxTarget.addEventListener('pointerup', this.onLightboxPointerUp);
+            this.lightboxTarget.addEventListener('pointercancel', this.onLightboxPointerCancel);
         }
 
         this.sectionReady();
@@ -532,6 +549,9 @@ export default class extends Controller {
             this.lightboxTarget.removeEventListener('keydown', this.onLightboxKeydown);
             this.lightboxTarget.removeEventListener('click', this.onLightboxClick);
             this.lightboxTarget.removeEventListener('close', this.onLightboxClose);
+            this.lightboxTarget.removeEventListener('pointerdown', this.onLightboxPointerDown);
+            this.lightboxTarget.removeEventListener('pointerup', this.onLightboxPointerUp);
+            this.lightboxTarget.removeEventListener('pointercancel', this.onLightboxPointerCancel);
 
             if (this.lightboxTarget.open) {
                 this.lightboxTarget.close();
@@ -712,6 +732,52 @@ export default class extends Controller {
 
     next() {
         this.showPhoto(this.lightboxIndex + 1);
+    }
+
+    // A touch swipe: left / right = next / previous, down = close. A second finger (a pinch to zoom) cancels it, and a
+    // move that is mostly the other way, or short, is nothing - the buttons and taps work as before.
+    swipeStart(event) {
+        if (event.pointerType !== 'touch') {
+            return;
+        }
+
+        this.touchPointers.add(event.pointerId);
+        this.swipe = this.touchPointers.size === 1 ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+    }
+
+    swipeEnd(event) {
+        if (event.pointerType !== 'touch') {
+            return;
+        }
+
+        this.touchPointers.delete(event.pointerId);
+        const swipe = this.swipe;
+
+        if (swipe === null || swipe.id !== event.pointerId) {
+            return;
+        }
+
+        this.swipe = null;
+        const dx = event.clientX - swipe.x;
+        const dy = event.clientY - swipe.y;
+
+        if (Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            this.swipedAt = Date.now();
+            const target = this.lightboxIndex + (dx < 0 ? 1 : -1);
+
+            // Past the first or the last photo a swipe does nothing (the buttons are hidden there too)
+            if (target >= 0 && target < this.photoLinks().length) {
+                this.showPhoto(target);
+            }
+        } else if (dy >= SWIPE_MIN_PX * 1.6 && dy > Math.abs(dx) * 1.5) {
+            this.swipedAt = Date.now();
+            this.closeLightbox();
+        }
+    }
+
+    swipeCancel(event) {
+        this.touchPointers.delete(event.pointerId);
+        this.swipe = null;
     }
 
     closeLightbox() {

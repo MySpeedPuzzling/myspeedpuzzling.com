@@ -188,6 +188,25 @@ final class PreviouslyOwnedControllersTest extends WebTestCase
         self::assertSame(1, $this->entries());
     }
 
+    public function testAnExpiredTokenInTheSheetClosesItWithAWarning(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::OWNER);
+
+        $this->browser->request('POST', $this->entryUrl() . '/delete', ['_token' => 'stale'], server: [
+            ...self::SAME_ORIGIN,
+            'HTTP_TURBO_FRAME' => 'modal-frame',
+            'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html',
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        self::assertStringStartsWith('text/vnd.turbo-stream.html', (string) $this->browser->getResponse()->headers->get('Content-Type'));
+        $stream = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('text-bg-warning', $stream);
+        self::assertStringContainsString('target="toast-container"', $stream);
+        self::assertStringNotContainsString('previously-owned-list', $stream);
+        self::assertSame(1, $this->entries());
+    }
+
     public function testTheSoldHistoryLinksIt(): void
     {
         TestingLogin::asPlayer($this->browser, self::OWNER);

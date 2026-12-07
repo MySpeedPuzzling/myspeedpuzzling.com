@@ -3446,16 +3446,13 @@ badges:
     "swap": "交換"
     "free": "無料で差し上げます"
   "listing_unavailable": "この出品は現在ご利用いただけません。既に売却・交換されたか、削除された可能性があります。"
-  "login_required": "売買・交換リストを管理するにはログインが必要です。"
   "mark_sold":
     "button": "売却・交換済みにする"
     "buyer_input": "購入者"
     "buyer_input_help": "購入者のプレイヤーコード（例：#ABC123）または名前を入力してください。不明の場合は空欄のままにしてください。"
     "buyer_input_placeholder": "#ABC123 または名前..."
     "confirm": "確認"
-    "success": "パズルは売却・交換済みとしてマークされ、コレクションから削除されました。"
     "title": "売却・交換済みにする"
-    "warning": "これによりパズルは売買・交換リストとすべてのコレクションから削除されます。"
   "membership_required":
     "message": "売買・交換リストはメンバー限定で利用できます。"
     "title": "メンバー限定機能"

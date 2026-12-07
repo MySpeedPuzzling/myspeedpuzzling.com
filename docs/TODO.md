@@ -47,6 +47,18 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk a sheet on both (menu, sign-in) on a slow load, and a failed Back then "Try again" on iOS (white with the logo again)
 - [ ] Re-read the waits (`native_timing`) once real players are on the new builds: the share of pushes over 0.86 s (logo) and in 0.86-1.26 s (page held under it) per platform and region; move the delay if it is far off
 
+## Apps - open RC issues, leftovers (`docs/features/mobile-apps/native-chrome.md` "Open RC issues #8, #9, #11", 2026-12-07)
+- [ ] A password reset saved in the sheet over the Me tab's gate pushes the profile over the gate (both platforms; Back
+      reloads the gate as the You page). A Turbo form submission proposes the redirect's final URL, so the server-side
+      `/native/signed-in` landing cannot catch it - a shell change (drop the guest gate under a page that reported a
+      sign-in) or a reset landing that renders the Me tab's root itself
+- [ ] On phones: "No connection" trying again by itself after airplane mode off / Wi-Fi back (iOS `NWPathMonitor` is
+      not walkable on the simulator; Android walked on the emulator only)
+- [ ] Android: walk an account switch by the e-mailed link (signed in as A, B's link) with the `/native/signed-in`
+      landing - expected B's You page as the Me tab's only screen, one start-over per other tab (not walked: the local
+      mail server stopped answering)
+- [ ] Android's toolbar Back button has no content description (TalkBack reads nothing; seen in the uiautomator dump)
+
 ## Apps - auth state: the reporting tab (`docs/features/mobile-apps/native-chrome.md` "Auth state: the reporting tab", #594/#595, 2026-12-05)
 - [ ] Coverage beyond the pure functions: the mark set/clear, `TabStartOver.tab(of:in:)` (sheets), the sheet wait with its kept reporter and Android `pollFrontStartOver` are only walked, not tested
 - [ ] Walk an iOS front start-over that lands exactly during a running push (the 2026-12-05 walk's link push came just after the restart)
@@ -126,7 +138,7 @@ that would otherwise be forgotten. Newest section on top.
       (a "You" card) is welcome but belongs to the bigger hub rework later - not now
 
 ## Mobile apps - release QA fixes left open (`docs/features/mobile-apps/native-chrome.md` "QA fixes", 2026-12-04)
-- [ ] iOS: the recap after Save sometimes opens mid-page (2 of 2 saves without a probe on the 26.1 simulator; cause not traced, regression status undetermined) - bisect with several saves per side, then 27.2
+- [ ] iOS: the recap after Save sometimes opens mid-page (2 of 2 saves without a probe on the 26.1 simulator, 2026-12-04) - 2026-12-07 on main after #626: not reproduced with 5 script-driven saves (form filled and Save clicked by script at 950 px, the recap at 0, 26.1 - native-chrome.md "QA fixes"); left: saves typed and tapped by a finger, 27.2, a phone
 - [ ] iOS sign-out landing (`animated: false`): walk on 27.2, from Profile, with a page pushed on Home, and with the pre-#563 TestFlight build
 - [ ] Walk Back on a scrolled list after `native_scroll_restoration.js` (both shells; it should keep its place - Turbo restore visit)
 

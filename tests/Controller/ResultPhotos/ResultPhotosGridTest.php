@@ -226,8 +226,8 @@ final class ResultPhotosGridTest extends WebTestCase
 
     /**
      * The row takes the first 12 photos (SharedResultPhotosPage::STRIP_LIMIT) with the count of all of them, one
-     * statement: a wide screen shows five squares, the fifth "+N" to the grid; a phone scrolls on and the row ends with
-     * "See all N"
+     * statement: a wider screen shows one line of small squares, its last one "+N" to the grid; a phone scrolls on and
+     * the row ends with "See all N"
      */
     public function testTheProfilesRowShowsTheFirstTwelveAndTheWayToAll(): void
     {
@@ -248,9 +248,14 @@ final class ResultPhotosGridTest extends WebTestCase
         $strip = $this->grid($browser, '/en/player-profile/' . self::JOHN)->filter('[data-testid="result-photos"]');
         self::assertSame('Photos 18', preg_replace('~\s+~', ' ', trim($strip->filter('h2')->text())));
         self::assertCount(12, $this->tiles($strip));
-        self::assertSame('+14', trim($strip->filter('.rp-tile-more')->text()));
-        self::assertSame('/en/player-profile/' . self::JOHN . '/photos', $strip->filter('.rp-tile-more')->attr('href'));
-        self::assertCount(7, $strip->filter('.rp-tile-beyond'), 'Tiles 6-12 are for a phone only');
+        // The line of small squares holds 6 / 8 / 10 (md / lg / xl): the last one it holds says how many more
+        self::assertSame(['md' => '+13', 'lg' => '+11', 'xl' => '+9'], [
+            'md' => trim($strip->filter('.rp-more-md')->text()),
+            'lg' => trim($strip->filter('.rp-more-lg')->text()),
+            'xl' => trim($strip->filter('.rp-more-xl')->text()),
+        ]);
+        self::assertCount(3, $strip->filter('.rp-tile-more[href="/en/player-profile/' . self::JOHN . '/photos"]'));
+        self::assertSame([6, 4, 2], [$strip->filter('.rp-beyond-md')->count(), $strip->filter('.rp-beyond-lg')->count(), $strip->filter('.rp-beyond-xl')->count()], 'The squares past each line are for a phone only');
         self::assertSame('See all 18', preg_replace('~\s+~', ' ', trim($strip->filter('.rp-tile-all')->text())));
     }
 

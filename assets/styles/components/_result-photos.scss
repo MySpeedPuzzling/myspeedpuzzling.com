@@ -133,7 +133,7 @@ $rp-tile-ground: #eef0f4;
     }
 }
 
-// Wide screens: "+N" over the fifth tile, to "See all"
+// Wide screens: "+N" over the last square the line holds, to "See all" (shown per width: .rp-more-md/lg/xl)
 .rp-tile-more {
     position: absolute;
     inset: 0;
@@ -142,7 +142,7 @@ $rp-tile-ground: #eef0f4;
     justify-content: center;
     background: rgba(20, 24, 32, .55);
     color: #fff;
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 500;
     text-decoration: none;
 
@@ -195,11 +195,13 @@ $rp-tile-ground: #eef0f4;
     }
 }
 
-// Wide screens: one row of five squares - the slot is a fifth of the width high, whatever the count
+// From md: one line of small squares, as many as it holds - 6, 8 from lg, 10 from xl (about 110 px each, Jan 2026-12-07:
+// the five big squares were far too big for a profile); the squares past the line are a phone's scrolling only, the
+// last one the line holds says "+N"
 @include media-breakpoint-up(md) {
     .rp-strip-row {
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         height: auto;
         overflow: visible;
 
@@ -208,14 +210,51 @@ $rp-tile-ground: #eef0f4;
             height: auto;
             aspect-ratio: 1;
         }
-    }
 
-    .rp-tile-beyond,
-    .rp-strip-row .rp-tile-all {
+        .rp-tile-all {
+            display: none;
+        }
+    }
+}
+
+@include media-breakpoint-up(lg) {
+    .rp-strip-row {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+}
+
+@include media-breakpoint-up(xl) {
+    .rp-strip-row {
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+    }
+}
+
+@include media-breakpoint-only(md) {
+    .rp-beyond-md {
         display: none;
     }
 
-    .rp-tile-more {
+    .rp-more-md {
+        display: flex;
+    }
+}
+
+@include media-breakpoint-only(lg) {
+    .rp-beyond-lg {
+        display: none;
+    }
+
+    .rp-more-lg {
+        display: flex;
+    }
+}
+
+@include media-breakpoint-up(xl) {
+    .rp-beyond-xl {
+        display: none;
+    }
+
+    .rp-more-xl {
         display: flex;
     }
 }

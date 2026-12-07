@@ -6,8 +6,8 @@
 
     Variables:
       - groups: list<SharedResultPhotoGroup>
-      - variant: 'grid' (default; a caption under each tile) or 'strip' (the profile's row: 5 on a wide screen with "+N" on
-        the last, a phone scrolls them)
+      - variant: 'grid' (default; a caption under each tile) or 'strip' (the profile's row of small squares: a phone
+        scrolls them; from md as many as one line holds - 6, 8 from lg, 10 from xl - the last one "+N")
       - total, see_all_url: the strip's "+N" - how many photos the list has, and the grid page
       - show_player: the tracker's avatar and name on each tile (the puzzle's photos), else the puzzle's name (a player's)
 #}
@@ -39,9 +39,13 @@
             {%- else -%}
                 {%- set index = item.tile -%}
                 {%- set photo = group.tiles[index] -%}
-                {%- set more = variant == 'strip' and index == 4 and total|default(0) > 5 ? total - 4 : 0 -%}
+                {#- The strip's line holds 6 / 8 / 10 squares (md / lg / xl): the ones past it are for a phone's scrolling only,
+                    the last one it holds says "+N" when there are more -#}
+                {%- set line = {md: 6, lg: 8, xl: 10} -%}
+                {%- set beyond = variant == 'strip' ? line|filter(held => index >= held)|keys|map(size => ' rp-beyond-' ~ size)|join : '' -%}
+                {%- set more_at = variant == 'strip' ? line|filter(held => index == held - 1 and total|default(0) > held)|keys|first : false -%}
                 {%- if variant == 'grid' -%}<figure class="rp-grid-item mb-0">{%- endif -%}
-                    <div class="rp-tile{{ variant == 'strip' and index >= 5 ? ' rp-tile-beyond' }}">
+                    <div class="rp-tile{{ beyond }}">
                         <a class="rp-tile-link" href="{{ item.path|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ item.path|thumbnail('puzzle_small') }}" data-alt="{{ alt }}">
                             <img alt="{{ alt }}" src="{{ item.path|thumbnail('puzzle_small') }}" srcset="{{ item.path|thumbnail('puzzle_small') }} 200w, {{ item.path|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 128px" loading="lazy" decoding="async">
                         </a>
@@ -56,9 +60,10 @@
                                 }, with_context = false) -}}
                             </span>
                         {%- endif -%}
-                        {#- A wide screen shows 5: the last one says how many more and opens "See all" (a phone scrolls on) -#}
-                        {%- if more > 0 -%}
-                            <a class="rp-tile-more" href="{{ see_all_url }}" aria-label="{{ 'result_photos.strip.more'|trans({'%count%': more}) }}">+{{ more }}</a>
+                        {#- The last square a wide screen's line holds says how many more and opens "See all" (a phone scrolls on) -#}
+                        {%- if more_at -%}
+                            {%- set more = total - index -%}
+                            <a class="rp-tile-more rp-more-{{ more_at }}" href="{{ see_all_url }}" aria-label="{{ 'result_photos.strip.more'|trans({'%count%': more}) }}">+{{ more }}</a>
                         {%- endif -%}
                     </div>
                 {%- if variant == 'grid' -%}

@@ -6,8 +6,10 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
 use SpeedPuzzling\Web\Tests\SpotlightSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\TimesBoardOnScreen;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -22,6 +24,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 final class RefreshedPageRowIdsTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
+    use LeaderboardSeeding;
     use SpotlightSeeding;
 
     private const string IOS_CURRENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; build/1191; Hotwire Native iOS; Turbo Native iOS; bridge-components: [auth-state button top-bar nav-badges share haptic system-browser]';
@@ -127,6 +130,32 @@ final class RefreshedPageRowIdsTest extends WebTestCase
         self::assertStringNotContainsString('readOnTap', $web);
         self::assertStringNotContainsString('data-unread', $web);
         self::assertGreaterThan(0, new Crawler($web)->filter('[id^="conversation-"].list-group-item')->count());
+    }
+
+    /**
+     * A full Times board (class B since 2026-12-07): its rows keyed by the time (the viewer's own by the "Jump to me"
+     * anchor), unique also with every row its reveals brought - a held board is never re-rendered, but the page around it
+     * is morphed, and a board with nothing revealed is re-rendered by the library's morph
+     */
+    public function testAFullTimesBoardKeysItsRowsAlsoTheRevealedOnes(): void
+    {
+        $browser = self::createClient();
+        // 30 solvers faster than every fixture time: John Doe (28:20) stands below the first 25 rows - the gap row
+        $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 30, firstSeconds: 100);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $page = $this->page($browser, '/en/ladder/solo/500-pieces');
+
+        $this->assertRowLinksHaveIds($page);
+        $this->assertUniqueIds($page, 'full board');
+
+        $board = new TimesBoardOnScreen(new Crawler($page, 'http://localhost/')->filter('[data-live-name-value="LadderTable"]'));
+        self::assertTrue($board->hasGapRow(), 'the seeded board has a gap row to reveal');
+        $board->revealAll($browser);
+        $rows = $board->table()->filter('tr[data-controller~="row-link"]');
+        self::assertGreaterThan(30, $rows->count());
+        $ids = $rows->each(static fn (Crawler $row): string => (string) $row->attr('id'));
+        self::assertNotContains('', $ids, 'a revealed row without an id');
+        self::assertSame($ids, array_values(array_unique($ids)), 'full board with revealed rows: row ids used twice');
     }
 
     private function signedIn(): KernelBrowser

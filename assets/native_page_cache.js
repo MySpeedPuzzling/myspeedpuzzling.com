@@ -10,7 +10,9 @@
 //   page being left during that visit is not kept either (the redirect may lead back to it - Android's navigator then
 //   pops to the previous screen and restores it, which must load it fresh).
 // - Every WebView's copies are dropped (a generation number in localStorage, read at every visit's start and on the
-//   `storage` event) on any Turbo form submission (any method), any Live Component action, a change of the viewer
+//   `storage` event) on any Turbo form submission (any method - but a GET form answered with a Turbo Stream into the same
+//   page, the full Times boards' "Show more" and gap row: a GET changes nothing on the server, and dropping would keep the
+//   board itself from being kept for Back), any Live Component action, a change of the viewer
 //   (sign-in, sign-out, another account, membership - the `data-msp-viewer` of the `msp-native-auth` meta): each tab and
 //   the modal sheet have a WebView of their own, and a result saved in the Add tab must not leave the Puzzles tab's copy.
 // - A page that arrives fresh is stamped on <body> with the device clock (`data-msp-fetched-at`), the generation and
@@ -19,7 +21,7 @@
 //   events in.
 // - The copy, never the live page, is cleaned before it is stored (the shells also ask Turbo for a copy when a screen
 //   merely disappears - a tab switch - and the player comes back to the same live page): dropdowns closed, flash
-//   messages and toasts gone, TomSelect pickers and flatpickr calendars taken back to the plain field (their controllers
+//   messages, toasts and announcers of revealed rows gone, TomSelect pickers and flatpickr calendars taken back to the plain field (their controllers
 //   build them again on the restored copy). A page with something open over it (the search, a modal, an offcanvas, a
 //   dialog), a busy Live Component, a flatpickr with a second input or a field the player changed is not kept at all -
 //   Back loads it fresh.
@@ -43,11 +45,28 @@ const NOT_RESTORABLE = 'input.flatpickr-input[type="hidden"]';
 // The page refreshed in place (native_page_refresh.js REFRESHED_EVENT - not imported: that module imports this one)
 const REFRESHED_EVENT = 'msp:page-refreshed';
 const UNTOUCHABLE_TYPES = ['hidden', 'submit', 'button', 'reset', 'image', 'file'];
+// Said once, right after a reveal (_window_announcer.html.twig: focus the first new row, a polite live region): a copy
+// would run it again on Back - the page would jump to that row
+const SAID_ONCE = '[data-controller~="leaderboard-window"], #leaderboard-window-live';
 // Pickers built by a script: taken out of the copy (takeWidgetsBack), so their own fields never count
 const WIDGETS = '.ts-wrapper, .ts-dropdown, .flatpickr-calendar';
 // A class B copy re-renders every Live Component from its props at once (native_page_refresh.js): their fields - the
 // filters a component keeps in its model - come back as the props say, so they never keep such a copy from being kept
 const LIVE_ROOT = '[data-controller~="live"]';
+
+/**
+ * A GET form answered with a Turbo Stream into the page (`data-turbo-stream` on the form or its button): it changes
+ * nothing on the server (no state change on GET - StateChangingGetRoutesTest), so it drops no copy. Any other method,
+ * and a plain GET form (a visit), still does
+ */
+export function answeredInPlace(submission) {
+    if (!submission || submission.isSafe !== true) {
+        return false;
+    }
+
+    return [submission.submitter, submission.formElement]
+        .some((element) => element && typeof element.hasAttribute === 'function' && element.hasAttribute('data-turbo-stream'));
+}
 
 /** Whether this page is a copy restored from the page cache (the shell gets no counts from it) */
 export function restoredFromSnapshot(doc = document) {
@@ -94,6 +113,7 @@ export function prepareSnapshot(body, refreshes = false) {
     // Flash messages (base.html.twig) say something once
     body.querySelectorAll('main > .container > .alert-dismissible[role="alert"]').forEach((alert) => alert.parentElement.remove());
     body.querySelectorAll('#toast-container > *').forEach((toast) => toast.remove());
+    body.querySelectorAll(SAID_ONCE).forEach((element) => element.remove());
     takeWidgetsBack(body);
 
     body.setAttribute(RESTORED, '');
@@ -369,7 +389,11 @@ export function installNativePageCache(Turbo, win = window) {
     doc.addEventListener('turbo:load', pageArrived);
     doc.addEventListener(REFRESHED_EVENT, pageArrived);
 
-    doc.addEventListener('turbo:submit-start', dropEverywhere);
+    doc.addEventListener('turbo:submit-start', (event) => {
+        if (!answeredInPlace(event.detail && event.detail.formSubmission)) {
+            dropEverywhere();
+        }
+    });
     doc.addEventListener('turbo:before-fetch-response', (event) => {
         const response = event.detail && event.detail.fetchResponse;
         if (response && response.redirected) {

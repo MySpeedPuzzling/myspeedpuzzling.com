@@ -90,20 +90,26 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
     }
 
     /**
-     * The Times boards overview is B, a full board is not: its revealed rows come by a Turbo Stream, which a refresh's
-     * re-render would lose (NativePageRefreshScriptTest::testAFullBoardStaysFreshItsRevealedRowsWouldNotSurviveARefresh)
+     * The Times boards are B - the overview and every full board (its revealed rows are held over the refresh:
+     * NativePageRefreshScriptTest::testAFullBoardHoldsItsRevealedRowsOverTheRefresh); the rows its reveals fetch
+     * (`ladder_rows`, a Turbo Stream) are no page
      */
-    public function testOnlyTheTimesBoardsOverviewIsClassB(): void
+    public function testTheTimesBoardsAreClassB(): void
     {
-        self::assertTrue(NativeSnapshotPolicy::refreshes('ladder'));
-        self::assertTrue(NativeSnapshotPolicy::refreshes('ladder_country'));
+        $boards = 0;
 
         foreach ($this->routeNames() as $route) {
-            if (str_starts_with($route, 'ladder_') && $route !== 'ladder_country') {
-                self::assertFalse(NativeSnapshotPolicy::refreshes($route), "{$route}: a full board stays fresh");
+            if ($route === 'ladder' || $route === 'ladder_country' || preg_match('/^ladder_(solo|pairs|groups)_(500|1000)_pieces(_country)?$/', $route) === 1) {
+                self::assertTrue(NativeSnapshotPolicy::refreshes($route), "{$route}: a Times board is refreshed in place");
+                $boards++;
+            } elseif (str_starts_with($route, 'ladder_')) {
+                self::assertFalse(NativeSnapshotPolicy::refreshes($route), $route);
                 self::assertFalse(NativeSnapshotPolicy::isInstant($route), $route);
             }
         }
+
+        self::assertSame(14, $boards, 'the overview, the country overview and 12 full boards');
+        self::assertFalse(NativeSnapshotPolicy::refreshes('ladder_rows'), 'the rows of a reveal - a Turbo Stream, no page');
     }
 
     public function testEveryRefreshRouteHasAReason(): void

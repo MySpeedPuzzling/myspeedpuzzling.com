@@ -92,7 +92,8 @@ const LIVE_ROOT = '[data-controller~="live"]';
 const NOT_RE_RENDERED = ['GlobalSearch'];
 /**
  * A component holding an element with this attribute is not re-rendered by the refresh: its re-render would drop what a
- * script added (the puzzle list's appended pages - puzzle_load_more_controller.js sets it while pages are appended)
+ * script added (the puzzle list's appended pages - puzzle_load_more_controller.js sets it while pages are appended; a
+ * full Times board's revealed rows - times_board_controller.js sets it when a reveal is sent)
  */
 export const REFRESH_HOLD = 'data-msp-refresh-hold';
 /**
@@ -746,7 +747,7 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
         } catch {
             // The launcher stays as it was: the next refresh or visit brings it
         }
-        // A component held over (the puzzle list with appended pages) stayed as old as it was: the page keeps its stamps,
+        // A component held over (the puzzle list with appended pages, a board with revealed rows) stayed as old as it was: the page keeps its stamps,
         // so the 10-minute cap of the copies still counts from its own fetch - Back after that loads it fresh. Asked
         // again now: "Show more" may have been tapped while the GET ran
         const held = holding || doc.querySelector(`main ${LIVE_ROOT} [${REFRESH_HOLD}]`) !== null;

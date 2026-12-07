@@ -4,6 +4,10 @@ import { Controller } from '@hotwired/stimulus';
 
 // The polite live region leaderboard_window_controller.js announces revealed rows in - one per page
 const LIVE_REGION_ID = 'leaderboard-window-live';
+// native_page_refresh.js REFRESH_HOLD (not imported: that module is the apps' own bundle part)
+const HOLD = 'data-msp-refresh-hold';
+// How long a tap waits for a background re-render of the board at most
+const RENDER_WAIT_MS = 10000;
 
 /**
  * A full Times board (templates/components/LadderTable.html.twig): "Show more" and the gap row bring only their new rows
@@ -17,6 +21,17 @@ const LIVE_REGION_ID = 'leaderboard-window-live';
  *    (Turbo disables it while the request runs, which drops the focus) and, for the 204, the live region says so.
  *  - A board that changed since the page loaded can send a row that is already on screen (somebody new above shifted
  *    the positions by one) - its copy is dropped before the rows go in, so no row shows twice and no id is doubled.
+ *
+ * In the apps the full board is a class B page (docs/features/mobile-apps/native-chrome.md "Times boards as B"): Back
+ * shows the copy Turbo kept and native_page_refresh.js refreshes it in place. The rows a reveal brings are this script's,
+ * not the board's Live render - a re-render would put the first window back (on Back the revealed rows gone, when shown
+ * again the gap row back between them). So from the first reveal on, the board holds a hidden mark
+ * `<span hidden data-msp-refresh-hold="1">` (a child of the component's root, outside the table and every part a stream
+ * replaces): the refresh never re-renders a board holding it, a copy keeps it. It is put in when the reveal is sent, so
+ * a refresh whose GET is running sees it right before its re-render; a first reveal that brought nothing (204, no answer)
+ * takes it away again. A tap while the refresh re-renders the board (`data-msp-quiet-render`, or the library's
+ * `aria-busy` on the root) waits for that render, then is sent from the form it left. A copy taken mid-reveal (never kept:
+ * Turbo marks the form `aria-busy` - native_page_cache.js) shows its buttons ready again. The web is untouched.
  */
 export default class extends Controller {
     static values = {
@@ -26,6 +41,11 @@ export default class extends Controller {
     connect() {
         this.board = this.element.closest('[data-live-name-value="LadderTable"]') ?? this.element.parentElement;
         this.inFlight = false;
+        this.markedNow = false;
+        this.waiting = null;
+        if (window.isNativeApp) {
+            this.ready();
+        }
         this.onSubmit = (event) => this.oneAtATime(event);
         this.onSubmitEnd = (event) => this.finished(event);
         this.onBeforeStreamRender = (event) => this.dropRowsOnScreen(event);
@@ -36,6 +56,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.waiting?.();
         this.board?.removeEventListener('submit', this.onSubmit, true);
         document.removeEventListener('turbo:submit-end', this.onSubmitEnd);
         document.removeEventListener('turbo:before-stream-render', this.onBeforeStreamRender);
@@ -69,7 +90,24 @@ export default class extends Controller {
         this.tapped = tapped;
 
         tapped?.focus({ preventScroll: true });
+        this.busy(tapped);
 
+        if (!window.isNativeApp) {
+            return;
+        }
+
+        // The apps: a background re-render of the board would drop rows brought meanwhile - sent once it is done
+        if (this.rendering()) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            this.afterRender(form, tapped);
+            return;
+        }
+
+        this.hold();
+    }
+
+    busy(tapped) {
         this.revealButtons().forEach((button) => {
             if (button === tapped) {
                 // Kept focusable (a disabled button loses focus): looks and announces disabled, a second submit is stopped above
@@ -79,6 +117,64 @@ export default class extends Controller {
                 button.disabled = true;
             }
         });
+    }
+
+    // Whatever reveal button is on screen works
+    ready() {
+        this.revealButtons().forEach((button) => {
+            button.disabled = false;
+            button.removeAttribute('aria-disabled');
+            button.classList.remove('disabled');
+        });
+    }
+
+    // The board's mark that the refresh must not re-render it (apps only); `markedNow`: this reveal put it in
+    hold() {
+        if (!this.board || this.board.querySelector(`[${HOLD}]`) !== null) {
+            this.markedNow = false;
+            return;
+        }
+
+        const mark = document.createElement('span');
+        mark.hidden = true;
+        mark.setAttribute(HOLD, '1');
+        this.board.appendChild(mark);
+        this.markedNow = true;
+    }
+
+    // A re-render of the board running: the background refresh's (it marks the root just before) or the library's own
+    rendering() {
+        return this.board !== null && this.board !== undefined
+            && (this.board.hasAttribute('data-msp-quiet-render') || this.board.getAttribute('aria-busy') === 'true');
+    }
+
+    afterRender(form, tapped) {
+        const board = this.board;
+        let observer = null;
+        let timer = null;
+        const stop = () => {
+            observer?.disconnect();
+            clearTimeout(timer);
+            this.waiting = null;
+        };
+        const go = () => {
+            stop();
+            this.inFlight = false;
+            this.tapped = null;
+            this.ready();
+            // The render may have put another form in its place: the tap is sent only from the one it was made on
+            if (form.isConnected && board.contains(form)) {
+                form.requestSubmit(tapped && tapped.isConnected && form.contains(tapped) ? tapped : null);
+            }
+        };
+        this.waiting = stop;
+        observer = new MutationObserver(() => {
+            if (!this.rendering()) {
+                go();
+            }
+        });
+        observer.observe(board, { attributes: true, attributeFilter: ['aria-busy', 'data-msp-quiet-render'] });
+        timer = setTimeout(go, RENDER_WAIT_MS);
     }
 
     finished(event) {
@@ -91,15 +187,17 @@ export default class extends Controller {
         this.inFlight = false;
 
         // The answer replaced the buttons it changed; whatever is still on screen works again
-        this.revealButtons().forEach((button) => {
-            button.disabled = false;
-            button.removeAttribute('aria-disabled');
-            button.classList.remove('disabled');
-        });
+        this.ready();
 
         // Nothing came (204), or no answer: Turbo disabled the tapped button meanwhile, which took the focus - give it back
         // to the button while it is still there (an answer with rows focuses the first new row itself)
         const nothingCame = event.detail?.fetchResponse?.statusCode === 204 || event.detail?.success === false;
+
+        // The apps: a first reveal that brought nothing leaves the board as rendered - the refresh may re-render it again
+        if (nothingCame && this.markedNow) {
+            this.board?.querySelectorAll(`[${HOLD}]`).forEach((mark) => mark.remove());
+        }
+        this.markedNow = false;
 
         if (nothingCame && this.tapped?.isConnected) {
             this.tapped.focus({ preventScroll: true });

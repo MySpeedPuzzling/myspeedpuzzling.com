@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\BrandNeedingImprovement;
 use SpeedPuzzling\Web\Results\PuzzleImprovementHint;
 use SpeedPuzzling\Web\Results\PuzzleNeedingImprovement;
+use SpeedPuzzling\Web\Value\HintType;
 use SpeedPuzzling\Web\Value\ImageAnalyzer;
 use SpeedPuzzling\Web\Value\ImprovementFilter;
 use SpeedPuzzling\Web\Value\ImprovementNeed;
@@ -79,12 +80,20 @@ SQL;
      * number the "Scan the barcodes of your puzzles" banner names (Collections:BarcodesHint). A puzzle with an EAN (or
      * "no barcode") waiting for review is not counted: the player may have suggested it already.
      */
-    public function countBarcodesToScanInCollections(string $playerId): int
+    /**
+     * @param null|HintType $unlessDismissed 0 at once when the player dismissed this hint - the banner's one statement
+     */
+    public function countBarcodesToScanInCollections(string $playerId, null|HintType $unlessDismissed = null): int
     {
         [$from, $where, $parameters] = $this->filtered(
             new ImprovementFilter(need: ImprovementNeed::Ean, collectionPlayerId: $playerId),
             withBrand: false,
         );
+
+        if ($unlessDismissed !== null) {
+            $where .= "\n    AND NOT EXISTS (SELECT 1 FROM dismissed_hint WHERE dismissed_hint.player_id = :collectionPlayerId AND dismissed_hint.type = :dismissedHint)";
+            $parameters['dismissedHint'] = $unlessDismissed->value;
+        }
 
         $query = <<<SQL
 SELECT COUNT(*)

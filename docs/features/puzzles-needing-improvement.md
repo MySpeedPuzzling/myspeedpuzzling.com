@@ -112,15 +112,16 @@ anybody: no extra click, nothing that blocks**.
   is the batch, not the link. The answer is a Turbo stream (`puzzle-report/_barcode_scanned_stream.html.twig`): the
   badge becomes "Barcode added" (`need: 'ean_added'`) or "EAN suggested, waiting for review", the scan button goes, a
   toast names the code (+ "+1 karma" while karma is visible); a refusal is only a red toast with 422 - the row stays.
-- **The banner** `<twig:Collections:BarcodesHint />` on the owner's own puzzle library and collection pages (the
-  library is where the shelf is managed, the collection pages are where people land from the menu; never another
-  player's page, never guests): one small line "12 puzzles in your collection have no barcode yet. Scan the boxes so
+- **The banner** `<twig:Collections:BarcodesHint />` on the owner's own puzzle library (the hub where the shelf is
+  managed; never another player's page, never guests - not on the collection pages: their statement budget is spent,
+  `YourCopyTest`): one small line "12 puzzles in your collection have no barcode yet. Scan the boxes so
   everyone finds them faster. You earn karma for each one. **Scan them ›**" → this list with `missing=ean&collection=1`.
   The number is `GetPuzzlesNeedingImprovement::countBarcodesToScanInCollections()`: the EAN filter's puzzles in any
   of the player's collections **minus those with an EAN (or "no barcode") suggestion waiting** - the player may have
   suggested it already. Shown only while > 0; × dismisses it **for good** (`HintType::CollectionBarcodes`, the usual
-  `dismiss-hint`): a nudge that comes back would be the bother Jan ruled out. Costs one statement once dismissed (the
-  dismissal), two otherwise, on the owner's pages only.
+  `dismiss-hint`): a nudge that comes back would be the bother Jan ruled out. **One statement**: the dismissal is a
+  `NOT EXISTS` inside the count (`countBarcodesToScanInCollections($playerId, HintType::CollectionBarcodes)`), on the
+  owner's library only.
 - **The add form's new puzzle** (`_solving_time_form.html.twig`, add page and collection mode alike): a muted line
   under the empty EAN field - "Scan the barcode, and the next person with this box finds the puzzle in one scan. You
   earn karma for it." (the karma sentence while karma is visible; an approved puzzle with an EAN earns its adder 1).

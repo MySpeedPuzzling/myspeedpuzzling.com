@@ -3333,7 +3333,7 @@ recap_progress:
   "system_name": "Sbírka puzzle"
   "export_button": "Export"
   "barcodes_hint":
-    "text": "{1}Ve tvé sbírce je 1 puzzle bez čárového kódu.|[2,4]Ve tvé sbírce jsou %count% puzzle bez čárového kódu.|[5,Inf[Ve tvé sbírce je %count% puzzlí bez čárového kódu."
+    "text": "{1}Ve tvé sbírce je 1 puzzle bez čárového kódu.|[2,4]Ve tvé sbírce jsou %count% puzzle bez čárového kódu.|[0,Inf[Ve tvé sbírce je %count% puzzlí bez čárového kódu."
     "help": "Naskenuj krabice, ať je všichni najdou rychleji."
     "karma": "Za každou získáš karmu."
     "link": "Naskenovat"

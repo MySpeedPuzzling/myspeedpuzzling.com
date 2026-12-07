@@ -115,10 +115,6 @@
         </div>
     </div>
 
-    {# "N puzzles in your collection have no barcode yet" - the owner only (docs/features/puzzles-needing-improvement.md) #}
-    {% if own_collection_page %}
-        <twig:Collections:BarcodesHint />
-    {% endif %}
 
     {% if collection and collection.description %}
         <p class="small">

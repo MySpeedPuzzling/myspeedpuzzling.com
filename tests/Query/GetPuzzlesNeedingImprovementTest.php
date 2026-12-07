@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Query;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\DismissHint;
 use SpeedPuzzling\Web\Query\GetPuzzlesNeedingImprovement;
 use SpeedPuzzling\Web\Results\BrandNeedingImprovement;
 use SpeedPuzzling\Web\Results\PuzzleNeedingImprovement;
@@ -13,10 +14,12 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\SeedsCropTrustAnalyses;
+use SpeedPuzzling\Web\Value\HintType;
 use SpeedPuzzling\Web\Value\ImprovementFilter;
 use SpeedPuzzling\Web\Value\ImprovementNeed;
 use SpeedPuzzling\Web\Value\PuzzleImageFingerprint;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Puzzles with an EAN that the seeded crop_trust analyses mark (SeedsCropTrustAnalyses::seedImageMarks()):
@@ -139,6 +142,12 @@ final class GetPuzzlesNeedingImprovementTest extends KernelTestCase
         self::assertSame(0, $this->query->countBarcodesToScanInCollections(PlayerFixture::PLAYER_WITH_FAVORITES));
 
         self::changePuzzleEan(PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::EAN_UNKNOWN);
+        self::assertSame(1, $this->query->countBarcodesToScanInCollections(PlayerFixture::PLAYER_REGULAR));
+
+        // The banner's one statement: 0 once the player dismissed it
+        self::assertSame(1, $this->query->countBarcodesToScanInCollections(PlayerFixture::PLAYER_REGULAR, HintType::CollectionBarcodes));
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new DismissHint(PlayerFixture::PLAYER_REGULAR, HintType::CollectionBarcodes));
+        self::assertSame(0, $this->query->countBarcodesToScanInCollections(PlayerFixture::PLAYER_REGULAR, HintType::CollectionBarcodes));
         self::assertSame(1, $this->query->countBarcodesToScanInCollections(PlayerFixture::PLAYER_REGULAR));
     }
 

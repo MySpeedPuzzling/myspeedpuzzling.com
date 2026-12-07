@@ -1,7 +1,8 @@
 // The community showcase of a first screen (docs/features/mobile-apps/guest-home.md): the drifting wall of puzzle
 // covers (`_cover_wall.html.twig`) and "Today in the community" (`_community_today.html.twig`), each looked by a
 // modifier - `--app` = the apps' guest Home (templates/native/welcome.html.twig, whose own layout is the
-// `.guest-home*` part below). The web homepage gets its own modifier in a later round.
+// `.guest-home*` part below); `--web` = the homepage (templates/homepage.html.twig, docs/features/homepage.md, whose
+// own layout is _homepage.scss).
 
 @keyframes cover-wall-drift {
     from { transform: translateX(0); }
@@ -279,5 +280,335 @@
     a {
         font-weight: $font-weight-medium;
         text-decoration: none;
+    }
+}
+
+// ---- The cover wall, the homepage's look: on the right of the message, under the today panel's edge ----
+.cover-wall--web {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+
+    // White behind the message on the left, the covers on the right, fading into the today panel below
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, $white 0%, $white 36%, rgba($white, .78) 50%, rgba($white, 0) 66%),
+            linear-gradient(180deg, rgba($white, 0) 62%, $white 100%);
+    }
+
+    .cover-wall-tilt {
+        position: absolute;
+        top: -2.5rem;
+        left: 34%;
+        display: grid;
+        gap: .875rem;
+        transform: rotate(-7deg);
+        transform-origin: top left;
+    }
+
+    // As on the apps' wall: each row twice, moved by half its width; the covers carry their own right margin
+    .cover-wall-row {
+        display: flex;
+        width: max-content;
+        animation: cover-wall-drift 80s linear infinite;
+
+        &:nth-child(2) { animation-direction: reverse; margin-left: -5.625rem; }
+        // The two lower rows are the quiet ones, like the apps' (Jan 2026-12-07: .65)
+        &:nth-child(3) { margin-left: -2.5rem; opacity: .65; }
+
+        img {
+            flex: 0 0 auto;
+            width: 11rem;
+            height: 8.0625rem;
+            margin-right: .875rem;
+            object-fit: cover;
+            border-radius: .625rem;
+            background: $gray-200;
+            box-shadow: 0 6px 14px -6px rgba($gray-900, .4);
+        }
+    }
+
+    .cover-wall-row--last {
+        opacity: .65;
+        margin-left: -7.5rem;
+        animation-direction: reverse;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .cover-wall-row { animation: none; }
+    }
+
+    // A phone: the wall on top, the text starts on its fade (the apps' guest Home layout)
+    @include media-breakpoint-down(lg) {
+        inset: 0 0 auto;
+        height: 20.625rem;
+
+        &::after {
+            background: linear-gradient(180deg, rgba($white, 0) 30%, rgba($white, .8) 62%, $white 100%);
+        }
+
+        .cover-wall-tilt {
+            top: -.875rem;
+            left: -3.75rem;
+            gap: .625rem;
+        }
+
+        .cover-wall-row img {
+            width: 7.5rem;
+            height: 5.5rem;
+            margin-right: .625rem;
+            border-radius: .5rem;
+        }
+    }
+}
+
+// ---- Today in the community, the homepage's look: one panel, today and all time on the left, the latest on the right ----
+.community-today--web {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    overflow: hidden;
+    border-radius: 1.375rem;
+    background: $white;
+    box-shadow: 0 0 0 1px rgba($gray-900, .06), 0 2px 6px -2px rgba($gray-900, .1), 0 26px 50px -24px rgba($gray-900, .35);
+
+    .community-today-intro {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 2rem 2.125rem;
+        border-right: 1px solid #f1e6e6;
+        background: linear-gradient(160deg, #fff7f6 0%, $white 70%);
+    }
+
+    .community-today-head {
+        display: flex;
+        align-items: center;
+        gap: .625rem;
+
+        h2 {
+            margin: 0;
+            font-size: 1.625rem;
+        }
+    }
+
+    .community-today-dot {
+        order: -1;
+        flex: 0 0 auto;
+        width: .5rem;
+        height: .5rem;
+        border-radius: 50%;
+        background: $success;
+        box-shadow: 0 0 0 4px rgba($success, .2);
+    }
+
+    .community-today-sum {
+        margin: .875rem 0 0;
+        font-size: 1.0625rem;
+        line-height: 1.4;
+        color: $gray-700;
+
+        b {
+            color: $gray-900;
+            font-weight: $font-weight-medium;
+            font-variant-numeric: tabular-nums;
+        }
+
+        // Today's count is the big number of the panel
+        b:first-child {
+            display: block;
+            margin-bottom: .375rem;
+            font-size: 3.375rem;
+            line-height: 1;
+            letter-spacing: -.02em;
+            color: $primary;
+        }
+    }
+
+    .community-today-alltime {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .875rem 1.125rem;
+        margin: auto 0 0;
+        padding-top: 1.625rem;
+
+        // The number on top, its label under it; a label that wraps (cs) must not push its row's numbers apart
+        div {
+            display: flex;
+            flex-direction: column-reverse;
+            justify-content: flex-end;
+            min-width: 0;
+        }
+
+        dt {
+            font-size: .84375rem;
+            font-weight: $font-weight-normal;
+            line-height: 1.3;
+            color: $gray-600;
+        }
+
+        dd {
+            margin: 0;
+            font-size: 1.3125rem;
+            font-weight: $font-weight-medium;
+            font-variant-numeric: tabular-nums;
+            color: $gray-900;
+        }
+    }
+
+    .community-today-list {
+        min-width: 0;
+        padding: 1.375rem 1.875rem .875rem;
+    }
+
+    .community-today-solve {
+        display: grid;
+        grid-template-columns: 4.75rem minmax(0, 1fr) auto;
+        gap: 1rem;
+        align-items: center;
+        padding: .875rem 0;
+        border-bottom: 1px solid $border-color;
+        color: inherit;
+        text-decoration: none;
+
+        img {
+            width: 4.75rem;
+            height: 3.5rem;
+            object-fit: cover;
+            border-radius: .5rem;
+            background: $gray-200;
+        }
+
+        &:hover .community-today-puzzle {
+            color: $primary;
+        }
+    }
+
+    .community-today-text {
+        min-width: 0;
+    }
+
+    .community-today-puzzle,
+    .community-today-meta {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .community-today-puzzle {
+        font-size: 1rem;
+        font-weight: $font-weight-medium;
+        line-height: 1.3;
+        color: $gray-900;
+    }
+
+    .community-today-meta {
+        font-size: .875rem;
+        color: $gray-600;
+    }
+
+    .community-today-time {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .community-today-seconds {
+        display: block;
+        font-size: .9375rem;
+        font-weight: $font-weight-medium;
+        font-variant-numeric: tabular-nums;
+        color: $gray-700;
+    }
+
+    .community-today-ago {
+        display: block;
+        font-size: .78125rem;
+        color: $gray-600;
+    }
+
+    .community-today-empty {
+        margin: 0;
+        padding: 1.375rem 0 .875rem;
+        border-bottom: 1px solid $border-color;
+        color: $gray-700;
+    }
+
+    .community-today-more {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .125rem;
+        padding: .875rem 0 .375rem;
+        font-weight: $font-weight-medium;
+        text-decoration: none;
+    }
+
+    @include media-breakpoint-down(lg) {
+        grid-template-columns: minmax(0, 1fr);
+        border-radius: 1.125rem;
+
+        .community-today-intro {
+            padding: 1.25rem 1.125rem 1.125rem;
+            border-right: 0;
+            border-bottom: 1px solid #f1e6e6;
+        }
+
+        .community-today-head h2 {
+            font-size: 1.25rem;
+        }
+
+        .community-today-sum {
+            margin-top: .5rem;
+            font-size: .9375rem;
+
+            b:first-child {
+                font-size: 2.625rem;
+                margin-bottom: .25rem;
+            }
+        }
+
+        .community-today-alltime {
+            gap: .625rem .875rem;
+            padding-top: 1rem;
+
+            dd {
+                font-size: 1.125rem;
+            }
+
+            dt {
+                font-size: .8125rem;
+            }
+        }
+
+        .community-today-list {
+            padding: .25rem 1rem .5rem;
+        }
+
+        .community-today-solve {
+            grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+            gap: .75rem;
+            padding: .6875rem 0;
+
+            img {
+                width: 3.75rem;
+                height: 2.75rem;
+                border-radius: .375rem;
+            }
+        }
+
+        .community-today-puzzle {
+            font-size: .90625rem;
+        }
+
+        .community-today-meta {
+            font-size: .8125rem;
+        }
+
+        .community-today-seconds {
+            font-size: .875rem;
+        }
     }
 }

@@ -215,71 +215,60 @@ badge:
     suspicious: "Verification needed"
 
 homepage:
+    # The web homepage (docs/features/homepage.md): every puzzler, relaxed or timed - never "compete" first
     meta:
         title: "Speed Puzzling – Track Times & Compete"
         description: "Join the world's largest speed puzzling community. Track jigsaw puzzle solve times, climb global leaderboards, and find competitions near you."
-    global_statistics: "It took all of us this much time to solve <strong>%puzzles%</strong> puzzles.<br>That is an incredible <strong>%pieces%</strong> pieces."
-
-    title: "Welcome Puzzler, to the World of Speed Puzzling!"
-    intro_text: "Speed Puzzling is an exciting sport where the goal is to assemble puzzles as quickly as possible. Every piece counts, every second matters. Imagine traditional puzzle-solving but with the adrenaline of a racetrack! Our platform is the first of its kind - a place where you can test your puzzle-solving skills not just against time, but also against other puzzle enthusiasts."
-    why_block: |
-        <h2 class="h3">Why would I join?</h2>
-        <ul>
-            <li><strong>Compete with others:</strong> Share your times and compare them with other puzzlers</li>
-            <li><strong>Leaderboards and statistics:</strong> Discover the rankings of the fastest puzzlers, most assembled puzzles, and most active users</li>
-            <li><strong>Stopwatch:</strong> Use our integrated stopwatch for easy timing of your puzzle assembly</li>
-            <li><strong>Add your puzzles:</strong> Have a puzzle that's missing from our site? Add it and share your times with the community.</li>
-            <li><strong>Build your puzzling community:</strong> Join our growing community and share tips, tricks, and friendly rivalry</li>
-            <li><strong>Expand your horizons:</strong> We plan to organize competitions, both online and in the future offline, so you can show off your skills live</li>
-        </ul>
-    help_us_grow_block: |
-        <h2 class="h3">Help Us Grow</h2>
-        <p>Our app is just starting, and your ideas, feedback, and help in finding bugs are invaluable. Join us in this early stage and have a direct impact on the future of speed puzzling.</p>
-    start_today_block: |
-        <h2 class="h3">Start Today</h2>
-        <p>Whether you're a beginner or an experienced puzzler, our platform offers the perfect place to develop your skills and measure up against others. Join us and become part of the future of speed puzzling!</p>
-    cta_sign_in: "Sign in"
-    cta_my_profile: "My profile"
-    cta_recent: "Recent times"
     hero:
-        title: "The Home of %speed_puzzling%"
-        title_highlight: "Speed Puzzling"
-        subline: "Track your jigsaw puzzle solve times, compete on global leaderboards, and compare yourself with speed puzzlers from all over the world."
-        cta_start: "Start Tracking Free"
-        cta_puzzles: "Browse the Puzzle Database"
-        cta_add_time: "Add Solve Time"
-        cta_recent_activity: "Recent Activity"
-        trust_line: "Free to join · %count% puzzlers worldwide already track their times"
+        title: "Your puzzles, all in one place"
+        subline: "Keep every puzzle you finish, at your own pace or against the clock, and see what puzzlers around the world are doing."
+        create_account: "Create a free account"
+        sign_in: "Sign in"
+        browse: "Browse %count% puzzles without an account"
+        add_puzzle: "Add a puzzle"
+        hub: "Go to your hub"
+        numbers: "%puzzles% puzzles · %puzzlers% puzzlers"
     counters:
-        title: "Live community scoreboard"
         pieces: "pieces placed"
         puzzles: "puzzles solved"
         players: "puzzlers worldwide"
         hours: "hours spent puzzling"
-    community:
-        title: "Live from the community"
-        cta: "See all recent times"
+    features:
+        title: "Everything for your puzzling"
+        subline: "Start with one puzzle. Your times, statistics and collection grow with every one you add."
+        track:
+            title: "Track your jigsaw puzzle times"
+            text: 'Time your solves with the built-in <a href="%stopwatch_link%">stopwatch</a>, add finished puzzles with photos and keep your whole collection in one place. Your statistics show how you grow, puzzle after puzzle.'
+            link: "How the puzzle tracker works"
+        leaderboards:
+            title: "See where you stand"
+            text: 'The <a href="%ladder_link%">global leaderboard</a> ranks times by piece count for solo, pairs and teams, and the <a href="%rating_link%">MSP Rating</a> shows your overall skill. Chasing records or just curious, there is a ranking for you.'
+            link: "Open the leaderboards"
+        events:
+            title: "Competitions and events"
+            text: 'From local meetups to the World Jigsaw Puzzle Championship, live and online. Find events near you in the <a href="%events_link%">events calendar</a>, follow results and meet other puzzlers.'
+            link: "Browse events"
+    database:
+        title: "Find your next puzzle"
+        text: '%puzzles% jigsaw puzzles from <a href="%ravensburger_link%">Ravensburger</a>, <a href="%schmidt_link%">Schmidt</a>, <a href="%trefl_link%">Trefl</a> and many other brands, with real solve times from the community. See how long a puzzle really takes before you buy it.'
+        search_label: "Search puzzles"
+        search_placeholder: "Name, brand or EAN barcode"
+        search_button: "Search"
+        popular: "Popular brands"
+        all_brands: "All %count% brands"
+    what_is:
+        title: "What Is Speed Puzzling?"
+        text: 'Speed puzzling (also written speedpuzzling) is the sport of assembling jigsaw puzzles against the clock — solo, in pairs or in teams. What began as a living-room hobby has grown into a worldwide competitive scene with its own championships and a wonderfully welcoming community. New to the sport? Read our <a href="%guide_link%">complete guide to speed puzzling</a> to learn how it works and how to get started. And if you puzzle just to relax, you''re just as welcome here.'
+        guide: "Read the guide to speed puzzling"
     closing:
-        title: "Your next puzzle could be your fastest."
+        guest_title: "Start keeping your puzzles today"
+        guest_text: "Free to join. Add the puzzle you just finished, with or without a time."
+        browse: "Browse puzzles"
+        signed_title: "Finished a puzzle today?"
+        signed_text: "Add it with or without a time and watch your statistics grow."
     locale_banner:
         continue: "Continue in English"
         dismiss: "Dismiss"
-    seo_sections:
-        what_is:
-            title: "What Is Speed Puzzling?"
-            text: 'Speed puzzling (also written speedpuzzling) is the sport of assembling jigsaw puzzles against the clock — solo, in pairs or in teams. What began as a living-room hobby has grown into a worldwide competitive scene with its own championships and a wonderfully welcoming community. New to the sport? Read our <a href="%guide_link%">complete guide to speed puzzling</a> to learn how it works and how to get started.'
-        track:
-            title: "Track Your Jigsaw Puzzle Times"
-            text: 'MySpeedPuzzling is a free <a href="%tracker_link%">puzzle tracker app</a> for every jigsaw lover. Time your solves with the built-in <a href="%stopwatch_link%">stopwatch</a>, log finished puzzles with photos, and keep your whole collection organized in one place. Every recorded time feeds your personal statistics, so you can watch yourself getting faster puzzle after puzzle.'
-        leaderboards:
-            title: "Compete on Global Leaderboards"
-            text: 'See how your times stack up against speed puzzlers from all over the world. The <a href="%ladder_link%">global leaderboard</a> ranks the fastest jigsaw puzzle times by piece count for solo, pairs and teams, while the <a href="%rating_link%">MSP Rating ladder</a> measures your overall skill. Whether you are chasing records or just curious, there is a ranking for you.'
-        competitions:
-            title: "Speed Puzzling Competitions & Events"
-            text: 'From local meetups to the World Jigsaw Puzzle Championship, speed puzzling competitions take place all around the globe — live and online. Browse the <a href="%events_link%">events calendar</a> to find upcoming competitions near you, follow results, and meet puzzlers who love racing the clock as much as you do.'
-        database:
-            title: "Browse the Jigsaw Puzzle Database"
-            text: 'Explore thousands of jigsaw puzzles with real solve times recorded by the community. Compare median and fastest times for puzzles by <a href="%ravensburger_link%">Ravensburger</a>, <a href="%schmidt_link%">Schmidt</a> or <a href="%trefl_link%">Trefl</a>, check how difficult a puzzle really is before you buy it, and pick your next challenge in the complete <a href="%puzzles_link%">puzzle database</a>.'
 
 ladder:
     board:
@@ -18680,3 +18669,4 @@ community_today:
     solved: "{1}%number% puzzle finished|[0,Inf[%number% puzzles finished"
     puzzlers: "{1}by %number% puzzler|[0,Inf[by %number% puzzlers"
     more: "See what everyone is puzzling"
+    empty: "Nothing to show yet today. The latest finished puzzles appear here."

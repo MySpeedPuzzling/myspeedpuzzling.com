@@ -1,10 +1,18 @@
 {% extends 'base.html.twig' %}
 
+{#
+    The marketing homepage (HomepageController, docs/features/homepage.md): the same idea as the apps' guest Home - a
+    drifting wall of real puzzle covers and one message for every puzzler, relaxed or timed - then today in the
+    community right under it, what you can do here, the puzzle database and what speed puzzling is.
+    Signed-in visitors see it on the locale paths (/cs, /de, ...; the domain root sends them to their hub).
+#}
+
 {% block title %}{{ 'homepage.meta.title'|trans }}{% endblock %}
 {% block meta_description %}{{ 'homepage.meta.description'|trans }}{% endblock %}
 
 {% block full_content %}
     {% set isLoggedIn = logged_user.profile is not null %}
+    {% set catalogue_floor = catalogue.puzzles|rounded_down ~ '+' %}
 
     {# Language suggestion banner: domain root ("/", English homepage) only.
        Rendered hidden with no layout impact (position: fixed) - the
@@ -33,210 +41,174 @@
         </div>
     {% endif %}
 
-    {# ============ Hero ============ #}
-    <section class="homepage-hero">
-        <div class="container">
-            <div class="row align-items-center justify-content-center">
-            <div class="col-lg-7">
-            <div class="homepage-hero-inner mx-auto text-center text-lg-start">
-                <h1 class="homepage-hero-title">
-                    {{ 'homepage.hero.title'|trans({'%speed_puzzling%': '<span class="homepage-hero-highlight">' ~ ('homepage.hero.title_highlight'|trans|e) ~ '</span>'})|raw }}
-                </h1>
+    {# ============ Hero: the cover wall + one message ============ #}
+    <section class="home-hero{{ wall_rows is empty ? ' home-hero--plain' }}" data-testid="homepage-hero">
+        {% if wall_rows is not empty %}
+            {{ include('_cover_wall.html.twig', {rows: wall_rows, modifier: 'web'}) }}
+        {% endif %}
 
-                <p class="homepage-hero-subline mx-auto mx-lg-0">{{ 'homepage.hero.subline'|trans }}</p>
+        <div class="container home-hero-container">
+            <div class="home-hero-inner">
+                {# The largest paint (LCP) stays text - the H1, or on a phone maybe the subline, both in the same paint: the covers are small, fixed in size and low priority #}
+                <h1 class="home-hero-title">{{ 'homepage.hero.title'|trans }}</h1>
+                <p class="home-hero-subline">{{ 'homepage.hero.subline'|trans }}</p>
 
-                <div class="homepage-hero-actions">
-                    {% if isLoggedIn %}
-                        <a href="{{ path('puzzle_add') }}" class="btn btn-primary btn-lg btn-shadow"><i class="ci-add me-2" aria-hidden="true"></i>{{ 'homepage.hero.cta_add_time'|trans }}</a>
-                        <a href="{{ path('recent_activity') }}" class="btn btn-outline-primary btn-lg">{{ 'homepage.hero.cta_recent_activity'|trans }}</a>
-                    {% else %}
-                        <a href="{{ path('my_profile') }}" class="btn btn-primary btn-lg btn-shadow"><i class="ci-time me-2" aria-hidden="true"></i>{{ 'homepage.hero.cta_start'|trans }}</a>
-                        <a href="{{ path('puzzles') }}" class="btn btn-outline-primary btn-lg">{{ 'homepage.hero.cta_puzzles'|trans }}</a>
-                    {% endif %}
-                </div>
-
-                {% if not isLoggedIn %}
-                    <p class="homepage-hero-trust text-muted">{{ 'homepage.hero.trust_line'|trans({'%count%': homepage_statistics.players|plain_number ~ '+'}) }}</p>
+                {% if isLoggedIn %}
+                    <div class="home-hero-actions">
+                        <a href="{{ path('puzzle_add') }}" class="btn btn-primary btn-lg btn-shadow" data-testid="homepage-add-puzzle"><i class="ci-add me-2" aria-hidden="true"></i>{{ 'homepage.hero.add_puzzle'|trans }}</a>
+                        <a href="{{ path('hub') }}" class="btn btn-outline-primary btn-lg">{{ 'homepage.hero.hub'|trans }}</a>
+                    </div>
+                {% else %}
+                    <div class="home-hero-actions">
+                        <a href="{{ path('register') }}" class="btn btn-primary btn-lg btn-shadow" data-testid="homepage-register">{{ 'homepage.hero.create_account'|trans }}</a>
+                        <a href="{{ path('login') }}" class="btn btn-outline-primary btn-lg" data-testid="homepage-sign-in">{{ 'homepage.hero.sign_in'|trans }}</a>
+                    </div>
+                    <p class="home-hero-browse">
+                        <a href="{{ path('puzzles') }}" data-testid="homepage-browse">{{ 'homepage.hero.browse'|trans({'%count%': catalogue_floor}) }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+                    </p>
                 {% endif %}
             </div>
+
+            {% if wall_rows is not empty %}
+                <div class="home-hero-pill" data-testid="homepage-numbers">
+                    <img src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949" fetchpriority="low" decoding="async">
+                    <span>{{ 'homepage.hero.numbers'|trans({
+                        '%puzzles%': '<b>' ~ catalogue_floor ~ '</b>',
+                        '%puzzlers%': '<b>' ~ homepage_statistics.players|rounded_down ~ '+</b>',
+                    })|raw }}</span>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    {# ============ Today in the community (the live part, right under the hero) ============ #}
+    <section class="container home-today">
+        {{ include('_community_today.html.twig', {
+            today: community,
+            modifier: 'web',
+            alltime: [
+                {value: homepage_statistics.pieces, label: 'homepage.counters.pieces'|trans},
+                {value: homepage_statistics.puzzles, label: 'homepage.counters.puzzles'|trans},
+                {value: homepage_statistics.hours, label: 'homepage.counters.hours'|trans},
+                {value: homepage_statistics.players, label: 'homepage.counters.players'|trans},
+            ],
+        }) }}
+    </section>
+
+    {# ============ What you can do here: three cards, one family of illustrations ============ #}
+    <section class="container home-section">
+        <div class="home-section-head">
+            <h2>{{ 'homepage.features.title'|trans }}</h2>
+            <p>{{ 'homepage.features.subline'|trans }}</p>
+        </div>
+
+        {% set features = [
+            {key: 'track', image: 'track-times', link: path('puzzle_tracker_app'), params: {'%stopwatch_link%': path('stopwatch')}},
+            {key: 'leaderboards', image: 'leaderboards', link: path('ladder'), params: {'%ladder_link%': path('ladder'), '%rating_link%': path('msp_rating_ladder')}},
+            {key: 'events', image: 'competitions', link: path('events'), params: {'%events_link%': path('events')}},
+        ] %}
+        {# One row of cards; on a phone it swipes sideways, so the page stays short and every card keeps its text and links #}
+        <div class="home-features" data-testid="homepage-features">
+            {% for feature in features %}
+                <article class="home-feature">
+                    <picture>
+                        <source srcset="{{ asset('img/homepage/' ~ feature.image ~ '.avif') }}" type="image/avif">
+                        <source srcset="{{ asset('img/homepage/' ~ feature.image ~ '.webp') }}" type="image/webp">
+                        {# Decorative (empty alt) - the heading carries the meaning #}
+                        <img src="{{ asset('img/homepage/' ~ feature.image ~ '.png') }}" class="home-feature-art" alt="" width="1120" height="840" loading="lazy" decoding="async">
+                    </picture>
+                    <div class="home-feature-body">
+                        <h3>{{ ('homepage.features.' ~ feature.key ~ '.title')|trans }}</h3>
+                        <p>{{ ('homepage.features.' ~ feature.key ~ '.text')|trans(feature.params)|raw }}</p>
+                        <a class="home-feature-link" href="{{ feature.link }}">{{ ('homepage.features.' ~ feature.key ~ '.link')|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    {# ============ Find your next puzzle: search + popular brands ============ #}
+    <section class="home-database" data-testid="homepage-database">
+        <div class="container home-database-inner">
+            <div class="home-database-text">
+                <h2>{{ 'homepage.database.title'|trans }}</h2>
+                <p>{{ 'homepage.database.text'|trans({
+                    '%puzzles%': catalogue.puzzles|locale_number,
+                    '%ravensburger_link%': path('brand_puzzles', {slug: 'ravensburger'}),
+                    '%schmidt_link%': path('brand_puzzles', {slug: 'schmidt'}),
+                    '%trefl_link%': path('brand_puzzles', {slug: 'trefl'}),
+                })|raw }}</p>
+
+                {# The puzzle list reads `search` from the URL (PuzzleSearch LiveProp) - a plain GET form, no JavaScript needed #}
+                <form class="home-database-search" action="{{ path('puzzles') }}" method="get" role="search">
+                    <label class="visually-hidden" for="homepage-search">{{ 'homepage.database.search_label'|trans }}</label>
+                    <div class="home-database-field">
+                        <i class="ci-search" aria-hidden="true"></i>
+                        <input type="search" id="homepage-search" name="search" class="form-control" placeholder="{{ 'homepage.database.search_placeholder'|trans }}" autocomplete="off" enterkeyhint="search">
+                    </div>
+                    <button type="submit" class="btn btn-primary">{{ 'homepage.database.search_button'|trans }}</button>
+                </form>
+
+                {% set chips = popular_brands|filter(brand => brand.slug not in ['ravensburger', 'schmidt', 'trefl'])|slice(0, 6) %}
+                {% if chips is not empty %}
+                    <p class="home-database-popular">{{ 'homepage.database.popular'|trans }}</p>
+                    <ul class="list-unstyled home-database-brands">
+                        {% for brand in chips %}
+                            <li>
+                                <a class="brand-directory-chip" href="{{ path('brand_puzzles', {slug: brand.slug}) }}">
+                                    {{ include('puzzle/_brand_logo.html.twig', {brand: brand, size: 'md'}) }}
+                                    <span>{{ brand.brandName }}</span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                        <li><a class="brand-directory-chip home-database-all" href="{{ path('puzzle_brands') }}">{{ 'homepage.database.all_brands'|trans({'%count%': catalogue.brands|locale_number}) }}</a></li>
+                    </ul>
+                {% endif %}
             </div>
-            <div class="col-lg-5 d-none d-lg-block">
-                {# Decorative (empty alt); eager but low-priority so the H1 text stays the LCP #}
+            <div class="home-database-art" aria-hidden="true">
                 <picture>
-                    <source srcset="{{ asset('img/homepage/hero-illustration.avif') }}" type="image/avif">
-                    <source srcset="{{ asset('img/homepage/hero-illustration.webp') }}" type="image/webp">
-                    <img src="{{ asset('img/homepage/hero-illustration.png') }}"
-                         class="homepage-hero-art"
-                         alt=""
-                         width="1120"
-                         height="840"
-                         fetchpriority="low"
-                         decoding="async">
+                    <source srcset="{{ asset('img/homepage/puzzle-database.avif') }}" type="image/avif">
+                    <source srcset="{{ asset('img/homepage/puzzle-database.webp') }}" type="image/webp">
+                    <img src="{{ asset('img/homepage/puzzle-database.png') }}" alt="" width="1120" height="840" loading="lazy" decoding="async">
                 </picture>
             </div>
-            </div>
         </div>
     </section>
 
-    {# ============ Live community scoreboard (the signature) ============ #}
-    <section class="container">
-        <div class="homepage-scoreboard"
-             data-controller="count-up"
-             data-count-up-url-value="{{ path('homepage_stats') }}"
-             aria-labelledby="homepage-scoreboard-title">
-            <p class="homepage-scoreboard-eyebrow" id="homepage-scoreboard-title">
-                <span class="homepage-live-dot" aria-hidden="true"></span>{{ 'homepage.counters.title'|trans }}
-            </p>
-
-            <div class="homepage-scoreboard-main">
-                <span class="homepage-counter-number homepage-counter-number-big"
-                      data-count-up-target="number"
-                      data-count-up-key="pieces"
-                      data-count-up-suffix="+"
-                      data-count-up-value="{{ homepage_statistics.pieces }}">{{ homepage_statistics.pieces|plain_number }}+</span>
-                <span class="homepage-counter-label">{{ 'homepage.counters.pieces'|trans }}</span>
-            </div>
-
-            <div class="row homepage-scoreboard-row g-3">
-                <div class="col-sm-4">
-                    <span class="homepage-counter-number"
-                          data-count-up-target="number"
-                          data-count-up-key="puzzles"
-                          data-count-up-suffix="+"
-                          data-count-up-value="{{ homepage_statistics.puzzles }}">{{ homepage_statistics.puzzles|plain_number }}+</span>
-                    <span class="homepage-counter-label">{{ 'homepage.counters.puzzles'|trans }}</span>
-                </div>
-                <div class="col-sm-4">
-                    <span class="homepage-counter-number"
-                          data-count-up-target="number"
-                          data-count-up-key="players"
-                          data-count-up-suffix="+"
-                          data-count-up-value="{{ homepage_statistics.players }}">{{ homepage_statistics.players|plain_number }}+</span>
-                    <span class="homepage-counter-label">{{ 'homepage.counters.players'|trans }}</span>
-                </div>
-                <div class="col-sm-4">
-                    <span class="homepage-counter-number"
-                          data-count-up-target="number"
-                          data-count-up-key="hours"
-                          data-count-up-suffix="+"
-                          data-count-up-value="{{ homepage_statistics.hours }}">{{ homepage_statistics.hours|plain_number }}+</span>
-                    <span class="homepage-counter-label">{{ 'homepage.counters.hours'|trans }}</span>
-                </div>
-            </div>
+    {# ============ What is speed puzzling? (the keyword and the guide) ============ #}
+    <section class="container home-section home-about">
+        <div class="home-about-art" aria-hidden="true">
+            <picture>
+                <source srcset="{{ asset('img/homepage/community.avif') }}" type="image/avif">
+                <source srcset="{{ asset('img/homepage/community.webp') }}" type="image/webp">
+                <img src="{{ asset('img/homepage/community.png') }}" alt="" width="1600" height="721" loading="lazy" decoding="async">
+            </picture>
+        </div>
+        <div class="home-about-text">
+            <h2>{{ 'homepage.what_is.title'|trans }}</h2>
+            <p>{{ 'homepage.what_is.text'|trans({'%guide_link%': path('guide_what_is_speed_puzzling')})|raw }}</p>
+            <a href="{{ path('guide_what_is_speed_puzzling') }}" class="btn btn-outline-primary">{{ 'homepage.what_is.guide'|trans }}</a>
         </div>
     </section>
 
-    {# ============ What / features (existing SEO sections, zig-zag) ============ #}
-    <section class="container homepage-features">
-        <p class="homepage-lead mx-auto text-center">{{ 'homepage.intro_text'|trans }}</p>
-
-        {% set featureSections = [
-            {icon: 'bi-puzzle', title: 'homepage.seo_sections.what_is.title'|trans, text: 'homepage.seo_sections.what_is.text'|trans({'%guide_link%': path('guide_what_is_speed_puzzling')})},
-            {icon: 'bi-stopwatch', image: 'track-times', title: 'homepage.seo_sections.track.title'|trans, text: 'homepage.seo_sections.track.text'|trans({'%tracker_link%': path('puzzle_tracker_app'), '%stopwatch_link%': path('stopwatch')})},
-            {icon: 'bi-trophy', image: 'leaderboards', title: 'homepage.seo_sections.leaderboards.title'|trans, text: 'homepage.seo_sections.leaderboards.text'|trans({'%ladder_link%': path('ladder'), '%rating_link%': path('msp_rating_ladder')})},
-            {icon: 'bi-calendar-event', image: 'competitions', title: 'homepage.seo_sections.competitions.title'|trans, text: 'homepage.seo_sections.competitions.text'|trans({'%events_link%': path('events')})},
-            {icon: 'bi-grid-3x3-gap', image: 'puzzle-database', title: 'homepage.seo_sections.database.title'|trans, text: 'homepage.seo_sections.database.text'|trans({
-                '%ravensburger_link%': path('brand_puzzles', {slug: 'ravensburger'}),
-                '%schmidt_link%': path('brand_puzzles', {slug: 'schmidt'}),
-                '%trefl_link%': path('brand_puzzles', {slug: 'trefl'}),
-                '%puzzles_link%': path('puzzles'),
-            }), catalogue_numbers: true},
-        ] %}
-
-        {% for section in featureSections %}
-            <div class="row homepage-feature align-items-center g-4 {{ loop.index is even ? 'flex-md-row-reverse' }}">
-                {% if section.image is defined %}
-                    <div class="col-md-5 text-center">
-                        {# Illustrations are decorative (empty alt) - the heading carries the meaning #}
-                        <picture>
-                            <source srcset="{{ asset('img/homepage/' ~ section.image ~ '.avif') }}" type="image/avif">
-                            <source srcset="{{ asset('img/homepage/' ~ section.image ~ '.webp') }}" type="image/webp">
-                            <img src="{{ asset('img/homepage/' ~ section.image ~ '.png') }}"
-                                 class="homepage-feature-art"
-                                 alt=""
-                                 width="1120"
-                                 height="840"
-                                 loading="lazy"
-                                 decoding="async">
-                        </picture>
-                    </div>
-                    <div class="col-md-7">
-                {% else %}
-                    <div class="col-md-4 text-center">
-                        <div class="homepage-feature-icon" aria-hidden="true">
-                            {% if section.icon == 'bi-puzzle' %}{{ include('_puzzle_icon.html.twig') }}{% else %}<i class="bi {{ section.icon }}"></i>{% endif %}
-                        </div>
-                    </div>
-                    <div class="col-md-8">
-                {% endif %}
-                    <h2 class="h3">{{ section.title }}</h2>
-                    <p class="mb-0">{{ section.text|raw }}</p>
-                    {% if section.catalogue_numbers is defined %}
-                        {{ include('_catalogue_numbers.html.twig', {catalogue: catalogue, variant: 'compact'}) }}
-                    {% endif %}
-                </div>
-            </div>
-        {% endfor %}
-    </section>
-
-    {# ============ Why join + community blocks ============ #}
-    <section class="homepage-why-band">
+    {# ============ Closing: centered, straight into the footer ============ #}
+    <section class="home-closing" data-testid="homepage-closing">
         <div class="container">
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <div class="homepage-why">
-                        {{ 'homepage.why_block'|trans|raw }}
-                    </div>
+            {% if isLoggedIn %}
+                <h2>{{ 'homepage.closing.signed_title'|trans }}</h2>
+                <p>{{ 'homepage.closing.signed_text'|trans }}</p>
+                <div class="home-closing-actions">
+                    <a href="{{ path('puzzle_add') }}" class="btn btn-light btn-lg"><i class="ci-add me-2" aria-hidden="true"></i>{{ 'homepage.hero.add_puzzle'|trans }}</a>
+                    <a href="{{ path('recent_activity') }}" class="btn btn-outline-light btn-lg">{{ 'community_today.more'|trans }}</a>
                 </div>
-                <div class="col-lg-6">
-                    <div class="homepage-side-card">
-                        {{ 'homepage.help_us_grow_block'|trans|raw }}
-                    </div>
-                    <div class="homepage-side-card">
-                        {{ 'homepage.start_today_block'|trans|raw }}
-                    </div>
+            {% else %}
+                <h2>{{ 'homepage.closing.guest_title'|trans }}</h2>
+                <p>{{ 'homepage.closing.guest_text'|trans }}</p>
+                <div class="home-closing-actions">
+                    <a href="{{ path('register') }}" class="btn btn-light btn-lg">{{ 'homepage.hero.create_account'|trans }}</a>
+                    <a href="{{ path('puzzles') }}" class="btn btn-outline-light btn-lg">{{ 'homepage.closing.browse'|trans }}</a>
                 </div>
-            </div>
-        </div>
-    </section>
-
-    {# ============ Live from the community ============ #}
-    <section class="container homepage-community">
-        <h2 class="h3 mb-0"><span class="homepage-live-dot" aria-hidden="true"></span>{{ 'homepage.community.title'|trans }}</h2>
-
-        <picture>
-            <source srcset="{{ asset('img/homepage/community.avif') }}" type="image/avif">
-            <source srcset="{{ asset('img/homepage/community.webp') }}" type="image/webp">
-            <img src="{{ asset('img/homepage/community.png') }}"
-                 class="homepage-community-art"
-                 alt=""
-                 width="1600"
-                 height="721"
-                 loading="lazy"
-                 decoding="async">
-        </picture>
-
-        <twig:RecentActivity loading="lazy" limit="5" />
-
-        <p class="mt-3 mb-0">
-            <a href="{{ path('recent_activity') }}" class="btn btn-outline-primary btn-sm">{{ 'homepage.community.cta'|trans }}</a>
-        </p>
-    </section>
-
-    {# ============ Closing CTA ============ #}
-    <section class="homepage-closing">
-        <div class="container text-center">
-            <h2 class="homepage-closing-title">{{ 'homepage.closing.title'|trans }}</h2>
-
-            <div class="homepage-hero-actions">
-                {% if isLoggedIn %}
-                    <a href="{{ path('puzzle_add') }}" class="btn btn-light btn-lg"><i class="ci-add me-2" aria-hidden="true"></i>{{ 'homepage.hero.cta_add_time'|trans }}</a>
-                    <a href="{{ path('recent_activity') }}" class="btn btn-outline-light btn-lg">{{ 'homepage.hero.cta_recent_activity'|trans }}</a>
-                {% else %}
-                    <a href="{{ path('my_profile') }}" class="btn btn-light btn-lg"><i class="ci-time me-2" aria-hidden="true"></i>{{ 'homepage.hero.cta_start'|trans }}</a>
-                    <a href="{{ path('puzzles') }}" class="btn btn-outline-light btn-lg">{{ 'homepage.hero.cta_puzzles'|trans }}</a>
-                {% endif %}
-            </div>
+            {% endif %}
         </div>
     </section>
 {% endblock %}

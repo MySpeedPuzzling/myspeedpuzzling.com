@@ -734,6 +734,17 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $content = $this->get($browser, '/native/en/welcome');
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'No canary: the guest Home names nobody.');
         self::assertStringNotContainsString(self::OWNER_NAME, $content, 'The guest Home names a private player.');
+
+        // The web homepage shows the same snapshot (docs/features/homepage.md): a guest at the root, the friend on /cs
+        foreach ([[null, '/'], [self::FRIEND, '/cs']] as [$viewer, $url]) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+            $content = $this->get($browser, $url);
+            self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'No canary: the homepage names nobody.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, 'The homepage names a private player.');
+        }
     }
 
     /**

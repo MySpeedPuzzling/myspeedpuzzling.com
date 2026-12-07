@@ -1,7 +1,8 @@
 {#
     The drifting wall of puzzle covers (CommunityShowcase::wall(), docs/features/mobile-apps/guest-home.md): rows of
     covers, each twice for a seamless loop, the last row the quiet one. Decorative.
-    Params: rows (list of lists of image paths, not empty), modifier (the look: 'app' = the apps' guest Home).
+    Params: rows (list of lists of image paths, not empty), modifier (the look: 'app' = the apps' guest Home, 'web' = the
+    homepage). Low fetch priority: the page's largest paint (LCP) stays its text.
     The page is rendered fresh each time: the rows' delay comes from the clock, so the drift goes on instead of starting over.
 #}
 {% set wall_clock = now()|date('U') %}
@@ -12,7 +13,7 @@
             <div class="cover-wall-row{{ loop.last ? ' cover-wall-row--last' }}" style="animation-duration: {{ duration }}s; animation-delay: -{{ wall_clock % duration }}s">
                 {% for pass in 1..2 %}
                     {% for image in row %}
-                        <img src="{{ image|puzzle_image('puzzle_small') }}" alt="" width="200" height="147" decoding="async">
+                        <img src="{{ image|puzzle_image('puzzle_small') }}" alt="" width="200" height="147" decoding="async" fetchpriority="low">
                     {% endfor %}
                 {% endfor %}
             </div>

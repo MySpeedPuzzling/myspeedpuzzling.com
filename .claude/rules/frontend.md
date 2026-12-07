@@ -28,6 +28,7 @@ paths:
 - **Live Components** (`src/Component/`): Server-rendered dynamic components
 - **Bootstrap's CSS custom properties are `--cz-*`, never `--bs-*`** (the theme compiles Bootstrap 5.2 with `$prefix: cz-`): `var(--#{$prefix}border-color)` in SCSS, `--cz-…` in a template or a page entry without the variables. Bootstrap 5.2 has no secondary-color, secondary/tertiary-bg, `*-subtle`, `*-emphasis` or form-(in)valid-color property - use `$text-muted`, `--cz-gray-*`, `$form-feedback-invalid-color`, `tint-color()`/`shade-color()`. `CssCustomPropertyPrefixTest` fails on any `--bs-` read or write
 - **Twig Templates** (`templates/`): Server-side rendered views with reusable partials
+- **The homepage** (`templates/homepage.html.twig`, `_homepage.scss`) shares the apps' guest Home pieces - the cover wall and "Today in the community" partials with a `--web` look, the anonymous `CommunityShowcase` snapshot (in both privacy canaries); design and SEO notes in `docs/features/homepage.md`
 
 ## Performance Optimizations
 See `docs/performance-optimizations.md` for details on LCP & CLS optimizations:

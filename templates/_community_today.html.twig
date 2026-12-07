@@ -1,31 +1,46 @@
 {#
-    Today in the community (CommunityShowcase::today(), docs/features/mobile-apps/guest-home.md): the last 24 hours'
-    count and the latest solves, the home-screen widget's rules for who is named (GetCommunityPulse: public players
-    nobody blocked, solo, nothing suspicious). Render it only when `today.latest` is not empty.
-    Params: today, modifier (the look: 'app' = the apps' guest Home).
+    Today in the community (CommunityShowcase::today(), docs/features/mobile-apps/guest-home.md, docs/features/homepage.md):
+    the last 24 hours' count and the latest solves, the home-screen widget's rules for who is named (GetCommunityPulse:
+    public players nobody blocked, solo, nothing suspicious).
+    Params: today, modifier (the look: 'app' = the apps' guest Home, renders it only when `today.latest` is not empty;
+    'web' = the homepage, keeps its place with a line when nothing is named yet), alltime (optional: [{value, label}],
+    the all-time numbers beside today's).
 #}
 <div class="community-today community-today--{{ modifier }}" data-testid="community-today">
-    <div class="community-today-head">
-        <h2>{{ 'community_today.title'|trans }}</h2>
-        <span class="community-today-dot" aria-hidden="true"></span>
+    <div class="community-today-intro">
+        <div class="community-today-head">
+            <h2>{{ 'community_today.title'|trans }}</h2>
+            <span class="community-today-dot" aria-hidden="true"></span>
+        </div>
+        <p class="community-today-sum">
+            {{ 'community_today.solved'|trans({'%count%': today.solved, '%number%': '<b>' ~ today.solved|locale_number ~ '</b>'})|raw }}
+            {{ 'community_today.puzzlers'|trans({'%count%': today.puzzlers, '%number%': '<b>' ~ today.puzzlers|locale_number ~ '</b>'})|raw }}
+        </p>
+        {% if alltime|default([]) is not empty %}
+            <dl class="community-today-alltime">
+                {% for number in alltime %}
+                    <div><dt>{{ number.label }}</dt><dd>{{ number.value|locale_number }}</dd></div>
+                {% endfor %}
+            </dl>
+        {% endif %}
     </div>
-    <p class="community-today-sum">
-        {{ 'community_today.solved'|trans({'%count%': today.solved, '%number%': '<b>' ~ today.solved|locale_number ~ '</b>'})|raw }}
-        {{ 'community_today.puzzlers'|trans({'%count%': today.puzzlers, '%number%': '<b>' ~ today.puzzlers|locale_number ~ '</b>'})|raw }}
-    </p>
-    {% for solve in today.latest %}
-        <a class="community-today-solve" href="{{ path('puzzle_detail', {puzzleId: solve.puzzleId}) }}">
-            <img src="{{ solve.image|puzzle_image('puzzle_small') }}" alt="" width="200" height="147" loading="lazy" decoding="async">
-            <span class="community-today-text">
-                <span class="community-today-puzzle">{{ solve.puzzle }}</span>
-                <span class="community-today-meta">{{ solve.player }} · {{ 'pieces_count'|trans({'%count%': solve.pieces})|raw }}</span>
-            </span>
-            <span class="community-today-time">
-                {% if solve.seconds is not null %}<span class="community-today-seconds">{{ solve.seconds|shortTime }}</span>{% endif %}
-                <span class="community-today-ago">{{ solve.at|ago }}</span>
-            </span>
-        </a>
-    {% endfor %}
-    {# The live feed - the page the home-screen widget opens too (NativeWidgetOpenController); public, guests welcome #}
-    <a class="community-today-more" href="{{ path('recent_activity') }}" data-testid="community-today-more">{{ 'community_today.more'|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+    <div class="community-today-list">
+        {% for solve in today.latest %}
+            <a class="community-today-solve" href="{{ path('puzzle_detail', {puzzleId: solve.puzzleId}) }}">
+                <img src="{{ solve.image|puzzle_image('puzzle_small') }}" alt="" width="200" height="147" loading="lazy" decoding="async">
+                <span class="community-today-text">
+                    <span class="community-today-puzzle">{{ solve.puzzle }}</span>
+                    <span class="community-today-meta">{{ solve.player }} · {{ 'pieces_count'|trans({'%count%': solve.pieces})|raw }}</span>
+                </span>
+                <span class="community-today-time">
+                    {% if solve.seconds is not null %}<span class="community-today-seconds">{{ solve.seconds|shortTime }}</span>{% endif %}
+                    <span class="community-today-ago">{{ solve.at|ago }}</span>
+                </span>
+            </a>
+        {% else %}
+            <p class="community-today-empty" data-testid="community-today-empty">{{ 'community_today.empty'|trans }}</p>
+        {% endfor %}
+        {# The live feed - the page the home-screen widget opens too (NativeWidgetOpenController); public, guests welcome #}
+        <a class="community-today-more" href="{{ path('recent_activity') }}" data-testid="community-today-more">{{ 'community_today.more'|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+    </div>
 </div>

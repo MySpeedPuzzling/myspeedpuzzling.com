@@ -92,8 +92,20 @@ final class ResultPhotosVisibility implements ResetInterface
      */
     public function sqlShownToOthers(string $pstAlias, string $puzzleAlias, string $nowParameter = ':now'): string
     {
-        $memberPrivate = $this->privateProfileAccess->sqlIsPrivate('photo_member');
+        return self::sqlShown($pstAlias, $puzzleAlias, $nowParameter, $this->privateProfileAccess->sqlIsPrivate('photo_member'));
+    }
 
+    /**
+     * sqlShownToOthers() for nobody in particular - the share card (ResultCardPhoto), which is the same for whoever
+     * asks: a private member hides the photos whatever allow list there is. Bind :now ('Y-m-d H:i:s').
+     */
+    public static function sqlShownToEveryone(string $pstAlias, string $puzzleAlias, string $nowParameter = ':now'): string
+    {
+        return self::sqlShown($pstAlias, $puzzleAlias, $nowParameter, 'photo_member.is_private');
+    }
+
+    private static function sqlShown(string $pstAlias, string $puzzleAlias, string $nowParameter, string $memberPrivate): string
+    {
         // A CASE, so the cheap checks decide first (every result of a profile is asked): nearly every result has no row
         return "(CASE"
             . " WHEN NOT EXISTS (SELECT 1 FROM result_media photo_media WHERE photo_media.puzzle_solving_time_id = {$pstAlias}.id AND photo_media.photos_public) THEN false"

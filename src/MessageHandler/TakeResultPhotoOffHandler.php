@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\TakeResultPhotoOff;
 use SpeedPuzzling\Web\Repository\ModerationActionRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Repository\ResultMediaRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Value\ModerationActionType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -34,6 +35,7 @@ readonly final class TakeResultPhotoOffHandler
         private ModerationActionRepository $moderationActionRepository,
         private ClockInterface $clock,
         private MessageBusInterface $commandBus,
+        private ResultMediaRepository $resultMediaRepository,
     ) {
     }
 
@@ -94,6 +96,13 @@ readonly final class TakeResultPhotoOffHandler
 
         // The photographer achievements count results with a cover (AchievementFirstMetDates)
         if ($solvingTime->finishedPuzzlePhoto === null) {
+            // No photo, no "Show to others" (SetResultPhotosPublicHandler): a cover that comes later is decided again
+            $media = $this->resultMediaRepository->ofSolvingTime($solvingTime);
+
+            if ($media !== null) {
+                $this->resultMediaRepository->delete($media);
+            }
+
             foreach ($solvingTime->memberPlayerIds() as $memberPlayerId) {
                 $this->commandBus->dispatch(new RecalculateBadgesForPlayer($memberPlayerId));
             }

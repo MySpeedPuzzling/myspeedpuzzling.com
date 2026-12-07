@@ -203,7 +203,8 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $before = $crawler->filter('img[src*="/result-image/"]')->attr('src');
         self::assertIsString($before);
-        self::assertMatchesRegularExpression('#^/result-image/' . PuzzleSolvingTimeFixture::TIME_01 . '\?v=[0-9a-f]{16}$#', $before);
+        // The tracker's own card (`e=`): drawn over their photo whether it is shown to others or not (result-photos.md §4)
+        self::assertMatchesRegularExpression('#^/result-image/' . PuzzleSolvingTimeFixture::TIME_01 . '\?v=[0-9a-f]{16}&e=[0-9a-f]{32}$#', $before);
         self::assertSame($before, $crawler->filter('[data-share-image-image-url-value]')->attr('data-share-image-image-url-value'));
 
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_01);

@@ -47,7 +47,7 @@ final class GetResultImageTest extends KernelTestCase
             ['p' => self::PHOTO, 'id' => PuzzleSolvingTimeFixture::TIME_06],
         );
 
-        $image = $container->get(GetResultImage::class)->forSolvingTime(PuzzleSolvingTimeFixture::TIME_06);
+        $image = $container->get(GetResultImage::class)->forSolvingTime(PuzzleSolvingTimeFixture::TIME_06, forEditor: true);
 
         self::assertFalse($image->withPlaceholder);
         /** @var Filesystem $keptCards */
@@ -60,7 +60,7 @@ final class GetResultImageTest extends KernelTestCase
 
         // The next request gets the kept card, even with the photo gone
         $bucket->delete(self::PHOTO);
-        self::assertSame($image->content, $container->get(GetResultImage::class)->forSolvingTime(PuzzleSolvingTimeFixture::TIME_06)->content);
+        self::assertSame($image->content, $container->get(GetResultImage::class)->forSolvingTime(PuzzleSolvingTimeFixture::TIME_06, forEditor: true)->content);
     }
 
     public function testTheCardShowsWhatWasDrawn(): void
@@ -109,7 +109,7 @@ final class GetResultImageTest extends KernelTestCase
             ['p' => self::PHOTO, 'id' => PuzzleSolvingTimeFixture::TIME_06],
         );
 
-        $image = $container->get(GetResultImage::class)->forSolvingTime(PuzzleSolvingTimeFixture::TIME_06);
+        $image = $container->get(GetResultImage::class)->forSolvingTime(PuzzleSolvingTimeFixture::TIME_06, forEditor: true);
         self::assertFalse($image->withPlaceholder);
 
         return $image->content;

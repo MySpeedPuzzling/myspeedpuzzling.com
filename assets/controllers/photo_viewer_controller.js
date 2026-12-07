@@ -25,20 +25,33 @@ export default class extends Controller {
 
     connect() {
         this.gallery = null;
+        this.builtFor = null;
         this.loading = null;
         this.onBeforeCache = () => this.destroy();
         this.onCloseRequest = () => this.close();
         this.onEscape = (event) => this.escape(event);
+        // lightGallery's events on this element - bound here, not in build(): a gallery built again adds none twice
+        this.onOpening = () => this.opening();
+        this.onClosed = () => this.closed();
+        this.onSlide = () => this.hideMenu();
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
+        this.element.addEventListener('lgBeforeOpen', this.onOpening);
+        this.element.addEventListener('lgAfterClose', this.onClosed);
+        this.element.addEventListener('lgBeforeSlide', this.onSlide);
     }
 
     disconnect() {
         document.removeEventListener('turbo:before-cache', this.onBeforeCache);
+        this.element.removeEventListener('lgBeforeOpen', this.onOpening);
+        this.element.removeEventListener('lgAfterClose', this.onClosed);
+        this.element.removeEventListener('lgBeforeSlide', this.onSlide);
         this.destroy();
     }
 
     open(event) {
-        const index = this.itemTargets.indexOf(event.currentTarget);
+        // Read now: once the event is dispatched its currentTarget is gone, and the fallback below runs later
+        const link = event.currentTarget;
+        const index = this.itemTargets.indexOf(link);
 
         // Modified clicks keep the link (a new tab with the picture)
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) {
@@ -51,8 +64,8 @@ export default class extends Controller {
         this.ensureGallery()
             .then((gallery) => gallery.openGallery(Math.max(0, index)))
             .catch(() => {
-                // Without the viewer the picture itself opens
-                window.location.href = event.currentTarget.href;
+                // Without the viewer (its chunk gone after a deploy, offline) the picture itself opens
+                window.location.href = link.href;
             });
     }
 
@@ -63,6 +76,12 @@ export default class extends Controller {
     }
 
     ensureGallery() {
+        // A Live Component re-render (the profile's results sorted or filtered) morphs this element in place: other
+        // photos, another result - a gallery built for what it showed before is built again
+        if (this.gallery && this.builtFor !== this.contentKey()) {
+            this.destroy();
+        }
+
         if (this.gallery) {
             return Promise.resolve(this.gallery);
         }
@@ -73,6 +92,7 @@ export default class extends Controller {
                 import('lightgallery/plugins/zoom'),
                 import('lightgallery/css/lightgallery-bundle.min.css'),
             ]).then(([{ default: lightGallery }, { default: lgZoom }]) => {
+                this.builtFor = this.contentKey();
                 this.gallery = this.build(lightGallery, lgZoom);
 
                 return this.gallery;
@@ -82,6 +102,10 @@ export default class extends Controller {
         }
 
         return this.loading;
+    }
+
+    contentKey() {
+        return JSON.stringify([this.itemTargets.map((item) => item.href), this.resultUrlValue, this.reportUrlValue]);
     }
 
     build(lightGallery, lgZoom) {
@@ -113,9 +137,6 @@ export default class extends Controller {
             },
         });
 
-        this.element.addEventListener('lgBeforeOpen', () => this.opening());
-        this.element.addEventListener('lgAfterClose', () => this.closed());
-        this.element.addEventListener('lgBeforeSlide', () => this.hideMenu());
         this.addMenu(gallery);
 
         return gallery;
@@ -299,6 +320,7 @@ export default class extends Controller {
         }
 
         this.gallery = null;
+        this.builtFor = null;
         this.menu = null;
         this.menuButton = null;
     }

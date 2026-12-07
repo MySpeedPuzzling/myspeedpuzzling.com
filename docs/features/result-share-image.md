@@ -4,6 +4,11 @@
 the finished photo (else the box) under two overlays, puzzle name, brand, pieces, time, PPM, the player's name (none
 for a private profile), the rank and the player's code.
 
+**Whose photo** (since result photos phase 2, `docs/features/result-photos.md` "Share card"): the finished photo is drawn
+for whoever may edit the result - their pages link the card with `?e=<key>` (`ResultCardPhoto::editorKey()`; the apps
+download it without cookies) - and for everybody else only while the result shows its photos to others; otherwise the
+box. The version (`ResultImageVersion`) hashes the picture drawn, so both variants are kept apart.
+
 ## Who opens it
 
 Not an og:image anywhere. Three consumers, all the player's own:

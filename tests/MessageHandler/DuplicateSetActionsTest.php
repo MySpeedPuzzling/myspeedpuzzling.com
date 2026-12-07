@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Exceptions\DuplicateCaseChanged;
 use SpeedPuzzling\Web\Message\ConfirmDuplicateIsReal;
 use SpeedPuzzling\Web\Message\KeepDuplicateCopy;
@@ -219,6 +220,50 @@ final class DuplicateSetActionsTest extends KernelTestCase
             ['competition_id' => null, 'competition_series_id' => $pickedSeries, 'series_edition_match' => null, 'competition_round_id' => null],
             $series->link($kept),
         );
+    }
+
+    /**
+     * The kept copy takes a deleted copy's photo over together with its "Show to others" decision
+     * (docs/features/result-photos.md): a photo private on the copy never turns public through a stale switch of the
+     * kept one (review of #649)
+     *
+     * @return iterable<string, array{null|bool, null|bool, null|bool}>
+     */
+    public static function photoDecisions(): iterable
+    {
+        yield 'kept was public, copy never decided' => [true, null, null];
+        yield 'kept never decided, copy off' => [null, false, false];
+        yield 'kept was public, copy off' => [true, false, false];
+        yield 'kept was off, copy on' => [false, true, true];
+    }
+
+    #[DataProvider('photoDecisions')]
+    public function testTheKeptCopyTakesAPhotoOverWithItsShowToOthersDecision(null|bool $kept, null|bool $copy, null|bool $expected): void
+    {
+        $keptId = $this->scenario->add(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, daysAgo: 2, comment: 'kept');
+        $copyId = $this->scenario->add(PlayerFixture::PLAYER_WITH_STRIPE_USER_ID, daysAgo: 2, comment: 'copy');
+        $this->database->executeStatement(
+            "UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/copy-photo.jpg' WHERE id = :id",
+            ['id' => $copyId],
+        );
+
+        foreach ([$keptId => $kept, $copyId => $copy] as $timeId => $public) {
+            if ($public !== null) {
+                $this->database->executeStatement(
+                    'INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, :public, NOW())',
+                    ['id' => $timeId, 'public' => $public ? 'true' : 'false'],
+                );
+            }
+        }
+
+        self::getContainer()->get('doctrine')->getManager()->clear();
+        $set = $this->setOf(self::SARAH);
+
+        $this->keep($set->caseId(), $keptId, self::SARAH, $set->timeIds());
+
+        self::assertSame('players/copy-photo.jpg', $this->database->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => $keptId]));
+        $row = $this->database->fetchOne('SELECT photos_public::int FROM result_media WHERE puzzle_solving_time_id = :id', ['id' => $keptId]);
+        self::assertSame($expected, $row === false ? null : in_array($row, [1, '1'], true));
     }
 
     /**

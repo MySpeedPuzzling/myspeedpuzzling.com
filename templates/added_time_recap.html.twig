@@ -80,7 +80,7 @@
                     <button
                         data-controller="share-image"
                         data-share-image-title-value="{{ solved_puzzle.puzzleName }}"
-                        data-share-image-image-url-value="{{ path('result_image', {'timeId': solved_puzzle.timeId, 'v': result_image_version}) }}"
+                        data-share-image-image-url-value="{{ path('result_image', {'timeId': solved_puzzle.timeId, 'v': result_image_version, 'e': result_image_editor_key}) }}"
                         data-action="click->share-image#shareImageAsset"
                         class="btn btn-primary shadow-lg opacity-80"
                     >
@@ -94,7 +94,7 @@
                         class="result-card-image"
                         width="800"
                         height="800"
-                        src="{{ path('result_image', {'timeId': solved_puzzle.timeId, 'v': result_image_version}) }}"
+                        src="{{ path('result_image', {'timeId': solved_puzzle.timeId, 'v': result_image_version, 'e': result_image_editor_key}) }}"
                         alt=""
                         data-result-card-frame-target="image"
                         data-action="load->result-card-frame#settle error->result-card-frame#settle"

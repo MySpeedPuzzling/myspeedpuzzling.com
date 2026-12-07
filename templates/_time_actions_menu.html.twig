@@ -3,7 +3,8 @@
     Used by the recent activity and the player profile results.
 
     Inputs:
-      - time_id (string)
+      - time_id (string) - only for whoever may edit (or release) the result: the share card is theirs (`?e=`, the cover
+        whether shown to others or not - docs/features/result-photos.md §4)
       - puzzle_name (string): title of the shared image
       - can_delete (bool): the viewer tracked the time - group members may edit, deleting stays with the tracker
       - edit_context (string, optional): opens the edit form in the modal and returns there afterwards
@@ -22,7 +23,7 @@
                 type="button"
                 data-controller="share-image"
                 data-share-image-title-value="{{ puzzle_name }}"
-                data-share-image-image-url-value="{{ path('result_image', {'timeId': time_id}) }}"
+                data-share-image-image-url-value="{{ path('result_image', {'timeId': time_id, 'e': result_card_editor_key(time_id)}) }}"
                 data-action="click->share-image#shareImageAsset"
                 class="dropdown-item"
             >

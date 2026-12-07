@@ -13,8 +13,12 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * docs/features/result-photos.md - see SetResultPhotosPublic. An explicit "off" is stored as a row too (only for a
- * result with photos): "Show all older photos" in Edit profile then leaves it off. A result without any photo gets no
- * row - its switch starts from the player's default once a photo comes.
+ * result with photos): "Show all older photos" in Edit profile then leaves it off. An "off" that only repeats how the
+ * switch opened on never-decided older photos writes nothing (SetResultPhotosPublic::$offLeavesUndecided).
+ *
+ * A result without any photo has no row: none is written, and the row of a result whose last photo went is removed -
+ * an "on" left behind would show whatever cover the result gets later without asking (a duplicate merge, a no-script
+ * upload). Its switch starts from the player's default once a photo comes again.
  */
 #[AsMessageHandler]
 readonly final class SetResultPhotosPublicHandler
@@ -38,13 +42,22 @@ readonly final class SetResultPhotosPublicHandler
         $now = $this->clock->now();
         $media = $this->resultMediaRepository->ofSolvingTime($solvingTime);
 
+        if ($solvingTime->finishedPuzzlePhoto === null) {
+            // Phase 4: a row that carries a video stays (only the photos part goes)
+            if ($media !== null) {
+                $this->resultMediaRepository->delete($media);
+            }
+
+            return;
+        }
+
         if ($media !== null) {
             $media->showPhotosToOthers($message->public, $now);
 
             return;
         }
 
-        if ($solvingTime->finishedPuzzlePhoto === null) {
+        if ($message->public === false && $message->offLeavesUndecided) {
             return;
         }
 

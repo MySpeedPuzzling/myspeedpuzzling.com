@@ -8,7 +8,9 @@ use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use SpeedPuzzling\Web\Message\SetResultPhotosPublic;
 use SpeedPuzzling\Web\Query\GetOlderPrivateResultPhotos;
+use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -149,6 +151,118 @@ final class ResultPhotosShowToOthersTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::VISITOR);
         $browser->request('GET', '/en/result/' . $ids['time_id']);
         self::assertStringNotContainsString($extra, (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * Review of #649: an older result's switch opens off because nobody decided - saving the edit form for something else
+     * (the comment) must not turn that into an "off" decision that "Show all older photos" then skips
+     */
+    public function testEditingAnOlderResultWithoutTouchingTheSwitchLeavesItsPhotosUndecided(): void
+    {
+        $browser = $this->browser();
+        TestingLogin::asPlayer($browser, self::OWNER);
+        $this->seedPhotos();
+        $older = self::getContainer()->get(GetOlderPrivateResultPhotos::class)->countFor(self::OWNER);
+        $puzzleId = $this->connection()->fetchOne('SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id', ['id' => self::TIME]);
+        self::assertIsString($puzzleId);
+
+        $crawler = $browser->request('GET', '/en/edit-time/' . self::TIME);
+        self::assertNull($crawler->filter('input[type="checkbox"][name="result_photos_public"]')->attr('checked'));
+        $edit = [
+            'edit_puzzle_solving_time_form' => $this->editSubmission($crawler, $puzzleId),
+            'result_photos_present' => '1',
+            'result_photos' => ['stored:' . self::COVER, 'stored:' . self::SECOND, 'stored:' . self::THIRD],
+            'result_photos_left_out' => '0',
+            // What the untouched switch sends: the hidden 0 alone
+            'result_photos_public' => '0',
+        ];
+
+        $browser->request('POST', '/en/edit-time/' . self::TIME, $edit);
+        $this->assertResponseRedirects();
+        self::assertNull($this->photosPublic(self::TIME), 'No decision was made');
+        self::assertSame($older, self::getContainer()->get(GetOlderPrivateResultPhotos::class)->countFor(self::OWNER));
+
+        // Switched on by hand: a decision
+        $crawler = $browser->request('GET', '/en/edit-time/' . self::TIME);
+        $browser->request('POST', '/en/edit-time/' . self::TIME, ['edit_puzzle_solving_time_form' => $this->editSubmission($crawler, $puzzleId), 'result_photos_public' => '1'] + $edit);
+        self::assertTrue($this->photosPublic(self::TIME));
+
+        // ... and off again from there: a decision too, kept off by "Show all older photos"
+        $crawler = $browser->request('GET', '/en/edit-time/' . self::TIME);
+        $browser->request('POST', '/en/edit-time/' . self::TIME, ['edit_puzzle_solving_time_form' => $this->editSubmission($crawler, $puzzleId)] + $edit);
+        self::assertFalse($this->photosPublic(self::TIME));
+        self::assertSame($older - 3, self::getContainer()->get(GetOlderPrivateResultPhotos::class)->countFor(self::OWNER));
+    }
+
+    /**
+     * Review of #649: a result whose last photo goes keeps no "on" - a cover it gets later (a duplicate merge) would be
+     * shown without anybody switching it on
+     */
+    public function testRemovingEveryPhotoForgetsTheSwitch(): void
+    {
+        $browser = $this->browser();
+        TestingLogin::asPlayer($browser, self::OWNER);
+        $this->seedPhotos(public: true);
+        $puzzleId = $this->connection()->fetchOne('SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id', ['id' => self::TIME]);
+        self::assertIsString($puzzleId);
+
+        $crawler = $browser->request('GET', '/en/edit-time/' . self::TIME);
+        $browser->request('POST', '/en/edit-time/' . self::TIME, [
+            'edit_puzzle_solving_time_form' => $this->editSubmission($crawler, $puzzleId),
+            'result_photos_present' => '1',
+            'result_photos' => [],
+            'result_photos_left_out' => '0',
+            // The hidden switch still says what it said
+            'result_photos_public' => '1',
+        ]);
+        $this->assertResponseRedirects();
+
+        self::assertNull($this->connection()->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => self::TIME]));
+        self::assertNull($this->photosPublic(self::TIME));
+    }
+
+    /**
+     * Review of #649: `/result-image/{timeId}` is public - its card shows the cover to whoever may edit the result (their
+     * `?e=` link), and to anybody else only while the result shows its photos to others
+     */
+    public function testTheShareCardShowsTheCoverToOthersOnlyWhenTheResultDoes(): void
+    {
+        $browser = $this->browser();
+        $this->seedPhotos();
+        $card = self::getContainer()->get(ResultCardPhoto::class);
+        $time = self::getContainer()->get(GetPlayerSolvedPuzzles::class)->byTimeId(self::TIME);
+        $box = $time->puzzleImage;
+        self::assertNotSame(self::COVER, $box);
+
+        self::assertSame(self::COVER, $card->pathFor($time, forEditor: true));
+        self::assertSame($box, $card->pathFor($time, forEditor: false), 'Never decided: private');
+
+        $this->connection()->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => self::TIME]);
+        self::assertSame(self::COVER, $card->pathFor($time, forEditor: false), 'Shown to others');
+
+        $this->connection()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
+        self::assertSame($box, $card->pathFor($time, forEditor: false), 'A private player\'s photos go to nobody else\'s card');
+        $this->connection()->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+
+        $this->connection()->executeStatement('UPDATE puzzle SET hide_image_until = ' . TestClock::SQL_NOW . " + INTERVAL '1 day' WHERE id = :id", ['id' => $time->puzzleId]);
+        self::assertNull($card->pathFor($time, forEditor: false), 'A hidden puzzle: neither the photo nor the box');
+        $this->connection()->executeStatement('UPDATE puzzle SET hide_image_until = NULL WHERE id = :id', ['id' => $time->puzzleId]);
+
+        $this->connection()->executeStatement('UPDATE result_media SET photos_public = false WHERE puzzle_solving_time_id = :id', ['id' => self::TIME]);
+        self::assertSame($box, $card->pathFor($time, forEditor: false), 'Switched off');
+
+        // The key is the result's own: the editors' card of one result opens no other
+        self::assertTrue($card->isEditorKey(self::TIME, $card->editorKey(self::TIME)));
+        self::assertFalse($card->isEditorKey(PuzzleSolvingTimeFixture::TIME_01, $card->editorKey(self::TIME)));
+        self::assertFalse($card->isEditorKey(self::TIME, ''));
+
+        // The owner's menu links their card; somebody else's page has no link with the key
+        TestingLogin::asPlayer($browser, self::OWNER);
+        $link = (new Crawler($this->profileResults($browser)))->filter('[data-share-image-image-url-value*="' . self::TIME . '"]');
+        self::assertCount(1, $link);
+        self::assertSame('/result-image/' . self::TIME . '?e=' . $card->editorKey(self::TIME), $link->attr('data-share-image-image-url-value'));
+        TestingLogin::asPlayer($browser, self::VISITOR);
+        self::assertStringNotContainsString($card->editorKey(self::TIME), $this->profileResults($browser));
     }
 
     public function testVisitorsSeePublicPhotosInTheViewerOnTheProfileAndTheResult(): void

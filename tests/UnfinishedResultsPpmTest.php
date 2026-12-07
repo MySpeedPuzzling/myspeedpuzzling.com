@@ -167,7 +167,7 @@ final class UnfinishedResultsPpmTest extends WebTestCase
         self::assertSame(7200, $withLimit->timeLimitSeconds);
 
         // The version hashes what the card shows - its PPM makes it another card
-        self::assertNotSame($version->of($withoutLimit, $profile), $version->of($withLimit, $profile));
+        self::assertNotSame($version->of($withoutLimit, $profile, null), $version->of($withLimit, $profile, null));
     }
 
     public function testApiV1AndTheExportCarryTheTimeLimit(): void

@@ -275,7 +275,12 @@ form, the time budget), against the isolated copy again:
   `.result-photos-public-*`. Saved by the separate step: `ResultPhotosForm::saveSubmitted()` → `SetResultPhotosPublic`
   (tracker only; "off" is saved **before** the slow photos so a photo the player hid is hidden whatever happens to
   them, "on" after them; a row is written only for a result that has a cover; never throws - a switch that could not
-  be saved is told, `result_photos.flash.switch_failed`). No row = private, whatever the default says.
+  be saved is told, `result_photos.flash.switch_failed`). No row = private, whatever the default says. An older result
+  (photos, no row) opens off because nobody decided: saving its edit form with the switch untouched writes nothing
+  (`SetResultPhotosPublic::$offLeavesUndecided`), so "Show all older photos" still covers it - only "on", and "off"
+  after that, are decisions. **No photo, no row**: the row goes when the last photo goes (the form, a moderator's
+  removal), and a duplicate merge that hands a copy's cover to the kept result hands over the copy's decision too
+  (`KeepDuplicateCopyHandler::takeOverShowToOthers()` - a copy without a row leaves the kept one without a row).
 - **Edit profile** card "Photos of your results" (`#result-photos`): "Show new photos to others" (`ChangeResultPhotosDefault`,
   `ResultPhotosDefaultController`; the switch submits itself - Turbo gets a toast and the page stays where it is, without
   the script a Save button and a redirect) and, while any result of theirs has photos without a row, "Show all N older
@@ -293,8 +298,9 @@ form, the time budget), against the isolated copy again:
   needs verification keeps its photos there (it is shown on the profile and the result detail anyway). Only imgproxy
   renditions are put in the page, never the original.
 - **Viewer** (`templates/result_photos/_viewer.html.twig` + `photo_viewer_controller.js`): the site's lightGallery with
-  zoom, one instance per element (a modal's content or a Live re-render works too), loaded on the first tap; the links
-  open the large rendition without the script. A menu ("⋯" web/iOS, "⋮" Android) with **Open the result** (not on the
+  zoom, one instance per element (a modal's content or a Live re-render works too - a gallery built for other photos or
+  another result than the element now shows is built again), loaded on the first tap; the links open the large
+  rendition without the script, and so does a tap when the viewer's chunk cannot load (offline, gone after a deploy). A menu ("⋯" web/iOS, "⋮" Android) with **Open the result** (not on the
   result itself) and **Report photo** (signed in, somebody else's result; `?photo=N` = the place of the photo being
   shown). iOS app: swipe down or the round buttons (frosted, 36 px; `.msp-photo-viewer-ios .lg-toolbar .lg-icon` -
   lightGallery's own CSS loads later, so every selector names `.lg-toolbar`); Android app: system Back closes the viewer
@@ -322,6 +328,15 @@ form, the time budget), against the isolated copy again:
   Cloudflare and browsers may keep it for up to a year. The page stops linking it at once (nobody finds it any more),
   but somebody holding the exact URL can still open it. **Not purged yet** - a purge (Cloudflare by URL + the cache
   key on lily) is an open point for Jan (`docs/TODO.md`).
+- **Share card** (`/result-image/{timeId}`, public, no sign-in): two fixed variants (`ResultCardPhoto`). Whoever may edit
+  the result gets it over the cover as before - their pages (the recap, the ☰ menu of their rows) link it with
+  `?e=<key>` (an HMAC of the time id with the kernel secret, `result_card_editor_key()`), because the apps' share sheet
+  downloads the card without the web view's cookies. Everybody else (crawlers, a link passed on, a wrong key) gets the
+  cover only while `ResultPhotosVisibility::sqlShownToEveryone()` holds (switched on, not imported, the puzzle not
+  hidden, nobody of the result private - the allow list does not count, the card is the same for whoever asks), else
+  the box. `ResultImageVersion::of()` hashes the picture drawn, so the two variants are kept apart on the server and
+  the editors' version did not change. The response stays `private`; a browser that fetched the card while the photos
+  were shown may keep it up to an hour (`max-age` 3600) after the switch goes off.
 - **Moderators**: the time verification case card shows every photo of the result (`GetSuspiciousTimeCaseDetail` +
   `ResultPhotoPaths::sqlColumn()`, `SuspiciousTimeCaseCard::$extraPhotos`), switched on or not.
 - **Account deletion**: a result handed to another member (`DeletePlayerHandler`) has its switch turned off

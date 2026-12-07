@@ -171,9 +171,17 @@ readonly final class ResultPhotosForm
      * @param bool $newResult the add form: a new result has no photos to keep or remove, so a row of the cover alone
      *        costs nothing
      * @param null|array{path: string, metadata: null|array<mixed>} $coverBefore coverBeforeEdit()
+     * @param bool $offLeavesUndecided the edited result had photos and no "Show to others" decision before this edit:
+     *        the switch opened off for that reason only, so "off" writes nothing (SetResultPhotosPublic)
      */
-    public function saveSubmitted(Request $request, string $solvingTimeId, string $playerId, bool $newResult, null|array $coverBefore = null): void
-    {
+    public function saveSubmitted(
+        Request $request,
+        string $solvingTimeId,
+        string $playerId,
+        bool $newResult,
+        null|array $coverBefore = null,
+        bool $offLeavesUndecided = false,
+    ): void {
         if ($this->isEnabled() === false) {
             return;
         }
@@ -182,7 +190,7 @@ readonly final class ResultPhotosForm
 
         // "Off" goes first, before the slow photos: whatever happens to them, a photo the player hid is hidden
         if ($public === false) {
-            $this->savePublic($request, $solvingTimeId, $playerId, false);
+            $this->savePublic($request, $solvingTimeId, $playerId, false, $offLeavesUndecided);
         }
 
         try {
@@ -190,7 +198,7 @@ readonly final class ResultPhotosForm
             $refs = ResultPhotoRef::listFrom($submitted);
 
             if ($refs === null) {
-                $this->savePublic($request, $solvingTimeId, $playerId, $public);
+                $this->savePublic($request, $solvingTimeId, $playerId, $public, $offLeavesUndecided);
 
                 return;
             }
@@ -212,13 +220,13 @@ readonly final class ResultPhotosForm
             }
 
             // "On" (and "off" once more) after the photos: a row is kept only for a result that has a photo by now
-            $this->savePublic($request, $solvingTimeId, $playerId, $public);
+            $this->savePublic($request, $solvingTimeId, $playerId, $public, $offLeavesUndecided);
 
             if ($notSaved + $leftOut > 0) {
                 $this->flash($request, $this->translator->trans('result_photos.flash.not_saved', ['%count%' => $notSaved + $leftOut]));
             }
         } catch (\Throwable $exception) {
-            $this->savePublic($request, $solvingTimeId, $playerId, $public);
+            $this->savePublic($request, $solvingTimeId, $playerId, $public, $offLeavesUndecided);
 
             try {
                 $this->logger->warning('Photos of a saved result could not be saved', [
@@ -253,14 +261,14 @@ readonly final class ResultPhotosForm
      * Never throws - the result is saved. A switch that could not be saved is told: the player must know their photos
      * are not as they chose (an "off" that did not happen above all).
      */
-    private function savePublic(Request $request, string $solvingTimeId, string $playerId, null|bool $public): void
+    private function savePublic(Request $request, string $solvingTimeId, string $playerId, null|bool $public, bool $offLeavesUndecided): void
     {
         if ($public === null) {
             return;
         }
 
         try {
-            $this->messageBus->dispatch(new SetResultPhotosPublic($solvingTimeId, $playerId, $public));
+            $this->messageBus->dispatch(new SetResultPhotosPublic($solvingTimeId, $playerId, $public, $offLeavesUndecided));
         } catch (\Throwable $exception) {
             try {
                 $this->logger->warning('"Show to others" of a saved result could not be saved', [

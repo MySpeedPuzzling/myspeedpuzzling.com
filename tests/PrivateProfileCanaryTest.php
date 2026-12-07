@@ -316,15 +316,21 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
     /**
      * The full Times boards are class B in the apps (native-chrome.md "Times boards as B"): the board as the apps get it
-     * (refresh meta, hold mark) and every row its reveals add carry not even her id - her pair masked on the pairs board,
-     * for a guest and for strangers
+     * (refresh meta) carries not even her id for a guest and for strangers - her pair is in the first window of the pairs
+     * board (masked; the friend sees her there, so this is a canary); the solo board's reveals (30 seeded solvers: a gap
+     * row and "Show more") are followed too, every row they add checked
      */
     public function testHerIdIsNowhereOnTheFullBoardsInTheApps(): void
     {
         $browser = self::createClient();
         $app = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; build/1191; Hotwire Native iOS; Turbo Native iOS; bridge-components: [auth-state button top-bar nav-badges share haptic system-browser]';
-        // 30 more pairs below hers: the board gets a "Show more" whose rows are added by a reveal
         $this->seedSoloSolvers(PuzzleFixture::PUZZLE_500_05, 30, firstSeconds: 100);
+
+        // Her pair stands on the pairs board: the friend she allowed sees her name there
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        $browser->request('GET', '/en/ladder/pairs/1000-pieces', server: ['HTTP_USER_AGENT' => $app]);
+        self::assertStringContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), 'Her pair must be on the board - else this is no canary.');
+        $browser->getCookieJar()->clear();
 
         foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
             if ($viewerId !== null) {
@@ -341,6 +347,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
                 $onScreen = new TimesBoardOnScreen((new Crawler($page, 'http://localhost/'))->filter('[data-live-name-value="LadderTable"]'));
                 $onScreen->revealAll($browser);
+                if ($url === '/en/ladder/solo/500-pieces') {
+                    self::assertNotSame('', $onScreen->answers, 'the seeded solo board has rows to reveal');
+                }
                 self::assertStringNotContainsString(self::OWNER, $onScreen->answers, "{$url}: the rows its reveals add, for {$label}");
             }
         }

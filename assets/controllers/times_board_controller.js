@@ -43,6 +43,7 @@ export default class extends Controller {
         this.inFlight = false;
         this.markedNow = false;
         this.waiting = null;
+        this.waited = false;
         if (window.isNativeApp) {
             this.ready();
         }
@@ -97,7 +98,7 @@ export default class extends Controller {
         }
 
         // The apps: a background re-render of the board would drop rows brought meanwhile - sent once it is done
-        if (this.rendering()) {
+        if (!this.waited && this.rendering()) {
             event.preventDefault();
             event.stopImmediatePropagation();
             this.afterRender(form, tapped);
@@ -148,6 +149,7 @@ export default class extends Controller {
             && (this.board.hasAttribute('data-msp-quiet-render') || this.board.getAttribute('aria-busy') === 'true');
     }
 
+    // Waits once: after the render (or the cap) the tap is sent, also when the board is busy again by then
     afterRender(form, tapped) {
         const board = this.board;
         let observer = null;
@@ -164,7 +166,12 @@ export default class extends Controller {
             this.ready();
             // The render may have put another form in its place: the tap is sent only from the one it was made on
             if (form.isConnected && board.contains(form)) {
-                form.requestSubmit(tapped && tapped.isConnected && form.contains(tapped) ? tapped : null);
+                this.waited = true;
+                try {
+                    form.requestSubmit(tapped && tapped.isConnected && form.contains(tapped) ? tapped : null);
+                } finally {
+                    this.waited = false;
+                }
             }
         };
         this.waiting = stop;

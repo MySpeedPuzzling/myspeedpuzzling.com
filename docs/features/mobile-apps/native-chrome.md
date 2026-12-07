@@ -1992,7 +1992,7 @@ Streams - the rows are appended next to the ones on screen, outside the board's 
     list). A first reveal that brought nothing (204, no answer) takes the mark away again. A board with nothing revealed
     is re-rendered like the overview's (from the fresh page's markup, same props).
   - **A tap during the board's re-render waits** for it (`data-msp-quiet-render` or the library's `aria-busy` on the
-    root, at most 10 s), then is sent from the form it was made on (`requestSubmit`) - the render would put the gap row
+    root; it waits once, at most 10 s), then is sent from the form it was made on (`requestSubmit`) - the render would put the gap row
     back over the rows it brings. A copy taken mid-reveal is never kept (Turbo marks the form `aria-busy`); the
     controller sets its buttons ready at `connect()` all the same.
   - **The reveal drops no copy**: `native_page_cache.js` dropped every WebView's copies on any Turbo form submission - the

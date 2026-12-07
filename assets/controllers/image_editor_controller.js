@@ -19,12 +19,18 @@ export default class extends Controller {
     modalElement = null;
     modalInstance = null;
     imageElement = null;
+    // A photo handed in by `image-editor:edit` (the add form's photo row): the edited photo goes back to its callback
+    onApply = null;
 
     connect() {
         this.createModal();
+
+        this.onEditRequested = (event) => this.editFile(event);
+        this.element.addEventListener('image-editor:edit', this.onEditRequested);
     }
 
     disconnect() {
+        this.element.removeEventListener('image-editor:edit', this.onEditRequested);
         this.destroyCropper();
         if (this.modalElement) {
             this.modalElement.remove();
@@ -51,6 +57,7 @@ export default class extends Controller {
 
         this.originalFile = fileInput.files[0];
         this.currentFileInput = fileInput;
+        this.onApply = null;
 
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -58,6 +65,40 @@ export default class extends Controller {
             this.showModal();
         };
         reader.readAsDataURL(this.originalFile);
+    }
+
+    /**
+     * `image-editor:edit` with `detail: {file, apply(editedFile)}` - a photo that is in no file input of its own (the
+     * photo row of the add/edit-time form, result_photos_controller.js)
+     */
+    async editFile(event) {
+        const file = event.detail?.file;
+        const apply = event.detail?.apply;
+
+        if (!(file instanceof Blob) || typeof apply !== 'function') {
+            return;
+        }
+
+        event.stopPropagation();
+
+        if (!this.CropperClass) {
+            const [{ default: Cropper }] = await Promise.all([
+                import('cropperjs'),
+                import('cropperjs/dist/cropper.min.css'),
+            ]);
+            this.CropperClass = Cropper;
+        }
+
+        this.originalFile = file;
+        this.currentFileInput = null;
+        this.onApply = apply;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            this.imageElement.src = e.target.result;
+            this.showModal();
+        };
+        reader.readAsDataURL(file);
     }
 
     createModal() {
@@ -212,9 +253,10 @@ export default class extends Controller {
 
         const original = this.originalFile;
         const input = this.currentFileInput;
+        const onApply = this.onApply;
 
         canvas.toBlob(async (blob) => {
-            const fileName = original.name.replace(/\.[^.]+$/, '.jpg');
+            const fileName = (original.name || 'photo.jpg').replace(/\.[^.]+$/, '.jpg');
             const file = new File([blob], fileName, {
                 type: 'image/jpeg',
                 lastModified: Date.now()
@@ -223,6 +265,14 @@ export default class extends Controller {
             // A cropped or turned photo is still the photo it was made from - its EXIF (capture time, ...) is read from
             // that one, since the canvas drops it (docs/features/upload-image-metadata.md). Never fails
             rememberPhotoMetadata(file, await photoMetadataFor(original));
+
+            if (onApply) {
+                this.onApply = null;
+                onApply(file);
+                this.hideModal();
+
+                return;
+            }
 
             const dataTransfer = new DataTransfer();
             dataTransfer.items.add(file);

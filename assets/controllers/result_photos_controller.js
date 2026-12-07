@@ -25,6 +25,10 @@ const SLOW_UPLOAD_AFTER_MS = 10000;
  * - right before the request the row writes `result_photos_present` + `result_photos[]` (ResultPhotoRef) - asked by
  *   submit_prevention_controller.js (`result-photos:commit`), which also waits for the row's uploads
  *   (`result-photos:collect`). Without this script there are no such inputs and the form saves one photo, as before.
+ *
+ * Photos are shrunk one at a time (`queue`): each one is decoded whole into a canvas, and five 24 MP photos decoded at
+ * once can make a phone's web view (the apps) kill the page - and what was typed into the form with it. A freshly picked
+ * photo can be cropped / turned like the form's single photo always could (image_editor_controller.js, not in the modal).
  */
 export default class extends Controller {
     static targets = ['list', 'tile', 'addTile', 'input', 'dropzone', 'status', 'error', 'refs', 'coverToken', 'help'];
@@ -44,6 +48,9 @@ export default class extends Controller {
         this.tiles = [];
         this.committedFile = null;
         this.dragged = null;
+        this.queue = Promise.resolve();
+        // Crop / turn, where the form's single photo had it: the page's image editor, never in the modal (no modal on a modal)
+        this.editable = this.element.closest('[data-controller~="image-editor"]') !== null && this.element.closest('#modal-frame') === null;
 
         for (const element of this.tileTargets) {
             this.tiles.push({
@@ -52,6 +59,7 @@ export default class extends Controller {
                 path: element.dataset.path || null,
                 token: element.dataset.token || null,
                 file: null,
+                source: null,
                 upload: null,
                 url: '',
                 ready: Promise.resolve(),
@@ -169,18 +177,12 @@ export default class extends Controller {
         element.className = 'result-photos-tile is-preparing';
         element.setAttribute('data-result-photos-target', 'tile');
 
-        const body = document.createElement('button');
-        body.type = 'button';
+        // Not a <button>: Firefox starts no drag on one (the tiles are dragged into order with a mouse)
+        const body = document.createElement('div');
         body.className = 'result-photos-tile-body';
-        body.setAttribute('data-action', 'result-photos#tapped');
-
-        const image = document.createElement('img');
-        image.alt = '';
-        image.addEventListener('error', () => {
-            // A HEIC outside Safari has no preview - the photo is still there
-            image.replaceWith(Object.assign(document.createElement('i'), { className: 'bi bi-image' }));
-        }, { once: true });
-        body.append(image);
+        body.setAttribute('role', 'button');
+        body.tabIndex = 0;
+        body.setAttribute('data-action', 'click->result-photos#tapped keydown->result-photos#keyed');
 
         const cover = document.createElement('span');
         cover.className = 'result-photos-cover badge';
@@ -200,19 +202,70 @@ export default class extends Controller {
         progress.setAttribute('aria-hidden', 'true');
 
         element.append(body, cover, remove, state, progress);
+
+        if (this.editable) {
+            const edit = document.createElement('button');
+            edit.type = 'button';
+            edit.className = 'result-photos-edit';
+            edit.setAttribute('aria-label', this.textsValue.edit || '');
+            edit.setAttribute('title', this.textsValue.edit || '');
+            edit.setAttribute('data-action', 'result-photos#edit');
+            edit.append(Object.assign(document.createElement('i'), { className: 'bi bi-crop' }));
+            edit.firstChild.setAttribute('aria-hidden', 'true');
+            element.append(edit);
+        }
+
         this.listTarget.insertBefore(element, this.addTileTarget);
 
-        const tile = { element, kind: 'new', path: null, token: null, file: null, upload: null, url: '', ready: null, pending: null };
+        const tile = { element, kind: 'new', path: null, token: null, file: null, source: file, upload: null, url: '', ready: null, pending: null };
         this.tiles.push(tile);
 
-        tile.ready = this.prepare(tile, file, image).catch(() => {
+        this.enqueue(tile, file);
+    }
+
+    /**
+     * One photo after another (see the class): `tile.ready` settles when this tile's photo is shrunk and its upload
+     * started - never rejects, and a failure never stops the photos after it
+     */
+    enqueue(tile, file) {
+        tile.ready = this.queue.then(() => this.prepare(tile, file)).catch(() => {
             // Never in the way of the form: the tile goes
-            this.drop(tile);
+            try {
+                this.drop(tile);
+            } catch (error) {
+                // nothing more to do
+            }
         });
+
+        this.queue = tile.ready;
+    }
+
+    /** The tile's picture - made again when a HEIC outside Safari had none */
+    previewOf(tile) {
+        const body = tile.element.querySelector('.result-photos-tile-body');
+        let image = body.querySelector('img');
+
+        if (!image) {
+            image = document.createElement('img');
+            image.alt = '';
+            body.replaceChildren(image);
+        }
+
+        image.addEventListener('error', () => {
+            // A HEIC outside Safari has no preview - the photo is still there
+            image.replaceWith(Object.assign(document.createElement('i'), { className: 'bi bi-image' }));
+        }, { once: true });
+
+        return image;
     }
 
     /** Shrunk like every photo (2000 px, JPEG 0.85) with what its EXIF said kept aside, then uploaded */
-    async prepare(tile, file, image) {
+    async prepare(tile, file) {
+        // Taken off the row (or the form gone) while waiting its turn - nothing to shrink
+        if (!this.tiles.includes(tile)) {
+            return;
+        }
+
         if (isEmptyPhoto(file)) {
             this.drop(tile, this.textsValue.left_out ? this.translate('left_out', 1) : '');
             return;
@@ -221,7 +274,8 @@ export default class extends Controller {
         let prepared = file;
 
         if (shouldCompress(file)) {
-            const reading = readPhotoMetadata(file);
+            // A cropped photo carries what its original said (image_editor_controller.js) - read only for a fresh one
+            const reading = photoMetadataOf(file) ? Promise.resolve(photoMetadataOf(file)) : readPhotoMetadata(file);
 
             try {
                 const compressed = await compressImage(file);
@@ -241,7 +295,7 @@ export default class extends Controller {
 
         tile.file = prepared;
         tile.url = URL.createObjectURL(prepared);
-        image.src = tile.url;
+        this.previewOf(tile).src = tile.url;
 
         if (this.maxFileBytesValue > 0 && prepared.size > this.maxFileBytesValue) {
             this.drop(tile, this.textsValue.too_large || '');
@@ -280,6 +334,12 @@ export default class extends Controller {
 
     // ------------------------------------------------------------------ the row
 
+    keyed(event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            this.tapped(event);
+        }
+    }
+
     tapped(event) {
         event.preventDefault();
         const tile = this.tileOf(event.currentTarget);
@@ -310,6 +370,47 @@ export default class extends Controller {
         }
 
         this.showError('');
+    }
+
+    /** Crop / turn a photo picked here: the page's image editor hands back the edited photo, which is uploaded instead */
+    edit(event) {
+        event.preventDefault();
+        const tile = this.tileOf(event.currentTarget);
+
+        if (!tile || tile.kind !== 'new' || !tile.source) {
+            return;
+        }
+
+        this.element.dispatchEvent(new CustomEvent('image-editor:edit', {
+            bubbles: true,
+            detail: { file: tile.source, apply: (edited) => this.replaceFile(tile, edited) },
+        }));
+    }
+
+    replaceFile(tile, file) {
+        if (!this.tiles.includes(tile)) {
+            return;
+        }
+
+        tile.upload?.abort();
+
+        if (tile.url) {
+            URL.revokeObjectURL(tile.url);
+        }
+
+        if (tile.file !== null && tile.file === this.committedFile) {
+            this.committedFile = null;
+        }
+
+        tile.upload = null;
+        tile.pending = null;
+        tile.url = '';
+        tile.file = null;
+        tile.source = file;
+
+        this.renderTile(tile, this.tiles.indexOf(tile));
+        this.renderStatus();
+        this.enqueue(tile, file);
     }
 
     /** Takes a photo off the row - with a reason shown when it is not the player's own × */
@@ -603,6 +704,7 @@ export default class extends Controller {
         }
 
         element.classList.toggle('is-cover', index === 0);
+        element.classList.toggle('is-editable', tile.kind === 'new' && tile.source !== null && state !== 'preparing');
         element.classList.remove('is-preparing', 'is-uploading', 'is-waiting', 'is-retry', 'is-failed', 'is-done');
         element.classList.add('is-' + state);
         element.draggable = this.pointer && state !== 'preparing';

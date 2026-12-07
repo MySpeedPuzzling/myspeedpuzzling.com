@@ -78,6 +78,9 @@ readonly final class StoreResultPhotosHandler
 
         $photos = [];
         $notSaved = 0;
+        $startedAt = hrtime(true);
+        $storedNew = 0;
+        $outOfTime = 0;
 
         foreach ($message->refs as $index => $refString) {
             $ref = ResultPhotoRef::tryFrom($refString);
@@ -90,7 +93,16 @@ readonly final class StoreResultPhotosHandler
                 // The cover the form's own handler just stored - none when the form saved without it
                 ResultPhotoRefKind::Form => $index === 0 && $cover !== null ? ['path' => $cover, 'metadata' => $known[$cover]] : null,
                 ResultPhotoRefKind::Stored => $this->storedPhoto((string) $ref->value, $known, $message->coverBefore),
-                ResultPhotoRefKind::Upload => $this->uploadedPhoto($solvingTime, (string) $ref->value, $message->playerId, $known),
+                ResultPhotoRefKind::Upload => $this->uploadedPhoto(
+                    $solvingTime,
+                    (string) $ref->value,
+                    $message->playerId,
+                    $known,
+                    // The first new photo always; the next ones while the time budget lasts (slow object storage)
+                    mayStoreNew: $storedNew === 0 || (hrtime(true) - $startedAt) / 1e9 < $message->timeBudgetSeconds,
+                    storedNew: $storedNew,
+                    outOfTime: $outOfTime,
+                ),
             };
 
             if ($photo === null) {
@@ -103,6 +115,14 @@ readonly final class StoreResultPhotosHandler
             }
 
             $photos[$photo['path']] ??= $photo;
+        }
+
+        if ($outOfTime > 0) {
+            $this->logger->warning('Photos of a result were left out - storing them took longer than the save may wait', [
+                'solving_time_id' => $message->solvingTimeId,
+                'left_out' => $outOfTime,
+                'seconds' => round((hrtime(true) - $startedAt) / 1e9, 1),
+            ]);
         }
 
         $photos = array_slice(array_values($photos), 0, ResultPhoto::MAX_PHOTOS);
@@ -143,10 +163,20 @@ readonly final class StoreResultPhotosHandler
 
     /**
      * @param array<string, null|array<mixed>> $known
+     * @param bool $mayStoreNew false once the time budget is spent - only a photo stored before is taken then
+     * @param int $storedNew counts the photos this call read, stripped and stored
+     * @param int $outOfTime counts the photos left out for the time budget
      * @return null|array{path: string, metadata: null|array<mixed>}
      */
-    private function uploadedPhoto(PuzzleSolvingTime $solvingTime, string $token, string $playerId, array $known): null|array
-    {
+    private function uploadedPhoto(
+        PuzzleSolvingTime $solvingTime,
+        string $token,
+        string $playerId,
+        array $known,
+        bool $mayStoreNew,
+        int &$storedNew,
+        int &$outOfTime,
+    ): null|array {
         $base = sprintf('players/%s/%s-%s', $solvingTime->tracker()->id->toString(), $solvingTime->id->toString(), $token);
 
         // Stored by an earlier send of the same form (the automatic resend) - as the cover or as another photo
@@ -155,6 +185,14 @@ readonly final class StoreResultPhotosHandler
                 return ['path' => $path, 'metadata' => $metadata];
             }
         }
+
+        if ($mayStoreNew === false) {
+            $outOfTime++;
+
+            return null;
+        }
+
+        $storedNew++;
 
         $file = $this->photoStash->restore($token, $playerId);
 

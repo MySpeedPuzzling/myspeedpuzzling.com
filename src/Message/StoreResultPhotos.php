@@ -15,19 +15,27 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\HandledOutsideTransaction;
  * an uploaded photo's stored path is made of the result and its upload token.
  *
  * The handler answers a ResultPhotosOutcome.
+ *
+ * It runs inside the player's Save request, so it has a time budget: once it is spent (slow object storage), the photos
+ * not stored yet are left out and counted as not saved - the result's Save never waits for them past the edge's limit.
+ * The first new photo is always tried; the automatic resend stores the rest.
  */
 readonly final class StoreResultPhotos implements HandledOutsideTransaction
 {
+    public const int TIME_BUDGET_SECONDS = 20;
+
     /**
      * @param list<string> $refs ResultPhotoRef::toString() in the player's order, the cover first
      * @param null|array{path: string, metadata: null|array<mixed>} $coverBefore the edit form's cover as it was before the
      *        form saved - a photo the form replaced as the cover can still be kept as another photo of the result
+     * @param int $timeBudgetSeconds after this long no further new photo is started (see above)
      */
     public function __construct(
         public string $solvingTimeId,
         public string $playerId,
         public array $refs,
         public null|array $coverBefore = null,
+        public int $timeBudgetSeconds = self::TIME_BUDGET_SECONDS,
     ) {
     }
 }

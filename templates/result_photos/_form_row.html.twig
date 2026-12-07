@@ -33,6 +33,7 @@
          retrying: 'photo_upload.retrying'|trans,
          photo_waiting: 'photo_upload.waiting'|trans,
          preparing: 'forms.compressing_images'|trans,
+         edit: 'forms.edit'|trans,
      }|json_encode }}"
 >
     <label class="form-label" for="{{ solving_time_form.finishedPuzzlesPhoto.vars.id }}">{{ 'result_photos.label'|trans }}</label>
@@ -49,7 +50,8 @@
             <li class="result-photos-tile"
                 data-result-photos-target="tile"
                 {% if tile.isStored %}data-path="{{ tile.path }}"{% else %}data-token="{{ tile.token }}"{% endif %}>
-                <button type="button" class="result-photos-tile-body" data-action="result-photos#tapped" aria-label="{{ 'result_photos.make_cover'|trans }}">
+                {# Not a <button>: Firefox starts no drag on one (the tiles are dragged into order with a mouse) #}
+                <div class="result-photos-tile-body" role="button" tabindex="0" data-action="click->result-photos#tapped keydown->result-photos#keyed" aria-label="{{ 'result_photos.make_cover'|trans }}">
                     {% if tile.isStored %}
                         <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': photo_name}) }}" src="{{ tile.path|thumbnail('puzzle_small') }}">
                     {% elseif tile.hasPreview %}
@@ -57,11 +59,13 @@
                     {% else %}
                         <i class="bi bi-image" aria-hidden="true"></i>
                     {% endif %}
-                </button>
+                </div>
                 <span class="result-photos-cover badge">{{ 'result_photos.cover'|trans }}</span>
                 <button type="button" class="result-photos-remove btn-close" data-action="result-photos#remove" aria-label="{{ 'photo_stash.remove'|trans }}"></button>
-                {# The add form's cover kept from a refused submit travels in the form's own field, as before #}
-                {% if loop.first and not result_photos.editing and tile.token is not null %}
+                {# A cover kept from a refused submit travels in the form's own field, as before - on the add and the
+                   edit form alike, so a browser without the script still saves it (with the script the row's commit
+                   replaces it: `photo_stash[...]` on the add form, `upload:<token>` on the edit form) #}
+                {% if loop.first and tile.token is not null %}
                     <input type="hidden" name="photo_stash[finishedPuzzlesPhoto]" value="{{ tile.token }}" data-result-photos-target="coverToken">
                 {% endif %}
             </li>

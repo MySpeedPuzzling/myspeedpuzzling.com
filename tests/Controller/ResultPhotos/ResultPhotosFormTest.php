@@ -7,8 +7,10 @@ namespace SpeedPuzzling\Web\Tests\Controller\ResultPhotos;
 use Doctrine\DBAL\Connection;
 use Imagick;
 use League\Flysystem\Filesystem;
+use SpeedPuzzling\Web\Message\StoreResultPhotos;
 use SpeedPuzzling\Web\Query\GetExportableSolvingTimes;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Results\ResultPhotosOutcome;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -21,6 +23,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
 /**
@@ -372,6 +376,114 @@ final class ResultPhotosFormTest extends WebTestCase
         ]);
         $this->assertResponseRedirects();
         self::assertSame($extras, $this->extraPaths($ids['time_id']));
+    }
+
+    /**
+     * Without the script: a new cover picked on the edit form, the submit refused (422), then fixed and sent again - the
+     * refused page carries the kept photo in the form's own field, so the new cover is saved (as before the photo row)
+     */
+    public function testAnEditWithoutTheRowKeepsTheNewCoverOfARefusedSubmit(): void
+    {
+        $browser = $this->browser();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        $cover = $this->uploadedPhoto($browser);
+        $second = $this->uploadedPhoto($browser);
+        $ids = $this->ids($crawler);
+        $browser->request('POST', '/en/puzzle-add', [
+            'puzzle_add_form' => $this->newPuzzleSubmission($crawler, 'No Script Refused Edit Puzzle'),
+            'photo_stash' => ['finishedPuzzlesPhoto' => $cover],
+            ...$this->row(['form', 'upload:' . $second]),
+            ...$ids,
+        ]);
+        $addedCover = (string) $this->cover($ids['time_id']);
+        $extras = $this->extraPaths($ids['time_id']);
+        self::assertNotSame('', $addedCover);
+        self::assertCount(1, $extras);
+
+        // The frozen test clock would give the edit's new cover the add's name - the old cover gets one of its own
+        $oldCover = str_replace('.jpg', '-old.jpg', $addedCover);
+        $filesystem = self::getContainer()->get(Filesystem::class);
+        $filesystem->write($oldCover, $filesystem->read($addedCover));
+        $this->connection()->executeStatement(
+            'UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id',
+            ['path' => $oldCover, 'id' => $ids['time_id']],
+        );
+
+        // A new photo with a broken time, no row (no script): refused
+        $crawler = $browser->request('GET', '/en/edit-time/' . $ids['time_id']);
+        $submission = $this->editSubmission($crawler, $ids['new_puzzle_id']);
+        $file = ExifPhotos::file($this->jpeg());
+        $this->files[] = $file;
+        $crawler = $browser->request(
+            'POST',
+            '/en/edit-time/' . $ids['time_id'],
+            ['edit_puzzle_solving_time_form' => ['timeHours' => '', 'timeMinutes' => '', 'timeSeconds' => ''] + $submission],
+            ['edit_puzzle_solving_time_form' => ['finishedPuzzlesPhoto' => new UploadedFile($file, 'IMG_0003.jpg', 'image/jpeg', null, true)]],
+        );
+        $this->assertResponseStatusCodeSame(422);
+
+        $kept = (string) $crawler->filter('input[name="photo_stash[finishedPuzzlesPhoto]"]')->attr('value');
+        self::assertNotSame('', $kept, 'The refused edit form keeps the new photo in the form\'s own field');
+        self::assertSame($kept, $crawler->filter('[data-result-photos-target="tile"]')->first()->attr('data-token'));
+
+        // Fixed and sent again - still without the row: the kept photo is the new cover, the other photo stays
+        $browser->request('POST', '/en/edit-time/' . $ids['time_id'], [
+            'edit_puzzle_solving_time_form' => $this->editSubmission($crawler, $ids['new_puzzle_id']),
+            'photo_stash' => ['finishedPuzzlesPhoto' => $kept],
+        ]);
+        $this->assertResponseRedirects();
+
+        $newCover = $this->cover($ids['time_id']);
+        self::assertNotNull($newCover);
+        self::assertNotSame($oldCover, $newCover);
+        self::assertSame($extras, $this->extraPaths($ids['time_id']));
+    }
+
+    /**
+     * Slow object storage: once the step's time budget is spent no further new photo is started - the rest is counted
+     * as not saved, and the automatic resend stores it without storing the first one twice
+     */
+    public function testThePhotosStepStopsStartingNewPhotosOnceItsTimeIsSpent(): void
+    {
+        $browser = $this->browser();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+        $second = $this->uploadedPhoto($browser);
+        $third = $this->uploadedPhoto($browser);
+        $ids = $this->ids($crawler);
+        $browser->request('POST', '/en/puzzle-add', [
+            'puzzle_add_form' => $this->newPuzzleSubmission($crawler, 'Slow Storage Photos Puzzle'),
+            'photo_stash' => ['finishedPuzzlesPhoto' => $this->uploadedPhoto($browser)],
+            ...$this->row(['form']),
+            ...$ids,
+        ]);
+        $cover = $this->cover($ids['time_id']);
+        self::assertNotNull($cover);
+
+        $refs = ['stored:' . $cover, 'upload:' . $second, 'upload:' . $third];
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+
+        $outcome = $bus->dispatch(new StoreResultPhotos($ids['time_id'], PlayerFixture::PLAYER_REGULAR, $refs, timeBudgetSeconds: 0))
+            ->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(ResultPhotosOutcome::class, $outcome);
+        self::assertSame(1, $outcome->notSaved, 'The first new photo is stored, the next one is left out');
+        $afterFirst = $this->extraPaths($ids['time_id']);
+        self::assertCount(1, $afterFirst);
+        self::assertStringContainsString($second, $afterFirst[0]);
+
+        // The resend: the stored photo is found, the left-out one stored now
+        $outcome = $bus->dispatch(new StoreResultPhotos($ids['time_id'], PlayerFixture::PLAYER_REGULAR, $refs, timeBudgetSeconds: 0))
+            ->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(ResultPhotosOutcome::class, $outcome);
+        self::assertSame(0, $outcome->notSaved);
+        $extras = $this->extraPaths($ids['time_id']);
+        self::assertCount(2, $extras);
+        self::assertSame($afterFirst[0], $extras[0]);
+        self::assertStringContainsString($third, $extras[1]);
+        self::assertSame($cover, $this->cover($ids['time_id']));
     }
 
     public function testOnlyWhoMayEditTheResultGetsItsOtherPhotos(): void

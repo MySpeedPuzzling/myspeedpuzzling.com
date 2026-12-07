@@ -37,7 +37,7 @@
                         </span>
                     </span>
                     <span class="popular-event-puzzles">
-                        {% for card in item.puzzles|slice(0, 3) %}
+                        {% for card in item.puzzles %}
                             <span class="popular-event-puzzle">
                                 {{ lazy_puzzle_image(
                                     card.puzzle.puzzleImage,

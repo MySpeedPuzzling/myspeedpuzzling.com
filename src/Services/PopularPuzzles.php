@@ -40,11 +40,12 @@ use Symfony\Contracts\Cache\ItemInterface;
  * The puzzle database's "popular now" starting view (docs/features/puzzle-overview/popular-puzzles.md): the strips
  * on top (Trending, At events this week), then the week and month rankings with their "why" chips.
  *
- * Shared entries in `popular_puzzles_cache` (cache.app, Redis), fully hydrated, 30 minutes:
+ * Shared entries in `popular_puzzles_cache` (cache.app, Redis), fully hydrated, 2 hours (LIFETIME_SECONDS):
  * `popular_puzzles_v3_week`, `popular_puzzles_v3_month`, `popular_strips_v3`, All time's first page `initial_puzzles_v7`
  * and the starting view's count `puzzle_starting_count_v1`. `myspeedpuzzling:refresh-popular-puzzles` overwrites them
- * every 10 minutes (refresh(): compute, then save over the old value - readers always find one); a miss (cold Redis,
- * first deploy) computes on the request through CacheInterface::get(), whose lock keeps a burst to one computation.
+ * every 10 minutes by cron (lily.srv `5-59/10`; refresh(): compute, then save over the old value - readers always find
+ * one), so a request never computes unless the cache is empty; a miss (cold Redis, first deploy) computes on the request
+ * through CacheInterface::get(), whose lock keeps a burst to one computation.
  * Week and month never compute All time's list.
  *
  * Every server render passes the read-time guard: one statement over the cached puzzle ids, one over the cached events
@@ -65,7 +66,11 @@ readonly final class PopularPuzzles
     /** v7: under the hard rule (v6 was PuzzleSearch's own, hide_until only) */
     public const string KEY_ALL_TIME = 'initial_puzzles_v7';
     public const string KEY_STARTING_COUNT = 'puzzle_starting_count_v1';
-    public const int LIFETIME_SECONDS = 1800;
+    /**
+     * Every entry's lifetime: 2 hours (Jan 2026-12-07), so a skipped cron run never makes a visitor compute - the 10-minute
+     * refresh overwrites the entries long before; its Sentry cron monitor alerts on a stopped refresh in time
+     */
+    public const int LIFETIME_SECONDS = 7200;
 
     /** Rows kept per window - "Show more" appends from them */
     public const int TOP = 100;
@@ -79,7 +84,7 @@ readonly final class PopularPuzzles
     public const int FIRST_ROWS = 10;
 
     public const int EVENTS_SHOWN = 6;
-    public const int EVENT_PUZZLES_SHOWN = 4;
+    public const int EVENT_PUZZLES_SHOWN = 3;
 
     /**
      * Trending cards kept: up to FIRST_ROWS of them may be the default view's first rows (a trending puzzle is often

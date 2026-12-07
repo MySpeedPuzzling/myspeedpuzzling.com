@@ -36,8 +36,9 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   solved in the window, ≥ 3 players, top 100 per window, chip event > trending (≥ 10 players, ≥ 3 × its usual week;
   "New this week" with nobody before) > new. Payloads `popular_puzzles_cache` (`popular_puzzles_v3_week|month` hold
   the chip enum and the previous window's places, `popular_strips_v3` Trending's baseline + the events' logo, place,
-  day, online - bump the key whenever a payload's shape changes), overwritten every 10 minutes by `myspeedpuzzling:refresh-popular-puzzles`
-  (`RefreshPopularPuzzles`), a miss computes on the request. Thin fallback: under 10 rows (`THIN_BELOW`) the default view
+  day, online - bump the key whenever a payload's shape changes): 2 h lifetime, refreshed every 10 min by cron (lily.srv
+  `5-59/10`, `myspeedpuzzling:refresh-popular-puzzles` → `RefreshPopularPuzzles`, overwrites in place), a request never
+  computes unless the cache is empty (then `CacheInterface::get()`'s lock, one computation) - `LIFETIME_SECONDS`. Thin fallback: under 10 rows (`THIN_BELOW`) the default view
   opens on the next wider window; the switch marks the window **shown** (`PopularPuzzlesView::$window`); a picked empty
   window says so in one line and offers the next.
 - **Secret puzzles never appear** (unapproved, `hide_until` / `hide_image_until` ahead, any hidden round row):

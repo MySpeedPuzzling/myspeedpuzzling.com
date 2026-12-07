@@ -319,7 +319,7 @@ final class PopularPuzzlesRankingTest extends KernelTestCase
         self::assertCount(1, $events, 'An event needs 5 players.');
         self::assertSame('Pine Valley Jigsaw Day', $events[0]->event->name);
         self::assertSame(9, $events[0]->players);
-        self::assertSame(array_slice($puzzles, 0, 4), $this->idsOfCards($events[0]->puzzles), 'Its first 4 puzzles by players.');
+        self::assertSame(array_slice($puzzles, 0, PopularPuzzles::EVENT_PUZZLES_SHOWN), $this->idsOfCards($events[0]->puzzles), 'Its first 3 puzzles by players.');
     }
 
     public function testARowMovesAgainstThePreviousWindowOfTheSameLength(): void

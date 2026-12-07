@@ -637,6 +637,11 @@ a.popular-event-link:hover .popular-event-name {
         position: relative;
         z-index: 2;
         flex: 0 1 auto;
+
+        // The chip's words only - the icon took a third of a short event name
+        i {
+            display: none;
+        }
     }
 }
 
@@ -653,6 +658,13 @@ a.popular-event-link:hover .popular-event-name {
     flex: none;
 }
 
+// A phone's third line is "N puzzlers" + the one chip; "Used at N competitions" only where there is room (desktop)
+.popular-row-used-at {
+    @include media-breakpoint-down(lg) {
+        display: none;
+    }
+}
+
 // The viewer's statuses (turbo streams replace them) - nothing drawn while there are none
 .popular-row-badges {
     display: flex;
@@ -662,6 +674,14 @@ a.popular-event-link:hover .popular-event-name {
 
     &:not(:has(.badge)) {
         display: none;
+    }
+
+    // Quieter and smaller than on the cards - a row stays compact for a signed-in player too
+    .badge {
+        margin-top: 2px !important;
+        padding: .1875rem .4375rem;
+        font-size: .6875rem;
+        font-weight: $font-weight-medium;
     }
 }
 

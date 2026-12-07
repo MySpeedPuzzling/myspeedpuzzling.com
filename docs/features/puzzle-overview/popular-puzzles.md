@@ -105,8 +105,12 @@ data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at
   (64 px, 72 on a desktop), "N puzzlers this week ›"; the whole card opens the event. Logo, location, first day and
   online ride in `popular_strips_v3` (the secret and draft rules unchanged). iOS: filled cards (#f2f2f7, 16 px corners);
   Android: outlined, 12 dp corners, round logo.
-- **Heights at 375 px** (preview data): "Popular" at 787 px (was 717 - the strips grew by the reason line and the
-  event card's meta + covers), the 10th row ends at 1,723 px (was 2,185). CLS 0.0004 (375) / 0.0003 (1280).
+- **Heights at 375 px** (preview data, guest): "Popular" at 787 px (was 717 - the strips grew by the reason line and
+  the event card's meta + covers), the 10th row ends at 1,723 px (was 2,185); 360 px: 787 / 1,742. Signed in with a
+  status on every one of the 10 rows (the worst case - a 4th line of compact badges): 1,948 px. CLS: 0.0004 (375) /
+  0.0003 (1280) with warm caches; 0.003-0.009 of this view on a cold first load (text of the strips while fonts settle).
+  A cold first load in the measuring iframe also shows a 0.35 shift of the site header (`main-content` + navbar) on
+  every page - `/en/recent-activity` the same - not this view's.
 
 ## Ranking rules (one definition, `PopularPuzzles`)
 
@@ -141,7 +145,7 @@ In page order, on top of the starting view:
 | Strip | Rule | Size |
 |---|---|---|
 | Trending | trending rule above, ordered by lift; identical (brand, name) collapsed to one (advent calendars); never one of the default view's first 10 rows | ≤ 12 |
-| At events this week | events/series with ≥ 5 counted players this week, ordered by players; each with its puzzles (≤ 4 shown) | ≤ 6 events |
+| At events this week | events/series with ≥ 5 counted players this week, ordered by players; each with its puzzles (≤ 3 shown, 8 stored) | ≤ 6 events |
 | From your favourite puzzlers (PR 2) | signed-in only: puzzles the viewer's favourite puzzlers solved in the last 7 days (count rule above), by how many favourites | ≤ 12 |
 
 Removed 2026-12-07 (Jan: not useful): New in the catalogue, Most wanted.
@@ -190,7 +194,9 @@ set `hide_until` ahead, render again → absent. Register new routes taking a pu
   events' logo, place, day, online), All time's first page `initial_puzzles_v7`, the starting view's count
   `puzzle_starting_count_v1`), **fully hydrated** (rows, tags, offer
   counts, difficulty data, chip data) so the warm page costs the same statements as today plus the read-time visibility
-  guard (1-2 PK statements). Expiry 30 minutes.
+  guard (1-2 PK statements). **2 h lifetime, refreshed every 10 min by cron (lily.srv `5-59/10`), a request never
+  computes unless the cache is empty** (Jan 2026-12-07: was 30 minutes - a skipped cron run must never make a visitor
+  compute; the cron's Sentry monitor alerts long before 2 h run out). One constant, `PopularPuzzles::LIFETIME_SECONDS`.
 - Refreshed every 10 minutes by `myspeedpuzzling:refresh-popular-puzzles` (console command → message
   `RefreshPopularPuzzles` → handler recomputes and overwrites the entries; prints the time per payload). Cron row in
   `~/www/lily.srv/apps/myspeedpuzzling/cron.d` like `recalculate-community-stats` (an offset minute, e.g. `5-59/10`).
@@ -215,17 +221,20 @@ set `hide_until` ahead, render again → absent. Register new routes taking a pu
 
 ## UI (as built, PR 1)
 
-Plan first, then what the build did where it differs. **The look of the rows, the strips and the heads changed with
-direction A** ("Visual direction A · Chart" above) - where a bullet below says otherwise about rows, cards or
-thumbnails, that section wins.
+Plan first, then what the build did where it differs. The look of the rows, the strips and the heads is direction A
+("Visual direction A · Chart" above).
 
 - Reuse the existing puzzle row/card markup of the list (`PuzzleSearch` templates) - same look as today; the row's count
   shows "N players" for week/month (existing "solved" count for All time). The chip sits on the row's meta line.
-  **As built:** the figure says "N puzzlers" (`popular_puzzles.figure.puzzlers`, the site's word for players), and the
-  chip sits on **its own line** under the meta line (`.popular-row-chip`) - from `md` up the meta line is 160 px wide and
-  cut an event name to three letters. Rows are `_puzzle_item.html.twig` with `popular_entry` (the
-  `PopularPuzzle` of the row); the row id is the list's own `puzzle-list-item-<puzzleId>`; the viewer's statuses and
-  best times are loaded for the shown rows as on the All time list.
+  **As built (direction A):** chart rows of their own, `puzzle/_popular_row.html.twig`, for week, month and All time on
+  the starting view (`_search_result_items.html.twig` `starting_view: true` + `rank_offset`, passed by the component and
+  by both `puzzle_search_items` branches; search and filter results keep `_puzzle_item.html.twig`). The figure says "N
+  puzzlers" (`popular_puzzles.figure.puzzlers`, the site's word for players) next to the one chip (its icon hidden);
+  "Used at N competitions" only from `lg` and only when the chip names no event. The row id is the list's own
+  `puzzle-list-item-<puzzleId>`; the viewer's statuses (`puzzle-badges-<id>`, a line of their own only when some) and
+  best times are loaded for the shown rows as on the All time list. Not on these rows (they stay on the cards): the
+  second-language name line and the members' difficulty lock for non-members (members see the tier on the cover's
+  corner, as on every thumbnail).
 - The window switch belongs to the `PuzzleSearch` component (`LiveProp` `period`, URL-mapped, **omitted from the URL when
   `week`**, ignored as soon as a search term or a filter is set). A non-default period must not switch the page to
   `loading="defer"` (the template's `app.request.query.count > 0` check ignores it), and `isDefault()` stays true.
@@ -256,8 +265,9 @@ thumbnails, that section wins.
   (pictures stay loaded); they are rebuilt with the page. The library never removes a live-ignore element, so they sit in
   wrappers rendered always whose id says starting view or search (`#puzzle-search-strips-on|off` = Trending, then
   `#puzzle-search-events-strip-on|off`), both above `#puzzle-search-popular-head` - a changed id replaces the wrapper's
-  content, so a filter or a term drops them. Event cards: name (series → `competition_series_detail`, competition →
-  `event_detail`), up to 4 thumbnails, the puzzlers count. **On top since 2026-12-07, so nothing may move the list**:
+  content, so a filter or a term drops them. Event cards: the whole card links the event (series →
+  `competition_series_detail`, competition → `event_detail`; no slug = no link), up to 3 covers (not links of their
+  own), the puzzlers this week. **On top since 2026-12-07, so nothing may move the list**:
   rendered with the page, every picture box sized, the strip head as tall as its previous/next buttons
   (`min-height`, the controller hiding them for a strip that fits moves nothing), Trending's first 4 pictures load at once
   (the page's first content; the first with `fetchpriority=high`), the rows under the strips lazily. "Browse all puzzles" still scrolls to `#puzzle-search-popular-head`.

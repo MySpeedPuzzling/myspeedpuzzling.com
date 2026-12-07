@@ -5,6 +5,10 @@ paths:
   - "src/**/PhotoWall*"
   - "src/**/AlbumItemsSource*"
   - "src/Services/Card/**"
+  - "src/Controller/Gallery/**"
+  - "src/Controller/PhotoWall/**"
+  - "templates/gallery/**"
+  - "templates/photo_wall/**"
   - "templates/_share_link_button.html.twig"
   - "tests/**/*Gallery*"
   - "tests/**/*EventPhoto*"
@@ -49,8 +53,9 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   chosen-viewer rows both ways and their Community uploads (paths into `DeletePlayerStoredFiles::$paths`); Official
   photos stay with a null uploader. `KeepDuplicateCopyHandler` moves album items, covers and event hides of a deleted
   copy to the kept result (`GalleryEntriesOfRemovedCopy`); the automatic removal and the graveyard restore do not.
-- **Card infrastructure (no route yet)**: `PhotoCollageCard` (1200×630, collage of ≤ 4 photos + title / lines, Rubik -
-  no CJK glyphs yet, see TODO), `CardVersion::of()` (xxh128, `DRAWING`), `CardCache` (local disk
+- **Card infrastructure**: `PhotoCollageCard` (1200×630, collage of ≤ 4 photos + title / lines; text in runs - CJK
+  letters in Droid Sans Fallback from the base image, the rest in Rubik, which lack each other's glyphs: `runs()`,
+  `width()`, `ResultImageText::drawRun()`), `CardVersion::of()` (xxh128, `DRAWING`), `CardCache` (local disk
   `app.storage.result_images`, `cards/<kind>/<id>/<version>.jpg`, 48 h, pruned by
   `myspeedpuzzling:prune-result-images`). `base.html.twig`: `{% block twitter_card %}` (default `summary`) and an empty
   `{% block og_image_size %}` at the start of the og:url line (Twig drops the newline right after a block tag - at the
@@ -60,3 +65,18 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   `gallery_link` / `gallery` / `gallery_card` routes.
 - **Share button**: `templates/_share_link_button.html.twig` (url, title, label, class; link + title only - never an
   image).
+- **Share my photos (G1)**: `SharePhotoWall` (`privateOwnerConfirmed`, `reuseOldLink`) / `StopSharingPhotoWall` /
+  `ResetPhotoWallLink` (lock `gallery-owner-<id>`): first share creates the one wall (`link`), a private owner first gets
+  `PrivateOwnerMustConfirmLink` (the warning modal on `photo_wall`), a stop keeps the token, share again = new token
+  unless reused, reset = new token, a Paused confirm keeps it. Routes: `photo_wall` (owner page, preview = guest view),
+  `photo_wall_share|_stop|_reset_link` (POST), `my_galleries`, `gallery_link` `/g/{token}` → `gallery`, `gallery_card`
+  (`GetGalleryCard`, facts from `GetSharedResultPhotos::cardFactsOfGallery()`, rule `GalleryAccess::isOpenToGuests()` -
+  the same bytes for everyone, the owner's language). Every token that does not open = `gallery/link_gone.html.twig`,
+  404. `GalleryLinkHeaders`: `no-store, private`, `strict-origin`, `X-Robots-Tag` on `/g/`, the page and the 404s; no
+  GA (`no_analytics` - which also drops the layout's feedback `url` / progression `return`, so the token goes into no
+  other route's address). On the web token pages carry `turbo-visit-control: reload` and `<body data-turbo="false">`, and every
+  link into them `data-turbo="false"` (GA loaded in a Turbo document reports every history change) - `chat_links`
+  marks a pasted gallery address of ours so too. Entry points (all inline `{% if galleries %}` so flag-off bytes stay equal): own profile photo
+  row, own `player_photos`, account menu "My galleries", the Edit profile notice. Never kept in the apps:
+  `my_galleries`, `photo_wall`. Guards: `GalleryAccessCanaryTest`, `PhotoWallFlowTest`, `GalleryPagesQueryBudgetTest`,
+  `GalleriesFlagOffTest`, gallery cases in the Blocklist / PrivateProfile / CopyPhotos canaries.

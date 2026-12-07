@@ -50,6 +50,14 @@ readonly final class PhotoCollageCard
 
     public const string REGULAR_FONT = __DIR__ . '/../../../assets/fonts/Rubik/Rubik-Regular.ttf';
     public const string LIGHT_FONT = __DIR__ . '/../../../assets/fonts/Rubik/Rubik-Light.ttf';
+    /**
+     * Rubik has no CJK glyphs and Droid Sans Fallback (the base image's fonts-droid-fallback, web-base-php85) has no
+     * Latin ones - not even digits: a text is drawn (and measured) in runs (runs()), its Chinese / Japanese / Korean
+     * letters and their punctuation in CJK_FONT, the rest in Rubik. Chosen by the letters, never by the locale - an
+     * English-speaking owner can have a Japanese name.
+     */
+    public const string CJK_FONT = '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf';
+    private const string CJK_LETTERS = '[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\x{3000}-\x{303F}\x{30FB}-\x{30FF}\x{FF01}-\x{FF60}\x{FFE0}-\x{FFEE}]';
     private const string LOGO = __DIR__ . '/../../../public/img/speedpuzzling-logo.png';
     private const string MARK = __DIR__ . '/../../../public/img/speedpuzzling-logo-square.png';
 
@@ -82,12 +90,16 @@ readonly final class PhotoCollageCard
             $image->insert($this->imageManager->decodePath(self::LOGO)->scaleDown(64, 64), self::TEXT_X, self::LOGO_Y);
 
             $titleLines = self::fit($title, self::REGULAR_FONT, self::TITLE_SIZE, self::TEXT_WIDTH, self::TITLE_LINES);
-            ResultImageText::draw($image, implode("\n", $titleLines), self::TEXT_X, self::TITLE_Y, self::font(self::REGULAR_FONT, self::TITLE_SIZE));
+
+            foreach ($titleLines as $index => $titleLine) {
+                self::drawLine($image, $titleLine, self::TITLE_Y + (int) ($index * self::TITLE_SIZE * self::LINE_HEIGHT), self::REGULAR_FONT, self::TITLE_SIZE);
+            }
+
             $y = self::TITLE_Y + (int) (count($titleLines) * self::TITLE_SIZE * self::LINE_HEIGHT) + 30;
 
             foreach ($lines as $line) {
                 $fitted = self::fit($line, self::LIGHT_FONT, self::LINE_SIZE, self::TEXT_WIDTH, 1);
-                ResultImageText::draw($image, $fitted[0] ?? '', self::TEXT_X, $y, self::font(self::LIGHT_FONT, self::LINE_SIZE));
+                self::drawLine($image, $fitted[0] ?? '', $y, self::LIGHT_FONT, self::LINE_SIZE);
                 $y += (int) (self::LINE_SIZE * 1.6);
             }
 
@@ -137,17 +149,7 @@ readonly final class PhotoCollageCard
             return [];
         }
 
-        $draw = new ImagickDraw();
-        $draw->setFont($fontFile);
-        $draw->setFontSize($size);
-        $canvas = new Imagick();
-        $canvas->newImage(1, 1, 'none');
-        $fits = static function (string $line) use ($canvas, $draw, $maxWidth): bool {
-            /** @var array{textWidth: float} $metrics */
-            $metrics = $canvas->queryFontMetrics($draw, $line);
-
-            return $metrics['textWidth'] <= $maxWidth;
-        };
+        $fits = static fn (string $line): bool => self::width($line, $fontFile, $size) <= $maxWidth;
 
         $lines = [];
         $line = '';
@@ -186,14 +188,14 @@ readonly final class PhotoCollageCard
             $lines[] = $line;
         }
 
-        $canvas->clear();
-
         if (count($lines) <= $maxLines) {
             return $lines;
         }
 
-        $lines = array_slice($lines, 0, $maxLines);
-        $last = (string) array_pop($lines);
+        // The last line runs on with what did not fit and is cut letter by letter - cut at a word, "by" followed by a
+        // name without spaces would lose all of the name
+        $last = implode(' ', array_slice($lines, $maxLines - 1, 2));
+        $lines = array_slice($lines, 0, $maxLines - 1);
 
         while ($last !== '' && $fits(rtrim($last) . '…') === false) {
             $last = mb_substr($last, 0, -1);
@@ -202,6 +204,68 @@ readonly final class PhotoCollageCard
         $lines[] = rtrim($last) . '…';
 
         return $lines;
+    }
+
+    /**
+     * The text cut into runs of one font each: CJK letters in CJK_FONT, everything else in `$font` (Rubik). Without the
+     * CJK file one run in `$font` - the letters stay boxes, never a failed card.
+     *
+     * @return list<array{string, string}> the run's text and its font file
+     */
+    public static function runs(string $text, string $font): array
+    {
+        if ($text === '') {
+            return [];
+        }
+
+        if (is_file(self::CJK_FONT) === false) {
+            return [[$text, $font]];
+        }
+
+        $runs = [];
+
+        foreach (preg_split('/(' . self::CJK_LETTERS . '+)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
+            $runs[] = [$part, preg_match('/^' . self::CJK_LETTERS . '/u', $part) === 1 ? self::CJK_FONT : $font];
+        }
+
+        return $runs;
+    }
+
+    /**
+     * How wide the text is drawn at $size, each run measured in its own font
+     */
+    public static function width(string $text, string $font, int $size): float
+    {
+        $canvas = new Imagick();
+        $canvas->newImage(1, 1, 'none');
+        $width = 0.0;
+
+        foreach (self::runs($text, $font) as [$run, $file]) {
+            $draw = new ImagickDraw();
+            $draw->setFont($file);
+            $draw->setFontSize($size);
+            /** @var array{textWidth: float} $metrics */
+            $metrics = $canvas->queryFontMetrics($draw, $run);
+            $width += $metrics['textWidth'];
+        }
+
+        $canvas->clear();
+
+        return $width;
+    }
+
+    /**
+     * One line at the left of the text column, its top at $y, run by run - every run on the baseline $font's layout
+     * gives the line, so Droid's letters sit on Rubik's line
+     */
+    private static function drawLine(ImageInterface $image, string $text, int $y, string $font, int $size): void
+    {
+        $x = (float) self::TEXT_X;
+
+        foreach (self::runs($text, $font) as [$run, $file]) {
+            ResultImageText::drawRun($image, $run, $x, $y, self::font($file, $size), self::font($font, $size));
+            $x += self::width($run, $file, $size);
+        }
     }
 
     /**

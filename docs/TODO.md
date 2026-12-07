@@ -2509,9 +2509,9 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Internal API work lists (change / merge requests): say when an item is with the team (`GetModerationEscalations::latestFor()`), so a script does not decide it unknowingly
 - [ ] A moderator's direct edit can close an escalated change request as "Already done" - accepted for now, see the doc's "Known ways around the lock"
 
-## Galleries and event photos (`docs/features/galleries.md`, "As built (G0)")
-- [ ] The card's fonts: Rubik has no CJK glyphs (`assets/fonts` holds Rubik, Courier Prime, Lazy Dog only), so a Japanese
-      card or a CJK title draws boxes - pick and bundle a CJK fallback (e.g. Noto Sans JP) for `PhotoCollageCard` before G1 ships the card
+## Galleries and event photos (`docs/features/galleries.md`, "As built (G0)", "As built (G1)")
+- [x] The card's fonts: CJK runs are drawn in Droid Sans Fallback from the base image (G1, `PhotoCollageCard::runs()`) -
+      if the base image ever drops `fonts-droid-fallback`, Japanese letters draw boxes again (`GalleryCardControllerTest` then skips the runs check)
 - [ ] `ConvertCompetitionForeignKeyCoverageTest`: `event_photo.competition_id` / `event_hidden_result.competition_id` turn from
       "cascades" to REFUSED with E2 (`ConvertCompetitionToSeries` `keepAsEdition: false` refused while photos exist)
 - [ ] `DeleteCompetitionSeriesHandler` (editions deleted by one statement) must queue `DeleteEventPhotoFiles` for its
@@ -2521,6 +2521,14 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
       or the graveyard restore) do not come back - only "Keep this one" moves them (accepted, §4.7)
 - [ ] Purge by URL on removal for result and event photos (Q 8: cache expiry accepted for v1; `ImageCachePurgeList`)
 - [ ] App share sheets: link and card together need a new binary (iOS `[url, file]`, Android `EXTRA_TEXT` + `EXTRA_STREAM`)
+- [ ] The bar's Share (top-bar) on the gallery and `photo_wall` pages waits for the next app binary (Q 2) - G1 has the in-page Share only
+- [ ] G3 (moderator hiding): `SharePhotoWallHandler` counts a hidden wall that is still `link` as "already works" and
+      returns, so `photo_wall` would flash "Your photos are shared by link." while the link 404s - decide what sharing a
+      hidden wall answers ("As built (G1)", review fixes)
+- [ ] "Report gallery" and the owner's readiness count on the gallery page come with G3 (G1: no report on a photo wall,
+      a masked private owner's wall offers no "Report photo" either - "As built (G1)")
+- [ ] The card's texts are not in `CardVersion`: a reworded `gallery.card.*` translation shows only on cards drawn after
+      the facts change (or after the 48 h cache) - bump `CardVersion::DRAWING` with such a change
 - [ ] App Links / Universal Links for `/g/{token}` (`NativeAppLinks::TOKEN_PARAMETERS` takes lower-case hex only)
 - [ ] A finish of a round-only secret puzzle shows outside its event on the existing grids (`player_photos`, puzzle pages)
       and so in albums and the wall - a pre-existing gap of those grids

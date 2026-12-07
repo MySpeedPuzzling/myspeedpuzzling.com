@@ -1,0 +1,5 @@
+{# "Stop sharing" the photo wall (docs/features/galleries.md §4.1) - the link answers 404 at once #}
+<form method="post" action="{{ path('photo_wall_stop') }}" data-turbo-confirm="{{ 'photo_wall.stop_confirm'|trans }}">
+    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PhotoWall\\PhotoWallController::CSRF_TOKEN_ID')) }}">
+    <button type="submit" class="btn btn-outline-danger btn-sm" data-testid="photo-wall-stop">{{ 'photo_wall.stop'|trans }}</button>
+</form>

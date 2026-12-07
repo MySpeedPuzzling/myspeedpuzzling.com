@@ -42,6 +42,8 @@ return App::config([
             // The sandbox (docs/features/sandbox/README.md): its banner + noindex meta, and where it is for developers
             'sandbox' => '%sandbox%',
             'sandbox_url' => '%env(trim:string:SANDBOX_URL)%',
+            // Galleries (docs/features/galleries.md §8) - see docs/features/feature_flags.md "GALLERIES"
+            'galleries' => '%galleries%',
             // Whether the menu shows "Unlisted puzzles" - remembered in the session, never a statement per page
             'viewer_unlisted' => '@' . ViewerUnlistedPuzzles::class,
         ],

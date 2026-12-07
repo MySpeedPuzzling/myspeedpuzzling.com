@@ -9,11 +9,12 @@
       - strip: SharedResultPhotosStrip (hasAny())
       - title: the heading
       - see_all_url: the grid page
+      - share_url (optional): "Share my photos" on the owner's own row (docs/features/galleries.md §6.3, GALLERIES)
 #}
 <section class="rp-strip" aria-labelledby="result-photos-strip-title" data-testid="result-photos">
     <div class="rp-strip-head">
         <h2 class="rp-strip-title" id="result-photos-strip-title">{{ title }} <span class="rp-strip-count">{{ strip.count }}</span></h2>
-        <a class="rp-strip-all" href="{{ see_all_url }}">{{ 'result_photos.strip.see_all'|trans }}</a>
+        {% if share_url|default(null) %}<a class="rp-strip-all rp-strip-share" href="{{ share_url }}" data-testid="result-photos-share"><i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>{{ 'photo_wall.title'|trans }}</a>{% endif %}<a class="rp-strip-all" href="{{ see_all_url }}">{{ 'result_photos.strip.see_all'|trans }}</a>
     </div>
     <div class="rp-strip-row" data-testid="result-photos-strip">
         {{- include('result_photos/_tiles.html.twig', {

@@ -1660,6 +1660,87 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString('library-shared-with-you-section', $content);
     }
 
+    /**
+     * Galleries G1 (docs/features/galleries.md §3.2): a shared link of somebody a block stands between is the one 404
+     * page, either way - the same page as a reset link, so a blocked person cannot tell
+     */
+    public function testAPhotoWallLinkIsTheOne404PageBetweenABlockerAndTheBlockedEitherWay(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $database = self::getContainer()->get(Connection::class);
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\SharePhotoWall(self::BLOCKED));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\SharePhotoWall(self::BLOCKER));
+        $this->block();
+        $tokens = [];
+
+        foreach ([self::BLOCKED, self::BLOCKER] as $owner) {
+            $token = $database->fetchOne("SELECT share_token FROM gallery WHERE owner_id = :id AND source = 'photo_wall'", ['id' => $owner]);
+            self::assertIsString($token);
+            $tokens[$owner] = $token;
+        }
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/en/gallery/' . $tokens[self::BLOCKED]);
+        self::assertResponseIsSuccessful('No canary: the bystander does not open the link.');
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+
+        foreach ([self::BLOCKER => $tokens[self::BLOCKED], self::BLOCKED => $tokens[self::BLOCKER]] as $viewer => $token) {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            foreach (['/g/' . $token, '/en/gallery/' . $token] as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseStatusCodeSame(404, $url);
+                $content = (string) $browser->getResponse()->getContent();
+                self::assertSame("This link doesn't work", trim($browser->getCrawler()->filter('h1')->text()));
+                self::assertStringNotContainsString($viewer === self::BLOCKER ? self::BLOCKED_NAME : self::BLOCKER_NAME, $content);
+            }
+        }
+    }
+
+    /**
+     * Galleries G1 (docs/features/galleries.md §9): inside a third player's photo wall, their pair with the blocked
+     * player is gone for the blocker - the page's own read (GetSharedResultPhotos::ofGallery) keeps HiddenPlayers like
+     * every grid, the wall itself still opens. Not in providePlayerListingPages(): the link's token is made by the test.
+     */
+    public function testABystandersPhotoWallHidesTheirPairWithTheBlockedPlayerFromTheBlocker(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $database = self::getContainer()->get(Connection::class);
+        $owner = PlayerFixture::PLAYER_REGULAR;
+        // TIME_08 = the owner's solo, TIME_12 = the owner's pair - with the blocked player in it
+        foreach ([PuzzleSolvingTimeFixture::TIME_08 => 'solo', PuzzleSolvingTimeFixture::TIME_12 => 'pair'] as $timeId => $name) {
+            $database->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id', ['path' => 'players/' . $owner . '/wall-' . $name . '.jpg', 'id' => $timeId]);
+            $database->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ') ON CONFLICT (puzzle_solving_time_id) DO UPDATE SET photos_public = true', ['id' => $timeId]);
+        }
+        $database->executeStatement(
+            "UPDATE puzzle_solving_time SET team = jsonb_set(team::jsonb, '{puzzlers,1}', jsonb_build_object('player_id', CAST(:blocked AS text), 'player_name', CAST(:name AS text)))::json WHERE id = :id",
+            ['blocked' => self::BLOCKED, 'name' => self::BLOCKED_NAME, 'id' => PuzzleSolvingTimeFixture::TIME_12],
+        );
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\SharePhotoWall($owner));
+        $token = $database->fetchOne("SELECT share_token FROM gallery WHERE owner_id = :id AND source = 'photo_wall'", ['id' => $owner]);
+        self::assertIsString($token);
+        $this->block();
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/en/gallery/' . $token);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('wall-solo.jpg', $content);
+        self::assertStringContainsString('wall-pair.jpg', $content, 'No canary: the bystander does not see the pair with the blocked player.');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', '/en/gallery/' . $token);
+        self::assertResponseIsSuccessful('The wall of a player nobody blocked opens for the blocker');
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('wall-solo.jpg', $content);
+        self::assertStringNotContainsString('wall-pair.jpg', $content, 'The blocker is shown a pair with a player they blocked.');
+        self::assertStringNotContainsString(self::BLOCKED, $content);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+    }
+
     public static function providePlayerListingPages(): iterable
     {
         yield 'hub' => ['/en/hub'];

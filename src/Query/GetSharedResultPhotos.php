@@ -10,10 +10,12 @@ use Doctrine\DBAL\ParameterType;
 use Nette\Utils\Json;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Results\GalleryCardFacts;
 use SpeedPuzzling\Web\Results\GalleryView;
 use SpeedPuzzling\Web\Results\SharedResultPhoto;
 use SpeedPuzzling\Web\Results\SharedResultPhotosStrip;
 use SpeedPuzzling\Web\Results\SharedResultPhotosSummary;
+use SpeedPuzzling\Web\Services\Card\PhotoCollageCard;
 use SpeedPuzzling\Web\Services\Gallery\GalleryPhotoSources;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
@@ -143,6 +145,67 @@ readonly final class GetSharedResultPhotos
         [$listed, $parameters, $order] = $this->galleryListing($gallery, $resolvedBy);
 
         return $this->photos($listed, $parameters, $limit, $offset, $order)[0];
+    }
+
+    /**
+     * A page of a gallery's photos and how many the viewer is shown in all - one statement (the gallery page, its pager).
+     * The same list as ofGallery().
+     */
+    public function pageOfGallery(GalleryView $gallery, GalleryResolvedBy $resolvedBy, int $limit, int $offset = 0): SharedResultPhotosStrip
+    {
+        [$listed, $parameters, $order] = $this->galleryListing($gallery, $resolvedBy);
+        [$photos, $count] = $this->photos($listed, $parameters, $limit, $offset, $order);
+
+        return new SharedResultPhotosStrip($photos, $count);
+    }
+
+    /**
+     * What a gallery's preview card shows (docs/features/galleries.md §5.3) - one statement, the same for everybody:
+     * what a guest with the link is shown (sqlShownInOwnersGalleryToEveryone(), nobody's blocks), never what a viewer's
+     * allow list adds. Up to PhotoCollageCard::MAX_PHOTOS photos - the covers of the gallery's results in its order (an
+     * album's own cover first), then their other photos - and the counts: photos, puzzles (distinct), pieces (puzzled,
+     * per finish: an unfinished result counts its pieces placed - CountsAsSolve::piecesPuzzled()).
+     */
+    public function cardFactsOfGallery(GalleryView $gallery): GalleryCardFacts
+    {
+        $source = $this->galleryPhotoSources->of($gallery->source);
+        $piecesPuzzled = CountsAsSolve::piecesPuzzled('pst', 'COALESCE(pst.pieces_count_snapshot, puzzle.pieces_count)');
+        $listed = $this->listedPhotos(
+            $source->candidates(),
+            shown: ResultPhotosVisibility::sqlShownInOwnersGalleryToEveryone('pst', 'puzzle', ':ownerId'),
+            notHidden: '',
+            columns: ",\n        candidate.item_sort,\n        {$piecesPuzzled} AS pieces_puzzled",
+        );
+        $order = $source->order();
+        $maxPhotos = PhotoCollageCard::MAX_PHOTOS;
+
+        $query = $listed . <<<SQL
+SELECT
+    (SELECT COUNT(*) FROM photo) AS photos,
+    (SELECT COUNT(DISTINCT shown.puzzle_id) FROM shown) AS puzzles,
+    (SELECT COALESCE(SUM(shown.pieces_puzzled), 0) FROM shown) AS pieces,
+    (
+        SELECT COALESCE(json_agg(card.path ORDER BY card.rank), '[]')
+        FROM (
+            SELECT photo.path, ROW_NUMBER() OVER (ORDER BY (photo.id = CAST(:coverId AS UUID)) IS TRUE DESC, photo.position > 1, {$order}) AS rank
+            FROM photo
+        ) card
+        WHERE card.rank <= {$maxPhotos}
+    ) AS paths
+SQL;
+
+        /** @var array{photos: int|string, puzzles: int|string, pieces: int|string, paths: string} $row */
+        $row = $this->database->fetchAssociative($query, [
+            'ownerId' => strtolower($gallery->ownerId),
+            ...$source->parameters($gallery),
+            'coverId' => $gallery->coverSolvingTimeId,
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ]);
+
+        /** @var list<string> $paths */
+        $paths = Json::decode($row['paths'], forceArrays: true);
+
+        return new GalleryCardFacts($gallery, $paths, (int) $row['photos'], (int) $row['puzzles'], (int) $row['pieces']);
     }
 
     public function summaryOfCompetition(string $competitionId): SharedResultPhotosSummary

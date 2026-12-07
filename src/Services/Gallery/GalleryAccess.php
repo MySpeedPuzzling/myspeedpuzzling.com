@@ -94,6 +94,24 @@ final class GalleryAccess implements ResetInterface
     }
 
     /**
+     * What a guest with the link may open, whoever asks - the card's rule (§3.2, §5.3): a `link` gallery whose link works
+     * (a private owner confirmed it), or a `profile` gallery of a public owner. Nothing of the viewer counts: the card is
+     * the same for the owner, an allow-listed friend and a stranger, and a stopped link has no card for its owner either.
+     */
+    public function isOpenToGuests(GalleryView $gallery): bool
+    {
+        if ($gallery->hiddenByModerators) {
+            return false;
+        }
+
+        return match ($gallery->visibility) {
+            GalleryVisibility::Link => $gallery->ownerIsPrivate === false || $gallery->linkSharedWhilePrivate,
+            GalleryVisibility::Profile => $gallery->ownerIsPrivate === false,
+            GalleryVisibility::OnlyMe, GalleryVisibility::Chosen => false,
+        };
+    }
+
+    /**
      * Only the owner changes a gallery - by its id, never by its token
      */
     public function canEdit(GalleryView $gallery): bool

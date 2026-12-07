@@ -14,7 +14,7 @@
 {% endif %}
 
 <li class="nav-item">
-    <a class="nav-link" rel="nofollow" href="{{ path('feedback', {'url': app.request.uri}) }}" {% if logged_user.profile is not null %}data-turbo-frame="modal-frame"{% endif %} data-testid="native-menu-feedback">
+    <a class="nav-link" rel="nofollow" href="{{ path('feedback', no_analytics|default(false) ? {} : {'url': app.request.uri}) }}" {% if logged_user.profile is not null %}data-turbo-frame="modal-frame"{% endif %} data-testid="native-menu-feedback">
         <i class="me-1 ci-mail"></i>
         <span>{{ 'menu.feedback'|trans }}</span>
     </a>

@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "My galleries" (docs/features/galleries.md §6.3, MyGalleriesController). G1: the photo wall as its first card - "My
+    photos" with the state of its link (Shared by link / Paused / Not shared) - leading to "Share my photos". The player's
+    galleries (G2) and "Shared with you" (G3) join it later.
+
+    Variables: wall (null|GalleryView - null while the player never shared their photos)
+#}
+{% set title = 'gallery.my.title'|trans %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block native_title %}{{ 'gallery.my.native_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <h1 class="h3 mb-1">{{ title }}</h1>
+    <p class="text-muted mb-4">{{ 'gallery.my.lead'|trans }}</p>
+
+    <div class="row g-3">
+        <div class="col-sm-6 col-lg-4">
+            <a class="card h-100 text-decoration-none" href="{{ path('photo_wall') }}" data-testid="my-galleries-photo-wall">
+                <div class="card-body d-flex gap-3 align-items-start">
+                    <i class="bi bi-images fs-2 text-primary" aria-hidden="true"></i>
+                    <div>
+                        <h2 class="h6 mb-1 text-body">{{ 'gallery.my.wall_title'|trans }}</h2>
+                        <p class="fs-sm text-muted mb-2">{{ 'gallery.my.wall_text'|trans }}</p>
+                        {% if wall is not null and wall.linkPaused() %}
+                            <span class="badge bg-warning text-dark" data-testid="my-galleries-wall-state">{{ 'photo_wall.paused_badge'|trans }}</span>
+                        {% elseif wall is not null and wall.linkWorks() %}
+                            <span class="badge bg-success" data-testid="my-galleries-wall-state"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'photo_wall.shared_state'|trans }}</span>
+                        {% else %}
+                            <span class="badge bg-secondary text-dark" data-testid="my-galleries-wall-state">{{ 'gallery.my.not_shared'|trans }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+{% endblock %}

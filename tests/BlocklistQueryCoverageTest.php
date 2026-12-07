@@ -155,6 +155,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetXpLaunchVerification' => self::AGGREGATE,
         'GetXpProfile' => self::OWN_DATA,
         'GetYourCopy' => 'The owner\'s "Your copy" sheet of their own collection item: whom they lent the puzzle to is their own lending record (bilateral history, like GetUserPuzzleStatuses).',
+        'GetGallery' => 'One gallery with its owner (docs/features/galleries.md §5.1): the row carries whether a block stands between the owner and this viewer, either way, and GalleryAccess::canView() turns it into the one 404 page - nothing of the owner is shown before it said yes. The card reads it for nobody (byTokenForGuests): a guest\'s view, no viewer to hide anybody from.',
     ];
 
     public function testEveryQueryTouchingPlayersHasDecidedAboutTheBlocklist(): void

@@ -10,6 +10,9 @@
         scrolls them; from md as many as one line holds - 6, 8 from lg, 10 from xl - the last one "+N")
       - total, see_all_url: the strip's "+N" - how many photos the list has, and the grid page
       - show_player: the tracker's avatar and name on each tile (the puzzle's photos), else the puzzle's name (a player's)
+      - open_results (default true): false = the viewer offers neither "Open the result" nor "Report photo" - a private
+        owner's photo wall seen by somebody their profile is masked for (docs/features/galleries.md "As built (G1)";
+        the full `gallery` variant comes with G2)
 #}
 {%- set variant = variant|default('grid') -%}
 {%- set viewer_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') -%}
@@ -29,8 +32,8 @@
     <div class="rp-group"
          data-controller="photo-viewer"
          data-photo-viewer-platform-value="{{ viewer_platform }}"
-         data-photo-viewer-result-url-value="{{ path('puzzle_result_detail', {timeId: result.timeId}) }}"
-         data-photo-viewer-report-url-value="{{ viewer_id is not null and viewer_id != result.playerId ? path('report_content', {type: 'result', subjectId: result.timeId}) : '' }}"
+         data-photo-viewer-result-url-value="{{ (open_results ?? true) ? path('puzzle_result_detail', {timeId: result.timeId}) }}"
+         data-photo-viewer-report-url-value="{{ (open_results ?? true) and viewer_id is not null and viewer_id != result.playerId ? path('report_content', {type: 'result', subjectId: result.timeId}) : '' }}"
          data-photo-viewer-texts-value="{{ viewer_texts }}"
     >
         {%- for item in group.items -%}

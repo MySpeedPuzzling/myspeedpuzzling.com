@@ -56,4 +56,39 @@ final class ResultImageText
             $native->annotateImage($letters, $position->x(), $position->y(), 0, (string) $line);
         }
     }
+
+    /**
+     * One run of a line written in more than one font (PhotoCollageCard: Rubik + a CJK fallback): drawn in `$font` at
+     * $x, on the baseline `$lineFont`'s layout gives a line whose top is $y - so every run of the line sits on one line
+     *
+     * @param callable(FontFactory): mixed $font
+     * @param callable(FontFactory): mixed $lineFont
+     */
+    public static function drawRun(ImageInterface $image, string $text, float $x, int $y, callable $font, callable $lineFont): void
+    {
+        if ($text === '') {
+            return;
+        }
+
+        $processor = $image->driver()->fontProcessor();
+        assert($processor instanceof FontProcessor);
+        $native = $image->core()->native();
+        assert($native instanceof Imagick);
+
+        $baseline = $y;
+
+        /** @var Line $line */
+        foreach ($processor->textBlock('X', FontFactory::build($lineFont), new Point(0, $y)) as $line) {
+            $baseline = $line->position()->y();
+        }
+
+        $typeface = FontFactory::build($font);
+        $textColor = new ImagickPixel(self::TEXT_COLOR);
+        $outline = $processor->toImagickDraw($typeface, $textColor);
+        $outline->setStrokeColor(new ImagickPixel(self::OUTLINE_COLOR));
+        $outline->setStrokeWidth(self::OUTLINE_WIDTH);
+
+        $native->annotateImage($outline, $x, $baseline, 0, $text);
+        $native->annotateImage($processor->toImagickDraw($typeface, $textColor), $x, $baseline, 0, $text);
+    }
 }

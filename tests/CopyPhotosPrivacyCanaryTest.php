@@ -161,6 +161,32 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
     }
 
     /**
+     * Galleries G1: the owner's shared photos (the photo wall) are photos of results - never of a copy, for whoever
+     * opens the link, nor on the owner's own sharing pages
+     */
+    public function testTheSharedPhotoWallCarriesNothingOfThem(): void
+    {
+        $browser = self::createClient();
+        $secrets = $this->ownerWithPhotos();
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\SharePhotoWall(self::OWNER));
+        $token = self::getContainer()->get(\Doctrine\DBAL\Connection::class)->fetchOne("SELECT share_token FROM gallery WHERE owner_id = :id AND source = 'photo_wall'", ['id' => self::OWNER]);
+        self::assertIsString($token);
+
+        foreach ([[null, ['/en/gallery/' . $token]], [self::OTHER, ['/en/gallery/' . $token]], [self::OWNER, ['/en/gallery/' . $token, '/en/share-my-photos', '/en/my-galleries']]] as [$viewer, $pages]) {
+            $browser->getCookieJar()->clear();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ($pages as $page) {
+                $browser->request('GET', $page);
+                self::assertResponseIsSuccessful($page);
+                $this->assertCarriesNoPhoto((string) $browser->getResponse()->getContent(), $secrets, $page);
+            }
+        }
+    }
+
+    /**
      * Two copies of the owner with photos: ITEM_01 in the PUBLIC collection, ITEM_12 in the main collection
      *
      * @return list<string> what must never show up: the object names and the captions

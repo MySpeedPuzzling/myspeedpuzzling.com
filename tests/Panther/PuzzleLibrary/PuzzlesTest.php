@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Panther\PuzzleLibrary;
 
 use Facebook\WebDriver\WebDriver;
 use Facebook\WebDriver\WebDriverBy;
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\Panther\AbstractPantherTestCase;
@@ -139,12 +140,8 @@ final class PuzzlesTest extends AbstractPantherTestCase
 
         $client->waitForVisibility('#modal-frame form');
 
-        // Select a collection from tom-select dropdown
-        $client->waitForVisibility('#modal-frame .ts-control');
-        $client->getCrawler()->filter('#modal-frame .ts-control')->first()->click();
-
-        $client->waitForVisibility('.ts-dropdown .option');
-        $client->getCrawler()->filter('.ts-dropdown .option')->first()->click();
+        // The system collection - the puzzle is only in COLLECTION_PUBLIC
+        self::chooseInTomSelect($client, '#modal-frame', Collection::SYSTEM_ID);
 
         // Submit the form
         $client->getCrawler()
@@ -479,12 +476,8 @@ final class PuzzlesTest extends AbstractPantherTestCase
 
         $client->waitForVisibility('#modal-frame form');
 
-        // Select a different collection from tom-select dropdown
-        $client->waitForVisibility('#modal-frame .ts-control');
-        $client->getCrawler()->filter('#modal-frame .ts-control')->first()->click();
-
-        $client->waitForVisibility('.ts-dropdown .option');
-        $client->getCrawler()->filter('.ts-dropdown .option')->first()->click();
+        // A different collection: the system one
+        self::chooseInTomSelect($client, '#modal-frame', Collection::SYSTEM_ID);
 
         // Submit form
         $client->getCrawler()

@@ -100,6 +100,9 @@ Guideline numbers in brackets.
   cannot be found (2.1(b)). The repo cannot tell the live value.
 - [ ] **Jan** - version 1.0: both subscriptions added to the version, each with its review screenshot and note "Me tab →
   Membership", state "Ready to Submit" (billing-runbook.md Apple 7, 14); Paid Apps agreement active.
+- [ ] **Jan** - the trial: `STORE_BILLING_OFFER_TRIAL` stays `0` until the sandbox spike (an iOS 17/18 phone:
+  `allowIntroductoryOffer: false` really suppresses the trial - billing-runbook.md "Then, before the trial is switched
+  on"). The notes say only "accounts our server marks eligible", true either way.
 - [ ] **Jan, after the approval** - Streamlined Purchasing off; the Production test notification again; lift the
   reconcile pause (billing-runbook.md Apple 10, 12).
 
@@ -134,10 +137,14 @@ Guideline numbers in brackets.
 
 **Submission day (iOS 1.0), in order**
 1. Production: the switches above; sign in once as each demo account on production (the password works, no e-mail
-   banner).
-2. The new build from main processed in TestFlight; the phone checks above passed on it.
-3. Actions → *Store listings* → App Store `version`, dry-run, then upload (texts, notes, demo account; screenshots with
-   artwork).
+   banner). Nothing new that shows players' content to others (a photo or UGC flag) is switched on while the review
+   runs.
+2. The new build from main processed in TestFlight; the phone checks above passed on it, and **signed in as
+   `app-review-expired@`, Me → Membership shows the paywall with both prices** (one check for the switches, the
+   products and a leftover sandbox subscription).
+3. GitHub environment `app-store`: `APP_REVIEW_DEMO_USER` / `_PASSWORD` = the expired account (both secrets, before
+   the upload - `notes.txt` names that account). Actions → *Store listings* → App Store `version`, dry-run, then upload
+   (texts, notes, demo account; screenshots with artwork).
 4. App Store Connect → 1.0: the build, both subscriptions, App Review Information (sign-in required, contact), the
    Notes' hand-typed line, release **manually**, then *Add for Review*.
 5. After the approval: Streamlined Purchasing off, the Production test notification, the reconcile pause lifted, the

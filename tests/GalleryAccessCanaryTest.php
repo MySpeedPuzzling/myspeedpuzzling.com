@@ -61,7 +61,7 @@ final class GalleryAccessCanaryTest extends WebTestCase
         $bus->dispatch(new SharePhotoWall(self::OWNER, reuseOldLink: true));
 
         // Hidden by moderators
-        $this->connection()->executeStatement("UPDATE gallery SET hidden_by_moderators_at = NOW() WHERE share_token = :token", ['token' => $token]);
+        $this->connection()->executeStatement('UPDATE gallery SET hidden_by_moderators_at = ' . TestClock::SQL_NOW . ' WHERE share_token = :token', ['token' => $token]);
         $this->assertClosed($browser, $token, $card, 'hidden by moderators', ownerToo: false);
         $this->connection()->executeStatement('UPDATE gallery SET hidden_by_moderators_at = NULL WHERE share_token = :token', ['token' => $token]);
 

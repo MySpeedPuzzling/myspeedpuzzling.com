@@ -1287,7 +1287,8 @@ before (walked, see Verified).
   paused or would pause ("1 link you share is paused until you confirm it." / "If your profile turns private, …").
 - `free_forever.items.photo_sharing` on the three membership templates; translations (`gallery.*`, `photo_wall.*`) in
   all 6 locales.
-- Native: `my_galleries` and `photo_wall` are never kept (`NativeSnapshotPolicy`); `player_photos` stays class B with a
+- Native: `gallery_card` is in `NativePathConfiguration::DOWNLOAD_ROUTES` (it answers an image; the bundled
+  `path-configuration.json` of both apps regenerated); `my_galleries` and `photo_wall` are never kept (`NativeSnapshotPolicy`); `player_photos` stays class B with a
   plain link (`NativeSnapshotPolicyTest`); `photo_wall` is one tap further (`NativeTitlesTest`).
 - Tests: `PhotoWallSharingHandlersTest`, `PhotoWallFlowTest`, `GalleryCardControllerTest`, `GalleryAccessCanaryTest`
   (reset / stopped / hidden by moderators / paused → the one 404 with `no-store` on `/g/`, the page and the card; a
@@ -1338,6 +1339,8 @@ before (walked, see Verified).
 - `PhotoCollageCard::fit()` (shared with E1): the last allowed line now runs on with the text that did not fit and is
   cut letter by letter before the ellipsis - "by" + a name without spaces kept no name at all; a long title now ends
   mid-word too.
+- `OfficialRoundResultsGoldenTest`'s signed-in golden file has "My galleries" in the account menu (`GALLERIES` is on in
+  `.env.test`) - rewritten on purpose.
 - Walk on port 18093 (18091 was taken by another project); the private player walked in a second Chrome profile.
 
 **Not walked here (native, for the orchestrator):** iOS Simulator and Android `msp_pixel` share sheet with the `/g/`

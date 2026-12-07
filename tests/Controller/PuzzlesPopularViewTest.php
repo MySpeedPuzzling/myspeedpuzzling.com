@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Component\PuzzleSearch;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\PopularPuzzlesSeeding;
@@ -57,7 +58,7 @@ final class PuzzlesPopularViewTest extends WebTestCase
         $rows = $crawler->filter('[data-popular-window="week"] [id^="puzzle-list-item-"]');
         self::assertCount(PuzzleSearch::POPULAR_FIRST_PAGE, $rows);
         self::assertSame('puzzle-list-item-' . $week['puzzles'][0], $rows->first()->attr('id'), 'Most puzzlers first; rows keyed by the puzzle id');
-        self::assertSame('21 puzzlers', trim($crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' [data-popular-puzzlers]')->text()));
+        self::assertSame('23 puzzlers', trim($crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' [data-popular-puzzlers]')->text()));
 
         // The event chip: the event's name, linked to its page
         $chip = $crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' .popular-chip-event');
@@ -75,7 +76,39 @@ final class PuzzlesPopularViewTest extends WebTestCase
         }
         self::assertCount(1, $crawler->filter('#popular-event-competition-' . $week['eventId']));
         self::assertCount(4, $crawler->filter('#popular-strip-wanted .popular-card'));
-        self::assertCount(1, $crawler->filter('#popular-rising-' . $week['puzzles'][0]));
+
+        // A puzzle once, in page order: Rising skips the 10 rows, New those and Rising's cards, Most wanted all of them
+        $rising = $this->cardIds($crawler, 'rising');
+        self::assertSame(array_slice($week['puzzles'], 10), $rising);
+        self::assertEqualsCanonicalizing($week['newInCatalogue'], $this->cardIds($crawler, 'new'));
+        self::assertEqualsCanonicalizing($week['mostWanted'], $this->cardIds($crawler, 'wanted'));
+
+        // The row's event chip says where it was used - no "Used at N competitions" under it; no sort in a popular window
+        self::assertCount(0, $crawler->filter('[data-popular-window] [data-puzzle-used-at-count]'));
+        self::assertCount(0, $crawler->filter('.puzzle-search-sort'));
+    }
+
+    /**
+     * A long event name: the chip shows the event's shortcut, the full name in `title`
+     */
+    public function testAnEventChipShowsTheShortcut(): void
+    {
+        $week = self::seedPopularWeek();
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE competition SET shortcut = 'PWO' WHERE id = :id", ['id' => $week['eventId']]);
+
+        $chip = $this->browser->request('GET', '/en/puzzle')->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' .popular-chip-event');
+        self::assertSame('PWO', trim($chip->text()));
+        self::assertSame($week['eventName'], $chip->attr('title'));
+    }
+
+    /**
+     * @return list<string> the puzzle ids of a strip's cards, in order
+     */
+    private function cardIds(Crawler $crawler, string $strip): array
+    {
+        return $crawler->filter("#popular-strip-{$strip} .popular-card")->each(
+            static fn (Crawler $card): string => substr((string) $card->attr('id'), strlen("popular-{$strip}-")),
+        );
     }
 
     public function testAPickedWindowRendersWithThePageAndAllTimeIsTheMostSolvedList(): void
@@ -96,6 +129,7 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertStringContainsString('Total found', $crawler->filter('[data-controller~="live"]')->text());
         self::assertStringNotContainsString('period=', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'), 'All time appends the most-solved pages as always');
         self::assertCount(1, $crawler->filter('[data-testid="popular-strip-rising"]'), 'The strips stay in every window');
+        self::assertCount(1, $crawler->filter('.puzzle-search-sort'), 'All time keeps its sort');
 
         // A term or a filter: deferred as before, the window ignored
         $crawler = $this->browser->request('GET', '/en/puzzle?period=month&search=Popular');
@@ -122,7 +156,7 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertSame('/en/puzzle?period=all-time', $component->response()->headers->get('X-Live-Url'));
 
         // An unknown window is no pick
-        $component->call('changePeriod', ['period' => 'yesterday']);
+        $component->call('changePeriod', ['period' => 'fortnight']);
         self::assertNull($this->props($component)->period);
     }
 

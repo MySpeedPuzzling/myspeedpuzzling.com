@@ -421,6 +421,57 @@ final class DraftCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * The same on the rendered page (`/en/puzzle`): a draft event is named neither by "At events this week", a row's
+     * chip, nor a row's "Used at N competitions" line (its tags, cached with the lists - All time's first page included)
+     * - turned back into a draft after the refresh, the next render leaves it out
+     */
+    public function testThePuzzleDatabaseStartingViewNamesNoDraftEvent(): void
+    {
+        $browser = self::createClient();
+        self::quietFixtures();
+        self::clearPopularCache();
+        $database = self::getContainer()->get(Connection::class);
+        $name = OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME;
+        $draftId = OrganizationFixture::COMPETITION_DRAFT_NIGHT;
+
+        try {
+            $this->setDraft(self::COMPETITION, $draftId, false);
+
+            // Its tag, named like the event (SetCompetitionPuzzles), on a week row and on All time's first row
+            $tagId = Uuid::uuid7()->toString();
+            $database->executeStatement('INSERT INTO tag (id, name) VALUES (:id, :name)', ['id' => $tagId, 'name' => $name]);
+            $database->executeStatement('UPDATE competition SET tag_id = :tag WHERE id = :id', ['tag' => $tagId, 'id' => $draftId]);
+
+            $weekRow = self::seedPopularPuzzle('Draft canary week row');
+            self::seedPopularResults($weekRow, self::seedPopularPlayers(6), competitionId: $draftId);
+            $allTimeRow = self::seedPopularPuzzle('Draft canary all time row');
+            self::seedAllTimeSolvedCount($allTimeRow);
+
+            foreach ([$weekRow, $allTimeRow] as $puzzleId) {
+                $database->executeStatement('INSERT INTO tag_puzzle (tag_id, puzzle_id) VALUES (:tag, :puzzle)', ['tag' => $tagId, 'puzzle' => $puzzleId]);
+            }
+
+            self::getContainer()->get(PopularPuzzles::class)->refresh();
+
+            // The canary: published, it is named - at events this week, the row's chip, All time's row
+            $week = $browser->request('GET', '/en/puzzle?period=week');
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString($name, $week->filter('#popular-strip-events')->text(), 'No canary: the published event is not at events this week.');
+            self::assertStringContainsString($name, $week->filter('#puzzle-list-item-' . $weekRow . ' .popular-chip-event')->attr('title') ?? '', 'No canary: the published event is not the row\'s chip.');
+            $allTime = $browser->request('GET', '/en/puzzle?period=all-time');
+            self::assertStringContainsString($name, $allTime->filter('#puzzle-list-item-' . $allTimeRow)->outerHtml(), 'No canary: All time\'s row does not name the published event\'s tag.');
+
+            $this->setDraft(self::COMPETITION, $draftId, true);
+
+            foreach (['/en/puzzle?period=week', '/en/puzzle?period=month', '/en/puzzle?period=all-time', '/en/puzzle'] as $url) {
+                self::assertStringNotContainsString($name, $this->surface($browser, $url, null), "{$url} names a draft event (cached entries).");
+            }
+        } finally {
+            self::clearPopularCache();
+        }
+    }
+
     public function testTheApprovalQueueNeverListsADraft(): void
     {
         $browser = self::createClient();

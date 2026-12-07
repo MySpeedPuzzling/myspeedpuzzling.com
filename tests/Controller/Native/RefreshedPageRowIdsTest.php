@@ -109,7 +109,7 @@ final class RefreshedPageRowIdsTest extends WebTestCase
                 self::assertMatchesRegularExpression('/^popular-(rising|new|wanted|event-competition|event-series)-[0-9a-f-]{36}$/', $card->getAttribute('id'));
             }
 
-            self::assertGreaterThan(12, $crawler->filter('.popular-card')->count());
+            self::assertCount(12, $crawler->filter('.popular-card'), 'Rising, New in the catalogue and Most wanted, 4 cards each');
             $this->assertUniqueIds($html, 'puzzle list');
         } finally {
             self::clearPopularCache();

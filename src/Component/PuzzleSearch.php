@@ -29,8 +29,6 @@ use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchList;
 use SpeedPuzzling\Web\Value\PuzzleSearchListKind;
-use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -182,7 +180,6 @@ final class PuzzleSearch
         private readonly GetPuzzleDifficulty $getPuzzleDifficulty,
         private readonly GetPlayerCollections $getPlayerCollections,
         private readonly GetArtists $getArtists,
-        private readonly CacheInterface $cache,
         private readonly PopularPuzzles $popularPuzzles,
     ) {
         $this->puzzleStatuses = UserPuzzleStatuses::empty();
@@ -381,9 +378,9 @@ final class PuzzleSearch
     private function loadPuzzles(): bool
     {
         if ($this->criteria->isDefault()) {
-            // The catalogue's count stays the sheet's "Show N puzzles" in every window
-            $cached = $this->getInitialPuzzlesFromCache();
-            $this->totalCount = $cached['count'];
+            // The starting view's count (cached apart: week and month never compute All time's list) stays the sheet's
+            // "Show N puzzles" in every window
+            $this->totalCount = $this->popularPuzzles->startingCount();
 
             $chosen = PopularWindow::tryFrom((string) $this->period);
             $this->popularView = $this->popularPuzzles->view($chosen);
@@ -394,13 +391,20 @@ final class PuzzleSearch
                 $this->period = null;
             }
 
-            if ($list === null) {
-                // All time: the most-solved list, as it always was
-                $this->puzzles = $cached['puzzles'];
-                $this->tags = $cached['tags'];
-                $this->offerCounts = $cached['offerCounts'];
-                $this->difficultyData = $cached['difficultyData'];
+            $allTime = $this->popularView->allTime;
 
+            if ($list === null && $allTime !== null) {
+                // All time: the most-solved list under the starting view's hard rule (no secret puzzle, docs "Secret
+                // puzzles"), guarded at read time like the popular windows
+                $this->puzzles = $allTime->puzzles;
+                $this->tags = $allTime->tags;
+                $this->offerCounts = $allTime->offerCounts;
+                $this->difficultyData = $allTime->difficultyData;
+
+                return true;
+            }
+
+            if ($list === null) {
                 return true;
             }
 
@@ -811,35 +815,5 @@ final class PuzzleSearch
         ];
 
         return $options;
-    }
-
-    /**
-     * @return array{
-     *     puzzles: list<PuzzleOverview>,
-     *     count: int,
-     *     tags: array<string, array<PuzzleTag>>,
-     *     offerCounts: array<string, int>,
-     *     difficultyData: array<string, PuzzleDifficultyResult>,
-     * }
-     */
-    private function getInitialPuzzlesFromCache(): array
-    {
-        // v6: PuzzleOverview carries the artists (v5: the main title's language, v4: every other name) - a new shape, so
-        // the old and the new release never read each other's entry (Redis is shared across blue-green)
-        return $this->cache->get('initial_puzzles_v6', function (ItemInterface $item): array {
-            $item->expiresAfter(3600);
-            $pieces = PiecesRange::any();
-
-            $puzzles = $this->searchPuzzle->byUserInput(null, null, $pieces, null, PuzzleSearchCriteria::MOST_SOLVED, 0);
-            $puzzleIds = array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $puzzles);
-
-            return [
-                'puzzles' => $puzzles,
-                'count' => $this->searchPuzzle->countByUserInput(null, null, $pieces, null),
-                'tags' => $this->getTags->allGroupedPerPuzzle($puzzleIds),
-                'offerCounts' => $this->getSellSwapListItems->countByPuzzleIds($puzzleIds),
-                'difficultyData' => $this->getPuzzleDifficulty->forPuzzleList($puzzleIds),
-            ];
-        });
     }
 }

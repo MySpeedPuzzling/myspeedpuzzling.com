@@ -40,6 +40,7 @@ readonly final class SearchPuzzle
         null|PuzzleSearchList $list = null,
         null|string $listPlayerId = null,
         null|string $artistId = null,
+        bool $startingView = false,
     ): int {
         if ($brandId !== null && Uuid::isValid($brandId) === false) {
             throw new ManufacturerNotFound();
@@ -55,6 +56,7 @@ readonly final class SearchPuzzle
 
         $textSearch = PuzzleTextSearch::fromUserInput($search);
         $textCondition = self::andCondition($textSearch->condition('puzzle'));
+        $startingViewCondition = self::startingViewCondition($startingView);
 
         // One row per puzzle: every filter is a condition on puzzle or a semi-join, the difficulty join is 1:1
         $query = <<<SQL
@@ -72,6 +74,7 @@ WHERE
     {$artistCondition}
     {$difficultyCondition}
     {$listCondition}
+    {$startingViewCondition}
 SQL;
 
         $params = [
@@ -120,6 +123,7 @@ SQL;
         null|PuzzleSearchList $list = null,
         null|string $listPlayerId = null,
         null|string $artistId = null,
+        bool $startingView = false,
     ): array {
         if ($brandId !== null && Uuid::isValid($brandId) === false) {
             throw new ManufacturerNotFound();
@@ -140,6 +144,7 @@ SQL;
         $textSearch = PuzzleTextSearch::fromUserInput($search);
         $textCondition = self::andCondition($textSearch->condition('puzzle'));
         $matchScore = $textSearch->score('puzzle');
+        $startingViewCondition = self::startingViewCondition($startingView);
 
         // Every other sort keeps the match as its tiebreak. The id comes last: the same brand sells several puzzles
         // under one name, and pages cut by LIMIT/OFFSET must order such ties the same way, or they repeat and skip
@@ -181,6 +186,7 @@ WITH puzzle_base AS (
         {$artistCondition}
         {$difficultyCondition}
         {$listCondition}
+        {$startingViewCondition}
 )
 SELECT
     pb.puzzle_id,
@@ -268,6 +274,17 @@ SQL;
 
             return PuzzleOverview::fromDatabaseRow($row, $now);
         }, $data);
+    }
+
+    /**
+     * The puzzle database's starting view (no term, no filter - its All time list and that list's "Show more") follows
+     * the popular view's hard rule (PopularPuzzleVisibility: unapproved, hidden until, picture hidden until, a hidden
+     * round row - docs/features/puzzle-overview/popular-puzzles.md "Secret puzzles"). A search or a filter keeps the
+     * site-wide search rule (hide_until only). Uses the statement's `:now`.
+     */
+    private static function startingViewCondition(bool $startingView): string
+    {
+        return $startingView ? 'AND ' . PopularPuzzleVisibility::sqlVisible('puzzle') : '';
     }
 
     private static function andCondition(string $condition): string

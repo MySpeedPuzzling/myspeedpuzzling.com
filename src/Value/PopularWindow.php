@@ -9,7 +9,7 @@ use DateTimeImmutable;
 /**
  * The windows of the puzzle database's "popular now" view (docs/features/puzzle-overview/popular-puzzles.md): the
  * switch This week | This month | All time. Week and month are rolling and ranked by PopularPuzzles; All time is the
- * existing most-solved list (PuzzleSearch's `initial_puzzles_v6` path), untouched.
+ * most-solved list - on the starting view under the popular view's hard rule (`initial_puzzles_v7`, PopularPuzzles).
  */
 enum PopularWindow: string
 {

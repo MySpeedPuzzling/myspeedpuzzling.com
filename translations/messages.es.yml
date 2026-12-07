@@ -18430,7 +18430,7 @@ community_today:
     "month": "Este mes"
     "all_time": "Siempre"
   "figure":
-    "puzzlers": "1 puzzler|%count% puzzlers"
+    "puzzlers": "1 puzzlero|%count% puzzleros"
     "wishlists": "En 1 lista de deseos|En %count% listas de deseos"
   "chip":
     "new_this_week": "Nuevo esta semana"

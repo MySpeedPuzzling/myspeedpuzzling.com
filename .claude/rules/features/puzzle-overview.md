@@ -25,8 +25,12 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
 - **Popular now** (PR 1, 2026-12-07): with no term and no filter `PuzzleSearch` opens on "At events this week", then
   "Popular" with the switch **This week | This month | All time** (10 rows + "Show more" 20 at a time from the cached top
   100, then "Browse all puzzles" → All time), then the strips Rising this week, New in the catalogue, Most wanted, then
-  the catalogue-browse section. All time = the old list (`initial_puzzles_v6`) byte for byte. Search, filters and their
-  results are unchanged.
+  the catalogue-browse section. All time = the most-solved list, on the starting view under the hard rule below
+  (`initial_puzzles_v7` built by `PopularPuzzles::computeAllTime()`, its "Show more" = `SearchPuzzle` `startingView`,
+  the thin fallback too). Search, filters and their results are unchanged (site-wide search rule). No sort control on
+  week / month. The strips repeat nothing shown above them (page order: the list's first 10 rows, Rising, New, Most
+  wanted; 48 stored per strip). A row with an event chip has no "Used at N competitions"; the chip shows the event's
+  shortcut (full name in `title`).
 - **One ranking definition** `PopularPuzzles` (`GetPopularPuzzles` SQL): distinct players whose result was entered AND
   solved in the window, ≥ 3 players, top 100 per window, chip event > rising > new. Payloads `popular_puzzles_cache`
   (week, month, strips), overwritten every 10 minutes by `myspeedpuzzling:refresh-popular-puzzles`
@@ -34,8 +38,10 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   opens on the next wider window; the switch marks the window **shown** (`PopularPuzzlesView::$window`); a picked empty
   window says so in one line and offers the next.
 - **Secret puzzles never appear** (unapproved, `hide_until` / `hide_image_until` ahead, any hidden round row):
-  `PopularPuzzleVisibility::sqlVisible()` in every statement + the read-time guard on every request (one statement over
-  the cached puzzle ids, one over the event ids). Every new surface of this view goes into `PopularPuzzlesSecretTest`
+  `PopularPuzzleVisibility::sqlVisible()` in every statement + the read-time guard on every server render (one statement
+  over the cached puzzle ids, one over the events and the cached tags - `GetTags::sqlNotOnlyOfDrafts()`). Not re-rendered
+  = what that viewer already saw: strips kept across a switch, the apps' kept copy, a guest page in a shared cache
+  (60 s). Every new surface of this view goes into `PopularPuzzlesSecretTest`
   (it renders `/en/puzzle` anonymous and signed in, every window, every "Show more" page).
 - **`period` LiveProp** (`null|string`, `url: true`): normalised in `normalizeState()` - unknown, `week`, or any term/filter
   = null (Live drops null from the URL); `changePeriod` action. `puzzles.html.twig` defers the component only for query
@@ -52,10 +58,16 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   default; its last page sends `endHtml` ("Browse all puzzles"). `puzzle_load_more_controller.js` marks appended rows
   `data-msp-appended` and removes them on the component's `render:started` - the library keeps a script-added element
   unmorphed when the new HTML has one with its id (stale rows after a switch or a filter). Keep the result wrappers' ids
-  (`puzzle-search-results`, `puzzle-search-count`, `puzzle-search-popular-*`). Pins: `PuzzleLoadMoreScriptTest`.
+  (`puzzle-search-results`, `puzzle-search-count`, `puzzle-search-popular-*`). A fetched row whose id the grid holds
+  already is skipped (the guard leaving a puzzle out shifts the pages). All time's next pages (`offset=N`, default
+  criteria) use `startingView`. Pins: `PuzzleLoadMoreScriptTest`.
 - **Budget**: warm, every window costs 2 statements for a guest and 8 signed in (`PuzzlesPageQueryBudgetTest`); nothing
-  ranks per request. Guest HTML is shared-cacheable 60 s (`AnonymousCacheHeadersSubscriber`).
+  ranks per request. The starting view's count is its own entry (`puzzle_starting_count_v1`) - week and month never
+  compute All time's list; the refresh writes all five entries. Guest HTML is shared-cacheable 60 s (`AnonymousCacheHeadersSubscriber`).
 - Tests: `PuzzlesPopularViewTest` (switch, URL, filters ignore the window, defer rule, Show more, fallback, the viewer's
-  data, platforms), `PopularPuzzlesSecretTest`, `PopularPuzzlesRankingTest` + `RefreshPopularPuzzlesHandlerTest` (ranking, refresh), seeding
-  `PopularPuzzlesSeeding` (`quietFixtures()`, `seedPopularWeek()`, clear the cache first and last).
+  data, platforms, strips de-duplicated, sort hidden, chip shortcut), `PopularPuzzlesSecretTest` (every case on every
+  surface incl. All time with `puzzle_statistics` seeded, the computed payloads alone, the thin fallback, tags of an event
+  turned draft), `DraftCanaryTest::testThePuzzleDatabaseStartingViewNamesNoDraftEvent`, `PopularPuzzlesRankingTest` +
+  `RefreshPopularPuzzlesHandlerTest`; seeding `PopularPuzzlesSeeding` (`quietFixtures()`, `seedPopularWeek()` - its own
+  puzzles per strip, `seedAllTimeSolvedCount()`, clear the cache first and last).
 - Open (PR 2): "From your favourite puzzlers" strip, "Popular this week" sort for filtered views.

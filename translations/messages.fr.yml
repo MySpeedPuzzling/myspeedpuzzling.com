@@ -18423,8 +18423,8 @@ community_today:
     "month": "Ce mois-ci"
     "all_time": "Depuis toujours"
   "figure":
-    "puzzlers": "1 puzzler|%count% puzzlers"
-    "wishlists": "Sur 1 liste de souhaits|Sur %count% listes de souhaits"
+    "puzzlers": "%count% puzzleur|%count% puzzleurs"
+    "wishlists": "Sur %count% liste de souhaits|Sur %count% listes de souhaits"
   "chip":
     "new_this_week": "Nouveau cette semaine"
     "rising": "En hausse"

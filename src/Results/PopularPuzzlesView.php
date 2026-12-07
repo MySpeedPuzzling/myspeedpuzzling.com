@@ -8,7 +8,7 @@ use SpeedPuzzling\Web\Value\PopularWindow;
 
 /**
  * The starting view of the puzzle database: the window actually shown (the switch marks it) with its ranking - null for
- * All time, which is the existing most-solved list - and the strips.
+ * All time, whose most-solved rows are `allTime` - and the strips.
  */
 readonly final class PopularPuzzlesView
 {
@@ -18,6 +18,8 @@ readonly final class PopularPuzzlesView
         public bool $chosen,
         public null|PopularPuzzlesList $list,
         public PopularStrips $strips,
+        /** All time's first page under the hard rule - set when the window shown is All time */
+        public null|PopularAllTimeList $allTime = null,
     ) {
     }
 }

@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PopularEvent;
+use SpeedPuzzling\Web\Results\PuzzleTag;
 use SpeedPuzzling\Web\Value\PopularEventKind;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
@@ -24,16 +25,65 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *   until its results are first published - naming such a puzzle next to its event would reveal the round.
  *
  * Not "picture hidden": the whole puzzle is left out. Enforced twice - in every statement computing the view
- * (sqlVisible()) and on every read over the cached ids (visiblePuzzleIds()), so a puzzle made secret after the cache was
- * built is gone at once. Event and series names likewise: only through the public visibility rules, re-checked on every
- * read (visibleEvents()).
+ * (sqlVisible()) and on every server render over the cached ids (visiblePuzzleIds()), so a puzzle made secret after the
+ * cache was built is gone from the next render. Event and series names likewise: only through the public visibility
+ * rules, re-checked on every render (visibleEvents()) - and the cached tags a row names by the rule they were loaded by.
+ * The puzzle database's starting view (All time and its "Show more" included) follows the same rule (SearchPuzzle
+ * `startingView`).
  */
 readonly final class PopularPuzzleVisibility
 {
+    private const string TAG_KEY_PREFIX = 'tag:';
+
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
     ) {
+    }
+
+    public static function tagKey(string $tagId): string
+    {
+        return self::TAG_KEY_PREFIX . strtolower($tagId);
+    }
+
+    /**
+     * Cached tags (puzzle id => its tags) as they may be named now: a tag missing from $visibleKeys (visibleEvents())
+     * is left out, a puzzle left without tags drops out
+     *
+     * @param array<string, array<PuzzleTag>> $tags
+     * @param array<string, true> $visibleKeys
+     * @return array<string, array<PuzzleTag>>
+     */
+    public static function namedTags(array $tags, array $visibleKeys): array
+    {
+        $named = [];
+
+        foreach ($tags as $puzzleId => $puzzleTags) {
+            $shown = array_values(array_filter($puzzleTags, static fn (PuzzleTag $tag): bool => isset($visibleKeys[self::tagKey($tag->tagId)])));
+
+            if ($shown !== []) {
+                $named[$puzzleId] = $shown;
+            }
+        }
+
+        return $named;
+    }
+
+    /**
+     * @param array<string, array<PuzzleTag>> $tags
+     * @return list<string>
+     */
+    public static function tagIdsOf(array $tags): array
+    {
+        $ids = [];
+
+        foreach ($tags as $puzzleTags) {
+            foreach ($puzzleTags as $tag) {
+                $ids[$tag->tagId] = true;
+            }
+        }
+
+        return array_keys($ids);
     }
 
     /**
@@ -86,14 +136,19 @@ readonly final class PopularPuzzleVisibility
     }
 
     /**
-     * The read-time guard over cached events: the keys (PopularEvent::key()) of those publicly visible now -
-     * IsCompetitionPubliclyVisible for an event, IsSeriesPubliclyVisible for a series. One statement; none for no events.
+     * The read-time guard over cached events and tags: the keys (PopularEvent::key(), self::tagKey()) of those that may
+     * be named now - IsCompetitionPubliclyVisible for an event, IsSeriesPubliclyVisible for a series, and for a row's
+     * "Used at N competitions" tags the rule they were loaded by (GetTags::sqlNotOnlyOfDrafts(): a tag of drafts only
+     * names a draft). One statement; none for no events and no tags.
      *
      * @param array<PopularEvent> $events
+     * @param array<string> $tagIds
      * @return array<string, true>
      */
-    public function visibleEvents(array $events): array
+    public function visibleEvents(array $events, array $tagIds = []): array
     {
+        $tagIds = array_values(array_unique(array_map(strtolower(...), array_filter($tagIds, Uuid::isValid(...)))));
+
         $competitionIds = [];
         $seriesIds = [];
 
@@ -109,7 +164,7 @@ readonly final class PopularPuzzleVisibility
             }
         }
 
-        if ($competitionIds === [] && $seriesIds === []) {
+        if ($competitionIds === [] && $seriesIds === [] && $tagIds === []) {
             return [];
         }
 
@@ -117,6 +172,8 @@ readonly final class PopularPuzzleVisibility
         $seriesVisible = IsSeriesPubliclyVisible::SQL_CONDITION;
         $competition = PopularEventKind::Competition->value;
         $series = PopularEventKind::Series->value;
+        $tagShown = GetTags::sqlNotOnlyOfDrafts('tag');
+        $tagPrefix = self::TAG_KEY_PREFIX;
 
         // An empty list binds as IN (NULL) - matches nothing
         /** @var list<string> $keys */
@@ -130,14 +187,20 @@ UNION ALL
 SELECT '{$series}:' || cs.id
 FROM competition_series cs
 WHERE cs.id IN (:seriesIds) AND {$seriesVisible}
+UNION ALL
+SELECT '{$tagPrefix}' || tag.id
+FROM tag
+WHERE tag.id IN (:tagIds) AND {$tagShown}
 SQL,
             [
                 'competitionIds' => array_values(array_unique($competitionIds)),
                 'seriesIds' => array_values(array_unique($seriesIds)),
+                'tagIds' => $tagIds,
             ],
             [
                 'competitionIds' => ArrayParameterType::STRING,
                 'seriesIds' => ArrayParameterType::STRING,
+                'tagIds' => ArrayParameterType::STRING,
             ],
         );
 

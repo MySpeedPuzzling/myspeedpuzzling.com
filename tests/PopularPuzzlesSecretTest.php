@@ -6,15 +6,19 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Cache\CacheItemPoolInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PopularPuzzle;
 use SpeedPuzzling\Web\Results\PopularPuzzlesView;
 use SpeedPuzzling\Web\Results\PopularStripPuzzle;
+use SpeedPuzzling\Web\Results\PopularStripsPayload;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\PopularChipKind;
 use SpeedPuzzling\Web\Value\PopularWindow;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Jan's hard rule for the "popular now" view (docs/features/puzzle-overview/popular-puzzles.md "Secret puzzles"):
@@ -28,8 +32,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * visible, then it turns secret - the next read (no refresh) leaves it out.
  *
  * Read through the provider and through what a visitor gets: the rendered /en/puzzle in every window (anonymous and
- * signed in) and every "Show more" answer of the week and the month (docs/features/puzzle-overview/popular-puzzles.md
- * "Secret puzzles").
+ * signed in) and every "Show more" answer of the week, the month and All time (docs/features/puzzle-overview/popular-puzzles.md
+ * "Secret puzzles"). All time on the starting view follows the rule too: the qualifying puzzles are also the most solved
+ * of all time (puzzle_statistics), so All time's first page would list them. The compute-time guard alone is proved on
+ * the payloads as written to the cache; the tags a row names ("Used at N competitions") are re-checked on every read.
  */
 final class PopularPuzzlesSecretTest extends WebTestCase
 {
@@ -117,6 +123,111 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         $this->assertAbsentEverywhere($secret, self::SECRET_NAME);
     }
 
+    /**
+     * The compute-time guard alone (the read-time guard masks it everywhere else): the payloads as the refresh writes
+     * them to the cache hold no secret puzzle - every window, the strips, All time's first page
+     */
+    #[DataProvider('provideSecretCases')]
+    public function testThePayloadsAsComputedHoldNoSecretPuzzle(string $case): void
+    {
+        $control = $this->seedQualifyingPuzzle(self::CONTROL_NAME, $this->players);
+        $secret = $this->seedQualifyingPuzzle(self::SECRET_NAME, $this->players);
+        $this->makeSecret($case, $secret);
+
+        $this->popular->refresh();
+
+        /** @var CacheItemPoolInterface $pool */
+        $pool = self::getContainer()->get('popular_puzzles_cache');
+        $payloads = '';
+
+        foreach ([PopularPuzzles::KEY_WEEK, PopularPuzzles::KEY_MONTH, PopularPuzzles::KEY_STRIPS, PopularPuzzles::KEY_ALL_TIME] as $key) {
+            $item = $pool->getItem($key);
+            self::assertTrue($item->isHit(), "The refresh wrote {$key}.");
+            $payloads .= serialize($item->get());
+        }
+
+        self::assertStringNotContainsString($secret, $payloads, "A secret puzzle ({$case}) is in a computed payload by id.");
+        self::assertStringNotContainsString(self::SECRET_NAME, $payloads, "A secret puzzle ({$case}) is in a computed payload by name.");
+        self::assertStringContainsString($control, $payloads, 'The visible one is computed - the test proves something.');
+    }
+
+    /**
+     * A quiet week and month (sandbox, a quiet week): the plain starting view falls back to All time - under the same
+     * rule
+     */
+    #[DataProvider('provideSecretCases')]
+    public function testTheThinFallbackToAllTimeShowsNoSecretPuzzle(string $case): void
+    {
+        $control = $this->seedQualifyingPuzzle(self::CONTROL_NAME, $this->players);
+        $secret = $this->seedQualifyingPuzzle(self::SECRET_NAME, $this->players);
+        // No counted result left: the week and the month are empty
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true');
+        $this->makeSecret($case, $secret);
+
+        self::assertSame(PopularWindow::AllTime, $this->popular->view()->window, 'Precondition: the empty week and month fall back to All time.');
+
+        foreach (['/en/puzzle', '/en/puzzle?period=all-time'] as $url) {
+            $html = $this->page($url);
+            self::assertStringNotContainsString($secret, $html, "{$url}: the secret puzzle ({$case}) by id.");
+            self::assertStringNotContainsString(self::SECRET_NAME, $html, "{$url}: the secret puzzle ({$case}) by name.");
+            self::assertStringContainsString('id="puzzle-list-item-' . $control . '"', $html, "{$url}: the visible most-solved puzzle is All time's row.");
+        }
+    }
+
+    /**
+     * A row's "Used at N competitions" names its tags in `title` - cached with the payloads. A tag whose event turned
+     * back into a draft after the refresh is not named on the next render: a week row (no event chip) and an All time
+     * row
+     */
+    public function testATagOfAnEventTurnedDraftAfterTheRefreshIsNotNamed(): void
+    {
+        $tagName = 'Lantern Tag Cup';
+        $tagEvent = self::seedPopularEvent('Lantern Tag Cup Event');
+        $tagId = Uuid::uuid7()->toString();
+        $this->database->executeStatement('INSERT INTO tag (id, name) VALUES (:id, :name)', ['id' => $tagId, 'name' => $tagName]);
+        $this->database->executeStatement('UPDATE competition SET tag_id = :tag WHERE id = :id', ['tag' => $tagId, 'id' => $tagEvent]);
+
+        // A week row without an event chip (its results came through no event) and the most solved puzzle of all time
+        $weekRow = self::seedPopularPuzzle('Tagged Week Puzzle', approvedAgo: '-100 days');
+        self::seedPopularResults($weekRow, $this->players);
+        $allTimeRow = self::seedPopularPuzzle('Tagged All Time Puzzle');
+        self::seedAllTimeSolvedCount($allTimeRow);
+
+        foreach ([$weekRow, $allTimeRow] as $puzzleId) {
+            $this->database->executeStatement('INSERT INTO tag_puzzle (tag_id, puzzle_id) VALUES (:tag, :puzzle)', ['tag' => $tagId, 'puzzle' => $puzzleId]);
+        }
+
+        $this->popular->refresh();
+        self::assertStringContainsString($tagName, $this->rowOf($this->page('/en/puzzle'), $weekRow), 'Precondition: the week row names the public event\'s tag.');
+        self::assertStringContainsString($tagName, $this->rowOf($this->page('/en/puzzle?period=all-time'), $allTimeRow), 'Precondition: the All time row names it.');
+
+        $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => $tagEvent]);
+
+        foreach (['/en/puzzle', '/en/puzzle?period=all-time', '/en/puzzle?period=month'] as $url) {
+            self::assertStringNotContainsString($tagName, $this->page($url), "{$url} names a draft event's tag from the cache.");
+        }
+    }
+
+    private function page(string $url): string
+    {
+        $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful($url);
+
+        return (string) $this->client->getResponse()->getContent();
+    }
+
+    /**
+     * The row of $puzzleId in $html (its element's markup)
+     */
+    private function rowOf(string $html, string $puzzleId): string
+    {
+        $crawler = new Crawler($html);
+        $row = $crawler->filter('#puzzle-list-item-' . $puzzleId);
+        self::assertCount(1, $row, 'The puzzle is a row of the page.');
+
+        return (string) $row->outerHtml();
+    }
+
     private function assertPresentEverywhere(string $puzzleId): void
     {
         $view = $this->popular->view();
@@ -128,10 +239,17 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         self::assertSame(PopularChipKind::Event, $entry->chip?->kind);
         self::assertNotNull($this->entryOfList($this->popular->list(PopularWindow::Month)->entries, $puzzleId), 'Not in the month ranking.');
 
-        $strips = $view->strips;
-        self::assertContains($puzzleId, $this->idsOf($strips->rising), 'Not in Rising.');
-        self::assertContains($puzzleId, $this->idsOf($strips->newInCatalogue), 'Not in New in the catalogue.');
-        self::assertContains($puzzleId, $this->idsOf($strips->mostWanted), 'Not in Most wanted.');
+        // Every strip as stored (the page shows a puzzle once - a strip skips the rows and the strips above it - so a
+        // strip shown may leave it out)
+        /** @var CacheItemPoolInterface $pool */
+        $pool = self::getContainer()->get('popular_puzzles_cache');
+        $stored = $pool->getItem(PopularPuzzles::KEY_STRIPS)->get();
+        self::assertInstanceOf(PopularStripsPayload::class, $stored);
+        self::assertContains($puzzleId, array_column($stored->rising, 'puzzleId'), 'Not in Rising.');
+        self::assertContains($puzzleId, array_column($stored->newInCatalogue, 'puzzleId'), 'Not in New in the catalogue.');
+        self::assertContains($puzzleId, array_column($stored->mostWanted, 'puzzleId'), 'Not in Most wanted.');
+        $strips = $this->popular->strips();
+        self::assertContains($puzzleId, $this->idsOf($strips->rising), 'Not in Rising as read.');
         self::assertCount(1, $strips->eventsThisWeek);
         self::assertContains($puzzleId, $this->idsOf($strips->eventsThisWeek[0]->puzzles), 'Not at its event.');
 
@@ -140,9 +258,8 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         self::assertStringContainsString('id="puzzle-list-item-' . $puzzleId . '"', $pages['anonymous: /en/puzzle'] . $pages['anonymous: week, show more'], 'Not a row of the rendered week.');
         self::assertStringContainsString('id="puzzle-list-item-' . $puzzleId . '"', $pages['anonymous: /en/puzzle?period=month'] . $pages['anonymous: month, show more'], 'Not a row of the rendered month.');
 
-        foreach (['rising', 'new', 'wanted'] as $strip) {
-            self::assertStringContainsString('id="popular-' . $strip . '-' . $puzzleId . '"', $pages['signed in: /en/puzzle'], "Not in the rendered strip {$strip}.");
-        }
+        self::assertStringContainsString('id="puzzle-list-item-' . $puzzleId . '"', $pages['anonymous: /en/puzzle?period=all-time'], 'Not a row of the rendered All time.');
+        self::assertStringContainsString('id="puzzle-list-item-' . $puzzleId . '"', $pages['signed in: /en/puzzle'], 'Not a row of the signed-in week.');
     }
 
     /**
@@ -166,12 +283,13 @@ final class PopularPuzzlesSecretTest extends WebTestCase
                 $pages["{$viewer}: {$url}"] = (string) $this->client->getResponse()->getContent();
             }
 
-            // Every "Show more" page of both windows, to the end
-            foreach (['week', 'month'] as $window) {
+            // Every "Show more" page of both windows, to the end, and All time's next pages (the starting view's rule)
+            foreach (['week' => '/en/puzzle-search-items?period=week&offset=10', 'month' => '/en/puzzle-search-items?period=month&offset=10', 'all time' => '/en/puzzle-search-items?offset=20'] as $window => $url) {
                 $html = '';
-                $url = "/en/puzzle-search-items?period={$window}&offset=10";
+                $pagesRead = 0;
 
-                while ($url !== null) {
+                // All time: the first next pages (the catalogue goes on)
+                while ($url !== null && ($window !== 'all time' || $pagesRead++ < 2)) {
                     $this->client->request('GET', $url);
                     self::assertResponseIsSuccessful($url);
                     /** @var array{html: string, nextUrl: null|string, endHtml?: null|string} $answer */
@@ -218,7 +336,7 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         $view = $this->popular->view();
         self::assertSame(PopularWindow::Week, $view->window);
         self::assertGreaterThanOrEqual(PopularWindow::THIN_BELOW, $view->list?->count());
-        self::assertNotSame([], $view->strips->rising);
+        self::assertNotSame([], $this->popular->strips()->rising);
         self::assertNotSame([], $view->strips->eventsThisWeek);
     }
 
@@ -230,6 +348,7 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         $puzzleId = self::seedPopularPuzzle($name, approvedAgo: '-3 days');
         self::seedPopularResults($puzzleId, $players, competitionId: $this->eventId);
         self::seedPopularWishes($puzzleId, array_slice($players, 0, 3));
+        self::seedAllTimeSolvedCount($puzzleId);
 
         return $puzzleId;
     }

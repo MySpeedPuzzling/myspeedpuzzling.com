@@ -16,8 +16,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
  * (docs/features/puzzle-overview/popular-puzzles.md) - plain SQL, DAMA rolls it back with the test.
  *
  * The popular entries live in `popular_puzzles_cache` (cache.app: a filesystem pool in tests, it outlives a test and
- * expires on real time) - a test clears them first and last (clearPopularCache()), so no entry built from another
- * test's rolled-back rows is ever read. quietFixtures() takes every fixture result and wish out of the windows, so only
+ * expires on real time) - All time's first page and the starting view's count included - a test clears them first and
+ * last (clearPopularCache()), so no entry built from another test's rolled-back rows is ever read. quietFixtures() takes every fixture result and wish out of the windows, so only
  * what a test seeds is ranked.
  */
 trait PopularPuzzlesSeeding
@@ -26,7 +26,7 @@ trait PopularPuzzlesSeeding
     {
         /** @var CacheItemPoolInterface $pool */
         $pool = self::getContainer()->get('popular_puzzles_cache');
-        $pool->deleteItems([PopularPuzzles::KEY_WEEK, PopularPuzzles::KEY_MONTH, PopularPuzzles::KEY_STRIPS]);
+        $pool->deleteItems([PopularPuzzles::KEY_WEEK, PopularPuzzles::KEY_MONTH, PopularPuzzles::KEY_STRIPS, PopularPuzzles::KEY_ALL_TIME, PopularPuzzles::KEY_STARTING_COUNT]);
     }
 
     /**
@@ -66,6 +66,18 @@ trait PopularPuzzlesSeeding
         }
 
         return $ids;
+    }
+
+    /**
+     * A puzzle on All time's first page: the most solved of all time ($solvedTimes in puzzle_statistics - more than any
+     * fixture's)
+     */
+    protected static function seedAllTimeSolvedCount(string $puzzleId, int $solvedTimes = 100000): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO puzzle_statistics (puzzle_id, solved_times_count) VALUES (:id, :count)',
+            ['id' => $puzzleId, 'count' => $solvedTimes],
+        );
     }
 
     /**
@@ -211,12 +223,15 @@ trait PopularPuzzlesSeeding
 
     /**
      * A busy week for the rendered starting view: $count puzzles approved 3 days ago, puzzle $i solved this week by
-     * 10 + $count - $i players (all through one public event, so each has its event chip; the first ranks first), the
-     * first 4 wished by 3 players - every strip has its 4 cards and the week its 10 rows.
+     * 10 + $count - $i players (all through one public event, so each has its event chip; the first ranks first; every
+     * one Rising - 10 players and more, nobody before), the first 4 wished by 3 players. The strips repeat nothing the
+     * page shows above them (the week's first 10 rows, then Rising, then New), so each strip also gets puzzles of its own:
+     * Rising the week's rows after the 10th (the default 14 = 4 cards), New in the catalogue 4 puzzles approved 20 days
+     * ago and solved 15 days ago by 3 players (the month only), Most wanted 4 old puzzles wished by 3 players.
      *
-     * @return array{puzzles: list<string>, eventId: string, eventName: string}
+     * @return array{puzzles: list<string>, newInCatalogue: list<string>, mostWanted: list<string>, eventId: string, eventName: string}
      */
-    protected static function seedPopularWeek(int $count = 12, string $namePrefix = 'Popular Week Puzzle'): array
+    protected static function seedPopularWeek(int $count = 14, string $namePrefix = 'Popular Week Puzzle'): array
     {
         $eventName = 'Popular Week Open';
         $eventId = self::seedPopularEvent($eventName);
@@ -234,6 +249,17 @@ trait PopularPuzzlesSeeding
             $puzzles[] = $puzzleId;
         }
 
-        return ['puzzles' => $puzzles, 'eventId' => $eventId, 'eventName' => $eventName];
+        $newInCatalogue = [];
+        $mostWanted = [];
+
+        for ($i = 1; $i <= 4; $i++) {
+            $newInCatalogue[] = $puzzleId = self::seedPopularPuzzle(sprintf('%s New %02d', $namePrefix, $i), approvedAgo: '-20 days');
+            self::seedPopularResults($puzzleId, array_slice($players, 0, 3), trackedAgo: '-15 days', finishedAgo: '-15 days');
+
+            $mostWanted[] = $puzzleId = self::seedPopularPuzzle(sprintf('%s Wanted %02d', $namePrefix, $i), approvedAgo: '-400 days');
+            self::seedPopularWishes($puzzleId, array_slice($players, 0, 3));
+        }
+
+        return ['puzzles' => $puzzles, 'newInCatalogue' => $newInCatalogue, 'mostWanted' => $mostWanted, 'eventId' => $eventId, 'eventName' => $eventName];
     }
 }

@@ -27,6 +27,28 @@ players through the Euro Jigsaw Jam online series).
 
 Search, filters and their results behave exactly as today. Only the starting view (no search term, no filter) changes.
 
+### Fix round decisions (2026-12-07, after the code review, the secret audit and the browser check)
+
+- **All time on the starting view follows the hard rule too** (the audit proved it listed secret puzzles): its first
+  page (`initial_puzzles_v7`, built by `PopularPuzzles` with `SearchPuzzle` `startingView: true` =
+  `PopularPuzzleVisibility::sqlVisible()`), its "Show more" pages (`puzzle_search_items` with default criteria) and the
+  thin-window fallback; the cached ids are re-checked on every render with the same guard as the popular lists. A
+  search or a filter keeps the site-wide search rule (`hide_until` only) - out of scope.
+- **Tags are re-checked at read time**: a row's "Used at N competitions" (`title` names the tags) comes from the cached
+  payloads, so the guard re-checks every cached tag with the rule it was loaded by (`GetTags::sqlNotOnlyOfDrafts()` - a
+  tag of drafts only is not named) - popular lists and All time's first page.
+- **The starting view's count is cached apart** (`puzzle_starting_count_v1`, the same rule): week and month never
+  compute All time's list.
+- **"Show more" never repeats a row**: the guard leaving a puzzle out shifts the next pages, so the client skips a
+  fetched row whose id the grid holds already.
+- **UI**: no sort control on a popular window (week / month; All time, search and filters keep it); the strips repeat
+  nothing shown above them, in page order (Rising skips the list's first 10 rows, New in the catalogue those + Rising's
+  cards, Most wanted all of them; a strip under 4 cards still hides - 48 items stored per strip for it); a row with an
+  event chip has no "Used at N competitions" line; the event chip shows the event's shortcut when it has one (full name
+  in `title`).
+- **Words**: es "N puzzleros", fr "N puzzleurs" (the site's words; fr uses `%count%` in both forms - French's
+  singular covers 0 and 1).
+
 ## Ranking rules (one definition, `PopularPuzzles`)
 
 A result counts when it is: finished (`CountsAsSolve`), not suspicious, **entered** in the window (`tracked_at >= since`)
@@ -36,7 +58,8 @@ only compares as a date). About 16 % of a week's results are late entries; they 
 - Score = distinct players: `COUNT(DISTINCT player_id) + COUNT(*) FILTER (WHERE player_id IS NULL)` (an imported result
   without a player counts as one).
 - Minimum 3 players. Ties: results desc, then puzzle id (stable pages). Keep the top 100 per window.
-- Windows: `week` = 7 days, `month` = 30 days. `all-time` is the existing list (`initial_puzzles_v6` path) - untouched.
+- Windows: `week` = 7 days, `month` = 30 days. `all-time` is the most-solved list as before, but on the starting view
+  under the hard rule below (`initial_puzzles_v7`, see "Fix round decisions").
 - **Thin window fallback:** the default view opens on `week`; if the week has fewer than 10 ranked puzzles (sandbox,
   local DB, tests, a quiet week) it opens on `month`, and below 10 there on `all-time`. The switch shows the window
   actually shown. An explicitly chosen window shows what it has (an empty week says so in one line and offers This month).
@@ -81,8 +104,12 @@ Enforced twice:
 1. At compute time in every statement (`WHERE` on the three columns, `:now` from `ClockInterface`).
 2. **At read time on every request**: the cached payload is filtered by one cheap statement over its ids
    (`SELECT id FROM puzzle WHERE id = ANY(:ids) AND <visible now>`), and event/series ids likewise through the public
-   visibility rules. So a puzzle made secret (or an event turned back into a draft) after the cache was built is gone at
-   once, not 10 minutes later.
+   visibility rules, and the cached tags by the rule they were loaded by. The guard runs on **every server render** (the
+   page, a Live re-render, every "Show more" answer), so a puzzle made secret (or an event turned back into a draft)
+   after the cache was built is gone from the next render, not 10 minutes later. What is not re-rendered keeps what the
+   viewer already saw: the strips are kept across a window switch (`data-live-ignore`), the apps' kept copy of the page
+   shows what it showed, and a guest's page may be kept by a shared cache up to 60 s (`AnonymousCacheHeadersSubscriber`)
+   - never anything that viewer had not seen.
 
 Tests (must exist before merge, in one file `tests/PopularPuzzlesSecretTest.php` or similar): fixture puzzles - one per
 case (hide_until ahead, hide_image_until ahead, unapproved, a round puzzle before its reveal) - each with ≥ 5 players'
@@ -96,7 +123,8 @@ set `hide_until` ahead, render again → absent. Register new routes taking a pu
 ## Caching and performance
 
 - One shared app-cache entry per payload (Redis `cache.app`, keys versioned: `popular_puzzles_v1_week`,
-  `popular_puzzles_v1_month`, `popular_strips_v1`), **fully hydrated** like `initial_puzzles_v6` (rows, tags, offer
+  `popular_puzzles_v1_month`, `popular_strips_v1`, All time's first page `initial_puzzles_v7`, the starting view's count
+  `puzzle_starting_count_v1`), **fully hydrated** (rows, tags, offer
   counts, difficulty data, chip data) so the warm page costs the same statements as today plus the read-time visibility
   guard (1-2 PK statements). Expiry 30 minutes.
 - Refreshed every 10 minutes by `myspeedpuzzling:refresh-popular-puzzles` (console command → message
@@ -119,7 +147,7 @@ set `hide_until` ahead, render again → absent. Register new routes taking a pu
   `puzzle_solving_time` per request.
 - Services holding per-request state implement `ResetInterface` (FrankenPHP worker mode).
 - Query budget test for the anonymous and signed-in default view (`PuzzlesPageQueryBudgetTest`: warm, every window = 2
-  statements for a guest - the read-time guard over the puzzle ids and the event ids - and 8 signed in).
+  statements for a guest - the read-time guard over the puzzle ids and over the events + tags - and 8 signed in).
 
 ## UI (as built, PR 1)
 
@@ -141,8 +169,8 @@ Plan first, then what the build did where it differs.
   the `changePeriod` action under `data-msp-quiet-render` (no spinner - the action is one cache read). `puzzles.html.twig`
   defers the component only for query keys other than `period`. **Thin fallback**: the switch marks the window shown
   (`PopularPuzzlesView::$window`), not the one asked for; an explicitly chosen empty window shows one line
-  (`popular_puzzles.empty.*`) and a link to the next window. All time = `initial_puzzles_v6` untouched (rows, the
-  "Total found" line, its own "Show more").
+  (`popular_puzzles.empty.*`) and a link to the next window. All time = the most-solved rows, the "Total found" line
+  and its own "Show more", under the hard rule (`initial_puzzles_v7`).
 - 10 rows first; "Show more" appends 20 at a time from the cached top 100 (the existing client-side append through
   `puzzle_search_items`, extended with the period), then a "Browse all puzzles" link (switches to All time).
   **As built:** `puzzle_search_items?period=week|month&offset=N` answers rows from `PopularPuzzles::list()` only while

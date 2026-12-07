@@ -29,7 +29,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * `period=week|month` with no term and no filter: the next rows of that popular window from the cached top 100
  * (PopularPuzzles::list(), read-time guard included) - the last page carries the "Browse all puzzles" link (`endHtml`).
- * Anything else is the search's next page, as before.
+ * Anything else is the search's next page, as before - with no term and no filter (All time on the starting view) under
+ * the popular view's hard rule (SearchPuzzle `startingView`: no secret, unapproved or picture-hidden puzzle).
  */
 final class PuzzleSearchItemsController extends AbstractController
 {
@@ -79,6 +80,9 @@ final class PuzzleSearchItemsController extends AbstractController
         }
 
         $piecesFilter = $criteria->piecesRange();
+        // All time's next pages on the starting view follow its hard rule (no secret puzzle); a search or a filter keeps
+        // the site-wide search rule
+        $startingView = $criteria->isDefault();
 
         $totalCount = $this->searchPuzzle->countByUserInput(
             $criteria->brandId,
@@ -89,6 +93,7 @@ final class PuzzleSearchItemsController extends AbstractController
             $criteria->list,
             $playerProfile?->playerId,
             $criteria->artistId,
+            startingView: $startingView,
         );
 
         $offset = min($offset, $totalCount);
@@ -105,6 +110,7 @@ final class PuzzleSearchItemsController extends AbstractController
             list: $criteria->list,
             listPlayerId: $playerProfile?->playerId,
             artistId: $criteria->artistId,
+            startingView: $startingView,
         );
 
         $puzzleIds = array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $puzzles);

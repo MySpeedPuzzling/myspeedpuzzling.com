@@ -87,9 +87,10 @@
 
                         {# The competitions it was used at as one quiet line - their names are on the puzzle page (Details)
                            and in the Competition filter. The tags never hold one only of drafts (GetTags), so the count
-                           cannot give a draft away. One line at 360 px in every locale, cut rather than wrapped. #}
+                           cannot give a draft away. One line at 360 px in every locale, cut rather than wrapped. A popular row
+                           whose chip names its event says it there - no second line. #}
                         {% set puzzle_tags = tags[puzzle.puzzleId] ?? [] %}
-                        {% if puzzle_tags is not empty %}
+                        {% if puzzle_tags is not empty and (popular_entry|default(null) is null or popular_entry.chip is null or popular_entry.chip.kind.value != 'event') %}
                             <small class="d-block text-truncate text-muted mt-1" title="{{ puzzle_tags|map(tag => tag.name)|join(', ') }}" data-puzzle-used-at-count="{{ puzzle_tags|length }}">
                                 <i class="ci-diamond text-primary" aria-hidden="true"></i> {{ 'puzzle_used_at_competitions'|trans({'%count%': puzzle_tags|length}) }}
                             </small>

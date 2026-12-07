@@ -118,6 +118,20 @@ final class PuzzleLoadMoreScriptTest extends TestCase
     }
 
     /**
+     * The read-time guard leaving a puzzle out of an earlier page shifts the next one: a fetched row the grid shows already
+     * is skipped (no repeated puzzle, no duplicate id)
+     */
+    public function testARowTheListShowsAlreadyIsNotAppendedAgain(): void
+    {
+        $result = $this->harness(['app' => false, 'thenLoad' => true, 'overlap' => true]);
+
+        /** @var array{items: int, appended: int, ids: list<string>} $afterLoad */
+        $afterLoad = $result['afterLoad'];
+        self::assertSame(['puzzle-list-item-1', 'puzzle-list-item-2', 'puzzle-list-item-3', 'puzzle-list-item-4'], $afterLoad['ids']);
+        self::assertSame(2, $afterLoad['appended']);
+    }
+
+    /**
      * @param array<string, mixed> $input
      * @return array<string, mixed>
      */

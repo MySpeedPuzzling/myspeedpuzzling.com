@@ -181,9 +181,10 @@ SQL;
      * A competition's tag is named after it (SetCompetitionPuzzles), so a tag that belongs to drafts only would tell a
      * draft's name: it is left out everywhere until one of them is published (docs/features/organizations/README.md
      * "Drafts"). A tag of no event, or of any event or series that is not a draft, stays - an event waiting for approval
-     * keeps its plain badge as before. Alias of the tag row: $tag.
+     * keeps its plain badge as before. Alias of the tag row: $tag. Also the popular view's read-time guard over cached
+     * tags (PopularPuzzleVisibility::visibleEvents()).
      */
-    private static function sqlNotOnlyOfDrafts(string $tag): string
+    public static function sqlNotOnlyOfDrafts(string $tag): string
     {
         return <<<SQL
 (

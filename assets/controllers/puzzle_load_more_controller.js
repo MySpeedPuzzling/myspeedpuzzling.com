@@ -42,7 +42,8 @@ const APPENDED = 'data-msp-appended';
  * The appended rows carry `data-msp-appended` and leave the grid right before any re-render of the component (its
  * `render:started`): the library keeps an element a script added when the new HTML has one with the same id, unmorphed -
  * a puzzle appended by "Show more" that is also on the new page one (the popular window switched to All time, a brand
- * filter) stayed with its old row ("N puzzlers" under All time).
+ * filter) stayed with its old row ("N puzzlers" under All time). A fetched row whose id the grid holds already is
+ * skipped: the read-time guard leaving a puzzle out shifts the pages after it, so one row can come twice.
  */
 export default class extends Controller {
     static targets = ['grid', 'footer', 'button', 'spinner', 'label', 'remaining'];
@@ -267,7 +268,17 @@ export default class extends Controller {
 
             const page = document.createElement('template');
             page.innerHTML = data.html;
-            [...page.content.children].forEach((row) => row.setAttribute(APPENDED, ''));
+            // A row the list shows already (the read-time guard left a puzzle out of an earlier page, the next one shifted
+            // by it) is not shown twice - ids stay unique
+            const shown = new Set([...this.gridTarget.children].map((row) => row.id).filter((id) => id !== ''));
+            [...page.content.children].forEach((row) => {
+                if (row.id !== '' && shown.has(row.id)) {
+                    row.remove();
+                    return;
+                }
+                shown.add(row.id);
+                row.setAttribute(APPENDED, '');
+            });
             this.gridTarget.append(page.content);
             this.pages = (this.pages ?? 0) + 1;
             if (window.isNativeApp) {

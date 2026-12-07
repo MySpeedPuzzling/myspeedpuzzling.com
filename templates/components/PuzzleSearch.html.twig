@@ -59,6 +59,8 @@
                 {% endif %}
             </button>
 
+            {# A popular window (week / month) is its own order - no sort there; All time, a search and a filter keep it #}
+            {% if this.popularView is null or this.popularView.list is null %}
             <div class="dropdown puzzle-search-sort">
                 <button
                     class="btn btn-outline-primary btn-sm dropdown-toggle"
@@ -88,6 +90,7 @@
                     {% endfor %}
                 </div>
             </div>
+            {% endif %}
         </div>
 
         <div class="{{ ps_native ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom puzzle-filters-sheet"

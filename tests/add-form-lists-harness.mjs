@@ -161,9 +161,10 @@ function attribute(value) {
 }
 
 // `noListUrl`: a form that embeds its whole brand list (edit time, add to round, the wizards) - no data-brand-options-url
-function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false }) {
+// `chosenPuzzle`: the add form's option of a refused save's picked puzzle (PuzzleAddController, chosen_puzzle_option)
+function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null }) {
     return `<form>
-        <div data-controller="time-form-autocomplete">
+        <div data-controller="time-form-autocomplete"${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}>
             <input type="text" name="puzzle_add_form[brand]" value="${brand}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
                 data-symfony--ux-autocomplete--autocomplete-tom-select-options-value="${attribute({ create: true, persist: false, maxItems: 1, closeAfterSelect: true, createOnBlur: true, options: embeddedBrands, searchField: ['name', 'eanPrefix'] })}"
@@ -266,6 +267,11 @@ async function scenario(item) {
     facts.brandShownAtStart = brandTom.control.querySelector('.item')?.textContent.trim() ?? null;
     facts.brandValueAtStart = brandTom.getValue();
     facts.spinnerWhileLoading = brandTom.wrapper.classList.contains('loading');
+    // The puzzle picker before its brand's list has come
+    const puzzleTomAtStart = form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect;
+    facts.puzzleShownAtStart = puzzleTomAtStart?.control.querySelector('.item')?.textContent.trim() ?? null;
+    facts.puzzleValueAtStart = puzzleTomAtStart?.getValue() ?? null;
+    facts.sentAtStart = formValues(form);
 
     if (item.typeBrand) {
         brandTom.focus();
@@ -399,6 +405,10 @@ async function scenario(item) {
     facts.brandInputValue = brandInput.value;
     facts.puzzleValue = form.querySelector('[name="puzzle_add_form[puzzle]"]').value;
     facts.newPuzzleShown = !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none');
+    const puzzleTomAfter = form.querySelector('[name="puzzle_add_form[puzzle]"]').tomselect;
+    facts.puzzleShown = puzzleTomAfter?.control.querySelector('.item')?.textContent.trim() ?? null;
+    facts.puzzleItems = puzzleTomAfter ? puzzleTomAfter.items.length : null;
+    facts.puzzleOptions = puzzleTomAfter ? Object.keys(puzzleTomAfter.options).length : null;
     facts.spinnerAfter = brandTom.wrapper.classList.contains('loading');
     facts.brandRowsAfter = brandTom.isOpen ? rows(brandTom) : null;
     facts.brandOrder = Object.values(brandTom.options).filter((option) => option.name).sort((a, b) => a.$order - b.$order).map((option) => option.name);

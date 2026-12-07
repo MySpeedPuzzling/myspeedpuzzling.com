@@ -551,11 +551,43 @@ SQL, [
         null|string $secretPuzzlesOfCompetitionId = null,
         null|string $secretPuzzlesAddedByPlayerId = null,
     ): array {
+        return $this->ofBrand($brandId, $secretPuzzlesOfCompetitionId, $secretPuzzlesAddedByPlayerId, null);
+    }
+
+    /**
+     * One puzzle of its brand's public picker list (byBrandId() without an organiser's secret puzzles), exactly as the
+     * list gives it - null when the list would not hold it (a secret puzzle, a puzzle of another brand). The add form
+     * shows a refused save's chosen puzzle with it until the brand's list has come.
+     */
+    public function oneOfBrand(string $brandId, string $puzzleId): null|AutocompletePuzzle
+    {
+        if (Uuid::isValid($brandId) === false || Uuid::isValid($puzzleId) === false) {
+            return null;
+        }
+
+        return $this->ofBrand($brandId, null, null, $puzzleId)[0] ?? null;
+    }
+
+    /**
+     * @return list<AutocompletePuzzle>
+     */
+    private function ofBrand(
+        string $brandId,
+        null|string $secretPuzzlesOfCompetitionId,
+        null|string $secretPuzzlesAddedByPlayerId,
+        null|string $onlyPuzzleId,
+    ): array {
         $params = [
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             'manufacturerId' => $brandId,
         ];
         $secretPuzzlesOfCompetition = '';
+        $onlyPuzzle = '';
+
+        if ($onlyPuzzleId !== null) {
+            $onlyPuzzle = 'AND puzzle.id = :onlyPuzzleId';
+            $params['onlyPuzzleId'] = $onlyPuzzleId;
+        }
 
         if ($secretPuzzlesOfCompetitionId !== null) {
             $secretPuzzlesOfCompetition = 'OR puzzle.id IN (
@@ -598,6 +630,7 @@ WHERE
         OR puzzle.hide_until <= :now::timestamp
         {$secretPuzzlesOfCompetition}
     )
+    {$onlyPuzzle}
 ORDER BY puzzle.name ASC, manufacturer_name ASC, pieces_count ASC
 SQL;
 

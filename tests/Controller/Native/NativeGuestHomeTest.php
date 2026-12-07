@@ -48,6 +48,11 @@ final class NativeGuestHomeTest extends WebTestCase
             "UPDATE puzzle SET name = 'POKÉMON Collage', image = 'puzzles/licensed-pokemon.jpg' WHERE id = :id",
             ['id' => PuzzleFixture::PUZZLE_1000_02],
         );
+        // The licence only in the image's file name
+        $connection->executeStatement(
+            "UPDATE puzzle SET name = 'Puzzling Emotions', image = 'puzzles/ravensburger-disney-pixar-emotions.jpg' WHERE id = :id",
+            ['id' => PuzzleFixture::PUZZLE_1000_03],
+        );
         $solvedPuzzles = $connection->fetchOne('SELECT COUNT(*) FROM puzzle_statistics WHERE solved_times_count > 0');
         self::assertIsNumeric($solvedPuzzles);
         self::assertGreaterThanOrEqual(CommunityShowcase::WALL_MINIMUM + 2, (int) $solvedPuzzles, 'No canary: too few solved puzzles in the fixtures for a wall.');
@@ -67,6 +72,7 @@ final class NativeGuestHomeTest extends WebTestCase
         self::assertStringNotContainsString('portrait-cover', $html, 'A portrait cover is cropped into a landscape tile.');
         self::assertStringNotContainsString('licensed-disney', $html, 'Disney art is on the wall.');
         self::assertStringNotContainsString('licensed-pokemon', $html, 'Pokémon art is on the wall.');
+        self::assertStringNotContainsString('disney-pixar-emotions', $html, 'Pixar art named by its file only is on the wall.');
         // The drift goes on from the clock, it never starts over on a Home tap
         self::assertMatchesRegularExpression('/animation-delay: -\d+s/', (string) $wall->filter('.cover-wall-row')->first()->attr('style'));
     }

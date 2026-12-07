@@ -243,6 +243,14 @@ form, the time budget), against the isolated copy again:
   all four in order and Save stored cover + 3; the edit page: a new photo made the cover, a 422, then Save - the new
   cover stored, the old cover and the other three kept as photos 2-5; **Save right after picking 5 photos** (three still
   waiting to be shrunk): the button showed "Uploading photos…", waited for all of them and stored cover + 4.
+- **Retry tap and a slow network** (Chrome, the Android app's user agent - no `accept`, the `+` Add tile): PUTs made
+  to fail after 2 s - both tiles "Waiting" with "The connection dropped - trying again…", then "Tap to try again";
+  the store back, a tap on the tile body = the upload resumed and finished. Every PUT held 8 s: Save on the edit page
+  right after adding a photo showed "Uploading photos…", waited and stored it as photo 5.
+- **Crop while saving**: the crop button hides and the edit is refused while the form is being saved (a crop then would
+  abort the upload Save waits for and the photo would go without file or token) - checked in Chrome.
+- Not finished in the Simulator: the cover going with the form as its file when the store cannot be reached (the
+  presigned endpoint could not be pointed away for the PhotoStash in the time box) - walked on the web before.
 - Without the script, the edit form's 422 + resubmit is covered by
   `ResultPhotosFormTest::testAnEditWithoutTheRowKeepsTheNewCoverOfARefusedSubmit`, the time budget by
   `testThePhotosStepStopsStartingNewPhotosOnceItsTimeIsSpent`.

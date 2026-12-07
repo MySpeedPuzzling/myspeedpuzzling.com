@@ -51,6 +51,9 @@ export default class extends Controller {
         // The edit form: the result's own puzzle ({brand, option}) stays selectable where its brand's list leaves it
         // out - a secret puzzle is never listed
         ownPuzzle: { type: Object, default: {} },
+        // The add form after a refused save: the picked puzzle's option (the row its brand's list gives it), so the
+        // picker shows its name - not its id - until that list has come
+        chosenPuzzle: { type: Object, default: {} },
     };
 
     uuidRegex= /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -680,6 +683,22 @@ export default class extends Controller {
 
         const addNewPuzzleMessage = this.addNewPuzzleMessageValue || 'Add as a new puzzle';
         event.detail.options.render.option_create = (data, escape) => renderCreateOption(addNewPuzzleMessage, data.input, escape);
+
+        // Tom Select starts an input without options from a stand-in showing its value as is - the bare id of a puzzle
+        // picked before a refused save, until fetchPuzzleOptions() brings the brand's list (seconds on a big brand). The
+        // page's option for exactly that value takes the stand-in's place; the list's row replaces it when it comes.
+        // Anything else (a typed new puzzle, a value the browser restored) starts as before
+        const chosen = this.chosenPuzzleValue;
+
+        if (chosen.value && chosen.value === this.puzzleTarget.value) {
+            const options = event.detail.options.options;
+
+            if (options === undefined) {
+                event.detail.options.options = [chosen];
+            } else if (!options.some((option) => option.value === chosen.value)) {
+                event.detail.options.options = [...options, chosen];
+            }
+        }
 
         event.detail.options.onChange = (value) => {
             this.onPuzzleValueChanged(value);

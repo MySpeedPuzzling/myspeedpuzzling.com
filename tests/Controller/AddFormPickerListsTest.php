@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Services\BrandChoicesBuilder;
 use SpeedPuzzling\Web\Tests\DataFixtures\EventDetailFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
@@ -27,6 +29,7 @@ final class AddFormPickerListsTest extends WebTestCase
 
     private const string BRAND_INPUT = 'input[name="puzzle_add_form[brand]"]';
     private const string COMPETITION_INPUT = 'input[name="puzzle_add_form[competition]"]';
+    private const string PUZZLE_INPUT = 'input[name="puzzle_add_form[puzzle]"]';
     private const string OPTIONS_ATTRIBUTE = 'data-symfony--ux-autocomplete--autocomplete-tom-select-options-value';
 
     public function testThePageCarriesNeitherListAndSaysWhereToFetchThem(): void
@@ -110,6 +113,85 @@ final class AddFormPickerListsTest extends WebTestCase
         self::assertSame([EventDetailFixture::COMPETITION_HILLTOP_WEEKEND], array_column($this->embeddedOptions($refused, self::COMPETITION_INPUT), 'value'));
     }
 
+    /**
+     * A refused save shows the picked puzzle by name before its brand's list has come: the page carries that puzzle's
+     * option - the very row the list gives it
+     */
+    public function testARefusedSubmitCarriesThePickedPuzzlesOption(): void
+    {
+        $browser = $this->signedIn();
+        $refused = $this->refusedSubmit($browser, ManufacturerFixture::MANUFACTURER_RAVENSBURGER, PuzzleFixture::PUZZLE_500_01);
+
+        $this->assertResponseStatusCodeSame(422);
+        $option = $this->chosenPuzzleOption($refused);
+        self::assertNotNull($option);
+        self::assertSame($this->listRow($browser, ManufacturerFixture::MANUFACTURER_RAVENSBURGER, PuzzleFixture::PUZZLE_500_01), $option);
+        self::assertSame('Puzzle 1', $option['name']);
+        self::assertSame(PuzzleFixture::PUZZLE_500_01, $refused->filter(self::PUZZLE_INPUT)->attr('value'));
+    }
+
+    /**
+     * Never an option for a puzzle the brand's list leaves out: a secret one (hide_until in the future), one of another
+     * brand than the chosen one - nor for a typed new puzzle
+     */
+    public function testARefusedSubmitCarriesNoOptionForAPuzzleTheListLeavesOut(): void
+    {
+        $browser = $this->signedIn();
+        $connection = self::getContainer()->get(Connection::class);
+        $future = self::getContainer()->get(ClockInterface::class)->now()->modify('+1 year')->format('Y-m-d H:i:s');
+        $connection->executeStatement('UPDATE puzzle SET hide_until = :until WHERE id = :id', ['until' => $future, 'id' => PuzzleFixture::PUZZLE_500_03]);
+
+        $secret = $this->refusedSubmit($browser, ManufacturerFixture::MANUFACTURER_RAVENSBURGER, PuzzleFixture::PUZZLE_500_03);
+        $this->assertResponseStatusCodeSame(422);
+        self::assertNull($this->chosenPuzzleOption($secret), 'a secret puzzle');
+
+        $otherBrand = $this->refusedSubmit($browser, ManufacturerFixture::MANUFACTURER_RAVENSBURGER, PuzzleFixture::PUZZLE_500_04);
+        $this->assertResponseStatusCodeSame(422);
+        self::assertNull($this->chosenPuzzleOption($otherBrand), 'a puzzle of another brand');
+
+        $typed = $this->refusedSubmit($browser, ManufacturerFixture::MANUFACTURER_RAVENSBURGER, 'A puzzle nobody has');
+        $this->assertResponseStatusCodeSame(422);
+        self::assertNull($this->chosenPuzzleOption($typed), 'a typed new puzzle');
+        self::assertSame('A puzzle nobody has', $typed->filter(self::PUZZLE_INPUT)->attr('value'));
+    }
+
+    /**
+     * A puzzle whose picture is still secret (hide_image_until) is listed without its picture and codes - so is its option
+     */
+    public function testThePickedPuzzlesOptionHidesASecretPicturesPictureAndCodes(): void
+    {
+        $browser = $this->signedIn();
+        $connection = self::getContainer()->get(Connection::class);
+        $future = self::getContainer()->get(ClockInterface::class)->now()->modify('+1 year')->format('Y-m-d H:i:s');
+        $connection->executeStatement('UPDATE puzzle SET hide_image_until = :until, image = :image WHERE id = :id', [
+            'until' => $future,
+            'image' => 'puzzles/secret-picture.jpg',
+            'id' => PuzzleFixture::PUZZLE_500_02,
+        ]);
+
+        $refused = $this->refusedSubmit($browser, ManufacturerFixture::MANUFACTURER_RAVENSBURGER, PuzzleFixture::PUZZLE_500_02);
+        $this->assertResponseStatusCodeSame(422);
+
+        $option = $this->chosenPuzzleOption($refused);
+        self::assertNotNull($option);
+        self::assertSame($this->listRow($browser, ManufacturerFixture::MANUFACTURER_RAVENSBURGER, PuzzleFixture::PUZZLE_500_02), $option);
+        self::assertSame('', $option['codes']);
+        self::assertStringNotContainsString('4005556123456', (string) json_encode($option));
+        self::assertStringNotContainsString('secret-picture', (string) json_encode($option));
+    }
+
+    /**
+     * A puzzle given (URL) is shown as a card - no picker to name it in, so no option and no statement for it
+     */
+    public function testAPuzzleGivenCarriesNoPickedPuzzleOption(): void
+    {
+        $browser = $this->signedIn();
+        $crawler = $browser->request('GET', '/en/puzzle-add/' . PuzzleFixture::PUZZLE_500_01);
+        $this->assertResponseIsSuccessful();
+
+        self::assertCount(0, $crawler->filter('[data-time-form-autocomplete-chosen-puzzle-value]'));
+    }
+
     public function testATypedNewBrandCarriesNoOption(): void
     {
         $browser = $this->signedIn();
@@ -190,6 +272,63 @@ final class AddFormPickerListsTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
 
         return $browser;
+    }
+
+    /**
+     * Refused: no time
+     */
+    private function refusedSubmit(KernelBrowser $browser, string $brand, string $puzzle): Crawler
+    {
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+
+        return $browser->request('POST', '/en/puzzle-add', [
+            'puzzle_add_form' => [
+                '_token' => (string) $crawler->filter('input[name="puzzle_add_form[_token]"]')->attr('value'),
+                'mode' => 'speed_puzzling',
+                'brand' => $brand,
+                'puzzle' => $puzzle,
+                'collection' => '__system_collection__',
+            ],
+        ]);
+    }
+
+    /**
+     * @return null|array<string, mixed>
+     */
+    private function chosenPuzzleOption(Crawler $crawler): null|array
+    {
+        $element = $crawler->filter('[data-time-form-autocomplete-chosen-puzzle-value]');
+
+        if ($element->count() === 0) {
+            return null;
+        }
+
+        /** @var array<string, mixed> $option */
+        $option = json_decode((string) $element->attr('data-time-form-autocomplete-chosen-puzzle-value'), true, flags: JSON_THROW_ON_ERROR);
+
+        return $option;
+    }
+
+    /**
+     * The puzzle's row in its brand's list (PuzzleByBrandAutocompleteController)
+     *
+     * @return array<string, mixed>
+     */
+    private function listRow(KernelBrowser $browser, string $brand, string $puzzle): array
+    {
+        $browser->request('GET', '/en/puzzle-by-brand-autocomplete/?brand=' . $brand);
+        $this->assertResponseIsSuccessful();
+
+        /** @var array{results: list<array<string, mixed>>} $list */
+        $list = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        foreach ($list['results'] as $row) {
+            if ($row['value'] === $puzzle) {
+                return $row;
+            }
+        }
+
+        self::fail('The puzzle is not in its brand\'s list');
     }
 
     /**

@@ -132,6 +132,99 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
+     * The refused save's page carries the picked puzzle's option (PuzzleAddController): its name is shown at once, not
+     * its id, while the brand's list is on its way - and once the list is here (the puzzle far down it) the very same
+     * puzzle stays chosen, once, with the list's row
+     */
+    public function testARefusedSavesPickedPuzzleIsShownByNameBeforeItsBrandsListComes(): void
+    {
+        $puzzles = [];
+
+        for ($i = 1; $i <= 120; $i++) {
+            $id = sprintf('018d0003-0000-0000-0000-%012d', $i);
+            $puzzles[] = ['value' => $id, 'text' => sprintf('<div>Puzzle %03d</div>', $i), 'name' => sprintf('Puzzle %03d', $i), 'piecesCount' => 1000];
+        }
+
+        $picked = $puzzles[99]['value'];
+        $facts = $this->scenario([
+            'name' => 'refused-chosen-puzzle-label',
+            'page' => [
+                'brand' => self::RAVENSBURGER,
+                'puzzle' => $picked,
+                'chosenPuzzle' => ['value' => $picked, 'text' => '<div>Puzzle 100 <small>(chosen)</small></div>', 'name' => 'Puzzle 100', 'names' => '', 'codes' => '', 'loose' => 'Puzzle 100', 'piecesCount' => 1000],
+            ],
+            'puzzleResults' => $puzzles,
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 600,
+        ]);
+
+        self::assertSame('Puzzle 100 (chosen)', $facts['puzzleShownAtStart'], 'the name from the page, not the id');
+        self::assertSame($picked, $facts['puzzleValueAtStart']);
+        self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => $picked, 'competition' => ''], $facts['sentAtStart']);
+
+        self::assertSame(1, $facts['puzzleFetches']);
+        self::assertSame('Puzzle 100', $facts['puzzleShown'], 'the list\'s row once it is here');
+        self::assertSame(1, $facts['puzzleItems']);
+        self::assertSame(120, $facts['puzzleOptions'], 'the page\'s option is not kept beside the list\'s row');
+        self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => $picked, 'competition' => ''], $facts['sent']);
+        self::assertFalse($facts['newPuzzleShown']);
+    }
+
+    /**
+     * Without the page's option the picked puzzle shows as before (its id until the list comes); when the brand's
+     * puzzles cannot be had, the page's option keeps both the value and its name
+     */
+    public function testWithoutItsBrandsListThePickedPuzzleKeepsItsNameAndValue(): void
+    {
+        $chosen = ['value' => self::PUZZLE, 'text' => '<div>Flower Shop</div>', 'name' => 'Flower Shop', 'names' => '', 'codes' => '', 'loose' => 'Flower Shop', 'piecesCount' => 500];
+
+        $before = $this->scenario([
+            'name' => 'refused-without-option',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE],
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 600,
+        ]);
+
+        self::assertSame(self::PUZZLE, $before['puzzleShownAtStart'], 'as before this change');
+        self::assertSame('Flower Shop', $before['puzzleShown']);
+        self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE, 'competition' => ''], $before['sent']);
+
+        $failed = $this->scenario([
+            'name' => 'refused-chosen-puzzle-list-fails',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE, 'chosenPuzzle' => $chosen],
+            'puzzleAnswer' => 500,
+            'waitForListsMs' => 300,
+        ]);
+
+        self::assertSame('Flower Shop', $failed['puzzleShown']);
+        self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => self::PUZZLE, 'competition' => ''], $failed['sent']);
+        self::assertFalse($failed['newPuzzleShown']);
+    }
+
+    /**
+     * An option of another value than the field holds (a value the browser restored, a typed new puzzle) changes
+     * nothing: the typed name is shown, sent and opens the new-puzzle fields as always
+     */
+    public function testAChosenPuzzleOptionOfAnotherValueChangesNothing(): void
+    {
+        $facts = $this->scenario([
+            'name' => 'chosen-puzzle-mismatch',
+            'page' => [
+                'brand' => self::RAVENSBURGER,
+                'puzzle' => 'My new one',
+                'chosenPuzzle' => ['value' => self::PUZZLE, 'text' => '<div>Flower Shop</div>', 'name' => 'Flower Shop', 'names' => '', 'codes' => '', 'loose' => 'Flower Shop', 'piecesCount' => 500],
+            ],
+            'puzzleDelayMs' => 300,
+            'waitForListsMs' => 600,
+        ]);
+
+        self::assertSame('My new one', $facts['puzzleShownAtStart']);
+        self::assertSame('My new one', $facts['puzzleShown']);
+        self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => 'My new one', 'competition' => ''], $facts['sent']);
+        self::assertTrue($facts['newPuzzleShown']);
+    }
+
+    /**
      * A brand typed before the list, kept because a puzzle was typed meanwhile: "Did you mean Ravensburger?" is offered
      * under the field (the same exact-or-only-prefix rule as `create`). Nothing changes until it is tapped - saved
      * without a tap, the typed brand goes as typed

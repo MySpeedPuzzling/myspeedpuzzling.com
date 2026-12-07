@@ -40,7 +40,9 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetSelectableCompetitions;
 use SpeedPuzzling\Web\Query\GetStopwatch;
 use SpeedPuzzling\Web\Query\IsSeriesPubliclyVisible;
+use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
 use SpeedPuzzling\Web\Services\UnfinishedResults\UnfinishedResultForm;
 use SpeedPuzzling\Web\Services\AddFormArtists;
@@ -108,6 +110,8 @@ final class PuzzleAddController extends AbstractController
         readonly private UnfinishedResultForm $unfinishedResultForm,
         readonly private AddFormArtists $addFormArtists,
         readonly private ResultPhotosForm $resultPhotosForm,
+        readonly private SearchPuzzle $searchPuzzle,
+        readonly private PuzzleChoicesBuilder $puzzleChoicesBuilder,
     ) {
     }
 
@@ -748,7 +752,28 @@ final class PuzzleAddController extends AbstractController
             'add_form_artists' => $this->addFormArtists->forForm($request),
             // "I didn't finish within the time limit" - null when the form never asks it (unfinished-results-plan.md)
             'unfinished' => $unfinishedState,
+            // The picked puzzle's option, so a refused save shows it by name until its brand's list has come
+            'chosen_puzzle_option' => $activePuzzle === null ? $this->chosenPuzzleOption($data, $request->getLocale()) : null,
         ]);
+    }
+
+    /**
+     * The option of the puzzle the picker opens with (a refused save) - the row the brand's list
+     * (PuzzleByBrandAutocompleteController) gives it, with the same gates: none for a puzzle that list leaves out, for a
+     * typed new puzzle or without a chosen brand. A puzzle given (URL, stopwatch, official entry) is shown as a card
+     * instead and costs nothing here
+     *
+     * @return null|array{value: string, text: string, name: string, names: string, codes: string, loose: string, piecesCount: int}
+     */
+    private function chosenPuzzleOption(PuzzleAddFormData $data, string $locale): null|array
+    {
+        if ($data->brand === null || $data->puzzle === null || Uuid::isValid($data->brand) === false || Uuid::isValid($data->puzzle) === false) {
+            return null;
+        }
+
+        $puzzle = $this->searchPuzzle->oneOfBrand($data->brand, $data->puzzle);
+
+        return $puzzle !== null ? $this->puzzleChoicesBuilder->build([$puzzle], $locale)[0] : null;
     }
 
     /**

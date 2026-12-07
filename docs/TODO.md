@@ -34,10 +34,6 @@ that would otherwise be forgotten. Newest section on top.
   `inactive=30d` for the images cache - check and correct
 - [ ] Report per photo: a second "Report photo" on another photo of the same result by the same player is dropped
   while the first report waits (the per-result rule) - fine for now, revisit if moderators miss photos
-- [ ] Add form: after a refused save (422) the picked puzzle shows as its raw id until the brand's puzzle list has
-  come (seconds on a big brand - Ravensburger's list is megabytes) - the page could carry the chosen puzzle's option,
-  like `BrandChoicesBuilder::selected()` does for the brand. Cosmetic: the choice is kept (the lost puzzle itself
-  was fixed 2026-12-07, Tom Select's `getOption()` sees only the 50 rows drawn)
 - [ ] Results added through multiscan or the API (v1) have no "Show to others" switch - their photos stay private
   until edited in the form or shown by the Edit profile button
 - [ ] Privacy policy V2 got the "Show to others" paragraph (6 locales) - decide whether this is a new version/date and

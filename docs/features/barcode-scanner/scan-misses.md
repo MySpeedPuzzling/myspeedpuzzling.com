@@ -28,6 +28,11 @@ Not recorded (`RecordEanScanMissHandler`):
   misread it corrects to a catalogue code is no miss, and "miss" means the same on every screen;
 - the same code of the same player within an hour (`SAME_MISS_WITHIN`) - the box scanned again is one miss.
 
+A lookup that offers "Is it this one?" suggestions (`docs/features/barcode-scanner/missed-scan-suggestions.md`: puzzles of
+the brand whose code sits in the barcode, Open Icecat) **is still a miss** - the code is on no puzzle. When the player
+picks a suggestion, `LinkSuggestedPuzzleEanController` dispatches `LinkEanToPuzzle`, and the page derives the miss as
+*linked by the player who scanned it* from that change request.
+
 **No resolution columns.** What came of a miss is derived when read (`GetEanScanMisses`), like karma's "derivation, no
 ledger": the code is on a puzzle now (`puzzle.ean`, any of its comma-separated codes), and
 - an approved change request of one of the players who missed it proposed it → *linked by the player who scanned it*

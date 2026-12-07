@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\UserAccount;
+use SpeedPuzzling\Web\Message\RequestAccountDeletion;
+use SpeedPuzzling\Web\Message\SendAccountDeletionLink;
 use SpeedPuzzling\Web\Message\SendEmailVerificationLink;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
@@ -15,9 +17,11 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\AccountDeletionToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -25,7 +29,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  * The account e-mails' links open the apps (docs/features/mobile-apps/links-and-quick-actions.md, "E-mailed account
  * links"): TestFlight 1191 opened the address confirmation in Safari - `/verify-email` was not in the
  * apple-app-site-association, nor `/password-reset/{token}`. Taken from the mails as sent, so a changed URL (a new path,
- * a locale prefix, a redirect host) fails here instead of on a phone.
+ * a locale prefix, a redirect host) fails here instead of on a phone. The account deletion link too (App Store
+ * 5.1.1(v): the deletion started in the app is confirmed in the app - AccountDeletionOtherAccountTest for the rest).
  */
 final class EmailedAccountLinksTest extends WebTestCase
 {
@@ -36,6 +41,7 @@ final class EmailedAccountLinksTest extends WebTestCase
             'sign-in link' => $this->signInLinkUrl($browser, $this->seedAccount($browser)),
             'address confirmation' => $this->verificationUrl($this->seedAccount($browser)),
             'password reset' => $this->resetUrl($browser, $this->seedAccount($browser)),
+            'account deletion' => $this->deletionUrl($this->seedAccount($browser)),
         ];
 
         $appLinks = self::getContainer()->get(NativeAppLinks::class);
@@ -153,6 +159,20 @@ final class EmailedAccountLinksTest extends WebTestCase
         self::assertResponseRedirects('/password-reset/sent', 303);
 
         return $this->linkFromLastMail('#(https?://[^"\s]*/password-reset/[0-9a-f]{64})#');
+    }
+
+    private function deletionUrl(string $email): string
+    {
+        $account = self::getContainer()->get(UserAccountRepository::class)->findByEmail($email);
+        self::assertNotNull($account);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $handled = $bus->dispatch(new RequestAccountDeletion($account->userId))->last(HandledStamp::class);
+        self::assertInstanceOf(HandledStamp::class, $handled);
+        $token = $handled->getResult();
+        self::assertInstanceOf(AccountDeletionToken::class, $token);
+        $bus->dispatch(new SendAccountDeletionLink($account->userId, $token->toString(), 'en'));
+
+        return $this->linkFromLastMail('#(https?://[^"\s]*/delete-account/[0-9a-f]{64})#');
     }
 
     private function linkFromLastMail(string $regex): string

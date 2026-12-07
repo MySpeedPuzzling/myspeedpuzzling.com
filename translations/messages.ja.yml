@@ -6779,6 +6779,11 @@ account_deletion:
         summary_pieces: "完成したピース数"
         summary_time: "パズルに費やした時間"
         summary_collections: "コレクション内のパズル"
+        switch_title: "このリンクは別のアカウントを削除します"
+        switch_intro: "%current% としてサインイン中です。このリンクはアカウント %target%（%player%）を完全に削除します。サインイン中のアカウントではありません。"
+        switch_continue: "%target% の削除に進む"
+        switch_stay: "何も削除せず、%current% のままにする"
+        switch_notice: "削除されるのはアカウント %target% だけです。%current% のサインインはそのままです。"
     dead_link:
         nothing_deleted: "何も削除されていません。アカウントは以前のままです。"
         to_settings: "プロフィール設定で新しいリンクをリクエストする"

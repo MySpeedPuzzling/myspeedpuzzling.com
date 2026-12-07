@@ -6865,6 +6865,11 @@ account_deletion:
         summary_pieces: "složených dílků"
         summary_time: "stráveno skládáním"
         summary_collections: "puzzlí ve sbírkách"
+        switch_title: "Tento odkaz maže jiný účet"
+        switch_intro: "Jste přihlášeni jako %current%. Tento odkaz natrvalo smaže účet %target% (%player%) – ne ten, ke kterému jste přihlášeni."
+        switch_continue: "Pokračovat ke smazání účtu %target%"
+        switch_stay: "Nic nemazat, zůstat přihlášen jako %current%"
+        switch_notice: "Smaže se jen účet %target%. Jako %current% zůstanete přihlášeni."
     dead_link:
         nothing_deleted: "Nic nebylo smazáno — váš účet je přesně tak, jak byl."
         to_settings: "Požádat o nový odkaz v nastavení profilu"

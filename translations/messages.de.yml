@@ -6789,6 +6789,11 @@ account_deletion:
         summary_pieces: "gelegte Teile"
         summary_time: "mit Puzzeln verbracht"
         summary_collections: "Puzzles in Sammlungen"
+        switch_title: "Dieser Link löscht ein anderes Konto"
+        switch_intro: "Sie sind als %current% angemeldet. Dieser Link löscht endgültig das Konto %target% (%player%) – nicht das, mit dem Sie angemeldet sind."
+        switch_continue: "Weiter zum Löschen von %target%"
+        switch_stay: "Nichts löschen, als %current% angemeldet bleiben"
+        switch_notice: "Gelöscht wird nur das Konto %target%. Sie bleiben als %current% angemeldet."
     dead_link:
         nothing_deleted: "Es wurde nichts gelöscht – Ihr Konto ist genau so, wie es war."
         to_settings: "Neuen Link in den Profileinstellungen anfordern"

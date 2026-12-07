@@ -16,6 +16,9 @@ final readonly class AccountDeletionToken
     private const int SELECTOR_HEX_LENGTH = 32;
     private const int VERIFIER_HEX_LENGTH = 32;
 
+    /** The token's length in the e-mailed link (lower-case hex) - NativeAppLinks matches the link by it */
+    public const int LENGTH = self::SELECTOR_HEX_LENGTH + self::VERIFIER_HEX_LENGTH;
+
     private function __construct(
         public string $selector,
         #[SensitiveParameter]
@@ -36,7 +39,7 @@ final readonly class AccountDeletionToken
      */
     public static function fromString(#[SensitiveParameter] string $token): self
     {
-        if (preg_match('/^[0-9a-f]{64}$/', $token) !== 1) {
+        if (preg_match('/^[0-9a-f]{' . self::LENGTH . '}$/', $token) !== 1) {
             throw new InvalidAccountDeletionToken();
         }
 

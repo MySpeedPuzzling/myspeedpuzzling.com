@@ -124,8 +124,8 @@ progress: `STATUS.md` there.
   `EmailedAccountLinksTest`) feeds `/.well-known/apple-app-site-association` and the AndroidManifest App Links filter
   (pinned by `NativeAppLinksTest`, never a `#[NotInNativeApp]` route); `/.well-known/assetlinks.json` fingerprints from
   `ANDROID_APP_CERT_SHA256` (+ the Play App Signing key). The e-mailed sign-in link asks before signing in when the
-  visitor is signed in to another account (web too; the reset link too - `PasswordResetController`) or, in the apps, when
-  this WebView did not ask for it (`SignInLinkCheckController`). Log channel `native_auth`
+  visitor is signed in to another account (web too; the reset and deletion links too - `PasswordResetController`,
+  `ConfirmAccountDeletionController`) or, in the apps, when this WebView did not ask for it (`SignInLinkCheckController`). Log channel `native_auth`
   counts hand-offs. Quick actions `/native/shortcut/{add,stopwatch,scan,search}` (`NativeShortcutController`); the tab for
   a link or quick action = path configuration property `tab` (regenerate the bundled copies).
 - **Native chrome** (`docs/features/mobile-apps/native-chrome.md` - WP11-WP14; contract pinned by
@@ -215,8 +215,7 @@ progress: `STATUS.md` there.
 - **Top bar (Jan 2026-12-02)**: shells advertising `top-bar` get no title text (`no-title`, the `<h1>` is the title),
   the same actions on every non-sheet page (v5), the logo → Home (`data-tab`) only on a tab's first screen (the shells
   decide by the stack), Search, Messages, Notifications / Sign in, ☰ = the menu sheet
-  `native_menu` (Jan's Variant 1, 2026-12-04 - native-chrome.md "Menu sheet": compact 2-column tiles, chips, language
-  row, small help/legal links; `.native-menu*` in `_native-app.scss`) - **about the site only** since 2026-12-05: the
+  `native_menu` (Jan's Variant 1, 2026-12-04 - native-chrome.md "Menu sheet"; `.native-menu*` in `_native-app.scss`) - **about the site only** since 2026-12-05: the
   player's own things are on the Me tab's **"You" page** (`native_you`, native-chrome.md "You page" - the tab's
   start URL and its gate send top-bar shells there, `NativeTabController::startsOnTheYouPage()`; an ordinary page,
   never a modal; older shells keep the profile + full `/more`). The tab is labelled **"Me"** since F9 (Já, Ich, Yo,

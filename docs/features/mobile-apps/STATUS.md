@@ -32,6 +32,10 @@ features**. The store screenshots are captured **after** the visual fixes (they 
 - [x] **Fix the e-mailed sign-in link in the apps** (Known issues #1, high) - #542, 2026-12-03
 - [x] **Purchase test on both phones** passed 2026-12-03 (Android test + real charge with refund, iOS TestFlight) - billing-runbook.md; selling on/off per platform: `STORE_BILLING_ENABLED_IOS` / `_ANDROID`
 - [ ] **Device-only checks** (a simulator/emulator cannot do them; the iOS Add-tab re-tap was walked by the polish stream): push permission card + a real push on both phones, widget on the home screen + its tap, links opening the app through Apple's / Google's association (Associated Domains, App Links), the social sign-in https callback round trip → then `NATIVE_AUTH_HTTPS_CALLBACK_*` on, a purchase intent started from the App Store page
+- [ ] **Account deletion confirmed inside the app** (5.1.1(v) hardening, 2026-12-07, branch `deletion-in-app`): the
+  e-mailed deletion link opens the app (AASA from the server; the Android filter needs the next build), a link of
+  another account asks first - account-deletion.md "In the apps, and a link of another account". Device check: tap the
+  link in Mail / Gmail, delete a throwaway account in the app, see the goodbye page and the other tabs signed out
 - [ ] App Store: **Streamlined Purchasing OFF** once 1.0 is approved (billing-runbook.md Apple step 12)
 - [ ] App Store: re-run Apple's **Production test notification** after the release (it answered 401 before the app was live) and lift the reconcile pause
 

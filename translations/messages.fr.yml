@@ -6857,6 +6857,11 @@ account_deletion:
         summary_pieces: "pièces assemblées"
         summary_time: "passé à puzzler"
         summary_collections: "puzzles dans les collections"
+        switch_title: "Ce lien supprime un autre compte"
+        switch_intro: "Vous êtes connecté en tant que %current%. Ce lien supprime définitivement le compte %target% (%player%) — pas celui auquel vous êtes connecté."
+        switch_continue: "Continuer pour supprimer %target%"
+        switch_stay: "Ne rien supprimer, rester connecté en tant que %current%"
+        switch_notice: "Seul le compte %target% sera supprimé. Vous restez connecté en tant que %current%."
     dead_link:
         nothing_deleted: "Rien n'a été supprimé — votre compte est exactement tel qu'il était."
         to_settings: "Demander un nouveau lien dans les paramètres du profil"

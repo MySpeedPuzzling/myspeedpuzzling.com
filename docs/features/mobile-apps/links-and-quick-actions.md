@@ -9,9 +9,9 @@ Related: [social-sign-in.md](social-sign-in.md) (the verified https callback use
 
 - **Links open the app** (iOS universal links, Android App Links) - a short allow-list only:
   a puzzle (`puzzle_detail`), a result (`puzzle_result_detail`), a player profile (`player_profile`) and the account
-  e-mails' links: sign-in (`sign_in_link_check`), address confirmation (`verify_email`) and password reset
-  (`password_reset`) - see [E-mailed account links](#e-mailed-account-links-2026-12-06). Every other link keeps opening
-  in the browser.
+  e-mails' links: sign-in (`sign_in_link_check`), address confirmation (`verify_email`), password reset
+  (`password_reset`) and account deletion (`confirm_account_deletion`, 2026-12-07) - see
+  [E-mailed account links](#e-mailed-account-links-2026-12-06). Every other link keeps opening in the browser.
 - **Quick actions** (long press on the app icon): Add time, Stopwatch, Scan, Search.
 - Both open on the app's own site, in a tab the server names.
 
@@ -31,8 +31,8 @@ the same two paths must be open on lily's edge router (sandbox) and past the bot
 
 **Each link is the exact shape of its route**: a path id is a 36-character UUID and nothing may follow it
 (iOS `/en/puzzle/????????-????-????-????-????????????`, Android `pathPattern` `/en/puzzle/........-....-....-....-............`);
-a token parameter is its exact length instead (`NativeAppLinks::TOKEN_PARAMETERS`: the reset token = 64 `?` / `.`, so
-`/password-reset/sent` and the request form `/password-reset` stay in the browser).
+a token parameter is its exact length instead (`NativeAppLinks::TOKEN_PARAMETERS`: the reset and deletion tokens = 64
+`?` / `.`, so `/password-reset/sent` and the request form `/password-reset` stay in the browser).
 Prefixes would have pulled in the puzzle QR-code PNG, the Turbo-less analytics studio, artist claims and more. The
 wildcards of both formats (`?`, `.`) match any character, `/` included, so a crafted path of exactly that length can still
 reach the app; what the shells then open is decided by the path configuration's `tab` regex (hex digits and dashes
@@ -61,7 +61,7 @@ only) - without a `tab`, nothing is opened.
 
 **Android** (`IncomingLinks.kt`, `AppShortcuts.kt`, `MainActivity.kt`, `AndroidManifest.xml`):
 - App Links intent filter `android:autoVerify="true"`, `https://${linkHost}` + one `pathPattern` per link shape,
-  `path="/login-link/check"`, `path="/verify-email"` and the reset token's `pathPattern`; `linkHost` = host of the release base URL (manifest placeholder, `BuildConfig.LINK_HOST`);
+  `path="/login-link/check"`, `path="/verify-email"` and the reset and deletion tokens' `pathPattern`s; `linkHost` = host of the release base URL (manifest placeholder, `BuildConfig.LINK_HOST`);
   a debug build claims production's host too (unverified, see below).
 - `MainActivity` (exported, any app can send it a VIEW intent): `IncomingLinks.appUrl()` accepts only https on the link
   host, never `/native/*`; then only a URL with a `tab` property is routed (`selectTab`, then `route` once the tab's
@@ -134,8 +134,9 @@ verified association. Tests: `SignInLinkInTheAppsTest`, `NativeEndpointsTest::te
 | Another app sends `MainActivity` (exported) a crafted VIEW intent | Only https on the link host, never `/native/*`, and only URLs the path configuration gives a `tab`; any other link on our host goes to the browser. The page itself is the same one the site serves. |
 | Login CSRF through the sign-in link | The guard above: no silent session swap, no self-submit in the apps for a link this WebView did not ask for. |
 | A relaunch from Recents re-opens an old link | Android ignores a launch intent with `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` and replaces a used intent (`setIntent`). |
-| A Debug build's link secrets on another host | A Debug build opens production's links on its own base URL - but never a link that is a secret (both shells refuse `/login-link/*`, `/verify-email`, `/password-reset/*` when the link host is not the base host - `IncomingLinks.carriesSecret`). For a local test build of these links set the link host = base host (`-Pmsp.linkHost=localhost`, `MSP_LINK_HOST`). |
+| A Debug build's link secrets on another host | A Debug build opens production's links on its own base URL - but never a link that is a secret (both shells refuse `/login-link/*`, `/verify-email`, `/password-reset/*`, `/delete-account/*` when the link host is not the base host - `IncomingLinks.carriesSecret`). For a local test build of these links set the link host = base host (`-Pmsp.linkHost=localhost`, `MSP_LINK_HOST`). |
 | A reset or confirmation link someone else sent, opened in an app signed in to another account | Confirmation: confirms the link's own account, signs nobody in or out (`EmailedAccountLinksTest`). Reset: the form names its account, and signed in to another account the page asks first ("You're signed in as X" - Continue / Stay; Continue = a CSRF-protected POST recorded in the session for this token and account, never a link flag; Stay keeps the session and the link unused) - web and apps (`PasswordResetAccountSwitchTest`, auth-ux-redesign.md §4.6). |
+| A deletion link of another account, opened in an app signed in to another account | The link only ever deletes its own account; the page names it and asks first (Continue / Delete nothing; Continue = a CSRF-protected POST recorded in the session for this token and account; the deletion POST without it goes back to the question) - web and apps (`AccountDeletionOtherAccountTest`). |
 
 ## Jan's console steps
 
@@ -200,6 +201,25 @@ In the app:
   cold start right after the deploy may still use the cached path configuration of the previous run for its first link
   (no `tab` → handed back to Safari once); the app downloads the new one at every launch. Android compiles its filter
   into the binary: the next build.
+
+### Account deletion link (2026-12-07, App Store 5.1.1(v))
+
+The deletion starts in the app (Me → Edit profile → Delete my account) and was confirmed by the e-mailed link - which
+opened the browser, so the player left the app to finish. Now `confirm_account_deletion` (`/delete-account/{64 hex}`)
+is on `NativeAppLinks::ROUTES` (tab Me): AASA, Android filter, `tab` rule, `IncomingLinks.carriesSecret` in both shells
+(a Debug build never forwards it to another host). In the app:
+- the link opens the last-chance page as a pushed page in the Me tab; the GET deletes nothing (a repeated GET -
+  Hotwire iOS #274 - is harmless), the deletion is the page's CSRF + checkbox POST (`data-turbo="false"`, a plain
+  WebView form POST - Android turns its redirect into a visit itself, iOS loads it in the WebView), landing on
+  `/account-deleted`, whose `auth-state` / `msp-native-auth` "out" starts the other tabs over signed out;
+- **signed in to another account** than the link's, the page asks first ("This link deletes another account" -
+  Continue / Delete nothing), web and apps; only the recorded Continue lets the deletion POST through
+  (`docs/features/account-deletion.md` "In the apps, and a link of another account", `AccountDeletionOtherAccountTest`);
+- signed out or signed in to the link's own account: as on the web (the own account is signed out before the delete).
+
+Rollout: iOS needs no build (AASA from the server through Apple's CDN, routing from the path configuration); Android
+compiles the filter - the next build. Not walked on a device yet: the link from Mail / Gmail into the app, the plain
+POST's landing on `/account-deleted` in both shells and what Back shows after it.
 
 ## Changing the list
 

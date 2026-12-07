@@ -7322,6 +7322,11 @@ account_deletion:
         summary_pieces: "pieces solved"
         summary_time: "spent puzzling"
         summary_collections: "puzzles in collections"
+        switch_title: "This link deletes another account"
+        switch_intro: "You're signed in as %current%. This link permanently deletes the account %target% (%player%) – not the one you're signed in to."
+        switch_continue: "Continue to delete %target%"
+        switch_stay: "Delete nothing, stay signed in as %current%"
+        switch_notice: "Only the account %target% will be deleted. You stay signed in as %current%."
     dead_link:
         nothing_deleted: "Nothing has been deleted — your account is exactly as it was."
         to_settings: "Request a new link in your profile settings"

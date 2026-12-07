@@ -238,6 +238,11 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
         $token = $this->issueToken($browser, $leaving);
         $browser->loginUser($bystander, 'main');
 
+        // Signed in to another account the page asks first (AccountDeletionOtherAccountTest has the details)
+        $crawler = $browser->request('GET', '/delete-account/' . $token, server: ['HTTP_ACCEPT_LANGUAGE' => 'en']);
+        $browser->submit($crawler->filter('[data-testid="account-deletion-other-account-continue"]')->form());
+        self::assertResponseRedirects('/delete-account/' . $token, 303);
+
         $this->confirm($browser, $token, ticked: true);
 
         self::assertResponseRedirects('/account-deleted');

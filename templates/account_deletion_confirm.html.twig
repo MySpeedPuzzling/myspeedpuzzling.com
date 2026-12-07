@@ -18,6 +18,14 @@
                 }) }}
             </div>
 
+            {% if signed_in_as|default(null) %}
+                {# Signed in to another account, Continue given (ConfirmAccountDeletionController): that one stays #}
+                <div class="alert alert-info" role="alert" data-testid="account-deletion-other-account-notice">
+                    <i class="bi bi-info-circle me-2"></i>
+                    {{ 'account_deletion.confirm.switch_notice'|trans({'%current%': signed_in_as, '%target%': account_email}) }}
+                </div>
+            {% endif %}
+
             {{ include('account/_store_subscription_deletion_notice.html.twig', {living_store_subscription: living_store_subscription|default(null)}) }}
 
             {% if summary is not null and not summary.isEmpty %}

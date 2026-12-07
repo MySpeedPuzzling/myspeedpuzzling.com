@@ -69,6 +69,39 @@ delete accounts nobody asked to delete. The e-mailed link therefore only opens t
 last-chance page; the destructive step is a POST behind CSRF + an explicit
 checkbox.
 
+## In the apps, and a link of another account (2026-12-07)
+
+App Store guideline 5.1.1(v): a player must be able to delete the account inside the app. The deletion starts in the
+app (Me → Edit profile → Delete my account); the e-mailed link now opens the app too (`NativeAppLinks::ROUTES`
+`confirm_account_deletion` → tab Me, the AASA, the Android App Links filter, both shells' `carriesSecret` -
+`docs/features/mobile-apps/links-and-quick-actions.md` "E-mailed account links"), so the confirmation stays in the app
+when the mail is read on the phone. Same page, same POST as on the web; the goodbye page reports the sign-out to the
+app's tabs (`auth-state`).
+
+**A link of another account** (`ConfirmAccountDeletionController`, web and apps): the link deletes only the account it
+was issued for, but in the app there is no address bar, so a player signed in to account B who opens A's link (a shared
+phone, a family member's mailbox) could believe it deletes their own. Signed in to another account than the link's, the
+page asks first - "This link deletes another account": you're signed in as B, the link deletes A - with **Continue to
+delete A** and **Delete nothing, stay signed in as B** (→ the profile, the link stays unused). Continue is a POST with a
+session-backed CSRF token bound to this link (`account_deletion_other_account_<sha256 of the token>`); it records the
+consent in the session (token hash + the account signed in now, 10 minutes) and 303s back to the link, which then shows
+the last-chance page with "Only A will be deleted. You stay signed in as B." The deletion POST (CSRF + checkbox, as
+before) without that recorded consent goes back to the question (303) and deletes nothing; a crafted query, a Continue
+token of another link, or a consent given while signed in as another account do not count. After the deletion B stays
+signed in and the consent is removed. Signed out or signed in to the link's own account nothing changed (no session
+touched for an anonymous visitor). The one web change: a browser signed in to another account used to delete in one
+step. Tests: `AccountDeletionOtherAccountTest` (web + iOS + Android user agents), `EmailedAccountLinksTest`.
+
+The route keeps the signed-in player's saved language (`UserLocaleListener::KEEPS_PLAYER_LOCALE`): it negotiates its
+own locale, which used to overwrite it.
+
+**Not built - confirming with a code instead of the link.** The sign-in mail's 6-digit code (`SignInCodePending`, HMAC
+on `login_link_request`) could be reused so the danger zone asks for "the code from the e-mail" right there. That needs
+new columns on `account_deletion_request` (code hash, tries, used-at - a migration), the code in the deletion mail (6
+locales), a code form + controller with its own limiter, and the same other-account rules - not a small change, and with
+the link opening the app the confirmation already stays in the app. Revisit if the review asks for it or players read
+their mail on another device than the app.
+
 ## Token design
 
 Mirrors `ResetPasswordRequest` (split token, D8/D18 rationale in
@@ -235,7 +268,7 @@ given (non-interactive runs need `--force`).
 - Controllers: `RequestAccountDeletionController`, `ConfirmAccountDeletionController`, `AccountDeletedController`
 - In-app store subscription (H §17, 2026-12-02): the danger zone and the last-chance page warn a player whose membership a store bills (`GetLivingStoreSubscription`, `account/_store_subscription_deletion_notice.html.twig`) - Apple keeps billing until cancelled (cancel first; the App Store sheet through the bridge in the iOS app, else its web page), Google's subscription is cancelled by the deletion without a refund; in the iOS app the other store is never named
 - Sign in with Apple (V1-PLAN WP15, 2026-12-02): every Apple sign-in stores Apple's refresh token on the identity (`oauth_identity.apple_refresh_token`, `OauthIdentity::rememberAppleRefreshToken()`); `DeletePlayerHandler` hands it to `RevokeAppleSignInTokens`, handled after the deletion committed (never queued) by `AppleSignInTokenRevoker` (`appleid.apple.com/auth/revoke`) - best effort, a failure is a warning and never blocks the deletion; identities whose last Apple sign-in predates the column have nothing to revoke (`AppleSignInTokenRevocationTest`)
-- Templates: `edit-profile.html.twig` (danger zone), `account_deletion_confirm.html.twig`, `account_deletion_dead_link.html.twig`, `account_deleted.html.twig`, `emails/account_deletion.html.twig`
+- Templates: `edit-profile.html.twig` (danger zone), `account_deletion_confirm.html.twig`, `account_deletion_other_account.html.twig` (the other-account question), `account_deletion_dead_link.html.twig`, `account_deleted.html.twig`, `emails/account_deletion.html.twig`
 - Translations: `messages.*.yml` (`edit_profile.danger_zone.*`, `account_deletion.*`, `account_activity.event.account_deletion_requested`), `emails.*.yml` (`account_deletion.*`) — all six locales
 - Config: `rate_limiter.php` (`account_deletion_request`)
 - Stored files: `Message/DeletePlayerStoredFiles` + handler, `Message/DeleteOrphanedAvatar` + handler, `Query/GetStoredFileReferences`, `Services/Storage/OrphanedAvatarFinder`, `ConsoleCommands/DeleteOrphanedAvatarsConsoleCommand`; tests `tests/MessageHandler/DeletePlayerStoredFilesHandlerTest`, `tests/Services/Storage/OrphanedAvatarFinderTest`

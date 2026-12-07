@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Native;
 
+use SpeedPuzzling\Web\Value\AccountDeletionToken;
 use SpeedPuzzling\Web\Value\PasswordResetToken;
 use Symfony\Component\Routing\RouterInterface;
 
@@ -36,6 +37,10 @@ final readonly class NativeAppLinks
         'verify_email' => 'profile',
         // The e-mailed password reset: the form opens as the sign-in funnel's sheet, its POST signs the app in
         'password_reset' => 'profile',
+        // The e-mailed account deletion (App Store 5.1.1(v): delete the account without leaving the app): the GET only
+        // shows the last-chance page, the deletion is its CSRF + checkbox POST; signed in to another account it asks
+        // first (ConfirmAccountDeletionController)
+        'confirm_account_deletion' => 'profile',
     ];
 
     /**
@@ -45,6 +50,7 @@ final readonly class NativeAppLinks
      */
     private const array TOKEN_PARAMETERS = [
         'password_reset' => ['token' => PasswordResetToken::LENGTH],
+        'confirm_account_deletion' => ['token' => AccountDeletionToken::LENGTH],
     ];
 
     /** Every other path parameter of a linked route is an id - a UUID in the URL. */

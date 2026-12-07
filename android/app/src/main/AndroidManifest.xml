@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- "No connection" tries again once the phone is online (ConnectionReturn.kt) - a normal permission, no prompt -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- The web barcode scanner (getUserMedia) runs inside the WebView -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />

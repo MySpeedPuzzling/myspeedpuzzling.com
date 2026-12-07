@@ -119,6 +119,8 @@ extension HotwireTabBarController {
             selectedIndex = index
         }
         navigator(for: HotwireTab.all[index])?.rootViewController.popToRootViewController(animated: true)
+        // A tab shown this way is shown like a tap on the bar (ConnectionReturn: "No connection" tries again)
+        DispatchQueue.main.async { [weak self] in (self as? MspTabBarController)?.onTabShown?() }
     }
 }
 

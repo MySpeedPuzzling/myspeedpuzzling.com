@@ -16,6 +16,40 @@ import dev.hotwire.navigation.fragments.HotwireWebFragment
 /** A web screen that may show the error screen now (TabPreload waits while the page in front does) */
 interface ShowsErrorScreen {
     val showsErrorScreen: Boolean
+
+    /**
+     * Back online (ConnectionReturn): tries again as "Try again" would when the error screen shows a failure a
+     * connection can fix and no try runs yet - true when it did
+     */
+    fun retryWhenOnline(online: Boolean): Boolean
+}
+
+/** What a web screen's error screen shows and whether a try of its own runs (ConnectionReturn) */
+private class ErrorScreenState {
+    private var kind: ErrorKind? = null
+    private var retrying = false
+
+    fun failed(error: VisitError) {
+        kind = ErrorKind.of(error)
+        retrying = false
+    }
+
+    fun rendered() {
+        kind = null
+        retrying = false
+    }
+
+    fun retry(showsError: Boolean, online: Boolean, refresh: () -> Unit): Boolean {
+        if (!ConnectionReturn.shouldRetry(showsError, kind, retrying, online)) return false
+        tryAgain(refresh)
+        return true
+    }
+
+    /** The error screen's own "Try again" counts as the running try too */
+    fun tryAgain(refresh: () -> Unit) {
+        retrying = true
+        refresh()
+    }
 }
 
 /**
@@ -77,11 +111,17 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     private var failedLocation: String? = null
 
     override fun createErrorView(error: VisitError): View =
-        ErrorScreen.create(layoutInflater, error, failedLocation) { refresh(displayProgress = true) }
+        ErrorScreen.create(layoutInflater, error, failedLocation) { errorState.tryAgain { refresh(displayProgress = true) } }
+
+    private val errorState = ErrorScreenState()
+
+    override fun retryWhenOnline(online: Boolean): Boolean =
+        errorState.retry(showsErrorScreen, online) { refresh(displayProgress = true) }
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
         failedLocation = location
         showsErrorScreen = true
+        errorState.failed(error)
         VisitErrorBeacon.send(location, error)
         OverlayComponent.releaseFor(this)
         super.onVisitErrorReceived(location, error)
@@ -98,6 +138,7 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
         progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
         showsErrorScreen = false
+        errorState.rendered()
         FirstPaint.pageShown()
         // The first page in front starts the tab preload (TabPreload)
         (activity as? MainActivity)?.pageRendered(navigator)
@@ -220,16 +261,23 @@ class MspWebBottomSheetFragment : HotwireWebBottomSheetFragment(), ShowsErrorScr
         progressView?.takeIf { it.parent != null }?.let { PageLoading.reveal(it) }
         super.onVisitRendered(location)
         showsErrorScreen = false
+        errorState.rendered()
     }
 
     private var failedLocation: String? = null
 
     override fun createErrorView(error: VisitError): View =
-        ErrorScreen.create(layoutInflater, error, failedLocation) { refresh(displayProgress = true) }
+        ErrorScreen.create(layoutInflater, error, failedLocation) { errorState.tryAgain { refresh(displayProgress = true) } }
+
+    private val errorState = ErrorScreenState()
+
+    override fun retryWhenOnline(online: Boolean): Boolean =
+        errorState.retry(showsErrorScreen, online) { refresh(displayProgress = true) }
 
     override fun onVisitErrorReceived(location: String, error: VisitError) {
         failedLocation = location
         showsErrorScreen = true
+        errorState.failed(error)
         VisitErrorBeacon.send(location, error)
         super.onVisitErrorReceived(location, error)
     }

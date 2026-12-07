@@ -40,8 +40,24 @@ abstract class CoPuzzlerPickerTestCase extends AbstractPantherTestCase
 
         $client->request('GET', '/en/puzzle-add/' . PuzzleFixture::PUZZLE_1500_01);
         $client->waitFor('[data-controller="copuzzler-picker"]');
+        self::browserClockAtTestClock($client);
 
         return $client;
+    }
+
+    /**
+     * The server runs at TestClock's frozen instant and the history is seeded from it, but the picker re-sorts in the
+     * browser and counts "the last 30 days" with Date.now() - the browser's real clock (docs/features/time-and-clock/
+     * README.md, "Out of scope"). Seen from the real date every seeded time is months old and nobody is recent. So the
+     * page's clock starts at the frozen instant and keeps running from there.
+     */
+    protected static function browserClockAtTestClock(Client $client): void
+    {
+        $client->executeScript(<<<'JS'
+            var realNow = Date.now;
+            var offset = realNow() - arguments[0];
+            Date.now = function () { return realNow() - offset; };
+        JS, [TestClock::timestamp() * 1000]);
     }
 
     /**

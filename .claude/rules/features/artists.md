@@ -44,7 +44,9 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   artists yet, ≤ 5 - else nothing, silently. The step never throws (`InvalidPuzzleValues` arrives **unwrapped** -
   catch it, not `HandlerFailedException`); a 422 shows the picked artists again; kill switch `ARTISTS_IN_ADD_FORM`.
   `AddFormArtistsTest` pins the page byte for byte without the block when off and the result/puzzle parity
-- **Public pages (P4, 2026-12-01)**: `artists` (A-Z list, `?q=` search = noindex), `artist_detail` / `artist_detail_page`
+- **Public pages (P4, 2026-12-01)**: `artists` (A-Z list, `?q=` search = noindex; since 2026-12-07 the list narrows
+  while typing - `directory_search_controller.js`, shared with the brands A–Z, catalogue.md: the whole list is always
+  rendered, `?q=` only hides), `artist_detail` / `artist_detail_page`
   (`/en/puzzle/artist/{slug}` + `/page/{n}`, `priority: 10`; `?pieces=` = a `PiecesRange::PRESETS` key = noindex),
   `for_artists` landing (P6 adds the claim button to its last section) - `ArtistDirectoryController`,
   `ArtistPuzzlesController`, `ForArtistsController`, templates `artist/*.html.twig` + `for-artists.html.twig`. One read

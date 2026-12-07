@@ -183,6 +183,9 @@
 // Competition toolkit - bracket of the declared advancement steps
 @import "bracket";
 
+// The A–Z directories of brands and artists: brand logos, the typeahead (templates/puzzle/brands_directory.html.twig)
+@import "catalogue-directory";
+
 // Competition toolkit hub: a card opened by its anchor (e.g. "Get ready" → #participant-links) starts below the sticky header
 [data-toolkit-card] {
     scroll-margin-top: calc(var(--header-height, 101px) + 1rem);
@@ -652,6 +655,53 @@ td.rank {
 
     &.bg-secondary {
         background: #e2e6ea !important;
+    }
+}
+
+// Narrow phones (iPhone SE/mini, 360 px Androids, any phone with a larger text size): the signed-in toolbar - search,
+// avatar, add, messages, bell, menu - and the logo need ~380 px at the theme's 46 px tool boxes, so below 400 px the
+// logo dropped to a row of its own. Smaller boxes, icons, avatar, menu button and the gaps keep one row down to 320 px.
+@media (max-width: 399.98px) {
+    .navbar .navbar-brand.d-lg-none {
+        margin-right: .25rem !important;
+
+        img {
+            width: 40px;
+            height: 35px;
+        }
+    }
+
+    .navbar-toolbar {
+        .navbar-tool {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+
+        .navbar-tool-icon-box {
+            width: 2.5rem;
+            height: 2.5rem;
+            line-height: 2.5rem;
+        }
+
+        .navbar-tool-icon {
+            font-size: 1.125rem;
+            line-height: 2.5rem;
+        }
+
+        .navbar-avatar-box .lb-avatar.lb-avatar-lg {
+            width: 28px;
+            height: 28px;
+            margin-right: 0;
+        }
+
+        .navbar-tool-label {
+            top: 1.35rem;
+        }
+    }
+
+    .navbar-toggler {
+        width: 40px;
+        padding: 18px 9px;
     }
 }
 

@@ -39,6 +39,7 @@ SELECT
     manufacturer.name AS brand_name,
     manufacturer.slug AS brand_slug,
     manufacturer.approved AS brand_approved,
+    manufacturer.logo AS brand_logo,
     upper(left(immutable_unaccent(manufacturer.name), 1)) AS first_letter,
     puzzles.puzzles_count,
     solves.solves_count
@@ -63,7 +64,7 @@ WHERE manufacturer.approved = true
 ORDER BY lower(immutable_unaccent(manufacturer.name)), manufacturer.slug
 SQL;
 
-        /** @var list<array{brand_name: string, brand_slug: string, brand_approved: bool, first_letter: string, puzzles_count: int, solves_count: int}> $rows */
+        /** @var list<array{brand_name: string, brand_slug: string, brand_approved: bool, brand_logo: null|string, first_letter: string, puzzles_count: int, solves_count: int}> $rows */
         $rows = $this->database
             ->executeQuery($query, [
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
@@ -84,6 +85,7 @@ SQL;
                 letter: preg_match('/^[A-Z]$/', $row['first_letter']) === 1 ? $row['first_letter'] : BrandDirectoryEntry::OTHER_LETTER,
                 puzzlesCount: $row['puzzles_count'],
                 solvesCount: $row['solves_count'],
+                logo: $row['brand_logo'],
             );
         }
 

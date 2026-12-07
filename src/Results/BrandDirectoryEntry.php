@@ -21,6 +21,8 @@ readonly final class BrandDirectoryEntry
         public string $letter,
         public int $puzzlesCount,
         public int $solvesCount,
+        /** Path of the brand's logo in the object storage (`|thumbnail`), null for most brands */
+        public null|string $logo = null,
     ) {
     }
 }

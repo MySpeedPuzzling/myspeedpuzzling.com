@@ -6923,13 +6923,18 @@ brand_directory:
     meta:
         title: "Jigsaw Puzzle Brands A–Z – Solve Times"
         description: "%brands% jigsaw puzzle brands from A to Z with %puzzles% puzzles and real solve times from speed puzzlers. Find every puzzle of your favourite brand."
-    title: "Jigsaw Puzzle Brands A–Z"
-    intro: "%brands% puzzle brands with %puzzles% puzzles in total and real solve times from speed puzzlers. Pick a brand to browse all of its puzzles – the number shows how many we have."
+    title: "Puzzle brands"
+    intro: "%brands% brands, %puzzles% puzzles with real solve times."
     most_popular: "Most popular brands"
     letters: "Brands by first letter"
     other_letter: "0–9 & other"
     puzzles_count: "{1}%formatted_count% puzzle|[0,Inf[%formatted_count% puzzles"
     all_brands_link: "All puzzle brands A–Z"
+    search_label: "Search brands by name"
+    search_placeholder: "Brand name"
+    search_button: "Search"
+    no_match: "No brand matches “%query%”."
+    show_all: "Show all brands"
 
 catalogue:
     pagination:
@@ -17305,8 +17310,8 @@ artists:
             title: "Puzzle Artists A–Z – Who Made the Pictures"
             description: "The artists behind jigsaw puzzle pictures, from A to Z. Find every puzzle by your favourite artist, with real solve times from speed puzzlers."
         breadcrumb: "Artists"
-        title: "Puzzle artists A–Z"
-        intro: "The people who painted, drew or photographed the pictures of the puzzles in our database. Pick an artist to see all of their puzzles – the number shows how many we have."
+        title: "Puzzle artists"
+        intro: "Who made the pictures of our puzzles."
         search_label: "Search artists by name"
         search_placeholder: "Artist's name"
         search_button: "Search"

@@ -53,32 +53,30 @@
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'puzzle_detail.breadcrumb.database'|trans, url: path('puzzles')},
         {label: 'artists.directory.breadcrumb'|trans},
-    ]}) }}
+    ], compact: true}) }}
 
-    <h1 class="mb-2">{{ 'artists.directory.title'|trans }}</h1>
-    <p class="mb-3" style="max-width: 48rem;">{{ 'artists.directory.intro'|trans }}</p>
+    <h1 class="mb-1">{{ 'artists.directory.title'|trans }}</h1>
+    <p class="text-muted fs-sm mb-3">{{ 'artists.directory.intro'|trans }}</p>
 
-    <form method="get" action="{{ path('artists') }}" class="d-flex gap-2 mb-3" role="search" style="max-width: 30rem;">
-        <input type="search" name="q" value="{{ query }}" class="form-control" maxlength="120" placeholder="{{ 'artists.directory.search_placeholder'|trans }}" aria-label="{{ 'artists.directory.search_label'|trans }}">
-        <button type="submit" class="btn btn-outline-primary">{{ 'artists.directory.search_button'|trans }}</button>
-    </form>
-
-    {% if query is not empty %}
-        <p class="small mb-3">
-            {% if artists_count == 0 %}
-                <span class="text-muted" data-artists-no-match>{{ 'artists.directory.no_match'|trans({'%query%': query}) }}</span>
-            {% endif %}
-            <a href="{{ path('artists') }}">{{ 'artists.directory.show_all'|trans }}</a>
-        </p>
-    {% elseif artists_count == 0 %}
+    <div data-controller="directory-search">
+    {% if artists_count > 0 %}
+        {{ include('_directory_search.html.twig', {
+            action: path('artists'),
+            label: 'artists.directory.search_label'|trans,
+            placeholder: 'artists.directory.search_placeholder'|trans,
+            button: 'artists.directory.search_button'|trans,
+            no_match: 'artists.directory.no_match'|trans({'%query%': '%query%'}),
+            show_all: 'artists.directory.show_all'|trans,
+        }) }}
+    {% else %}
         <p class="text-muted">{{ 'artists.directory.empty'|trans }}</p>
     {% endif %}
 
     {% if artists_by_letter|length > 1 %}
-        <nav class="mb-3" aria-label="{{ 'artists.directory.letters'|trans }}">
-            <ul class="list-inline mb-0">
+        <nav class="mb-3" aria-label="{{ 'artists.directory.letters'|trans }}" data-directory-search-target="whileBrowsing"{{ query is empty ? '' : ' hidden' }}>
+            <ul class="list-inline mb-0 directory-letters">
                 {% for letter in artists_by_letter|keys %}
-                    <li class="list-inline-item me-1 mb-1">
+                    <li class="list-inline-item me-1 mb-1" data-directory-search-target="letter" data-section="artists-{{ letter == '#' ? 'other' : letter|lower }}"{{ matching_letters[letter] is defined ? '' : ' hidden' }}>
                         <a class="btn btn-xs btn-outline-secondary" href="#artists-{{ letter == '#' ? 'other' : letter|lower }}">{{ letter == '#' ? 'brand_directory.other_letter'|trans : letter }}</a>
                     </li>
                 {% endfor %}
@@ -87,11 +85,11 @@
     {% endif %}
 
     {% for letter, artists in artists_by_letter %}
-        <section class="mb-3" id="artists-{{ letter == '#' ? 'other' : letter|lower }}">
+        <section class="mb-3" id="artists-{{ letter == '#' ? 'other' : letter|lower }}" data-directory-search-target="section"{{ matching_letters[letter] is defined ? '' : ' hidden' }}>
             <h2 class="h5 border-bottom pb-1">{{ letter == '#' ? 'brand_directory.other_letter'|trans : letter }}</h2>
             <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 list-unstyled g-1 mb-0">
                 {% for artist in artists %}
-                    <li class="col" data-artist-entry>
+                    <li class="col" data-artist-entry data-directory-search-target="entry" data-search="{{ artist.name|search_fold }}"{{ matching[artist.slug] is defined ? '' : ' hidden' }}>
                         <a href="{{ path('artist_detail', {slug: artist.slug}) }}">{{ artist.name }}</a>
                         <small class="text-muted">({{ 'brand_directory.puzzles_count'|trans({'%count%': artist.puzzlesCount, '%formatted_count%': artist.puzzlesCount|plain_number}) }})</small>
                     </li>
@@ -99,6 +97,7 @@
             </ul>
         </section>
     {% endfor %}
+    </div>
 
     <p class="small mt-4 mb-0">
         <a href="{{ path('for_artists') }}">{{ 'artists.directory.for_artists_link'|trans }}</a>

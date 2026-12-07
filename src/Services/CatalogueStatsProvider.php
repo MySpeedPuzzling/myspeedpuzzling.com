@@ -64,7 +64,7 @@ readonly final class CatalogueStatsProvider
     public function brandDirectory(): array
     {
         /** @var list<BrandDirectoryEntry> $entries */
-        $entries = $this->cache->get('brand_directory_v1', function (ItemInterface $item): array {
+        $entries = $this->cache->get('brand_directory_v2', function (ItemInterface $item): array {
             $item->expiresAfter(self::CACHE_TTL);
 
             return $this->getBrandDirectory->indexableBrands();
@@ -84,7 +84,7 @@ readonly final class CatalogueStatsProvider
     public function mostPopularBrands(): array
     {
         /** @var list<BrandDirectoryEntry> $entries */
-        $entries = $this->cache->get('most_popular_brands_v1', function (ItemInterface $item): array {
+        $entries = $this->cache->get('most_popular_brands_v2', function (ItemInterface $item): array {
             $item->expiresAfter(self::CACHE_TTL);
 
             $brands = $this->brandDirectory();
@@ -108,7 +108,7 @@ readonly final class CatalogueStatsProvider
             $this->cache->delete('brand_hub_stats_v2_' . $slug);
         }
 
-        $this->cache->delete('brand_directory_v1');
-        $this->cache->delete('most_popular_brands_v1');
+        $this->cache->delete('brand_directory_v2');
+        $this->cache->delete('most_popular_brands_v2');
     }
 }

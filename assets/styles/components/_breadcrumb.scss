@@ -42,3 +42,26 @@
   }
   &.active { color: $breadcrumb-light-active-color; }
 }
+
+// Phones on a page with the compact breadcrumb (_breadcrumb.html.twig `compact: true`): one "‹ parent" line
+.breadcrumb-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  margin-bottom: .375rem;
+  // A 44 px tap target without taking the room of one
+  padding: .5rem 0;
+  margin-top: -.5rem;
+  color: $breadcrumb-color;
+  font-size: .8125rem;
+  text-decoration: none;
+
+  > i {
+    font-size: .9em;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: $breadcrumb-hover-color;
+  }
+}

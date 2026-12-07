@@ -9,6 +9,14 @@
 {# The apps' top bar: the long title would be cut off (NativeTitlesTest) #}
 {% block native_title %}{{ 'native_app.titles.brands'|trans }}{% endblock %}
 {% block meta_description %}{{ directory_meta_description }}{% endblock %}
+{% block robots %}
+    {# A name search is not a page of its own #}
+    {% if query is not empty %}
+        <meta name="robots" content="noindex, follow">
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
 
 {% block json_ld %}
     {{ parent() }}
@@ -46,46 +54,67 @@
     {{ include('_breadcrumb.html.twig', {items: [
         {label: 'puzzle_detail.breadcrumb.database'|trans, url: path('puzzles')},
         {label: 'brand_directory.title'|trans},
-    ]}) }}
+    ], compact: true}) }}
 
-    <h1 class="mb-2">{{ 'brand_directory.title'|trans }}</h1>
-    <p class="mb-3">{{ 'brand_directory.intro'|trans({
+    <h1 class="mb-1">{{ 'brand_directory.title'|trans }}</h1>
+    <p class="text-muted fs-sm mb-3">{{ 'brand_directory.intro'|trans({
         '%brands%': brands_count|plain_number,
         '%puzzles%': puzzles_count|plain_number,
     }) }}</p>
 
+    <div data-controller="directory-search">
+    {{ include('_directory_search.html.twig', {
+        action: path('puzzle_brands'),
+        label: 'brand_directory.search_label'|trans,
+        placeholder: 'brand_directory.search_placeholder'|trans,
+        button: 'brand_directory.search_button'|trans,
+        no_match: 'brand_directory.no_match'|trans({'%query%': '%query%'}),
+        show_all: 'brand_directory.show_all'|trans,
+    }) }}
+
     {% if most_popular|length > 0 %}
-        <h2 class="h5">{{ 'brand_directory.most_popular'|trans }}</h2>
-        <p class="mb-3">
+        <div data-directory-search-target="whileBrowsing"{{ query is empty ? '' : ' hidden' }}>
+        <h2 class="h6 mb-2">{{ 'brand_directory.most_popular'|trans }}</h2>
+        <ul class="list-unstyled brand-directory-popular mb-3">
             {% for brand in most_popular %}
-                <a class="badge bg-primary badge-shadow rounded-pill text-white link-light" href="{{ path('brand_puzzles', {slug: brand.slug}) }}">{{ brand.brandName }}</a>
+                <li>
+                    <a class="brand-directory-chip" href="{{ path('brand_puzzles', {slug: brand.slug}) }}">
+                        {{ include('puzzle/_brand_logo.html.twig', {brand: brand, size: 'md'}) }}
+                        <span>{{ brand.brandName }}</span>
+                    </a>
+                </li>
             {% endfor %}
-        </p>
+        </ul>
+        </div>
     {% endif %}
 
-    {% if brands_by_letter|length > 0 %}
-        <nav class="mb-3" aria-label="{{ 'brand_directory.letters'|trans }}">
-            <ul class="list-inline mb-0">
-                {% for letter in brands_by_letter|keys %}
-                    <li class="list-inline-item me-1 mb-1">
-                        <a class="btn btn-xs btn-outline-secondary" href="#brands-{{ letter == '#' ? 'other' : letter|lower }}">{{ letter == '#' ? 'brand_directory.other_letter'|trans : letter }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
-        </nav>
+        {% if brands_by_letter|length > 1 %}
+            <nav class="mb-3" aria-label="{{ 'brand_directory.letters'|trans }}" data-directory-search-target="whileBrowsing"{{ query is empty ? '' : ' hidden' }}>
+                <ul class="list-inline mb-0 directory-letters">
+                    {% for letter in brands_by_letter|keys %}
+                        <li class="list-inline-item me-1 mb-1" data-directory-search-target="letter" data-section="brands-{{ letter == '#' ? 'other' : letter|lower }}"{{ matching_letters[letter] is defined ? '' : ' hidden' }}>
+                            <a class="btn btn-xs btn-outline-secondary" href="#brands-{{ letter == '#' ? 'other' : letter|lower }}">{{ letter == '#' ? 'brand_directory.other_letter'|trans : letter }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+        {% endif %}
 
         {% for letter, brands in brands_by_letter %}
-            <section class="mb-3" id="brands-{{ letter == '#' ? 'other' : letter|lower }}">
+            <section class="mb-3" id="brands-{{ letter == '#' ? 'other' : letter|lower }}" data-directory-search-target="section"{{ matching_letters[letter] is defined ? '' : ' hidden' }}>
                 <h2 class="h5 border-bottom pb-1">{{ letter == '#' ? 'brand_directory.other_letter'|trans : letter }}</h2>
-                <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 list-unstyled g-1 mb-0">
+                <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 list-unstyled g-2 mb-0">
                     {% for brand in brands %}
-                        <li class="col">
-                            <a href="{{ path('brand_puzzles', {slug: brand.slug}) }}">{{ brand.brandName }}</a>
-                            <small class="text-muted">({{ 'brand_directory.puzzles_count'|trans({'%count%': brand.puzzlesCount, '%formatted_count%': brand.puzzlesCount|plain_number}) }})</small>
+                        <li class="col brand-directory-entry" data-brand-entry data-directory-search-target="entry" data-search="{{ brand.brandName|search_fold }}"{{ matching[brand.slug] is defined ? '' : ' hidden' }}>
+                            {{ include('puzzle/_brand_logo.html.twig', {brand: brand, size: 'sm'}) }}
+                            <span class="brand-directory-entry-text">
+                                <a href="{{ path('brand_puzzles', {slug: brand.slug}) }}">{{ brand.brandName }}</a>
+                                <small class="text-muted">({{ 'brand_directory.puzzles_count'|trans({'%count%': brand.puzzlesCount, '%formatted_count%': brand.puzzlesCount|plain_number}) }})</small>
+                            </span>
                         </li>
                     {% endfor %}
                 </ul>
             </section>
         {% endfor %}
-    {% endif %}
+    </div>
 {% endblock %}

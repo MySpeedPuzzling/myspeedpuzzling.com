@@ -1,0 +1,9 @@
+{# A brand's logo in a fixed square, or its initial on a grey square for the many brands without one, so names line up -
+   the brands A–Z (its list and "Most popular").
+   Expects: brand (BrandDirectoryEntry), size: 'sm' (24 px) or 'md' (32 px) #}
+{% set px = size == 'md' ? 32 : 24 %}
+{% if brand.logo %}
+    <img class="brand-directory-logo brand-directory-logo-{{ size }}" src="{{ brand.logo|thumbnail('puzzle_small') }}" width="{{ px }}" height="{{ px }}" alt="" loading="lazy" decoding="async" data-brand-logo>
+{% else %}
+    <span class="brand-directory-logo brand-directory-logo-{{ size }} brand-directory-logo-empty" aria-hidden="true" data-brand-logo>{{ brand.brandName|slice(0, 1)|upper }}</span>
+{% endif %}

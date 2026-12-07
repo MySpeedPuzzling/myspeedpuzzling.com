@@ -76,12 +76,15 @@ final class ArtistPagesControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
-        self::assertSame(['/en/puzzle/artist/clara-brushwood'], $crawler->filter('[data-artist-entry] a')->extract(['href']));
+        // The whole list stays for the realtime search to widen again - what does not match is hidden
+        self::assertSame(['/en/puzzle/artist/clara-brushwood'], $crawler->filter('[data-artist-entry]:not([hidden]) a')->extract(['href']));
+        self::assertCount(2, $crawler->filter('[data-artist-entry]'));
 
         $crawler = $browser->request('GET', '/en/puzzle/artists?q=%3Cscript%3E');
         $this->assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('[data-artists-no-match]'));
-        self::assertStringNotContainsString('<script>', $crawler->filter('[data-artists-no-match]')->html());
+        self::assertCount(0, $crawler->filter('[data-artist-entry]:not([hidden])'));
+        self::assertCount(1, $crawler->filter('[data-directory-search-no-match]:not([hidden])'));
+        self::assertStringNotContainsString('<script>', $crawler->filter('[data-directory-search-no-match]')->html());
     }
 
     public function testAThinArtistPageIsNotIndexed(): void

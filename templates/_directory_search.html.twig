@@ -1,0 +1,28 @@
+{# The search box of the A–Z directories (artists, brands) and its line under it - directory_search_controller.js
+   narrows the list while typing, so the element with `data-controller="directory-search"` must wrap this and the list.
+   Without JavaScript it is a plain GET form (?q=, the server hides what does not match).
+   Expects: action, query, label, placeholder, button, no_match (its text with "%query%" kept), show_all #}
+<form method="get" action="{{ action }}" class="d-flex gap-2 mb-2" role="search" style="max-width: 30rem;" data-action="submit->directory-search#submit">
+    <input
+        type="search"
+        name="q"
+        value="{{ query }}"
+        class="form-control directory-search-input"
+        maxlength="120"
+        placeholder="{{ placeholder }}"
+        aria-label="{{ label }}"
+        aria-controls="directory-search-results"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        data-directory-search-target="input"
+        data-action="input->directory-search#filter"
+    >
+    <button type="submit" class="btn btn-outline-primary" data-directory-search-target="submit">{{ button }}</button>
+</form>
+
+<p class="small mb-3" aria-live="polite">
+    <span class="text-muted me-1" data-directory-search-no-match data-directory-search-target="noMatch" data-template="{{ no_match }}"{{ query is not empty and matching is empty ? '' : ' hidden' }}>{{ no_match|replace({'%query%': query}) }}</span>
+    <a href="{{ action }}" data-directory-search-target="showAll" data-action="directory-search#showAll"{{ query is not empty ? '' : ' hidden' }}>{{ show_all }}</a>
+</p>

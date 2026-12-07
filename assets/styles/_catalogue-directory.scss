@@ -1,0 +1,121 @@
+// The A–Z directories (templates/puzzle/brands_directory.html.twig, templates/artist/directory.html.twig): brand logos
+// in fixed squares and the realtime search box (directory_search_controller.js, templates/_directory_search.html.twig)
+
+// A logo (or the brand's initial) in a fixed square, so the names line up whether a brand has a logo or not
+.brand-directory-logo {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: $white;
+    object-fit: contain;
+}
+
+.brand-directory-logo-sm {
+    width: 24px;
+    height: 24px;
+    font-size: .75rem;
+}
+
+.brand-directory-logo-md {
+    width: 32px;
+    height: 32px;
+    font-size: .875rem;
+}
+
+.brand-directory-logo-empty {
+    background: $gray-100;
+    color: $gray-600;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.brand-directory-entry {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+}
+
+// A long name wraps, never cut - the count after it must stay readable
+.brand-directory-entry-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+// The letters (A, B, … "0–9 & other"): three rows on a phone - there one row swiped sideways, like the chips below
+.directory-letters {
+    @include media-breakpoint-down(md) {
+        display: flex;
+        overflow-x: auto;
+        margin-right: calc(-1 * var(--#{$prefix}gutter-x, .75rem));
+        margin-left: calc(-1 * var(--#{$prefix}gutter-x, .75rem));
+        padding: 0 var(--#{$prefix}gutter-x, .75rem);
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        > li {
+            flex-shrink: 0;
+        }
+    }
+}
+
+// "Most popular brands": one row - wrapping on wide screens, swiped sideways on phones (12 chips took five lines)
+.brand-directory-popular {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+
+    @include media-breakpoint-down(md) {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        // To the screen's edges, the first chip still lined up with the text
+        margin-right: calc(-1 * var(--#{$prefix}gutter-x, .75rem));
+        margin-left: calc(-1 * var(--#{$prefix}gutter-x, .75rem));
+        padding: 0 var(--#{$prefix}gutter-x, .75rem) .25rem;
+        scroll-padding-inline: var(--#{$prefix}gutter-x, .75rem);
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        > li {
+            flex-shrink: 0;
+        }
+    }
+}
+
+// "Most popular brands": logo + name chips
+.brand-directory-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .25rem .875rem .25rem .25rem;
+    border: 1px solid $border-color;
+    border-radius: 2rem;
+    background: $white;
+    color: $headings-color;
+    font-weight: 500;
+    text-decoration: none;
+
+    .brand-directory-logo {
+        border-radius: 50%;
+    }
+
+    &:hover,
+    &:focus-visible {
+        border-color: $primary;
+        color: $primary;
+    }
+}
+
+.directory-search-input {
+    // 16 px: iOS zooms into a smaller field on focus
+    font-size: 1rem;
+}

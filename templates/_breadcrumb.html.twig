@@ -1,7 +1,14 @@
 {# Usage: {{ include('_breadcrumb.html.twig', {items: [{label: 'Events', url: path('events')}, {label: 'Edit Event'}]}) }} #}
 {# Last item is the active page (no link). #}
-{% if items|length > 0 %}
-    <nav aria-label="breadcrumb" class="mb-2">
+{# compact: true - phones get one "‹ parent" line instead of a trail that wraps and repeats the H1 below it, the apps
+   nothing (their bar has Back); tablets and desktops keep the trail. The A–Z directories (brands, artists) use it. #}
+{% set compact = compact|default(false) %}
+{% if items|length > 0 and not (compact and is_native_app()) %}
+    {% if compact and items|length > 1 %}
+        {% set parent = items[items|length - 2] %}
+        <a class="breadcrumb-back d-md-none" href="{{ parent.url }}"><i class="ci-arrow-left" aria-hidden="true"></i>{{ parent.label }}</a>
+    {% endif %}
+    <nav aria-label="breadcrumb" class="mb-2{{ compact ? ' d-none d-md-block' }}">
         <ol class="breadcrumb mb-0" style="font-size: 0.8rem;">
             {% for item in items %}
                 {% if loop.last %}

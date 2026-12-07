@@ -187,7 +187,8 @@ As built (details in STATUS.md): one read class `GetArtistPages`, every statemen
 (a picture-hidden puzzle is left out too - stricter than the brand pages); **threshold
 `ArtistPageStats::MIN_INDEXABLE_PUZZLES = 3` non-secret puzzles** (no solves condition), the same rule for the robots
 meta and `sitemap_artists`; a piece-filtered view (`?pieces=` = a `PiecesRange::PRESETS` key, chips with counts) and
-a name search on the list are noindex; links http(s) only (`ArtistPageStats::safeLinks()`), bio escaped; nothing
+a name search on the list are noindex (since 2026-12-07 the list narrows while typing -
+`directory_search_controller.js`, on the list the page rendered, like the brands A–Z); links http(s) only (`ArtistPageStats::safeLinks()`), bio escaped; nothing
 cached (a small table, names public at once). For artists ends with "Is one of the pages yours?" - P6 put the claim /
 request buttons there.
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\CatalogueTestData;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -21,7 +22,7 @@ final class PuzzleBrandsDirectoryControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         self::assertJsonLdIsValid($crawler);
         self::assertSame('index, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
-        self::assertSame('Jigsaw Puzzle Brands A–Z', $crawler->filter('h1')->text());
+        self::assertSame('Puzzle brands', $crawler->filter('h1')->text());
         self::assertSame('http://localhost/en/puzzle/brands', $crawler->filter('link[rel="canonical"]')->attr('href'));
         self::assertSame('http://localhost/puzzle/znacky', $crawler->filter('link[rel="alternate"][hreflang="cs"]')->attr('href'));
 
@@ -32,10 +33,60 @@ final class PuzzleBrandsDirectoryControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('a[href="#brands-r"]'), 'Letter navigation');
 
         // "Most popular brands" block at the top
-        self::assertGreaterThan(0, $crawler->filter('h2:contains("Most popular brands") + p a[href="/en/puzzle/brand/ravensburger"]')->count());
+        self::assertGreaterThan(0, $crawler->filter('h2:contains("Most popular brands") + ul a[href="/en/puzzle/brand/ravensburger"]')->count());
 
         // Unknown Brand is unapproved with a single unsolved puzzle - its hub is noindex
         self::assertStringNotContainsString('unknown-brand', (string) $browser->getResponse()->getContent());
+    }
+
+    public function testShowsTheLogoOrTheInitialOfEveryBrand(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE manufacturer SET logo = 'brand-logo/trefl-logo.png' WHERE slug = 'trefl'",
+        );
+        self::clearCatalogueStatsCache($browser->getContainer());
+
+        $crawler = $browser->request('GET', '/en/puzzle/brands');
+
+        $this->assertResponseIsSuccessful();
+        $logo = $crawler->filter('#brands-t [data-brand-entry] img[data-brand-logo]');
+        self::assertCount(1, $logo);
+        self::assertStringEndsWith('/preset:puzzle_small/plain/brand-logo/trefl-logo.png', (string) $logo->attr('src'));
+        self::assertSame('', $logo->attr('alt'));
+        // A brand without a logo: its initial in the same square
+        self::assertSame('R', $crawler->filter('#brands-r [data-brand-entry] span[data-brand-logo]')->first()->text());
+    }
+
+    /**
+     * `?q=` (the URL the realtime search keeps, the form without JavaScript): the whole list stays in the page for the
+     * browser to widen again, what does not match is hidden - its letter too
+     */
+    public function testASearchHidesWhatDoesNotMatchAndIsNotIndexed(): void
+    {
+        $browser = self::createClient();
+        self::clearCatalogueStatsCache($browser->getContainer());
+
+        // Case and accents ignored
+        $crawler = $browser->request('GET', '/en/puzzle/brands?q=RÁVENS');
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
+        self::assertSame(['/en/puzzle/brand/ravensburger'], $crawler->filter('[data-brand-entry]:not([hidden]) a')->extract(['href']));
+        self::assertGreaterThan(1, $crawler->filter('[data-brand-entry]')->count(), 'The others are in the page, hidden');
+        self::assertCount(1, $crawler->filter('#brands-t[hidden]'));
+        self::assertCount(0, $crawler->filter('#brands-r[hidden]'));
+        self::assertCount(1, $crawler->filter('[data-section="brands-t"][hidden]'), 'Its letter link too');
+        self::assertCount(2, $crawler->filter('[data-directory-search-target="whileBrowsing"][hidden]'), '"Most popular" and the letters wait');
+        self::assertCount(1, $crawler->filter('a[href="/en/puzzle/brands"]:not([hidden]):contains("Show all brands")'));
+        self::assertCount(1, $crawler->filter('[data-directory-search-no-match][hidden]'));
+
+        $crawler = $browser->request('GET', '/en/puzzle/brands?q=%3Cscript%3E');
+        $this->assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-brand-entry]:not([hidden])'));
+        self::assertCount(1, $crawler->filter('[data-directory-search-no-match]:not([hidden])'));
+        self::assertStringNotContainsString('<script>', $crawler->filter('[data-directory-search-no-match]')->html());
+        self::assertStringNotContainsString('<script>', (string) $crawler->filter('[data-directory-search-no-match]')->attr('data-template'));
     }
 
     public function testIsNotMistakenForAPuzzleId(): void

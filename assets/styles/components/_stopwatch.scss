@@ -28,7 +28,7 @@
 }
 
 .stopwatch-puzzle-banner {
-    border-top: 1px solid var(--bs-border-color);
+    border-top: 1px solid var(--#{$prefix}border-color);
 }
 
 .stopwatch-puzzle-thumb {
@@ -66,7 +66,7 @@
 .stopwatch-separator {
     font-size: calc(clamp(2.5rem, 12vw, 5.5rem) * var(--stopwatch-scale));
     font-weight: 300;
-    color: var(--bs-secondary-color);
+    color: $text-muted;
     opacity: 0.6;
 }
 
@@ -98,7 +98,7 @@
     font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
     font-size: 0.85em;
-    color: var(--bs-secondary-color);
+    color: $text-muted;
 }
 
 .stopwatch-actions {
@@ -151,9 +151,9 @@
     kbd {
         font-size: 0.8em;
         padding: 0.1rem 0.4rem;
-        color: var(--bs-body-color);
-        background-color: var(--bs-gray-100);
-        border: 1px solid var(--bs-border-color);
+        color: var(--#{$prefix}body-color);
+        background-color: var(--#{$prefix}gray-100);
+        border: 1px solid var(--#{$prefix}border-color);
         border-bottom-width: 2px;
         box-shadow: none;
     }
@@ -182,7 +182,7 @@
 
 // Other stopwatches striped rows
 .stopwatch-other-row-odd {
-    background-color: var(--bs-gray-100);
+    background-color: var(--#{$prefix}gray-100);
 }
 
 .stopwatch-other-time {

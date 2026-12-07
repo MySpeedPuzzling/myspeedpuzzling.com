@@ -39,28 +39,28 @@
 
 // The brand's #fe696a carries white text below 3:1 - the page's buttons take the darker red (4.6:1)
 .compete .btn-primary {
-    --bs-btn-bg: #d63c42;
-    --bs-btn-border-color: #d63c42;
-    --bs-btn-hover-bg: #b8323a;
-    --bs-btn-hover-border-color: #b8323a;
-    --bs-btn-active-bg: #a12c33;
-    --bs-btn-active-border-color: #a12c33;
-    --bs-btn-disabled-bg: #d63c42;
-    --bs-btn-disabled-border-color: #d63c42;
-    background-color: var(--bs-btn-bg);
-    border-color: var(--bs-btn-border-color);
+    --cz-btn-bg: #d63c42;
+    --cz-btn-border-color: #d63c42;
+    --cz-btn-hover-bg: #b8323a;
+    --cz-btn-hover-border-color: #b8323a;
+    --cz-btn-active-bg: #a12c33;
+    --cz-btn-active-border-color: #a12c33;
+    --cz-btn-disabled-bg: #d63c42;
+    --cz-btn-disabled-border-color: #d63c42;
+    background-color: var(--cz-btn-bg);
+    border-color: var(--cz-btn-border-color);
     color: #fff;
 }
 
 .compete .btn-outline-primary {
-    --bs-btn-color: #c0353b;
-    --bs-btn-border-color: #c0353b;
-    --bs-btn-hover-bg: #c0353b;
-    --bs-btn-hover-border-color: #c0353b;
-    --bs-btn-active-bg: #a12c33;
-    --bs-btn-active-border-color: #a12c33;
-    color: var(--bs-btn-color);
-    border-color: var(--bs-btn-border-color);
+    --cz-btn-color: #c0353b;
+    --cz-btn-border-color: #c0353b;
+    --cz-btn-hover-bg: #c0353b;
+    --cz-btn-hover-border-color: #c0353b;
+    --cz-btn-active-bg: #a12c33;
+    --cz-btn-active-border-color: #a12c33;
+    color: var(--cz-btn-color);
+    border-color: var(--cz-btn-border-color);
 }
 
 // The theme's danger pink is too light for text on the page's background
@@ -78,15 +78,15 @@
 
 .compete .btn-primary:hover,
 .compete .btn-primary:focus-visible {
-    background-color: var(--bs-btn-hover-bg);
-    border-color: var(--bs-btn-hover-border-color);
+    background-color: var(--cz-btn-hover-bg);
+    border-color: var(--cz-btn-hover-border-color);
     color: #fff;
 }
 
 .compete .btn-outline-primary:hover,
 .compete .btn-outline-primary:focus-visible {
-    background-color: var(--bs-btn-hover-bg);
-    border-color: var(--bs-btn-hover-border-color);
+    background-color: var(--cz-btn-hover-bg);
+    border-color: var(--cz-btn-hover-border-color);
     color: #fff;
 }
 

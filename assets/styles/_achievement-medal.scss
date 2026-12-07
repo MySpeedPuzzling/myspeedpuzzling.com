@@ -6,8 +6,9 @@
 //   --rx --ry tilt · --lx --ly the light · --bgx --bgy the foil bands · --act how lit the foil is (0 at rest)
 
 $medal-ink: #2b3445;
-// Muted text = Bootstrap's body-secondary colour (design-spec §8.5: never a lighter grey for text)
-$medal-muted: var(--bs-secondary-color);
+// Muted text = the theme's muted grey, as .text-muted (design-spec §8.5: never a lighter grey for text). Not a
+// `--bs-` property: the theme's custom properties are `--cz-*`, and Bootstrap 5.2 has no secondary-color one
+$medal-muted: $text-muted;
 // The brand prism as foil bands (coral, peach, butter, mint, teal, sky, lavender, pink); one cycle is 36 % of the
 // gradient line, so several bands show at once
 $medal-bands: repeating-linear-gradient(118deg, #ffc4c6 0%, #ffdcb8 4.5%, #ffefb0 9%, #c9f2da 13.5%, #bfe9f8 18%, #ccd6ff 22.5%, #e2d0ff 27%, #ffcbe9 31.5%, #ffc4c6 36%);

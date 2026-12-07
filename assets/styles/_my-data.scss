@@ -122,7 +122,7 @@
         cursor: cell;
 
         &:focus-visible {
-            outline: 2px solid var(--bs-primary);
+            outline: 2px solid var(--#{$prefix}primary);
             outline-offset: -2px;
         }
     }
@@ -161,9 +161,9 @@
         max-width: min(320px, 80vw);
         margin-top: 2px;
         padding: .375rem .5rem;
-        border: 1px solid var(--bs-danger-border-subtle, #f1aeb5);
+        border: 1px solid tint-color($danger, 60%);
         border-radius: .375rem;
-        background: var(--bs-body-bg, #fff);
+        background: var(--#{$prefix}body-bg, #fff);
         box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .15);
         font-size: .75rem;
         font-weight: 400;
@@ -171,7 +171,7 @@
         white-space: normal;
         overflow-wrap: anywhere;
         text-align: left;
-        color: var(--bs-danger-text-emphasis, #a52a2a);
+        color: shade-color($danger, 60%);
 
         a {
             margin-top: .25rem;

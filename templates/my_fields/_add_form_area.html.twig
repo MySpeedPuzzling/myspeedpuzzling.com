@@ -26,14 +26,14 @@
         max-width: none;
         max-height: calc(100vh - 16px);
         max-height: calc(100dvh - 16px);
-        background: var(--bs-body-bg, #fff);
-        color: var(--bs-body-color, inherit);
+        background: var(--cz-body-bg, #fff);
+        color: var(--cz-body-color, inherit);
         box-shadow: 0 1rem 3rem rgba(0, 0, 0, .3);
     }
     dialog.own-fields-dialog::backdrop { background: rgba(0, 0, 0, .55); }
     dialog.own-fields-dialog .own-fields-dialog-bar { position: sticky; z-index: 2; background: inherit; }
-    dialog.own-fields-dialog .own-fields-dialog-bar.is-top { top: 0; border-bottom: 1px solid var(--bs-border-color, #dee2e6); }
-    dialog.own-fields-dialog .own-fields-dialog-bar.is-bottom { bottom: 0; border-top: 1px solid var(--bs-border-color, #dee2e6); }
+    dialog.own-fields-dialog .own-fields-dialog-bar.is-top { top: 0; border-bottom: 1px solid var(--cz-border-color, #dee2e6); }
+    dialog.own-fields-dialog .own-fields-dialog-bar.is-bottom { bottom: 0; border-top: 1px solid var(--cz-border-color, #dee2e6); }
     /* "One of a list" is the only type with choices: where the browser can tell, the box shows for it alone */
     @supports selector(:has(*)) {
         form[name="custom_field_form"]:has(select[name="custom_field_form[type]"]):not(:has(select[name="custom_field_form[type]"] option[value="choice"]:checked)) .mb-3:has(textarea[name="custom_field_form[choices]"]) { display: none; }

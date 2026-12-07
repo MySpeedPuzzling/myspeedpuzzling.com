@@ -203,7 +203,7 @@
         justify-content: center;
         opacity: 0.92;
 
-        &.active { color: var(--bs-primary); }
+        &.active { color: var(--#{$prefix}primary); }
     }
 }
 

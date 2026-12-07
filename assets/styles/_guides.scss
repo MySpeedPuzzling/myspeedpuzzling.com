@@ -362,7 +362,7 @@
 }
 
 .guide-table tbody tr.guide-table-highlight > * {
-    --bs-table-accent-bg: #{rgba($primary, .08)};
+    --#{$prefix}table-accent-bg: #{rgba($primary, .08)};
 
     font-weight: 600;
 }

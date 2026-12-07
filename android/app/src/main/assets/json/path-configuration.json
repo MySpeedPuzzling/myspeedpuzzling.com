@@ -531,6 +531,14 @@
         },
         {
             "patterns": [
+                "^/native/signed-in(?:\\?.*)?$"
+            ],
+            "properties": {
+                "presentation": "replace_root"
+            }
+        },
+        {
+            "patterns": [
                 "^/cas-pridan/[^/?]+(?:\\?.*)?$",
                 "^/en/time-added/[^/?]+(?:\\?.*)?$",
                 "^/es/tiempo-anadido/[^/?]+(?:\\?.*)?$",

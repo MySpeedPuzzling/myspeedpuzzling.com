@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\UserAccount;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Controller\Native\NativeHistoricalLocationController;
 use SpeedPuzzling\Web\Controller\Native\NativeSignInGateController;
+use SpeedPuzzling\Web\Controller\Native\NativeTabController;
 use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
@@ -59,8 +60,14 @@ final class NativeEndpointsTest extends WebTestCase
         self::assertSame('hotwire://fragment/web', $android['rules'][0]['properties']['uri']);
         self::assertSame('hotwire://fragment/web/modal/sheet', $this->propertiesFor($android, '/login')['uri']);
 
-        // Same rules apart from the Android destinations
-        self::assertSame(array_column($ios['rules'], 'patterns'), array_column($android['rules'], 'patterns'));
+        // Same rules apart from the Android destinations and Android's own `replace_root` of the sign-in link's landing
+        // (testTheAndroidSignInLinkLandingStartsTheMeTabOver)
+        $androidOnly = [['^/native/signed-in(?:\?.*)?$']];
+        self::assertSame(array_column($ios['rules'], 'patterns'), array_values(array_filter(
+            array_column($android['rules'], 'patterns'),
+            static fn (array $patterns): bool => !in_array($patterns, $androidOnly, true),
+        )));
+        self::assertContains($androidOnly[0], array_column($android['rules'], 'patterns'));
 
         $browser->request('GET', '/native/path-configuration/windows_v1.json');
         self::assertResponseStatusCodeSame(404);
@@ -530,6 +537,27 @@ final class NativeEndpointsTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->request('GET', '/logout');
         self::assertResponseRedirects('/');
+    }
+
+    /**
+     * Where the e-mailed sign-in link lands in the Android app (Known issue #8, LoginLinkSuccessHandler): the Me tab's
+     * start under its own name, a fresh root in Android's path configuration only - iOS moves any other `replace_root`
+     * to Home (the sign-out landing), so it must never see one here.
+     */
+    public function testTheAndroidSignInLinkLandingStartsTheMeTabOver(): void
+    {
+        $browser = self::createClient();
+
+        $android = $this->propertiesFor($this->pathConfiguration($browser, 'android'), NativeTabController::SIGNED_IN);
+        self::assertSame('replace_root', $android['presentation'] ?? null);
+        self::assertArrayNotHasKey('presentation', $this->propertiesFor($this->pathConfiguration($browser, 'ios'), NativeTabController::SIGNED_IN));
+        // Only that path: not the tab start URLs, not a page under it
+        self::assertArrayNotHasKey('presentation', $this->propertiesFor($this->pathConfiguration($browser, 'android'), '/native/tab/profile'));
+        self::assertArrayNotHasKey('presentation', $this->propertiesFor($this->pathConfiguration($browser, 'android'), NativeTabController::SIGNED_IN . '/x'));
+
+        // It is the Profile tab's start: the gate for a guest, the real page in one redirect for a player
+        $browser->request('GET', NativeTabController::SIGNED_IN, server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US', 'HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state', 'top-bar')]);
+        self::assertResponseRedirects('/native/en/sign-in/profile');
     }
 
     /**

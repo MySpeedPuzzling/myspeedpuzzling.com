@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Security;
 
 use SpeedPuzzling\Web\Controller\Native\NativeHistoricalLocationController;
+use SpeedPuzzling\Web\Controller\Native\NativeTabController;
 use SpeedPuzzling\Web\Entity\UserAccount;
+use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Value\Platform;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +32,12 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationSuccessHandlerI
  * to close: the refresh reloaded the screen whose own URL was that path - Android looped endlessly (docs/features/
  * mobile-apps/links-and-quick-actions.md, "Where the link lands in the apps"). So the link lands on the profile instead
  * of a native-only path; a normal booked page stays the target.
+ *
+ * In the Android app the link (without a booked page) lands at the Me tab's root instead (`/native/signed-in`,
+ * `replace_root` in Android's path configuration): the link opens as a page pushed on the Me tab - on a guest, over the
+ * sign-in gate - and the WebView's plain POST makes the profile one more pushed page, so the profile showed Back twice
+ * (the link's page, then the gate). iOS submits the link through Turbo, which replaces the link's page itself, and keeps
+ * the profile (its path configuration has no such rule: a `replace_root` there is the sign-out landing at Home).
  */
 final readonly class LoginLinkSuccessHandler implements AuthenticationSuccessHandlerInterface
 {
@@ -93,6 +102,10 @@ final readonly class LoginLinkSuccessHandler implements AuthenticationSuccessHan
 
         if ($returnUrl !== null) {
             return new RedirectResponse($returnUrl->path);
+        }
+
+        if ($fromLink && PlatformDetector::fromRequest($request) === Platform::Android) {
+            return new RedirectResponse(NativeTabController::SIGNED_IN);
         }
 
         return new RedirectResponse($this->urlGenerator->generate('my_profile'));

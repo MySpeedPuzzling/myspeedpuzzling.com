@@ -20,10 +20,17 @@ use Symfony\Component\Routing\Attribute\Route;
  * reloads redirect chains). A guest's Add and Profile tabs start on a sign-in gate page (NativeSignInGateController),
  * never on the sign-in modal: a modal cannot be a tab's first screen. A signed-in player's Profile tab starts on the
  * "You" page in shells with the native top bar (`top-bar`, NativeYouController), on the own profile in older ones.
+ *
+ * `/native/signed-in` is the Profile tab's start under another name: where the e-mailed sign-in link lands in the
+ * Android app (LoginLinkSuccessHandler). The Android path configuration gives it `replace_root`, so the link's page and
+ * the guest gate under it go and the tab is left on its first screen, as after a sign-in in the sheet
+ * (docs/features/mobile-apps/native-chrome.md "Sign-in link lands at the Me tab's root").
  */
 final class NativeTabController extends AbstractController
 {
     public const array LOCALES = ['en', 'cs', 'de', 'es', 'fr', 'ja'];
+
+    public const string SIGNED_IN = '/native/signed-in';
 
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -35,6 +42,12 @@ final class NativeTabController extends AbstractController
         name: 'native_tab',
         requirements: ['tab' => 'home|puzzles|add|community|profile'],
         defaults: [UserLocaleListener::KEEPS_PLAYER_LOCALE => true],
+        methods: ['GET'],
+    )]
+    #[Route(
+        path: self::SIGNED_IN,
+        name: 'native_signed_in',
+        defaults: ['tab' => 'profile', UserLocaleListener::KEEPS_PLAYER_LOCALE => true],
         methods: ['GET'],
     )]
     public function __invoke(string $tab, Request $request): RedirectResponse

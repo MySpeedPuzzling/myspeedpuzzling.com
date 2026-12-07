@@ -135,6 +135,7 @@ final readonly class NativeSnapshotPolicy
         'league_table' => 'live league standings',
         // The apps' own plumbing
         'native_tab' => 'a redirect to the tab\'s start page (Hotwire iOS #276: a redirect target must never meet a copy)',
+        'native_signed_in' => 'where the sign-in link lands in the Android app: a redirect to the Me tab\'s start page',
         'native_shortcut' => 'a redirect of a quick action',
         'native_sign_in_gate' => 'the guest gate; a signed-in player is redirected away',
         'native_welcome' => 'the guest Home',

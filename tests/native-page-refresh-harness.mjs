@@ -191,6 +191,10 @@ const fetchStub = async (url, options = {}) => {
         const sent = options.body && typeof options.body.get === 'function' ? String(options.body.get('data')) : decodeURIComponent(String(options.body ?? target.search));
         const updates = sent.match(/"updated":(\{[^}]+\})/);
         componentRequests.push({ path: target.pathname, liveUrl: headers['X-Live-Url'] ?? null, updates: updates ? updates[1] : null });
+        // `componentDelayMs`: the server's render takes a while (the library keeps the root `aria-busy` meanwhile)
+        if (input.componentDelayMs) {
+            await new Promise((resolve) => setTimeout(resolve, input.componentDelayMs));
+        }
         if (componentsOffline) {
             throw new TypeError('Failed to fetch');
         }
@@ -202,6 +206,21 @@ const fetchStub = async (url, options = {}) => {
         return new Response(`<div id="msp-account-notices">${input.freshNotices ?? ''}</div>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     requests.push({ path: target.pathname, accept: String(accept ?? '') });
+    // The board's reveal: `rowsOffline` - no connection; `rowsDelayMs` - the answer takes a while (Turbo may cancel it)
+    if (target.pathname === '/en/ladder-rows') {
+        if (input.rowsOffline) {
+            throw new TypeError('Failed to fetch');
+        }
+        if (input.rowsDelayMs) {
+            await new Promise((resolve, reject) => {
+                const timer = setTimeout(resolve, input.rowsDelayMs);
+                options.signal?.addEventListener('abort', () => {
+                    clearTimeout(timer);
+                    reject(new DOMException('The operation was aborted.', 'AbortError'));
+                });
+            });
+        }
+    }
     // The player taps the board's gap row while the refresh's GET runs
     if (input.tapDuringGet && target.pathname === '/en/puzzle/1' && !String(accept ?? '').includes('turbo-stream')) {
         w.document.getElementById('gap-down')?.click();
@@ -218,6 +237,14 @@ const fetchStub = async (url, options = {}) => {
     return response;
 };
 w.fetch = fetchStub;
+// Turbo rethrows a failed request after handling it (a browser logs the unhandled rejection; node would stop here)
+if (input.rowsOffline) {
+    process.on('unhandledRejection', (error) => {
+        if (!(error instanceof TypeError)) {
+            throw error;
+        }
+    });
+}
 // jsdom has no Fetch API classes: Node's, as a browser's window has them
 w.Response = Response;
 // One fetch, as in a browser (window is the global object there): the library calls the bare `fetch`
@@ -784,6 +811,20 @@ switch (input.scenario) {
                 $('#board').removeAttribute('data-msp-quiet-render');
                 await settle(300);
             }
+        }
+        // The tap lands while the library re-renders the board from the server (`aria-busy` on its root, a real morph)
+        if (input.liveRender) {
+            const component = await live.getComponent($('#board'));
+            const rendering = component.render();
+            await settle(60);
+            out.busyAtTap = $('#board').getAttribute('aria-busy');
+            $('#gap-down').click();
+            await settle(60);
+            out.atTap = { requests: rowRequests().length, rows: rowsNow(), held: held(), disabled: $('#more-button')?.disabled ?? null };
+            await rendering;
+            await settle(500);
+            out.rowTexts = [...w.document.querySelectorAll('#times-board-rows tr')].map((row) => row.textContent.trim());
+            out.boardTextAfterRender = text('board-text');
         }
         out.revealed = rowsNow();
         out.rowRequests = rowRequests().map((request) => request.accept);

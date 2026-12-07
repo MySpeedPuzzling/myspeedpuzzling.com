@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Value\TeamComposition;
 
 /**
  * Seeds a puzzle leaderboard longer than PuzzleTimes::DEFAULT_LIMIT - the fixtures have
@@ -78,6 +80,63 @@ SQL,
         );
 
         return $playerIds;
+    }
+
+    /**
+     * $count pairs of new players, one pair time each on $puzzleId: pair n (1-based) solves in $firstSeconds + n seconds,
+     * finished a day ago - each pair a `puzzling_team` of its two members with the `team` snapshot, as a saved pair is
+     *
+     * @return list<string> the pairs' team ids, fastest first
+     */
+    protected function seedPairs(string $puzzleId, int $count, int $firstSeconds = 5000): array
+    {
+        $now = TestClock::SQL_NOW;
+        $database = self::getContainer()->get(Connection::class);
+        $teamIds = [];
+
+        for ($n = 1; $n <= $count; $n++) {
+            $members = [];
+            foreach (['a', 'b'] as $letter) {
+                $id = Uuid::uuid7()->toString();
+                $database->executeStatement(
+                    "INSERT INTO player (id, code, name, registered_at) VALUES (:id, :code, :name, {$now} - INTERVAL '1 year')",
+                    ['id' => $id, 'code' => 'leaderpair' . $n . $letter, 'name' => 'Leaderboard Pair ' . $n . strtoupper($letter)],
+                );
+                $members[] = ['player_id' => $id, 'player_name' => 'Leaderboard Pair ' . $n . strtoupper($letter)];
+            }
+
+            $teamId = Uuid::uuid7()->toString();
+            $database->executeStatement(
+                "INSERT INTO puzzling_team (id, composition_key, size, created_at) VALUES (:id, :key, 2, {$now})",
+                ['id' => $teamId, 'key' => TeamComposition::keyFromMemberKeys(array_map(static fn (array $member): string => strtolower($member['player_id']), $members))],
+            );
+            foreach ($members as $position => $member) {
+                $database->executeStatement(
+                    'INSERT INTO puzzling_team_member (id, team_id, member_key, player_id, position) VALUES (:id, :team, :key, :player, :position)',
+                    ['id' => Uuid::uuid7()->toString(), 'team' => $teamId, 'key' => strtolower($member['player_id']), 'player' => $member['player_id'], 'position' => $position],
+                    ['position' => ParameterType::INTEGER],
+                );
+            }
+
+            $database->executeStatement(
+                <<<SQL
+INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, team, puzzling_team_id, puzzling_type, puzzlers_count)
+VALUES (:id, :tracker, :puzzleId, :seconds, {$now} - INTERVAL '1 day', {$now} - INTERVAL '1 day', true, false, :team, :teamId, 'duo', 2)
+SQL,
+                [
+                    'id' => Uuid::uuid7()->toString(),
+                    'tracker' => $members[0]['player_id'],
+                    'puzzleId' => $puzzleId,
+                    'seconds' => $firstSeconds + $n,
+                    'team' => json_encode(['team_id' => null, 'puzzlers' => $members], JSON_THROW_ON_ERROR),
+                    'teamId' => $teamId,
+                ],
+                ['seconds' => ParameterType::INTEGER],
+            );
+            $teamIds[] = $teamId;
+        }
+
+        return $teamIds;
     }
 
     /**

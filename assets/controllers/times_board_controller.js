@@ -28,10 +28,11 @@ const RENDER_WAIT_MS = 10000;
  * again the gap row back between them). So from the first reveal on, the board holds a hidden mark
  * `<span hidden data-msp-refresh-hold="1">` (a child of the component's root, outside the table and every part a stream
  * replaces): the refresh never re-renders a board holding it, a copy keeps it. It is put in when the reveal is sent, so
- * a refresh whose GET is running sees it right before its re-render; a first reveal that brought nothing (204, no answer)
- * takes it away again. A tap while the refresh re-renders the board (`data-msp-quiet-render`, or the library's
- * `aria-busy` on the root) waits for that render, then is sent from the form it left. A copy taken mid-reveal (never kept:
- * Turbo marks the form `aria-busy` - native_page_cache.js) shows its buttons ready again. The web is untouched.
+ * a refresh whose GET is running sees it right before its re-render; a first reveal that brought no rows (204, a failed
+ * request, or one cut off by leaving the page before its answer - Turbo cancels it) takes it away again, so the copy kept
+ * for Back holds the first window only and is refreshed. A tap while the refresh re-renders the board
+ * (`data-msp-quiet-render`, or the library's `aria-busy` on the root) waits for that render once, then is sent from the
+ * form it left. A copy with buttons left disabled shows them ready again. The web is untouched.
  */
 export default class extends Controller {
     static values = {
@@ -200,8 +201,10 @@ export default class extends Controller {
         // to the button while it is still there (an answer with rows focuses the first new row itself)
         const nothingCame = event.detail?.fetchResponse?.statusCode === 204 || event.detail?.success === false;
 
-        // The apps: a first reveal that brought nothing leaves the board as rendered - the refresh may re-render it again
-        if (nothingCame && this.markedNow) {
+        // The apps: a first reveal that brought no rows leaves the board as rendered - the refresh may re-render it again.
+        // Only an answer that succeeded brought rows: a 204, a failed request and a reveal cut off by leaving the page (Turbo
+        // cancels it - the end then carries neither `success` nor an answer) did not
+        if (this.markedNow && (nothingCame || event.detail?.success !== true)) {
             this.board?.querySelectorAll(`[${HOLD}]`).forEach((mark) => mark.remove());
         }
         this.markedNow = false;

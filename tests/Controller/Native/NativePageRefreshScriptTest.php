@@ -124,6 +124,28 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertFalse($nothing['heldAfterReveal'], 'nothing came: the mark is taken away again');
         self::assertTrue($nothing['buttonsReady']);
         self::assertSame($fresh, $nothing['board']);
+
+        // No connection: the request fails (`success: false`) - no rows, no mark
+        $offline = $this->harness(['scenario' => 'board', 'start' => 'board', 'real' => true, 'reveal' => true, 'rowsOffline' => true, 'via' => 'back']);
+        self::assertCount(1, $this->list($offline, 'rowRequests'));
+        self::assertFalse($offline['heldAfterReveal'], 'a failed request: the mark is taken away again');
+        self::assertTrue($offline['buttonsReady']);
+        self::assertSame($fresh, $offline['board']);
+    }
+
+    /**
+     * "Show more" tapped, then a link before the answer: Turbo cancels the reveal (its end carries neither `success` nor
+     * an answer). No row came, so the mark goes with it - the copy kept for Back holds the first window and is refreshed,
+     * never held stale under a fresh page
+     */
+    public function testARevealCutOffByLeavingThePageLeavesNoHold(): void
+    {
+        $cutOff = $this->harness(['scenario' => 'board', 'start' => 'board', 'real' => true, 'reveal' => true, 'rowsDelayMs' => 3000, 'via' => 'back']);
+
+        self::assertTrue($cutOff['heldAfterReveal'], 'held while its answer is on the way');
+        self::assertSame([true], $cutOff['backFromCopy']);
+        self::assertSame(['rows' => ['row-0', 'row-1', 'gap', 'row-8'], 'limit' => '2', 'text' => 'board v2', 'held' => false], $cutOff['board'], 'the board refreshed with the page');
+        self::assertSame('puzzle v2', $cutOff['page']);
     }
 
     /**
@@ -138,6 +160,20 @@ final class NativePageRefreshScriptTest extends TestCase
         self::assertCount(1, $this->list($quiet, 'rowRequests'));
         self::assertTrue($quiet['heldAfterReveal']);
         self::assertTrue($quiet['buttonsReady']);
+
+        // The library's own re-render from the server (`aria-busy` on the root, a real morph): the tap waits, then is sent
+        // from the form the morph kept - the rows land after the render, held
+        $live = $this->harness(['scenario' => 'board', 'start' => 'board', 'real' => true, 'liveRender' => true, 'componentDelayMs' => 400]);
+        self::assertSame('true', $live['busyAtTap']);
+        self::assertSame(['requests' => 0, 'rows' => ['row-0', 'row-1', 'gap', 'row-8'], 'held' => false, 'disabled' => true], $live['atTap']);
+        self::assertSame(['1 v3', '2 v3', '3 v1', '4 v1', '5 v1', '6 v1', '7 v1', '8 v1', '9 v3'], $live['rowTexts'], 'the morph first, then the revealed rows');
+        self::assertSame('board v3', $live['boardTextAfterRender']);
+        self::assertCount(1, $this->list($live, 'rowRequests'));
+        self::assertTrue($live['heldAfterReveal']);
+        self::assertTrue($live['buttonsReady']);
+        /** @var array{limit: null|string} $board */
+        $board = $live['board'];
+        self::assertSame('8', $board['limit']);
 
         $web = $this->harness(['scenario' => 'board', 'start' => 'board', 'real' => true, 'reveal' => true, 'app' => false]);
         self::assertSame(['row-0', 'row-1', 'row-2', 'row-3', 'row-4', 'row-5', 'row-6', 'row-7', 'row-8'], $web['revealed']);

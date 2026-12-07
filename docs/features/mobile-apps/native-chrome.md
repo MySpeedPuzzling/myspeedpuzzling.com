@@ -1989,12 +1989,15 @@ Streams - the rows are appended next to the ones on screen, outside the board's 
     reveal is **sent**, not when its rows arrive: a refresh whose GET is running asks for the hold again right before its
     re-render and skips the board. A held board is never re-rendered, on Back nor when shown again; the rest of `<main>`
     is morphed; the page keeps its stamps (the copies' 10-minute cap counts from the board's own fetch, as for the puzzle
-    list). A first reveal that brought nothing (204, no answer) takes the mark away again. A board with nothing revealed
-    is re-rendered like the overview's (from the fresh page's markup, same props).
+    list). A first reveal that brought no rows takes the mark away again: only an answer that succeeded counts - a 204,
+    a failed request and a reveal cut off by leaving the page (Turbo cancels it; its `turbo:submit-end` carries neither
+    `success` nor an answer - found in review: the copy kept the mark over the first window and stayed stale after
+    Back) do not. A board with nothing revealed is re-rendered like the overview's (from the fresh page's markup, same
+    props).
   - **A tap during the board's re-render waits** for it (`data-msp-quiet-render` or the library's `aria-busy` on the
     root; it waits once, at most 10 s), then is sent from the form it was made on (`requestSubmit`) - the render would put the gap row
-    back over the rows it brings. A copy taken mid-reveal is never kept (Turbo marks the form `aria-busy`); the
-    controller sets its buttons ready at `connect()` all the same.
+    back over the rows it brings. The controller sets its buttons ready at `connect()` (a copy with buttons left
+    disabled).
   - **The reveal drops no copy**: `native_page_cache.js` dropped every WebView's copies on any Turbo form submission - the
     reveal's GET form too, which also left the board's own page of an older generation, so it was never kept for Back.
     A GET form (or button) with `data-turbo-stream` changes nothing on the server (no state change on GET -
@@ -2006,11 +2009,13 @@ Streams - the rows are appended next to the ones on screen, outside the board's 
     the copy (never the live page), like flash messages and toasts.
   Pins: `NativePageRefreshScriptTest` (the real Turbo, live library and both controllers in jsdom, a real stream answer:
   Back and shown again keep rows 3-8 with "Show more"'s new window, the board not re-rendered, the page around it
-  refreshed, nothing focused again; a tap during the refresh's GET; nothing revealed or a 204 = refreshed; a tap during
-  the re-render waits; the web holds nothing), `NativePageCacheScriptTest` (stream GET keeps, plain GET / POST drop; the
+  refreshed, nothing focused again; a tap during the refresh's GET; nothing revealed, a 204, no connection or a reveal
+  cut off by a link = refreshed; a tap during the refresh's or the library's own re-render (a real morph) waits; the web
+  holds nothing), `NativePageCacheScriptTest` (stream GET keeps, plain GET / POST drop; the
   announcer out of the copy), `NativeSnapshotPolicyTest`, `NativeSnapshotCacheTest` (web, old shells: `no-cache`, no meta),
-  `RefreshedPageRowIdsTest` (rows keyed by the time, unique with every revealed row), `PrivateProfileCanaryTest` (the
-  private player's id nowhere on the apps' boards nor in their revealed rows). The web's HTML is byte-identical (no Twig
+  `RefreshedPageRowIdsTest` (rows keyed by the time, unique with every revealed row), `PrivateProfileCanaryTest` (30 seeded
+  pairs push the private player's masked pair below the first window: her id nowhere on the apps' pairs board nor in the
+  stream answer that reveals her pair - the friend she allowed sees her name only there). The web's HTML is byte-identical (no Twig
   changed; the board diffed before / after for a web user agent - the PR). No app build needed.
 
 ## Verified

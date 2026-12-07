@@ -76,6 +76,11 @@
         </div>
     {% endif %}
 
+    {# "N puzzles in your collection have no barcode yet" - the owner only (docs/features/puzzles-needing-improvement.md) #}
+    {% if isOwnProfile %}
+        <twig:Collections:BarcodesHint />
+    {% endif %}
+
     {# The collection the pickers preselect (docs/features/collections/default-collection.md) - the owner's, members with own collections #}
     {% set default_collection_id = null %}
     {% if isOwnProfile and logged_user.profile.activeMembership and collections|filter(c => c.collectionId is not null)|length > 0 %}

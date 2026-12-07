@@ -59,6 +59,9 @@ readonly final class ExportableSolvingTime
         public null|int $finishedLaterSeconds = null,
         // ... and the time limit the pieces were placed in (UnfinishedPace)
         public null|int $timeLimitSeconds = null,
+        // Photos 2-5 of the result (docs/features/result-photos.md): their URLs in order, separated by a space - empty
+        // without any
+        public string $morePhotoUrls = '',
     ) {
         $this->ppm = $secondsToSolve !== null && $secondsToSolve > 0
             ? (new SolvingTime($secondsToSolve))->calculatePpm($piecesCount, $playersCount)
@@ -78,6 +81,7 @@ readonly final class ExportableSolvingTime
      *     pieces_placed?: null|int,
      *     finished_later_seconds?: null|int,
      *     time_limit_seconds?: null|int,
+     *     more_photos?: null|string,
      *     tracked_at: string,
      *     first_attempt: bool,
      *     unboxed: bool,
@@ -162,6 +166,10 @@ readonly final class ExportableSolvingTime
             piecesPlaced: $row['pieces_placed'] ?? null,
             finishedLaterSeconds: $row['finished_later_seconds'] ?? null,
             timeLimitSeconds: $row['time_limit_seconds'] ?? null,
+            morePhotoUrls: implode(' ', array_map(
+                static fn (string $path): string => $baseUrl . '/' . $path,
+                array_values(array_filter(explode(' ', $row['more_photos'] ?? ''), static fn (string $path): bool => $path !== '')),
+            )),
         );
     }
 
@@ -223,6 +231,7 @@ readonly final class ExportableSolvingTime
             'finished_later_seconds' => $this->finishedLaterSeconds,
             // ... and the round's time limit the pieces were placed in (their pace: pieces_placed ÷ minutes)
             'time_limit_seconds' => $this->timeLimitSeconds,
+            'more_photo_urls' => $this->morePhotoUrls,
         ];
     }
 }

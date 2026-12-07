@@ -150,6 +150,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetSolvingTimesLookup.php' => self::NEUTRAL,
         'Query/GetStopwatchMilestones.php' => self::PERFORMANCE,
         'Query/GetStoredFileReferences.php' => self::NEUTRAL,
+        'Value/ResultPhotoPaths.php' => 'A result\'s photos 2-5 of a row the calling query already chose (docs/features/result-photos.md) - no figure, no other row.',
         'Query/GetSuspicionEntryFacts.php' => 'neutral: the time verification - cases exist for timed results only.',
         'Query/GetSuspiciousTimeCandidates.php' => self::PERFORMANCE,
         'Query/GetSuspiciousTimeCaseDetail.php' => self::ADMIN,

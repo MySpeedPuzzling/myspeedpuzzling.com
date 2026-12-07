@@ -364,6 +364,18 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   - `src/Controller/PhotoUploadStartController.php` — 404 while off
 - **Remove when:** a few weeks of telemetry without trouble — then drop the flag, keep the code paths.
 
+## Result photos: up to 5 per result (`RESULT_PHOTOS`)
+
+- **Feature:** the photo row of the add/edit-time form and the separate step saving photos 2-5
+  (`docs/features/result-photos.md` "As built: phase 1")
+- **Flag:** env var `RESULT_PHOTOS` → parameter `resultPhotos` (`config/services.php`), read only by
+  `ResultPhotosForm::isEnabled()` (also needs `directPhotoUploads` - photos 2-5 travel only as tokens).
+- **Default:** **ON** (`1`). It is the kill switch: `0` = the form is the single photo field again and a submitted row
+  is ignored; photos already saved stay shown.
+- **Gated files:** `src/Services/ResultPhotos/ResultPhotosForm.php` (`forForm()` null → `_solving_time_form.html.twig`
+  shows the old field; `saveSubmitted()` / `coverBeforeEdit()` do nothing)
+- **Remove when:** phase 2 has been live a few weeks without trouble - then drop the flag, keep the fail-open step.
+
 ## Photos of the player's own copy (`COPY_PHOTOS`)
 
 - **Feature:** up to 6 private photos on a collection item ("Your copy"), kept on "Previously owned" and offered to a
@@ -523,6 +535,14 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Gated files:** `src/Services/OnlineRounds/{OnlineCvSettings,OnlineCvClient,OnlineCvInputs}.php`, `src/MessageHandler/{CheckOnlineFinishPhoto,CheckOnlineRoundFinishPhotos}Handler.php` (+ the dispatch in `VerifyOnlineMediaHandler`), `src/ConsoleCommands/CheckOnlineRoundCompletenessCommand.php`, the completeness parts of `OnlineReview` / `OnlineAccuracy` and of `templates/online_rounds/{review,review_texts,accuracy}.html.twig`, `assets/online/review_check.js` (used only while `round.completenessCheck`); the reference image card of `OnlineRoundSettingsController` + `templates/online_rounds/settings.html.twig` (stream RF - the upload form, preview, "Remove", "Check the finish photos again"; off: no card - an uploaded reference stays and is used again once the check is on)
 - **Tests:** `.env.test` keeps it off; the tests of it turn it on (`tests/OnlineCvTesting.php`) with the worker answering from `OnlineCvHttpMock`
 - **Remove when:** never - it is configuration, like `LIVEKIT_*`. Emptying it is the kill switch
+
+## Open Icecat on a missed scan (`ICECAT_USERNAME` = the switch, no flag)
+
+- **Feature:** when a scanned barcode finds no puzzle and its brand code suggests none, the add-time form asks Open Icecat what the product is and shows "Looks like: …" with the catalogue's puzzles that are it, or "Add it" (`docs/features/barcode-scanner/missed-scan-suggestions.md` §2-3)
+- **Switch:** `IcecatLookup::isEnabled()` - `ICECAT_USERNAME` non-empty. `.env` sets Open Icecat's public account `openIcecat-live` (free, no key), so it is **on wherever the committed `.env` is read, production included**. Empty = off: no request to Icecat, the add form carries no `icecat-url` value (`icecat_lookup_enabled()`), never shows "Looking it up…"; the endpoint answers `{found: false}`; the link endpoint links brand-code suggestions only. The brand-code suggestions (§1) have no switch
+- **Gated files:** `src/Services/Icecat/IcecatLookup.php`, `src/Controller/SearchPuzzleByEanIcecatController.php`, the Icecat half of `LinkSuggestedPuzzleEanController::isSuggested()`, `src/Twig/IcecatTwigExtension.php` + the `icecat-url` value in `templates/_solving_time_form.html.twig`, the Icecat part of `time_form_autocomplete_controller.js` (`_offerMissSuggestions()`)
+- **Tests:** on in the test container with `Tests\TestDouble\IcecatHttpMock` (`config/services_test.php`) - no test calls the real service
+- **Remove when:** never - it is configuration. Emptying it is the kill switch (also if Icecat ever changes its terms)
 
 ## Retired: Google/Apple social login flags + admin-only stage (removed 2026-09-29)
 

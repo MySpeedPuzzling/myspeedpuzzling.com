@@ -58,6 +58,24 @@ final class PuzzleAddControllerTest extends WebTestCase
     }
 
     /**
+     * The quiet "Scan the barcode…" line under a new puzzle's empty EAN field - CSS shows it while the field is empty,
+     * which needs the input's blank placeholder (docs/features/puzzles-needing-improvement.md)
+     */
+    public function testANewPuzzlesEmptyEanFieldEncouragesScanning(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/puzzle-add');
+
+        $this->assertResponseIsSuccessful();
+        $field = $crawler->filter('.ean-nudge-field');
+        self::assertCount(1, $field);
+        self::assertSame(' ', $field->filter('input[data-time-form-autocomplete-target="eanInput"]')->attr('placeholder'));
+        self::assertStringContainsString('Scan the barcode', $field->filter('[data-testid="ean-nudge"]')->text());
+    }
+
+    /**
      * Regression (2026-11-07..09): without an explicit action the form posted to whatever the address bar said - the
      * page before (hub, puzzle page) when it lagged behind - got a 200 Turbo dropped, and Save did nothing
      */

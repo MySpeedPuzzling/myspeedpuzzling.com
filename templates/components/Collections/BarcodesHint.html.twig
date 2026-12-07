@@ -1,0 +1,28 @@
+{#
+    "N puzzles in your collection have no barcode yet" (docs/features/puzzles-needing-improvement.md "Scan the barcodes of
+    your puzzles"). One small line: the link opens the improvement list of the player's collections, where each row has
+    "Scan barcode"; × dismisses it for good (dismiss-hint, HintType::CollectionBarcodes).
+#}
+{% if this.shown %}
+    <div {{ attributes.defaults({class: 'collection-barcodes-hint alert alert-light border small d-flex align-items-center gap-2 py-2 px-3 mb-3'}) }}
+         data-testid="collection-barcodes-hint"
+         {{ stimulus_controller('dismiss-hint', {
+             url: path('dismiss_hint'),
+             type: constant('SpeedPuzzling\\Web\\Value\\HintType::CollectionBarcodes').value,
+         }) }}
+    >
+        <i class="bi bi-upc-scan fs-5 text-primary flex-shrink-0" aria-hidden="true"></i>
+        <p class="mb-0 flex-grow-1">
+            {{ 'collections.barcodes_hint.text'|trans({'%count%': this.count}) }}
+            {{ 'collections.barcodes_hint.help'|trans }}
+            {% if xp_system_visible() %}{{ 'collections.barcodes_hint.karma'|trans }}{% endif %}
+            <a href="{{ path('puzzles_needing_improvement', {missing: 'ean', collection: 1}) }}" class="fw-semibold text-nowrap">{{ 'collections.barcodes_hint.link'|trans }}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></a>
+        </p>
+        <button type="button"
+                class="btn-close flex-shrink-0"
+                aria-label="{{ 'collections.barcodes_hint.dismiss'|trans }}"
+                title="{{ 'collections.barcodes_hint.dismiss'|trans }}"
+                {{ stimulus_action('dismiss-hint', 'dismiss') }}
+        ></button>
+    </div>
+{% endif %}

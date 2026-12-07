@@ -26,6 +26,11 @@ return App::config([
                 'email_domain_mail_cache' => [
                     'adapters' => ['cache.app'],
                 ],
+                // What Open Icecat knows about a barcode the catalogue does not (IcecatLookup) - a product 30 days,
+                // "not known" 7 days, a failed request never
+                'icecat_lookup_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
                 // The APNs provider JWT and the FCM access token (ApnsClient, FcmClient): 50 minutes each, shared by
                 // every consumer - Apple refuses a provider token renewed more often than every 20 minutes
                 'push_provider_token_cache' => [

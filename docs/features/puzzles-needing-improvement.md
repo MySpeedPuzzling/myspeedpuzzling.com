@@ -93,6 +93,42 @@ neither fills the hidden placeholder `improvement-proposed-<id>` with "Suggested
 target is not on the page does nothing, so other pages are unaffected. One partial renders every badge:
 `puzzle-report/_improvement_badge.html.twig`.
 
+## Scan the barcodes of your puzzles (2026-12-07)
+
+Jan (2026-12-07), after the EAN coverage research: players love scanning boxes, yet about 1 in 3 scans finds nothing,
+so ask owners to scan the boxes they have at home, and encourage a barcode on new puzzles - **without bothering
+anybody: no extra click, nothing that blocks**.
+
+- **"Scan barcode" on a row** (signed-in players, every filter): rows with "EAN missing" and no EAN suggestion waiting
+  get a primary icon button `#improvement-scan-<puzzleId>` (text from 992 px up) next to "Suggest a change". One
+  scanner modal for the page (the add form's: `barcode_scanner_controller.js`, full screen and the shell's own scanner
+  in the apps - `data-native-scanner-sheet`), driven by `improvement_scan_controller.js`: the row's button opens it for
+  that puzzle (its name under the title), the first code read closes it and is posted (stateless CSRF
+  `LinkScannedBarcodeController::CSRF_TOKEN_ID`) to `link_scanned_barcode` (`POST /{locale}/puzzle/{id}/scanned-barcode`,
+  `IS_AUTHENTICATED_REMEMBERED`). The controller dispatches multiscan's **`LinkEanToPuzzle`** - the same policy: the
+  puzzle has no code → written at once with a self-approved audit change request (1 karma, docs/features/karma.md); it
+  got a code meanwhile → a pending proposal of the union; another puzzle carries the code → refused; a secret puzzle →
+  refused like any failure. **Free for every signed-in player**: the box in hand is the proof, and multiscan's paid part
+  is the batch, not the link. The answer is a Turbo stream (`puzzle-report/_barcode_scanned_stream.html.twig`): the
+  badge becomes "Barcode added" (`need: 'ean_added'`) or "EAN suggested, waiting for review", the scan button goes, a
+  toast names the code (+ "+1 karma" while karma is visible); a refusal is only a red toast with 422 - the row stays.
+- **The banner** `<twig:Collections:BarcodesHint />` on the owner's own puzzle library (the hub where the shelf is
+  managed; never another player's page, never guests - not on the collection pages: their statement budget is spent,
+  `YourCopyTest`): one small line "12 puzzles in your collection have no barcode yet. Scan the boxes so
+  everyone finds them faster. You earn karma for each one. **Scan them ›**" → this list with `missing=ean&collection=1`.
+  The number is `GetPuzzlesNeedingImprovement::countBarcodesToScanInCollections()`: the EAN filter's puzzles in any
+  of the player's collections **minus those with an EAN (or "no barcode") suggestion waiting** - the player may have
+  suggested it already. Shown only while > 0; × dismisses it **for good** (`HintType::CollectionBarcodes`, the usual
+  `dismiss-hint`): a nudge that comes back would be the bother Jan ruled out. **One statement**: the dismissal is a
+  `NOT EXISTS` inside the count (`countBarcodesToScanInCollections($playerId, HintType::CollectionBarcodes)`), on the
+  owner's library only.
+- **The add form's new puzzle** (`_solving_time_form.html.twig`, add page and collection mode alike): a muted line
+  under the empty EAN field - "Scan the barcode, and the next person with this box finds the puzzle in one scan. You
+  earn karma for it." (the karma sentence while karma is visible; an approved puzzle with an EAN earns its adder 1).
+  **CSS only** (`_optional-rows.scss`): the input carries a blank placeholder and `.ean-nudge-field:has(input:placeholder-shown)`
+  shows the line; any code in the field (typed or scanned) hides it; a browser without `:has()` never shows it. No JS,
+  no validation, no handler touched (the add form must never break).
+
 ## Puzzle page hint
 
 Signed-in players see under the puzzle page's action buttons "Help improve this puzzle: EAN missing · better image

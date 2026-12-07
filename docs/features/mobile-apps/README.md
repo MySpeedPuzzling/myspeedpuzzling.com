@@ -70,15 +70,87 @@ unchanged):
 
 ## App Store / Play pre-submission checklist
 
-- [ ] No purchase UI or purchase route reachable in the apps (D5 canary green)
-- [ ] Account deletion reachable in-app (5.1.1(v)); revoke the Sign in with Apple token on deletion (store it at sign-in)
-- [ ] Report + block on every user-generated content surface (1.2): profiles, results/photos, chat, marketplace, comments
-  - 2026-12-02: report on profiles, result comments and listings + admin queue and e-mail ([../content-reports.md](../content-reports.md));
-    finish photos are owner-only. Open: ratings, an admin action that clears an avatar / bio / comment
-- [ ] Demo account + Notes for Review (multiplatform membership explained, no purchase in app) - the four review
-  accounts: [releasing.md "Store review demo accounts"](releasing.md#store-review-demo-accounts)
-- [ ] Apple account type (Individual vs Organization) confirmed; EU trader status in both stores
-- [ ] Privacy nutrition labels / Play data safety, privacy policy URL, age rating, export compliance (`ITSAppUsesNonExemptEncryption = NO`)
-  - 2026-12-02: support page `/en/contact`, privacy/terms/support reachable in the apps, GA off in the apps,
-    privacy policy + Terms draft (apps, processors, children) **waiting for Jan** - STATUS.md "Store review readiness"
-- [ ] Guests can use the app without signing in (5.1.1)
+Refreshed 2026-12-07 by the App Store readiness audit (App Review Guidelines of 2026-10-16). **done** = in the repo and
+checked, **open** = code or doc work still to do, **Jan** = console, phone or production - only Jan can do or confirm it.
+Guideline numbers in brackets.
+
+**Binary (iOS)**
+- [x] done - iPhone only (`TARGETED_DEVICE_FAMILY: "1"`, `ios/project.yml`): screenshots for the 6.9" iPhone only
+  (1320 × 2868 or 1290 × 2796, portrait), no iPad set. App Review may still open it on an iPad in compatibility mode.
+- [x] done - `ITSAppUsesNonExemptEncryption = NO` (HTTPS only): no export compliance question per build.
+- [x] done - Usage strings in 6 locales: camera, microphone, photo library and, since 2026-12-07, **adding to the
+  photo library** (`NSPhotoLibraryAddUsageDescription` - the share sheet's "Save Image" of a result card or QR code,
+  WebKit's "Save to Photos"; iOS requires the key for any write to Photos) [2.1, 5.1.1(ii)].
+- [x] done - Privacy manifests: the app declares UserDefaults (CA92.1, since 2026-12-07 - `InstallationId.swift`), the
+  widget too; no tracking; Hotwire Native 1.3.1 uses no required-reason API [5.1.2].
+- [x] done - Push: `aps-environment` = production in Release; no background modes (none needed) [2.5.4].
+- [ ] **Jan** - a **new build from main after the 2026-12-07 audit PR** (the plist and the manifest are in the binary):
+  Actions → iOS → `production`; pick a build named "MySpeedPuzzling", never "MSP Sandbox" (releasing.md).
+- [ ] **Jan** - on a phone with that build: Sign in with Apple (App Review tries it), a push, the widget, a universal
+  link, "Save Image" from a result card's share sheet (STATUS "Road to launch" 1, device-only checks) [2.1].
+
+**Purchases** [3.1.1, 3.1.2, 2.1(b)]
+- [x] done - no web purchase route or link in the apps (D5, `NativeAppPurchaseCanaryTest`); the paywall shows the
+  store's prices, the period, auto-renewal and how to cancel, Restore, Terms of Use and Privacy Policy
+  (`membership/native_store.html.twig`).
+- [x] done - Terms of Use link at the end of every App Store description (2026-12-07; fr-FR is at 3,986 of 4,000
+  characters).
+- [ ] **Jan** - on production at submission: `STORE_BILLING_ENABLED_IOS=1`, `LEGAL_TEXTS_V2=1`,
+  `STORE_BILLING_ACCEPT_SANDBOX=1` - with the switch off the app shows no paywall and the attached subscriptions
+  cannot be found (2.1(b)). The repo cannot tell the live value.
+- [ ] **Jan** - version 1.0: both subscriptions added to the version, each with its review screenshot and note "Me tab →
+  Membership", state "Ready to Submit" (billing-runbook.md Apple 7, 14); Paid Apps agreement active.
+- [ ] **Jan** - the trial: `STORE_BILLING_OFFER_TRIAL` stays `0` until the sandbox spike (an iOS 17/18 phone:
+  `allowIntroductoryOffer: false` really suppresses the trial - billing-runbook.md "Then, before the trial is switched
+  on"). On our paywall the notes' "accounts our server marks eligible" holds either way; what StoreKit's own purchase
+  sheet shows on iOS 17/18 depends on that pending sandbox check.
+- [ ] **Jan, after the approval** - Streamlined Purchasing off; the Production test notification again; lift the
+  reconcile pause (billing-runbook.md Apple 10, 12).
+
+**Accounts and privacy** [5.1.1, 4.8]
+- [x] done - guests use Home, Puzzles and Community without an account [5.1.1(v)].
+- [x] done - account deletion in the app: Me → Edit profile → Danger zone, and ☰ → Delete account; the Sign in with
+  Apple token is revoked on deletion [5.1.1(v)].
+- [ ] open - the deletion is confirmed by an e-mailed link that opens in the browser (`confirm_account_deletion` is not
+  an app link); App Review cannot read the demo mailbox, so the notes ask them to delete an account of their own. A
+  confirmation inside the app would remove the risk (code change).
+- [x] done - privacy policy, terms, support and data deletion reachable in the app (☰, Edit profile) and in the
+  listing; support page `/en/contact` with `support@myspeedpuzzling.com` [1.5, 5.1.1(i)].
+- [x] done - Sign in with Apple shown wherever the other social logins are (same component) [4.8].
+- [ ] **Jan** - App Privacy "Other Data" covers the year of birth (privacy-answers.md).
+- [ ] **Jan** - "Sign in with Apple for Email Communication" lists the domains we send from (mail goes through SES since
+  2026-10; auth-hardening/setup-apple.md §4) - otherwise a Hide My Email account never gets its sign-in or deletion
+  e-mail.
+- [x] done - Apple Individual account, EU trader status in both stores, age rating 13+ saved (privacy-answers.md).
+
+**User-generated content** [1.2]
+- [x] done - Terms with zero tolerance accepted at sign-up; Report on profiles, result comments, listings and chats;
+  Block on profiles and chats; message requests; every report e-mailed and queued ([../content-reports.md](../content-reports.md)).
+- [ ] open - an admin action that clears an avatar / bio / result comment (today SQL); Report on ratings.
+
+**Review information** [2.1, 2.3.1]
+- [x] done - `ios/fastlane/metadata/review_information/notes.txt` (2026-12-07): native parts, demo accounts, paywall,
+  deletion, UGC - under 4,000 characters with room for one line typed by hand; never a password in the file.
+- [ ] **Jan** - `APP_REVIEW_DEMO_USER` / `_PASSWORD` = **`app-review-expired@`** (the paywall and a sandbox purchase are
+  what App Review must test); after the last metadata upload add the line `Lifetime account password: …` at the end of
+  the Notes in App Store Connect by hand (a later upload with the demo secrets overwrites the Notes - add it again).
+- [ ] **Jan** - final 6.9" screenshots in 6 locales (store/updating-listings.md) [2.3.3].
+
+**Submission day (iOS 1.0), in order**
+1. Production: the switches above; sign in once as each demo account on production (the password works, no e-mail
+   banner). Nothing new that shows players' content to others (a photo or UGC flag) is switched on while the review
+   runs.
+2. The new build from main processed in TestFlight; the phone checks above passed on it, and **signed in as
+   `app-review-expired@`, Me → Membership shows the paywall with both prices** (one check for the switches, the
+   products and a leftover sandbox subscription).
+3. GitHub environment `app-store`: `APP_REVIEW_DEMO_USER` / `_PASSWORD` = the expired account (both secrets, before
+   the upload - `notes.txt` names that account). Actions → *Store listings* → App Store `version`, dry-run, then upload
+   (texts, notes, demo account; screenshots with artwork).
+4. App Store Connect → 1.0: the build, both subscriptions, App Review Information (sign-in required, contact), the
+   Notes' hand-typed line, release **manually**, then *Add for Review*.
+5. After the approval: Streamlined Purchasing off, the Production test notification, the reconcile pause lifted, the
+   release on launch day.
+
+**Google Play**
+- [ ] **Jan** - merchant payment method verified before 2027-01-01; production access after 14 days of the closed test;
+  App access with `app-review@` and the pre-launch report with `play-review@` (releasing.md).

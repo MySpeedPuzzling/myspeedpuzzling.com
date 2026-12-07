@@ -155,6 +155,11 @@ then the icon; Play's store listing experiments can A/B test this once there is 
 
 ## Questions only Jan can answer
 
+Answered since (2026-12-07): 1 (the Help and support page `/en/contact` is live in 6 locales and is the
+support URL), 2, 5 (four review accounts - releasing.md), 6 (`primary_category.txt` / `secondary_category.txt`), 7
+(camera scanner and photo upload work in both shells), 10 (GA off in the apps), 11, 12 (Report built -
+`docs/features/content-reports.md`), 13 (`name.txt`). The questions stay below for the record.
+
 1. **Support URL - a blocker before submission, not a preference.** `/en/contact` is an unfinished Czech prototype
    ("Tato stránka nefunguje!") - it must not be the support URL. The listings point to the FAQ page for now, but it
    was not confirmed that the FAQ shows a way to contact us, which Apple requires (1.5: an easy way to contact you).

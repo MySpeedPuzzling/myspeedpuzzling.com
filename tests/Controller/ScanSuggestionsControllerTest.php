@@ -1,0 +1,239 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Manufacturer;
+use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\TestDouble\IcecatHttpMock;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\BrandCodeList;
+use SpeedPuzzling\Web\Value\EanList;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * A missed scan's "Is it this one?" and Open Icecat fallback (docs/features/barcode-scanner/missed-scan-suggestions.md)
+ * - the add form's three endpoints: the lookup's `suggestions`, the Icecat lookup and the link sent beside the save.
+ */
+final class ScanSuggestionsControllerTest extends WebTestCase
+{
+    // Trefl 10556 "Dogs in the garden" - the code carries the brand code
+    private const string SCANNED = '5900511105568';
+    private const string OTHER_EDITION_EAN = '5900511999990';
+
+    private KernelBrowser $browser;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        IcecatHttpMock::reset();
+    }
+
+    public function testAMissedScanSuggestsThePuzzleWhoseBrandCodeTheCodeCarries(): void
+    {
+        $puzzle = $this->puzzle('Dogs in the garden', brandCode: '10556');
+
+        $data = $this->lookup(self::SCANNED);
+
+        self::assertSame([], $data['puzzles']);
+        self::assertSame([ManufacturerFixture::MANUFACTURER_TREFL], array_column($data['brands'], 'id'));
+        self::assertSame([$puzzle], array_column($data['suggestions'], 'id'));
+        self::assertSame('brand_code', $data['suggestions'][0]['reason']);
+        self::assertSame(ManufacturerFixture::MANUFACTURER_TREFL, $data['suggestions'][0]['brandId']);
+        self::assertSame($puzzle, $data['suggestions'][0]['option']['value']);
+        self::assertSame('10556', $data['suggestions'][0]['brandCode']);
+    }
+
+    public function testAPuzzleWithABarcodeOrAnotherCodeIsNotSuggested(): void
+    {
+        $this->puzzle('Dogs in the garden', brandCode: '10556', ean: self::OTHER_EDITION_EAN);
+        $this->puzzle('Cats in the garden', brandCode: '10557');
+
+        $data = $this->lookup(self::SCANNED);
+
+        self::assertSame([], $data['suggestions']);
+    }
+
+    public function testAFoundCodeAnswersAsBefore(): void
+    {
+        $data = $this->json('GET', '/en/puzzle-by-ean-search/' . PuzzleFixture::EAN_PUZZLE_300);
+
+        self::assertArrayNotHasKey('suggestions', $data);
+        /** @var array{puzzles: list<array{id: string}>} $data */
+        self::assertSame([PuzzleFixture::PUZZLE_300], array_column($data['puzzles'], 'id'));
+    }
+
+    public function testOpenIcecatIsForSignedInPlayersOnly(): void
+    {
+        $this->browser->request('GET', '/en/puzzle-by-ean-icecat/' . self::SCANNED);
+
+        self::assertFalse($this->browser->getResponse()->isSuccessful());
+        self::assertSame([], IcecatHttpMock::requests());
+    }
+
+    public function testOpenIcecatNamesTheProductAndTheCataloguePuzzlesThatAreIt(): void
+    {
+        // Another edition carries the brand code, another box of the same name and pieces has none
+        $byCode = $this->puzzle('Psi na zahradě', brandCode: '10556', ean: self::OTHER_EDITION_EAN);
+        $byName = $this->puzzle('Dogs in the Garden', pieces: 1000);
+        $this->puzzle('Dogs in the Garden', pieces: 500);
+        IcecatHttpMock::queue(IcecatHttpMock::product('Trefl', 'Dogs in the garden', 1000, '10556'));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $data = $this->json('GET', '/en/puzzle-by-ean-icecat/' . self::SCANNED);
+
+        self::assertTrue($data['found'] ?? null);
+        /** @var array{found: true, product: array<string, mixed>, brand: null|array{id: string, name: string}, candidates: list<array{id: string, reason: string}>} $data */
+        self::assertSame(['brand' => 'Trefl', 'name' => 'Dogs in the garden', 'piecesCount' => 1000, 'brandCode' => '10556'], $data['product']);
+        self::assertSame(ManufacturerFixture::MANUFACTURER_TREFL, $data['brand']['id'] ?? null);
+        // The brand code first
+        self::assertSame([$byCode, $byName], array_column($data['candidates'], 'id'));
+        self::assertSame('icecat', $data['candidates'][0]['reason']);
+        self::assertCount(1, IcecatHttpMock::requests());
+        self::assertStringContainsString('GTIN=' . self::SCANNED, IcecatHttpMock::requests()[0]);
+    }
+
+    public function testNothingKnownIsFoundFalse(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $data = $this->json('GET', '/en/puzzle-by-ean-icecat/' . self::SCANNED);
+
+        self::assertSame(['found' => false], $data);
+    }
+
+    public function testOpenIcecatDownIsFoundFalseNeverAnError(): void
+    {
+        IcecatHttpMock::queue(new \Symfony\Component\HttpClient\Response\MockResponse('', ['error' => 'Idle timeout reached']));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $data = $this->json('GET', '/en/puzzle-by-ean-icecat/' . self::SCANNED);
+
+        self::assertSame(['found' => false], $data);
+    }
+
+    public function testSavingWithTheSuggestedPuzzleLinksTheScannedCode(): void
+    {
+        $puzzle = $this->puzzle('Dogs in the garden', brandCode: '10556');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $data = $this->link($puzzle, self::SCANNED);
+
+        self::assertSame(['linked' => true], $data);
+        self::assertSame(self::SCANNED, $this->storedEan($puzzle));
+    }
+
+    public function testAPuzzleTheScanDidNotSuggestIsNeverLinked(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $data = $this->link(PuzzleFixture::PUZZLE_500_04, self::SCANNED);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('not_suggested', $data['error'] ?? null);
+        self::assertNull($this->storedEan(PuzzleFixture::PUZZLE_500_04));
+    }
+
+    public function testTheLinkNeedsItsToken(): void
+    {
+        $puzzle = $this->puzzle('Dogs in the garden', brandCode: '10556');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $this->browser->request('POST', "/en/scan-suggestion/{$puzzle}/link", server: [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ORIGIN' => 'http://localhost',
+        ], content: (string) json_encode(['ean' => self::SCANNED]));
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertNull($this->storedEan($puzzle));
+    }
+
+    public function testAnOpenIcecatCandidateWithAnotherCodeGetsAProposal(): void
+    {
+        $puzzle = $this->puzzle('Psi na zahradě', brandCode: '10556', ean: self::OTHER_EDITION_EAN);
+        IcecatHttpMock::queue(IcecatHttpMock::product('Trefl', 'Dogs in the garden', 1000, '10556'));
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $data = $this->link($puzzle, self::SCANNED);
+
+        self::assertSame(['linked' => true], $data);
+        // A puzzle with a code gets a proposal for review (LinkEanToPuzzleHandler), its code stays
+        self::assertSame(self::OTHER_EDITION_EAN, $this->storedEan($puzzle));
+    }
+
+    private function puzzle(string $name, int $pieces = 1000, null|string $brandCode = null, null|string $ean = null): string
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $trefl = $entityManager->find(Manufacturer::class, ManufacturerFixture::MANUFACTURER_TREFL);
+
+        $puzzle = new Puzzle(
+            id: Uuid::uuid7(),
+            piecesCount: $pieces,
+            name: $name,
+            approved: true,
+            manufacturer: $trefl,
+            brandCodes: BrandCodeList::fromStored($brandCode),
+            eans: EanList::fromStored($ean),
+        );
+        $entityManager->persist($puzzle);
+        $entityManager->flush();
+
+        return $puzzle->id->toString();
+    }
+
+    private function storedEan(string $puzzleId): null|string
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+
+        return $entityManager->find(Puzzle::class, $puzzleId)?->ean;
+    }
+
+    /**
+     * @return array{linked: bool, error?: string}
+     */
+    private function link(string $puzzleId, string $ean): array
+    {
+        /** @var array{linked: bool, error?: string} $data */
+        $data = $this->json('POST', "/en/scan-suggestion/{$puzzleId}/link", (string) json_encode(['ean' => $ean]), [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ORIGIN' => 'http://localhost',
+            'HTTP_X_CSRF_TOKEN' => 'csrf-token',
+        ]);
+
+        return $data;
+    }
+
+    /**
+     * @return array{puzzles: list<array{id: string}>, brands: list<array{id: string}>, suggestions: list<array{id: string, reason: string, brandId: string, brandCode: null|string, option: array{value: string}}>}
+     */
+    private function lookup(string $ean): array
+    {
+        /** @var array{puzzles: list<array{id: string}>, brands: list<array{id: string}>, suggestions: list<array{id: string, reason: string, brandId: string, brandCode: null|string, option: array{value: string}}>} $data */
+        $data = $this->json('GET', '/en/puzzle-by-ean-search/' . $ean);
+
+        return $data;
+    }
+
+    /**
+     * @param array<string, string> $server
+     *
+     * @return array<mixed>
+     */
+    private function json(string $method, string $url, null|string $content = null, array $server = []): array
+    {
+        $this->browser->request($method, $url, server: $server, content: $content);
+
+        $data = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($data);
+
+        return $data;
+    }
+}

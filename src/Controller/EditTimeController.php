@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetXpEntriesForSolve;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosForm;
 use SpeedPuzzling\Web\Services\CoPuzzlerPicker;
 use SpeedPuzzling\Web\Services\FirstTry\FirstTryFormCheck;
 use SpeedPuzzling\Web\Services\PhotoStash\EmptyPhotoParts;
@@ -67,6 +68,7 @@ final class EditTimeController extends AbstractController
         readonly private CoPuzzlerPicker $coPuzzlerPicker,
         readonly private FirstTryFormCheck $firstTryFormCheck,
         readonly private FormPhotoStash $formPhotoStash,
+        readonly private ResultPhotosForm $resultPhotosForm,
         readonly private EmptyPhotoParts $emptyPhotoParts,
         readonly private PuzzleChoicesBuilder $puzzleChoicesBuilder,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
@@ -313,6 +315,9 @@ final class EditTimeController extends AbstractController
                 $data->finishedAt = null;
             }
 
+            // The cover as it is before the save - a photo of the row may keep it as another photo (result-photos.md)
+            $coverBefore = $this->resultPhotosForm->coverBeforeEdit($request, $timeId);
+
             try {
                 // Didn't finish within the time limit: saved (or turned) unfinished through its own message; an
                 // unfinished result switched off becomes a finished (or relax) one - the stored row says which, never
@@ -337,6 +342,9 @@ final class EditTimeController extends AbstractController
                 // (docs/features/photo-uploads/README.md)
 
                 $this->addFlash('success', $this->translator->trans('flashes.time_edited'));
+
+                // The result's other photos - a step of its own after the save, one that never throws
+                $this->resultPhotosForm->saveSubmitted($request, $timeId, $player->playerId, newResult: false, coverBefore: $coverBefore);
 
                 if ($isModalRequest && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                     $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
@@ -363,6 +371,8 @@ final class EditTimeController extends AbstractController
                 }
             }
         }
+
+        $keptPhotos = $this->formPhotoStash->keep($editTimeForm, $restoredPhotos, $player->playerId, $browserPhotoMetadata);
 
         $templateParams = [
             'active_puzzle' => $activePuzzle,
@@ -399,7 +409,16 @@ final class EditTimeController extends AbstractController
             'duplicate_confirmed' => $duplicateConfirmed,
             'pace_check' => $paceCheck,
             'pace_confirmed' => $paceConfirmed,
-            'kept_photos' => $this->formPhotoStash->keep($editTimeForm, $restoredPhotos, $player->playerId, $browserPhotoMetadata),
+            'kept_photos' => $keptPhotos,
+            // The photo row (up to 5 photos) - null while switched off: the single photo field, as before
+            'result_photos' => $this->resultPhotosForm->forForm(
+                $request,
+                $player->playerId,
+                $keptPhotos,
+                editing: true,
+                coverPath: $solvedPuzzle->finishedPuzzlePhoto,
+                extraPaths: $solvedPuzzle->extraPhotos,
+            ),
             // Delete dialog warning: how much XP disappears with this solve (0 = hide line). Only the tracker gets the
             // dialog (docs/features/group-time-editing.md), so a group member editing the time costs no query
             'xp_delete_warning' => $solvedPuzzle->playerId === $player->playerId && $this->xpFeatureGate->isVisibleFor($player)

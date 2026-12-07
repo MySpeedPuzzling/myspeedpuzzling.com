@@ -68,6 +68,13 @@ readonly final class PuzzleResultAttempt
         public array $roundChoices = [],
         // An unfinished result's time limit (UnfinishedPace) - null on every other attempt
         public null|int $timeLimitSeconds = null,
+        /**
+         * Photos 2-5, in order (docs/features/result-photos.md) - set only for a viewer who may change the time
+         * (GetPuzzleResultDetail), empty for everybody else
+         *
+         * @var list<string>
+         */
+        public array $extraPhotos = [],
     ) {
     }
 
@@ -130,6 +137,7 @@ readonly final class PuzzleResultAttempt
             waitingEventName: $this->waitingEventName,
             roundChoices: $this->roundChoices,
             timeLimitSeconds: $this->timeLimitSeconds,
+            extraPhotos: $this->extraPhotos,
         );
     }
 }

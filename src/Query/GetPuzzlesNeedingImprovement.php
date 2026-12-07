@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\BrandNeedingImprovement;
 use SpeedPuzzling\Web\Results\PuzzleImprovementHint;
 use SpeedPuzzling\Web\Results\PuzzleNeedingImprovement;
+use SpeedPuzzling\Web\Value\HintType;
 use SpeedPuzzling\Web\Value\ImageAnalyzer;
 use SpeedPuzzling\Web\Value\ImprovementFilter;
 use SpeedPuzzling\Web\Value\ImprovementNeed;
@@ -70,6 +71,43 @@ SQL;
         [$from, $where, $parameters] = $this->filtered($filter, withBrand: true);
 
         $count = $this->database->fetchOne("SELECT COUNT(*) {$from} WHERE {$where}", $parameters);
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
+    /**
+     * The puzzles in any of the player's collections whose barcode is missing and nobody has suggested one yet - the
+     * number the "Scan the barcodes of your puzzles" banner names (Collections:BarcodesHint). A puzzle with an EAN (or
+     * "no barcode") waiting for review is not counted: the player may have suggested it already.
+     */
+    /**
+     * @param null|HintType $unlessDismissed 0 at once when the player dismissed this hint - the banner's one statement
+     */
+    public function countBarcodesToScanInCollections(string $playerId, null|HintType $unlessDismissed = null): int
+    {
+        [$from, $where, $parameters] = $this->filtered(
+            new ImprovementFilter(need: ImprovementNeed::Ean, collectionPlayerId: $playerId),
+            withBrand: false,
+        );
+
+        if ($unlessDismissed !== null) {
+            $where .= "\n    AND NOT EXISTS (SELECT 1 FROM dismissed_hint WHERE dismissed_hint.player_id = :collectionPlayerId AND dismissed_hint.type = :dismissedHint)";
+            $parameters['dismissedHint'] = $unlessDismissed->value;
+        }
+
+        $query = <<<SQL
+SELECT COUNT(*)
+{$from}
+WHERE {$where}
+    AND NOT EXISTS (
+        SELECT 1 FROM puzzle_change_request
+        WHERE puzzle_change_request.puzzle_id = puzzle.id
+            AND puzzle_change_request.status = 'pending'
+            AND ((puzzle_change_request.proposed_ean IS NOT NULL AND puzzle_change_request.proposed_ean <> '') OR puzzle_change_request.proposed_ean_absent = true)
+    )
+SQL;
+
+        $count = $this->database->fetchOne($query, $parameters);
 
         return is_numeric($count) ? (int) $count : 0;
     }

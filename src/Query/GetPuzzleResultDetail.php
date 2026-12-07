@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\PuzzleResultDetail;
 use SpeedPuzzling\Web\Results\PuzzleResultStanding;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\EventResultsImport\UnclaimedSolo;
 use SpeedPuzzling\Web\Value\Puzzler;
@@ -158,6 +159,15 @@ SELECT
     pst.suspicious,
     pst.comment,
     pst.finished_puzzle_photo,
+    -- Photos 2-5 (docs/features/result-photos.md): like the cover, only for whoever may change the time - nobody else
+    -- gets their paths at all
+    CASE WHEN pst.finished_puzzle_photo IS NOT NULL AND (pst.player_id = CAST(:viewerId AS UUID) OR EXISTS (
+        SELECT 1
+        FROM json_array_elements(pst.team -> 'puzzlers') AS photo_viewer(player)
+        WHERE (photo_viewer.player ->> 'player_id') = CAST(:viewerId AS VARCHAR)
+    )) THEN (
+        SELECT json_agg(rp.path ORDER BY rp.position) FROM result_photo rp WHERE rp.puzzle_solving_time_id = pst.id
+    ) END AS extra_photos,
     (pst.created_via = :eventImport) AS imported_from_event,
     competition.id AS competition_id,
     competition.shortcut AS competition_shortcut,
@@ -261,6 +271,7 @@ SQL;
          *     suspicious: bool,
          *     comment: null|string,
          *     finished_puzzle_photo: null|string,
+         *     extra_photos: null|string,
          *     imported_from_event: null|bool,
          *     competition_id: null|string,
          *     competition_shortcut: null|string,
@@ -339,6 +350,7 @@ SQL;
                 suspicious: $row['suspicious'],
                 comment: $row['comment'],
                 finishedPuzzlePhoto: $row['finished_puzzle_photo'],
+                extraPhotos: ResultPhotoPaths::fromJson($row['extra_photos']),
                 competitionId: $row['competition_id'],
                 competitionShortcut: $row['competition_shortcut'],
                 competitionName: $row['competition_name'],

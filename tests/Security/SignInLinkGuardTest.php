@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Security;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Controller\Native\NativeTabController;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
@@ -72,7 +73,8 @@ final class SignInLinkGuardTest extends WebTestCase
 
             $crawler = $browser->request('GET', $url);
             $browser->submit($crawler->filter('#sign-in-link-check-form')->form());
-            self::assertResponseRedirects('/en/my-profile', message: $platform);
+            // The Android app lands at the Me tab's root (LoginLinkSuccessHandler, Known issue #8)
+            self::assertResponseRedirects($platform === 'Android' ? NativeTabController::SIGNED_IN : '/en/my-profile', message: $platform);
 
             // The page under the apps' "Set a fresh password?" sheet reloads when the sheet closes: no second sign-in
             // (within the reuse grace window it put the sheet up again - a loop)

@@ -7,4 +7,5 @@
 /* The permission prompts (Info.plist keeps the English default) - native-chrome, generated */
 "NSCameraUsageDescription" = "MySpeedPuzzling utilise l'appareil photo pour scanner le code-barres d'une boîte de puzzle, photographier vos puzzles terminés et, lors des compétitions en ligne, pour les photos et la vidéo en direct de votre assemblage et pour le studio en direct.";
 "NSPhotoLibraryUsageDescription" = "MySpeedPuzzling vous permet de joindre une photo de votre puzzle terminé.";
+"NSPhotoLibraryAddUsageDescription" = "MySpeedPuzzling enregistre une image dans votre photothèque quand vous choisissez de l'enregistrer, par exemple la carte de votre résultat ou le code QR d'un puzzle.";
 "NSMicrophoneUsageDescription" = "MySpeedPuzzling utilise le micro lorsque vous parlez dans le studio en direct d'une compétition en ligne, et pour le son d'une vidéo que vous enregistrez dans le sélecteur de photos.";

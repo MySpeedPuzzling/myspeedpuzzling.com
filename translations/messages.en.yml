@@ -376,6 +376,7 @@ puzzle_overview:
         title: "Jigsaw Puzzle Database & Solve Times"
         description: "Browse thousands of jigsaw puzzles by brand, piece count and difficulty. See real solve times from speed puzzlers worldwide and track your own results."
     title: "Jigsaw Puzzle Database"
+    title_short: "Puzzle database"
     missing_puzzle_info: "If you can't find a puzzle here, it means no one has solved it yet and it's not in our database. New puzzles can be entered when adding time."
     browse:
         by_brand: "Browse by brand"

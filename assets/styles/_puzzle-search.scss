@@ -75,6 +75,17 @@
     }
 }
 
+// The page's H1: one line on phones (templates/puzzles.html.twig shows the short title there) - a locale's words that
+// still do not fit end in an ellipsis rather than take a second line
+.puzzle-overview-title {
+    @include media-breakpoint-down(sm) {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
 // "What next?", "Brands", "Artists" next to the page's title (puzzles.html.twig): one line, never wrapped - a locale too
 // long for 360 px gets shorter words
 .puzzle-overview-links {

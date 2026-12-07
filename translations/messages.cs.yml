@@ -355,6 +355,7 @@ live_refresh:
     "title": "Databáze puzzle a časy skládání"
     "description": "Procházej tisíce puzzle podle značky, počtu dílků a obtížnosti. Podívej se na skutečné časy skládání puzzlerů z celého světa a zaznamenávej vlastní výsledky."
   "title": "Databáze puzzle"
+  "title_short": "Databáze puzzle"
   "missing_puzzle_info": "Pokud zde puzzle nenajdete, znamená to, že je nikdo ještě neskládal a nejsou v naší databázi. Nové puzzle lze zadat při přidávání času."
   "browse":
     "by_brand": "Procházet podle značky"

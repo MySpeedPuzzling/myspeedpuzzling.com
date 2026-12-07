@@ -333,6 +333,7 @@
     "title": "Puzzle-Datenbank & Legezeiten"
     "description": "Durchstöbern Sie Tausende Puzzles nach Marke, Teilezahl und Schwierigkeit. Sehen Sie echte Legezeiten von Speed Puzzlern weltweit und verfolgen Sie Ihre eigenen Ergebnisse."
   "title": "Puzzle-Datenbank"
+  "title_short": "Puzzle-Datenbank"
   "missing_puzzle_info": "Wenn Sie hier ein Puzzle nicht finden können, bedeutet das, dass es noch niemand gelöst hat und es nicht in unserer Datenbank ist. Neue Puzzles können beim Hinzufügen der Zeit eingegeben werden."
   "browse":
     "by_brand": "Nach Marke stöbern"

@@ -205,8 +205,10 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
             ...$public,
             // Their own pages: their own fields, their own items, their own export
             '/en/custom-fields',
-            '/en/edit-collection-item-comment/' . CollectionItemFixture::ITEM_04,
+            '/en/my-data/puzzle/' . CollectionItemFixture::ITEM_04 . '?context=collection',
             '/en/collection/' . CollectionFixture::COLLECTION_PRIVATE,
+            // Shelf labels of their own collection (Owner tools)
+            '/en/collection/' . CollectionFixture::COLLECTION_PRIVATE . '/labels',
             '/en/puzzle-collection/' . self::A,
             '/en/puzzle-library/' . self::A,
             '/en/my-data?tab=puzzles',
@@ -242,18 +244,25 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
             $this->assertCarriesNothingOfA((string) $browser->getInternalResponse()->getContent(), $secrets, $page);
         }
 
-        // The edit form of the owner's item is not there for anybody else
+        // "Your copy" of the owner's item is not there for anybody else - opened from a collection page or from My data
+        foreach (['/en/my-data/puzzle/' . CollectionItemFixture::ITEM_01 . '?context=collection', '/en/my-data/puzzle/' . CollectionItemFixture::ITEM_01] as $sheet) {
+            $browser->request('GET', $sheet);
+            self::assertContains($browser->getResponse()->getStatusCode(), $viewer === null ? [302] : [404], $sheet);
+        }
+
+        // ... nor the shelf labels of the owner's collection
+        $browser->request('GET', '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC . '/labels');
+        self::assertContains($browser->getResponse()->getStatusCode(), $viewer === null ? [302] : [404]);
+
+        // ... and the old address of its edit form only sends there (a guest to sign in)
         $browser->request('GET', '/en/edit-collection-item-comment/' . CollectionItemFixture::ITEM_01);
-        self::assertContains($browser->getResponse()->getStatusCode(), $viewer === null ? [302] : [404]);
-        // ... and neither is its row sheet of "My data"
-        $browser->request('GET', '/en/my-data/puzzle/' . CollectionItemFixture::ITEM_01);
-        self::assertContains($browser->getResponse()->getStatusCode(), $viewer === null ? [302] : [404]);
+        self::assertContains($browser->getResponse()->getStatusCode(), $viewer === null ? [302] : [301]);
     }
 
     /**
      * Not even the owner gets them on a collection page: the lists are shared between viewers. The owner's values are
-     * in the item's edit form, in their own export and in their own table of "My data" (an owner-only page without a
-     * player id in its address) - nowhere else.
+     * in the item's "Your copy" sheet (opened from the collection page or from My data), in their own export and in
+     * their own table of "My data" (owner-only pages without a player id in their address) - nowhere else.
      */
     public function testTheCollectorSeesThemInTheItemsEditFormTheExportAndMyDataOnly(): void
     {
@@ -271,6 +280,8 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
                 '/en/my-profile',
                 '/en/puzzle/' . PuzzleFixture::PUZZLE_500_01,
                 '/en/export-puzzler-data/' . self::COLLECTOR . '/download/json',
+                // The shelf labels print the ready-made "Where it is" only - none of the owner's own fields
+                '/en/collection/' . CollectionFixture::COLLECTION_PUBLIC . '/labels',
                 // The other tabs of "My data" have nothing of the items' values
                 '/en/my-data',
                 '/en/my-data?tab=wishlist',
@@ -285,7 +296,7 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
         }
 
         // What the canary looks for is really there where the owner may see it - otherwise it would prove nothing
-        foreach (['/en/edit-collection-item-comment/' . CollectionItemFixture::ITEM_01, '/en/export-puzzler-data/' . self::COLLECTOR . '/library/json', '/en/my-data?tab=puzzles', '/en/my-data/puzzle/' . CollectionItemFixture::ITEM_01] as $own) {
+        foreach (['/en/my-data/puzzle/' . CollectionItemFixture::ITEM_01 . '?context=collection', '/en/export-puzzler-data/' . self::COLLECTOR . '/library/json', '/en/my-data?tab=puzzles', '/en/my-data/puzzle/' . CollectionItemFixture::ITEM_01] as $own) {
             $browser->request('GET', $own);
             self::assertResponseIsSuccessful($own);
             $content = (string) $browser->getResponse()->getContent();
@@ -295,7 +306,7 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
             }
         }
 
-        $browser->request('GET', '/en/edit-collection-item-comment/' . CollectionItemFixture::ITEM_01);
+        $browser->request('GET', '/en/my-data/puzzle/' . CollectionItemFixture::ITEM_01 . '?context=collection');
         self::assertStringContainsString(self::SHELF_FIELD_NAME, (string) $browser->getResponse()->getContent());
     }
 

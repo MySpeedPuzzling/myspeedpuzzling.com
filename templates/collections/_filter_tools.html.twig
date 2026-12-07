@@ -1,0 +1,73 @@
+{#
+    The collection page's own filters and sort (docs/features/collections/home-collection/README.md "Owner tools"),
+    read by collection_filter_controller.js from the cards' data attributes - no statement.
+
+    - "Solved / Not solved": the VIEWER's own solves - the owner's on their own page, a signed-in visitor's on somebody
+      else's; a guest has none to filter by.
+    - "At home / Lent out": the owner's page only.
+    - The sort, for everybody (Easiest / Hardest only where the cards carry a difficulty - members), remembered per
+      collection in this browser.
+    - "Filter by my fields": the owner's own fields live in My data, never on this page.
+
+    Expects: collection (CollectionOverview), logged_user, viewer_puzzle_statuses, insights_with_difficulty
+#}
+{% set own_page = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
+{% set solved_known = own_page or viewer_puzzle_statuses|default(null) is not null %}
+
+<div class="col-12 mb-2">
+    <div class="d-flex flex-wrap align-items-center gap-2 collection-filter-tools">
+        {% if solved_known %}
+            <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="{{ 'collection_tools.filter.solved_label'|trans }}">
+                {% for value, label in {'': 'collection_tools.filter.all', '1': own_page ? 'collection_tools.filter.solved' : 'collection_tools.filter.solved_by_me', '0': own_page ? 'collection_tools.filter.not_solved' : 'collection_tools.filter.not_solved_by_me'} %}
+                    <div class="form-check form-option form-check-inline mb-0">
+                        <input type="radio" class="form-check-input" name="collection-solved-filter" id="collection-solved-{{ value == '' ? 'all' : value }}" value="{{ value }}"
+                               {{ value == '' ? 'checked' }}
+                               data-collection-filter-target="solvedChip"
+                               data-action="change->collection-filter#filter">
+                        <label class="form-option-label" for="collection-solved-{{ value == '' ? 'all' : value }}">{{ label|trans }}</label>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if own_page %}
+            <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="{{ 'collection_tools.filter.lent_label'|trans }}">
+                {% for value, label in {'': 'collection_tools.filter.all', '0': 'collection_tools.filter.at_home', '1': 'collection_tools.filter.lent_out'} %}
+                    <div class="form-check form-option form-check-inline mb-0">
+                        <input type="radio" class="form-check-input" name="collection-lent-filter" id="collection-lent-{{ value == '' ? 'all' : value }}" value="{{ value }}"
+                               {{ value == '' ? 'checked' }}
+                               data-collection-filter-target="lentChip"
+                               data-action="change->collection-filter#filter">
+                        <label class="form-option-label" for="collection-lent-{{ value == '' ? 'all' : value }}">{{ label|trans }}</label>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="d-flex align-items-center gap-2 ms-sm-auto">
+            <label for="collection-sort" class="text-muted text-nowrap mb-0"><small>{{ 'sorting.sort_by'|trans }}:</small></label>
+            <select id="collection-sort" class="form-select form-select-sm w-auto"
+                    data-collection-filter-target="sortSelect"
+                    data-action="change->collection-filter#sort">
+                <option value="">{{ 'collection_tools.sort.recent'|trans }}</option>
+                <option value="oldest">{{ 'collection_tools.sort.oldest'|trans }}</option>
+                <option value="name">{{ 'collection_tools.sort.name'|trans }}</option>
+                <option value="pieces_asc">{{ 'collection_tools.sort.pieces_asc'|trans }}</option>
+                <option value="pieces_desc">{{ 'collection_tools.sort.pieces_desc'|trans }}</option>
+                <option value="brand">{{ 'collection_tools.sort.brand'|trans }}</option>
+                <option value="ean">{{ 'collection_tools.sort.ean'|trans }}</option>
+                {% if insights_with_difficulty|default(false) %}
+                    <option value="easiest">{{ 'sorting.easiest'|trans }}</option>
+                    <option value="hardest">{{ 'sorting.hardest'|trans }}</option>
+                {% endif %}
+            </select>
+        </div>
+
+        {% if own_page %}
+            <a class="fs-sm text-nowrap" data-testid="collection-filter-by-fields" rel="nofollow"
+               href="{{ path('my_data', {tab: 'puzzles', collection: collection.collectionId ?? 'main'}) }}">
+                <i class="bi bi-table me-1" aria-hidden="true"></i>{{ 'collection_tools.filter.by_my_fields'|trans }}
+            </a>
+        {% endif %}
+    </div>
+</div>

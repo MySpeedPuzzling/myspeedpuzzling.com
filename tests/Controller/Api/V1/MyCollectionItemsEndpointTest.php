@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Api\V1;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Collection;
@@ -49,6 +50,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *     image: null|string,
  *     comment: null|string,
  *     added_at: string,
+ *     copies: int,
  *     statistics: array{solved_times: int, solo: StatisticsGroup, duo: StatisticsGroup, team: StatisticsGroup},
  *     difficulty: null|array{score: null|float, level: null|string, confidence: string, sample_size: int},
  *     prediction: null|array{predicted_seconds: null|int, range_low_seconds: null|int, range_high_seconds: null|int, range80_low_seconds: null|int, range80_high_seconds: null|int, is_personalized: bool, personal_solve_count: null|int, predicted_attempt_number: null|int, last_time_seconds: null|int},
@@ -86,7 +88,7 @@ final class MyCollectionItemsEndpointTest extends WebTestCase
 
         foreach ($rawItems as $rawItem) {
             $this->assertSame(
-                [...self::ORIGINAL_ITEM_KEYS, 'statistics', 'difficulty', 'prediction', 'solves'],
+                [...self::ORIGINAL_ITEM_KEYS, 'copies', 'statistics', 'difficulty', 'prediction', 'solves'],
                 $this->keys($rawItem),
             );
             $this->assertIsArray($rawItem);
@@ -122,6 +124,22 @@ final class MyCollectionItemsEndpointTest extends WebTestCase
             new DateTimeImmutable($items[1]['added_at']),
             new DateTimeImmutable($items[0]['added_at']),
         );
+        // Additive (home collection, D4): how many of the puzzle the owner keeps there - 1 unless said otherwise
+        $this->assertSame([1, 1], [$items[0]['copies'], $items[1]['copies']]);
+    }
+
+    public function testTheNumberOfCopiesIsPartOfTheItem(): void
+    {
+        $browser = self::createClient();
+        $this->authenticatePat($browser, PlayerFixture::PLAYER_REGULAR);
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE collection_item SET copies = 3 WHERE id = :id', ['id' => CollectionItemFixture::ITEM_08]);
+
+        $browser->request('GET', $this->path(CollectionFixture::COLLECTION_FAVORITES));
+        $this->assertResponseIsSuccessful();
+
+        $items = $this->decode($browser)['items'];
+        $this->assertSame([CollectionItemFixture::ITEM_08, 3], [$items[0]['collection_item_id'], $items[0]['copies']]);
+        $this->assertSame(1, $items[1]['copies']);
     }
 
     public function testNonMemberGetsStatisticsAndOwnSolvesButNoDifficultyOrPrediction(): void
@@ -380,7 +398,7 @@ final class MyCollectionItemsEndpointTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $raw = $this->decodeJson($browser);
-        $this->assertSame([...self::ORIGINAL_ITEM_KEYS, 'statistics', 'difficulty', 'prediction', 'solves'], array_keys($raw));
+        $this->assertSame([...self::ORIGINAL_ITEM_KEYS, 'copies', 'statistics', 'difficulty', 'prediction', 'solves'], array_keys($raw));
         $this->assertSame(PuzzleFixture::PUZZLE_500_02, $raw['puzzle_id']);
         /** @var Item $item */
         $item = $raw;

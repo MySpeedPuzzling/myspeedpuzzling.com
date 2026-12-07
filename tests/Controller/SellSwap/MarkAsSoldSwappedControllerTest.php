@@ -44,6 +44,7 @@ final class MarkAsSoldSwappedControllerTest extends WebTestCase
         $form = $browser->getCrawler()->selectButton('Confirm')->form();
         $browser->submit($form, [], [
             'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml',
+            'HTTP_TURBO_FRAME' => 'modal-frame',
         ]);
 
         $this->assertResponseIsSuccessful();
@@ -65,6 +66,20 @@ final class MarkAsSoldSwappedControllerTest extends WebTestCase
 
         $form = $browser->getCrawler()->selectButton('Confirm')->form();
         $browser->submit($form);
+
+        $this->assertResponseRedirects('/en/sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE);
+    }
+
+    public function testFullPageFormAskingForAStreamIsRedirectedToo(): void
+    {
+        $browser = self::createClient();
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        // Turbo 8 asks for a stream on every form; outside the modal a 200 stream would leave the person on the form
+        $browser->request('GET', '/en/sell-swap/' . SellSwapListItemFixture::SELLSWAP_01 . '/mark-sold');
+        $form = $browser->getCrawler()->selectButton('Confirm')->form();
+        $browser->submit($form, [], ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html, application/xhtml+xml']);
 
         $this->assertResponseRedirects('/en/sell-swap-list/' . PlayerFixture::PLAYER_WITH_STRIPE);
     }

@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+
+{# The sheet of a "Previously owned" entry on a page of its own (without JavaScript, or opened directly) #}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'previously_owned.sheet.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <a href="{{ path('my_data_previously_owned') }}" class="btn btn-outline-secondary btn-sm mb-3"><i class="ci-arrow-left me-1" aria-hidden="true"></i>{{ 'previously_owned.title'|trans }}</a>
+        <div class="card">
+            <div class="card-header"><h1 class="h5 mb-0">{{ 'previously_owned.sheet.title'|trans }}</h1></div>
+            <div class="card-body">
+                {{ include('previously_owned/_entry.html.twig', {entry: entry}, with_context = false) }}
+            </div>
+            <div class="card-footer">
+                {{ include('previously_owned/_delete.html.twig', {entry: entry, in_modal: false}, with_context = false) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

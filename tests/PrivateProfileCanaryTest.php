@@ -314,6 +314,53 @@ final class PrivateProfileCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * The full Times boards are class B in the apps (native-chrome.md "Times boards as B"): the board as the apps get it
+     * (refresh meta) and the rows its reveals add (LadderRowsController's Turbo Stream) carry not even her id for a guest
+     * and for strangers. 30 seeded pairs faster than hers push her pair (masked for them) below the first window - it
+     * arrives only through a reveal: the friend she allowed sees her name in the revealed rows and not on the page, so
+     * this is a canary of the stream answer, not only of the page
+     */
+    public function testHerIdIsNowhereOnTheFullBoardsInTheApps(): void
+    {
+        $browser = self::createClient();
+        $app = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; build/1191; Hotwire Native iOS; Turbo Native iOS; bridge-components: [auth-state button top-bar nav-badges share haptic system-browser]';
+        $url = '/en/ladder/pairs/1000-pieces';
+        // Her pair (with John Doe) solved PUZZLE_1000_03 in 4000 s: 30 pairs at 101-130 s stand before it
+        $this->seedPairs(PuzzleFixture::PUZZLE_1000_03, 30, firstSeconds: 100);
+
+        $revealed = function () use ($browser, $app, $url): array {
+            $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => $app]);
+            self::assertResponseIsSuccessful($url);
+            $page = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('msp-page-cache', $page, "{$url}: the apps' class B page");
+            $onScreen = new TimesBoardOnScreen((new Crawler($page, 'http://localhost/'))->filter('[data-live-name-value="LadderTable"]'));
+            $onScreen->revealAll($browser);
+
+            return [$page, $onScreen->answers];
+        };
+
+        // Her pair arrives through a reveal: the friend she allowed sees her name only in the revealed rows
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        [$page, $answers] = $revealed();
+        self::assertStringNotContainsString(self::OWNER_NAME, $page, 'Her pair must be below the first window - else the stream is not covered.');
+        self::assertStringContainsString(self::OWNER_NAME, $answers, 'Her pair must arrive through a reveal - else this is no canary.');
+        $browser->getCookieJar()->clear();
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+            $label = $viewerId ?? 'guest';
+
+            [$page, $answers] = $revealed();
+            self::assertNotSame('', $answers, "{$url}: rows to reveal for {$label}");
+            self::assertStringNotContainsString(self::OWNER, $page, "{$url} for {$label}");
+            self::assertStringNotContainsString(self::OWNER_NAME, $answers, "{$url}: her name in the revealed rows for {$label}");
+            self::assertStringNotContainsString(self::OWNER, $answers, "{$url}: her id in the revealed rows for {$label}");
+        }
+    }
+
     #[DataProvider('provideGlobalRankings')]
     public function testGlobalRankingsShowThePrivatePlayerToNobody(string $url): void
     {
@@ -625,6 +672,43 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'No canary: the widget names nobody.');
             self::assertStringNotContainsString(self::OWNER_NAME, $content, 'The widget names a private player.');
         }
+    }
+
+    /**
+     * "Only people I choose" (docs/features/collections/home-collection/sharing.md): she shares her main collection
+     * with the friend and with a member stranger. Being chosen never reveals a private profile - the stranger gets
+     * neither the collection nor her name, on her pages or in "Shared with you" on their own library; the friend
+     * (on her allow list) gets both.
+     */
+    public function testHerSharedCollectionOpensForAChosenFriendOnlyWhenTheyAreOnTheAllowList(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE player SET puzzle_collection_visibility = 'shared' WHERE id = :id", ['id' => self::OWNER]);
+        $database->executeStatement(
+            'INSERT INTO collection_item (id, added_at, collection_id, player_id, puzzle_id) VALUES (:id, ' . TestClock::SQL_NOW . ', NULL, :owner, :puzzle)',
+            ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'puzzle' => PuzzleFixture::PUZZLE_3000],
+        );
+        foreach ([self::FRIEND, self::STRANGERS['member']] as $viewer) {
+            $database->executeStatement(
+                'INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (:id, :owner, NULL, :viewer, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'owner' => self::OWNER, 'viewer' => $viewer],
+            );
+        }
+        $collectionUrl = '/en/puzzle-collection/' . self::OWNER;
+
+        TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_3000, $this->get($browser, $collectionUrl));
+        $ownLibrary = $this->get($browser, '/en/puzzle-library/' . self::STRANGERS['member']);
+        self::assertStringNotContainsString('library-shared-with-you-section', $ownLibrary);
+        self::assertStringNotContainsString(self::OWNER_NAME, $ownLibrary);
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString(PuzzleFixture::PUZZLE_3000, $this->get($browser, $collectionUrl), 'No canary: the chosen friend does not see her shared collection.');
+        $ownLibrary = $this->get($browser, '/en/puzzle-library/' . self::FRIEND);
+        self::assertStringContainsString('library-shared-with-you-section', $ownLibrary);
+        self::assertStringContainsString(self::OWNER_NAME, $ownLibrary);
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
     }
 
     public function testRemovingTheFriendHidesThePlayerAgain(): void

@@ -120,6 +120,7 @@ Each card shows:
 - Condition badge
 - Seller name + country flag
 - **"RESERVED"** badge overlay if marked as reserved (see [05-reserved-status.md](05-reserved-status.md))
+- "📷 N" when the seller shows photos of their own copy (see [13-sold-and-listing-photos.md](13-sold-and-listing-photos.md))
 - Click → goes to puzzle detail page (with offers section highlighted) or directly to the offer detail
 
 ### Navigation Integration

@@ -499,6 +499,23 @@ function createCustomIndexes(): void
     // Sell/swap requests: one open ask per buyer and listing (Version20261027093158)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_listing_request_item_one_open ON listing_request_item (buyer_id, listing_id) WHERE status IN ('waiting', 'yes')");
 
+    // Home collection (Version20261206174159): the photos of a copy by parent (partial - one parent per row, the other
+    // column NULL) + exactly one parent; one chosen viewer per owner for the main collection. schema:create built
+    // Doctrine's full indexes on those FK columns and on the FK columns that lead another index - the migration never
+    // creates them, so this drops them
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_copy_photo_item_position ON copy_photo (collection_item_id, position) WHERE collection_item_id IS NOT NULL');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_copy_photo_fk_previously_owned ON copy_photo (previously_owned_puzzle_id) WHERE previously_owned_puzzle_id IS NOT NULL');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_copy_photo_path ON copy_photo (path)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_copy_photo_thumbnail_path ON copy_photo (thumbnail_path)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_listing_photo_path ON sell_swap_list_item_photo (path)');
+    $pdo->exec('ALTER TABLE copy_photo DROP CONSTRAINT IF EXISTS custom_copy_photo_one_parent');
+    $pdo->exec('ALTER TABLE copy_photo ADD CONSTRAINT custom_copy_photo_one_parent CHECK (num_nonnulls(collection_item_id, previously_owned_puzzle_id) = 1)');
+    $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS custom_collection_viewer_main ON collection_viewer (owner_id, viewer_id) WHERE collection_id IS NULL');
+
+    foreach (['idx_a06d543f4643208f', 'idx_a06d543f58c202f8', 'idx_f17954a3514956fd', 'idx_fdfaad4d99e6f5df', 'idx_a71d5dead4619d1a'] as $notCreated) {
+        $pdo->exec(sprintf('DROP INDEX IF EXISTS %s', $notCreated));
+    }
+
     // The name key of every player - link suggestions (Version20261118120000, participant-linking.md §3.5): the
     // expression is ParticipantNameKey::sql('name') itself, which ParticipantNameKeySqlTest compares with the migration's
     $pdo->exec('CREATE INDEX IF NOT EXISTS custom_player_name_key ON player ((' . ParticipantNameKey::sql('name') . '))');

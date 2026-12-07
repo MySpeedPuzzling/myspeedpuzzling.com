@@ -7,6 +7,17 @@ namespace SpeedPuzzling\Web\Results;
 readonly final class UserPuzzleStatuses
 {
     /**
+     * The solved and lent puzzles as keys - a collection page asks for each of up to 1,754 cards, a list scan per card
+     * would be quadratic
+     *
+     * @var array<string, true>
+     */
+    private array $solvedLookup;
+
+    /** @var array<string, true> */
+    private array $lentLookup;
+
+    /**
      * @param list<string> $solved
      * @param list<string> $wishlist
      * @param list<string> $unsolved
@@ -42,6 +53,18 @@ readonly final class UserPuzzleStatuses
         public array $sellSwapReserved = [],
         public array $sellSwapReservedNames = [],
     ) {
+        $this->solvedLookup = array_fill_keys($solved, true);
+        $this->lentLookup = array_fill_keys($lent, true);
+    }
+
+    public function isSolved(string $puzzleId): bool
+    {
+        return isset($this->solvedLookup[$puzzleId]);
+    }
+
+    public function isLent(string $puzzleId): bool
+    {
+        return isset($this->lentLookup[$puzzleId]);
     }
 
     public static function empty(): self

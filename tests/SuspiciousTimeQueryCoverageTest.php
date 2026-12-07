@@ -81,6 +81,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetSuggestedPlayers.php' => 'Who the viewer has puzzled with, met at events or shares puzzles with - existence only, no figure.',
         'Query/GetTeamPlayers.php' => 'The members of results already selected elsewhere - no figure.',
         'Query/GetUnsolvedPuzzles.php' => self::OWN,
+        'Query/GetMyCollectionTotals.php' => self::OWN,
         'Query/GetUserPuzzleStatuses.php' => self::OWN,
         'Query/GetUserSolvedPuzzles.php' => self::OWN,
         'Query/IsPuzzleInUse.php' => self::WRITE,

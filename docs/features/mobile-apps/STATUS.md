@@ -2,7 +2,7 @@
 
 The record of progress. Decisions and phases: [README.md](README.md).
 
-## Road to launch (reconciled 2026-12-03 - read this first)
+## Road to launch (reconciled 2026-12-07 - read this first)
 
 Target: **both stores live Tue 2027-01-12**. Jan's rule (2026-12-02): testers are invited only **after Jan's own
 review round**, which comes when **all implementation is finished**; that round is **visual feedback only, no new
@@ -29,27 +29,33 @@ features**. The store screenshots are captured **after** the visual fixes (they 
 - [x] Fresh builds with everything: TestFlight (run 47012322325) + Play internal (run 47012326722)
 - [x] `LEGAL_TEXTS_V2=1` live on production (legal V2, review fixes #536)
 - [x] Claude's simulator/emulator walk (V1-PLAN §6, 2026-12-03) - findings in "Known issues (RC)" below, coverage in "Stream: rc-walk"
-- [ ] **Fix the e-mailed sign-in link in the apps** (Known issues #1, high) before testers
-- [ ] **Sandbox purchase test on both phones** (Jan, 2026-12-03) → then decide `STORE_BILLING_ENABLED_IOS` / `_ANDROID`
+- [x] **Fix the e-mailed sign-in link in the apps** (Known issues #1, high) - #542, 2026-12-03
+- [x] **Purchase test on both phones** passed 2026-12-03 (Android test + real charge with refund, iOS TestFlight) - billing-runbook.md; selling on/off per platform: `STORE_BILLING_ENABLED_IOS` / `_ANDROID`
 - [ ] **Device-only checks** (a simulator/emulator cannot do them; the iOS Add-tab re-tap was walked by the polish stream): push permission card + a real push on both phones, widget on the home screen + its tap, links opening the app through Apple's / Google's association (Associated Domains, App Links), the social sign-in https callback round trip → then `NATIVE_AUTH_HTTPS_CALLBACK_*` on, a purchase intent started from the App Store page
 - [ ] App Store: **Streamlined Purchasing OFF** once 1.0 is approved (billing-runbook.md Apple step 12)
 - [ ] App Store: re-run Apple's **Production test notification** after the release (it answered 401 before the app was live) and lift the reconcile pause
 
-**2. Jan's review round (~Dec 6-8)** - on his iPhone (TestFlight) and Android phone (Play internal): visual feedback only,
-including the top bar (v5 since #533) and the bottom tab bar redesign pick. Legal drafts approved: `LEGAL_TEXTS_V2=1` is
-live. Check "Known issues (RC)" below first - those need no report.
+**2. Jan's review round** - **done 2026-12-04 → 12-07** (feedback F1-F26 in many rounds, all merged and live;
+builds iOS 1204 / Android 1221, Jan 2026-12-07: "so far I love it"). Still open from it: the 4th tab (Jan considers a
+new "Challenges" section, usage data delivered) and the desktop stopwatch button order. Last fixes in progress
+(2026-12-07): open known issues #8 / #9 / #11 + the iOS recap after Save, the full Times boards as page-cache class B.
 
-**3. Fixes + final store assets (~Dec 8-10)** - visual fixes; final screenshots from production in the release build
-(frame 1 = Evening in Pisa chart; consent: Simona, Wiktor, Tereza, Riina + Puzzl__inge pending Jan's outreach), 6 locales,
-replace the 2 DRAFT screenshots in Play; App Store listing + App Privacy answers; refresh numbers.
+**3. Final store assets** - **after Jan's final Android feedback**: final screenshots from production in the release
+build (frame 1 = Evening in Pisa chart; consent: Simona, Wiktor, Tereza, Riina, **Puzzl__inge (given 2026-12-07)** -
+all in), 6 locales, replace the 2 interim screenshots in Play; App Store listing + App Privacy answers (Apple "Other
+Data" to confirm for the year of birth - privacy-answers.md); refresh numbers.
 
-**4. Testers (~Dec 10)** - Play **closed test** with the testers from `~/Documents/MSP Android testers.csv` (12+ needed,
-~30 ready; Google requires **14 days** of closed testing before production access) + TestFlight for iOS testers. Jan
-says go before anyone is invited.
+**4. Testers** - Android: Play **closed test live since 2026-12-02** (39 testers + Jan; Google requires 12+ opted-in
+testers for **14 days** before production access). iOS: TestFlight external testers optional (Beta App Review).
 
-**5. Store submissions** - Play: apply for production access ~Dec 24 (after 14 days), Google review up to ~7 days;
-App Store: submit ~Jan 4-5 (review notes + demo accounts `app-review@…` member, `app-review-expired@…` for the purchase
-test). Launch Tue 2027-01-12.
+**5. Store submissions** - **iOS: submit as soon as the store assets are done, ideally before Christmas** (Jan
+2026-12-07; was ~Jan 4-5). App Store readiness audit 2026-12-07 (PR #642): README "Pre-submission checklist" with the
+submission-day order - its plist / privacy-manifest fixes need a new iOS build from main. Demo accounts:
+`app-review-expired@…` in Sign-In Information (the paywall and the purchase test), `app-review@…` (member) with its
+password typed at the end of the Notes. Play: apply for production access once the 14 days are met (~Dec 16-24), Google review up to ~7 days.
+**Play account: the merchant payment method must be verified (test deposit) and approved before 2027-01-01**, or
+Google removes the developer profile and all apps (red banner in the Play Console, seen 2026-12-07). Launch Tue
+2027-01-12 (or earlier if both stores are approved).
 
 **Not in 1.0** (docs/TODO.md): "Rate this app" prompt, Xcode Cloud, Insights frames (Insights not public), Simona's
 App Store Connect invite loop (retry with a fresh invite later).
@@ -97,15 +103,17 @@ Membership) opening in the browser is by design.
 ## Jan's to-dos (long lead time first)
 
 - [x] Google Play Console personal developer account created 2026-12-02 (developer name "Jan Mikes" - "Jan Mikeš" was taken)
-- [ ] Play: identity verification (submitted 2026-12-02, waiting), trader status (pick trader, as on Apple), Android device check (sign in to the Play Console app on a real Android phone once - borrowing one is enough), contact phone
-- [ ] Recruit 15+ Android testers (Google accounts) for the 14-day closed test
-- [ ] EU trader disclosure: Apple already declares **trader** (since 2025-12); Google Play still to declare - same answer
-- [x] Xcode: `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer && sudo xcodebuild -license accept && xcodebuild -runFirstLaunch && xcodebuild -downloadPlatform iOS`
-- [x] App id `com.myspeedpuzzling.app` confirmed by Jan 2026-12-01 (permanent on both stores)
-- [x] Apple: Individual account (team `XBVR8YE2W6`), program + Paid Apps agreements re-accepted 2026-12-02, bundle id registered, App Store Connect app record "MySpeedPuzzling" (SKU `myspeedpuzzling-ios`, primary language en-US) created 2026-12-02
-- [ ] Apple membership renews 2026-12-03 - keep auto-renew on (agreements lapse with it)
-- [ ] App Store Connect API: "Request Access" (Account Holder, accepts the API terms), then a Team key
-- [ ] Later: App Store Connect API key (for CI uploads), Play service account JSON (for CI uploads)
+- [x] Play: identity verification, trader status, Android device check (the closed test was approved 2026-12-02)
+- [ ] **Play: verify the merchant payment method** (Payments profile: Google sends a small test deposit to the bank
+      account, Jan enters its amount) - **must be done and approved before 2027-01-01** (Play Console banner: otherwise the
+      developer profile and all apps are removed). Jan 2026-12-07: still waiting for the deposit
+- [x] Recruit Android testers: 39 in the closed test (2026-12-02)
+- [x] EU trader disclosure: Apple trader since 2025-12; Google Play trader declared with the account
+- [x] Xcode set up; app id `com.myspeedpuzzling.app`; Apple Individual account (team `XBVR8YE2W6`), agreements,
+      App Store Connect app record "MySpeedPuzzling"
+- [x] App Store Connect API access + team key "GitHub Actions" (Admin) - CI signs and uploads to TestFlight with it
+      (releasing.md); Play uploads from CI work too (android.yml)
+- [ ] Apple: "Other Data" in App Privacy covers the year of birth - confirm (privacy-answers.md)
 
 ## Phase 0 - prep
 
@@ -191,8 +199,8 @@ Membership) opening in the browser is by design.
 
 - [x] Help and support page `/en/contact` (+ 5 locales; was a Czech prototype): FAQ, **one address**
   `support@myspeedpuzzling.com` (`Value\SupportContact::EMAIL`, Jan 2026-12-02 - also the legal texts, e-mails, store
-  listings and the report e-mails' recipient; no personal address in public, `ContactControllerTest` guards it), report/block, account deletion, ideas, legal links. Not deployed:
-  production still serves the prototype; switch every `support_url.txt` (now `/en/faq`) after the deploy
+  listings and the report e-mails' recipient; no personal address in public, `ContactControllerTest` guards it), report/block, account deletion, ideas, legal links. Deployed
+  (reviewer URLs 200 on production 2026-12-02, below); every `support_url.txt` points to the localized contact page
 - [x] Privacy / Terms / Data deletion / Support reachable in the apps: end of the app menu + Edit profile
   (`_legal_links.html.twig`)
 - [x] Google Analytics off in the apps (`is_web()`; Jan can veto) - privacy-answers.md updated (Tracking: No)

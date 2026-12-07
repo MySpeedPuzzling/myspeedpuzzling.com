@@ -178,6 +178,20 @@ final class ListingRequestLifecycleTest extends KernelTestCase
         ));
     }
 
+    public function testSellingTheLastCopyAskedAboutClosesTheAskAndKeepsTheCopyInPreviouslyOwned(): void
+    {
+        // docs/features/collections/home-collection/README.md "Selling and swapping": the closer runs first, then home
+        $this->seedOwned($this->seller, $this->lighthousePuzzle);
+        $item = $this->itemIdFor($this->requestId, $this->lighthouse);
+
+        $this->bus->dispatch(new MarkPuzzleAsSoldOrSwapped($this->lighthouse, $this->seller, null));
+
+        // Sold to nobody named and reserved for nobody: the buyer's ask is closed as unavailable, as before S5
+        self::assertSame('unavailable', $this->itemStatus($item));
+        self::assertSame(0, $this->connection->fetchOne('SELECT COUNT(*) FROM collection_item WHERE player_id = :seller AND puzzle_id = :puzzle', ['seller' => $this->seller, 'puzzle' => $this->lighthousePuzzle]));
+        self::assertSame(1, $this->connection->fetchOne('SELECT COUNT(*) FROM previously_owned_puzzle WHERE player_id = :seller AND puzzle_id = :puzzle', ['seller' => $this->seller, 'puzzle' => $this->lighthousePuzzle]));
+    }
+
     public function testBulkSoldWithNobodyNamedGoesToTheBuyerItWasReservedFor(): void
     {
         $this->askFor($this->otherBuyer, [$this->seller => [$this->lighthouse]]);

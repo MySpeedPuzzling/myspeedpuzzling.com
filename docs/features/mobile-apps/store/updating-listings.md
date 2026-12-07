@@ -190,7 +190,9 @@ for review (also pinned in `tools/store-metadata/Deliverfile`), change a Play tr
 Review details (notes, demo account) go up only when the optional `APP_REVIEW_DEMO_USER` / `APP_REVIEW_DEMO_PASSWORD`
 secrets exist - without demo credentials fastlane switches "Sign-in required" off on the version (and App Review
 would then not get the demo account); without them App Store Connect keeps what is there (type the notes from
-`notes.txt` by hand).
+`notes.txt` by hand). `notes.txt` promises the lifetime account's password on its last line: after every upload with
+the demo secrets, type `Lifetime account password: …` at the end of the Notes in App Store Connect (the upload replaces
+the Notes; `notes.txt` stays under ~3,900 characters to leave room for it).
 
 Always run **dry-run first**, read the diff in the job log (it shows exactly which fields of which locale change), then
 the same inputs with `upload`.
@@ -233,7 +235,9 @@ Or paste the texts into App Store Connect / Play Console - the files in the repo
 
 - **App Store** (works now): environment `app-store` with `APP_STORE_CONNECT_API_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID` and Jan as required reviewer (releasing.md). Optional `APP_REVIEW_DEMO_USER` /
-  `APP_REVIEW_DEMO_PASSWORD` (the lifetime account of releasing.md "Store review demo accounts") so the version upload also fills App Review details.
+  `APP_REVIEW_DEMO_PASSWORD` (the **expired** account `app-review-expired@` of releasing.md "Store review demo accounts" -
+  App Review must reach the paywall, which the lifetime account never sees; changed 2026-12-07) so the version upload
+  also fills App Review details.
 - **Google Play** (inert until done - the job then only prints a notice): a Google Cloud service account for CI with a
   JSON key, invited in Play Console → Users and permissions with access to the app and the permission to **edit the
   store listing** ("Manage store presence") - the billing runbook's `play-api` account (research H, step 6) only gets

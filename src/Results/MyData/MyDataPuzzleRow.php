@@ -24,6 +24,8 @@ readonly final class MyDataPuzzleRow
         public null|string $collectionName,
         public DateTimeImmutable $addedAt,
         public null|string $comment,
+        // How many of the puzzle the player keeps in that collection - null for a wish
+        public null|int $copies,
         public bool $lentOut,
         // The player's own results on the puzzle - null = never solved
         public null|ExportablePuzzleSolveSummary $solved,
@@ -43,6 +45,7 @@ readonly final class MyDataPuzzleRow
          *     collection_name: null|string,
          *     added_at: string,
          *     comment: null|string,
+         *     copies: null|int,
          *     lent_out: bool,
          * } $row
          */
@@ -54,6 +57,7 @@ readonly final class MyDataPuzzleRow
             collectionName: $row['collection_name'],
             addedAt: new DateTimeImmutable($row['added_at']),
             comment: $row['comment'] !== null && trim($row['comment']) !== '' ? $row['comment'] : null,
+            copies: $row['copies'],
             lentOut: $row['lent_out'],
             solved: $solved,
         );

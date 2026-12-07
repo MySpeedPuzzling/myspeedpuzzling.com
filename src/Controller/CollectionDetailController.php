@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Results\CollectionOverview;
+use SpeedPuzzling\Web\Query\GetCollectionViewers;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\ResolveCollectionDisplay;
 use SpeedPuzzling\Web\Services\Insights\ResolvePersonalEstimates;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
@@ -36,6 +38,8 @@ final class CollectionDetailController extends AbstractController
         readonly private ResolveCollectionDisplay $resolveCollectionDisplay,
         readonly private ResolvePuzzleListInsights $resolvePuzzleListInsights,
         readonly private ResolvePersonalEstimates $resolvePersonalEstimates,
+        readonly private CollectionAccess $collectionAccess,
+        readonly private GetCollectionViewers $getCollectionViewers,
     ) {
     }
 
@@ -65,11 +69,10 @@ final class CollectionDetailController extends AbstractController
         $player = $this->getPlayerProfile->byId($collection->player->id->toString());
         $loggedPlayerProfile = $this->retrieveLoggedUserProfile->getProfile();
 
-        // Check visibility permissions
-        if (
-            $collection->visibility === CollectionVisibility::Private
-            && $loggedPlayerProfile?->playerId !== $collection->player->id->toString()
-        ) {
+        $isOwner = $loggedPlayerProfile?->playerId === $collection->player->id->toString();
+
+        // Public, the owner, or a viewer the owner chose - everything else is the private page (fails closed)
+        if ($this->collectionAccess->canView($collection->player->id->toString(), $collectionId, $collection->visibility) === false) {
             return $this->render('collections/private.html.twig', [
                 'player' => $player,
                 'collectionName' => $collection->name,
@@ -111,6 +114,11 @@ final class CollectionDetailController extends AbstractController
             ...$display->templateParameters(),
             ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),
             'estimates' => $estimates,
+            // "Shared with 4" for the owner, "Shared with you" for a chosen viewer
+            'shared_with_count' => $isOwner && $collection->visibility === CollectionVisibility::Shared
+                ? $this->getCollectionViewers->countOf($collection->player->id->toString(), $collectionId)
+                : null,
+            'shared_with_you' => $isOwner === false && $collection->visibility === CollectionVisibility::Shared,
         ]);
     }
 }

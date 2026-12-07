@@ -171,9 +171,6 @@ final class NativeSnapshotCacheTest extends WebTestCase
         yield 'notifications' => ['/en/notifications'];
         yield 'add form' => ['/en/puzzle-add'];
         yield 'stopwatch' => ['/en/stopwatch'];
-        // A full Times board: rows a reveal ("Show more", the gap row) brought by a Turbo Stream would be lost or doubled
-        // by the refresh's re-render (NativePageRefreshScriptTest::testAFullBoardStaysFreshItsRevealedRowsWouldNotSurviveARefresh)
-        yield 'full board' => ['/en/ladder/solo/500-pieces'];
         yield 'more' => ['/native/en/more'];
     }
 
@@ -194,6 +191,10 @@ final class NativeSnapshotCacheTest extends WebTestCase
         yield 'ladder' => ['/en/ladder'];
         // Members only (anyone else is redirected to the overview)
         yield 'ladder of a country' => ['/en/ladder/country/cz', PlayerFixture::PLAYER_WITH_STRIPE];
+        // A full Times board: the rows its reveals bring are held over the refresh (times_board_controller.js)
+        yield 'full board' => ['/en/ladder/solo/500-pieces'];
+        yield 'full board of pairs' => ['/en/ladder/pairs/1000-pieces'];
+        yield 'full board of a country' => ['/en/ladder/groups/500-pieces/country/cz'];
     }
 
     #[DataProvider('refreshedPages')]

@@ -18,6 +18,7 @@ A fully-featured puzzle marketplace where users can browse, search, and filter a
 - [10-implementation-plan.md](10-implementation-plan.md) - Step-by-step implementation guide
 - [11-events.md](11-events.md) - Marketplace at events: what sellers bring to in-person events, "ask to bring it", event card, filter, banner
 - [12-listing-requests.md](12-listing-requests.md) - Sell/swap requests: tick several listings (a seller's list or the marketplace), one request per seller, answered per puzzle, a yes reserves
+- [13-sold-and-listing-photos.md](13-sold-and-listing-photos.md) - The sold dialog with copies (one copy less / "Previously owned" / kept) and photos of the seller's own copy on a listing
 
 ## Key Decisions
 

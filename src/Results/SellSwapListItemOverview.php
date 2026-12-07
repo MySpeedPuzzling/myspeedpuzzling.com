@@ -11,6 +11,10 @@ use SpeedPuzzling\Web\Value\PuzzleNames;
 
 readonly final class SellSwapListItemOverview
 {
+    /**
+     * @param list<string> $photoPaths public keys of the photos the seller shows on the listing, in their order
+     *        (sell_swap_list_item_photo - docs/features/collections/home-collection/README.md "On a listing")
+     */
     public function __construct(
         public string $sellSwapListItemId,
         public string $puzzleId,
@@ -32,6 +36,7 @@ readonly final class SellSwapListItemOverview
         public null|string $reservedForPlayerId,
         public null|string $reservedForPlayerName,
         public bool $publishedOnMarketplace = true,
+        public array $photoPaths = [],
     ) {
     }
 }

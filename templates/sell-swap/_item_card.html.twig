@@ -143,6 +143,8 @@
                             <span class="badge bg-secondary" style="font-size: 0.75rem;">{{ 'sell_swap_list.condition.missing_pieces'|trans }}</span>
                         {% endif %}
 
+                        {{ include('sell-swap/_listing_photos_badge.html.twig', {count: item.photoPaths|default([])|length}, with_context = false) }}
+
                         {% if item.publishedOnMarketplace is defined and item.publishedOnMarketplace %}
                             <span class="badge border border-primary text-primary" style="font-size: 0.75rem;">
                                 <i class="bi bi-shop"></i>
@@ -167,6 +169,8 @@
         {% if item.comment %}
             <div class="fs-xs text-muted mb-1">{{ item.comment|length > 80 ? item.comment|slice(0, 77) ~ '...' : item.comment }}</div>
         {% endif %}
+
+        {{ include('sell-swap/_listing_photos.html.twig', {paths: item.photoPaths|default([]), puzzle_name: item.puzzleName}, with_context = false) }}
 
         {# docs/features/content-reports.md #}
         {% if not isOwnProfile and logged_user.profile is not null %}

@@ -188,7 +188,24 @@ switch (input.scenario) {
     case 'submit-start': {
         await leaveFaq();
         const before = w.localStorage.getItem(module.GENERATION_KEY);
-        w.document.dispatchEvent(new w.CustomEvent('turbo:submit-start', { bubbles: true }));
+        // `submission`: what Turbo's FormSubmission carries - `stream-get` a GET form answered with a Turbo Stream (the full
+        // Times boards' reveals), `stream-button` the same with `data-turbo-stream` on the button, `get` a plain GET form
+        // (a visit), `stream-post` a POST asking for a stream
+        const kind = input.submission ?? null;
+        let detail = {};
+        if (kind !== null) {
+            const form = w.document.createElement('form');
+            const button = w.document.createElement('button');
+            form.appendChild(button);
+            if (kind === 'stream-get' || kind === 'stream-post') {
+                form.setAttribute('data-turbo-stream', '');
+            }
+            if (kind === 'stream-button') {
+                button.setAttribute('data-turbo-stream', '');
+            }
+            detail = { formSubmission: { isSafe: kind !== 'stream-post', formElement: form, submitter: button } };
+        }
+        w.document.dispatchEvent(new w.CustomEvent('turbo:submit-start', { bubbles: true, detail }));
         out.generationChanged = w.localStorage.getItem(module.GENERATION_KEY) !== before;
         out.cachedAfter = cachedPaths();
         break;
@@ -260,6 +277,11 @@ switch (input.scenario) {
         out.flash = w.document.querySelector('.alert-dismissible') !== null;
         out.toasts = w.document.querySelectorAll('#toast-container > *').length;
         out.faqAnswerOpen = w.document.querySelector('#answer').classList.contains('show');
+        out.announcers = [
+            w.document.querySelectorAll('[data-controller~="leaderboard-window"]').length,
+            w.document.querySelectorAll('#leaderboard-window-live').length,
+            w.document.getElementById('times-board-announcer') !== null,
+        ];
         break;
     }
     // The shells ask Turbo for a copy when a screen merely disappears (a tab switch): the live page stays as it was
@@ -268,6 +290,7 @@ switch (input.scenario) {
         await settle();
         out.liveMenuOpen = w.document.querySelector('.dropdown-menu').classList.contains('show');
         out.liveFlash = w.document.querySelector('.alert-dismissible') !== null;
+        out.liveAnnouncer = w.document.querySelector('[data-controller~="leaderboard-window"]') !== null;
         out.liveRestoredMark = w.document.body.hasAttribute('data-msp-snapshot');
         const copy = Turbo.session.view.snapshotCache.entries['https://msp.test/en/faq'];
         out.copyMenuOpen = copy.element.querySelector('.dropdown-menu').classList.contains('show');

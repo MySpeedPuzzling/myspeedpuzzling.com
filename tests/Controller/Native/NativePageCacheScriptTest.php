@@ -19,7 +19,10 @@ final class NativePageCacheScriptTest extends TestCase
     private const string FIRST_BODY = '<div class="container mt-3"><div class="alert-dismissible mb-0 fade show alert alert-success" role="alert">Saved</div></div>'
         . '<div class="dropdown"><button data-bs-toggle="dropdown" class="show" aria-expanded="true">More</button>'
         . '<ul class="dropdown-menu show" data-bs-popper="static" style="position: absolute; inset: 0px auto auto 0px; transform: translate(0px, 40px);"><li>x</li></ul></div>'
-        . '<div id="answer" class="collapse show">an open answer</div><div id="toast-container"><div class="toast show">t</div></div>';
+        . '<div id="answer" class="collapse show">an open answer</div><div id="toast-container"><div class="toast show">t</div></div>'
+        // A full Times board's announcer after a reveal (focus the first new row, a live region): said once
+        . '<div id="times-board-announcer"><div hidden data-controller="leaderboard-window" data-leaderboard-window-focus-value="row-2"></div></div>'
+        . '<div id="leaderboard-window-live" class="visually-hidden" role="status" aria-live="polite">Rows 3-8</div>';
 
     public function testTurboIsTheVersionTheRulesWereWrittenFor(): void
     {
@@ -110,6 +113,18 @@ final class NativePageCacheScriptTest extends TestCase
         $submit = $this->harness(['scenario' => 'submit-start', 'cacheControl' => 'no-preview', 'module' => true]);
         self::assertTrue($this->value($submit, 'generationChanged'), 'any form tells the other WebViews');
         self::assertSame([], $this->paths($submit, 'cachedAfter'));
+        foreach (['get' => 'a plain GET form (a visit)', 'stream-post' => 'a POST asking for a Turbo Stream'] as $submission => $what) {
+            $form = $this->harness(['scenario' => 'submit-start', 'submission' => $submission, 'cacheControl' => 'no-preview', 'module' => true]);
+            self::assertTrue($this->value($form, 'generationChanged'), $what);
+            self::assertSame([], $this->paths($form, 'cachedAfter'), $what);
+        }
+        // A GET form answered with a Turbo Stream into the page (the full Times boards' "Show more" and gap row) changes
+        // nothing on the server: the copies stay - and the board's own page stays current, so it is kept for Back
+        foreach (['stream-get', 'stream-button'] as $submission) {
+            $stream = $this->harness(['scenario' => 'submit-start', 'submission' => $submission, 'cacheControl' => 'no-preview', 'module' => true]);
+            self::assertFalse($this->value($stream, 'generationChanged'), $submission);
+            self::assertSame(['/en/faq'], $this->paths($stream, 'cachedAfter'), $submission);
+        }
 
         $redirected = $this->harness(['scenario' => 'redirected-fetch', 'cacheControl' => 'no-preview', 'module' => true]);
         self::assertSame([], $this->paths($redirected, 'cachedAfter'));
@@ -190,11 +205,13 @@ final class NativePageCacheScriptTest extends TestCase
         self::assertSame('false', $this->value($restored, 'toggleExpanded'));
         self::assertFalse($this->value($restored, 'flash'), 'a flash message says it once');
         self::assertSame(0, $this->value($restored, 'toasts'));
+        self::assertSame([0, 0, true], $this->value($restored, 'announcers'), 'an announcer says it once - Back would jump to the row it focuses');
         self::assertTrue($this->value($restored, 'faqAnswerOpen'), 'what the player opened stays open');
 
         $live = $this->harness(['scenario' => 'native-cache-of-live-page', 'cacheControl' => 'no-preview', 'module' => true, 'firstBody' => self::FIRST_BODY]);
         self::assertTrue($this->value($live, 'liveMenuOpen'), 'a tab switch leaves the live page as it was');
         self::assertTrue($this->value($live, 'liveFlash'));
+        self::assertTrue($this->value($live, 'liveAnnouncer'));
         self::assertFalse($this->value($live, 'liveRestoredMark'));
         self::assertFalse($this->value($live, 'copyMenuOpen'));
         self::assertTrue($this->value($live, 'copyRestoredMark'));

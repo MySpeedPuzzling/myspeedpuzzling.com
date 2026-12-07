@@ -7,6 +7,7 @@
     - puzzle_statuses: UserPuzzleStatuses object
     - message: Toast message
     - context: 'detail' (puzzle detail page), 'list' (wishlist page) or 'recap' (page shown after adding a time)
+    - details_url: optional - the added item's "Your copy" sheet, offered as "Add details" in the toast
 
     For list context (wishlist), additional parameters:
     - remaining_count: Number of remaining items in wishlist
@@ -62,4 +63,10 @@
     }) }}
 {% endif %}
 
-{{ include('_toast_stream.html.twig', {message: message}) }}
+{# "Add details" opens the new item's "Your copy" in the modal (null when it could not be read back) #}
+{{ include('_toast_stream.html.twig', {
+    message: message,
+    link_url: details_url|default(null),
+    link_label: 'your_copy.add_details'|trans,
+    link_frame: 'modal-frame',
+}) }}

@@ -18,6 +18,11 @@ use Doctrine\DBAL\Connection;
  * Competition displays (D-displays-overlays.md §3.2): the design's background picture, every element's `props.path`
  * (image elements - any type, so nothing a display shows is ever called unreferenced) and the rotators' `props.images`.
  * Every display row counts, so a duplicated display keeps the files its source shares with it.
+ *
+ * Photos of a player's own copy (docs/features/collections/home-collection/README.md): a copied collection item makes
+ * new rows on the same objects, so a photo and its thumbnail stay while any `copy_photo` row names them; the public
+ * copies shown on a listing are `sell_swap_list_item_photo` rows. (No index on these path columns: the lookups are
+ * clean-ups of a few paths, the tables are small next to the ones above.)
  */
 readonly final class GetStoredFileReferences
 {
@@ -51,6 +56,9 @@ UNION SELECT logo FROM organization WHERE logo IN (:paths)
 UNION SELECT photo FROM artist WHERE photo IN (:paths)
 UNION SELECT logo_path FROM oauth2_client_request WHERE logo_path IN (:paths)
 UNION SELECT reference_image FROM online_round WHERE reference_image IN (:paths)
+UNION SELECT path FROM copy_photo WHERE path IN (:paths)
+UNION SELECT thumbnail_path FROM copy_photo WHERE thumbnail_path IN (:paths)
+UNION SELECT path FROM sell_swap_list_item_photo WHERE path IN (:paths)
 UNION SELECT image->>'path' FROM competition_page_section, jsonb_array_elements(CASE WHEN jsonb_typeof(content->'images') = 'array' THEN content->'images' ELSE '[]'::jsonb END) AS image WHERE image->>'path' IN (:paths)
 UNION SELECT sponsor->>'logoPath' FROM competition_page_section, jsonb_array_elements(CASE WHEN jsonb_typeof(content->'sponsors') = 'array' THEN content->'sponsors' ELSE '[]'::jsonb END) AS sponsor WHERE sponsor->>'logoPath' IN (:paths)
 UNION SELECT design->'canvas'->'background'->'image'->>'path' FROM competition_display WHERE design->'canvas'->'background'->'image'->>'path' IN (:paths)

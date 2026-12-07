@@ -11,10 +11,12 @@ use SpeedPuzzling\Web\FormData\CollectionFormData;
 use SpeedPuzzling\Web\FormType\CollectionFormType;
 use SpeedPuzzling\Web\Message\ChangeDefaultCollection;
 use SpeedPuzzling\Web\Message\EditCollection;
+use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Results\CollectionOverview;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionPreselection;
+use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,6 +32,7 @@ final class EditCollectionController extends AbstractController
         readonly private CollectionRepository $collectionRepository,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private GetCollectionViewers $getCollectionViewers,
     ) {
     }
 
@@ -99,6 +102,17 @@ final class EditCollectionController extends AbstractController
                 ));
             }
 
+            // "Only people I choose" with nobody chosen yet (or asked from the sharing page): go and choose them
+            if ($formData->visibility === CollectionVisibility::Shared) {
+                $nobodyYet = $this->getCollectionViewers->countOf($player->playerId, $collectionId) === 0;
+
+                if ($nobodyYet || $returnTo === 'sharing') {
+                    $this->addFlash('success', $this->translator->trans($nobodyYet ? 'collection_sharing.now_choose' : 'collections.flash.updated'));
+
+                    return $this->redirectToRoute('collection_sharing', ['collectionId' => $collectionId]);
+                }
+            }
+
             $this->addFlash('success', $this->translator->trans('collections.flash.updated'));
 
             if ($returnTo === 'detail') {
@@ -119,6 +133,7 @@ final class EditCollectionController extends AbstractController
         return $this->render($template, [
             'form' => $form,
             'collection' => $collectionOverview,
+            'sharing_url' => $this->generateUrl('collection_sharing', ['collectionId' => $collectionId]),
             'player' => $player,
             'cancelUrl' => $cancelUrl,
         ]);

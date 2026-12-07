@@ -1,10 +1,18 @@
-{# The row sheet of one collection puzzle in the global modal (opened from the wide table) - see _puzzle_row_form.html.twig #}
+{#
+    "Your copy" in the site's modal (opened from My data's table and from a collection card) - see
+    _puzzle_row_form.html.twig. Scrollable with Save pinned at the bottom; a near full screen sheet on phones.
+#}
 <turbo-frame id="modal-frame">
-    <div class="modal-header">
-        <h5 class="modal-title"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'my_data.row.title_puzzle'|trans }}</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
-    </div>
-    <div class="modal-body">
-        {{ include('my_data/_puzzle_row_form.html.twig') }}
+    <div data-modal-scrollable data-modal-sheet>
+        <div class="modal-header">
+            <h5 class="modal-title"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>{{ 'your_copy.title'|trans }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body">
+            {{ include('my_data/_puzzle_row_form.html.twig') }}
+        </div>
+        <div class="modal-footer justify-content-between">
+            {{ include('my_data/_puzzle_row_actions.html.twig') }}
+        </div>
     </div>
 </turbo-frame>

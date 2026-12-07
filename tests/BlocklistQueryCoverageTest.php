@@ -28,6 +28,8 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetSandboxDemoData' => 'The sandbox demo events command reads its own events, their organisers and the organization team to stay idempotent - no viewer, never a page (docs/features/sandbox/README.md "Demo events").',
         'GetStoreBillingCandidate' => 'In-app store billing, server to server (H §12.4): which player a store purchase belongs to, by store key or account token, to ask Stripe about their subscription - no viewer, returns a Stripe id only.',
         'GetRequestableListings' => 'What the buyer may ask a seller for - shared by the request sheet and the AskForListings handler, so it filters on user_block itself, in both directions, for the buyer id it is given (docs/features/marketplace/12-listing-requests.md).',
+        'GetCollectionsSharedWithViewer' => '"Shared with you" on the viewer\'s own library: filters on user_block itself, in both directions, through CollectionAccess::sqlViewerRowCounts() - the same rule as every shared collection gate (docs/features/collections/home-collection/sharing.md).',
+        'GetCollectionViewers' => 'The owner\'s own list of the people they shared a collection with - the owner named every player on it (the private profile allow list\'s GetPrivateProfileViewers).',
         'GetBorrowCandidates' => 'Who the asker may ask to borrow from - shared by the wishlist page and the AskToBorrowPuzzles handler, so it filters on user_block itself, in both directions, for the asker id it is given (docs/features/wishlist-availability.md).',
         'FindSimilarSpeedPuzzler' => 'Filters on user_block itself, in both directions, for the viewer id it is given - a random suggestion must not depend on a security token.',
         'GetImportPeople' => 'Who a person of an import\'s file may be - shared by the "People in your file" page and the DecideImportPerson handler, so it filters on user_block itself, in both directions, for the importing player\'s id it is given (docs/features/data-import/people.md).',
@@ -74,6 +76,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetExportableBorrowed' => self::BILATERAL,
         'GetExportableLendBorrowHistory' => self::BILATERAL,
         'GetExportableLentOut' => self::BILATERAL,
+        'GetExportablePreviouslyOwned' => 'The player\'s own "Previously owned" entries; the buyer is the counterparty of the sale they recorded (bilateral, as GetExportableSoldSwapped).',
         'GetExportableSellSwap' => 'The player\'s own listings; reserved-for is the counterparty of a deal they made (bilateral).',
         'GetExportableSoldSwapped' => self::BILATERAL,
         'GetExportableSolvingTimes' => self::OWN_DATA,
@@ -112,6 +115,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetPlayerStatistics' => self::OWN_DATA,
         'GetPlayerStatsSnapshot' => self::OWN_DATA,
         'GetPlayersWithUnreadMessages' => 'Filters on user_block itself (predates HiddenPlayers).',
+        'GetPreviouslyOwnedPuzzles' => 'The owner\'s own "Previously owned" list (My data, no player id in the address): the buyer is the counterparty of a sale they recorded themselves - their own history, as the sold/swapped history shows it.',
         'GetPrivateProfileViewers' => 'The owner\'s own allow list and its notification fan-out - the owner named every player on it.',
         'GetPuzzleApprovals' => self::ADMIN,
         'GetPuzzleChangeRequests' => self::ADMIN,
@@ -150,6 +154,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetUserSolvedPuzzles' => self::OWN_DATA,
         'GetXpLaunchVerification' => self::AGGREGATE,
         'GetXpProfile' => self::OWN_DATA,
+        'GetYourCopy' => 'The owner\'s "Your copy" sheet of their own collection item: whom they lent the puzzle to is their own lending record (bilateral history, like GetUserPuzzleStatuses).',
     ];
 
     public function testEveryQueryTouchingPlayersHasDecidedAboutTheBlocklist(): void

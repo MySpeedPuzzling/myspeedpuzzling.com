@@ -71,6 +71,7 @@ final readonly class MyCollectionItemsResponseProvider implements ProviderInterf
                     image: $item->image,
                     comment: $item->comment,
                     addedAt: $item->addedAt->format('c'),
+                    copies: $item->copies,
                     statistics: $insights->statistics($item->puzzleId),
                     difficulty: $insights->difficulty($item->puzzleId),
                     prediction: $insights->prediction($item->puzzleId),

@@ -376,6 +376,35 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   shows the old field; `saveSubmitted()` / `coverBeforeEdit()` do nothing)
 - **Remove when:** phase 2 has been live a few weeks without trouble - then drop the flag, keep the fail-open step.
 
+## Photos of the player's own copy (`COPY_PHOTOS`)
+
+- **Feature:** up to 6 private photos on a collection item ("Your copy"), kept on "Previously owned" and offered to a
+  sell/swap listing as public copies (`docs/features/collections/home-collection/README.md` D2/D3). The objects live
+  under `private/copies/<playerId>/` in the site's bucket and are shown to the owner through short-lived presigned GET
+  URLs - never through the images host.
+- **Flag:** env var `COPY_PHOTOS` → parameter `copyPhotos` (`config/services.php`, default `1` as an `env(...)` parameter
+  too), exposed as Twig global `copy_photos`. Twig global — keep it resolvable in `.env` (see the operational note at
+  the top).
+- **Default:** **ON** everywhere (`.env`, dev, tests) since 2026-12-06 (Jan: no gate needed) - a **kill switch**: set
+  `COPY_PHOTOS=0` (Infisical, then a deploy) to take the photos off without reverting code.
+- **What made it safe to be on:** the lily.srv images nginx answers 404 for every `private/` key - `/original/private/`,
+  `/puzzle/private/`, `…/plain/private/` - and accepts only `/preset:<name>/plain/<key>` on presets, so imgproxy's
+  base64 source form cannot carry a key past the deny (lily.srv `apps/myspeedpuzzling/nginx-imgproxy.conf`). The dev
+  mirror is `.docker/nginx-imgproxy.conf`.
+- **Gated files:** `templates/copy_photos/_section.html.twig` (renders nothing - and reads nothing - while off),
+  `CopyPhotoUrls` (answers null while off) and every route of `src/Controller/CopyPhotos/` (404 while off:
+  `copy_photos_section`, `_attach`, `_upload`, `_remove`, `_move`, `_caption`). The prune command and the export's
+  `photos` count run whatever the flag (with the flag off there is nothing to prune and the count is 0).
+- **Also gated (S5, home-collection README "Selling and swapping", "On a listing"):** `CopyPhotoUrls::ofOwnPuzzle()` /
+  `ofPreviouslyOwnedPuzzle()` answer `[]` while off; `ListingPhotoPicker` offers no picker and `submitted()` answers
+  null (a posted picker is ignored - the listing's photos are left alone), so nothing is published while off. Not
+  gated: a sale re-points the item's photo rows to "Previously owned" (rows only, nothing shown), the "Previously
+  owned" sheet shows the photo count instead of the photos, and photos already published stay on their listings
+  (public copies - they exist only if the flag was on).
+- **Respects `DIRECT_PHOTO_UPLOADS`:** with that kill switch off the section sends each photo as a file to
+  `copy_photos_upload` (the plain form's path) instead of the background upload.
+- **Remove when:** a few weeks of photos in production without an incident - then drop the flag, keep the code.
+
 ## Spreadsheet import: the safety switch that pauses adding (`data_import_settings.adding_paused`)
 
 - **Feature:** adding an import's rows to the profile (`docs/features/data-import/adding.md` "The switch")

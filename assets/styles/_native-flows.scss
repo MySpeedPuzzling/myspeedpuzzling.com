@@ -159,7 +159,7 @@ html.native-app {
         .barcode-scanner-hint {
             padding: 0 1rem;
             background: none;
-            color: var(--bs-secondary-color);
+            color: $text-muted;
             font-size: .875rem;
         }
 
@@ -180,7 +180,7 @@ html.native-app {
         right: 1rem;
         z-index: 19;
         margin: 0;
-        color: var(--bs-secondary-color);
+        color: $text-muted;
         font-size: .875rem;
         line-height: 1.4;
         text-align: center;

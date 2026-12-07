@@ -15,7 +15,9 @@ use PHPUnit\Framework\TestCase;
  * - the storage: the tables `player_custom_field` / `solving_time_custom_values` (any `custom_field…` name), the
  *   column `custom_values` (of the values table and of `collection_item`), the entities `CustomField` /
  *   `SolvingTimeCustomValues` and their repositories, **the collection item's own values** - its property and its
- *   three methods `customValues` / `changeCustomValues` / `fillCustomValueGapsFrom` - or
+ *   three methods `customValues` / `changeCustomValues` / `fillCustomValueGapsFrom` -, **a "Previously owned" entry**
+ *   (`PreviouslyOwnedPuzzle` and its repository: it keeps the values of the item(s) a sold puzzle left, in a private
+ *   property behind the same two methods), or
  * - anything that hands fields or values out: the readers `GetCustomFields` / `GetCustomValues` /
  *   `GetCollectionItemCustomValues`, the services `ViewerResultFields`, `OwnCustomValuesOnResults`,
  *   `AddFormCustomFields`, `OwnCustomValuesInExport`, `OwnFieldsInMyData`, `CustomValuesOfRemovedCopy`, `SubmittedValuesChange`,
@@ -35,13 +37,13 @@ use PHPUnit\Framework\TestCase;
  */
 final class CustomValuesCoverageTest extends TestCase
 {
-    private const string NEEDLES = '/custom_field|custom_values|\b(?:CustomField|CustomFieldRepository|SolvingTimeCustomValues|SolvingTimeCustomValuesRepository|GetCustomFields|GetCustomValues|GetCollectionItemCustomValues|ViewerResultFields|OwnCustomValuesOnResults|AddFormCustomFields|OwnCustomValuesInExport|OwnFieldsInMyData|CustomValuesOfRemovedCopy|SubmittedValuesChange|CustomFieldLabels|CustomValues|OwnCustomValues|OwnCustomColumns|CustomFieldOverview|CustomFieldsForm|customValues|changeCustomValues|fillCustomValueGapsFrom)\b/';
+    private const string NEEDLES = '/custom_field|custom_values|\b(?:CustomField|CustomFieldRepository|SolvingTimeCustomValues|SolvingTimeCustomValuesRepository|GetCustomFields|GetCustomValues|GetCollectionItemCustomValues|ViewerResultFields|OwnCustomValuesOnResults|AddFormCustomFields|OwnCustomValuesInExport|OwnFieldsInMyData|CustomValuesOfRemovedCopy|SubmittedValuesChange|CustomFieldLabels|CustomValues|OwnCustomValues|OwnCustomColumns|CustomFieldOverview|CustomFieldsForm|customValues|changeCustomValues|fillCustomValueGapsFrom|PreviouslyOwnedPuzzle|PreviouslyOwnedPuzzleRepository)\b/';
 
     private const string MANAGE_PAGE = 'The manage page "My fields" (signed-in only): lists and changes the fields of RetrieveLoggedUserProfile\'s player - no player id comes from the URL; a field id from the URL is looked up among that player\'s fields only.';
     private const string FIELD_WRITE = 'Write side of a player\'s own fields: loads the acting player\'s fields (CustomFieldRepository::ofPlayer / getOwnedBy) - somebody else\'s field is "not found".';
     private const string MEMBER_LEFT = 'Deletes the values row of a player who is no longer on the result - nothing is read out or shown.';
     private const string COPY_REMOVED = 'Duplicate results: before a copy is deleted, CustomValuesOfRemovedCopy moves each player\'s row onto the kept result of the same player - nothing is read out or shown.';
-    private const string ITEMS_BECOME_ONE = 'Two collection items of one player become one (the target collection already holds the puzzle): CollectionItem::fillCustomValueGapsFrom() fills the staying item\'s empty fields from the leaving item of the same player - nothing is read out or shown.';
+    private const string NAMES_PREVIOUSLY_OWNED = 'Names the "Previously owned" entity for its rows only (moves, deletes, a photo\'s parent) - never calls customValues() / changeCustomValues(), nothing of a value is read out or shown.';
     private const string EXPORT_WRITER = 'Renders an owner-only export: writes the OwnCustomColumns it is handed (built by OwnCustomValuesInExport for the signed-in player) as extra columns - runs no query, reads nothing itself.';
     private const string SENTRY = 'Keeps what a player typed out of what is sent to Sentry: names the classes whose values it withholds - reads nothing, shows nothing.';
     private const string NO_QUERY = 'Feature-internal value/DTO - holds or checks what an owner-only reader or writer gave it, runs no query and is reached only through the listed services.';
@@ -52,6 +54,10 @@ final class CustomValuesCoverageTest extends TestCase
         'Entity/CustomField.php' => 'The entity.',
         'Entity/SolvingTimeCustomValues.php' => 'The entity - one row per result and player.',
         'Entity/CollectionItem.php' => 'The collection item: the owner\'s own values in a private property (`custom_values`), reached only through customValues() / changeCustomValues() / fillCustomValueGapsFrom() - every caller of those is on this list.',
+        'Entity/PreviouslyOwnedPuzzle.php' => 'A puzzle that left the player\'s home (docs/features/collections/home-collection/README.md "Selling and swapping"): the values of the item(s) it was in, in a private property (`custom_values`), reached only through customValues() / changeCustomValues() - every caller of those is on this list.',
+        'Repository/PreviouslyOwnedPuzzleRepository.php' => 'Write-side repository of "Previously owned": get / getOwnedBy (somebody else\'s entry is "not found"), save, delete - never for display.',
+        'Entity/CopyPhoto.php' => self::NAMES_PREVIOUSLY_OWNED,
+        'Repository/CopyPhotoRepository.php' => self::NAMES_PREVIOUSLY_OWNED,
         'Repository/CustomFieldRepository.php' => 'Write-side repository: a player\'s own fields (getOwnedBy refuses anybody else\'s).',
         'Repository/SolvingTimeCustomValuesRepository.php' => 'Write-side repository: rows by result and player, for the writer and the clean-ups - never for display.',
 
@@ -64,7 +70,7 @@ final class CustomValuesCoverageTest extends TestCase
         'Services/CustomFields/ViewerResultFields.php' => 'The signed-in player\'s fields for results, with the "has none" memo of their session. Called by AddFormCustomFields and OwnCustomValuesOnResults (which resolve the signed-in player themselves) and by the manage page to clear the memo.',
         'Services/CustomFields/OwnCustomValuesOnResults.php' => 'The owner-only block of the result detail. Takes no player id: resolves the signed-in viewer itself and reads only the attempts that viewer is on.',
         'Services/CustomFields/AddFormCustomFields.php' => 'The add-result form. Takes no player id: resolves the signed-in player itself, shows their fields and saves their values on the result they just saved.',
-        'Services/CustomFields/OwnCustomValuesInExport.php' => 'The owner-only exports. Takes no player id: resolves the signed-in player itself and reads that player\'s fields and values (results / collection items) for the file they download.',
+        'Services/CustomFields/OwnCustomValuesInExport.php' => 'The owner-only exports. Takes no player id: resolves the signed-in player itself and reads that player\'s fields and values (results / collection items / "Previously owned" entries) for the file they download.',
         'Services/MyData/OwnFieldsInMyData.php' => 'The owner-only page "My data" (docs/features/my-data.md). Takes no player id: resolves the signed-in player itself, reads that player\'s fields in use and - through the two viewer-bound readers - that player\'s values on the rows of the page being shown, and hands them out as worded texts (MyDataOwnFields).',
         'Services/CustomFields/SubmittedValuesChange.php' => 'The one rule of both writers: checks submitted values against the acting player\'s fields and returns what the row holds afterwards - pure, runs no query, shows nothing.',
         'Services/CustomFields/CustomValuesOfRemovedCopy.php' => self::COPY_REMOVED,
@@ -84,9 +90,6 @@ final class CustomValuesCoverageTest extends TestCase
         'Controller/CustomFields/AddFormMyFieldsBlockController.php' => 'The "My fields" block of the add form on its own, fetched when the fields dialog closes (signed-in only): the fields for results of RetrieveLoggedUserProfile\'s player as EMPTY inputs - GetCustomFields only, no value is read.',
         'Controller/CustomFields/SolvingTimeCustomValuesController.php' => 'The values form of a result (signed-in only): 404 unless RetrieveLoggedUserProfile\'s player is on the result, then that player\'s fields and that player\'s values (GetCustomValues::forViewer with their id).',
 
-        // The collection item's edit form - the only page that shows an item's values
-        'Controller/EditCollectionItemCommentController.php' => 'The owner\'s edit form of one collection item (signed-in only, 404 unless the item is RetrieveLoggedUserProfile\'s player\'s): that player\'s fields for collection items and that item\'s values through GetCollectionItemCustomValues::forViewer with their id.',
-
         // "My data" - the owner's own table (no player id in its address)
         'Controller/MyData/MyDataController.php' => '"My data" (signed-in only, no player id in the address): calls OwnFieldsInMyData::onResultsOfSignedInViewer() / onCollectionItemsOfSignedInViewer(), which take no player id - the columns can only be the signed-in player\'s own, on rows GetMyDataResults / GetMyDataPuzzles read for that same player.',
 
@@ -95,14 +98,20 @@ final class CustomValuesCoverageTest extends TestCase
         'Results/MyData/MyDataRowCustomFields.php' => self::NO_QUERY,
         'Controller/MyData/MyDataResultRowController.php' => 'The row sheet of one result (signed-in only, 404 unless RetrieveLoggedUserProfile\'s player is on the result): calls CustomFieldsOfMyDataRow::onResultOfSignedInViewer() / saveOnResultOfSignedInViewer(), which take no player id - the inputs are the signed-in player\'s own row of values, a pair partner gets their own.',
         'Controller/MyData/MyDataPuzzleRowController.php' => 'The row sheet of one collection puzzle (signed-in only, 404 unless the item is RetrieveLoggedUserProfile\'s player\'s): calls CustomFieldsOfMyDataRow::onCollectionItemOfSignedInViewer() / saveOnCollectionItemOfSignedInViewer(), which take no player id.',
+        // Owner tools of a collection (docs/features/collections/home-collection/README.md "Owner tools")
+        'Services/CustomFields/OwnValueSuggestions.php' => 'Suggestions for the one-line text fields ("Where it is", "Bought from") of the owner\'s own forms ("Your copy", "Set a field…"). Takes no player id: resolves the signed-in player itself and reads that player\'s own earlier texts through the viewer-bound GetCollectionItemCustomValues::textsOfViewer().',
+        'Services/MyData/OwnCollectionTotals.php' => 'The totals strip of the owner-only page "My data". Takes no player id: resolves the signed-in player itself and reads, through the viewer-bound GetCollectionItemCustomValues::numberTotalsOfViewer(), how many of that player\'s puzzles have "Missing pieces" and the sum of their "Price paid" - totals only, never a value of one puzzle.',
+        'Controller/Collections/CollectionLabelsController.php' => 'Shelf labels of the owner\'s collection (signed-in only; another player\'s collection is "not found"): the owner\'s own "Where it is" on the labels shown, through the viewer-bound GetCollectionItemCustomValues::standardTextOnItemsOfViewer() with RetrieveLoggedUserProfile\'s id - printed for the owner on a page nobody else can open (private, no-store, noindex).',
+        'Controller/Collections/SetFieldOnSelectedPuzzlesController.php' => '"Set a field…" for the puzzles selected on the owner\'s collection page (members, signed-in only): the fields of RetrieveLoggedUserProfile\'s player (GetCustomFields with that id), a value checked by SubmittedValuesChange, dispatched with that player\'s id - the handler touches only that player\'s items. Reads no stored value; the value travels as `my_fields[…]`, the name OwnFieldsSentryScrubber withholds.',
+        'MessageHandler/SetCollectionItemsCustomValueHandler.php' => 'The bulk writer of one value on collection items: the acting player\'s own field for collection items (anybody else\'s is "not found"), on the acting player\'s own items of one collection, loaded by player id - another player\'s item is never found. Reads a stored value only to leave a filled one as it is ("Only where it is empty"); shows and logs nothing.',
         'Controller/MyData/MyDataCellController.php' => 'One cell of "My data" saved in place (signed-in only, 404 unless the row is the signed-in player\'s): an own field\'s cell goes through CustomFieldsOfMyDataRow (no player id) and answers that one cell of the signed-in player\'s own values; the value travels as `my_fields[…]`, the name OwnFieldsSentryScrubber withholds.',
 
         // The owner-only exports
         'Controller/ExportPuzzlerDataDownloadController.php' => 'The results export (403 unless the URL\'s player is the signed-in one): calls OwnCustomValuesInExport::onResultsOfSignedInViewer(), which takes no player id.',
-        'Controller/ExportPuzzleLibraryDownloadController.php' => 'The library export (403 unless the URL\'s player is the signed-in one): calls OwnCustomValuesInExport::onCollectionItemsOfSignedInViewer(), which takes no player id.',
+        'Controller/ExportPuzzleLibraryDownloadController.php' => 'The library export (403 unless the URL\'s player is the signed-in one): calls OwnCustomValuesInExport::onLibraryOfSignedInViewer(), which takes no player id.',
         'Services/PuzzlerDataExporter.php' => self::EXPORT_WRITER,
         'Services/Export/SectionedExportWriter.php' => self::EXPORT_WRITER,
-        'Services/Export/PuzzleLibraryExportBuilder.php' => 'Builds the owner-only library export: puts the OwnCustomColumns it is handed onto the `collection_items` rows by item id - its own queries (GetExportable…) select nothing of the values.',
+        'Services/Export/PuzzleLibraryExportBuilder.php' => 'Builds the owner-only library export: puts the OwnCustomColumns it is handed onto the `collection_items` rows by item id and the `previously_owned` rows by entry id - its own queries (GetExportable…) select nothing of the values.',
 
         // The two shared pages that show a player their own
         'Controller/PuzzleAddController.php' => 'The add-result form: calls AddFormCustomFields::forForm() / saveSubmitted(), which take no player id and resolve the signed-in player themselves.',
@@ -116,11 +125,16 @@ final class CustomValuesCoverageTest extends TestCase
         'MessageHandler/SetSolvingTimeCustomValuesHandler.php' => 'THE writer of the values on results: the acting player\'s own row of a result they are on (memberPlayerIds), their own fields only.',
         'MessageHandler/SetCollectionItemCustomValuesHandler.php' => 'THE writer of the values on collection items: the acting player\'s own item (anybody else\'s is "not found"), their own fields for collection items only.',
         'MessageHandler/WriteImportRowCustomValuesHandler.php' => 'Spreadsheet import (docs/features/data-import/adding.md "The player\'s own fields"): the values a row of the importing player\'s own file carries for their own ready-made fields are handed to the two writers above, for the result / collection item that row just made for that same player (the import is checked to be theirs); adds a ready-made field the player lacks through AddCustomField. Reads the player\'s fields for their ids and types only - no stored value is read out, shown or logged.',
-        'MessageHandler/CopyPuzzlesToCollectionHandler.php' => 'Copying a player\'s own items into another collection of theirs: the copy starts with the source item\'s values (changeCustomValues) - nothing is read out or shown.',
-        'MessageHandler/MovePuzzlesToCollectionHandler.php' => self::ITEMS_BECOME_ONE,
-        'MessageHandler/MovePuzzleToCollectionHandler.php' => self::ITEMS_BECOME_ONE,
-        'MessageHandler/ApprovePuzzleMergeRequestHandler.php' => 'Puzzle merge: an item that meets the same player\'s item of the surviving puzzle in the same collection fills that item\'s empty fields (fillCustomValueGapsFrom) before it is removed - nothing is read out, shown or written to the merge audit.',
-        'MessageHandler/DeletePlayerHandler.php' => 'Account deletion: deletes the player\'s fields and their values on every result, by player id.',
+        'Services/CollectionItemRows.php' => 'The one place of a collection item\'s copy / two-items-become-one (called by the copy, the two moves and the puzzle merge): a copy starts with the source item\'s values (changeCustomValues), a staying item\'s empty fields are filled from the leaving item of the same player (fillCustomValueGapsFrom) - nothing is read out, shown or logged.',
+        'MessageHandler/ApprovePuzzleMergeRequestHandler.php' => self::NAMES_PREVIOUSLY_OWNED . ' Puzzle merge: moves "Previously owned" entries onto the survivor with everything on them; two items of one player become one through CollectionItemRows - nothing of a value is written to the merge audit.',
+        'MessageHandler/RevertPuzzleMergeRequestHandler.php' => self::NAMES_PREVIOUSLY_OWNED . ' Moves the "Previously owned" entries a merge moved back onto the restored puzzle.',
+        // S5 - "Previously owned" (docs/features/collections/home-collection/README.md "Selling and swapping")
+        'Services/PreviouslyOwned/SoldCopyLeavesHome.php' => 'The one place a sale changes the seller\'s collections (called by MarkPuzzleAsSoldOrSwappedHandler with the seller of the sale being recorded): the entry starts with the values of the seller\'s own item(s) of the puzzle (customValues() → changeCustomValues()) - nothing is read out, shown or logged.',
+        'Query/GetPreviouslyOwnedPuzzleValues.php' => 'THE reader of the values kept on "Previously owned" entries - every statement bound to the viewer\'s id (`WHERE player_id = :viewerPlayerId`). Called by PreviouslyOwnedOfViewer and OwnCustomValuesInExport only.',
+        'Services/PreviouslyOwned/PreviouslyOwnedOfViewer.php' => 'The read-only sheet of a "Previously owned" entry. Takes no player id: resolves the signed-in player itself, reads that player\'s entry, values and fields (404 for anybody else\'s entry).',
+        'Results/PreviouslyOwned/PreviouslyOwnedEntry.php' => self::NO_QUERY,
+        'MessageHandler/DeletePreviouslyOwnedPuzzleHandler.php' => self::NAMES_PREVIOUSLY_OWNED . ' Deletes the acting player\'s own entry (getOwnedBy - anybody else\'s is "not found").',
+        'MessageHandler/DeletePlayerHandler.php' => 'Account deletion: deletes the player\'s fields and their values on every result, and their "Previously owned" entries, by player id.',
         'MessageHandler/RemoveCustomValuesOfFormerMembers.php' => self::MEMBER_LEFT,
         'MessageHandler/ReplaceGroupMemberWithGuestHandler.php' => self::MEMBER_LEFT,
         'MessageHandler/LeaveImportedResultsHandler.php' => self::MEMBER_LEFT,
@@ -177,11 +191,17 @@ final class CustomValuesCoverageTest extends TestCase
             \SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesOnResults::class => ['ofSignedInViewer'],
             \SpeedPuzzling\Web\Services\CustomFields\AddFormCustomFields::class => ['forForm', 'saveSubmitted'],
             // Not a shared page, but the same rule: an export can only carry the downloading player's own
-            \SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesInExport::class => ['onResultsOfSignedInViewer', 'onCollectionItemsOfSignedInViewer'],
+            \SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesInExport::class => ['onResultsOfSignedInViewer', 'onCollectionItemsOfSignedInViewer', 'onLibraryOfSignedInViewer'],
+            // "Previously owned": the list and the read-only sheet can only be the signed-in player's own
+            \SpeedPuzzling\Web\Services\PreviouslyOwned\PreviouslyOwnedOfViewer::class => ['listOfSignedInViewer', 'entryOfSignedInViewer'],
             // "My data": the same rule - the table can only carry the signed-in player's own
             \SpeedPuzzling\Web\Services\MyData\OwnFieldsInMyData::class => ['onResultsOfSignedInViewer', 'onCollectionItemsOfSignedInViewer'],
             // ... and one row of it, read and written
             \SpeedPuzzling\Web\Services\MyData\CustomFieldsOfMyDataRow::class => ['onResultOfSignedInViewer', 'onCollectionItemOfSignedInViewer', 'saveOnResultOfSignedInViewer', 'saveOnCollectionItemOfSignedInViewer'],
+            // The owner's own earlier texts as suggestions in the owner's own forms
+            \SpeedPuzzling\Web\Services\CustomFields\OwnValueSuggestions::class => ['forCollectionItemFieldsOfSignedInViewer'],
+            // ... and the totals of My data
+            \SpeedPuzzling\Web\Services\MyData\OwnCollectionTotals::class => ['ofSignedInViewer'],
         ];
 
         foreach ($services as $class => $expectedMethods) {
@@ -264,10 +284,10 @@ final class CustomValuesCoverageTest extends TestCase
 
     /** Templates outside templates/my_fields/ that may name the values */
     private const array ALLOWED_TEMPLATES = [
-        'collections/edit-item-comment.html.twig' => 'The owner\'s edit form of one collection item (the controller 404s for anybody else): includes my_fields/_inputs.html.twig with the CustomFieldsForm of the signed-in owner - it never reads the item\'s values off the entity.',
         '_solving_time_form.html.twig' => 'The add-result form: one expression that includes my_fields/_add_form_block.html.twig when `my_fields` is there - the CustomFieldsForm AddFormCustomFields built for the signed-in player from the request (what was just typed, never stored values).',
         'my_data/_result_row_form.html.twig' => 'The row sheet of one result in "My data" (the controller 404s unless the signed-in player is on the result): includes my_fields/_inputs.html.twig with the CustomFieldsForm CustomFieldsOfMyDataRow built for the signed-in player alone.',
-        'my_data/_puzzle_row_form.html.twig' => 'The row sheet of one collection puzzle in "My data" (the controller 404s for anybody but the owner): includes my_fields/_inputs.html.twig with the CustomFieldsForm of the signed-in owner - it never reads the item\'s values off the entity it is handed.',
+        'my_data/_puzzle_row_form.html.twig' => '"Your copy" - the sheet of one collection puzzle, opened from "My data" and from the owner\'s collection pages (the controller 404s for anybody but the owner): includes my_fields/_inputs.html.twig with the CustomFieldsForm of the signed-in owner - it never reads the item\'s values off the entity it is handed.',
+        'previously_owned/_entry.html.twig' => 'The read-only sheet of a "Previously owned" entry (the controller 404s unless the entry is the signed-in player\'s): includes my_fields/_previously_owned_values.html.twig with `own_field_values`, which PreviouslyOwnedOfViewer built for the signed-in owner alone.',
         'puzzle_result/_body.html.twig' => 'The result detail: includes my_fields/_result_block.html.twig with `own_field_values`, which OwnCustomValuesOnResults built for the signed-in viewer alone (null for anybody else - then nothing is included).',
     ];
 
@@ -489,6 +509,10 @@ final class CustomValuesCoverageTest extends TestCase
                 'private OwnCustomValuesInExport $ownCustomValuesInExport,',
                 'function write(OwnCustomColumns $custom): void',
                 'SubmittedValuesChange::apply($stored, $fields, $submitted)',
+                // "Previously owned" keeps a sold puzzle's values
+                'private PreviouslyOwnedPuzzleRepository $previouslyOwnedPuzzleRepository,',
+                '$entry = new PreviouslyOwnedPuzzle($id, $player, $puzzle, null, 1, null, [], null, $now, HowPuzzleLeft::Sold);',
+                '$values = $previouslyOwned->customValues();',
             ] as $code
         ) {
             self::assertMatchesRegularExpression(self::NEEDLES, $code);

@@ -199,7 +199,8 @@ final class PuzzleListInsightsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-difficulty-tier]'));
         self::assertCount(0, $crawler->filter('[data-difficulty-score]'));
         self::assertCount(0, $crawler->filter('input[data-collection-filter-target="difficultyTier"]'));
-        self::assertCount(0, $crawler->filter('[data-collection-filter-target="sortSelect"]'));
+        // Everybody sorts (Owner tools) - by difficulty only with Insights
+        self::assertCount(0, $crawler->filter('[data-collection-filter-target="sortSelect"] option[value="easiest"], [data-collection-filter-target="sortSelect"] option[value="hardest"]'));
     }
 
     /**

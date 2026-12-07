@@ -1,0 +1,12 @@
+{#
+    How many of the puzzle the owner keeps in this collection, on its card (_puzzle_library_item.html.twig) - public
+    like the comment (docs/features/collections/home-collection/README.md D4): a badge for everybody from two copies,
+    nothing at one. Always rendered (empty at one): the "Your copy" sheet's save replaces exactly this element.
+
+    Variables: item_id (the collection item's id), copies (int)
+#}
+<div id="collection-item-{{ item_id }}-copies">
+    {%- if copies > 1 -%}
+        <div class="mt-1"><span class="badge bg-light text-dark border fw-normal" data-testid="collection-item-copies"><i class="bi bi-layers me-1" aria-hidden="true"></i>{{ 'your_copy.copies_count'|trans({'%count%': copies}) }}</span></div>
+    {%- endif -%}
+</div>

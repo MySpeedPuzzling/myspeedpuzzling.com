@@ -1,0 +1,37 @@
+{#
+    The copies of the "Your copy" sheet (docs/features/collections/home-collection/README.md "Your copy", D4): how many
+    of the puzzle the owner keeps in this collection, 1 to 99. A number input that belongs to the sheet's form by its
+    `form` attribute (it sits outside the form, above the photos) - it works without JavaScript; − / + step it through
+    copies_stepper_controller.js ("−" disabled at 1, "+" at 99).
+
+    Variables: form_id, copies (as typed - a string after a refused save), copies_error (null|string),
+    seen_by_everybody (bool - the collection is public: the number shows on its page from two)
+#}
+{% set max = constant('SpeedPuzzling\\Web\\Entity\\CollectionItem::MAX_COPIES') %}
+{% set number = copies matches '/^\\d+$/' ? copies + 0 : null %}
+<div class="your-copy-section" data-testid="your-copy-copies">
+    <div class="your-copy-copies">
+        <div class="your-copy-copies-text">
+            <label class="form-label fw-semibold mb-0" for="your-copy-copies">{{ 'your_copy.copies.label'|trans }}</label>
+            <p class="form-text my-0" id="your-copy-copies-help">{{ (seen_by_everybody ? 'your_copy.copies.help_public' : 'your_copy.copies.help')|trans }}</p>
+        </div>
+        <div class="your-copy-stepper" data-controller="copies-stepper">
+            <button type="button" class="btn btn-outline-secondary your-copy-step" data-copies-stepper-target="less" data-action="copies-stepper#less"
+                    aria-label="{{ 'your_copy.copies.less'|trans }}" aria-controls="your-copy-copies"{{ number is not null and number <= 1 ? ' disabled' }}>
+                <i class="bi bi-dash-lg" aria-hidden="true"></i>
+            </button>
+            <input type="number" form="{{ form_id }}" name="copies" id="your-copy-copies" value="{{ copies }}"
+                   class="form-control text-center your-copy-number{{ copies_error ? ' is-invalid' }}"
+                   min="1" max="{{ max }}" step="1" inputmode="numeric" required
+                   aria-describedby="your-copy-copies-help{{ copies_error ? ' your-copy-copies-error' }}"
+                   data-copies-stepper-target="input" data-action="input->copies-stepper#sync">
+            <button type="button" class="btn btn-outline-secondary your-copy-step" data-copies-stepper-target="more" data-action="copies-stepper#more"
+                    aria-label="{{ 'your_copy.copies.more'|trans }}" aria-controls="your-copy-copies"{{ number is not null and number >= max ? ' disabled' }}>
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+    {% if copies_error %}
+        <div class="invalid-feedback d-block text-end" id="your-copy-copies-error" data-testid="your-copy-copies-error">{{ copies_error }}</div>
+    {% endif %}
+</div>

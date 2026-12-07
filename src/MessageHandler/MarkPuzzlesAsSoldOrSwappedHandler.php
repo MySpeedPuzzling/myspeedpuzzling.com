@@ -8,13 +8,15 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\MarkPuzzlesAsSoldOrSwapped;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
+use SpeedPuzzling\Web\Value\HowPuzzleLeft;
 use SpeedPuzzling\Web\Value\SelectedPuzzlesOutcome;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestCloser;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * Marks every selected listing sold/swapped through the single handler's steps, so each one is recorded, its
- * conversations are told and the puzzle leaves the collections and the wishlist exactly as when marked one by one.
+ * conversations are told and each puzzle leaves home exactly as when marked one by one with the dialog's defaults (one
+ * copy less, or the last copy into "Previously owned" - SoldCopyLeavesHome).
  */
 #[AsMessageHandler]
 readonly final class MarkPuzzlesAsSoldOrSwappedHandler
@@ -40,12 +42,14 @@ readonly final class MarkPuzzlesAsSoldOrSwappedHandler
         $this->listingRequestCloser->listingsGoing($items, isSale: true);
 
         // Every sale is recorded (and its conversations told) before any listing is deleted - see recordSale()
-        foreach ($items as $item) {
-            $this->markPuzzleAsSoldOrSwapped->recordSale($item, null, null);
+        $sales = [];
+        foreach ($items as $index => $item) {
+            $sales[$index] = $this->markPuzzleAsSoldOrSwapped->recordSale($item, null, null);
         }
 
-        foreach ($items as $item) {
-            $this->markPuzzleAsSoldOrSwapped->removeEverywhere($item);
+        // Per puzzle with the sold dialog's defaults: one copy less, or the last copy into "Previously owned"
+        foreach ($items as $index => $item) {
+            $this->markPuzzleAsSoldOrSwapped->removeEverywhere($item, $sales[$index], HowPuzzleLeft::fromListing($item->listingType, $message->howForBoth));
         }
 
         return new SelectedPuzzlesOutcome(

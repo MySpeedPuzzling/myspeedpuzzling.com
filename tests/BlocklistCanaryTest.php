@@ -1550,6 +1550,37 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringContainsString('Ottilie Brandvold', $content);
     }
 
+    /**
+     * "Shared with you" on the viewer's own library (docs/features/collections/home-collection/sharing.md): the blocked
+     * player shared their main collection with the blocker and the bystander - the blocker's list never names them,
+     * the bystander's does. (The other direction and the collection pages: SharedCollectionCanaryTest.)
+     */
+    public function testACollectionABlockedPlayerSharedIsNotSharedWithTheBlocker(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE player SET puzzle_collection_visibility = 'shared' WHERE id = :id", ['id' => self::BLOCKED]);
+        foreach ([self::BLOCKER, self::BYSTANDER] as $viewer) {
+            $database->executeStatement(
+                'INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (:id, :owner, NULL, :viewer, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'owner' => self::BLOCKED, 'viewer' => $viewer],
+            );
+        }
+        $this->block();
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/en/puzzle-library/' . self::BYSTANDER);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'No canary: the bystander is not shown the shared collection.');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', '/en/puzzle-library/' . self::BLOCKER);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a collection of a player they blocked.');
+        self::assertStringNotContainsString('library-shared-with-you-section', $content);
+    }
+
     public static function providePlayerListingPages(): iterable
     {
         yield 'hub' => ['/en/hub'];

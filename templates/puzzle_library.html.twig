@@ -228,7 +228,13 @@
                         </div>
                         <div class="card-body py-2">
                             <div class="d-flex justify-content-between align-items-center">
-                                {% if isOwnProfile %}
+                                {% if isOwnProfile and collection.visibility.value == 'shared' %}
+                                    {# Only people I choose: how many, one tap to the list (docs/features/collections/home-collection/sharing.md) #}
+                                    {% set shared_count = shared_with_counts[collection.collectionId ?? 'main']|default(0) %}
+                                    <a href="{{ path('collection_sharing', {collectionId: collection.collectionId ?? 'main'}) }}" class="text-primary small text-decoration-none" data-testid="library-shared-with">
+                                        <i class="bi bi-people me-1" aria-hidden="true"></i>{{ shared_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_count}) : 'collection_sharing.choose_people'|trans }}
+                                    </a>
+                                {% elseif isOwnProfile %}
                                     <div class="{{ collection.isPublic() ? 'text-primary' }} small">
                                         <i class="bi bi-{{ collection.isPublic() ? 'eye' : 'lock' }} me-1"></i>
                                         {% if collection.isPublic() %}
@@ -236,6 +242,11 @@
                                         {% else %}
                                             {{ 'collections.visibility.private'|trans }}
                                         {% endif %}
+                                    </div>
+                                {% elseif collection.visibility.value == 'shared' %}
+                                    {# Only a chosen viewer is ever shown a shared collection here (CollectionAccess) #}
+                                    <div class="text-primary small" data-testid="library-shared-with-you">
+                                        <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'collection_sharing.shared_with_you'|trans }}
                                     </div>
                                 {% endif %}
 
@@ -287,6 +298,10 @@
                 <p class="text-muted">{{ 'collections.empty.message_other'|trans({'%name%': profile_name(player)}) }}</p>
             {% endif %}
         </div>
+    {% endif %}
+
+    {% if isOwnProfile and shared_with_me is not empty %}
+        {{ include('collection_sharing/_shared_with_you.html.twig', {shared_collections: shared_with_me}) }}
     {% endif %}
 
     {% if isOwnProfile %}

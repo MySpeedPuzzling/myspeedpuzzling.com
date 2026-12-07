@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+{#
+    Shelf labels of the owner's collection (CollectionLabelsController, docs/features/collections/home-collection/
+    README.md "Owner tools"). Standalone like the name tags: no site chrome, A4, a label never split.
+
+    Two sizes of the common sticker sheets, switched by CSS alone (no request): Small 63.5 × 38.1 mm (3 × 7 on A4) and
+    Large 99.1 × 67.7 mm (2 × 4). Each size is a named @page with that sheet's margins.
+#}
+<html lang="{{ app.request.locale }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="turbo-cache-control" content="no-cache">
+    <title>{{ 'collection_tools.labels.title'|trans }} - {{ selection.collectionName }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #111; padding: 16px; font-size: 14px; background: #f4f4f4; }
+        .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 8px; }
+        .controls a { color: #333; min-height: 44px; display: inline-flex; align-items: center; }
+        .sizes { display: inline-flex; border: 1px solid #999; border-radius: 6px; overflow: hidden; }
+        .sizes input { position: absolute; opacity: 0; pointer-events: none; }
+        .sizes label { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; cursor: pointer; background: #fff; }
+        .sizes input:checked + label { background: #222; color: #fff; }
+        .sizes input:focus-visible + label { outline: 3px solid #4a90d9; outline-offset: -3px; }
+        .print { min-height: 44px; padding: 0 18px; font-size: 15px; font-weight: bold; border: 0; border-radius: 6px; background: #c00; color: #fff; cursor: pointer; }
+        .print:focus-visible { outline: 3px solid #4a90d9; outline-offset: 2px; }
+        .hint { max-width: 190mm; margin-bottom: 12px; color: #555; font-size: 13px; line-height: 1.4; }
+        .pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .pages a, .pages button { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; border: 1px solid #999; border-radius: 6px; background: #fff; color: #111; text-decoration: none; font-size: 14px; cursor: pointer; }
+        .pages [aria-current] { background: #222; color: #fff; border-color: #222; }
+        .empty { color: #666; }
+
+        /* Small: 63.5 × 38.1 mm, 3 × 7 - the sheet's margins are the page's */
+        .sheet { page: labels-small; display: grid; grid-template-columns: repeat(3, 63.5mm); grid-auto-rows: 38.1mm; column-gap: 2.5mm; width: max-content; background: #fff; }
+        .label { display: flex; gap: 1.6mm; padding: 2mm 2.2mm; overflow: hidden; break-inside: avoid; page-break-inside: avoid; outline: 1px dashed #bbb; outline-offset: -1px; }
+        .label-picture { flex: 0 0 13mm; align-self: flex-start; }
+        .label-picture img { display: block; width: 13mm; height: 13mm; object-fit: cover; border-radius: 1mm; }
+        .label-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.6mm; font-size: 6.6pt; line-height: 1.2; }
+        .label-name { font-size: 7.6pt; font-weight: bold; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        /* Brand · pieces may take two lines - cut, "500 pi…" said nothing */
+        .label-meta { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .label-ean, .label-where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .label-ean { font-family: "Courier New", monospace; letter-spacing: 0.02em; }
+        .label-where { margin-top: auto; font-weight: bold; }
+        .label-qr { flex: 0 0 17mm; align-self: center; }
+        .label-qr svg { display: block; width: 17mm; height: 17mm; }
+
+        /* Large: 99.1 × 67.7 mm, 2 × 4 */
+        body:has(#label-size-large:checked) .sheet { page: labels-large; grid-template-columns: repeat(2, 99.1mm); grid-auto-rows: 67.7mm; }
+        body:has(#label-size-large:checked) .label { gap: 3mm; padding: 4mm; flex-wrap: wrap; align-content: flex-start; }
+        body:has(#label-size-large:checked) .label-picture { flex-basis: 30mm; }
+        body:has(#label-size-large:checked) .label-picture img { width: 30mm; height: 30mm; border-radius: 1.5mm; }
+        body:has(#label-size-large:checked) .label-text { font-size: 9pt; gap: 1mm; }
+        body:has(#label-size-large:checked) .label-name { font-size: 11pt; }
+        body:has(#label-size-large:checked) .label-qr { flex-basis: 26mm; }
+        body:has(#label-size-large:checked) .label-qr svg { width: 26mm; height: 26mm; }
+
+        /* A phone shows the labels in one column - the A4 sheet would widen the page */
+        @media screen and (max-width: 720px) {
+            .sheet, body:has(#label-size-large:checked) .sheet { grid-template-columns: minmax(0, 99.1mm); width: auto; }
+        }
+
+        @page labels-small { size: A4; margin: 15.1mm 7.2mm 0; }
+        @page labels-large { size: A4; margin: 13.1mm 4.65mm 0; }
+        @page { size: A4; margin: 10mm; }
+        @media print {
+            body { padding: 0; background: #fff; }
+            .controls, .hint, .pages { display: none; }
+            .label { outline: 0; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <a href="{{ back_url }}">&larr; {{ selection.collectionName }}</a>
+        <div class="sizes" role="radiogroup" aria-label="{{ 'collection_tools.labels.size'|trans }}">
+            <input type="radio" name="size" id="label-size-small" value="small" checked>
+            <label for="label-size-small">{{ 'collection_tools.labels.small'|trans }}</label>
+            <input type="radio" name="size" id="label-size-large" value="large">
+            <label for="label-size-large">{{ 'collection_tools.labels.large'|trans }}</label>
+        </div>
+        {% if labels is not empty %}
+            <button type="button" class="print" id="print-labels" data-testid="labels-print">{{ 'collection_tools.labels.print'|trans }}</button>
+        {% endif %}
+        <span data-testid="labels-count">{{ pages > 1
+            ? 'collection_tools.labels.count_range'|trans({'%from%': (page - 1) * per_page + 1, '%to%': (page - 1) * per_page + labels|length, '%total%': total|format_number})
+            : 'collection_tools.labels.count'|trans({'%count%': total, '%formatted%': total|format_number}) }}</span>
+    </div>
+
+    <p class="hint">{{ 'collection_tools.labels.hint'|trans }}</p>
+
+    {% if pages > 1 %}
+        {% if posted %}
+            {# The ticked puzzles travel in the body, as from the selection bar #}
+            <form class="pages" method="post" action="{{ path('collection_labels', {collectionId: selection.routeCollectionId}) }}" aria-label="{{ 'collection_tools.labels.pages'|trans }}">
+                {% for puzzle_id in selection.puzzleIds %}<input type="hidden" name="puzzleIds[]" value="{{ puzzle_id }}">{% endfor %}
+                {% for number in 1..pages %}
+                    <button type="submit" name="page" value="{{ number }}"{{ number == page ? ' aria-current="page"' }}>{{ number }}</button>
+                {% endfor %}
+            </form>
+        {% else %}
+            <nav class="pages" aria-label="{{ 'collection_tools.labels.pages'|trans }}">
+                {% for number in 1..pages %}
+                    <a href="{{ path('collection_labels', {collectionId: selection.routeCollectionId, page: number > 1 ? number : null}) }}"{{ number == page ? ' aria-current="page"' }}>{{ number }}</a>
+                {% endfor %}
+            </nav>
+        {% endif %}
+    {% endif %}
+
+    {% if labels is empty %}
+        <p class="empty">{{ 'collection_tools.labels.empty'|trans }}</p>
+    {% else %}
+        <div class="sheet" data-testid="labels-sheet">
+            {% for label in labels %}
+                {% set item = label.item %}
+                <div class="label" data-testid="label" data-puzzle-id="{{ item.puzzleId }}">
+                    <div class="label-picture"><img src="{{ item.image|puzzle_image('puzzle_small') }}" alt=""></div>
+                    <div class="label-text">
+                        <div class="label-name">{{ item.puzzleName }}</div>
+                        <div class="label-meta">{{ item.manufacturerName ? item.manufacturerName ~ ' · ' }}{{ 'collection_tools.labels.pieces'|trans({'%count%': item.piecesCount}) }}</div>
+                        {% if item.firstEan %}<div class="label-ean" data-testid="label-ean">{{ item.firstEan }}</div>{% endif %}
+                        {% if where[item.collectionItemId] is defined %}<div class="label-where" data-testid="label-where">{{ where[item.collectionItemId] }}</div>{% endif %}
+                    </div>
+                    <div class="label-qr" data-testid="label-qr">{{ label.qr|raw }}</div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <script>
+        document.getElementById('print-labels')?.addEventListener('click', () => window.print());
+    </script>
+</body>
+</html>

@@ -70,12 +70,15 @@
         </div>
 
         {# Comment for the puzzle in collection #}
+        {# The comment is public with the collection - the player's own notes go into "Your copy" (home collection, D1) #}
         {{ form_row(form.comment, {
             'attr': {
                 'rows': 2,
                 'maxlength': 500,
                 'placeholder': 'forms.add_puzzle_to_collection.comment_placeholder',
-            }
+            },
+            'help': 'your_copy.comment_hint.on_add',
+            'help_attr': {'data-testid': 'add-to-collection-comment-hint'},
         }) }}
 
         <div>

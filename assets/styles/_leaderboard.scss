@@ -1064,10 +1064,10 @@ $lb-chart-switch-width: 68px; // two buttons sharing a border (measured 63-67 px
     column-gap: 4px;
     max-width: 100%;
     padding: 1px 8px;
-    border: 1px solid var(--bs-border-color, #dee2e6);
+    border: 1px solid var(--#{$prefix}border-color, #dee2e6);
     // Not a full pill: on a phone a chip may take two lines
     border-radius: .75rem;
-    background: var(--bs-body-bg, #fff);
+    background: var(--#{$prefix}body-bg, #fff);
 
     &.is-done {
         border-color: #b5e2c6;
@@ -1143,8 +1143,8 @@ $lb-relax-ink: #7a5a2e;
     scroll-margin-top: calc(var(--header-height, 101px) + var(--compact-bar-height, 0px) + .75rem);
 
     .lb-table {
-        --bs-table-bg: transparent;
-        --bs-table-striped-bg: transparent;
+        --#{$prefix}table-bg: transparent;
+        --#{$prefix}table-striped-bg: transparent;
     }
 }
 

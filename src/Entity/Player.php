@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerIsAlreadyInFavorites;
 use SpeedPuzzling\Web\Exceptions\PlayerIsNotInFavorites;
 use SpeedPuzzling\Web\Doctrine\SellSwapListSettingsDoctrineType;
 use SpeedPuzzling\Web\Value\CollectionDisplayMode;
+use SpeedPuzzling\Web\Exceptions\ListCanNotBeShared;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\ComparisonView;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
@@ -540,13 +541,21 @@ class Player
         $this->puzzleCollectionVisibility = $visibility;
     }
 
+    /**
+     * @throws ListCanNotBeShared
+     */
     public function changeUnsolvedPuzzlesVisibility(CollectionVisibility $visibility): void
     {
+        self::refuseShared($visibility);
         $this->unsolvedPuzzlesVisibility = $visibility;
     }
 
+    /**
+     * @throws ListCanNotBeShared
+     */
     public function changeWishListVisibility(CollectionVisibility $visibility): void
     {
+        self::refuseShared($visibility);
         $this->wishListVisibility = $visibility;
     }
 
@@ -555,14 +564,33 @@ class Player
         $this->sellSwapListSettings = $settings;
     }
 
+    /**
+     * @throws ListCanNotBeShared
+     */
     public function changeLendBorrowListVisibility(CollectionVisibility $visibility): void
     {
+        self::refuseShared($visibility);
         $this->lendBorrowListVisibility = $visibility;
     }
 
+    /**
+     * @throws ListCanNotBeShared
+     */
     public function changeSolvedPuzzlesVisibility(CollectionVisibility $visibility): void
     {
+        self::refuseShared($visibility);
         $this->solvedPuzzlesVisibility = $visibility;
+    }
+
+    /**
+     * The four lists keep public / private - "Only people I choose" is for collections only (the column holds the
+     * same enum, so the refusal lives here).
+     */
+    private static function refuseShared(CollectionVisibility $visibility): void
+    {
+        if ($visibility === CollectionVisibility::Shared) {
+            throw new ListCanNotBeShared();
+        }
     }
 
     public function claimDiscountVoucher(Voucher $voucher): void

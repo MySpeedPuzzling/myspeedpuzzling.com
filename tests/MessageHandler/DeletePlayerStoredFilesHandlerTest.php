@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\Filesystem;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DeletePlayerStoredFiles;
@@ -20,6 +21,8 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\DeletePlayerThenFail;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
 use SpeedPuzzling\Web\Tests\TestDouble\ToggleableFailingFilesystemAdapter;
+use SpeedPuzzling\Web\Value\CopyPhotoLimits;
+use SpeedPuzzling\Web\Value\ListingPhotoLimits;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Clock\MockClock;
@@ -113,6 +116,32 @@ final class DeletePlayerStoredFilesHandlerTest extends KernelTestCase
         self::assertFalse($this->filesystem->fileExists(self::STALE_PHOTO));
         self::assertTrue($this->filesystem->fileExists(self::PAIR_PHOTO), 'Photo of the handed-over pair time stays');
         self::assertTrue($this->filesystem->fileExists($otherPlayersPhoto));
+    }
+
+    public function testDeletesThePhotosOfTheirOwnCopies(): void
+    {
+        // Private objects under their own directory (docs/features/collections/home-collection/README.md) - the rows
+        // went with the account, nothing references them any more
+        $theirs = [
+            CopyPhotoLimits::directoryOf(PlayerFixture::PLAYER_REGULAR) . 'box.jpg',
+            CopyPhotoLimits::directoryOf(PlayerFixture::PLAYER_REGULAR) . 'box-thumb.jpg',
+            // ... and the public copies shown on their listings (README "On a listing")
+            ListingPhotoLimits::pathFor(PlayerFixture::PLAYER_REGULAR, Uuid::uuid7()->toString()),
+        ];
+        $others = CopyPhotoLimits::directoryOf(PlayerFixture::PLAYER_PRIVATE) . 'box.jpg';
+
+        foreach ([...$theirs, $others] as $path) {
+            $this->filesystem->write($path, 'image');
+        }
+
+        $this->messageBus->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
+        $this->handler()($this->sentMessage());
+
+        foreach ($theirs as $path) {
+            self::assertFalse($this->filesystem->fileExists($path), $path);
+        }
+
+        self::assertTrue($this->filesystem->fileExists($others), 'Another player\'s photos stay');
     }
 
     public function testDeletesTheResultImagesKeptOnLocalDisk(): void

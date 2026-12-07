@@ -36,7 +36,8 @@ features**. The store screenshots are captured **after** the visual fixes (they 
 - [ ] App Store: re-run Apple's **Production test notification** after the release (it answered 401 before the app was live) and lift the reconcile pause
 
 **2. Jan's review round** - **done 2026-12-04 → 12-07** (feedback F1-F26 in many rounds, all merged and live;
-builds iOS 1204 / Android 1221, Jan 2026-12-07: "so far I love it"). Still open from it: the 4th tab (Jan considers a
+builds iOS 1204 / Android 1221, Jan 2026-12-07: "so far I love it"). App Store readiness audit 2026-12-07: README "Pre-submission checklist" (with the
+submission-day order) - its fixes need a new iOS build from main. Still open from it: the 4th tab (Jan considers a
 new "Challenges" section, usage data delivered) and the desktop stopwatch button order. Last fixes in progress
 (2026-12-07): open known issues #8 / #9 / #11 + the iOS recap after Save, the full Times boards as page-cache class B.
 
@@ -197,8 +198,8 @@ Membership) opening in the browser is by design.
 
 - [x] Help and support page `/en/contact` (+ 5 locales; was a Czech prototype): FAQ, **one address**
   `support@myspeedpuzzling.com` (`Value\SupportContact::EMAIL`, Jan 2026-12-02 - also the legal texts, e-mails, store
-  listings and the report e-mails' recipient; no personal address in public, `ContactControllerTest` guards it), report/block, account deletion, ideas, legal links. Not deployed:
-  production still serves the prototype; switch every `support_url.txt` (now `/en/faq`) after the deploy
+  listings and the report e-mails' recipient; no personal address in public, `ContactControllerTest` guards it), report/block, account deletion, ideas, legal links. Deployed;
+  every `support_url.txt` points to the localized contact page (checked 2026-12-07)
 - [x] Privacy / Terms / Data deletion / Support reachable in the apps: end of the app menu + Edit profile
   (`_legal_links.html.twig`)
 - [x] Google Analytics off in the apps (`is_web()`; Jan can veto) - privacy-answers.md updated (Tracking: No)

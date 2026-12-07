@@ -62,7 +62,8 @@ beta review for the first build of each version.
 
 **App Store release**: App Store Connect → the app → the version → pick the build, fill what the version page asks
 (screenshots, texts, review notes with the demo account, privacy answers), *Add for Review*. Review usually takes 1-2
-days. Choose manual release to control the launch moment.
+days. Choose manual release to control the launch moment. The whole order for 1.0, with what only Jan can check: README
+"Pre-submission checklist" → "Submission day".
 
 **Local upload** (fallback, same result): archive with the same flags as `ios.yml`, export with `ExportOptions.plist`.
 Keep `/usr/bin` first in `PATH` - a Homebrew `rsync` breaks `-exportArchive` with "Copy failed".
@@ -117,8 +118,8 @@ Apple and Google sign in with accounts of their own. Four of them, one per state
 
 | E-mail | Name | Code | `membershipEndsAt` | For |
 |---|---|---|---|---|
-| `app-review@myspeedpuzzling.com` | App Review | `appreview` | `"lifetime"` | Apple and Google reviewers checking every feature |
-| `app-review-expired@myspeedpuzzling.com` | App Review (expired) | `appreview2` | `"2025-01-31"` (any past date) | a membership that has **ended** - Apple tests the purchase flow from an expired subscription |
+| `app-review@myspeedpuzzling.com` | App Review | `appreview` | `"lifetime"` | Google's reviewers (App access); Apple: the second account, its password typed at the end of the Notes in App Store Connect |
+| `app-review-expired@myspeedpuzzling.com` | App Review (expired) | `appreview2` | `"2025-01-31"` (any past date) | a membership that has **ended** - **Apple's Sign-In Information** (`APP_REVIEW_DEMO_USER`): the paywall, a sandbox purchase, then every member feature |
 | `app-review-new@myspeedpuzzling.com` | App Review (new) | `appreview3` | `null` | **never a member** - the free-trial eligibility path |
 | `play-review@myspeedpuzzling.com` | Play Review | `playreview` | `"lifetime"` | Google's pre-launch report robot (Firebase Test Lab), which needs a sign-in too |
 
@@ -137,8 +138,9 @@ The membership is an ordinary grant (`GrantMembership`, no Stripe): `"lifetime"`
 grant the pages show as "Lifetime membership" - **not** `2099-12-31`, which would read "member until 2099"; a past date
 = a membership row that has ended: not a member, no free trial, the membership page offers the subscription
 (`ReviewAccountMembershipPageTest`); `null` = no row, the free trial is offered. A lifetime grant sends the "membership
-granted" e-mail; a grant that has ended already sends nothing. The offers (subscription, free trial) exist on the web
-only for now: in the apps both non-member accounts see "no active membership" (D5) until store billing lands.
+granted" e-mail; a grant that has ended already sends nothing. In the apps the two non-member accounts get the store
+paywall while the platform sells (`STORE_BILLING_ENABLED_IOS` / `_ANDROID`, `LEGAL_TEXTS_V2`) - the ended one without
+the trial; with the switch off they see "no active membership" (D5).
 
 **Before creating them**: the four addresses must receive mail (aliases on myspeedpuzzling.com). A hard bounce puts
 the address on the suppression list and the account then shows the "we can't deliver your e-mails" banner to the
@@ -163,7 +165,9 @@ rm "$D/app-review.json"
 
 It prints the player id and code (never the hash). **Credentials live only in `~/Documents/myspeedpuzzling/`** on
 Jan's Mac (the password files) and in the store consoles - never in git, this repository is public. Then enter them:
-App Store Connect → the version → App Review Information → Sign-in required; Play Console → App content → App access
+App Store Connect → the version → App Review Information → Sign-in required (the expired account; the store-listings
+workflow fills it from `APP_REVIEW_DEMO_USER` / `_PASSWORD`, and the lifetime account's password goes by hand onto the
+last line of the Notes - `notes.txt` names that line, the file never holds a password); Play Console → App content → App access
 (instructions + credentials), and the pre-launch report's sign-in credentials for `play-review@`.
 
 **On the sandbox** every player becomes a member at the first sign-in (`GrantSandboxMembership`) unless a membership

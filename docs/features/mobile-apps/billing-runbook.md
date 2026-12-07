@@ -57,7 +57,9 @@ Hand the values marked → back to Claude / Infisical. Product ids are permanent
     switch until such a binary is approved.
 13. App Privacy: Purchases → Purchase History - linked to the user, not used for tracking.
 14. Version 1.0 at submission: add the group and both subscriptions to the version; Notes for Review (where the
-    paywall is, the demo account with an ended membership); the Terms of Use link (requires `LEGAL_TEXTS_V2=1`).
+    paywall is, the demo account with an ended membership - `notes.txt`); the Terms of Use link (requires
+    `LEGAL_TEXTS_V2=1`): on the paywall, and since 2026-12-07 on the last line of every App Store description (Apple
+    3.1.2 wants it in the metadata; the License Agreement field keeps Apple's standard EULA).
 
 ### Google - Google Cloud + Play Console
 

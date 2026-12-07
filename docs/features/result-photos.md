@@ -378,6 +378,15 @@ Against an isolated copy of the dev data (`php -S` on the branch, a `_test` clon
 - **Web in Chrome, 1280 px**: the profile row's cover + "+1", the viewer and its menu, Esc; the result detail opened as
   the modal from the row, a photo there opened the viewer above it, **Esc closed only the viewer** (focus back in the
   modal), a second Esc closed the modal; the Edit profile card.
+- **Review fixes, walked again** (same set-up): an older result (photos, no row) edited in Chrome with only its comment
+  changed = no `result_media` row written; the share card of a private result - a guest and a forged `?e=` got the box,
+  the owner's recap card (`?e=`) the cover; in the **Android app** the ☰ → Share of that result downloaded (no cookies)
+  the cover card, byte-identical to the owner's; the viewer there opened with "⋮" and system Back closed it first.
+  Web, 1280 px: the viewer's chunk made unreachable → a tap on the photo opened the picture itself; a row's viewer
+  whose photos and result changed in place after it had been opened (the Live morph, re-created by changing the
+  element's attributes) showed the new photo and reported the new result, one viewer container, one menu, Esc once.
+  Not redone: the iOS Simulator (the iOS parts - round buttons, swipe down - are untouched; the iOS share sheet
+  downloads the card the same cookie-less way as Android's).
 - Fixed during the walk: the iOS round buttons lost to lightGallery's own CSS (loaded later; now `.lg-toolbar` in the
   selectors); the Edit profile switch jumped to the top of the long page after each toggle (now a Turbo Stream toast);
   Esc over the viewer above the result detail modal closed the modal too (the dynamic modal's own document Esc

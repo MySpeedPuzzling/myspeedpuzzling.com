@@ -423,10 +423,12 @@ camera. No new table, no migration; nothing of the add form, `puzzle_solving_tim
   `result_photos/_puzzle_link.html.twig` drawn twice, one shown per width: under the box on desktop (`-aside`, lg+);
   on phones and tablets the last line of the text, under difficulty, XP and offers (`-info`, Jan 2026-12-07), left-aligned with the text - the box is a 112 px
   thumbnail there and "372 player photos" wrapped centred under it (Jan 2026-12-07, "looks weird").
-- **Profile: the photo row** (unmasked, under the achievements card; Jan 2026-12-07: the profile keeps its row) -
+- **Profile: the photo row** (unmasked, under the rankings - the skill / MSP Rating cards and the rating history -
+  right above the activity tabs; Jan 2026-12-07: the profile keeps its row, but small and not that high on the page) -
   `result_photos/_strip.html.twig`: "Photos · N" + "See all", then the tiles: a phone's row is one line of 96 px squares
-  scrolling sideways (snapping) and ending with "See all N"; from md five squares of a fifth of the width, the fifth
-  "+N" to the grid. Drawn **with the page**, no lazy frame: `GetSharedResultPhotos::stripOfPlayer()` takes the first 12
+  scrolling sideways (snapping) and ending with "See all N"; from md one line of small squares, as many as it holds
+  (6 / 8 from lg / 10 from xl, ~110 px each - the first build's five big squares were "way too big"), the last one it
+  holds "+N" to the grid (`rp-beyond-*` / `rp-more-*` per width). Drawn **with the page**, no lazy frame: `GetSharedResultPhotos::stripOfPlayer()` takes the first 12
   (`SharedResultPhotosPage::STRIP_LIMIT`) and the count (`COUNT(*) OVER ()`, before the limit) in one statement, in
   place of the count alone - `PlayerProfileQueryBudgetTest` + 1 as before, masked profiles 0. Images are lazy.
   - Why no frame: the profile is class B in the apps; the refresh morphs `<main>` and never reloads a loaded frame (the

@@ -77,17 +77,6 @@
 
         </div>
     {% else %}
-        {# "Photos" (docs/features/result-photos.md "As built: phase 3"): the row of the player's photos shown to others,
-           newest first, "See all" opens their grid - on the profile a row (Jan 2026-12-07), on the puzzle page a link #}
-        {% if result_photos.hasAny() %}
-            <div class="mt-3">
-                {{ include('result_photos/_strip.html.twig', {
-                    strip: result_photos,
-                    title: 'result_photos.strip.player_title'|trans,
-                    see_all_url: path('player_photos', {playerId: player.playerId}),
-                }, with_context = false) }}
-            </div>
-        {% endif %}
         <div class="my-4">
             <twig:Chart:PlayerAverageTimeChart playerId="{{ player.playerId }}" />
         </div>
@@ -177,6 +166,19 @@
                 </turbo-frame>
             {% endif %}
         </div>
+
+        {# "Photos" (docs/features/result-photos.md "As built: phase 3"): the row of the player's photos shown to others,
+           newest first, "See all" opens their grid - on the profile a row of small squares under the rankings (Jan 2026-12-07:
+           not that high on the profile, half the size at most), on the puzzle page a link #}
+        {% if result_photos.hasAny() %}
+            <div class="mb-4">
+                {{ include('result_photos/_strip.html.twig', {
+                    strip: result_photos,
+                    title: 'result_photos.strip.player_title'|trans,
+                    see_all_url: path('player_photos', {playerId: player.playerId}),
+                }, with_context = false) }}
+            </div>
+        {% endif %}
 
         <ul class="nav nav-fill nav-tabs mt-2" role="tablist" {{ stimulus_controller('tabs') }}>
             <li class="nav-item">

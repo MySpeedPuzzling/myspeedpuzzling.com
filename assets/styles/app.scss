@@ -1204,7 +1204,8 @@ canvas {
 // The whole box in its own proportions, never cropped: as large as fits a 112 px square (160 px on tablets)
 .puzzle-head-image {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
 
     img {
         display: block;
@@ -1391,7 +1392,7 @@ canvas {
     }
 
     .puzzle-head-image {
-        justify-content: flex-start;
+        align-items: flex-start;
 
         img {
             max-width: 100%;

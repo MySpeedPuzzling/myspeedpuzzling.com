@@ -18379,13 +18379,11 @@ result_photos:
         next: "Photo suivante"
     leaderboard:
         photos: "1 photo|%count% photos"
-    strip:
-        puzzle_title: "Photos des joueurs"
-        player_title: "Photos"
-        see_all: "Tout voir"
-        more: "1 photo de plus - tout voir|%count% photos de plus - tout voir"
-        alt: "%puzzle% terminé par %player%"
+    link:
+        puzzle: "1 photo de joueurs|%count% photos de joueurs"
+        player: "1 photo|%count% photos"
     grid:
+        alt: "%puzzle% terminé par %player%"
         puzzle_title: "Photos de %puzzle%"
         player_title: "Photos de %player%"
         native_title: "Photos"

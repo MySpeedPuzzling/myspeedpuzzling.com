@@ -30,8 +30,8 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         // PLAYER_REGULAR is in the referral program (AffiliateFixture): its three supporter statements are in every case
         // + 1 since 2026-12 in every case with results: the artists of every puzzle in the results, one batch for the whole
         // history (the results' artist filter, its options and the text search - docs/features/artists/README.md "P5")
-        // + 1 since 2026-12-07 in every case but the masked one and the private owner's: the "Photos" row's summary
-        // (docs/features/result-photos.md "As built: phase 3" - its miniatures come in a lazy frame, a request of their own)
+        // + 1 since 2026-12-07 in every case but the masked one and the private owner's: the count of the "N photos" link
+        // (docs/features/result-photos.md "As built: phase 3" - the photos themselves are on a page of their own)
         yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 14];
         yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 19];
         yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 20];

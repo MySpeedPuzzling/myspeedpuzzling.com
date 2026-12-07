@@ -18382,13 +18382,11 @@ result_photos:
         next: "Nächstes Foto"
     leaderboard:
         photos: "1 Foto|%count% Fotos"
-    strip:
-        puzzle_title: "Fotos von Puzzlern"
-        player_title: "Fotos"
-        see_all: "Alle ansehen"
-        more: "1 weiteres Foto - alle ansehen|%count% weitere Fotos - alle ansehen"
-        alt: "%puzzle%, gelegt von %player%"
+    link:
+        puzzle: "1 Foto von Puzzlern|%count% Fotos von Puzzlern"
+        player: "1 Foto|%count% Fotos"
     grid:
+        alt: "%puzzle%, gelegt von %player%"
         puzzle_title: "Fotos von %puzzle%"
         player_title: "Fotos von %player%"
         native_title: "Fotos"

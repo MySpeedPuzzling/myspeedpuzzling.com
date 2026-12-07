@@ -18346,13 +18346,11 @@ result_photos:
         next: "次の写真"
     leaderboard:
         photos: "写真%count%枚"
-    strip:
-        puzzle_title: "プレイヤーの写真"
-        player_title: "写真"
-        see_all: "すべて見る"
-        more: "他%count%枚 - すべて見る"
-        alt: "%player%さんが完成させた%puzzle%"
+    link:
+        puzzle: "プレイヤーの写真%count%枚"
+        player: "写真%count%枚"
     grid:
+        alt: "%player%さんが完成させた%puzzle%"
         puzzle_title: "%puzzle%の写真"
         player_title: "%player%さんの写真"
         native_title: "写真"

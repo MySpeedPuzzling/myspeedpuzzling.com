@@ -165,8 +165,8 @@ final class PuzzleDetailController extends AbstractController
             'puzzle_summary' => $this->getPuzzleSummary->forPuzzle($puzzleId),
             'catalogue_links' => PuzzleCatalogueLinks::forPuzzle($puzzle, $brandHub),
             'improvement_hint' => $improvementHint,
-            // "Photos from players" (docs/features/result-photos.md "As built: phase 3"): one cheap statement says whether
-            // there is a row to draw and stamps its lazy frame's URL
+            // "Photos from players" (docs/features/result-photos.md "As built: phase 3"): one cheap statement counts them
+            // for the link under the puzzle's box
             'result_photos' => $this->getSharedResultPhotos->summaryOfPuzzle($puzzleId),
         ]);
     }

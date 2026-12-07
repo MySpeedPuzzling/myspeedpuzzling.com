@@ -1,10 +1,10 @@
 {% extends 'base.html.twig' %}
 
 {#
-    "See all" of a photo row (docs/features/result-photos.md "As built: phase 3"): every photo of a puzzle's or a
-    player's results shown to others, newest result first, paged (SharedResultPhotosPage). Kept out of the index: the
-    photos are the players' own, shown by a switch they may turn off any time - the puzzle page and the profile are what
-    search engines get.
+    "See all" photos (docs/features/result-photos.md "As built: phase 3"), opened from the "N player photos" link under
+    the puzzle's box or the profile's "N photos": every photo of a puzzle's or a player's results shown to others, newest
+    result first, paged (SharedResultPhotosPage). Kept out of the index: the photos are the players' own, shown by a
+    switch they may turn off any time - the puzzle page and the profile are what search engines get.
 
     Variables: kind ('puzzle' | 'player'), puzzle (PuzzleOverview|null), player (PlayerProfile|null), summary, page, groups
 #}
@@ -40,10 +40,7 @@
         <div class="rp-grid" data-testid="result-photos-grid">
             {{ include('result_photos/_tiles.html.twig', {
                 groups: groups,
-                variant: 'grid',
                 show_player: kind == 'puzzle',
-                total: summary.count,
-                see_all_url: null,
             }) }}
         </div>
     {% endif %}

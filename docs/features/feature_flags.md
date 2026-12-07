@@ -377,8 +377,8 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Phase 2** (Show to others): `0` also hides the form's "Show to others" switch and saves no switch; what is already
   switched on stays shown to visitors (the read side, the viewer, reports and the Edit profile card are not gated - to
   take every photo off for visitors, switch them off in SQL: `UPDATE result_media SET photos_public = false`).
-- **Phase 3** (photo rows, "See all" grids, leaderboard camera): not gated either - they list what is switched on, so
-  the same SQL takes them off (the rows' stamps change with it, the apps' kept pages reload their rows).
+- **Phase 3** (photo links, "See all" grids, leaderboard camera): not gated either - they list what is switched on, so
+  the same SQL takes them off.
 - **Remove when:** phase 2 has been live a few weeks without trouble - then drop the flag, keep the fail-open step.
 
 ## Photos of the player's own copy (`COPY_PHOTOS`)

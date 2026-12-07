@@ -334,65 +334,6 @@ final class NativePageRefreshScriptTest extends TestCase
     }
 
     /**
-     * The photo row (docs/features/result-photos.md "As built: phase 3"): its frame's URL carries a stamp of what it shows.
-     * Back to a copy whose row changed meanwhile loads the new row into the kept frame - the old miniatures stay on the
-     * screen until the new ones are here (never a blank frame), and a row that did not change is not fetched at all.
-     */
-    public function testBackReloadsALoadedFrameWhoseUrlTheFreshPageChanged(): void
-    {
-        $changed = $this->harness([
-            'scenario' => 'gone-parts',
-            'extraMain' => '<turbo-frame id="rating" src="/en/frame/a?v=1" loading="lazy"></turbo-frame>',
-            'loadFrame' => true,
-            'freshExtraMain' => '<turbo-frame id="rating" src="/en/frame/b?v=2" loading="lazy"><span>slot</span></turbo-frame>',
-        ]);
-        self::assertSame('frame /en/frame/b', $changed['frame'], 'the new row is shown');
-        self::assertSame(['/en/frame/b'], $changed['frameRequests'], 'fetched once');
-        self::assertContains($changed['frameMeanwhile'], ['frame /en/frame/a', 'frame /en/frame/b'], 'the old row until the new one arrived - never the empty slot');
-        self::assertSame('puzzle v2', $this->after($changed)['text'], 'the rest is refreshed');
-
-        // Turbo wrote the absolute URL it loaded (https://msp.test/en/frame/a?v=1), the fresh page has the path: the same URL -
-        // nothing fetched
-        $same = $this->harness([
-            'scenario' => 'gone-parts',
-            'extraMain' => '<turbo-frame id="rating" src="/en/frame/a?v=1" loading="lazy"></turbo-frame>',
-            'loadFrame' => true,
-            'freshExtraMain' => '<turbo-frame id="rating" src="/en/frame/a?v=1" loading="lazy"><span>slot</span></turbo-frame>',
-        ]);
-        self::assertSame('frame /en/frame/a', $same['frame']);
-        self::assertSame([], $same['frameRequests']);
-
-        // A frame that has not loaded yet (never scrolled to) takes the new URL and loads it when it appears
-        $notYet = $this->harness([
-            'scenario' => 'gone-parts',
-            'extraMain' => '<turbo-frame id="rating" src="/en/frame/a?v=1" loading="lazy">slot</turbo-frame>',
-            'freshExtraMain' => '<turbo-frame id="rating" src="/en/frame/b?v=2" loading="lazy">slot</turbo-frame>',
-        ]);
-        self::assertSame(['/en/frame/b?v=2', 'lazy'], [$this->frameNow($notYet)['src'], $this->frameNow($notYet)['loading']]);
-        self::assertSame([], $notYet['frameRequests']);
-    }
-
-    public function testShownAgainReloadsALoadedFrameWhoseUrlTheFreshPageChanged(): void
-    {
-        $changed = $this->harness([
-            'scenario' => 'shown-again',
-            'extraMain' => '<turbo-frame id="rating" src="/en/frame/a?v=1" loading="lazy"></turbo-frame>',
-            'loadFrame' => true,
-            'freshExtraMain' => '<turbo-frame id="rating" src="/en/frame/b?v=2" loading="lazy"><span>slot</span></turbo-frame>',
-        ]);
-        self::assertSame('frame /en/frame/b', $this->frameNow($changed)['text']);
-        self::assertSame(['/en/frame/b'], $changed['frameRequests']);
-
-        $same = $this->harness([
-            'scenario' => 'shown-again',
-            'extraMain' => '<turbo-frame id="rating" src="/en/frame/a?v=1" loading="lazy"></turbo-frame>',
-            'loadFrame' => true,
-        ]);
-        self::assertSame('frame /en/frame/a', $this->frameNow($same)['text']);
-        self::assertSame([], $same['frameRequests']);
-    }
-
-    /**
      * The real Live Component library (vendor/symfony/ux-live-component) run by Stimulus: it keeps only the client changes
      * it saw after its own connect, so on a restored copy a re-render would close what the player opened. The module lays
      * those states back after every re-render that changes no prop.
@@ -713,18 +654,6 @@ final class NativePageRefreshScriptTest extends TestCase
         $anchor = $this->harness($input)['anchor'];
 
         return $anchor;
-    }
-
-    /**
-     * @param array<string, mixed> $result
-     * @return array{text: string, src: null|string, loading: null|string}
-     */
-    private function frameNow(array $result): array
-    {
-        /** @var array{text: string, src: null|string, loading: null|string} $frame */
-        $frame = $result['frameNow'];
-
-        return $frame;
     }
 
     /**

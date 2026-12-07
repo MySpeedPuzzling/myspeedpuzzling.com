@@ -151,9 +151,6 @@ class NoIntersectionObserver {
 }
 w.IntersectionObserver = NoIntersectionObserver;
 globalThis.IntersectionObserver = NoIntersectionObserver;
-// jsdom has no CSS.escape (Turbo picks a loaded frame's answer by its id with it)
-globalThis.CSS ??= { escape: (value) => String(value).replace(/[^\w-]/g, (c) => `\\${c}`) };
-w.CSS ??= globalThis.CSS;
 globalThis.scrollTo = () => {};
 w.scrollBy = () => {};
 globalThis.window = w;
@@ -169,10 +166,8 @@ const requests = [];
 // The Live Components' own requests (as the library sends them: with the page's URL in `X-Live-Url`)
 const componentRequests = [];
 const freshOptions = { notices: input.freshNotices !== undefined ? input.freshNotices : (input.notices ?? null), launcher: input.freshLauncher !== undefined ? input.freshLauncher : (input.launcher ?? null) };
-// A lazy frame's own answer (`/en/frame/...`: the photo row's frame - its content names the URL it came from)
-const frameAnswer = (path) => ({ status: 200, body: `<!DOCTYPE html><html><body><turbo-frame id="rating">frame ${path}</turbo-frame></body></html>` });
 // `freshStatus`: the page's answer has another status; `freshAssetsChanged`: a deploy changed the tracked assets
-let answer = (path) => (path.startsWith('/en/frame/') ? frameAnswer(path) : path === '/en/ladder-rows' ? {
+let answer = (path) => (path === '/en/ladder-rows' ? {
     // `rowsStatus`: 204 - nothing to reveal (the board changed since the page loaded)
     status: input.rowsStatus ?? 200,
     body: (input.rowsStatus ?? 200) === 204 ? null : revealStream,
@@ -237,10 +232,6 @@ const fetchStub = async (url, options = {}) => {
     const response = new Response(body, { status, headers: { 'Content-Type': type } });
     if (redirected) {
         Object.defineProperty(response, 'redirected', { value: true });
-    }
-    // A frame's answer carries its URL as a browser's does (Turbo writes it into the frame's `src`)
-    if (target.pathname.startsWith('/en/frame/')) {
-        Object.defineProperty(response, 'url', { value: target.href });
     }
 
     return response;
@@ -411,16 +402,6 @@ const state = () => ({
 const out = { installed, log, requests, rendered, componentRequests, noticeRequests, quietDuringRender, quietPageWide };
 
 await settle();
-
-// `loadFrame`: the page's lazy frame has loaded (appeared - the stubbed IntersectionObserver never says so), as it has
-// when the player scrolled to it; its requests are not counted
-if (input.loadFrame) {
-    $('#rating').setAttribute('loading', 'eager');
-    await until(() => $('#rating').hasAttribute('complete'));
-    $('#rating').setAttribute('loading', 'lazy');
-    await settle(20);
-    requests.length = 0;
-}
 
 // The player opened things on the page before leaving it
 const openThings = () => {
@@ -597,11 +578,8 @@ switch (input.scenario) {
     // A loaded frame or a data-live-ignore part the fresh page has no more goes (a profile turned private)
     case 'gone-parts': {
         await leave();
-        answer = (path) => (path.startsWith('/en/frame/') ? frameAnswer(path) : path === '/en/puzzle/1' ? { status: 200, body: bPage('v2', { extraMain: input.freshExtraMain ?? '' }) } : { status: 200, body: otherPage(`${path} fetched`) });
+        answer = (path) => (path === '/en/puzzle/1' ? { status: 200, body: bPage('v2', { extraMain: input.freshExtraMain ?? '' }) } : { status: 200, body: otherPage(`${path} fetched`) });
         await back();
-        // A frame the fresh page points elsewhere loads from there: what it showed meanwhile
-        out.frameMeanwhile = $('#rating')?.textContent ?? null;
-        await settle(200);
         out.frame = $('#rating')?.textContent ?? null;
         out.ignored = $('#ignored')?.textContent ?? null;
         out.after = state();
@@ -966,8 +944,5 @@ switch (input.scenario) {
 }
 
 await settle();
-// The frame of the scenarios with one (the photo row): what it shows, where from, and its own requests
-out.frameNow = $('#rating') === null ? null : { text: $('#rating').textContent, src: $('#rating').getAttribute('src'), loading: $('#rating').getAttribute('loading') };
-out.frameRequests = requests.filter((request) => request.path.startsWith('/en/frame/')).map((request) => request.path);
 process.stdout.write(JSON.stringify(out));
 process.exit(0);

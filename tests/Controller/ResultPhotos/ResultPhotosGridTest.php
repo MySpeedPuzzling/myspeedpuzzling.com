@@ -17,17 +17,17 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * docs/features/result-photos.md, phase 3 - the puzzle page's "Photos from players" row, the profile's "Photos" row,
- * their "See all" grids and the leaderboard's camera.
+ * docs/features/result-photos.md, phase 3 - the "N player photos" link under the puzzle's box, the profile's "N photos"
+ * link, their "See all" grids and the leaderboard's camera.
  *
  * Seeded on PUZZLE_500_02 (newest first):
- * - TIME_45_UNBOXED (Sarah, 10-12): shown, but needs verification - never in a row
+ * - TIME_45_UNBOXED (Sarah, 10-12): shown, but needs verification - never in a grid
  * - TIME_37 (Jane, private, 10-12): shown - only to whoever sees her
  * - TIME_33 (Michael, 10-05): shown, a cover
  * - TIME_08 (John, 10-04): shown, a cover and two more photos
  * - ADMIN_BEST (Admin, 09-06, his best): not shown to others - his own result's camera only
  */
-final class ResultPhotosStripTest extends WebTestCase
+final class ResultPhotosGridTest extends WebTestCase
 {
     private const string PUZZLE = PuzzleFixture::PUZZLE_500_02;
     private const string JOHN = PlayerFixture::PLAYER_REGULAR;
@@ -37,33 +37,28 @@ final class ResultPhotosStripTest extends WebTestCase
     private const string ADMIN_BEST = '018d0007-0000-0000-0000-000000000004';
     private const string IOS = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.3.1; build/1300; Hotwire Native iOS; bridge-components: [button top-bar nav-badges]';
 
-    public function testThePuzzlePageDrawsTheRowsSlotAndItsFrameListsNewestResultFirstCoverFirst(): void
+    public function testThePuzzlePageLinksItsPhotosAndTheGridListsNewestResultFirstCoverFirst(): void
     {
         $browser = $this->browser();
         $this->seed();
 
         $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
         self::assertResponseIsSuccessful();
-        $strip = $crawler->filter('[data-testid="result-photos"]');
-        self::assertCount(1, $strip);
-        self::assertSame('4', trim($strip->filter('.rp-strip-count')->text()));
-        self::assertSame('/en/puzzle/' . self::PUZZLE . '/photos', $strip->filter('.rp-strip-all')->attr('href'));
-        $frame = $strip->filter('turbo-frame#' . SharedResultPhotosPage::STRIP_FRAME_ID);
-        self::assertSame('lazy', $frame->attr('loading'));
-        self::assertMatchesRegularExpression('~^/en/puzzle/' . self::PUZZLE . '/photos\?v=[0-9a-f]{12}$~', (string) $frame->attr('src'));
-        // The slot at the row's final size: placeholders, no photo yet
-        self::assertCount(4, $frame->filter('.rp-tile-placeholder'));
-        self::assertCount(0, $frame->filter('img'));
+        // A quiet link under the box, never a gallery on the page itself
+        $link = $crawler->filter('[data-testid="result-photos-link"]');
+        self::assertCount(1, $link);
+        self::assertCount(1, $crawler->filter('.puzzle-head-image [data-testid="result-photos-link"]'));
+        self::assertSame('4 player photos', trim($link->text()));
+        self::assertSame('/en/puzzle/' . self::PUZZLE . '/photos', $link->attr('href'));
+        self::assertCount(0, $crawler->filter('.rp-tile'));
 
-        $row = $this->frame($browser, (string) $frame->attr('src'));
+        $row = $this->grid($browser, '/en/puzzle/' . self::PUZZLE . '/photos');
         self::assertSame(['michael-cover', 'john-cover', 'john-second', 'john-third'], $this->tiles($row));
         // One viewer per result, on all of that result's photos; each tile with its player's avatar
         self::assertCount(2, $row->filter('[data-controller="photo-viewer"]'));
         self::assertCount(3, $row->filter('[data-controller="photo-viewer"]')->eq(1)->filter('[data-photo-viewer-target="item"]'));
         self::assertSame('/en/result/' . PuzzleSolvingTimeFixture::TIME_08, $row->filter('[data-controller="photo-viewer"]')->eq(1)->attr('data-photo-viewer-result-url-value'));
         self::assertCount(4, $row->filter('.rp-tile-player'));
-        self::assertCount(0, $row->filter('.rp-tile-more'), 'Five or fewer: no "+N"');
-        self::assertSame('Vary', $this->varyHeader($browser));
 
         // The leaderboard's camera: the result detail's count (cover + photos), plain pill
         $cameras = $this->cameras($crawler);
@@ -71,7 +66,7 @@ final class ResultPhotosStripTest extends WebTestCase
         self::assertArrayNotHasKey(self::ADMIN_BEST, $cameras, 'Not shown to others');
     }
 
-    public function testAResultsOwnPrivatePhotosGetTheCameraForThemButNoPlaceInTheRow(): void
+    public function testAResultsOwnPrivatePhotosGetTheCameraForThemButNoPlaceInTheGrid(): void
     {
         $browser = $this->browser();
         $this->seed();
@@ -79,13 +74,13 @@ final class ResultPhotosStripTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
         self::assertSame('1', $this->cameras($crawler)[self::ADMIN_BEST] ?? null);
-        self::assertSame('4', trim($crawler->filter('.rp-strip-count')->text()));
-        self::assertNotContains('admin-cover', $this->tiles($this->frame($browser, (string) $crawler->filter('turbo-frame#result-photos-strip')->attr('src'))));
+        self::assertSame('4 player photos', trim($crawler->filter('[data-testid="result-photos-link"]')->text()));
+        self::assertNotContains('admin-cover', $this->tiles($this->grid($browser, '/en/puzzle/' . self::PUZZLE . '/photos')));
     }
 
     /**
-     * Jane is private, Michael on her allow list: the row shows her photos to him only. The rows are what others are
-     * shown - a private player's photos are shown to her friends, so she finds hers on her results, not in the rows.
+     * Jane is private, Michael on her allow list: the grid shows her photos to him only. The grids are what others are
+     * shown - a private player's photos are shown to her friends, so she finds hers on her results, not in the grids.
      */
     public function testThePrivatePlayersPhotosAreListedOnlyForWhoeverSeesHer(): void
     {
@@ -93,44 +88,36 @@ final class ResultPhotosStripTest extends WebTestCase
         $this->seed();
         TestingLogin::asPlayer($browser, self::MICHAEL);
 
-        $row = $this->frame($browser, '/en/puzzle/' . self::PUZZLE . '/photos');
+        $row = $this->grid($browser, '/en/puzzle/' . self::PUZZLE . '/photos');
         self::assertSame(['jane-cover', 'michael-cover', 'john-cover', 'john-second', 'john-third'], $this->tiles($row));
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
-        self::assertNotContains('jane-cover', $this->tiles($this->frame($browser, '/en/puzzle/' . self::PUZZLE . '/photos')));
+        self::assertNotContains('jane-cover', $this->tiles($this->grid($browser, '/en/puzzle/' . self::PUZZLE . '/photos')));
 
         TestingLogin::asPlayer($browser, self::ADMIN);
-        $row = $this->frame($browser, '/en/puzzle/' . self::PUZZLE . '/photos');
+        $row = $this->grid($browser, '/en/puzzle/' . self::PUZZLE . '/photos');
         self::assertNotContains('jane-cover', $this->tiles($row));
         self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, (string) $browser->getResponse()->getContent());
     }
 
-    public function testTheStampChangesWithWhatTheRowShows(): void
+    public function testTheCountFollowsTheSwitches(): void
     {
         $browser = $this->browser();
         $this->seed();
         $query = self::getContainer()->get(GetSharedResultPhotos::class);
-        $before = $query->summaryOfPuzzle(self::PUZZLE);
+        self::assertSame(4, $query->summaryOfPuzzle(self::PUZZLE)->count);
 
-        self::assertEquals($before, $query->summaryOfPuzzle(self::PUZZLE), 'The same photos, the same stamp');
-
-        // Reordered: another stamp
-        $this->connection()->executeStatement("UPDATE result_photo SET position = 4 WHERE path LIKE '%john-second.jpg'");
-        $reordered = $query->summaryOfPuzzle(self::PUZZLE);
-        self::assertSame(4, $reordered->count);
-        self::assertNotSame($before->version, $reordered->version);
-
-        // Switched off: one fewer, another stamp
+        // Switched off: one fewer
         $this->connection()->executeStatement('UPDATE result_media SET photos_public = false WHERE puzzle_solving_time_id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_33]);
-        $off = $query->summaryOfPuzzle(self::PUZZLE);
-        self::assertSame(3, $off->count);
-        self::assertNotSame($reordered->version, $off->version);
+        self::assertSame(3, $query->summaryOfPuzzle(self::PUZZLE)->count);
+        $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        self::assertSame('3 player photos', trim($crawler->filter('[data-testid="result-photos-link"]')->text()));
 
-        // None left: nothing on the page, no statement for the frame
+        // None left: no link
         $this->connection()->executeStatement('UPDATE result_media SET photos_public = false');
         self::assertFalse($query->summaryOfPuzzle(self::PUZZLE)->hasAny());
         $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
-        self::assertCount(0, $crawler->filter('[data-testid="result-photos"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="result-photos-link"]'));
     }
 
     public function testLeftOutAreImportedResultsAndHiddenPuzzles(): void
@@ -139,7 +126,7 @@ final class ResultPhotosStripTest extends WebTestCase
         $this->seed();
 
         $this->connection()->executeStatement("UPDATE puzzle_solving_time SET created_via = 'event_import' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_33]);
-        self::assertNotContains('michael-cover', $this->tiles($this->frame($browser, '/en/puzzle/' . self::PUZZLE . '/photos')));
+        self::assertNotContains('michael-cover', $this->tiles($this->grid($browser, '/en/puzzle/' . self::PUZZLE . '/photos')));
 
         foreach (['hide_until', 'hide_image_until'] as $column) {
             $this->connection()->executeStatement("UPDATE puzzle SET {$column} = " . TestClock::SQL_NOW . " + INTERVAL '1 day' WHERE id = :id", ['id' => self::PUZZLE]);
@@ -148,7 +135,7 @@ final class ResultPhotosStripTest extends WebTestCase
         }
     }
 
-    public function testMoreThanFiveShowPlusNOnTheFifthAndTheGridPages(): void
+    public function testTheGridPages(): void
     {
         $browser = $this->browser();
         $this->seed();
@@ -160,21 +147,8 @@ final class ResultPhotosStripTest extends WebTestCase
         $this->photos(PuzzleSolvingTimeFixture::TIME_31, 'admin-old', 5, true);
         self::assertSame(24, self::getContainer()->get(GetSharedResultPhotos::class)->summaryOfPuzzle(self::PUZZLE)->count);
 
-        $row = $this->frame($browser, '/en/puzzle/' . self::PUZZLE . '/photos');
-        self::assertCount(SharedResultPhotosPage::STRIP_LIMIT, $row->filter('.rp-tile:not(.rp-tile-all)'));
-        $more = $row->filter('.rp-tile-more');
-        self::assertCount(1, $more);
-        self::assertSame('+20', trim($more->text()));
-        self::assertSame('_top', $more->attr('data-turbo-frame'));
-        self::assertCount(1, $row->filter('.rp-tile')->eq(4)->filter('.rp-tile-more'), 'On the fifth: a wide screen shows five');
-        self::assertCount(1, $row->filter('.rp-tile-all'), 'A phone scrolls to "See all" at the end');
-        // A result cut by the row's limit still opens on all of its photos
-        $last = $row->filter('[data-controller="photo-viewer"]')->last();
-        self::assertCount(5, $last->filter('[data-photo-viewer-target="item"]'));
-
         // The grid: noindex, 30 a page, "Photos" in the apps' bar
-        $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE . '/photos');
-        self::assertResponseIsSuccessful();
+        $crawler = $this->grid($browser, '/en/puzzle/' . self::PUZZLE . '/photos');
         self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertCount(24, $crawler->filter('.rp-grid .rp-tile'));
         self::assertCount(0, $crawler->filter('.pagination'));
@@ -194,7 +168,7 @@ final class ResultPhotosStripTest extends WebTestCase
         self::assertSame('Photos', $crawler->filter('title')->text());
     }
 
-    public function testTheProfileRowListsTheirResultsAndTheirPairsResults(): void
+    public function testTheProfileLinksTheirResultsAndTheirPairsResults(): void
     {
         $browser = $this->browser();
         $this->seed();
@@ -203,31 +177,28 @@ final class ResultPhotosStripTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/player-profile/' . self::MICHAEL);
         self::assertResponseIsSuccessful();
-        $strip = $crawler->filter('[data-testid="result-photos"]');
-        self::assertSame('1', trim($strip->filter('.rp-strip-count')->text()));
-        self::assertSame('/en/player-profile/' . self::MICHAEL . '/photos', $strip->filter('.rp-strip-all')->attr('href'));
-        $row = $this->frame($browser, (string) $strip->filter('turbo-frame')->attr('src'));
+        $link = $crawler->filter('[data-testid="result-photos-link"]');
+        self::assertSame('1 photo', trim($link->text()));
+        self::assertSame('/en/player-profile/' . self::MICHAEL . '/photos', $link->attr('href'));
+        $row = $this->grid($browser, '/en/player-profile/' . self::MICHAEL . '/photos');
         self::assertSame(['michael-cover'], $this->tiles($row));
         self::assertCount(0, $row->filter('.rp-tile-player'), 'Their own page: no avatars');
 
-        // Her friend sees the pair's photo on John's row; a stranger does not
+        // Her friend sees the pair's photo in John's grid; a stranger does not
         TestingLogin::asPlayer($browser, self::MICHAEL);
-        self::assertSame(['john-cover', 'john-second', 'john-third', 'pair-cover'], $this->tiles($this->frame($browser, '/en/player-profile/' . self::JOHN . '/photos')));
+        self::assertSame(['john-cover', 'john-second', 'john-third', 'pair-cover'], $this->tiles($this->grid($browser, '/en/player-profile/' . self::JOHN . '/photos')));
         TestingLogin::asPlayer($browser, self::ADMIN);
-        self::assertSame(['john-cover', 'john-second', 'john-third'], $this->tiles($this->frame($browser, '/en/player-profile/' . self::JOHN . '/photos')));
+        self::assertSame(['john-cover', 'john-second', 'john-third'], $this->tiles($this->grid($browser, '/en/player-profile/' . self::JOHN . '/photos')));
 
-        // The pair's photos are on Jane's own row too - for her friend; her page is not there for others
+        // The pair's photos are in Jane's own grid too - for her friend; her page is not there for others
         TestingLogin::asPlayer($browser, self::MICHAEL);
-        self::assertSame(['jane-cover', 'pair-cover'], $this->tiles($this->frame($browser, '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE . '/photos')));
+        self::assertSame(['jane-cover', 'pair-cover'], $this->tiles($this->grid($browser, '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE . '/photos')));
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
         $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE . '/photos');
         self::assertResponseIsSuccessful('Her own page is there for her');
         TestingLogin::asPlayer($browser, self::ADMIN);
         $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE . '/photos');
         self::assertResponseStatusCodeSame(404);
-        $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_PRIVATE . '/photos', server: ['HTTP_TURBO_FRAME' => SharedResultPhotosPage::STRIP_FRAME_ID]);
-        self::assertResponseStatusCodeSame(404);
-        self::assertSame('<turbo-frame id="result-photos-strip"></turbo-frame>', (string) $browser->getResponse()->getContent());
 
         // The grid of a player: the puzzle under each photo
         $crawler = $browser->request('GET', '/en/player-profile/' . self::JOHN . '/photos');
@@ -243,9 +214,6 @@ final class ResultPhotosStripTest extends WebTestCase
         foreach (['/en/puzzle/018d0003-0000-0000-0000-00000000ffff/photos', '/en/player-profile/018d0000-0000-0000-0000-00000000ffff/photos', '/en/puzzle/not-a-uuid/photos'] as $url) {
             $browser->request('GET', $url);
             self::assertResponseStatusCodeSame(404, $url);
-            $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => SharedResultPhotosPage::STRIP_FRAME_ID]);
-            self::assertResponseStatusCodeSame(404, $url);
-            self::assertStringNotContainsString('Content missing', (string) $browser->getResponse()->getContent());
         }
 
         // Nothing to show: the page says so
@@ -286,11 +254,10 @@ final class ResultPhotosStripTest extends WebTestCase
         );
     }
 
-    private function frame(KernelBrowser $browser, string $url): Crawler
+    private function grid(KernelBrowser $browser, string $url): Crawler
     {
-        $crawler = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => SharedResultPhotosPage::STRIP_FRAME_ID]);
+        $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful($url);
-        self::assertCount(1, $crawler->filter('turbo-frame#' . SharedResultPhotosPage::STRIP_FRAME_ID));
 
         return $crawler;
     }
@@ -324,11 +291,6 @@ final class ResultPhotosStripTest extends WebTestCase
         }
 
         return $cameras;
-    }
-
-    private function varyHeader(KernelBrowser $browser): string
-    {
-        return str_contains((string) $browser->getResponse()->headers->get('Vary'), 'Turbo-Frame') ? 'Vary' : 'no Vary';
     }
 
     private function browser(): KernelBrowser

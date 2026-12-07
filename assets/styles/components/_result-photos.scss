@@ -1,48 +1,36 @@
 //
-// Result photos shown to others: the photo rows ("Photos from players" on the puzzle page, "Photos" on a profile) and
-// their "See all" grids - docs/features/result-photos.md "As built: phase 3", templates/result_photos/_strip.html.twig
+// Result photos shown to others: the link to them ("12 player photos" under the puzzle's box, "4 photos" on a profile)
+// and their "See all" grids - docs/features/result-photos.md "As built: phase 3", templates/result_photos/grid.html.twig
 // --------------------------------------------------
 
-$rp-tile-phone: 96px;
 $rp-tile-radius: 8px;
 $rp-tile-ground: #eef0f4;
 
-.rp-strip {
-    margin-bottom: 1rem;
-}
-
-.rp-strip-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: .75rem;
-    margin-bottom: .5rem;
-}
-
-.rp-strip-title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 500;
-}
-
-.rp-strip-count {
-    margin-left: .25rem;
-    color: $gray-600;
-    font-weight: 400;
-}
-
-.rp-strip-all {
-    flex-shrink: 0;
-    font-size: .875rem;
+// The quiet way in: "12 player photos" under the puzzle's box, "4 photos" on a profile - the grid is a page of its own
+.rp-photos-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    margin-top: .375rem;
+    color: $gray-700;
+    font-size: .8125rem;
+    line-height: 1.25;
+    text-align: center;
     text-decoration: none;
+
+    .bi {
+        flex-shrink: 0;
+        font-size: .9375rem;
+    }
+
+    &:hover,
+    &:focus-visible {
+        color: $primary;
+        text-decoration: underline;
+    }
 }
 
-// The frame is the slot: drawn at the row's final size before the miniatures arrive (no layout shift)
-.rp-strip-frame {
-    display: block;
-}
-
-// One result's tiles with its viewer: the tiles are the row's / grid's own items
+// One result's tiles with its viewer: the tiles are the grid's own items
 .rp-group {
     display: contents;
 }
@@ -86,93 +74,6 @@ $rp-tile-ground: #eef0f4;
 
     .lb-flag {
         display: none;
-    }
-}
-
-// Wide screens: "+N" over the fifth tile, to "See all"
-.rp-tile-more {
-    position: absolute;
-    inset: 0;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: rgba(20, 24, 32, .55);
-    color: #fff;
-    font-size: 1.125rem;
-    font-weight: 500;
-    text-decoration: none;
-
-    &:hover,
-    &:focus-visible {
-        color: #fff;
-        background: rgba(20, 24, 32, .65);
-    }
-}
-
-// The end of a phone's row: "See all N"
-.rp-tile-all {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    font-size: .8125rem;
-    font-weight: 500;
-    text-align: center;
-    text-decoration: none;
-}
-
-.rp-tile-all-count {
-    color: $gray-600;
-    font-weight: 400;
-}
-
-// Phones (and narrow windows): one line of fixed squares that scrolls sideways, snapping to a tile
-.rp-strip-row {
-    display: flex;
-    gap: 8px;
-    height: $rp-tile-phone;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-
-    .rp-tile {
-        flex: 0 0 $rp-tile-phone;
-        width: $rp-tile-phone;
-        height: $rp-tile-phone;
-        scroll-snap-align: start;
-    }
-}
-
-// Wide screens: one row of five squares - the slot is a fifth of the width high, whatever the count
-@include media-breakpoint-up(md) {
-    .rp-strip-row {
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        height: auto;
-        overflow: visible;
-
-        .rp-tile {
-            width: auto;
-            height: auto;
-            aspect-ratio: 1;
-        }
-    }
-
-    .rp-tile-beyond,
-    .rp-strip-row .rp-tile-all {
-        display: none;
-    }
-
-    .rp-tile-more {
-        display: flex;
     }
 }
 

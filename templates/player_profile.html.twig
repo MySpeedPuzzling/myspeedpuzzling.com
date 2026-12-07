@@ -77,15 +77,14 @@
 
         </div>
     {% else %}
-        {# "Photos" (docs/features/result-photos.md "As built: phase 3"): the player's photos shown to others, newest first #}
+        {# "Photos" (docs/features/result-photos.md "As built: phase 3"): a quiet link to the grid of the player's photos
+           shown to others, never a gallery on the profile itself (Jan 2026-12-07) #}
         {% if result_photos.hasAny() %}
             <div class="mt-3">
-                {{ include('result_photos/_strip.html.twig', {
-                    summary: result_photos,
-                    title: 'result_photos.strip.player_title'|trans,
-                    see_all_url: path('player_photos', {playerId: player.playerId}),
-                    frame_src: path('player_photos', {playerId: player.playerId, v: result_photos.version}),
-                }, with_context = false) }}
+                <a class="rp-photos-link" href="{{ path('player_photos', {playerId: player.playerId}) }}" data-testid="result-photos-link">
+                    <i class="bi bi-camera" aria-hidden="true"></i>
+                    <span>{{ 'result_photos.link.player'|trans({'%count%': result_photos.count}) }}</span>
+                </a>
             </div>
         {% endif %}
         <div class="my-4">

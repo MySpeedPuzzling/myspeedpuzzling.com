@@ -409,11 +409,11 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
     }
 
     /**
-     * docs/features/result-photos.md phase 3: an imported result is never in a photo row nor its grid (no photos of its
+     * docs/features/result-photos.md phase 3: an imported result is never counted by the photos link nor in its grid (no photos of its
      * own; ResultPhotosVisibility leaves `event_import` out) - even when its row says "shown", and its leaderboard row has
      * no camera
      */
-    public function testThePuzzlesPhotoRowLeavesThemOut(): void
+    public function testThePuzzlesPhotosLeaveThemOut(): void
     {
         [$pals] = $this->seed();
         $connection = self::getContainer()->get(Connection::class);
@@ -424,7 +424,7 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         self::assertSame([], self::getContainer()->get(GetSharedResultPhotos::class)->ofPuzzle(self::PUZZLE, 30));
 
         $page = $this->page('/en/puzzle/' . self::PUZZLE);
-        self::assertStringNotContainsString('data-testid="result-photos"', $page);
+        self::assertStringNotContainsString('data-testid="result-photos-link"', $page);
         self::assertStringNotContainsString('team-cover.jpg', $this->page('/en/puzzle/' . self::PUZZLE . '/photos'));
         self::assertSame([], self::getContainer()->get(GetResultPhotoCounts::class)->visibleTo([$pals->id->toString()]), 'An imported result has no camera');
         self::assertStringNotContainsString('data-testid="result-photos-count"', $page);

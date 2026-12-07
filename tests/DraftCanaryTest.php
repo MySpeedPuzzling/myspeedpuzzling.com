@@ -277,11 +277,8 @@ final class DraftCanaryTest extends WebTestCase
         $puzzleId = $connection->fetchOne('SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
         $url = '/en/result/' . $timeId;
         self::assertIsString($puzzleId);
-        $frame = ['HTTP_TURBO_FRAME' => 'result-photos-strip'];
         $photoSurfaces = [
-            'puzzle photo row' => ['/en/puzzle/' . $puzzleId . '/photos', $frame],
             'puzzle photos grid' => ['/en/puzzle/' . $puzzleId . '/photos', []],
-            'player photo row' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/photos', $frame],
             'player photos grid' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/photos', []],
         ];
 
@@ -295,7 +292,7 @@ final class DraftCanaryTest extends WebTestCase
             $browser->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertStringContainsString('secret-cover.jpg', (string) $browser->getResponse()->getContent(), 'No canary: the revealed puzzle shows no photo.');
-            // Phase 3: the photo rows (their frames) and "See all" grids of the puzzle and of the player
+            // Phase 3: the "See all" grids of the puzzle and of the player
             foreach ($photoSurfaces as $surface => [$surfaceUrl, $server]) {
                 $browser->request('GET', $surfaceUrl, server: $server);
                 self::assertResponseIsSuccessful($surface);

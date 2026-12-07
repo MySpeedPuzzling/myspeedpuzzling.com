@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 /**
- * The photos of one result among the tiles of a photo row or grid (docs/features/result-photos.md "As built: phase 3"):
- * the tiles of one result stand next to each other (the list goes result by result), and the viewer opened from any of
- * them shows every photo of that result - also those the row or the page has no tile for.
+ * The photos of one result among the tiles of a photo grid (docs/features/result-photos.md "As built: phase 3"): the
+ * tiles of one result stand next to each other (the list goes result by result), and the viewer opened from any of them
+ * shows every photo of that result - also those the page has no tile for.
  */
 readonly final class SharedResultPhotoGroup
 {

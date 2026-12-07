@@ -508,7 +508,7 @@ final class BlocklistCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
         );
 
-        // The puzzle's photo row (its frame) and its "See all" grid (phase 3)
+        // The puzzle page's "N player photos" link and its "See all" grid (phase 3)
         $puzzleId = $connection->fetchOne('SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
         self::assertIsString($puzzleId);
         $photoSurfaces = static function (KernelBrowser $browser) use ($puzzleId): array {
@@ -518,9 +518,6 @@ final class BlocklistCanaryTest extends WebTestCase
                 self::assertResponseIsSuccessful($url);
                 $pages[$surface] = (string) $browser->getResponse()->getContent();
             }
-            $browser->request('GET', '/en/puzzle/' . $puzzleId . '/photos', server: ['HTTP_TURBO_FRAME' => 'result-photos-strip']);
-            self::assertResponseIsSuccessful();
-            $pages['photo row'] = (string) $browser->getResponse()->getContent();
 
             return $pages;
         };
@@ -530,9 +527,8 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('shown-cover.jpg', (string) $browser->getResponse()->getContent(), 'The photo is not shown to anyone - it is no canary.');
         $seen = $photoSurfaces($browser);
-        self::assertStringContainsString('data-testid="result-photos"', $seen['puzzle page'], 'No canary: the bystander gets no photo row.');
+        self::assertStringContainsString('data-testid="result-photos-link"', $seen['puzzle page'], 'No canary: the bystander gets no photos link.');
         self::assertStringContainsString('shown-cover.jpg', $seen['photos grid'], 'No canary: the grid shows no photo.');
-        self::assertStringContainsString('shown-cover.jpg', $seen['photo row'], 'No canary: the row shows no photo.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', '/en/result/' . $timeId);

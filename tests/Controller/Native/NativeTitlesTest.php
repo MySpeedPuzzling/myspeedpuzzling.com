@@ -45,7 +45,7 @@ final class NativeTitlesTest extends WebTestCase
         'guides' => [],
         'guide_average_puzzle_time' => [],
         'guide_puzzle_time_by_pieces' => [],
-        // "See all" of a photo row: "Photos" in the bar, the puzzle's / player's name under it
+        // "See all" photos: "Photos" in the bar, the puzzle's / player's name under it
         'puzzle_photos' => ['puzzleId' => PuzzleFixture::PUZZLE_500_01],
         'player_photos' => ['playerId' => PlayerFixture::PLAYER_REGULAR],
     ];

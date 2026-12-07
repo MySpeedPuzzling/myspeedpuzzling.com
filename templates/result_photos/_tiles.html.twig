@@ -1,15 +1,12 @@
 {#
-    The tiles of a photo row or a "See all" grid (docs/features/result-photos.md "As built: phase 3"): square miniatures
+    The tiles of a "See all" photo grid (docs/features/result-photos.md "As built: phase 3"): square miniatures
     of stripped renditions (imgproxy presets, cropped by CSS - never the uploaded original), one photo viewer per result
     (photo_viewer_controller.js) - a tap opens it on that result's photos, at the photo tapped. The results come from
     GetSharedResultPhotos: shown to others, nobody of them masked or blocked - no masked row, so no player id to hide.
 
     Variables:
       - groups: list<SharedResultPhotoGroup>
-      - variant: 'strip' (the row: 5 on a wide screen with "+N" on the last, a phone scrolls them) or 'grid'
-      - show_player: the tracker's avatar on each tile (the puzzle's photos; a player's own page needs none)
-      - total: how many photos the list has (strip: "+N")
-      - see_all_url: the grid page (strip: "+N" and the phone's last tile)
+      - show_player: the tracker's avatar and name on each tile (the puzzle's photos), else the puzzle's name (a player's)
 #}
 {%- set viewer_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') -%}
 {%- set viewer_id = logged_user.profile is not null ? logged_user.profile.playerId : null -%}
@@ -24,7 +21,7 @@
 {%- for group in groups -%}
     {%- set result = group.result -%}
     {%- set player_name = player_display_name(result.playerName, result.playerCode) -%}
-    {%- set alt = 'result_photos.strip.alt'|trans({'%puzzle%': result.puzzleName, '%player%': player_name}) -%}
+    {%- set alt = 'result_photos.grid.alt'|trans({'%puzzle%': result.puzzleName, '%player%': player_name}) -%}
     <div class="rp-group"
          data-controller="photo-viewer"
          data-photo-viewer-platform-value="{{ viewer_platform }}"
@@ -38,29 +35,23 @@
             {%- else -%}
                 {%- set index = item.tile -%}
                 {%- set photo = group.tiles[index] -%}
-                {%- set more = variant == 'strip' and index == 4 and total > 5 ? total - 4 : 0 -%}
-                {%- if variant == 'grid' -%}<figure class="rp-grid-item mb-0">{%- endif -%}
-                <div class="rp-tile{{ variant == 'strip' and index >= 5 ? ' rp-tile-beyond' }}">
-                    <a class="rp-tile-link" href="{{ item.path|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ item.path|thumbnail('puzzle_small') }}" data-alt="{{ alt }}">
-                        <img alt="{{ alt }}" src="{{ item.path|thumbnail('puzzle_small') }}" srcset="{{ item.path|thumbnail('puzzle_small') }} 200w, {{ item.path|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 128px" loading="lazy" decoding="async">
-                    </a>
-                    {%- if show_player -%}
-                        <span class="rp-tile-player" aria-hidden="true">
-                            {{- include('_player_avatar.html.twig', {
-                                player_id: photo.playerId,
-                                name: player_name,
-                                avatar: photo.playerAvatar,
-                                country_code: photo.playerCountry is null ? null : photo.playerCountry.name,
-                                size: 'sm',
-                            }, with_context = false) -}}
-                        </span>
-                    {%- endif -%}
-                    {#- A wide screen shows 5: the last one says how many more and opens "See all" (a phone scrolls on) -#}
-                    {%- if more > 0 -%}
-                        <a class="rp-tile-more" href="{{ see_all_url }}" data-turbo-frame="_top" aria-label="{{ 'result_photos.strip.more'|trans({'%count%': more}) }}">+{{ more }}</a>
-                    {%- endif -%}
-                </div>
-                {%- if variant == 'grid' -%}
+                <figure class="rp-grid-item mb-0">
+                    <div class="rp-tile">
+                        <a class="rp-tile-link" href="{{ item.path|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ item.path|thumbnail('puzzle_small') }}" data-alt="{{ alt }}">
+                            <img alt="{{ alt }}" src="{{ item.path|thumbnail('puzzle_small') }}" srcset="{{ item.path|thumbnail('puzzle_small') }} 200w, {{ item.path|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 128px" loading="lazy" decoding="async">
+                        </a>
+                        {%- if show_player -%}
+                            <span class="rp-tile-player" aria-hidden="true">
+                                {{- include('_player_avatar.html.twig', {
+                                    player_id: photo.playerId,
+                                    name: player_name,
+                                    avatar: photo.playerAvatar,
+                                    country_code: photo.playerCountry is null ? null : photo.playerCountry.name,
+                                    size: 'sm',
+                                }, with_context = false) -}}
+                            </span>
+                        {%- endif -%}
+                    </div>
                     <figcaption class="rp-grid-caption">
                         {%- if show_player -%}
                             <a href="{{ path('player_profile', {playerId: photo.playerId}) }}">{{ player_name }}</a>
@@ -69,8 +60,7 @@
                         {%- endif -%}
                         <span class="text-muted"> · {{ result_date(photo.solvedAt, photo.solvedAtPrecision) }}</span>
                     </figcaption>
-                    </figure>
-                {%- endif -%}
+                </figure>
             {%- endif -%}
         {%- endfor -%}
     </div>

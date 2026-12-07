@@ -18381,13 +18381,11 @@ result_photos:
         next: "Další fotka"
     leaderboard:
         photos: "1 fotka|%count% fotky|%count% fotek"
-    strip:
-        puzzle_title: "Fotky od hráčů"
-        player_title: "Fotky"
-        see_all: "Zobrazit vše"
-        more: "1 další fotka - zobrazit vše|%count% další fotky - zobrazit vše|%count% dalších fotek - zobrazit vše"
-        alt: "Hotové puzzle %puzzle% · %player%"
+    link:
+        puzzle: "1 fotka od hráčů|%count% fotky od hráčů|%count% fotek od hráčů"
+        player: "1 fotka|%count% fotky|%count% fotek"
     grid:
+        alt: "Hotové puzzle %puzzle% · %player%"
         puzzle_title: "Fotky puzzle %puzzle%"
         player_title: "%player% - fotky"
         native_title: "Fotky"

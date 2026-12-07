@@ -19,21 +19,19 @@ use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 
 /**
- * The photo rows ("Photos from players" on the puzzle page, "Photos" on a profile) and their "See all" grids
- * (docs/features/result-photos.md "As built: phase 3"): every photo of the results shown to others, newest result
- * first, each result's cover first, then its photos 2-5.
+ * The "See all" photo grids of a puzzle ("Photos from players") and of a player ("Photos") and the count on the links
+ * to them (docs/features/result-photos.md "As built: phase 3"): every photo of the results shown to others, newest
+ * result first, each result's cover first, then its photos 2-5.
  *
  * A result is listed when its photos are shown to others for this viewer (ResultPhotosVisibility::sqlShownToOthers():
  * switched on, not imported, the puzzle not hidden, nobody of it masked) and:
- * - it needs no verification (`suspicious` - its photos stay on the result itself, never in a row);
+ * - it needs no verification (`suspicious` - its photos stay on the result itself, never in a grid);
  * - nobody of it is hidden from the viewer (HiddenPlayers: the tracker, and a pair/team with a hidden member).
- * The rows show photos shown to others only - also to whoever may edit a result (a private photo of their own is not
+ * The grids show photos shown to others only - also to whoever may edit a result (a private photo of their own is not
  * "from players"); they see theirs on the result itself. Only stored paths come back - the page shows stripped
  * imgproxy renditions of them.
  *
- * Each list has a summary (how many photos, and a stamp of exactly what is listed: any change - a photo added, removed
- * or reordered, a switch turned off, a player gone private or blocked - is another stamp, so the strip's frame URL
- * changes with it) and its rows (a page of the list).
+ * Each list has a summary (how many photos) and its rows (a page of the list).
  */
 readonly final class GetSharedResultPhotos
 {
@@ -181,21 +179,16 @@ SQL;
     private function summary(string $candidates, array $parameters): SharedResultPhotosSummary
     {
         $query = $this->listedPhotos($candidates) . <<<SQL
-SELECT
-    COUNT(*) AS photos_count,
-    md5(COALESCE(string_agg(photo.id::text || ' ' || photo.path, '|' ORDER BY photo.solved_at DESC, photo.tracked_at DESC, photo.id DESC, photo.position), '')) AS version
-FROM photo
+SELECT COUNT(*) FROM photo
 SQL;
 
-        /** @var array{photos_count: int|string, version: string} $row */
-        $row = $this->database->fetchAssociative($query, [
+        $count = $this->database->fetchOne($query, [
             ...$parameters,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ]);
+        assert(is_int($count) || is_string($count));
 
-        $count = (int) $row['photos_count'];
-
-        return new SharedResultPhotosSummary($count, $count > 0 ? substr($row['version'], 0, 12) : '');
+        return new SharedResultPhotosSummary((int) $count);
     }
 
     /**

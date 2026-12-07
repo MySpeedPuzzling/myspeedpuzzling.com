@@ -297,6 +297,15 @@
                             <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) }}" src="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }}" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 110) }} fetchpriority="high">
                         {% endif %}
                     </div>
+                    {# "Photos from players" (docs/features/result-photos.md "As built: phase 3"): a quiet link under the
+                       box to their grid, only when the puzzle has a photo shown to this viewer - never a gallery on the
+                       page itself (Jan 2026-12-07: the puzzle comes first); the rows below carry a camera each #}
+                    {% if result_photos.hasAny() %}
+                        <a class="rp-photos-link" href="{{ path('puzzle_photos', {puzzleId: puzzle.puzzleId}) }}" data-testid="result-photos-link">
+                            <i class="bi bi-camera" aria-hidden="true"></i>
+                            <span>{{ 'result_photos.link.puzzle'|trans({'%count%': result_photos.count}) }}</span>
+                        </a>
+                    {% endif %}
                 </div>
 
                 <div class="puzzle-head-info">
@@ -529,16 +538,6 @@
         </aside>
 
         <div class="puzzle-main">
-            {# "Photos from players" (docs/features/result-photos.md "As built: phase 3"): only when the puzzle has a photo
-               shown to this viewer; the miniatures load lazily into a slot of their final size #}
-            {% if result_photos.hasAny() %}
-                {{ include('result_photos/_strip.html.twig', {
-                    summary: result_photos,
-                    title: 'result_photos.strip.puzzle_title'|trans,
-                    see_all_url: path('puzzle_photos', {puzzleId: puzzle.puzzleId}),
-                    frame_src: path('puzzle_photos', {puzzleId: puzzle.puzzleId, v: result_photos.version}),
-                }, with_context = false) }}
-            {% endif %}
             <twig:PuzzleTimes puzzleId="{{ puzzle.puzzleId }}" piecesCount="{{ puzzle.piecesCount }}" />
         </div>
     </div>

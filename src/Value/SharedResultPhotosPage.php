@@ -5,18 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * The paging of the "See all" photo grids and the size of the photo rows (docs/features/result-photos.md "As built:
- * phase 3"). A page number out of range is the nearest page there is - a link from a list that has since shrunk lands
- * on its last page, never on an empty one.
+ * The paging of the "See all" photo grids (docs/features/result-photos.md "As built: phase 3"). A page number out of
+ * range is the nearest page there is - a link from a list that has since shrunk lands on its last page, never on an
+ * empty one.
  */
 readonly final class SharedResultPhotosPage
 {
-    /** The lazy frame of the photo rows (puzzle page, profile) */
-    public const string STRIP_FRAME_ID = 'result-photos-strip';
-
-    /** Photos in a row: 5 on a wide screen (the last one "+N"), the rest scrolls sideways on a phone */
-    public const int STRIP_LIMIT = 12;
-
     /** Divisible by the grid's 2, 3, 5 and 6 columns */
     public const int PAGE_SIZE = 30;
 

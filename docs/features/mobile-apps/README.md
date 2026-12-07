@@ -95,12 +95,13 @@ Guideline numbers in brackets.
   (`membership/native_store.html.twig`).
 - [x] done - Terms of Use link at the end of every App Store description (2026-12-07; fr-FR is at 3,986 of 4,000
   characters).
-- [ ] **Jan** - on production at submission: `STORE_BILLING_ENABLED_IOS=1`, `LEGAL_TEXTS_V2=1`,
-  `STORE_BILLING_ACCEPT_SANDBOX=1` - with the switch off the app shows no paywall and the attached subscriptions
-  cannot be found (2.1(b)). The repo cannot tell the live value.
+- [x] done - on production: `STORE_BILLING_ENABLED_IOS=1`, `LEGAL_TEXTS_V2=1`, `STORE_BILLING_ACCEPT_SANDBOX=1`
+  (the `.env` default; read from the running container 2026-12-07, `STORE_BILLING_ENABLED_ANDROID=1` too) - with the
+  switch off the app shows no paywall and the attached subscriptions cannot be found (2.1(b)). Re-check on submission day.
 - [ ] **Jan** - version 1.0: both subscriptions added to the version, each with its review screenshot and note "Me tab →
   Membership", state "Ready to Submit" (billing-runbook.md Apple 7, 14); Paid Apps agreement active.
-- [ ] **Jan** - the trial: `STORE_BILLING_OFFER_TRIAL` stays `0` until the sandbox spike (an iOS 17/18 phone:
+- [ ] **Jan** - the trial: **`STORE_BILLING_OFFER_TRIAL=1` is already on in production (read 2026-12-07)**, although this
+  item says it stays `0` until the sandbox spike - decide: switch it off until the spike, or accept the risk (an iOS 17/18 phone:
   `allowIntroductoryOffer: false` really suppresses the trial - billing-runbook.md "Then, before the trial is switched
   on"). On our paywall the notes' "accounts our server marks eligible" holds either way; what StoreKit's own purchase
   sheet shows on iOS 17/18 depends on that pending sandbox check.
@@ -117,10 +118,12 @@ Guideline numbers in brackets.
 - [x] done - privacy policy, terms, support and data deletion reachable in the app (☰, Edit profile) and in the
   listing; support page `/en/contact` with `support@myspeedpuzzling.com` [1.5, 5.1.1(i)].
 - [x] done - Sign in with Apple shown wherever the other social logins are (same component) [4.8].
-- [ ] **Jan** - App Privacy "Other Data" covers the year of birth (privacy-answers.md).
-- [ ] **Jan** - "Sign in with Apple for Email Communication" lists the domains we send from (mail goes through SES since
-  2026-10; auth-hardening/setup-apple.md §4) - otherwise a Hide My Email account never gets its sign-in or deletion
-  e-mail.
+- [x] done - App Privacy "Other Data" (App Functionality, linked, no tracking) covers the year of birth - confirmed by
+  Jan 2026-12-07 (it is for age-group filters); no change in App Store Connect (privacy-answers.md).
+- [x] done - "Sign in with Apple for Email Communication": `mail.`, `notify.`, `news.` and the apex registered by Jan
+  2026-09-29 (auth-hardening/setup-apple.md §4). Since SES (2026-10-14) Apple's DKIM path carries it: Easy DKIM signs
+  with the From domain (`d=mail.…` / `notify.…` / `news.…`), the envelope is `bounce.<domain>` (not registered, SPF path
+  unused). Checked 2026-12-07: 78 mails to `@privaterelay.appleid.com` since the switch, all delivered, none bounced.
 - [x] done - Apple Individual account, EU trader status in both stores, age rating 13+ saved (privacy-answers.md).
 
 **User-generated content** [1.2]
@@ -131,7 +134,7 @@ Guideline numbers in brackets.
 **Review information** [2.1, 2.3.1]
 - [x] done - `ios/fastlane/metadata/review_information/notes.txt` (2026-12-07): native parts, demo accounts, paywall,
   deletion, UGC - under 4,000 characters with room for one line typed by hand; never a password in the file.
-- [ ] **Jan** - `APP_REVIEW_DEMO_USER` / `_PASSWORD` = **`app-review-expired@`** (the paywall and a sandbox purchase are
+- [ ] **Jan** - (decided 2026-12-07, secrets not set yet) `APP_REVIEW_DEMO_USER` / `_PASSWORD` = **`app-review-expired@`** (the paywall and a sandbox purchase are
   what App Review must test); after the last metadata upload add the line `Lifetime account password: …` at the end of
   the Notes in App Store Connect by hand (a later upload with the demo secrets overwrites the Notes - add it again).
 - [ ] **Jan** - final 6.9" screenshots in 6 locales (store/updating-listings.md) [2.3.3].

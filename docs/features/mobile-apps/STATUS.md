@@ -112,14 +112,15 @@ Membership) opening in the browser is by design.
 - [x] Play: identity verification, trader status, Android device check (the closed test was approved 2026-12-02)
 - [ ] **Play: verify the merchant payment method** (Payments profile: Google sends a small test deposit to the bank
       account, Jan enters its amount) - **must be done and approved before 2027-01-01** (Play Console banner: otherwise the
-      developer profile and all apps are removed). Jan 2026-12-07: still waiting for the deposit
+      developer profile and all apps are removed). The deposit arrived 2026-12-07; Jan enters the amount (Payments
+      profile → "Váš bankovní účet nebyl ověřen" → Ověřit), then Google approves
 - [x] Recruit Android testers: 39 in the closed test (2026-12-02)
 - [x] EU trader disclosure: Apple trader since 2025-12; Google Play trader declared with the account
 - [x] Xcode set up; app id `com.myspeedpuzzling.app`; Apple Individual account (team `XBVR8YE2W6`), agreements,
       App Store Connect app record "MySpeedPuzzling"
 - [x] App Store Connect API access + team key "GitHub Actions" (Admin) - CI signs and uploads to TestFlight with it
       (releasing.md); Play uploads from CI work too (android.yml)
-- [ ] Apple: "Other Data" in App Privacy covers the year of birth - confirm (privacy-answers.md)
+- [x] Apple: "Other Data" in App Privacy covers the year of birth - confirmed by Jan 2026-12-07 (privacy-answers.md)
 
 ## Phase 0 - prep
 
@@ -231,7 +232,7 @@ Membership) opening in the browser is by design.
 - [x] **Jan's calls of 2026-12-02** (in the drafts, still behind the flag until he approves them as a whole):
   ~~no minimum age~~ - **replaced on 2026-12-03 by a minimum age**: the Art. 8 GDPR age of digital consent in the EU/EEA (15 CZ, 13-16 elsewhere) and 13 everywhere else; a younger child's account is deleted; organisers may enter younger participants with a parent's or guardian's permission; texts only, no age gate (Terms "Your account", privacy section 20 "Children", no marketing to children; `Value\MinimumAge`
   removed);
-  reports: **"as soon as we can"**, no hour promise in public (the App Review notes say 24 hours); **reports about a
+  reports: **"as soon as we can"**, no hour promise in public (the App Review notes say 24 hours - Jan OK 2026-12-07); **reports about a
   player are kept** when that player deletes the account, without the link (`DeletePlayerHandler`, privacy section 18,
   `ReportContentHandlerTest`); **one public address** `support@myspeedpuzzling.com` everywhere (pages, legal texts,
   e-mails, store listings, report e-mails) - **the mailbox must receive mail before this deploys**

@@ -3010,10 +3010,11 @@ badges:
         <li>Puedes importar tus registros de puzzles desde un archivo de hoja de cálculo, o desde una hoja de Google Sheets compartida con «Cualquier persona con el enlace»: en ese caso la descargamos de Google mediante ese enlace, sin acceso a tu cuenta de Google.</li>
         <li>El archivo en sí se borra 30 días después de la importación. Lo que leemos de sus filas – incluidos los nombres de otras personas que aparezcan, como tus compañeros – se conserva con la importación y solo lo ves tú, para que las mismas filas nunca se añadan dos veces y una importación se pueda deshacer. Se borra cuando descartas la importación o eliminas tu cuenta. Lo que añades a tu perfil desde ella se conserva como cualquier otro resultado.</li>
     </ul>
-    <h3 class="h5">Tus propios campos y tu zona horaria</h3>
+    <h3 class="h5">Tus propios campos, tu zona horaria y tu año de nacimiento</h3>
     <ul>
         <li>«Mis campos» – tus propias notas y valores en tus resultados y puzzles – son privados: solo los ves tú.</li>
         <li>Tu zona horaria se detecta desde tu navegador al registrarte (puedes cambiarla en tu configuración), para mostrarte las fechas y horas en tu hora local. No se muestra a nadie más.</li>
+        <li>Puedes añadir tu año de nacimiento en tu configuración: es opcional y solo se pueden elegir años de personas de 13 años o más. Nunca se muestra a nadie y nunca lo compartimos: ni con otros jugadores, ni con organizadores ni con socios. Solo lo usamos para situarte en un grupo de edad (por ejemplo, 40–49) para estadísticas y para filtrar por grupo de edad, donde otros pueden ver en qué grupo estás, pero nunca tu año. La base jurídica es tu consentimiento (art. 6.1.a) del RGPD): lo retiras quitando el año en tu configuración, lo que lo elimina de inmediato; si no, se elimina junto con tu cuenta.</li>
     </ul>
     <h3 class="h5">Fotos que subes</h3>
     <p>Antes de guardar una foto, eliminamos sus metadatos, como la posición GPS. Conservamos un breve resumen – por ejemplo, cuándo se tomó la foto, la marca de la cámara y el tipo de software que creó el archivo –, que nunca se muestra y nos ayuda a comprobar que la foto de un puzzle es una foto real y que el tiempo de un resultado encaja.</p>
@@ -11328,6 +11329,10 @@ email_undeliverable:
         mailbox_full: "El buzón de esta dirección está lleno, así que nuestros correos rebotan. Libera algo de espacio: las notificaciones vuelven con el próximo correo que llegue."
     server_said: "Respuesta del servidor: %answer%"
     change_address: "Cambiar tu dirección de correo"
+player_birth_year:
+    label: "Año de nacimiento"
+    help: "Opcional y privado. Tu año de nacimiento nunca se muestra a nadie ni se comparte con nadie: ni con otros jugadores, ni con organizadores ni con socios. Solo lo usaremos para grupos de edad (por ejemplo, 40–49) en estadísticas y filtros, así que otros pueden ver en qué grupo estás, pero nunca tu año. Puedes quitarlo en cualquier momento."
+    placeholder: "Sin indicar"
 player_timezone:
     label: "Zona horaria"
     help: "Permite que MySpeedPuzzling muestre tus tiempos según tu hora local. Solo tú la ves."

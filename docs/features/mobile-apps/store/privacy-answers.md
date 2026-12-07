@@ -89,7 +89,7 @@ So everything below is what the **website** collects through the app - which is 
 | Diagnostics - Crash Data | No | | | No native crash SDK |
 | Diagnostics - Performance Data | Yes | Yes | App Functionality | Sentry server-side performance traces with the user id (`config/packages/sentry.php`, `send_default_pii: true`) |
 | Diagnostics - Other Diagnostic Data | Yes | Yes | App Functionality | Sentry errors with IP and user id; photo-upload/asset beacons to our own Loki |
-| Other Data | Yes | Yes | App Functionality | IP address + user agent in the sign-in security log, 24 months (`AuthenticationAuditSubscriber.php:101-102`) - security is part of App Functionality |
+| Other Data | Yes | Yes | App Functionality | IP address + user agent in the sign-in security log, 24 months (`AuthenticationAuditSubscriber.php:101-102`) - security is part of App Functionality; the optional year of birth (since 2026-12-07, `docs/features/player-birth-year.md` - Apple has no age type) for age-group filters/statistics, never shown |
 
 Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised per App Store locale in
 `ios/fastlane/metadata/<locale>/privacy_url.txt`).
@@ -111,7 +111,7 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 | Personal info - Name | Yes | Optional | App functionality, Account management |
 | Personal info - Email address | Yes (shared: see P4) | Required | App functionality, Account management, Developer communications, Fraud prevention, security and compliance |
 | Personal info - User IDs | Yes | Required | App functionality, Account management |
-| Personal info - Other info | Yes (bio, social handles) | Optional | App functionality |
+| Personal info - Other info | Yes (bio, social handles, year of birth since 2026-12-07 - Google lists date of birth here) | Optional | App functionality |
 | Personal info - Address, Phone, Race, Political, Sexual orientation, Religious | No | | |
 | Financial info - Purchase history | **Yes** (store billing shipped, #524) | Required for a purchase | App functionality: the server keeps the store's purchase confirmation to grant the membership |
 | Financial info - payment info, credit score, other | No | | Payment details stay with Stripe (web) or Apple/Google (in-app) |
@@ -186,3 +186,7 @@ ratings; no admin action that clears an avatar / bio / comment (content-reports.
   events), Health or Wellness No.
 - Google Play: Data safety updated with C9 (live audio/video processed ephemerally) and sent for review; Purchase
   history stays Optional (nobody has to buy - Jan 2026-12-03); target audience 13+, IARC ratings as above, ads No.
+- **To update (2026-12-07, year of birth in Edit profile):** App Store Connect App Privacy - "Other Data" purposes
+  unchanged, note now covers the year of birth (Jan to confirm - `docs/TODO.md`). Google Play Data safety: no change
+  needed - "Other info" was already declared (collected, not shared, not ephemeral, optional, App functionality;
+  checked in the console 2026-12-07); Google's form has no per-item list, so the year of birth falls under it.

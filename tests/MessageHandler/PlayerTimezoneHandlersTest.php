@@ -125,6 +125,7 @@ final class PlayerTimezoneHandlersTest extends KernelTestCase
             instagram: null,
             twitch: null,
             timezone: $timezone,
+            birthYear: null,
         );
     }
 

@@ -330,6 +330,8 @@ readonly final class PuzzleLibraryExportBuilder
             'player_name' => $player->playerName,
             // IANA time zone, null while not known (docs/features/player-timezone.md) - own data, like the settings below
             'timezone' => $player->timezone,
+            // Year of birth, null while not given (docs/features/player-birth-year.md) - own data, only in the owner's download
+            'birth_year' => $player->birthYear,
             'puzzle_collection_visibility' => $player->puzzleCollectionVisibility->value,
             'wish_list_visibility' => $player->wishListVisibility->value,
             'unsolved_puzzles_visibility' => $player->unsolvedPuzzlesVisibility->value,

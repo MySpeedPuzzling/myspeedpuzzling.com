@@ -3626,10 +3626,11 @@ privacy_policy:
             <li>You can import your puzzle records from a spreadsheet file, or from a Google Sheets table shared with “Anyone with the link” – we then download it from Google through that link, without access to your Google account.</li>
             <li>The file itself is deleted 30 days after the import. What we read from its rows – including the names of other people in it, such as your puzzling partners – is kept with the import, seen only by you, so that the same rows are never added twice and an import can be undone. It is deleted when you discard the import or delete your account. What you add to your profile from it is kept like any other result.</li>
         </ul>
-        <h3 class="h5">Your own fields and time zone</h3>
+        <h3 class="h5">Your own fields, time zone and year of birth</h3>
         <ul>
             <li>“My fields” – your own notes and values on your results and puzzles – are private: only you see them.</li>
             <li>Your time zone is detected from your browser when you sign up (you can change it in your settings), so that dates and times are shown in your local time. It is not shown to anyone else.</li>
+            <li>You can add your year of birth in your settings – it is optional and only years for people aged 13 and over can be chosen. It is never shown to anyone and we never share it – not with other players, organisers or partners. We use it only to place you in an age group (for example 40–49) for statistics and for filtering by age group, where others may see which group you are in, but never your year. The legal basis is your consent (Art. 6(1)(a) GDPR): you withdraw it by removing the year in your settings, which deletes it at once; otherwise it is deleted with your account.</li>
         </ul>
         <h3 class="h5">Photos you upload</h3>
         <p>Before we store a photo, we remove its metadata, such as the GPS position. We keep a short summary of it – for example when the photo was taken, the brand of the camera and the type of software that made the file – which is never shown and helps us check that a puzzle's photo is a real photo and that a result's time fits.</p>
@@ -11587,6 +11588,10 @@ email_undeliverable:
         mailbox_full: "The inbox of this address is full, so our e-mails bounce. Free up some space - notifications start again with the next e-mail that gets through."
     server_said: "The server's answer: %answer%"
     change_address: "Change your e-mail address"
+player_birth_year:
+    label: "Year of birth"
+    help: "Optional and private. Your year of birth is never shown to anyone and never shared – not with other players, organisers or partners. We'll use it only for age groups (for example 40–49) in statistics and filters, so others may see which group you're in, but never your year. You can remove it at any time."
+    placeholder: "Not given"
 player_timezone:
     label: "Time zone"
     help: "Lets MySpeedPuzzling show your times in your own time of day. Only you see it."

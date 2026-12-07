@@ -23,6 +23,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The sort's idle DOM catch-up waits while the focus stays inside the list (a keyboard user tabbing through cards
   keeps the CSS `order` until they leave it) - fine for now, revisit if it shows
 
+## Year of birth - age groups (`docs/features/player-birth-year.md`, 2026-12-06)
+
+- [ ] Jan: App Store Connect App Privacy - confirm "Other Data" (App Functionality) covers the year of birth (`docs/features/mobile-apps/store/privacy-answers.md`). Google Play needs no change: "Other info" was already declared as collected, optional, App functionality, not shared (checked in the console 2026-12-07)
+- [ ] Age-group filters/statistics once enough players gave a year (group bounds, small-group hiding, SQL-only derivation, extend `BirthYearPrivacyCoverageTest`)
+
 ## Puzzles needing improvement - smart order + "Check the picture" (`docs/features/puzzles-needing-improvement.md`, 2026-12-06)
 - [ ] The image pipeline's `notThePicture` (artwork kind `other`) is mostly wrong on photographed artwork (food, flowers,
       pins - nearly all of the 40 most-solved of 171 marks, 2026-12-06); right on packaging photos (tubes, tins, pouches,

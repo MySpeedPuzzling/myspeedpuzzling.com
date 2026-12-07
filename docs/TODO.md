@@ -58,7 +58,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Home collection (`docs/features/collections/home-collection/README.md`, `STATUS.md`, 2026-12-06)
 
-- [ ] The Panther suite (not run by CI) has drifted red on `main`: 6 TomSelect add-to-collection pickers (`.ts-dropdown .option` never shows), `AddTimeRequiredFieldsTest` brand question, `CoPuzzlerPickerTest` order - found 2026-12-07, identical on `origin/main`.
+- [x] The Panther suite (not run by CI) had drifted red on `main` (found 2026-12-07, fixed the same day, test drift only): the preselected default collection's × sat where WebDriver clicks (`openTomSelect()`/`chooseInTomSelect()`), the brand list now loads after the page, and the co-puzzler picker counts days on the browser's real clock (`browserClockAtTestClock()`).
 
 - [ ] A puzzle of an import kept as unlisted loses the row's number of copies (a Copies column): `unlisted_ownership`
   has no column for it, so the item a pairing makes has 1 (`docs/features/data-import/unlisted-puzzles.md` "Left for

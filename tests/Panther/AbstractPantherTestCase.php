@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Panther;
 
 use Facebook\WebDriver\Chrome\ChromeOptions;
 use Facebook\WebDriver\Remote\DesiredCapabilities;
+use Facebook\WebDriver\WebDriverBy;
 use Symfony\Component\Panther\Client;
 use Symfony\Component\Panther\PantherTestCase;
 
@@ -73,6 +74,46 @@ abstract class AbstractPantherTestCase extends PantherTestCase
             ->filter($toggleSelector)
             ->first()
             ->click();
+    }
+
+    /**
+     * Opens the Tom Select picker inside $scope the way a person does: a tap on the field's empty end. WebDriver's own
+     * click lands in the very middle of the field - and a collection picker opens with the member's default chosen
+     * ("Puzzle Collection [Default] ×", docs/features/collections/default-collection.md), whose × remove button sits
+     * right there: the click cleared the choice instead of opening the list. Still a real pointer click.
+     */
+    protected static function openTomSelect(Client $client, string $scope): void
+    {
+        $controlSelector = $scope . ' .ts-control';
+        $client->waitForVisibility($controlSelector);
+
+        $client->executeScript(
+            'document.querySelector(arguments[0]).scrollIntoView({block: "center", inline: "nearest"});',
+            [$controlSelector],
+        );
+
+        $control = $client->findElement(WebDriverBy::cssSelector($controlSelector));
+
+        // W3C pointer offsets count from the element's centre: 12 px in from its right edge
+        $client->getWebDriver()->action()
+            ->moveToElement($control, intdiv($control->getSize()->getWidth(), 2) - 12, 0)
+            ->click()
+            ->perform();
+
+        $client->waitForVisibility($scope . ' .ts-dropdown .option');
+    }
+
+    /**
+     * Chooses the option with this value in the Tom Select picker inside $scope - by value, not by position: the
+     * member's default collection is listed first (assets/tom_select_default_option.js).
+     */
+    protected static function chooseInTomSelect(Client $client, string $scope, string $value): void
+    {
+        self::openTomSelect($client, $scope);
+
+        $optionSelector = sprintf('%s .ts-dropdown .option[data-value="%s"]', $scope, $value);
+        $client->waitForVisibility($optionSelector);
+        $client->getCrawler()->filter($optionSelector)->first()->click();
     }
 
     /**

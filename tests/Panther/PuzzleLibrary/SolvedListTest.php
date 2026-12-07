@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Panther\PuzzleLibrary;
 
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\Panther\AbstractPantherTestCase;
@@ -100,13 +101,8 @@ final class SolvedListTest extends AbstractPantherTestCase
         // Wait for modal to open
         $client->waitForVisibility('#modal-frame');
 
-        // Select a collection from tom-select dropdown
-        $client->waitForVisibility('#modal-frame .ts-control');
-        $client->getCrawler()->filter('#modal-frame .ts-control')->first()->click();
-
-        $client->waitForVisibility('.ts-dropdown .option');
-        // Select the last collection option
-        $client->getCrawler()->filter('.ts-dropdown .option')->last()->click();
+        // Into COLLECTION_STRIPE_TREFL (the puzzle is in COLLECTION_PUBLIC)
+        self::chooseInTomSelect($client, '#modal-frame', CollectionFixture::COLLECTION_STRIPE_TREFL);
 
         // Submit the form
         $client->getCrawler()

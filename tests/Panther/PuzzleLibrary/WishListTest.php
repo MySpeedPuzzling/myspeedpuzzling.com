@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Panther\PuzzleLibrary;
 
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\Panther\AbstractPantherTestCase;
@@ -106,26 +107,8 @@ final class WishListTest extends AbstractPantherTestCase
         // Wait for modal to open
         $client->waitForVisibility('#modal-frame');
 
-        // The form has a tom-select input for collection selection
-        // PLAYER_WITH_STRIPE has COLLECTION_PUBLIC available
-        // We need to interact with tom-select to select the collection
-        // tom-select creates a div.ts-control that we click to open dropdown
-        $client->waitForVisibility('#modal-frame .ts-control');
-
-        // Click on the tom-select control to open dropdown
-        $client->getCrawler()
-            ->filter('#modal-frame .ts-control')
-            ->first()
-            ->click();
-
-        // Wait for dropdown options to appear
-        $client->waitForVisibility('.ts-dropdown .option');
-
-        // Click on the first available option (My Ravensburger Collection)
-        $client->getCrawler()
-            ->filter('.ts-dropdown .option')
-            ->first()
-            ->click();
+        // Into the system collection (the member's default, so it is chosen already - picked the way a person does)
+        self::chooseInTomSelect($client, '#modal-frame', Collection::SYSTEM_ID);
 
         // Submit the form
         $client->getCrawler()
@@ -259,26 +242,8 @@ final class WishListTest extends AbstractPantherTestCase
         // Wait for modal to open
         $client->waitForVisibility('#modal-frame');
 
-        // The form has a tom-select input for collection selection
-        // PLAYER_WITH_STRIPE has COLLECTION_PUBLIC available
-        // We need to interact with tom-select to select the collection
-        // tom-select creates a div.ts-control that we click to open dropdown
-        $client->waitForVisibility('#modal-frame .ts-control');
-
-        // Click on the tom-select control to open dropdown
-        $client->getCrawler()
-            ->filter('#modal-frame .ts-control')
-            ->first()
-            ->click();
-
-        // Wait for dropdown options to appear
-        $client->waitForVisibility('.ts-dropdown .option');
-
-        // Click on the first available option (My Ravensburger Collection)
-        $client->getCrawler()
-            ->filter('.ts-dropdown .option')
-            ->first()
-            ->click();
+        // Into the system collection (the member's default, so it is chosen already - picked the way a person does)
+        self::chooseInTomSelect($client, '#modal-frame', Collection::SYSTEM_ID);
 
         // Submit the form
         $client->getCrawler()

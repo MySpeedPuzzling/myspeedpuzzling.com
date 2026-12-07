@@ -222,6 +222,50 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Result photos (docs/features/result-photos.md §4): her pair partner switched "Show to others" on for their pair's
+     * photos - a result with a member masked for the viewer shows none of them, so a stranger gets neither the photos
+     * (the stored paths) nor her id on the result detail and her partner's pair results; the friend sees the photos
+     */
+    public function testThePhotosOfHerPairAreShownToTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/018d0000-0000-0000-0000-000000000001/pair-cover.jpg' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_12]);
+        $connection->executeStatement(
+            "INSERT INTO result_photo (id, puzzle_solving_time_id, path, position, upload_metadata, created_at) VALUES ('019ae000-0000-7000-8000-0000000000c1', :id, 'players/018d0000-0000-0000-0000-000000000001/pair-second.jpg', 2, NULL, " . TestClock::SQL_NOW . ')',
+            ['id' => PuzzleSolvingTimeFixture::TIME_12],
+        );
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => PuzzleSolvingTimeFixture::TIME_12]);
+
+        $surfaces = function () use ($browser): array {
+            return [
+                'result detail' => $this->get($browser, '/en/result/' . PuzzleSolvingTimeFixture::TIME_12),
+                'partner pair results' => $this->createLiveComponent('PlayerSolvedPuzzles', ['playerId' => PlayerFixture::PLAYER_REGULAR, 'category' => 'duo'], $browser)->render()->toString(),
+            ];
+        };
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            foreach ($surfaces() as $surface => $content) {
+                $who = $viewerId ?? 'guest';
+                self::assertStringNotContainsString('pair-cover.jpg', $content, "{$surface} for {$who}");
+                self::assertStringNotContainsString('pair-second.jpg', $content, "{$surface} for {$who}");
+                self::assertStringNotContainsString(self::OWNER, $content, "{$surface} for {$who}");
+            }
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+
+        foreach ($surfaces() as $surface => $content) {
+            self::assertStringContainsString('pair-cover.jpg', $content, $surface);
+            self::assertStringContainsString('pair-second.jpg', $content, $surface);
+        }
+    }
+
+    /**
      * The compare page (docs/features/player-comparison.md): a shared comparison of her - solo, or her pair with a public
      * player - names her for the friend only. Strangers get the pair with her masked, and her alone not at all.
      */

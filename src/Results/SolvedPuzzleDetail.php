@@ -67,6 +67,8 @@ readonly final class SolvedPuzzleDetail
         // Photos 2-5 of the result, in order (docs/features/result-photos.md) - shown only where the cover is
         /** @var list<string> */
         public array $extraPhotos = [],
+        // "Show to others" as the player who added it decided (result_media) - null: never decided (private)
+        public null|bool $photosPublic = null,
     ) {
     }
 
@@ -108,6 +110,7 @@ readonly final class SolvedPuzzleDetail
      *     round_series_slug?: null|string,
      *     round_id?: null|string,
      *     extra_photos?: null|string,
+     *     photos_public?: null|bool,
      *  } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -154,6 +157,7 @@ readonly final class SolvedPuzzleDetail
             timeLimitSeconds: isset($row['time_limit_seconds']) ? (int) $row['time_limit_seconds'] : null,
             timeLimitTyped: ($row['time_limit_typed'] ?? false) === true,
             extraPhotos: ResultPhotoPaths::fromJson($row['extra_photos'] ?? null),
+            photosPublic: $row['photos_public'] ?? null,
         );
     }
 

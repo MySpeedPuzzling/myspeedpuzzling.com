@@ -374,6 +374,9 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   is ignored; photos already saved stay shown.
 - **Gated files:** `src/Services/ResultPhotos/ResultPhotosForm.php` (`forForm()` null → `_solving_time_form.html.twig`
   shows the old field; `saveSubmitted()` / `coverBeforeEdit()` do nothing)
+- **Phase 2** (Show to others): `0` also hides the form's "Show to others" switch and saves no switch; what is already
+  switched on stays shown to visitors (the read side, the viewer, reports and the Edit profile card are not gated - to
+  take every photo off for visitors, switch them off in SQL: `UPDATE result_media SET photos_public = false`).
 - **Remove when:** phase 2 has been live a few weeks without trouble - then drop the flag, keep the fail-open step.
 
 ## Photos of the player's own copy (`COPY_PHOTOS`)

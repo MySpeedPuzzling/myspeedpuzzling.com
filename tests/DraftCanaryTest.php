@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Value\CommunityScope;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -259,6 +260,47 @@ final class DraftCanaryTest extends WebTestCase
         self::assertStringNotContainsString(OrganizationFixture::COMPETITION_DRAFT_NIGHT, (string) $browser->getResponse()->getContent());
         $browser->request('GET', $detail);
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    /**
+     * Result photos shown to others (docs/features/result-photos.md §4) follow the same rule for puzzles: a secret
+     * competition puzzle before its reveal (`hide_until`) or a placeholder hidden by hand (`hide_image_until`) shows no
+     * result photo to anybody but whoever may edit the result - the photo would show the puzzle. Revealed: shown.
+     */
+    public function testResultPhotosOfAHiddenPuzzleAreOnNoPublicSurfaceUntilTheReveal(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $timeId = PuzzleSolvingTimeFixture::TIME_08;
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/owner/secret-cover.jpg' WHERE id = :id", ['id' => $timeId]);
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => $timeId]);
+        $puzzleId = $connection->fetchOne('SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        $url = '/en/result/' . $timeId;
+
+        foreach ([null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            $browser->getCookieJar()->clear();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $connection->executeStatement('UPDATE puzzle SET hide_until = NULL, hide_image_until = NULL WHERE id = :id', ['id' => $puzzleId]);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('secret-cover.jpg', (string) $browser->getResponse()->getContent(), 'No canary: the revealed puzzle shows no photo.');
+
+            foreach (['hide_until', 'hide_image_until'] as $column) {
+                $connection->executeStatement("UPDATE puzzle SET {$column} = " . TestClock::SQL_NOW . " + INTERVAL '1 day' WHERE id = :id", ['id' => $puzzleId]);
+                $browser->request('GET', $url);
+                self::assertStringNotContainsString('secret-cover.jpg', (string) $browser->getResponse()->getContent(), "{$column} for " . ($viewer ?? 'a guest'));
+                $connection->executeStatement("UPDATE puzzle SET {$column} = NULL WHERE id = :id", ['id' => $puzzleId]);
+            }
+        }
+
+        // Whoever may edit the result keeps seeing it
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $connection->executeStatement('UPDATE puzzle SET hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '1 day' WHERE id = :id", ['id' => $puzzleId]);
+        $browser->request('GET', $url);
+        self::assertStringContainsString('secret-cover.jpg', (string) $browser->getResponse()->getContent());
     }
 
     /**

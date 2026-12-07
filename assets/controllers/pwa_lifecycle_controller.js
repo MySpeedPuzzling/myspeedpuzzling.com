@@ -249,6 +249,8 @@ export default class extends Controller {
 
         return body.classList.contains('modal-open')
             || body.classList.contains('global-search-shown')
+            // the photo viewer (photo_viewer_controller.js): a swipe down there closes the viewer, never refreshes
+            || document.documentElement.classList.contains('lg-on')
             || document.querySelector(OVERLAY_SELECTOR) !== null;
     }
 

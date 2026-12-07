@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\ExpectedTimeSource;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 use SpeedPuzzling\Web\Value\PuzzlingType;
+use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 use SpeedPuzzling\Web\Value\SuspicionDirection;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseOrigin;
 use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
@@ -124,6 +125,8 @@ readonly final class GetSuspiciousTimeCaseDetail
                 puzzlersCount: $row['puzzlers_count'],
                 comment: $row['comment'],
                 finishedPuzzlePhoto: $row['finished_puzzle_photo'],
+                // Every photo of the result, shown to others or not: the moderators look at the evidence
+                extraPhotos: ResultPhotoPaths::fromJson($row['extra_photos']),
                 firstAttempt: $row['first_attempt'],
                 unboxed: $row['unboxed'],
                 flagged: $row['suspicious'],
@@ -165,12 +168,13 @@ readonly final class GetSuspiciousTimeCaseDetail
 
     /**
      * @param list<string> $caseIds
-     * @return list<array{case_id: string, status: string, origin: string, direction: null|string, tier: null|string, score: null|float|string, reasons: string, expected_seconds: null|int, expected_source: null|string, detector_version: null|int, fingerprint: string, current_fingerprint: string, detected_at: string, decided_at: null|string, decided_by_name: null|string, decided_by_code: null|string, reasons_shown: string, moderator_note: null|string, marked_at: null|string, player_edited_at: null|string, time_id: string, seconds_to_solve: null|int, finished_at: null|string, finished_at_precision: null|string, tracked_at: string, puzzling_type: string, puzzlers_count: int, puzzling_team_id: null|string, comment: null|string, finished_puzzle_photo: null|string, first_attempt: bool, unboxed: bool, suspicious: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, solved_times_solo_count: null|int, median_time_solo: null|int, fastest_time_solo: null|int, solved_times_duo_count: null|int, median_time_duo: null|int, fastest_time_duo: null|int, solved_times_team_count: null|int, median_time_team: null|int, fastest_time_team: null|int, difficulty_score: null|float|string, player_id: string, player_name: null|string, player_code: string, is_private: bool, competition_name: null|string, round_name: null|string, ahead: null|int|string}>
+     * @return list<array{case_id: string, status: string, origin: string, direction: null|string, tier: null|string, score: null|float|string, reasons: string, expected_seconds: null|int, expected_source: null|string, detector_version: null|int, fingerprint: string, current_fingerprint: string, detected_at: string, decided_at: null|string, decided_by_name: null|string, decided_by_code: null|string, reasons_shown: string, moderator_note: null|string, marked_at: null|string, player_edited_at: null|string, time_id: string, seconds_to_solve: null|int, finished_at: null|string, finished_at_precision: null|string, tracked_at: string, puzzling_type: string, puzzlers_count: int, puzzling_team_id: null|string, comment: null|string, finished_puzzle_photo: null|string, extra_photos: null|string, first_attempt: bool, unboxed: bool, suspicious: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, solved_times_solo_count: null|int, median_time_solo: null|int, fastest_time_solo: null|int, solved_times_duo_count: null|int, median_time_duo: null|int, fastest_time_duo: null|int, solved_times_team_count: null|int, median_time_team: null|int, fastest_time_team: null|int, difficulty_score: null|float|string, player_id: string, player_name: null|string, player_code: string, is_private: bool, competition_name: null|string, round_name: null|string, ahead: null|int|string}>
      */
     private function caseRows(array $caseIds, bool $isAdmin): array
     {
         $fingerprint = SuspicionFingerprint::sql('pst', 'p');
         $trackerShown = TimeVerificationPrivacy::sqlTrackerShown($isAdmin, 'pst.player_id');
+        $extraPhotos = ResultPhotoPaths::sqlColumn('pst');
         $query = <<<SQL
 SELECT
     c.id AS case_id, c.status, c.origin, c.direction, c.tier, c.score, c.reasons, c.expected_seconds, c.expected_source,
@@ -178,7 +182,7 @@ SELECT
     decider.name AS decided_by_name, decider.code AS decided_by_code, c.reasons_shown, c.moderator_note, c.marked_at,
     c.player_edited_at,
     pst.id AS time_id, pst.seconds_to_solve, pst.finished_at, pst.finished_at_precision, pst.tracked_at, pst.puzzling_type, pst.puzzlers_count,
-    pst.puzzling_team_id, pst.comment, pst.finished_puzzle_photo, pst.first_attempt, pst.unboxed, pst.suspicious,
+    pst.puzzling_team_id, pst.comment, pst.finished_puzzle_photo, {$extraPhotos}, pst.first_attempt, pst.unboxed, pst.suspicious,
     p.id AS puzzle_id, p.name AS puzzle_name, p.pieces_count, p.image AS puzzle_image, m.name AS manufacturer_name,
     ps.solved_times_solo_count, ps.median_time_solo, ps.fastest_time_solo,
     ps.solved_times_duo_count, ps.median_time_duo, ps.fastest_time_duo,
@@ -213,7 +217,7 @@ LEFT JOIN LATERAL (
 WHERE c.id IN (:caseIds) AND {$trackerShown}
 SQL;
 
-        /** @var list<array{case_id: string, status: string, origin: string, direction: null|string, tier: null|string, score: null|float|string, reasons: string, expected_seconds: null|int, expected_source: null|string, detector_version: null|int, fingerprint: string, current_fingerprint: string, detected_at: string, decided_at: null|string, decided_by_name: null|string, decided_by_code: null|string, reasons_shown: string, moderator_note: null|string, marked_at: null|string, player_edited_at: null|string, time_id: string, seconds_to_solve: null|int, finished_at: null|string, finished_at_precision: null|string, tracked_at: string, puzzling_type: string, puzzlers_count: int, puzzling_team_id: null|string, comment: null|string, finished_puzzle_photo: null|string, first_attempt: bool, unboxed: bool, suspicious: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, solved_times_solo_count: null|int, median_time_solo: null|int, fastest_time_solo: null|int, solved_times_duo_count: null|int, median_time_duo: null|int, fastest_time_duo: null|int, solved_times_team_count: null|int, median_time_team: null|int, fastest_time_team: null|int, difficulty_score: null|float|string, player_id: string, player_name: null|string, player_code: string, is_private: bool, competition_name: null|string, round_name: null|string, ahead: null|int|string}> $rows */
+        /** @var list<array{case_id: string, status: string, origin: string, direction: null|string, tier: null|string, score: null|float|string, reasons: string, expected_seconds: null|int, expected_source: null|string, detector_version: null|int, fingerprint: string, current_fingerprint: string, detected_at: string, decided_at: null|string, decided_by_name: null|string, decided_by_code: null|string, reasons_shown: string, moderator_note: null|string, marked_at: null|string, player_edited_at: null|string, time_id: string, seconds_to_solve: null|int, finished_at: null|string, finished_at_precision: null|string, tracked_at: string, puzzling_type: string, puzzlers_count: int, puzzling_team_id: null|string, comment: null|string, finished_puzzle_photo: null|string, extra_photos: null|string, first_attempt: bool, unboxed: bool, suspicious: bool, puzzle_id: string, puzzle_name: string, pieces_count: int, puzzle_image: null|string, manufacturer_name: null|string, solved_times_solo_count: null|int, median_time_solo: null|int, fastest_time_solo: null|int, solved_times_duo_count: null|int, median_time_duo: null|int, fastest_time_duo: null|int, solved_times_team_count: null|int, median_time_team: null|int, fastest_time_team: null|int, difficulty_score: null|float|string, player_id: string, player_name: null|string, player_code: string, is_private: bool, competition_name: null|string, round_name: null|string, ahead: null|int|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
             $query,
             ['caseIds' => $caseIds, 'slow' => SuspicionDirection::Slow->value],

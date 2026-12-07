@@ -5,7 +5,8 @@ YouTube video per result. Jan decided everything below on 2026-12-06. The visual
 "Result photos: up to 5, public toggle" (claude.ai artifact `c79dd7d5-ff36-495e-b329-79c7abee77b0`; its artboards are
 also in the delivering session's scratchpad as `*.dc.html`).
 
-Status: **phase 1 built** (2026-12-06, "As built: phase 1" below); phases 2-4 to do. Today, before this, a result has one photo (`puzzle_solving_time.finished_puzzle_photo`)
+Status: **phase 1 built** (2026-12-06, "As built: phase 1" below), **phase 2 built** (2026-12-07, "As built: phase 2"
+below); phases 3-4 to do. Today, before this, a result has one photo (`puzzle_solving_time.finished_puzzle_photo`)
 and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_owner`, `puzzle_result/_body.html.twig`
 `isEditableBy`).
 
@@ -256,3 +257,109 @@ form, the time budget), against the isolated copy again:
   `testThePhotosStepStopsStartingNewPhotosOnceItsTimeIsSpent`.
 - Not re-walked this round: the Android emulator (the review changes are platform-agnostic JS; the host was overloaded)
   and Firefox (not installed - the drag from a `div` tile body is the documented way for Firefox).
+
+## As built: phase 2 (2026-12-07)
+
+"Show to others": a result's photos can be seen by other people. Still nothing of `puzzle_solving_time`, the form types,
+`AddPuzzleSolvingTime` / `AddPuzzleTracking` / `EditPuzzleSolvingTime` or their handlers changed.
+
+- **Tables** (migration `Version20261207032617`, additive): `result_media` (`ResultMedia`, `ResultMediaRepository`) =
+  `puzzle_solving_time_id` (PK + FK `ON DELETE CASCADE`), `photos_public`, `updated_at` (the video columns come with
+  phase 4); `player.show_new_result_photos` (bool, default false - metadata-only in Postgres); `content_report.photo_path`.
+- **The switch** (`_form_row.html.twig`): plain inputs next to the Symfony form (a hidden `result_photos_public=0`, then
+  the checkbox `=1`), shown only to the result's tracker (`ResultPhotosFormState::$public` null for anybody else - a
+  teammate's edit form neither shows nor changes it) and only once a photo is in (the row's controller shows / hides
+  it). It opens as stored, or - on a new result / a result without a row - as the player's default; a 422 keeps what
+  was submitted. Each platform its own look: the site's Bootstrap switch (web), the iOS switch 51 x 31 right of its
+  label (`is_ios()`), the Material 3 switch 52 x 32 with a check in the thumb (`is_android()`) - `_forms.scss`
+  `.result-photos-public-*`. Saved by the separate step: `ResultPhotosForm::saveSubmitted()` → `SetResultPhotosPublic`
+  (tracker only; "off" is saved **before** the slow photos so a photo the player hid is hidden whatever happens to
+  them, "on" after them; a row is written only for a result that has a cover; never throws - a switch that could not
+  be saved is told, `result_photos.flash.switch_failed`). No row = private, whatever the default says.
+- **Edit profile** card "Photos of your results" (`#result-photos`): "Show new photos to others" (`ChangeResultPhotosDefault`,
+  `ResultPhotosDefaultController`; the switch submits itself - Turbo gets a toast and the page stays where it is, without
+  the script a Save button and a redirect) and, while any result of theirs has photos without a row, "Show all N older
+  photos to others" (`GetOlderPrivateResultPhotos::countFor()` = cover + photos 2-5 of those results;
+  `ShowOlderResultPhotosToOthers` = one `INSERT … SELECT … ON CONFLICT DO NOTHING` over the player's own results as
+  tracker with a cover, never imported ones - a genuine bulk operation, the comment says why; a result switched off by
+  hand keeps its "off" row; Turbo confirm first).
+- **Who sees them** (`ResultPhotosVisibility`, the one SQL fragment): `sqlShownToOthers()` = a `result_media` row with
+  `photos_public`, not an imported result (`created_via = 'event_import'`), the puzzle not hidden (`hide_until` /
+  `hide_image_until` in the future - raw dates, so approved placeholders count too) and nobody of the result masked
+  for the viewer (tracker and every registered member checked with `PrivateProfileAccess::sqlIsPrivate()`); blocked
+  players are left out by the calling query (`HiddenPlayers`). `sqlVisibleToViewer()` = whoever may edit the result
+  (`sqlEditableBy()`: tracker or team member, the signed-in player inlined as a checked uuid) OR shown to others - used
+  by `GetPlayerSolvedPuzzles` (profile rows: cover + "+N") and `GetPuzzleResultDetail` (every photo). A result that
+  needs verification keeps its photos there (it is shown on the profile and the result detail anyway). Only imgproxy
+  renditions are put in the page, never the original.
+- **Viewer** (`templates/result_photos/_viewer.html.twig` + `photo_viewer_controller.js`): the site's lightGallery with
+  zoom, one instance per element (a modal's content or a Live re-render works too), loaded on the first tap; the links
+  open the large rendition without the script. A menu ("⋯" web/iOS, "⋮" Android) with **Open the result** (not on the
+  result itself) and **Report photo** (signed in, somebody else's result; `?photo=N` = the place of the photo being
+  shown). iOS app: swipe down or the round buttons (frosted, 36 px; `.msp-photo-viewer-ios .lg-toolbar .lg-icon` -
+  lightGallery's own CSS loads later, so every selector names `.lg-toolbar`); Android app: system Back closes the viewer
+  first - `native_overlay_controller.js` counts `html.lg-on` as an open overlay (watching the root's class) and sends
+  `msp:close-viewer` to the open viewer; `pwa_lifecycle_controller.js` starts no pull-to-refresh over it and
+  `native_page_cache.js` keeps no page copy while it is open. Over the result detail's Bootstrap modal it stands above
+  it (z-index 1070/1075) and pauses the modal's focus trap.
+- **Report photo** (`docs/features/content-reports.md`): the report form of the result with the reason
+  "Inappropriate picture" (now offered for results too, preselected), title "Report this photo"; `ReportContentHandler`
+  resolves the place to the stored path (`content_report.photo_path`) and writes "Reported photo: #N of M" + every
+  photo's path into the copy. Guests cannot report (as every report). A second report of the same result by the same
+  player while the first waits is dropped (the existing rule, per result - not per photo).
+- **Remove photo** (`/admin/moderation`, `AdminRemoveResultPhotoController`, admins): every photo of a reported result
+  is shown on the report card (the reported one marked), each with "Remove photo" → `RemoveResultPhoto`
+  (`HandledOutsideTransaction`) → `TakeResultPhotoOff` (`SerializedByLock` on the result, like `ArrangeResultPhotos`):
+  the cover removed = photo 2 becomes the cover (`PuzzleSolvingTime::coverPhotoRemovedByModerators()`, a named method -
+  photographer badges recalculated when the cover goes), the rest renumbered, a `moderation_action`
+  (`result_photo_removed`) written; then the object is deleted through `DeleteUnreferencedStoredFiles` (only when
+  nothing else refers to it). The report itself is resolved as before.
+- **Cached copies after a removal**: the stored object is gone at once, but renditions already served stay cached -
+  the images cache on lily.srv keeps a 200 for 365 days (`proxy_cache_valid 200 365d`, `inactive=365d`, LRU when full;
+  `apps/myspeedpuzzling/nginx-imgproxy.conf`) and answers `Cache-Control: public, max-age=31536000, immutable`, so
+  Cloudflare and browsers may keep it for up to a year. The page stops linking it at once (nobody finds it any more),
+  but somebody holding the exact URL can still open it. **Not purged yet** - a purge (Cloudflare by URL + the cache
+  key on lily) is an open point for Jan (`docs/TODO.md`).
+- **Moderators**: the time verification case card shows every photo of the result (`GetSuspiciousTimeCaseDetail` +
+  `ResultPhotoPaths::sqlColumn()`, `SuspiciousTimeCaseCard::$extraPhotos`), switched on or not.
+- **Account deletion**: a result handed to another member (`DeletePlayerHandler`) has its switch turned off
+  (`ResultMedia::hideAfterOwnershipTransfer()`) - the new owner decides again.
+- **Privacy policy** (content V2, 6 locales): a paragraph after the GPS one - photos private until "Show to others", the
+  default and the older-photos button, private profiles stay private, switch off any time, removed photos deleted,
+  moderators see a result's photos when they check a time or a report.
+- **Canaries**: `PrivateProfileCanaryTest` (a private pair's photos for the friend only, no paths and no id for
+  strangers), `BlocklistCanaryTest` (a blocked player's photos nowhere for the blocker), `DraftCanaryTest` (photos of a
+  hidden puzzle on no public surface until the reveal), `TimeVerificationControllerTest` (the case card shows every
+  photo); the readers are classified in `SolvingTimeReadersAreClassifiedTest`, `SuspiciousTimeQueryCoverageTest`,
+  `TrackerlessTimeQueryCoverageTest`. Feature test: `tests/Controller/ResultPhotos/ResultPhotosShowToOthersTest.php`.
+- Kill switch: `RESULT_PHOTOS=0` also hides the switch (`docs/features/feature_flags.md`).
+
+### Phase 2 as walked (2026-12-07)
+
+Against an isolated copy of the dev data (`php -S` on the branch, a `_test` clone of the dev DB, the local Garage bucket):
+
+- **Web in Chrome (500 px window, mouse)**: add form with three photos - the web switch appears under the tiles, a
+  Save without a time = 422 with the three photos and the switch on kept, then saved: cover + 2 and
+  `photos_public = true`. As a guest (curl) the result detail carries the three photos, no Report; as another signed-in
+  player the profile row shows the cover with "+2", the viewer opens (1/3, arrows, zoom, ⋯, ×), the menu offers Open
+  the result + Report photo; Report on photo 2 closed the viewer and opened "Report this photo" with "Inappropriate
+  picture" chosen, sent = a report with photo #2's path. The result detail's strip opens the viewer, Esc closes it
+  (`html.lg-on` set and cleared). Admin dashboard: the three photos with photo 2 marked, "Remove photo" on it = the
+  row gone, photo 3 renumbered to 2, the object deleted from the bucket, a `result_photo_removed` action, the card
+  then says the reported photo is no longer on the result. Edit profile: the default switch saved, "Show all 384 older
+  photos" (the copied data) made 384 results public.
+- **Android app** (emulator `msp_pixel`, the shell's debug build pointed at the walk server through
+  `adb reverse`): the profile row's cover + "+1", the viewer with "⋮", **system Back closed the viewer and stayed on the
+  profile**; "⋮" → Open the result opened the result detail sheet; a photo there opened the viewer above the sheet,
+  Back closed only the viewer. Edit profile: the Material 3 switch (check in the thumb), toggled in place with a toast;
+  the edit-time form: the Material 3 "Show to others" switch, turned off and saved (`photos_public = false`).
+- **iOS app in the Simulator** (iPhone 17, iOS 27.2, the shell's Debug build pointed at the walk server, driven by a
+  local XCUITest - not committed): the profile row's cover + "+1", the viewer with round frosted zoom / ⋯ / ×, the ⋯
+  menu (Open the result, Report photo), **swipe down closed it**, × closed it; Edit profile: the iOS switch (coral,
+  right of its label) toggled in place. The iOS look of the form's own "Show to others" switch is the same component
+  (`.result-photos-public-ios`) and was not opened in the Simulator.
+- Fixed during the walk: the iOS round buttons lost to lightGallery's own CSS (loaded later; now `.lg-toolbar` in the
+  selectors), and the Edit profile switch jumped to the top of the long page after each toggle (now a Turbo Stream
+  toast).
+- Seen, not changed here: after the 422 the puzzle picked by a click came back empty (brand kept) - the add form's
+  puzzle picker, not this feature (phase 1 saw the same with a scripted pick).

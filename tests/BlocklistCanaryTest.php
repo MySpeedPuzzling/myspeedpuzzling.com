@@ -492,6 +492,35 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * Result photos shown to others (docs/features/result-photos.md §4): a bystander sees the blocked player's photos
+     * on their result - the blocker nowhere (neither the result nor the profile listing it is there for them)
+     */
+    public function testABlockedPlayersResultPhotosAreNowhereForTheBlocker(): void
+    {
+        $browser = self::createClient();
+        $timeId = PuzzleSolvingTimeFixture::TIME_45_UNBOXED;
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/blocked/shown-cover.jpg' WHERE id = :id", ['id' => $timeId]);
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => $timeId]);
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/en/result/' . $timeId);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('shown-cover.jpg', (string) $browser->getResponse()->getContent(), 'The photo is not shown to anyone - it is no canary.');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', '/en/result/' . $timeId);
+        self::assertResponseStatusCodeSame(404);
+        // The profile whose results list it is not there for the blocker either
+        $browser->request('GET', '/en/player-profile/' . self::BLOCKED);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
      * The favorite puzzlers page is the owner's alone, so there is no bystander to compare with: the blocker sees the
      * follower until the block, and never after it.
      */

@@ -155,6 +155,49 @@
                 {% endif %}
             </div>
 
+            {#
+                Photos of your results (docs/features/result-photos.md §1): how a new result's "Show to others" switch
+                starts, and the one opt-in for the photos from before the switch existed. The switch applies at once
+                (each platform's own switch, like the add form's); the Save button is there without JavaScript.
+            #}
+            {% set photos_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+            <div class="card card-body shadow-lg my-3" id="result-photos" data-testid="result-photos-settings">
+                <h3 class="h5">{{ 'edit_profile.result_photos.title'|trans }}</h3>
+
+                <form method="post" action="{{ path('result_photos_default') }}" data-controller="auto-submit"{% for name, value in app_form_attr %} {{ name }}="{{ value }}"{% endfor %}>
+                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ResultPhotosDefaultController::CSRF_TOKEN_ID')) }}">
+                    <div class="result-photos-public result-photos-public-{{ photos_platform }} mb-0">
+                        <input type="hidden" name="show_new_photos" value="0">
+                        {% if photos_platform == 'web' %}
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="show_new_result_photos" name="show_new_photos" value="1" aria-describedby="show_new_result_photos_help" data-action="change->auto-submit#submit"{% if player.showNewResultPhotos %} checked{% endif %}>
+                                <label class="form-check-label" for="show_new_result_photos">{{ 'edit_profile.result_photos.default_label'|trans }}</label>
+                            </div>
+                        {% else %}
+                            <label class="result-photos-public-row" for="show_new_result_photos">
+                                <span class="result-photos-public-label">{{ 'edit_profile.result_photos.default_label'|trans }}</span>
+                                <input class="result-photos-public-switch" type="checkbox" role="switch" id="show_new_result_photos" name="show_new_photos" value="1" aria-describedby="show_new_result_photos_help" data-action="change->auto-submit#submit"{% if player.showNewResultPhotos %} checked{% endif %}>
+                            </label>
+                        {% endif %}
+                        <div class="form-text mt-1" id="show_new_result_photos_help">{{ 'edit_profile.result_photos.default_help'|trans }}</div>
+                    </div>
+                    <p class="mt-3 mb-0" data-auto-submit-target="fallback">
+                        <input type="submit" value="{{ 'forms.save'|trans }}" class="btn btn-primary">
+                    </p>
+                </form>
+
+                {% if older_private_result_photos > 0 %}
+                    <hr>
+                    <p class="fs-sm text-muted mb-2">{{ 'edit_profile.result_photos.older_help'|trans }}</p>
+                    <form method="post" action="{{ path('result_photos_show_older') }}" data-turbo-confirm="{{ 'edit_profile.result_photos.older_confirm'|trans({'%count%': older_private_result_photos}) }}"{% for name, value in app_form_attr %} {{ name }}="{{ value }}"{% endfor %}>
+                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ShowOlderResultPhotosController::CSRF_TOKEN_ID')) }}">
+                        <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="show-older-result-photos">
+                            <i class="bi bi-eye me-1" aria-hidden="true"></i>{{ 'edit_profile.result_photos.older_button'|trans({'%count%': older_private_result_photos}) }}
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+
             <div class="card card-body shadow-lg my-3" id="blocked-players">
                 <h3 class="h5">{{ 'blocklist.title'|trans }}</h3>
 

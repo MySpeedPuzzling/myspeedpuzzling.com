@@ -418,6 +418,11 @@ final class EditTimeController extends AbstractController
                 editing: true,
                 coverPath: $solvedPuzzle->finishedPuzzlePhoto,
                 extraPaths: $solvedPuzzle->extraPhotos,
+                // "Show to others" is the switch of whoever added the result: as decided, or - never decided - off for
+                // photos it has (uploaded before the switch existed) and the player's default for its first photo
+                public: $solvedPuzzle->playerId === $player->playerId
+                    ? ($solvedPuzzle->photosPublic ?? ($solvedPuzzle->finishedPuzzlePhoto === null && $player->showNewResultPhotos))
+                    : null,
             ),
             // Delete dialog warning: how much XP disappears with this solve (0 = hide line). Only the tracker gets the
             // dialog (docs/features/group-time-editing.md), so a group member editing the time costs no query

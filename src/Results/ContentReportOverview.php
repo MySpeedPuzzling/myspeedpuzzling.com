@@ -30,6 +30,10 @@ readonly final class ContentReportOverview
         public null|DateTimeImmutable $resolvedAt,
         public null|string $resolvedByName,
         public null|string $adminNote,
+        // "Report photo": the stored path of the reported photo of a result (docs/features/result-photos.md §5)
+        public null|string $photoPath = null,
+        /** @var list<string> a reported result's photos as they are now, the cover first */
+        public array $resultPhotos = [],
     ) {
     }
 }

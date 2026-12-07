@@ -79,6 +79,33 @@
         </li>
     </ul>
 
+    {#
+        "Show to others" (docs/features/result-photos.md §1): one switch for every photo of the result, only for the
+        player who added it (`public` null = not shown), only once a photo is in (the controller shows it). Plain inputs
+        beside the Symfony form like the refs: the hidden 0 first, so an unticked switch says "off" - without the script
+        too. Each platform its own switch: the site's Bootstrap switch on the web, the iOS switch (51 x 31, right of its
+        label) in the iOS app, the Material 3 switch (52 x 32, a check in the thumb) in the Android app.
+    #}
+    {% if result_photos.public is not null %}
+        {% set public_id = solving_time_form.vars.id ~ '_result_photos_public' %}
+        {% set public_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+        <div class="result-photos-public result-photos-public-{{ public_platform }}" data-result-photos-target="publicSwitch"{% if result_photos.tiles is empty %} hidden{% endif %}>
+            <input type="hidden" name="result_photos_public" value="0">
+            {% if public_platform == 'web' %}
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="{{ public_id }}" name="result_photos_public" value="1" aria-describedby="{{ public_id }}_help"{% if result_photos.public %} checked{% endif %}>
+                    <label class="form-check-label" for="{{ public_id }}">{{ 'result_photos.public.label'|trans }}</label>
+                </div>
+            {% else %}
+                <label class="result-photos-public-row" for="{{ public_id }}">
+                    <span class="result-photos-public-label">{{ 'result_photos.public.label'|trans }}</span>
+                    <input class="result-photos-public-switch" type="checkbox" role="switch" id="{{ public_id }}" name="result_photos_public" value="1" aria-describedby="{{ public_id }}_help"{% if result_photos.public %} checked{% endif %}>
+                </label>
+            {% endif %}
+            <div class="form-text mt-1" id="{{ public_id }}_help">{{ 'result_photos.public.help'|trans }}</div>
+        </div>
+    {% endif %}
+
     {% if result_photos.lost > 0 %}
         <div class="small text-warning-emphasis mb-2" role="alert">{{ 'result_photos.lost'|trans({'%count%': result_photos.lost}) }}</div>
     {% endif %}

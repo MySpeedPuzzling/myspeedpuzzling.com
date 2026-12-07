@@ -520,3 +520,80 @@ input[type="search"]::-webkit-search-results-decoration {
   height: $form-option-size;
   padding-inline: .5rem;
 }
+
+// "Show to others" of the photo row (docs/features/result-photos.md §1) - one switch, each platform its own look.
+// The web keeps the site's Bootstrap switch (.form-switch). The apps get a row: the label left, the switch right.
+.result-photos-public {
+  margin: .25rem 0 .75rem;
+}
+
+.result-photos-public-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px; // a whole-row tap target
+  margin: 0;
+  cursor: pointer;
+}
+
+.result-photos-public-label {
+  color: $headings-color;
+  font-weight: $font-weight-medium;
+}
+
+.result-photos-public-switch {
+  flex-shrink: 0;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  transition: background-color .2s ease, background-position .2s ease, border-color .2s ease;
+
+  &:focus-visible {
+    outline: 2px solid rgba($primary, .5);
+    outline-offset: 2px;
+  }
+}
+
+// iOS (Human Interface Guidelines): the 51 x 31 switch, a white 27 px knob with its shadow, the brand coral when on
+.result-photos-public-ios .result-photos-public-switch {
+  width: 51px;
+  height: 31px;
+  border: 0;
+  border-radius: 15.5px;
+  background-color: rgba(120, 120, 128, .16);
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='31' height='31'%3e%3cdefs%3e%3cfilter id='s' x='-50%25' y='-50%25' width='200%25' height='200%25'%3e%3cfeDropShadow dx='0' dy='2' stdDeviation='2' flood-opacity='.18'/%3e%3c/filter%3e%3c/defs%3e%3ccircle cx='15.5' cy='15.5' r='13.5' fill='%23fff' filter='url(%23s)'/%3e%3c/svg%3e");
+  background-size: 31px 31px;
+  background-position: left center;
+
+  &:checked {
+    background-color: $primary;
+    background-position: right center;
+  }
+}
+
+// Android (Material 3): the 52 x 32 track, outlined when off with a small thumb; filled when on, a large thumb
+// with a check in it
+.result-photos-public-android .result-photos-public-switch {
+  width: 52px;
+  height: 32px;
+  border: 2px solid #79747e;
+  border-radius: 16px;
+  background-color: #e6e0e9;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3e%3ccircle cx='14' cy='14' r='8' fill='%2379747e'/%3e%3c/svg%3e");
+  background-size: 28px 28px;
+  background-position: left center;
+
+  &:checked {
+    border-color: $primary;
+    background-color: $primary;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3e%3ccircle cx='14' cy='14' r='12' fill='%23fff'/%3e%3cpath d='M9 14.2l3.2 3.2L19 10.6' fill='none' stroke='%23fe696a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+    background-position: right center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-photos-public-switch { transition: none; }
+}

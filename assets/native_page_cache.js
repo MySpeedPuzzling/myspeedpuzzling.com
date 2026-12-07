@@ -38,7 +38,7 @@ export const GENERATION = 'data-msp-generation';
 export const VIEWER = 'data-msp-viewer';
 export const RESTORED = 'data-msp-snapshot';
 
-export const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open]';
+export const OPEN_OVER_THE_PAGE = '.modal.show, .modal-backdrop, .offcanvas.show, .offcanvas-backdrop, dialog[open], .lg-container.lg-show';
 export const BUSY = '[aria-busy="true"], [data-live-is-loading]';
 // A flatpickr showing the day in a second input: the copy would get a third one (none on a kept page today)
 const NOT_RESTORABLE = 'input.flatpickr-input[type="hidden"]';

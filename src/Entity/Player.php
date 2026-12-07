@@ -234,6 +234,14 @@ class Player
     #[Column(type: Types::STRING, enumType: ContentDigestFrequency::class, options: ['default' => 'weekly'])]
     public ContentDigestFrequency $contentDigestFrequency = ContentDigestFrequency::Weekly;
 
+    /**
+     * "Show new photos to others" (Edit profile, docs/features/result-photos.md): only pre-sets the "Show to others"
+     * switch of the add/edit form - never read when a page shows photos (no result_media row = private)
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::BOOLEAN, options: ['default' => false])]
+    public bool $showNewResultPhotos = false;
+
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::BOOLEAN, options: ['default' => false])]
     public bool $streakOptedOut = false;
@@ -684,6 +692,11 @@ class Player
     public function changeContentDigestFrequency(ContentDigestFrequency $frequency): void
     {
         $this->contentDigestFrequency = $frequency;
+    }
+
+    public function changeShowNewResultPhotos(bool $show): void
+    {
+        $this->showNewResultPhotos = $show;
     }
 
     public function changeStreakOptedOut(bool $optedOut): void

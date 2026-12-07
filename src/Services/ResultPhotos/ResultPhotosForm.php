@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\ResultPhotos;
 
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Message\SetResultPhotosPublic;
 use SpeedPuzzling\Web\Message\StoreResultPhotos;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Results\ResultPhotosFormState;
@@ -63,6 +64,8 @@ readonly final class ResultPhotosForm
      * @param array<string, StashedPhoto> $keptPhotos FormPhotoStash::keep() of this request - the cover of a refused submit
      * @param null|string $coverPath the edited result's cover (null on the add form)
      * @param list<string> $extraPaths the edited result's photos 2-5, in order
+     * @param null|bool $public the "Show to others" switch as it opens - null = not shown (only the player who added the
+     *        result owns it); a refused submit keeps what the player chose
      */
     public function forForm(
         Request $request,
@@ -71,9 +74,14 @@ readonly final class ResultPhotosForm
         bool $editing,
         null|string $coverPath = null,
         array $extraPaths = [],
+        null|bool $public = null,
     ): null|ResultPhotosFormState {
         if ($this->isEnabled() === false) {
             return null;
+        }
+
+        if ($public !== null && $request->isMethod('POST')) {
+            $public = self::publicFrom($request) ?? $public;
         }
 
         try {
@@ -90,7 +98,7 @@ readonly final class ResultPhotosForm
                     $tiles = [ResultPhotoTile::kept($kept->token, $kept->hasPreview), ...array_slice($tiles, 1)];
                 }
 
-                return new ResultPhotosFormState($tiles, $editing);
+                return new ResultPhotosFormState($tiles, $editing, public: $public);
             }
 
             // A refused submit: the row as the player left it
@@ -117,7 +125,7 @@ readonly final class ResultPhotosForm
                 $tiles[] = $tile;
             }
 
-            return new ResultPhotosFormState($tiles, $editing, $lost);
+            return new ResultPhotosFormState($tiles, $editing, $lost, public: $public);
         } catch (\Throwable $exception) {
             $this->logger->warning('The photo row of the add/edit form could not be prepared - the single photo field is shown', [
                 'exception' => $exception,
@@ -170,11 +178,20 @@ readonly final class ResultPhotosForm
             return;
         }
 
+        $public = self::publicFrom($request);
+
+        // "Off" goes first, before the slow photos: whatever happens to them, a photo the player hid is hidden
+        if ($public === false) {
+            $this->savePublic($request, $solvingTimeId, $playerId, false);
+        }
+
         try {
             $submitted = $request->request->all();
             $refs = ResultPhotoRef::listFrom($submitted);
 
             if ($refs === null) {
+                $this->savePublic($request, $solvingTimeId, $playerId, $public);
+
                 return;
             }
 
@@ -194,10 +211,15 @@ readonly final class ResultPhotosForm
                 $notSaved = $outcome instanceof ResultPhotosOutcome ? $outcome->notSaved : 0;
             }
 
+            // "On" (and "off" once more) after the photos: a row is kept only for a result that has a photo by now
+            $this->savePublic($request, $solvingTimeId, $playerId, $public);
+
             if ($notSaved + $leftOut > 0) {
                 $this->flash($request, $this->translator->trans('result_photos.flash.not_saved', ['%count%' => $notSaved + $leftOut]));
             }
         } catch (\Throwable $exception) {
+            $this->savePublic($request, $solvingTimeId, $playerId, $public);
+
             try {
                 $this->logger->warning('Photos of a saved result could not be saved', [
                     'solving_time_id' => $solvingTimeId,
@@ -207,6 +229,49 @@ readonly final class ResultPhotosForm
                 $this->flash($request, $this->translator->trans('result_photos.flash.save_failed'));
             } catch (\Throwable) {
                 // The result is saved - nothing about its other photos may get in its way
+            }
+        }
+    }
+
+    /**
+     * The "Show to others" switch of the row: `result_photos_public` = 0 / 1, written by the row's template (a hidden 0
+     * before the checkbox, so an unticked switch still says "off"). Absent = nothing to change (the kill switch, a
+     * teammate's edit form, an old page).
+     */
+    public static function publicFrom(Request $request): null|bool
+    {
+        $value = $request->request->all()['result_photos_public'] ?? null;
+
+        return match ($value) {
+            '1' => true,
+            '0' => false,
+            default => null,
+        };
+    }
+
+    /**
+     * Never throws - the result is saved. A switch that could not be saved is told: the player must know their photos
+     * are not as they chose (an "off" that did not happen above all).
+     */
+    private function savePublic(Request $request, string $solvingTimeId, string $playerId, null|bool $public): void
+    {
+        if ($public === null) {
+            return;
+        }
+
+        try {
+            $this->messageBus->dispatch(new SetResultPhotosPublic($solvingTimeId, $playerId, $public));
+        } catch (\Throwable $exception) {
+            try {
+                $this->logger->warning('"Show to others" of a saved result could not be saved', [
+                    'solving_time_id' => $solvingTimeId,
+                    'public' => $public,
+                    'exception' => $exception,
+                ]);
+
+                $this->flash($request, $this->translator->trans('result_photos.flash.switch_failed'));
+            } catch (\Throwable) {
+                // The result is saved - nothing about its photos may get in its way
             }
         }
     }

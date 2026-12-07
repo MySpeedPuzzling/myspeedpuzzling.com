@@ -128,7 +128,8 @@ class PuzzleSolvingTime implements EntityWithEvents
      * What the finished-puzzle photo's file carried when it was uploaded, UploadedImageMetadata::toArray() - read it as
      * finishedPuzzlePhotoUploadMetadata(); the capture time is evidence next to finishedAt for the time verification
      * and duplicate results. Null when not known: photos stored before it was recorded (2026-10), an unreadable file,
-     * no photo. Changes only together with the photo (constructor, modify(), takeOverFrom(), restore(), coverPhotoArranged()), and goes when
+     * no photo. Changes only together with the photo (constructor, modify(), takeOverFrom(), restore(), coverPhotoArranged(),
+     * coverPhotoRemovedByModerators()), and goes when
      * the time is handed over to another member of a deleted player's pair/team (docs/features/upload-image-metadata.md)
      *
      * @var null|array<string, mixed>
@@ -1086,6 +1087,17 @@ class PuzzleSolvingTime implements EntityWithEvents
     {
         $this->finishedPuzzlePhoto = $path;
         $this->finishedPuzzlePhotoUploadMetadata = $path !== null ? $uploadMetadata?->toArray() : null;
+    }
+
+    /**
+     * The moderators took the cover off after a report (docs/features/result-photos.md §5): the result's next photo takes
+     * its place, or the result has no photo any more (null). Only TakeResultPhotoOffHandler calls it. Like
+     * coverPhotoArranged() it records no domain event (the caller queues the badges when the last photo goes).
+     */
+    public function coverPhotoRemovedByModerators(null|string $nextPath, null|UploadedImageMetadata $nextUploadMetadata): void
+    {
+        $this->finishedPuzzlePhoto = $nextPath;
+        $this->finishedPuzzlePhotoUploadMetadata = $nextPath !== null ? $nextUploadMetadata?->toArray() : null;
     }
 
     /**

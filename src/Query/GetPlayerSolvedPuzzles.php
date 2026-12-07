@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
 use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
 use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PuzzleNames;
@@ -38,6 +39,7 @@ final class GetPlayerSolvedPuzzles implements ResetInterface
         readonly private GetTeamPlayers $getTeamPlayers,
         readonly private ClockInterface $clock,
         readonly private HiddenPlayers $hiddenPlayers,
+        readonly private ResultPhotosVisibility $resultPhotosVisibility,
     ) {
     }
 
@@ -198,6 +200,8 @@ SELECT
     puzzle_solving_time.tracked_at,
     finished_puzzle_photo,
     {$extraPhotos},
+    -- "Show to others" for the edit form's switch (docs/features/result-photos.md) - no row: never decided
+    (SELECT rm.photos_public FROM result_media rm WHERE rm.puzzle_solving_time_id = puzzle_solving_time.id) AS photos_public,
     first_attempt,
     puzzle_solving_time.unboxed,
     competition.id AS competition_id,
@@ -298,8 +302,9 @@ SQL;
         $this->assertPlayerExists($playerId);
 
         $notHidden = $this->hiddenPlayers->sqlExclude('player.id');
-        // Photos 2-5 of a result (docs/features/result-photos.md) - shown to its owner only, like the cover
-        $extraPhotos = ResultPhotoPaths::sqlColumn('puzzle_solving_time');
+        // The photos (docs/features/result-photos.md §4): to whoever may edit the result, to others when it shows them
+        $photos = ResultPhotoPaths::sqlVisibleColumns('puzzle_solving_time');
+        $photoAccess = ResultPhotoPaths::sqlAccessJoin($this->resultPhotosVisibility->sqlVisibleToViewer('puzzle_solving_time', 'puzzle'));
         // "Solved N×" - an unfinished result is listed, but is not a solve (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
 
@@ -339,8 +344,7 @@ SELECT
     finished_at,
     puzzle_solving_time.finished_at_precision,
     manufacturer.name AS manufacturer_name,
-    puzzle_solving_time.finished_puzzle_photo AS finished_puzzle_photo,
-    {$extraPhotos},
+    {$photos},
     first_attempt,
     puzzle_solving_time.unboxed,
     COALESCE(solved_counts.solved_times, 0) AS solved_times,
@@ -363,6 +367,7 @@ FROM puzzle_solving_time
     LEFT JOIN competition ON competition.id = puzzle_solving_time.competition_id
     LEFT JOIN competition_series cs ON cs.id = COALESCE(competition.series_id, puzzle_solving_time.competition_series_id)
     LEFT JOIN relay_result ON relay_result.id = puzzle_solving_time.relay_result_id
+    {$photoAccess}
 WHERE
     puzzle_solving_time.player_id = :playerId
     AND puzzle_solving_time.puzzling_type = 'solo'
@@ -639,7 +644,10 @@ SQL;
 
         $notHidden = $this->hiddenPlayers->sqlExcludeTeam('puzzle_solving_time.team');
         $eventTeamName = EventTeamName::sql('pst');
-        $extraPhotos = ResultPhotoPaths::sqlColumn('pst');
+        // The photos (docs/features/result-photos.md §4): to whoever may edit the result, to others when it shows them
+        // and nobody of it is masked for the viewer
+        $photos = ResultPhotoPaths::sqlVisibleColumns('pst');
+        $photoAccess = ResultPhotoPaths::sqlAccessJoin($this->resultPhotosVisibility->sqlVisibleToViewer('pst', 'puzzle'));
 
         $query = <<<SQL
 WITH filtered_pst_ids AS (
@@ -691,8 +699,7 @@ SELECT
     pst.time_limit_seconds,
     pst.player_id AS player_id,
     pieces_count,
-    finished_puzzle_photo,
-    {$extraPhotos},
+    {$photos},
     tracked_at,
     finished_at,
     pst.finished_at_precision,
@@ -727,6 +734,7 @@ INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
 LEFT JOIN competition ON competition.id = pst.competition_id
 LEFT JOIN competition_series cs ON cs.id = COALESCE(competition.series_id, pst.competition_series_id)
 LEFT JOIN relay_result ON relay_result.id = pst.relay_result_id
+{$photoAccess}
 ORDER BY pst.seconds_to_solve ASC, pst.id
 SQL;
 

@@ -934,6 +934,14 @@
     "sent": "Hemos enviado un enlace de confirmación a %email%. Es válido durante una hora: revisa tu bandeja de entrada (y la carpeta de spam)."
     "too_many_requests": "Has pedido varios enlaces seguidos. Revisa tu bandeja de entrada (y la carpeta de spam) y espera un momento antes de pedir otro."
     "failed": "No hemos podido enviar el correo de confirmación. Inténtalo de nuevo en un momento."
+  "result_photos":
+    "title": "Fotos de tus resultados"
+    "default_label": "Mostrar las fotos nuevas a los demás"
+    "default_help": "Cómo empieza el interruptor «Mostrar a los demás» cuando añades fotos a un resultado. Decides en cada resultado: este ajuste por sí solo no muestra ninguna foto."
+    "older_help": "Las fotos que añadiste antes de que existiera el interruptor «Mostrar a los demás» solo las ves tú y los demás de cada resultado."
+    "older_button": "Mostrar 1 foto anterior a los demás|Mostrar las %count% fotos anteriores a los demás"
+    "older_confirm": "¿Mostrar 1 foto anterior a los demás? Puedes volver a desactivarlo en su resultado.|¿Mostrar las %count% fotos anteriores a los demás? Puedes volver a desactivarlo en cada resultado."
+    "older_shown": "Las fotos de 1 resultado ahora las ven también los demás.|Las fotos de %count% resultados ahora las ven también los demás."
 "puzzle_name_display":
   "matched": "Coincidencia: %name%"
   "language_not_set": "idioma no indicado"
@@ -3031,6 +3039,7 @@ badges:
     </ul>
     <h3 class="h5">Fotos que subes</h3>
     <p>Antes de guardar una foto, eliminamos sus metadatos, como la posición GPS. Conservamos un breve resumen – por ejemplo, cuándo se tomó la foto, la marca de la cámara y el tipo de software que creó el archivo –, que nunca se muestra y nos ayuda a comprobar que la foto de un puzzle es una foto real y que el tiempo de un resultado encaja.</p>
+    <p>Las fotos de tus resultados solo las ves tú y los demás de cada resultado hasta que activas «Mostrar a los demás» en un resultado; en tus ajustes puedes hacer que el interruptor empiece activado para las fotos nuevas o mostrar todas tus fotos anteriores de una vez. Entonces todos los que pueden ver el resultado ven sus fotos; las fotos de un perfil privado siguen viéndolas solo quienes pueden verlo. Puedes desactivarlo en cualquier momento; las fotos que quitas de un resultado se eliminan. Los moderadores de MySpeedPuzzling ven las fotos de un resultado, mostradas a los demás o no, cuando revisan su tiempo o un reporte sobre él.</p>
     <h3 class="h5">Revisión de resultados y clasificaciones</h3>
     <ul>
         <li>Una comprobación automática compara cada tiempo con los demás tiempos del mismo jugador y con la dificultad del puzzle. Cuando un tiempo parece incorrecto, lo revisan los moderadores de MySpeedPuzzling – jugadores con experiencia nombrados por nosotros –, que pueden verlo aunque el perfil sea privado. Si deciden que el tiempo necesita verificación, no se cuenta en las clasificaciones ni en las estadísticas. La decisión la toma siempre una persona.</li>
@@ -3091,10 +3100,12 @@ badges:
     "player": "Reportar a este jugador"
     "result": "Reportar este resultado"
     "listing": "Reportar este anuncio"
+    "photo": "Reportar esta foto"
   "intro":
     "player": "Cuéntanos qué está mal en el perfil de este jugador: su nombre, imagen, descripción o enlaces."
     "result": "Cuéntanos qué está mal en este resultado o en su comentario."
     "listing": "Cuéntanos qué está mal en este anuncio."
+    "photo": "Cuéntanos qué está mal en esta foto; veremos a qué foto del resultado te refieres."
   "form":
     "reason": "¿Por qué lo reportas?"
     "details": "¿Algo más que debamos saber? (opcional)"
@@ -18363,3 +18374,13 @@ result_photos:
     flash:
         not_saved: "Tu resultado está guardado, pero no se pudo subir una foto; añádela de nuevo editando el resultado.|Tu resultado está guardado, pero no se pudieron subir %count% fotos; añádelas de nuevo editando el resultado."
         save_failed: "Tu resultado está guardado, pero no se pudieron guardar sus otras fotos; añádelas de nuevo editando el resultado."
+        switch_failed: "Tu resultado está guardado, pero no se pudo cambiar «Mostrar a los demás»; vuelve a intentarlo editando el resultado."
+    public:
+        label: "Mostrar a los demás"
+        help: "Activado: todos los que pueden ver este resultado ven sus fotos. Desactivado: solo tú y los demás de este resultado."
+    viewer:
+        more: "Más opciones"
+        open_result: "Abrir el resultado"
+        report: "Reportar foto"
+        previous: "Foto anterior"
+        next: "Foto siguiente"

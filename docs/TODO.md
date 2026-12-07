@@ -17,7 +17,17 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Result photos - after phase 1 (`docs/features/result-photos.md` "As built: phase 1", 2026-12-06)
 
-- [ ] Phases 2-4 (show to others, puzzle page, video) - the doc's §8
+- [ ] Phases 3-4 (puzzle page, video) - the doc's §8 (phase 2 "Show to others" built 2026-12-07)
+- [ ] A removed photo stays reachable by its exact URL for up to a year (images cache on lily `proxy_cache_valid 200
+  365d`, `immutable` for Cloudflare and browsers) - purge on "Remove photo" (Cloudflare purge by URL + the lily cache
+  key) or accept it (result-photos.md "As built: phase 2"); `docs/features/account-deletion.md` still says
+  `inactive=30d` for the images cache - check and correct
+- [ ] Report per photo: a second "Report photo" on another photo of the same result by the same player is dropped
+  while the first report waits (the per-result rule) - fine for now, revisit if moderators miss photos
+- [ ] Results added through multiscan or the API (v1) have no "Show to others" switch - their photos stay private
+  until edited in the form or shown by the Edit profile button
+- [ ] Privacy policy V2 got the "Show to others" paragraph (6 locales) - decide whether this is a new version/date and
+  whether players are told; Apple/Google data-safety answers: check that "photos shown to other users" is covered
 - [ ] Undo of a removed result (graveyard restore, duplicates' auto-removal Undo) brings back the cover only, not photos 2-5
 - [ ] Duplicate merge (`takeOverFrom()`) takes over the cover only - photos 2-5 of the removed copy go with it
 - [ ] Objects of photos 2-5 of a deleted result stay in the bucket (rows go by the cascade) - add them to the

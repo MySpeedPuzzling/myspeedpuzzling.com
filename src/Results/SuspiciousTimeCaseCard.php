@@ -86,6 +86,8 @@ readonly final class SuspiciousTimeCaseCard
         public array $notices,
         // How exactly the solve day is known (date-precision.md): a day, or only its month or year
         public DatePrecision $datePrecision = DatePrecision::Day,
+        /** @var list<string> photos 2-5 of the result, whether shown to others or not (docs/features/result-photos.md) */
+        public array $extraPhotos = [],
     ) {
     }
 

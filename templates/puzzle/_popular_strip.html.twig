@@ -2,7 +2,7 @@
    horizontal scroller of small cards (picture, name, brand, one figure). Previous / next only for a fine pointer
    (popular_strip_controller.js; the CSS hides them elsewhere), never moving by itself. The picture boxes are reserved
    (lazy_puzzle_image's sized wrapper) - nothing shifts while they load; the strip is the page's first content, so its first
-   4 pictures load at once (position = the card's place).
+   4 pictures load at once (position = the card's place), the first one with fetchpriority=high.
    `data-live-ignore`: the strips are the same in every window, a switch never re-renders them (the pictures stay).
    Params: key (id + translation keys), cards (list<PopularStripPuzzle>), figure (translation key with %count%) #}
 <section class="popular-strip" id="popular-strip-{{ key }}" aria-labelledby="popular-strip-{{ key }}-title" data-live-ignore data-controller="popular-strip" data-testid="popular-strip-{{ key }}">
@@ -24,7 +24,8 @@
                             100,
                             'rounded-2',
                             100,
-                            puzzle.puzzleImageRatio
+                            puzzle.puzzleImageRatio,
+                            loop.first
                         ) }}
                     </span>
                     <span class="popular-card-name">{{ puzzle.puzzleName }}</span>

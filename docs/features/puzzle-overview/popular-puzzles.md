@@ -214,7 +214,7 @@ Plan first, then what the build did where it differs.
   `event_detail`), up to 4 thumbnails, the puzzlers count. **On top since 2026-12-07, so nothing may move the list**:
   rendered with the page, every picture box sized, the strip head as tall as its previous/next buttons
   (`min-height`, the controller hiding them for a strip that fits moves nothing), Trending's first 4 pictures load at once
-  (the page's first content). "Browse all puzzles" still scrolls to `#puzzle-search-popular-head`.
+  (the page's first content; the first with `fetchpriority=high`), the rows under the strips lazily. "Browse all puzzles" still scrolls to `#puzzle-search-popular-head`.
 - Platforms (`is_ios()` / `is_android()` / `is_web()`): iOS - the switch styled as a segmented control (HIG); Android -
   Material 3 single-select filter chips in a scrolling row (four long labels don't fit 360 dp as segmented buttons);
   web - Bootstrap button group. No spinner on a switch (one cache read), no blips, row DOM ids = puzzle ids (stable for

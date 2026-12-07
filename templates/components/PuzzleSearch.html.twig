@@ -278,6 +278,9 @@
        a changed id makes the library replace the wrapper's content (the strips leave with a filter, come back without).
        Server-rendered with the page (puzzles.html.twig), every picture box sized: nothing below them moves. #}
     {% set ps_strips_state = ps_popular is not null ? 'on' : 'off' %}
+    {# Under a strip the rows are below the fold: their pictures lazy (no eager, no fetchpriority - Trending's first card
+       has it), else the first rows are the page's first content #}
+    {% set ps_rows_offset = ps_popular is not null and (ps_popular.strips.trending is not empty or ps_popular.strips.eventsThisWeek is not empty) ? 999 : 0 %}
     <div id="puzzle-search-strips-{{ ps_strips_state }}">
         {% if ps_popular is not null and ps_popular.strips.trending is not empty %}
             {{ include('puzzle/_popular_strip.html.twig', {key: 'trending', cards: ps_popular.strips.trending, figure: 'popular_puzzles.figure.puzzlers'}, with_context = false) }}
@@ -337,7 +340,7 @@
                         'tags': this.tags,
                         'difficulty_data': this.difficultyData,
                         'offer_counts': this.offerCounts,
-                        'position_offset': 0,
+                        'position_offset': ps_rows_offset,
                         'popular': this.popularEntries,
                     }) }}
                 </div>
@@ -378,7 +381,7 @@
                     'tags': this.tags,
                     'difficulty_data': this.difficultyData,
                     'offer_counts': this.offerCounts,
-                    'position_offset': 0,
+                    'position_offset': ps_rows_offset,
                 }) }}
             </div>
 

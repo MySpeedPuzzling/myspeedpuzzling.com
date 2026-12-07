@@ -86,10 +86,35 @@ final class PuzzlesPopularViewTest extends WebTestCase
         // Trending never repeats the list's first 10 rows; its first 4 pictures load at once (the page's first content)
         self::assertSame(array_slice($week['puzzles'], 10), $this->cardIds($crawler, 'trending'));
         self::assertCount(4, $crawler->filter('#popular-strip-trending img[loading="eager"]'));
+        self::assertCount(1, $crawler->filter('img[fetchpriority="high"]'), 'One LCP hint.');
+        self::assertCount(1, $crawler->filter('#popular-strip-trending .popular-card:first-child img[fetchpriority="high"]'));
+        self::assertCount(0, $crawler->filter('[data-popular-window] img[loading="eager"]'), 'The rows are under the strips.');
 
         // The row's event chip says where it was used - no "Used at N competitions" under it; no sort in a popular window
         self::assertCount(0, $crawler->filter('[data-popular-window] [data-puzzle-used-at-count]'));
         self::assertCount(0, $crawler->filter('.puzzle-search-sort'));
+    }
+
+    /**
+     * A row without an event: "Trending" (players this week >= 10 and >= 3 x its usual week), "New this week" with nobody
+     * before
+     */
+    public function testATrendingRowSaysTrending(): void
+    {
+        $week = self::seedPopularWeek();
+        $players = self::seedPopularPlayers(19);
+
+        $trending = self::seedPopularPuzzle('Lighthouse At Dusk');
+        self::seedPopularResults($trending, array_slice($players, 0, 10));
+        self::seedPopularResults($trending, array_slice($players, 10, 9), trackedAgo: '-20 days', finishedAgo: '-20 days');
+        $fresh = self::seedPopularPuzzle('Orchard In Bloom');
+        self::seedPopularResults($fresh, array_slice($players, 0, 10));
+
+        $rows = new Crawler($this->items('/en/puzzle-search-items?period=week&offset=10')['html']);
+
+        self::assertSame('Trending', trim($rows->filter('#puzzle-list-item-' . $trending . ' .popular-chip-trending')->text()));
+        self::assertSame('New this week', trim($rows->filter('#puzzle-list-item-' . $fresh . ' .popular-chip-new-this-week')->text()));
+        self::assertNotContains($trending, $week['puzzles']);
     }
 
     /**

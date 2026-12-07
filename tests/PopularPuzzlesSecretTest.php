@@ -26,7 +26,7 @@ use Symfony\Component\DomCrawler\Crawler;
  *
  * One puzzle per case, each qualifying for every surface while visible: 12 players' counted results this week
  * (Trending, nobody before), all through a public event (its chip and the events strip), approved 3 days ago (New) -
- * more players than the 10 visible fillers, so it would rank first. Proved
+ * more players than the 14 visible fillers, so it would rank first. Proved
  * both ways like DraftCanaryTest: made visible, it is on every surface (else the test proves nothing); secret, it is on
  * none - by id and by name, over the whole serialized answer. And the late case: the entries built while it was
  * visible, then it turns secret - the next read (no refresh) leaves it out.
@@ -64,8 +64,9 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         $this->players = self::seedPopularPlayers(12);
         $this->eventId = self::seedPopularEvent('Aurora Puzzle Open');
 
-        // Visible fillers: Trending has its 4 cards and the week its 10 rows without the secret puzzle
-        for ($i = 1; $i <= 10; $i++) {
+        // Visible fillers: the week has its 10 rows and the rendered Trending its 4 cards after them, without the secret
+        // puzzle
+        for ($i = 1; $i <= 14; $i++) {
             $this->seedQualifyingPuzzle(sprintf('Filler Meadow %02d', $i), array_slice($this->players, 0, 10));
         }
     }
@@ -324,7 +325,10 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         self::assertStringNotContainsString($puzzleId, $strips);
         self::assertStringNotContainsString($name, $strips);
 
-        foreach ($this->renderedSurfaces() as $label => $html) {
+        $pages = $this->renderedSurfaces();
+        self::assertStringContainsString('id="popular-strip-trending"', $pages['anonymous: /en/puzzle'], 'No canary: the page draws no Trending.');
+
+        foreach ($pages as $label => $html) {
             self::assertStringNotContainsString($puzzleId, $html, "A secret puzzle's id is on the page ({$label}).");
             self::assertStringNotContainsString($name, $html, "A secret puzzle's name is on the page ({$label}).");
         }

@@ -58,7 +58,8 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   element, a changed wrapper id makes it replace the content (a filter drops the strips) - pinned by
   `PuzzlesPopularViewTest::testTheViewsKeepTheIdsTheirMorphNeeds`. **The strips sit above the list - nothing in them may
   change height after the first paint**: rendered with the page, picture boxes sized, `.popular-strip-head` as tall as
-  its previous/next buttons; Trending's first 4 pictures eager.
+  its previous/next buttons; Trending's first 4 pictures eager, the first with `fetchpriority=high`; the rows under the
+  strips lazy (`position_offset` 999).
 - **"Show more"**: `puzzle_search_items?period=week|month&offset=N` serves the popular list only while the criteria are
   default; its last page sends `endHtml` ("Browse all puzzles"). `puzzle_load_more_controller.js` marks appended rows
   `data-msp-appended` and removes them on the component's `render:started` - the library keeps a script-added element

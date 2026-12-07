@@ -76,7 +76,8 @@ app (Me → Edit profile → Delete my account); the e-mailed link now opens the
 `confirm_account_deletion` → tab Me, the AASA, the Android App Links filter, both shells' `carriesSecret` -
 `docs/features/mobile-apps/links-and-quick-actions.md` "E-mailed account links"), so the confirmation stays in the app
 when the mail is read on the phone. Same page, same POST as on the web; the goodbye page reports the sign-out to the
-app's tabs (`auth-state`).
+app's tabs (`auth-state`): on iOS it stays in front and the other tabs start over, on Android the sign-out lands at
+Home (the welcome page replaces the goodbye page after a moment) - read from the shells, not walked yet.
 
 **A link of another account** (`ConfirmAccountDeletionController`, web and apps): the link deletes only the account it
 was issued for, but in the app there is no address bar, so a player signed in to account B who opens A's link (a shared

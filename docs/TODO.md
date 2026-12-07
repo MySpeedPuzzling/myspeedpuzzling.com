@@ -4,6 +4,17 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Account deletion inside the apps (`docs/features/account-deletion.md` "In the apps, and a link of another account", 2026-12-07)
+
+- [ ] Walk it in both shells (skipped to keep the machine quiet): the link's page in the Me tab, the plain POST and its
+  landing on the goodbye page, the unticked re-render, the other-account question (Continue / Delete nothing), Back
+  after the deletion
+- [ ] Real phone: the deletion link from Mail / Gmail opens the app (iOS after the AASA refresh; Android from the next build)
+- [ ] Jan: on Android deleting the signed-in account lands at Home (a sign-out reported by the Me tab - `TabStartOver.plan`),
+  so the goodbye page shows only for a moment; iOS keeps it in front. Keep, or make `account_deleted` an exception?
+- [ ] Only if the review asks or players read mail on another device: confirm with the e-mail's 6-digit code in the app
+  (needs columns on `account_deletion_request` + a migration - account-deletion.md "Not built")
+
 ## Home collection (`docs/features/collections/home-collection/README.md`, `STATUS.md`, 2026-12-06)
 
 - [ ] The Panther suite (not run by CI) has drifted red on `main`: 6 TomSelect add-to-collection pickers (`.ts-dropdown .option` never shows), `AddTimeRequiredFieldsTest` brand question, `CoPuzzlerPickerTest` order - found 2026-12-07, identical on `origin/main`.

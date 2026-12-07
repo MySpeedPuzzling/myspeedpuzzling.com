@@ -210,16 +210,21 @@ is on `NativeAppLinks::ROUTES` (tab Me): AASA, Android filter, `tab` rule, `Inco
 (a Debug build never forwards it to another host). In the app:
 - the link opens the last-chance page as a pushed page in the Me tab; the GET deletes nothing (a repeated GET -
   Hotwire iOS #274 - is harmless), the deletion is the page's CSRF + checkbox POST (`data-turbo="false"`, a plain
-  WebView form POST - Android turns its redirect into a visit itself, iOS loads it in the WebView), landing on
-  `/account-deleted`, whose `auth-state` / `msp-native-auth` "out" starts the other tabs over signed out;
+  WebView form POST; inferred from the sign-in link's plain POST, not walked: Android turns its redirect into a visit
+  itself, iOS loads it in the WebView), landing on `/account-deleted`. Deleting the account the app is signed in to
+  is a sign-out reported by the Me tab: on **iOS** the goodbye page stays in front and every other tab starts over
+  (`TabStartOver.tabsToStartOver`); on **Android** a sign-out reported by another tab than Home lands at Home
+  (`TabStartOver.plan`, `landAtHome`) - the welcome page replaces the goodbye page after a moment and Me starts over.
+  Read from the shells' code, not walked;
 - **signed in to another account** than the link's, the page asks first ("This link deletes another account" -
   Continue / Delete nothing), web and apps; only the recorded Continue lets the deletion POST through
   (`docs/features/account-deletion.md` "In the apps, and a link of another account", `AccountDeletionOtherAccountTest`);
 - signed out or signed in to the link's own account: as on the web (the own account is signed out before the delete).
 
 Rollout: iOS needs no build (AASA from the server through Apple's CDN, routing from the path configuration); Android
-compiles the filter - the next build. Not walked on a device yet: the link from Mail / Gmail into the app, the plain
-POST's landing on `/account-deleted` in both shells and what Back shows after it.
+compiles the filter - the next build. Not run in either shell yet (simulator / emulator walk skipped, 2026-12-07):
+the page in the Me tab, the plain POST and its landing, the unticked re-render (200), the other-account question.
+Real phone only: the link from Mail / Gmail into the app through the verified association.
 
 ## Changing the list
 

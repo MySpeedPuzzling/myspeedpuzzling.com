@@ -269,6 +269,30 @@ final class AccountDeletionOtherAccountTest extends WebTestCase
         self::assertNotNull($this->reloadAccount($browser, $leaving));
     }
 
+    /**
+     * The page is locale-free and negotiates its language (NativeAuthPageSubscriber): opened by a signed-in player - in
+     * the apps nearly always - it must not overwrite the language saved on their profile
+     * (UserLocaleListener::KEEPS_PLAYER_LOCALE).
+     */
+    #[DataProvider('clients')]
+    public function testOpeningItSignedInKeepsThePlayersSavedLanguage(null|string $userAgent): void
+    {
+        $browser = $this->client($userAgent);
+        [$leaving] = $this->seedAccountWithPlayer($browser);
+        $path = $this->deletionPath($browser, $leaving);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $player = $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        $player->changeLocale('cs');
+        $browser->getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $browser->request('GET', $path, server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
+
+        self::assertResponseIsSuccessful();
+        $browser->getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame('cs', $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->locale);
+    }
+
     private function confirm(KernelBrowser $browser, string $path, bool $ticked = true): Crawler
     {
         // The deletion form's own CSRF token is stateless (same-origin), as on the page

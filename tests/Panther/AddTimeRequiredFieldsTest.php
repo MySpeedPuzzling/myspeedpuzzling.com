@@ -56,6 +56,12 @@ final class AddTimeRequiredFieldsTest extends AbstractPantherTestCase
         $client->request('GET', '/en/puzzle-add');
         $client->waitFor('form[name="puzzle_add_form"] .ts-wrapper');
 
+        // The brand list arrives after the page (ADD_FORM_LISTS_AFTER_PAGE, docs/features/feature_flags.md) - a brand
+        // can be chosen only once it is there
+        $client->wait(10)->until(static fn (): bool => $client->executeScript(
+            'return Object.keys(document.querySelector(\'[name="puzzle_add_form[brand]"]\').tomselect.options).length > 0;',
+        ) === true);
+
         // What the visitor already filled in - and a mark on the photo input: a chosen file lives in that
         // very element, so it survives exactly as long as the element is neither replaced nor the page left
         $client->executeScript(<<<'JS'

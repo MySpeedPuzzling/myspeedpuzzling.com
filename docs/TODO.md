@@ -48,6 +48,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Re-read the waits (`native_timing`) once real players are on the new builds: the share of pushes over 0.86 s (logo) and in 0.86-1.26 s (page held under it) per platform and region; move the delay if it is far off
 
 ## Apps - open RC issues, leftovers (`docs/features/mobile-apps/native-chrome.md` "Open RC issues #8, #9, #11", 2026-12-07)
+- [ ] Android, Known issue #8 for an Auth0-legacy account (no own password): its e-mailed link goes through "Set a
+      fresh password?" and ends on `my_profile` - by the code still pushed over the link page and the gate (the
+      `/native/signed-in` landing covers accounts with a password only). Walk it, then a shell-side drop of the guest
+      pages under a page that reported a sign-in, or a landing that renders the Me tab's root itself
 - [ ] A password reset saved in the sheet over the Me tab's gate pushes the profile over the gate (both platforms; Back
       reloads the gate as the You page). A Turbo form submission proposes the redirect's final URL, so the server-side
       `/native/signed-in` landing cannot catch it - a shell change (drop the guest gate under a page that reported a

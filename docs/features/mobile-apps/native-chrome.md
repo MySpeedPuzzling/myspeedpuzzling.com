@@ -1995,7 +1995,7 @@ the gate (one Back, the 12-03 walk's "Back → profile as tab root").
   Me tab's root is the You page - where a sign-in in the sheet lands too. A departure from #542's "the link lands on the
   profile" for Android only; a booked page (`?return=` of a link asked for on the web) stays the target, iOS and the web
   are unchanged. Pinned: `SignInLinkInTheAppsTest`, `NativeEndpointsTest::testTheAndroidSignInLinkLandingStartsTheMeTabOver`.
-- Walked: link asked for in the gate's sheet with the sheet still open when the link came (3 runs - 2 on the unchanged
+- Walked (accounts with a password): link asked for in the gate's sheet with the sheet still open when the link came (3 runs - 2 on the unchanged
   1.4.1 debug shell, 1 on this branch's), link from outside after the app was ended ("Sign in to the app?" + tap, a cold
   start; this branch's shell) - the You page as the root, no Back, every other tab started over once; the password from
   the gate still at the root.
@@ -2005,6 +2005,11 @@ the gate (one Back, the 12-03 walk's "Back → profile as tab root").
   has nothing to drop); #621 walked it ending on B's profile with the You page under it - docs/TODO.md.
 - An installed Android app that has not fetched the new path configuration yet (it caches the server's copy) pushes
   `/native/signed-in` instead of making it the root: as deep as before (the You page over the link page), no loop.
+- **Not covered: an Auth0-legacy account** (no password of its own - the fixture accounts are all legacy; the walks
+  used two with a password set). Its link goes to the "Set a fresh password?" sheet first (`LoginLinkSuccessHandler`
+  returns that before the Android landing), and the sheet ends on `my_profile` (`SetPasswordAfterSignInLinkController`,
+  a Turbo form submission - its proposal is the redirect's final URL, so a server landing cannot catch it): by the code
+  the profile still lands pushed over the link page and the gate. Not walked - docs/TODO.md.
 - **Still pushed over the gate, both platforms**: a password reset saved in the sheet over the gate (its 303 to
   `my_profile` leaves the sheet and pushes the profile; Back → the gate, which reloads as the You page). A Turbo form
   submission proposes the redirect's final URL, so `/native/signed-in` cannot catch it server-side - docs/TODO.md.

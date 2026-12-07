@@ -183,13 +183,13 @@ progress: `STATUS.md` there.
   Pins: `NativePageCacheScriptTest` (real Turbo 8.0.23, reproduces #276; an upgrade re-reads the hooks).
 - **Page cache, stage B** (native-chrome.md "Page cache, stage B"): class B routes
   (`NativeSnapshotPolicy::REFRESH_ROUTES` - Home, recent activity, puzzle detail, player profile, brand pages + directory,
-  Puzzlers, Messages - read on tap, puzzle list, pages held: `data-msp-refresh-hold`, Times boards overview; reason per route) are kept like A and carry `<meta name="msp-page-cache" content="refresh">` (apps only,
+  Puzzlers, Messages - read on tap, puzzle list, pages held: `data-msp-refresh-hold`, Times boards; reason per route) are kept like A and carry `<meta name="msp-page-cache" content="refresh">` (apps only,
   `native_snapshot_refresh_meta()` - never an `{% if %}` on that line: Twig eats the newline). `assets/native_page_refresh.js`: after Back shows the copy a plain GET
   (no Turbo visit) is morphed into `<main>` only; Live Component roots, widgets, loaded frames, busy forms are never
   morphed; open states, a controller element's class/hidden/inert/style/tabindex, targets' hidden are kept; components
   re-render from the fresh markup (same props) or the server, keeping open states and lazy pictures' `loaded`; scroll anchor kept (F16);
   401/403/404/410/redirect/viewer → replace visit, 429/5xx/offline → copy stays. A new B route needs its controllers audited and must stay out of `NEVER_KEPT_ROUTES` and
-  every form / sheet / live list (`NativeSnapshotPolicyTest`). Pins: `NativePageRefreshScriptTest`. Not B yet (docs/TODO.md): full Times boards.
+  every form / sheet / live list (`NativeSnapshotPolicyTest`). Pins: `NativePageRefreshScriptTest`. Full Times boards: hold from the 1st reveal.
   Background re-renders show no loading state (`data-msp-quiet-render`). List rows keep stable ids (`RefreshedPageRowIdsTest`). **Shown again** (F17, native-chrome.md): a page visible
   again (tab switch, foreground, Back to a copy) fetched > 5 s ago refreshes in the background - B + `REVISIT_ROUTES`
   (`native_you`, no Back copy) by this morph (+ launcher), any other page only

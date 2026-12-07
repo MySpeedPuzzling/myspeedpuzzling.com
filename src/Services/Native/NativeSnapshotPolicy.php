@@ -67,6 +67,9 @@ final readonly class NativeSnapshotPolicy
     /** The meta a class B page carries (apps only): native_page_refresh.js refreshes a restored copy of it in place */
     public const string REFRESH_META = '<meta name="msp-page-cache" content="refresh">';
 
+    /** Why a full Times board (`ladder_{type}_{pieces}_pieces[_country]`) is class B */
+    private const string FULL_TIMES_BOARD = 'a full Times board (LadderTable, fullBoard) re-rendered with its props; once "Show more" or the gap row revealed rows (a Turbo Stream, outside its Live render) the board holds them and is never re-rendered (times_board_controller.js `data-msp-refresh-hold`); the reveal GET forms drop no copy';
+
     /**
      * Class B: route => why it is shown from the copy and then refreshed in place - docs/features/mobile-apps/native-chrome.md
      * "Page cache, stage B" (the controllers on each page were audited for the morph; a page added here needs the same).
@@ -85,6 +88,18 @@ final readonly class NativeSnapshotPolicy
         'puzzles' => 'the puzzle list (the Puzzles tab root): PuzzleSearch re-rendered from the fresh page (its grid\'s pictures keep `loaded`); with pages appended by "Show more" the copy keeps them and nothing re-renders the list (puzzle_load_more_controller.js `data-msp-refresh-hold`); the filters are its model, TomSelect taken back in the copy',
         'ladder' => 'the Times boards overview: six Top 10 boards (LadderTable, two at once and four lazy) re-rendered with their props - nothing a script adds to them (no reveal: "Show more" is a link to the full board)',
         'ladder_country' => 'the Times boards overview of one country - as `ladder`',
+        'ladder_solo_500_pieces' => self::FULL_TIMES_BOARD,
+        'ladder_solo_500_pieces_country' => self::FULL_TIMES_BOARD,
+        'ladder_solo_1000_pieces' => self::FULL_TIMES_BOARD,
+        'ladder_solo_1000_pieces_country' => self::FULL_TIMES_BOARD,
+        'ladder_pairs_500_pieces' => self::FULL_TIMES_BOARD,
+        'ladder_pairs_500_pieces_country' => self::FULL_TIMES_BOARD,
+        'ladder_pairs_1000_pieces' => self::FULL_TIMES_BOARD,
+        'ladder_pairs_1000_pieces_country' => self::FULL_TIMES_BOARD,
+        'ladder_groups_500_pieces' => self::FULL_TIMES_BOARD,
+        'ladder_groups_500_pieces_country' => self::FULL_TIMES_BOARD,
+        'ladder_groups_1000_pieces' => self::FULL_TIMES_BOARD,
+        'ladder_groups_1000_pieces_country' => self::FULL_TIMES_BOARD,
     ];
 
     /**

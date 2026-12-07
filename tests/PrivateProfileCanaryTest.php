@@ -314,6 +314,53 @@ final class PrivateProfileCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * The full Times boards are class B in the apps (native-chrome.md "Times boards as B"): the board as the apps get it
+     * (refresh meta) and the rows its reveals add (LadderRowsController's Turbo Stream) carry not even her id for a guest
+     * and for strangers. 30 seeded pairs faster than hers push her pair (masked for them) below the first window - it
+     * arrives only through a reveal: the friend she allowed sees her name in the revealed rows and not on the page, so
+     * this is a canary of the stream answer, not only of the page
+     */
+    public function testHerIdIsNowhereOnTheFullBoardsInTheApps(): void
+    {
+        $browser = self::createClient();
+        $app = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; build/1191; Hotwire Native iOS; Turbo Native iOS; bridge-components: [auth-state button top-bar nav-badges share haptic system-browser]';
+        $url = '/en/ladder/pairs/1000-pieces';
+        // Her pair (with John Doe) solved PUZZLE_1000_03 in 4000 s: 30 pairs at 101-130 s stand before it
+        $this->seedPairs(PuzzleFixture::PUZZLE_1000_03, 30, firstSeconds: 100);
+
+        $revealed = function () use ($browser, $app, $url): array {
+            $browser->request('GET', $url, server: ['HTTP_USER_AGENT' => $app]);
+            self::assertResponseIsSuccessful($url);
+            $page = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('msp-page-cache', $page, "{$url}: the apps' class B page");
+            $onScreen = new TimesBoardOnScreen((new Crawler($page, 'http://localhost/'))->filter('[data-live-name-value="LadderTable"]'));
+            $onScreen->revealAll($browser);
+
+            return [$page, $onScreen->answers];
+        };
+
+        // Her pair arrives through a reveal: the friend she allowed sees her name only in the revealed rows
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        [$page, $answers] = $revealed();
+        self::assertStringNotContainsString(self::OWNER_NAME, $page, 'Her pair must be below the first window - else the stream is not covered.');
+        self::assertStringContainsString(self::OWNER_NAME, $answers, 'Her pair must arrive through a reveal - else this is no canary.');
+        $browser->getCookieJar()->clear();
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+            $label = $viewerId ?? 'guest';
+
+            [$page, $answers] = $revealed();
+            self::assertNotSame('', $answers, "{$url}: rows to reveal for {$label}");
+            self::assertStringNotContainsString(self::OWNER, $page, "{$url} for {$label}");
+            self::assertStringNotContainsString(self::OWNER_NAME, $answers, "{$url}: her name in the revealed rows for {$label}");
+            self::assertStringNotContainsString(self::OWNER, $answers, "{$url}: her id in the revealed rows for {$label}");
+        }
+    }
+
     #[DataProvider('provideGlobalRankings')]
     public function testGlobalRankingsShowThePrivatePlayerToNobody(string $url): void
     {

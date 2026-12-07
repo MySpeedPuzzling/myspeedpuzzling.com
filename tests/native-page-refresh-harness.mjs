@@ -6,11 +6,23 @@
 // Input: {scenario, ...options}
 
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 const input = JSON.parse(readFileSync(0, 'utf8'));
+// The app's own controllers (assets/controllers) import the bare `@hotwired/stimulus`: the same module the harness runs
+const stimulusUrl = pathToFileURL(fileURLToPath(new URL('../node_modules/@hotwired/stimulus/dist/stimulus.js', import.meta.url))).href;
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (specifier === '@hotwired/stimulus') {
+            return { url: stimulusUrl, format: 'module', shortCircuit: true };
+        }
+
+        return nextResolve(specifier, context);
+    },
+});
 
 // A class B page: the refresh meta, <main> with what the scenarios look at
 // `notices`: the account notices' region (the e-mail banner), `flash`: a flash message, `launcher`: the comparison launcher
@@ -79,12 +91,36 @@ const livePage = (version, options = {}) => `<!DOCTYPE html><html><head><title>P
         + `data-live-url-value="/en/_components/RecentActivity" data-live-props-value='{"@checksum":"c9"}'><p id="second">second ${version}</p></div>` : '')
     + `<p id="anchor">rows below</p></main></body></html>`;
 
+// A full Times board (LadderTable with fullBoard, the real times_board_controller.js): two rows, the gap row (its form asks
+// LadderRowsController for rows 3-8 by a Turbo Stream), row 9, "Show more" with the window and the announcer
+const boardRows = (version, ranks) => ranks.map((rank) => `<tr id="row-${rank - 1}"><td>${rank} ${version}</td></tr>`).join('');
+const boardShowMore = (limit) => `<div id="times-board-more"><form method="get" action="/en/ladder-rows" data-turbo-stream>`
+    + `<input type="hidden" name="step" value="more"><input type="hidden" name="limit" value="${limit}"><button id="more-button" type="submit">Show more</button></form></div>`;
+const boardRoot = (version) => `<div id="board" data-controller="live" data-live-name-value="LadderTable" `
+    + `data-live-url-value="/en/_components/LadderTable" data-live-props-value='{"type":"solo","fullBoard":true,"@checksum":"b1"}'>`
+    + `<p id="board-text">board ${version}</p>`
+    + `<table data-controller="times-board" data-times-board-nothing-more-value="Nothing more"><tbody id="times-board-rows">${boardRows(version, [1, 2])}`
+    + `<tr id="times-board-gap" class="lb-gap-row"><td><form method="get" action="/en/ladder-rows" data-turbo-stream>`
+    + `<input type="hidden" name="step" value="down"><button id="gap-down" type="submit">6 more</button></form></td></tr>`
+    + `${boardRows(version, [9])}</tbody></table>${boardShowMore(2)}<div id="times-board-announcer"></div></div>`;
+const boardPage = (version) => `<!DOCTYPE html><html><head><title>Board</title>`
+    + `<meta name="turbo-cache-control" content="no-preview"><meta name="msp-page-cache" content="refresh">`
+    + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head>`
+    + `<body><main><p id="text">puzzle ${version}</p>${boardRoot(version)}<p id="anchor">rows below</p></main></body></html>`;
+// LadderRowsController's answer to the gap row: rows 3-8 before it, the gap row gone, "Show more" with the new window, the
+// announcer (focus the first new row)
+const revealStream = `<turbo-stream action="before" target="times-board-gap"><template>${boardRows('v1', [3, 4, 5, 6, 7, 8])}</template></turbo-stream>`
+    + `<turbo-stream action="remove" target="times-board-gap"></turbo-stream>`
+    + `<turbo-stream action="replace" target="times-board-more"><template>${boardShowMore(8)}</template></turbo-stream>`
+    + `<turbo-stream action="update" target="times-board-announcer"><template><div hidden data-controller="leaderboard-window" `
+    + `data-leaderboard-window-focus-value="row-2" data-leaderboard-window-announce-value="Rows 3 to 8"></div></template></turbo-stream>`;
+
 const otherPage = (text, cacheControl = 'no-cache') => `<!DOCTYPE html><html><head><meta name="turbo-cache-control" content="${cacheControl}">`
     + `<meta name="msp-native-auth" content="in" data-msp-viewer="p1"></head><body><main><p id="text">${text}</p></main></body></html>`;
 
 const START = input.start ?? 'b';
 const pageOptions = { notices: input.notices ?? null, flash: input.flash ?? false, launcher: input.launcher ?? null, hold: input.hold ?? false };
-const firstPage = { a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false, list: input.list ?? '', grid: input.grid ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
+const firstPage = { board: () => boardPage('v1'), a: () => (input.notices !== undefined ? otherPage('faq v1', 'no-preview').replace('<main>', `<main><div id="msp-account-notices">${input.notices}</div>`) : otherPage('faq v1', 'no-preview')), c: () => cPage(input.notices ?? null), live: () => livePage('v1', { picker: input.picker ?? false, second: input.second ?? false, list: input.list ?? '', grid: input.grid ?? false }) }[START] ?? (() => bPage('v1', { extraMain: input.extraMain ?? '', ...pageOptions }));
 const dom = new JSDOM(firstPage(), { url: 'https://msp.test/en/puzzle/1', pretendToBeVisual: true });
 const w = dom.window;
 for (const key of Object.getOwnPropertyNames(w)) {
@@ -98,6 +134,10 @@ for (const key of Object.getOwnPropertyNames(w)) {
 }
 for (const key of ['Event', 'CustomEvent', 'EventTarget', 'DOMException', 'Node', 'Element', 'HTMLElement', 'MutationObserver']) {
     globalThis[key] = w[key];
+}
+// A real Turbo form submission (the board's reveal) builds the form's data with jsdom's FormData, as a browser would
+if (START === 'board') {
+    globalThis.FormData = w.FormData;
 }
 for (const key of ['addEventListener', 'removeEventListener', 'dispatchEvent', 'requestAnimationFrame', 'cancelAnimationFrame', 'getComputedStyle', 'scrollTo']) {
     globalThis[key] = w[key].bind(w);
@@ -127,16 +167,21 @@ const requests = [];
 const componentRequests = [];
 const freshOptions = { notices: input.freshNotices !== undefined ? input.freshNotices : (input.notices ?? null), launcher: input.freshLauncher !== undefined ? input.freshLauncher : (input.launcher ?? null) };
 // `freshStatus`: the page's answer has another status; `freshAssetsChanged`: a deploy changed the tracked assets
-let answer = (path) => ({
+let answer = (path) => (path === '/en/ladder-rows' ? {
+    // `rowsStatus`: 204 - nothing to reveal (the board changed since the page loaded)
+    status: input.rowsStatus ?? 200,
+    body: (input.rowsStatus ?? 200) === 204 ? null : revealStream,
+    type: 'text/vnd.turbo-stream.html; charset=utf-8',
+} : {
     status: path === '/en/puzzle/1' ? (input.freshStatus ?? 200) : 200,
     body: path === '/en/puzzle/1'
-        ? (START === 'live' ? livePage('v2', { list: input.freshList ?? input.list ?? '', grid: input.grid ?? false }) : bPage('v2', { rows: 2, extraMain: input.freshExtraMain ?? input.extraMain ?? '', ...freshOptions, assets: input.freshAssetsChanged ? '<script src="/build/app.2.js" data-turbo-track="reload"></script>' : '' }))
+        ? (START === 'board' ? boardPage('v2') : START === 'live' ? livePage('v2', { list: input.freshList ?? input.list ?? '', grid: input.grid ?? false }) : bPage('v2', { rows: 2, extraMain: input.freshExtraMain ?? input.extraMain ?? '', ...freshOptions, assets: input.freshAssetsChanged ? '<script src="/build/app.2.js" data-turbo-track="reload"></script>' : '' }))
         : otherPage(`${path} fetched`),
 });
 // The account notices alone (native_account_notices): the region with what the server has now
 const noticeRequests = [];
 // A component's own request: the server's render of it (v3), or what a scenario says
-let componentAnswer = () => ({ status: 200, body: liveRoot('v3') });
+let componentAnswer = () => ({ status: 200, body: START === 'board' ? boardRoot('v3') : liveRoot('v3') });
 let componentsOffline = false;
 const fetchStub = async (url, options = {}) => {
     const target = new URL(String(url.url ?? url), 'https://msp.test');
@@ -146,6 +191,10 @@ const fetchStub = async (url, options = {}) => {
         const sent = options.body && typeof options.body.get === 'function' ? String(options.body.get('data')) : decodeURIComponent(String(options.body ?? target.search));
         const updates = sent.match(/"updated":(\{[^}]+\})/);
         componentRequests.push({ path: target.pathname, liveUrl: headers['X-Live-Url'] ?? null, updates: updates ? updates[1] : null });
+        // `componentDelayMs`: the server's render takes a while (the library keeps the root `aria-busy` meanwhile)
+        if (input.componentDelayMs) {
+            await new Promise((resolve) => setTimeout(resolve, input.componentDelayMs));
+        }
         if (componentsOffline) {
             throw new TypeError('Failed to fetch');
         }
@@ -157,11 +206,30 @@ const fetchStub = async (url, options = {}) => {
         return new Response(`<div id="msp-account-notices">${input.freshNotices ?? ''}</div>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
     }
     requests.push({ path: target.pathname, accept: String(accept ?? '') });
+    // The board's reveal: `rowsOffline` - no connection; `rowsDelayMs` - the answer takes a while (Turbo may cancel it)
+    if (target.pathname === '/en/ladder-rows') {
+        if (input.rowsOffline) {
+            throw new TypeError('Failed to fetch');
+        }
+        if (input.rowsDelayMs) {
+            await new Promise((resolve, reject) => {
+                const timer = setTimeout(resolve, input.rowsDelayMs);
+                options.signal?.addEventListener('abort', () => {
+                    clearTimeout(timer);
+                    reject(new DOMException('The operation was aborted.', 'AbortError'));
+                });
+            });
+        }
+    }
+    // The player taps the board's gap row while the refresh's GET runs
+    if (input.tapDuringGet && target.pathname === '/en/puzzle/1' && !String(accept ?? '').includes('turbo-stream')) {
+        w.document.getElementById('gap-down')?.click();
+    }
     if (input.holdDuringGet && target.pathname === '/en/puzzle/1' && !String(accept ?? '').includes('turbo-stream')) {
         w.document.getElementById('times')?.insertAdjacentHTML('beforeend', '<span hidden data-msp-refresh-hold="1"></span>');
     }
-    const { status, body, redirected = false } = answer(target.pathname);
-    const response = new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    const { status, body, redirected = false, type = 'text/html; charset=utf-8' } = answer(target.pathname);
+    const response = new Response(body, { status, headers: { 'Content-Type': type } });
     if (redirected) {
         Object.defineProperty(response, 'redirected', { value: true });
     }
@@ -169,6 +237,14 @@ const fetchStub = async (url, options = {}) => {
     return response;
 };
 w.fetch = fetchStub;
+// Turbo rethrows a failed request after handling it (a browser logs the unhandled rejection; node would stop here)
+if (input.rowsOffline) {
+    process.on('unhandledRejection', (error) => {
+        if (!(error instanceof TypeError)) {
+            throw error;
+        }
+    });
+}
 // jsdom has no Fetch API classes: Node's, as a browser's window has them
 w.Response = Response;
 // One fetch, as in a browser (window is the global object there): the library calls the bare `fetch`
@@ -251,6 +327,12 @@ if (input.real) {
     live = await import('../vendor/symfony/ux-live-component/assets/dist/live_controller.js');
     const application = Application.start();
     application.register('live', live.default);
+    if (START === 'board') {
+        // `app: false`: the web (no hold - the web has no page cache)
+        w.isNativeApp = input.app !== false;
+        application.register('times-board', (await import('../assets/controllers/times_board_controller.js')).default);
+        application.register('leaderboard-window', (await import('../assets/controllers/leaderboard_window_controller.js')).default);
+    }
     // A picker its controller builds (TomSelect, ux-autocomplete): when a re-render puts the server's plain field back,
     // the controller's own MutationObserver builds the picker again - a microtask later, so for that moment the page is
     // taller (F16: the profile chart's brand picker, 64 px instead of 32)
@@ -698,30 +780,59 @@ switch (input.scenario) {
         out.after = state();
         break;
     }
-    // A full Times board (LadderTable, fullBoard): its "Show more" / gap row bring rows by a Turbo Stream, outside the Live
-    // Component's own renders (LadderRowsController, #624). What does a refresh's re-render of the board do with them?
-    // `via`: `back` (the copy restored, then refreshed) or `shown` (the live page shown again)
-    case 'revealed-rows': {
-        const board = (version) => `<table><tbody id="rows"><tr id="row-0"><td>1 ${version}</td></tr><tr id="row-1"><td>2 ${version}</td></tr>`
-            + `<tr class="gap"><td>6 more</td></tr><tr id="row-8"><td>9 ${version}</td></tr></tbody></table>`
-            + `<form id="more" data-turbo-stream><input name="limit" value="2"></form>`;
-        const withBoard = (html, version) => html.replace('<p id="times-text">', `${board(version)}<p id="times-text">`);
+    // A full Times board (class B): the gap row's reveal by a real Turbo Stream answer (LadderRowsController, #624) with the
+    // real times_board_controller.js, then Back to the copy or the page shown again. `reveal`: tap the gap row first;
+    // `quiet`: the background refresh is re-rendering the board at the tap (it waits for that render); `rowsStatus` 204:
+    // nothing came; `via`: `back` | `shown`
+    case 'board': {
         let visibility = 'visible';
         Object.defineProperty(w.document, 'visibilityState', { get: () => visibility, configurable: true });
-        // The board as the server rendered it first (a render of the component itself)
-        componentAnswer = () => ({ status: 200, body: withBoard(liveRoot('v1'), 'v1') });
-        await settle(50);
-        const component = await live.getComponent($('#live-1'));
-        await component.render();
-        await settle(100);
-        // The player taps the gap row: the stream puts rows 3-8 in its place and the form's window moves on
-        const gap = $('#rows .gap');
-        gap.insertAdjacentHTML('afterend', [3, 4, 5, 6, 7, 8].map((rank) => `<tr id="row-${rank - 1}"><td>${rank} v1</td></tr>`).join(''));
-        gap.remove();
-        $('#more').outerHTML = '<form id="more" data-turbo-stream><input name="limit" value="8"></form>';
-        out.revealed = [...w.document.querySelectorAll('#rows tr')].map((row) => row.id || row.className);
-        answer = (path) => ({ status: 200, body: path === '/en/puzzle/1' ? withBoard(livePage('v2'), 'v2') : otherPage(`${path} fetched`) });
-        componentAnswer = () => ({ status: 200, body: withBoard(liveRoot('v3'), 'v3') });
+        const focused = [];
+        const focus = w.HTMLElement.prototype.focus;
+        w.HTMLElement.prototype.focus = function (...args) {
+            if (this.id) {
+                focused.push(this.id);
+            }
+            return focus.apply(this, args);
+        };
+        const rowsNow = () => [...w.document.querySelectorAll('#times-board-rows tr')].map((row) => (row.id === 'times-board-gap' ? 'gap' : row.id));
+        const held = () => w.document.querySelector('#board [data-msp-refresh-hold]') !== null;
+        const rowRequests = () => requests.filter((request) => request.path === '/en/ladder-rows');
+        await settle(150);
+        const generation = w.localStorage.getItem('msp-page-cache-generation');
+        if (input.quiet) {
+            $('#board').setAttribute('data-msp-quiet-render', '');
+        }
+        if (input.reveal) {
+            $('#gap-down').click();
+            await settle(200);
+            out.atTap = { requests: rowRequests().length, rows: rowsNow(), held: held(), disabled: $('#more-button')?.disabled ?? null };
+            if (input.quiet) {
+                $('#board').removeAttribute('data-msp-quiet-render');
+                await settle(300);
+            }
+        }
+        // The tap lands while the library re-renders the board from the server (`aria-busy` on its root, a real morph)
+        if (input.liveRender) {
+            const component = await live.getComponent($('#board'));
+            const rendering = component.render();
+            await settle(60);
+            out.busyAtTap = $('#board').getAttribute('aria-busy');
+            $('#gap-down').click();
+            await settle(60);
+            out.atTap = { requests: rowRequests().length, rows: rowsNow(), held: held(), disabled: $('#more-button')?.disabled ?? null };
+            await rendering;
+            await settle(500);
+            out.rowTexts = [...w.document.querySelectorAll('#times-board-rows tr')].map((row) => row.textContent.trim());
+            out.boardTextAfterRender = text('board-text');
+        }
+        out.revealed = rowsNow();
+        out.rowRequests = rowRequests().map((request) => request.accept);
+        out.heldAfterReveal = held();
+        out.generationKept = w.localStorage.getItem('msp-page-cache-generation') === generation;
+        out.focusedAtReveal = [...focused];
+        out.buttonsReady = [...w.document.querySelectorAll('#board form button')].every((button) => !button.disabled && !button.hasAttribute('aria-disabled'));
+        focused.length = 0;
         if (input.via === 'shown') {
             w.document.body.setAttribute('data-msp-fetched-at', String(Date.now() - 60000));
             visibility = 'hidden';
@@ -730,15 +841,20 @@ switch (input.scenario) {
             visibility = 'visible';
             w.document.dispatchEvent(new w.Event('visibilitychange'));
             await settle(800);
-        } else {
+        } else if (input.via === 'back') {
             await leave();
             await back();
             await settle(600);
+            out.backFromCopy = log.filter((entry) => entry.event === 'started' && entry.action === 'restore').map((entry) => entry.hasCachedSnapshot);
         }
         out.board = {
-            rows: [...w.document.querySelectorAll('#rows tr')].map((row) => row.id || row.className),
-            limit: w.document.querySelector('#more input')?.getAttribute('value') ?? null,
+            rows: rowsNow(),
+            limit: $('#times-board-more input[name="limit"]')?.getAttribute('value') ?? null,
+            text: text('board-text'),
+            held: held(),
         };
+        out.page = text('text');
+        out.focusedAfter = [...focused];
         break;
     }
     // Rows keyed by id or not: a row that arrives above on a page shown again (outside a component Turbo's morph, inside

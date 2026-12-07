@@ -1463,7 +1463,8 @@ A pages with both current shells (`no-preview`), the web, TestFlight 1.0.0 and a
   the page just left: Android's navigator pops to the previous screen and restores it, which must load fresh - seen on
   the emulator). With `no-preview` a forward visit never uses a copy anyway; the guard is there for stage B.
 - **Every WebView drops its copies** (each tab and the sheet have their own): on any Turbo form submission
-  (`turbo:submit-start`, any method), any Live Component action (`request:started` with actions; a re-render without an
+  (`turbo:submit-start`, any method - except a GET form answered with a Turbo Stream into the page, the full Times
+  boards' reveals: `answeredInPlace()`, "Times boards as B"), any Live Component action (`request:started` with actions; a re-render without an
   action does not count), and any change of the viewer (the `data-msp-viewer` of the apps' `msp-native-auth` meta:
   player id + `:member`). A generation in localStorage (`msp-page-cache-generation`) is read at every visit's start, on
   the `storage` event and when the page is shown; each fresh page is stamped on `<body>` with the device clock, the
@@ -1538,7 +1539,7 @@ not change, not even a newline):
 - `brand_puzzles`, `brand_puzzles_page`, `brand_pieces_puzzles`, `puzzle_brands`: lists with counts and the viewer's badges;
 - `players` (Puzzlers): precomputed every 15 minutes + the viewer's suggestions.
 
-Left out on purpose (C, as before): ~~the puzzle list~~ - B since 2026-12-06 ("The puzzle list as B" below). **Ladders** - the overview is B since 2026-12-06, the full boards stay C ("Times boards as B" below).
+Left out on purpose (C, as before): ~~the puzzle list~~ - B since 2026-12-06 ("The puzzle list as B" below). ~~Ladders~~ - the overview is B since 2026-12-06, the full boards since 2026-12-07 ("Times boards as B" below).
 **Messages** - B since 2026-12-06 ("Page cache, after stage B" below); notifications, the chat, every form, clock and
 live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" page and the profile's sub-tabs stay C.
 
@@ -1978,14 +1979,44 @@ Streams - the rows are appended next to the ones on screen, outside the board's 
   The country overview (`ladder_country`) is members-only - the same template and boards for the chosen country, pinned
   for a member by `NativeSnapshotCacheTest` (not walked: the walk account has no membership); a membership that ended
   meanwhile answers the refresh with the redirect to the overview, so the refresh falls back to Turbo's replace visit.
-- **The full boards stay C** (`ladder_*_pieces*`): `NativePageRefreshScriptTest::testAFullBoardStaysFreshItsRevealedRowsWouldNotSurviveARefresh`
-  runs the real Live library on a board whose gap row was revealed by a stream-like change: on **Back** the copy's rows
-  are the library's own and the fresh markup holds the first window - the revealed rows are gone, the gap row is back,
-  the form's window is back at the start; on a live page **shown again** the revealed rows stay (they are the script's)
-  but the gap row comes back between them. Neither is clean. Making them B needs the puzzle list's hold
-  (`data-msp-refresh-hold`: a component holding the mark is never re-rendered by the refresh) - `times_board_controller.js`
-  would put the mark into the board after its first reveal; a board with nothing revealed could re-render as the
-  overview's do (docs/TODO.md).
+- **The full boards are B** (2026-12-07, the 12 `ladder_{solo,pairs,groups}_{500,1000}_pieces[_country]` routes - one
+  reason for all in `NativeSnapshotPolicy`). Before, they stayed C: the rows "Show more" and the gap row bring are the
+  script's (a Turbo Stream), not the board's Live render, so a refresh's re-render lost them on Back (the copy's rows are
+  the library's own, the fresh markup holds the first window) and put the gap row back between them on a live page shown
+  again. Four parts make them B:
+  - **The puzzle list's hold** - `times_board_controller.js` (apps only) puts `<span hidden data-msp-refresh-hold="1">`
+    into the board's Live root (a child of the root `div`, outside the table and every part a stream replaces) when a
+    reveal is **sent**, not when its rows arrive: a refresh whose GET is running asks for the hold again right before its
+    re-render and skips the board. A held board is never re-rendered, on Back nor when shown again; the rest of `<main>`
+    is morphed; the page keeps its stamps (the copies' 10-minute cap counts from the board's own fetch, as for the puzzle
+    list). A first reveal that brought no rows takes the mark away again: only an answer that succeeded counts - a 204,
+    a failed request and a reveal cut off by leaving the page (Turbo cancels it; its `turbo:submit-end` carries neither
+    `success` nor an answer - found in review: the copy kept the mark over the first window and stayed stale after
+    Back) do not. A board with nothing revealed is re-rendered like the overview's (from the fresh page's markup, same
+    props).
+  - **A tap during the board's re-render waits** for it (`data-msp-quiet-render` or the library's `aria-busy` on the
+    root; it waits once, at most 10 s), then is sent from the form it was made on (`requestSubmit`) - the render would put the gap row
+    back over the rows it brings. The controller sets its buttons ready at `connect()` (a copy with buttons left
+    disabled).
+  - **The reveal drops no copy**: `native_page_cache.js` dropped every WebView's copies on any Turbo form submission - the
+    reveal's GET form too, which also left the board's own page of an older generation, so it was never kept for Back.
+    A GET form (or button) with `data-turbo-stream` changes nothing on the server (no state change on GET -
+    `StateChangingGetRoutesTest`): `answeredInPlace()` lets it pass. A plain GET form (a visit) and every other method
+    still drop.
+  - **The announcer is said once**: `_window_announcer.html.twig` (the stream's `update` of the announcer) focuses the
+    first new row with scroll and fills the live region when it connects - a copy would run it again on Back and jump to
+    that row. `prepareSnapshot()` takes `[data-controller~="leaderboard-window"]` and `#leaderboard-window-live` out of
+    the copy (never the live page), like flash messages and toasts.
+  Pins: `NativePageRefreshScriptTest` (the real Turbo, live library and both controllers in jsdom, a real stream answer:
+  Back and shown again keep rows 3-8 with "Show more"'s new window, the board not re-rendered, the page around it
+  refreshed, nothing focused again; a tap during the refresh's GET; nothing revealed, a 204, no connection or a reveal
+  cut off by a link = refreshed; a tap during the refresh's or the library's own re-render (a real morph) waits; the web
+  holds nothing), `NativePageCacheScriptTest` (stream GET keeps, plain GET / POST drop; the
+  announcer out of the copy), `NativeSnapshotPolicyTest`, `NativeSnapshotCacheTest` (web, old shells: `no-cache`, no meta),
+  `RefreshedPageRowIdsTest` (rows keyed by the time, unique with every revealed row), `PrivateProfileCanaryTest` (30 seeded
+  pairs push the private player's masked pair below the first window: her id nowhere on the apps' pairs board nor in the
+  stream answer that reveals her pair - the friend she allowed sees her name only there). The web's HTML is byte-identical (no Twig
+  changed; the board diffed before / after for a web user agent - the PR). No app build needed.
 
 ## Verified
 

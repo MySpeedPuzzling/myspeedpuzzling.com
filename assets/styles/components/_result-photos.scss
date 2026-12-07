@@ -75,6 +75,11 @@ $rp-tile-ground: #eef0f4;
     bottom: 4px;
     pointer-events: none;
 
+    // Its sizes apply in a flex row (the leaderboard's .lb-player) - on its own here it must be a block
+    .lb-avatar {
+        display: block;
+    }
+
     .lb-avatar-img {
         box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, .25);
     }

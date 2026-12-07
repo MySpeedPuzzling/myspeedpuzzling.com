@@ -468,6 +468,25 @@ No new table, no migration; nothing of the add form, `puzzle_solving_time` or th
   without morphing it: the old miniatures stay until the new ones are in (no blank, no placeholder flash); an
   unchanged row is not fetched. `docs/features/mobile-apps/native-chrome.md` "Page cache, stage B";
   `NativePageRefreshScriptTest` (Back with a loaded / not yet loaded frame, absolute vs relative URL, shown-again).
+- **Walk** (2026-12-07, the branch served on its own on a clone of the dev data, photos from the measuring seed -
+  the clone's storage has no files for them, so every miniature is imgproxy's placeholder):
+  - Web, desktop 1280 px: the row's slot is 161 px before and after the frame loads (no shift), 5 squares, the fifth
+    "+284", avatars / flags / initials on the corner (the first build drew them squeezed - `.lb-avatar` is inline outside
+    a flex row, fixed), a tap opens the viewer, Open the result opens the result modal, signed in also Report photo;
+    leaderboard rows with the camera pill; "See all" grid 6 columns, 30 a page, pagination, `noindex, follow`.
+  - Web, phone 390 px: the row 96 px before and after, horizontal scroll-snap ending in the "See all 288" tile; the
+    profile's "Photos" row (under the achievements card).
+  - Android emulator (`msp_pixel`, debug app on the walk server through `adb reverse`): row, viewer, system Back closes
+    the viewer first, See all (3 columns), then the newest shown result switched off in the database and Back: the kept
+    page shows 287 and the new first photo within ~1 s, the old miniatures until then (no blank).
+  - iOS Simulator (iPhone 17, Debug build on the walk server; taps through a throwaway UI test - this Xcode has no
+    Simulator window): row, viewer under the glass bar, See all, the same switch-off + Back: 287 at once, the old
+    miniatures until the new row is in (~1-3 s), then the new first photo. Profile row rendered.
+  - Add form (web, signed in; the form is unchanged by this phase): one photo + a save with no time = 422 "Please enter
+    the time" with the cover kept, then the time filled and saved - the result has its cover. **Not walked here**:
+    several photos (their background upload goes to the local Garage, whose CORS allows only the dev stack's origin, not
+    the walk server's), the camera, a throttled network, the add form in the apps - phases 1 and 2 walked those
+    (sections above).
 - **Canaries**: `BlocklistCanaryTest` (the puzzle page, row and grid for the blocker; the player grid 404),
   `PrivateProfileCanaryTest` (the puzzle's and the partner's rows and grids carry neither the photos nor her id for
   strangers; the friend sees them; her own grid 404 for strangers), `DraftCanaryTest` (rows and grids of a hidden

@@ -25,6 +25,9 @@ that would otherwise be forgotten. Newest section on top.
   account in the app lands at the guest Home with "Your account has been deleted"; a pull-to-refresh after 10 s and a
   re-launch no longer show it; Back on Home / Puzzles / Me leaves the app - the pages opened before (puzzle detail, You
   page, Edit profile) are gone from every tab
+- [ ] A deletion that fails after the sign-out (`ConfirmAccountDeletionController` signs out first, then dispatches) is
+  hidden in the apps: the sign-out restarts the tabs, so the "failed" page never shows and the account still exists.
+  Rare (the error reaches Sentry); seen in the emulator walk with a missing Stripe key
 - [ ] Note how many `native_welcome` GETs one landing makes in the server log (not recorded in the walk above)
 - [ ] Only if the review asks or players read mail on another device: confirm with the e-mail's 6-digit code in the app
   (needs columns on `account_deletion_request` + a migration - account-deletion.md "Not built")

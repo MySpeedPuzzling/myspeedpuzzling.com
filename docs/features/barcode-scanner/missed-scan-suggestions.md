@@ -76,7 +76,9 @@ only when the lookup found no puzzle **and** suggested none, from the add form o
 
 **Switch:** `ICECAT_USERNAME` (`.env`: `openIcecat-live`, Open Icecat's public account - no key, no cost). Empty = off:
 the page never asks and never shows "Looking it up…" (`icecat_lookup_enabled()`), the link endpoint does not look.
-`docs/features/feature_flags.md`.
+`docs/features/feature_flags.md`. **Production** uses our own Icecat account (`ICECAT_USERNAME=myspeedpuzzling`) with its
+access token `ICECAT_API_TOKEN` (Infisical, sent as the `api-token` header; Icecat answers "the Icecat user is unknown"
+for that account without it). The token is optional: empty sends no header.
 
 **Licence (Open Icecat terms):** the credit "Product data: Icecat" is shown wherever its data is shown; lookups only -
 nothing from Icecat is stored in our database (only in the cache), nothing is used to train models. Icecat's images

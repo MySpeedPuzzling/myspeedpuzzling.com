@@ -21,8 +21,10 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *   routine and the scan simply shows today's "not found".
  * - Answers are cached: a product for 30 days, "not in Open Icecat" (404, or 403 = only in the paid Full Icecat) for 7
  *   days, a failure never (the next scan asks again).
- * - `ICECAT_USERNAME` empty switches it off. The data is shown to the player, never stored (licence: credit line, no
- *   ML training).
+ * - `ICECAT_USERNAME` empty switches it off. `ICECAT_API_TOKEN` (optional, a secret) goes as the `api-token` header:
+ *   Icecat recommends it on every request, and a request with it skips the account's IP check. Production uses our own
+ *   account + token; `.env` keeps the public `openIcecat-live` (needs no token).
+ * - The data is shown to the player, never stored (licence: credit line, no ML training).
  */
 final readonly class IcecatLookup
 {
@@ -37,6 +39,8 @@ final readonly class IcecatLookup
         private CacheItemPoolInterface $icecatLookupCache,
         #[Autowire(env: 'ICECAT_USERNAME')]
         private string $username,
+        #[Autowire(env: 'ICECAT_API_TOKEN')]
+        private string $apiToken,
         #[Autowire(service: 'monolog.logger.barcode_scanner')]
         private LoggerInterface $logger,
     ) {
@@ -99,7 +103,7 @@ final readonly class IcecatLookup
                 ],
                 'timeout' => self::TIMEOUT_SECONDS,
                 'max_duration' => self::TIMEOUT_SECONDS,
-                'headers' => ['Accept' => 'application/json'],
+                'headers' => $this->headers(),
             ]);
 
             $status = $response->getStatusCode();
@@ -119,6 +123,21 @@ final readonly class IcecatLookup
         }
 
         return self::product($data);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function headers(): array
+    {
+        $headers = ['Accept' => 'application/json'];
+        $token = trim($this->apiToken);
+
+        if ($token !== '') {
+            $headers['api-token'] = $token;
+        }
+
+        return $headers;
     }
 
     /**

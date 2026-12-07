@@ -131,6 +131,25 @@ final class IcecatLookupTest extends TestCase
 
         self::assertSame(2.5, $options['timeout']);
         self::assertSame(2.5, $options['max_duration']);
+        $headers = $options['normalized_headers'] ?? null;
+        self::assertIsArray($headers);
+        self::assertArrayNotHasKey('api-token', $headers);
+    }
+
+    public function testTheAccessTokenGoesAsAHeader(): void
+    {
+        $options = [];
+        $client = new MockHttpClient(function (string $method, string $url, array $requestOptions) use (&$options): MockResponse {
+            $options = $requestOptions;
+
+            return new MockResponse('{}', ['http_code' => 404]);
+        });
+
+        $this->lookup($client, apiToken: 'secret-token')->byEan('5900511105568');
+
+        $headers = $options['normalized_headers'] ?? null;
+        self::assertIsArray($headers);
+        self::assertSame(['api-token: secret-token'], $headers['api-token'] ?? null);
     }
 
     public function testANetworkErrorIsNothing(): void
@@ -220,9 +239,9 @@ final class IcecatLookupTest extends TestCase
         self::assertSame($expected, IcecatLookup::cleanName($productName, $brand, $brandCode));
     }
 
-    private function lookup(MockHttpClient $client, null|ArrayAdapter $cache = null, string $username = 'openIcecat-live'): IcecatLookup
+    private function lookup(MockHttpClient $client, null|ArrayAdapter $cache = null, string $username = 'openIcecat-live', string $apiToken = ''): IcecatLookup
     {
-        return new IcecatLookup($client, $cache ?? new ArrayAdapter(), $username, new Logger('barcode_scanner', [$this->logs]));
+        return new IcecatLookup($client, $cache ?? new ArrayAdapter(), $username, $apiToken, new Logger('barcode_scanner', [$this->logs]));
     }
 
     /**

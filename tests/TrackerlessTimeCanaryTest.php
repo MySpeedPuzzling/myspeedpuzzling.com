@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Query\GetPlayersWithPendingPredictions;
 use SpeedPuzzling\Web\Query\GetPuzzleSolvers;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Query\GetRecentActivity;
+use SpeedPuzzling\Web\Query\GetResultPhotoCounts;
 use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
 use SpeedPuzzling\Web\Query\GetSolveTimeDistribution;
 use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
@@ -425,10 +426,8 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $page = $this->page('/en/puzzle/' . self::PUZZLE);
         self::assertStringNotContainsString('data-testid="result-photos"', $page);
         self::assertStringNotContainsString('team-cover.jpg', $this->page('/en/puzzle/' . self::PUZZLE . '/photos'));
-        $rows = self::getContainer()->get(GetPuzzleSolvers::class)->teamByPuzzleId(self::PUZZLE);
-        foreach ($rows as $row) {
-            self::assertSame(0, $row->photosCount, 'An imported result has no camera');
-        }
+        self::assertSame([], self::getContainer()->get(GetResultPhotoCounts::class)->visibleTo([$pals->id->toString()]), 'An imported result has no camera');
+        self::assertStringNotContainsString('data-testid="result-photos-count"', $page);
     }
 
     public function testStatisticsCountThem(): void

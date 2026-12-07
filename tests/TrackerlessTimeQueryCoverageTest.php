@@ -155,6 +155,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetCommunityPulse.php' => 'The apps\' home-screen widget (docs/features/mobile-apps/widget.md): the numbers count every result of the last 24 hours except imports (`created_via`), the named rows inner-join the tracker and read solo results only - a result nobody has claimed is never named.',
         'Query/GetStopwatchMilestones.php' => self::PER_PLAYER,
         'Query/GetStoredFileReferences.php' => self::WRITE,
+        'Query/GetResultPhotoCounts.php' => 'The leaderboard\'s camera (docs/features/result-photos.md phase 3): photos of rows the leaderboard statements already chose (they decided about suspicious, unfinished and imported results), asked by id - no figure, no other row; an imported result shows no photo (`created_via`).',
         'Value/ResultPhotoPaths.php' => 'A result\'s photos 2-5 of a row the calling query already chose (docs/features/result-photos.md) - no figure, no other row.',
         'MessageHandler/ShowOlderResultPhotosToOthersHandler.php' => '"Show all older photos to others" (docs/features/result-photos.md §1): the player\'s own results with a photo get a switch row - a write about photos, no figure; a result needing verification keeps its photos like any other; an imported result is left out by `created_via`, and has no tracker to match anyway.',
         'Query/GetContentReports.php' => 'The admins\' report list (docs/features/content-reports.md): the photos of the one reported result, whatever it is - admin tooling, no figure.',

@@ -150,6 +150,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetSolvingTimesLookup.php' => self::NEUTRAL,
         'Query/GetStopwatchMilestones.php' => self::PERFORMANCE,
         'Query/GetStoredFileReferences.php' => self::NEUTRAL,
+        'Query/GetResultPhotoCounts.php' => 'The leaderboard\'s camera (docs/features/result-photos.md phase 3): photos of rows the leaderboard statements already chose (they decided about suspicious, unfinished and imported results), asked by id - no figure, no other row; an imported result shows no photo (`created_via`).',
         'Value/ResultPhotoPaths.php' => 'A result\'s photos 2-5 of a row the calling query already chose (docs/features/result-photos.md) - no figure, no other row.',
         'MessageHandler/ShowOlderResultPhotosToOthersHandler.php' => '"Show all older photos to others" (docs/features/result-photos.md §1): the player\'s own results with a photo get a switch row - a write about photos, no figure; a result needing verification keeps its photos like any other; an imported result is left out by `created_via`, and has no tracker to match anyway.',
         'Query/GetContentReports.php' => 'The admins\' report list (docs/features/content-reports.md): the photos of the one reported result, whatever it is - admin tooling, no figure.',

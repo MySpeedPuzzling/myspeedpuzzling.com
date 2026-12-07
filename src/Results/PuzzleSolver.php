@@ -38,9 +38,9 @@ readonly final class PuzzleSolver
         // A single person's result imported from an event and claimed by this player (solo-and-relays.md §1): the
         // event's - released, never edited (PuzzleSolvingTime::canBeModifiedBy())
         public bool $importedFromEvent = false,
-        // The camera on its leaderboard row (docs/features/result-photos.md "As built: phase 3"): the photos of this result
-        // the viewer would see on its result detail - 0 for nearly every result
-        public int $photosCount = 0,
+        // A cover photo is stored: only such a row may get the leaderboard's camera (docs/features/result-photos.md "As
+        // built: phase 3" - whether the viewer sees it is asked for the rows shown, GetResultPhotoCounts)
+        public bool $hasCover = false,
     ) {
     }
 
@@ -70,7 +70,7 @@ readonly final class PuzzleSolver
      *     ranking_opted_out?: bool,
      *     player_avatar?: null|string,
      *     imported_from_event?: null|bool,
-     *     photos_count?: int|string,
+     *     has_cover?: bool,
      *     ...
      * } $row
      */
@@ -101,7 +101,7 @@ readonly final class PuzzleSolver
             playerAvatar: $row['player_avatar'] ?? null,
             datePrecision: DatePrecision::ofStored($row['finished_at_precision']),
             importedFromEvent: ($row['imported_from_event'] ?? false) === true,
-            photosCount: (int) ($row['photos_count'] ?? 0),
+            hasCover: ($row['has_cover'] ?? false) === true,
         );
     }
 

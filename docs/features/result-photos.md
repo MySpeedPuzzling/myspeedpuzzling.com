@@ -442,11 +442,26 @@ No new table, no migration; nothing of the add form, `puzzle_solving_time` or th
   3 / 5 / 6 columns, each photo with its player (puzzle grid) or its puzzle (player grid) and the date, the viewer on a
   tap, Back button with a fallback. `noindex, follow`: the photos are the players' own and may be switched off any
   time - the puzzle page and the profile are what search engines get. Apps' top bar: "Photos" (`NativeTitlesTest`).
-- **Leaderboard camera** (solo, pairs, teams): `photos_count` added to the three `GetPuzzleSolvers` statements (no
-  statement more) = the count the result detail shows the viewer (`sqlVisibleToViewer()`: cover + photos 2-5, for
-  whoever may edit the result also when private); a grey pill with a camera in the row's badges
-  (`_leaderboard_time_badges.html.twig` `photos`), no thumbnail - the row itself opens the result detail. Rows keep
-  their ids and widths. The relax and unfinished rows keep their old `hasPhoto` camera (`docs/TODO.md`).
+- **Leaderboard camera** (solo, pairs, teams): the three `GetPuzzleSolvers` statements only say whether a row has a
+  cover (`has_cover` → `PuzzleSolver::$hasCover` / `PuzzleSolversGroup::$hasCover`, a column they already read); after
+  the table picks the rows it shows, `PuzzleTimes` asks `GetResultPhotoCounts::visibleTo()` for the best times of the
+  shown rows with a cover - one statement by primary key, **none** when no shown row has a cover (every puzzle without
+  photos, all fixtures, so the page budgets did not move) - the count the result detail shows the viewer
+  (`sqlVisibleToViewer()`: cover + photos 2-5, for whoever may edit the result also when private). A grey pill with a
+  camera in the row's badges (`_leaderboard_time_badges.html.twig` `photos`), no thumbnail - the row itself opens the
+  result detail. Rows keep their ids and widths. The relax and unfinished rows keep their old `hasPhoto` camera
+  (`docs/TODO.md`).
+  - Why not inside the leaderboard statements (the first build): the visibility subqueries were costed for every
+    result of the puzzle, and the biggest puzzle's solo statement passed Postgres' JIT threshold - 28 → 58 ms, pairs
+    36 → 50 ms, teams 2.6 → 5.9 ms on the measuring copy.
+- **Performance** (measured on a clone of the dev data with 24,868 seeded `result_media` rows, 40 % shown, and 24,834
+  `result_photo` rows; best of 7): the leaderboard statements as on `main` (solo 5,048 rows 27.5 → 28.9 ms, pairs
+  37.6 → 36.4, teams 2.0 → 2.0 - noise); the camera statement for 100 shown rows with a cover 0.7-0.9 ms. Summary +
+  row of the puzzle with the most results (5,623 results, 288 photos) 6.9 + 12.8 ms, of the puzzle with the most
+  covers 7.4 + 9.3 ms; the heaviest tracker's profile 9.7 + 10.6 ms, the heaviest team member 1.7 ms. Plans: the FK
+  index on `puzzle_id`, `idx` on `player_id`, `custom_pst_team_puzzlers_gin`, `result_photo`'s index on its result;
+  `result_media` is one hashed scan (~2 ms at this size, its primary key is used for single results; re-check when
+  it grows, `docs/TODO.md`). No `custom_*` index added.
 - **Apps** (class B pages): the grids are class B (`NativeSnapshotPolicy::REFRESH_ROUTES`: links and viewers only). The
   puzzle page and the profile keep a loaded frame on Back / shown-again as before, but `native_page_refresh.js`
   (`reloadChangedFrame()`) loads a kept frame whose `src` the fresh page changed - the photo row with another stamp -

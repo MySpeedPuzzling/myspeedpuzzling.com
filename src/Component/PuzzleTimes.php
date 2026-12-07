@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Component;
 use SpeedPuzzling\Web\Message\ChangeLeaderboardChartView;
 use SpeedPuzzling\Web\Query\GetMyRelaxSolves;
 use SpeedPuzzling\Web\Query\GetPuzzleSolvers;
+use SpeedPuzzling\Web\Query\GetResultPhotoCounts;
 use SpeedPuzzling\Web\Results\MyRelaxSolve;
 use SpeedPuzzling\Web\Results\PlayersPerCountry;
 use SpeedPuzzling\Web\Results\PuzzleSolver;
@@ -176,6 +177,14 @@ final class PuzzleTimes
      */
     public array $gapsBefore = [];
 
+    /**
+     * The camera on the rows shown (docs/features/result-photos.md "As built: phase 3"): photos the viewer would see on the
+     * result detail of a row's best time - asked only for shown rows with a cover, so a puzzle without photos costs nothing
+     *
+     * @var array<string, int>
+     */
+    public array $photoCounts = [];
+
     // Rows after the last row shown - what "Show more" / "Show all" under the table reveal
     public int $rowsBelowCount = 0;
 
@@ -246,6 +255,7 @@ final class PuzzleTimes
         readonly private MessageBusInterface $messageBus,
         readonly private GetMyRelaxSolves $getMyRelaxSolves,
         readonly private RelaxSolvesBoard $relaxSolvesBoard,
+        readonly private GetResultPhotoCounts $getResultPhotoCounts,
     ) {
     }
 
@@ -698,6 +708,15 @@ final class PuzzleTimes
 
         $this->rowsBelowCount = $window->rowsBelow();
         $this->ownRowBeyondLimit = $window->ownRowBeyondLimit();
+
+        $withCover = [];
+        foreach ($this->visibleTimes as $rows) {
+            $best = $rows[0] ?? null;
+            if ($best !== null && $best->hasCover) {
+                $withCover[] = $best->timeId;
+            }
+        }
+        $this->photoCounts = $this->getResultPhotoCounts->visibleTo($withCover);
 
         $this->describeViewerPosition();
     }

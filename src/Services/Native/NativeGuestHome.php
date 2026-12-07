@@ -25,11 +25,14 @@ final readonly class NativeGuestHome
 {
     public const int COMMUNITY_CACHE_SECONDS = 600;
     public const int SHOWCASE_CACHE_SECONDS = 21600;
+    // Like HomepageStatistics: a minute
+    public const int CATALOGUE_CACHE_SECONDS = 60;
     // 4 rows of 6 on the wall; fewer covers repeat, fewer than WALL_MINIMUM leave the wall out (a young catalogue, dev)
     public const int WALL_COVERS = 24;
     public const int WALL_MINIMUM = 8;
     private const string COMMUNITY_CACHE_KEY = 'native_guest_home_community_v1';
-    private const string SHOWCASE_CACHE_KEY = 'native_guest_home_showcase_v1';
+    private const string SHOWCASE_CACHE_KEY = 'native_guest_home_wall_v1';
+    private const string CATALOGUE_CACHE_KEY = 'native_guest_home_catalogue_v1';
 
     public function __construct(
         private GetCommunityPulse $getCommunityPulse,
@@ -68,21 +71,30 @@ final readonly class NativeGuestHome
     }
 
     /**
-     * The wall: four rows of six cover paths (empty when the catalogue has too few landscape covers), and the
-     * catalogue's puzzle count
+     * The wall: four rows of six cover paths (empty when the catalogue has too few landscape covers)
      *
-     * @return array{rows: list<list<string>>, puzzles: int}
+     * @return list<list<string>>
      */
-    public function showcase(): array
+    public function wall(): array
     {
-        /** @var array{rows: list<list<string>>, puzzles: int} */
+        /** @var list<list<string>> */
         return $this->cache->get(self::SHOWCASE_CACHE_KEY, function (ItemInterface $item): array {
             $item->expiresAfter(self::SHOWCASE_CACHE_SECONDS);
 
-            return [
-                'rows' => self::rows($this->getGuestHomeShowcase->wallCovers(self::WALL_COVERS)),
-                'puzzles' => $this->getGuestHomeShowcase->cataloguePuzzles(),
-            ];
+            return self::rows($this->getGuestHomeShowcase->wallCovers(self::WALL_COVERS));
+        });
+    }
+
+    /**
+     * How many puzzles the catalogue holds (the numbers pill)
+     */
+    public function cataloguePuzzles(): int
+    {
+        /** @var int */
+        return $this->cache->get(self::CATALOGUE_CACHE_KEY, function (ItemInterface $item): int {
+            $item->expiresAfter(self::CATALOGUE_CACHE_SECONDS);
+
+            return $this->getGuestHomeShowcase->cataloguePuzzles();
         });
     }
 

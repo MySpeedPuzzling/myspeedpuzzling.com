@@ -26,4 +26,20 @@ final class PuzzlingTimeFormatterTest extends TestCase
         yield 'hours' => [3725, '+01:02:05'];
         yield 'three-digit hours' => [652738, '+181:18:58'];
     }
+
+    #[DataProvider('provideShortTimes')]
+    public function testShortTime(int $seconds, string $expected): void
+    {
+        self::assertSame($expected, (new PuzzlingTimeFormatter())->shortTime($seconds));
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function provideShortTimes(): iterable
+    {
+        yield 'under an hour' => [2292, '38:12'];
+        yield 'seconds only' => [7, '00:07'];
+        yield 'hours' => [8095, '02:14:55'];
+    }
 }

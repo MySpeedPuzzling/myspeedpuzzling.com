@@ -96,7 +96,8 @@ final class NativeGuestHomeTest extends WebTestCase
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $solves->eq(0)->text());
         self::assertCount(0, $solves->eq(0)->filter('.guest-home-solve-seconds'));
         self::assertCount(1, $solves->eq(0)->filter('.guest-home-solve-ago'));
-        self::assertSame('00:36:40', $solves->eq(1)->filter('.guest-home-solve-seconds')->text());
+        // Under an hour without the empty hours
+        self::assertSame('36:40', $solves->eq(1)->filter('.guest-home-solve-seconds')->text());
         self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, $solves->eq(0)->attr('href'));
         self::assertSame('/en/recent-activity', $today->filter('[data-testid="native-welcome-today-more"]')->attr('href'));
         self::assertMatchesRegularExpression('/\d+ puzzles finished by \d+ puzzlers?/', $today->filter('.guest-home-today-sum')->text());
@@ -108,6 +109,6 @@ final class NativeGuestHomeTest extends WebTestCase
         $crawler = $browser->request('GET', self::URL, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
 
         self::assertResponseIsSuccessful();
-        self::assertMatchesRegularExpression('/^[\d ]+\+ puzzles · [\d ]+\+ puzzlers$/', trim($crawler->filter('[data-testid="native-welcome-numbers"]')->text()));
+        self::assertMatchesRegularExpression('/^[\d,]+\+ puzzles · [\d,]+\+ puzzlers$/', trim($crawler->filter('[data-testid="native-welcome-numbers"]')->text()));
     }
 }

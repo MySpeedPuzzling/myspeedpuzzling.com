@@ -48,7 +48,9 @@ html.native-app {
         animation: guest-home-drift 60s linear infinite;
 
         &:nth-child(2) { animation-direction: reverse; margin-left: -3.75rem; }
-        &:nth-child(3) { margin-left: -1.25rem; }
+        // The third row runs behind the title and the subline: quieter, so nothing there competes with the text (Jan
+        // 2026-12-07 on the emulator: full was too busy, .3 too faint - halfway)
+        &:nth-child(3) { margin-left: -1.25rem; opacity: .65; }
 
         img {
             flex: 0 0 auto;
@@ -62,9 +64,9 @@ html.native-app {
         }
     }
 
-    // The fourth strip, faint, runs behind the title and the subline (Jan 2026-12-07)
+    // The fourth strip, behind the subline and the buttons (Jan 2026-12-07): as quiet as the third
     .guest-home-wall-row--faint {
-        opacity: .5;
+        opacity: .65;
         margin-left: -5.625rem;
         animation-direction: reverse;
     }
@@ -129,7 +131,8 @@ html.native-app {
         letter-spacing: -.015em;
         text-align: center;
         text-wrap: balance;
-        color: $gray-900;
+        // Near-black over the quiet covers: more contrast than $gray-900, less harsh than #000 (Jan 2026-12-07)
+        color: #111;
     }
 
     .guest-home-subline {
@@ -138,11 +141,13 @@ html.native-app {
         line-height: 1.5;
         text-align: center;
         text-wrap: pretty;
-        color: $gray-700;
+        // A hair lighter than the title, clearly darker than the usual $gray-700 (Jan 2026-12-07)
+        color: #1f2430;
     }
 
+    // Air around the link: under the buttons and before today's card (Jan 2026-12-07, two rounds of +8 px)
     .guest-home-browse {
-        margin: .5rem 0 .875rem;
+        margin: .9375rem 0 1.875rem;
         text-align: center;
 
         a {

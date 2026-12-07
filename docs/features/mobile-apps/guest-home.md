@@ -11,18 +11,21 @@ seconds.
 
 ## What it shows, top to bottom
 
-1. **The puzzle wall**: four tilted rows of real puzzle covers drifting sideways, the fourth faint (50 % opacity, Jan's
-   round 2), fading to white where the text starts. Decorative (`aria-hidden`).
-2. **The numbers pill**: the mascot + "49 300+ puzzles · 12 800+ puzzlers" - the catalogue's approved puzzles and the
-   registered players, rounded down to three significant digits (`RoundedDownCount`, Twig `|rounded_down`), never
-   counting up (the page is loaded fresh on every Home tap).
+1. **The puzzle wall**: four tilted rows of real puzzle covers drifting sideways, fading to white where the text
+   starts. The rows behind the text are quieter so nothing competes with it (Jan on the emulator, 2026-12-07: full opacity
+   was too busy, 30 % too faint): the third (behind the title and subline) and the fourth (Jan's round 2) at 65 %. Decorative (`aria-hidden`).
+2. **The numbers pill**: the mascot + "49,000+ puzzles · 12,500+ puzzlers" - every puzzle of the catalogue but a secret
+   one (`hide_until`) and the registered players, rounded down to the nearest 500 (`RoundedDownCount`, Twig
+   `|rounded_down`) and written with the locale's thousands separator like the store listings (en 12,500 · cs/fr
+   12 500 · de/es 12.500); below 1,000 as it is. It never counts up (the page is loaded fresh on every Home tap).
 3. **Title + subline**: "Your puzzles, all in one place" / "Keep every puzzle you finish, at your own pace or against
    the clock, and see what puzzlers around the world are doing." Not "Your puzzle times": that spoke to speed puzzlers
    only and turned relaxed puzzlers away (Jan). Never "compete" or times alone.
 4. **Sign in** (filled - most installs at launch are web players, Jan) and **Create an account** (outline), both with
    `return=/native/after-sign-in`; "Browse puzzles without an account" → the Puzzles tab (`tab-links`) or the list.
 5. **Today in the community**: "1 271 puzzles finished by 640 puzzlers" and the three latest solves (cover, puzzle,
-   player · pieces, the time small on the right with "x min ago"; a relax solve has no time), each a link to the
+   player · pieces, the time small on the right - "38:12" under an hour, `|shortTime` - with "x min ago"; a relax
+   solve has no time), each a link to the
    puzzle; "See what everyone is puzzling" → the live feed `recent_activity` (public; the page the home-screen widget
    opens too). Left out when nothing was solved in the last 24 hours. A soft shadow lifts the card off the white page.
 
@@ -37,9 +40,10 @@ goes.
 - `community()` - 10 minutes: `GetCommunityPulse::lastDay()`, the widget's rules for who is named (public players
   nobody blocked, solo results with a tracker, not imported, not suspicious, no secret puzzle). The solves carry the
   puzzle id and its image (`hide_image_until` respected) since 2026-12-07; the widget's JSON does not.
-- `showcase()` - 6 hours: `GetGuestHomeShowcase::wallCovers(24)` = the most solved approved puzzles with a landscape
-  cover (`image_ratio` 1.15-1.9; held-back covers and secret puzzles never) and `cataloguePuzzles()`. Fewer than 8
-  covers (a young catalogue, dev) leave the wall out (`guest-home--plain`); fewer than 24 repeat.
+- `wall()` - 6 hours: `GetGuestHomeShowcase::wallCovers(24)` = the most solved approved puzzles with a landscape
+  cover (`image_ratio` 1.15-1.9; held-back covers and secret puzzles never). Fewer than 8 covers (a young catalogue,
+  dev) leave the wall out (`guest-home--plain`); fewer than 24 repeat.
+- `cataloguePuzzles()` - a minute, like `HomepageStatistics` (the puzzlers' count comes from there).
 
 Canaries: `BlocklistCanaryTest` and `PrivateProfileCanaryTest` (the widget's tests request the guest Home too).
 Tests: `NativeGuestHomeTest`, `NativeEndpointsTest`, `AccountDeletedNoticeTest`.

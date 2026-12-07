@@ -80,7 +80,8 @@ final class NativeWelcomeController extends AbstractController
 
         $response = $this->render('native/welcome.html.twig', [
             'puzzlers' => $this->homepageStatistics->all()['players'],
-            'showcase' => $this->guestHome->showcase(),
+            'wall_rows' => $this->guestHome->wall(),
+            'catalogue_puzzles' => $this->guestHome->cataloguePuzzles(),
             'community' => $this->guestHome->community(),
             'account_deleted_notice' => $accountDeletedNotice,
         ]);

@@ -57,15 +57,14 @@ SQL;
     }
 
     /**
-     * The approved puzzles of the catalogue that anybody may see (a secret puzzle before its reveal is not counted)
+     * The puzzles of the catalogue - all of them but a secret one before its reveal (`hide_until`)
      */
     public function cataloguePuzzles(): int
     {
         $query = <<<SQL
 SELECT COUNT(*)
 FROM puzzle
-WHERE puzzle.approved = true
-    AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= CAST(:now AS timestamp))
+WHERE puzzle.hide_until IS NULL OR puzzle.hide_until <= CAST(:now AS timestamp)
 SQL;
 
         $count = $this->database->executeQuery($query, [

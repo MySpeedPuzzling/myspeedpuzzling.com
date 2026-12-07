@@ -13,7 +13,6 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block full_content %}
-    {% set wall_rows = showcase.rows %}
     {# The page is loaded fresh on every Home tap (NativeSnapshotPolicy never keeps it): the drift goes on from where the clock is, it does not start over #}
     {% set wall_clock = now()|date('U') %}
     <section class="guest-home{{ wall_rows is empty ? ' guest-home--plain' }}" data-testid="native-welcome" data-controller="native-auth-gate">
@@ -49,8 +48,8 @@
             <div class="guest-home-pill" data-testid="native-welcome-numbers">
                 <img src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
                 <span>{{ 'native_app.welcome.numbers'|trans({
-                    '%puzzles%': '<b>' ~ showcase.puzzles|rounded_down|plain_number ~ '+</b>',
-                    '%puzzlers%': '<b>' ~ puzzlers|rounded_down|plain_number ~ '+</b>',
+                    '%puzzles%': '<b>' ~ catalogue_puzzles|rounded_down ~ '+</b>',
+                    '%puzzlers%': '<b>' ~ puzzlers|rounded_down ~ '+</b>',
                 })|raw }}</span>
             </div>
 
@@ -85,7 +84,7 @@
                                 <span class="guest-home-solve-meta">{{ solve.player }} · {{ 'pieces_count'|trans({'%count%': solve.pieces})|raw }}</span>
                             </span>
                             <span class="guest-home-solve-time">
-                                {% if solve.seconds is not null %}<span class="guest-home-solve-seconds">{{ solve.seconds|puzzlingTime }}</span>{% endif %}
+                                {% if solve.seconds is not null %}<span class="guest-home-solve-seconds">{{ solve.seconds|shortTime }}</span>{% endif %}
                                 <span class="guest-home-solve-ago">{{ solve.at|ago }}</span>
                             </span>
                         </a>

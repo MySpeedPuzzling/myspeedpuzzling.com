@@ -70,6 +70,9 @@ messages stay out.
 - Chat reports have no pending-dedupe or daily cap (unlike `ReportContentHandler`): every "Report conversation" POST
   stores a row and sends an e-mail. Add the same rules (one pending per reporter + conversation, ≤ 20 a day) if the
   inbox ever gets flooded.
+- `GetReports` inner-joins both chat participants, so a chat report whose other side deleted the account is neither on
+  `/admin/moderation` nor at `admin_report_detail` (the e-mail's link 404s for it) - the e-mail is the only trace;
+  LEFT JOIN with the conversation's stored names would fix it.
 - Other surfaces with one player's text that have no Report yet: ratings, partner-finder listings, pair/team names,
   organisation page sections.
 - (Decided 2026-12-02) Reports about a deleted account are kept without the link; no retention limit is set yet - a

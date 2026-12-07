@@ -1,0 +1,22 @@
+{#
+    The Photos page's tabs (docs/features/galleries.md §6.2): `?view=official|community`, the current one `aria-current`.
+    Official is a tab only when it has photos or for the event's team - otherwise there is one tab and no tab bar. In the
+    apps a tab replaces the page (Back leaves the page, not the tab - the profile tabs' precedent).
+
+    Variables: view, official_shown, summary, route, route_parameters
+#}
+{% if official_shown %}
+    {%- set replace = is_native_app() ? ' data-turbo-action="replace"' : '' -%}
+    <nav class="ep-tabs" aria-label="{{ 'event_photos.tabs.aria'|trans }}">
+        <ul class="nav nav-pills small">
+            {% for tab in ['community', 'official'] %}
+                {%- set count = tab == 'official' ? summary.official : summary.community -%}
+                <li class="nav-item">
+                    <a class="nav-link py-1 px-3 {{ view.value == tab ? 'active' }}" {% if view.value == tab %}aria-current="page" {% endif %}href="{{ path(route, route_parameters|merge({view: tab})) }}"{{ replace|raw }} data-testid="event-photos-tab-{{ tab }}">
+                        {{- ('event_photos.tabs.' ~ tab)|trans }} <span class="ep-tab-count">{{ count }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+{% endif %}

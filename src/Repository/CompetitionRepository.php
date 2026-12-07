@@ -58,6 +58,19 @@ readonly final class CompetitionRepository
         return $competition ?? throw new CompetitionNotFound();
     }
 
+    /**
+     * A one-time event's page by its slug (docs/features/galleries.md §6.1 event_photos). An edition's slug is unique only
+     * within its series - a standalone event holding the slug wins (EventDetailController's lookup)
+     *
+     * @throws CompetitionNotFound
+     */
+    public function getBySlug(string $slug): Competition
+    {
+        $competition = $this->entityManager->getRepository(Competition::class)->findOneBy(['slug' => $slug], ['series' => 'DESC']);
+
+        return $competition ?? throw new CompetitionNotFound();
+    }
+
     public function delete(Competition $competition): void
     {
         $this->entityManager->remove($competition);

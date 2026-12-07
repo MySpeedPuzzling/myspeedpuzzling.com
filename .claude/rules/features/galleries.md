@@ -10,6 +10,10 @@ paths:
   - "templates/gallery/**"
   - "templates/photo_wall/**"
   - "templates/_share_link_button.html.twig"
+  - "src/**/*EventPhotos*"
+  - "templates/event_photos/**"
+  - "templates/event_parts/_photos_card.html.twig"
+  - "assets/styles/_event-photos.scss"
   - "tests/**/*Gallery*"
   - "tests/**/*EventPhoto*"
   - "docs/features/galleries.md"
@@ -80,3 +84,22 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   row, own `player_photos`, account menu "My galleries", the Edit profile notice. Never kept in the apps:
   `my_galleries`, `photo_wall`. Guards: `GalleryAccessCanaryTest`, `PhotoWallFlowTest`, `GalleryPagesQueryBudgetTest`,
   `GalleriesFlagOffTest`, gallery cases in the Blocklist / PrivateProfile / CopyPhotos canaries.
+- **Event Photos page (E1)**: `event_photos` (`/en/events/{slug}/photos`) / `edition_photos`
+  (`/en/series/{seriesSlug}/{editionSlug}/photos`; an edition's event path 301s there) and `event_photos_by_id`
+  (302 to either - the ⋯ menu and the page editor hint know only the id), `AbstractEventPhotosPageController`.
+  Flag off → 404 before any read. Not publicly visible → `DraftNotVisible` except for the team
+  (`CompetitionEditVoter::COMPETITION_EDIT`, admins too), whose preview lists no finish (none is public yet). Tabs
+  (`EventPhotosView`, `?view=`): Official only with photos or for the team (always 0 until E2 uploads), else Community.
+  `GetEventPhotos` wraps `communityOfCompetition()` / `summaryOfCompetition()`; `withHidden: true` (the team) lifts
+  only the `event_hidden_result` exclusion and marks rows (`SharedResultPhoto::$hiddenFromEvent`) - every other rule
+  stays. noindex (meta + header). Hide / Show again: POST `event_result_photos_hide|unhide` + session CSRF
+  `event_photos_manage_<id>` → `HideResultFromEventPhotos` / `ShowResultInEventPhotosAgain` (`SerializedByLock`
+  `event-photos-<id>`, handler re-checks the team via `EventPhotosManagement`, idempotent).
+- **Event page card (E1)**: `GetCompetitionEvents::byId(withPhotos: true)` adds `has_photos` (finishes only, everyone's
+  view) to the event's own statement (+0); `EventPhotosEntry::forEventPage()` shows `event_parts/_photos_card` with
+  photos, or as an invitation from the first day until 30 days after the last; never with the flag off.
+- **Event card (E1)**: `event_photos_card` `/event-photos-card/{id}-{locale}-{version}.jpg` (locale-free route, the
+  sharer's language in the path; ja draws English - no CJK font). Facts = `GetEventPhotos::cardFacts()` (publicly
+  visible only, the everyone view via `cardOfCompetition()`); the page's og:image version is computed from the guest
+  page's own rows (+0 statements). Current version → kept card, private max-age ≤ 1 h + ETag; any other → drawn,
+  `no-cache`. Own limiter `event_photos_card`. Old event addresses: `EventUrlRedirectSubscriber` maps photos routes.

@@ -39,6 +39,7 @@ final class NativeNoDeadTapsTest extends WebTestCase
         'internal_api_finished_photo' => 'the internal admin API, a server-to-server call',
         'photo_stash_preview' => 'the preview <img> of a photo being uploaded, loaded by the page itself',
         'voucher_image' => 'a printed voucher\'s picture, linked only from the vouchers console export (vouchers are web-only, D5)',
+        'event_photos_card' => 'an event Photos page\'s preview card: its og:image, fetched by chat apps and crawlers - no page links it (galleries E1)',
     ];
 
     public function testEveryFileAndTurbolessPageOpensInTheSystemBrowser(): void

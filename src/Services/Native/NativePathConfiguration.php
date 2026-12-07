@@ -158,6 +158,9 @@ final readonly class NativePathConfiguration
         'feature_request_create',
         'feature_request_edit',
         'partner_listing_form',
+        // An event's Photos page (docs/features/galleries.md §6.7): a pull during an upload (E2) would throw its queue away
+        'event_photos',
+        'edition_photos',
         // Events: the wizard, the organisers' editors and the drag editors
         'event_wizard_basics',
         'event_wizard_basics_edit',

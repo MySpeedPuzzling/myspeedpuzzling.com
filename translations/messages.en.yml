@@ -5837,6 +5837,43 @@ competition_registration:
         check_in: "Check in"
         undo: "Undo"
 
+event_photos:
+    native_title: "Photos"
+    page:
+        title: "Photos · %event%"
+        heading: "Photos"
+        meta_description: "Photos from %event% on MySpeedPuzzling: the finish photos players shared."
+        share: "Share"
+        share_title: "Photos from %event%"
+        not_public: "Only you and the event's team see this page. The photos appear here once the event is published and approved."
+        footer: "The photos belong to the players who took them. Each player can stop showing theirs at any time."
+    tabs:
+        aria: "Photos of the event"
+        official: "Official"
+        community: "Community"
+    official:
+        empty: "No official photos yet."
+        empty_team: "Photos from the event's team will appear here."
+    community:
+        intro: "1 photo players shared from this event|%count% photos players shared from this event"
+        empty: "No photos here yet."
+        empty_hint: "Add a photo to your result from this event and show it to others. It appears here."
+        team_note: "You see this page as the event's team: you can hide a finish from the event. Hiding it changes nothing on the player's result or anywhere else."
+        hidden_badge: "Hidden from the event"
+        hide: "Hide from the event"
+        show_again: "Show again"
+    card:
+        photos: "1 photo|%count% photos"
+    event_card:
+        title: "Photos"
+        text_photos: "Finish photos players shared from this event."
+        text_invite: "Finish photos players share from this event appear here."
+        open: "See photos"
+    menu:
+        photos: "Photos"
+    page_editor:
+        hint: "For photos from the event, use the event's Photos page: the finish photos players share appear there on their own."
+        link: "Open Photos"
 page_sections:
     manage_button: "Page content"
     manage_title: "Page content"

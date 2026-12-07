@@ -278,6 +278,15 @@ return App::config([
                 'limit' => 2000,
                 'interval' => '1 hour',
             ],
+            // An event's Photos preview card (EventPhotosCardController, docs/features/galleries.md §5.3), per client IP:
+            // a version the server does not keep is drawn on every request, so a script must not make it draw cards
+            // all day. Chat apps and crawlers ask once per shared link. No lock, like display_public.
+            'event_photos_card' => [
+                'policy' => 'sliding_window',
+                'limit' => 600,
+                'interval' => '1 minute',
+                'lock_factory' => null,
+            ],
             // Spreadsheet imports (docs/features/data-import/upload.md): every new upload - direct or with the fallback
             // form - is up to 25 MB in our bucket. 10 an hour per player (the design's number, README "Security and
             // privacy"); signing a still running upload again does not count.

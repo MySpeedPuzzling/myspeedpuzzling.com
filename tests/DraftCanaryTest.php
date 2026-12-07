@@ -281,7 +281,10 @@ final class DraftCanaryTest extends WebTestCase
             'puzzle photos grid' => ['/en/puzzle/' . $puzzleId . '/photos', []],
             'player photos grid' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/photos', []],
             'player profile photo row' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, []],
+            // An event's Photos page (galleries E1) - the result moved into WJPC 2024 for it; the admin is its team
+            'event photos page' => ['/en/events/wjpc-2024/photos', []],
         ];
+        $connection->executeStatement('UPDATE puzzle_solving_time SET competition_id = :event WHERE id = :id', ['event' => CompetitionFixture::COMPETITION_WJPC_2024, 'id' => $timeId]);
 
         foreach ([null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
             $browser->getCookieJar()->clear();
@@ -540,6 +543,39 @@ final class DraftCanaryTest extends WebTestCase
             self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
             $browser->request('GET', '/en/partners/' . PartnerFinderFixture::COMPETITION_PARTNER_FINDER_OPEN . '/list-me');
             self::assertResponseStatusCodeSame($viewer === null ? Response::HTTP_FOUND : Response::HTTP_NOT_FOUND);
+        }
+    }
+
+    /**
+     * An event's Photos page and its preview card (docs/features/galleries.md §3.3, E1): not there for a guest or a player
+     * off the team while the event is a draft - nor the edition's of a draft series. The page is the team's preview.
+     */
+    public function testThePhotosPageOfADraftIsNotThere(): void
+    {
+        $browser = self::createClient();
+        $pages = [
+            [self::COMPETITION, OrganizationFixture::COMPETITION_DRAFT_NIGHT, '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '/photos'],
+            [self::SERIES, OrganizationFixture::SERIES_QUIET_PINES_DRAFT, '/en/series/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT_SLUG . '/' . OrganizationFixture::EDITION_QUIET_PINES_1_SLUG . '/photos'],
+        ];
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ($pages as [$table, $id, $url]) {
+                $this->setDraft($table, $id, false);
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful('published - or the test proves nothing: ' . $url);
+                $card = (string) parse_url((string) $browser->getCrawler()->filter('meta[property="og:image"]')->attr('content'), PHP_URL_PATH);
+                self::assertStringStartsWith('/event-photos-card/', $card);
+
+                $this->setDraft($table, $id, true);
+                $browser->request('GET', $url);
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $url);
+                $browser->request('GET', $card);
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $card);
+            }
         }
     }
 

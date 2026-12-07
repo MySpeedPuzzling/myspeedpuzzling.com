@@ -10,6 +10,8 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\CompetitionReference;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
+use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
  * @phpstan-import-type CompetitionEventDatabaseRow from CompetitionEvent
@@ -22,7 +24,11 @@ readonly final class GetCompetitionEvents
     ) {
     }
 
-    public function byId(string $competitionId): CompetitionEvent
+    /**
+     * @param bool $withPhotos also whether its Photos page has something to show (CompetitionEvent::$hasPhotos) - only
+     *        the event and edition pages ask, while event photos are on (docs/features/galleries.md §5.1)
+     */
+    public function byId(string $competitionId, bool $withPhotos = false): CompetitionEvent
     {
         if (Uuid::isValid($competitionId) === false) {
             throw new CompetitionNotFound();
@@ -40,9 +46,10 @@ readonly final class GetCompetitionEvents
         $publicLeagues = GetLeaguePublicHead::sqlPublicLeaguesJson('l.id IN (SELECT lw.league_id FROM competition_round lr INNER JOIN league_week_round lwr ON lwr.round_id = lr.id INNER JOIN league_week lw ON lw.id = lwr.week_id WHERE lr.competition_id = c.id)');
         // A one-time event's own organization (an edition's is its series' - GetCompetitionSeries) rides on this statement:
         // the "Organized by" byline costs no query (docs/features/organizations/README.md)
+        $hasPhotos = $withPhotos ? self::sqlHasPhotos() . ' AS has_photos,' : '';
         $query = <<<SQL
 SELECT
-    c.*,
+    c.*,{$hasPhotos}
     EXISTS (SELECT 1 FROM competition_page_section s WHERE {$shownOnPage}) AS has_page_sections,
     EXISTS (SELECT 1 FROM competition_round official_round WHERE official_round.competition_id = c.id AND {$showsOfficialResults}) AS has_published_official_results,
     (
@@ -71,6 +78,7 @@ SQL;
         $data = $this->database
             ->executeQuery($query, [
                 'id' => $competitionId,
+                ...($withPhotos ? ['now' => $this->clock->now()->format('Y-m-d H:i:s')] : []),
             ])
             ->fetchAssociative();
 
@@ -79,6 +87,39 @@ SQL;
         }
 
         return CompetitionEvent::fromDatabaseRow($data);
+    }
+
+    /**
+     * Whether the event's Photos page has something to show (docs/features/galleries.md §5.1) - in E1 a shared finish
+     * photo: a result of `c` with a cover shown to everybody (ResultPhotosVisibility::sqlShownToEveryone(): switched on,
+     * not imported, the puzzle not hidden, nobody of it private), not "needs verification", not hidden by the team, of a
+     * puzzle no round of the event keeps back. For nobody in particular: the card may lead one viewer to a tab whose
+     * finishes are then filtered out for them (blocks) - the page says so (accepted, §5.1). Bind :now.
+     */
+    private static function sqlHasPhotos(): string
+    {
+        $shown = ResultPhotosVisibility::sqlShownToEveryone('photo_pst', 'photo_puzzle');
+        $kept = RoundPuzzleReveal::sqlCompetitionKeepsPictureJoin('photo_puzzle', 'c.id', 'photo_picture');
+
+        return <<<SQL
+
+    EXISTS (
+        SELECT 1
+        FROM puzzle_solving_time photo_pst
+        JOIN puzzle photo_puzzle ON photo_puzzle.id = photo_pst.puzzle_id
+        {$kept}
+        WHERE photo_pst.competition_id = c.id
+            AND photo_pst.finished_puzzle_photo IS NOT NULL
+            AND photo_pst.suspicious = false
+            AND photo_pst.player_id IS NOT NULL
+            AND photo_picture.kept IS NOT TRUE
+            AND NOT EXISTS (
+                SELECT 1 FROM event_hidden_result photo_hidden
+                WHERE photo_hidden.competition_id = c.id AND photo_hidden.puzzle_solving_time_id = photo_pst.id
+            )
+            AND {$shown}
+    )
+SQL;
     }
 
     /**

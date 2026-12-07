@@ -208,27 +208,77 @@ SQL;
         return new GalleryCardFacts($gallery, $paths, (int) $row['photos'], (int) $row['puzzles'], (int) $row['pieces']);
     }
 
-    public function summaryOfCompetition(string $competitionId): SharedResultPhotosSummary
+    /**
+     * @param bool $withHidden the event team's view (docs/features/galleries.md §3.3): the finishes it hid from the event
+     *        count too - every other rule stays
+     */
+    public function summaryOfCompetition(string $competitionId, bool $withHidden = false): SharedResultPhotosSummary
     {
         if (Uuid::isValid($competitionId) === false) {
             return SharedResultPhotosSummary::none();
         }
 
-        return $this->summary($this->communityListing(), ['competitionId' => strtolower($competitionId)]);
+        return $this->summary($this->communityListing($withHidden), ['competitionId' => strtolower($competitionId)]);
     }
 
     /**
      * The shared finish photos of an event - its Community tab (docs/features/galleries.md §3.3) - newest result first
      *
+     * @param bool $withHidden the event team's view: the finishes it hid from the event are listed too, marked
+     *        (SharedResultPhoto::$hiddenFromEvent) - every other rule stays (shown to others for this viewer, blocks,
+     *        "needs verification", the round-picture rule, a publicly visible event)
      * @return list<SharedResultPhoto>
      */
-    public function communityOfCompetition(string $competitionId, int $limit, int $offset = 0): array
+    public function communityOfCompetition(string $competitionId, int $limit, int $offset = 0, bool $withHidden = false): array
     {
         if (Uuid::isValid($competitionId) === false) {
             return [];
         }
 
-        return $this->photos($this->communityListing(), ['competitionId' => strtolower($competitionId)], $limit, $offset)[0];
+        return $this->photos(
+            $this->communityListing($withHidden),
+            ['competitionId' => strtolower($competitionId)],
+            $limit,
+            $offset,
+            select: $withHidden ? ",\n    photo.hidden_from_event" : '',
+        )[0];
+    }
+
+    /**
+     * What an event's preview card shows (docs/features/galleries.md §5.3): the covers of its newest Community finishes
+     * (at most PhotoCollageCard::MAX_PHOTOS) and how many photos the tab has - for nobody in particular
+     * (ResultPhotosVisibility::sqlShownToEveryone(), nobody's blocks), so a kept card is the same for whoever asks. A
+     * guest's Community tab lists exactly this (a guest has no allow list and no blocks): its page links the card version
+     * of what it shows. One statement.
+     *
+     * @return array{covers: list<string>, count: int}
+     */
+    public function cardOfCompetition(string $competitionId): array
+    {
+        if (Uuid::isValid($competitionId) === false) {
+            return ['covers' => [], 'count' => 0];
+        }
+
+        $maxPhotos = PhotoCollageCard::MAX_PHOTOS;
+        $order = self::NEWEST_FIRST;
+        $query = $this->communityListing(false, forEveryone: true) . <<<SQL
+SELECT photo.path, (SELECT COUNT(*) FROM photo) AS total
+FROM photo
+WHERE photo.position = 1
+ORDER BY {$order}
+LIMIT {$maxPhotos}
+SQL;
+
+        /** @var list<array{path: string, total: int|string}> $rows */
+        $rows = $this->database->fetchAllAssociative($query, [
+            'competitionId' => strtolower($competitionId),
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ]);
+
+        return [
+            'covers' => array_map(static fn (array $row): string => $row['path'], $rows),
+            'count' => $rows === [] ? 0 : (int) $rows[0]['total'],
+        ];
     }
 
     /**
@@ -311,19 +361,24 @@ SQL;
      * those of a puzzle a round of the event still keeps back (secret before the reveal, unboxed before the first publish
      * - RoundPuzzleReveal). Series-level picks (no competition_id) are no edition's. Bind :competitionId.
      */
-    private function communityListing(): string
+    private function communityListing(bool $withHidden = false, bool $forEveryone = false): string
     {
         $publiclyVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
-        $candidates = <<<SQL
-SELECT pst.id
-FROM puzzle_solving_time pst
-WHERE pst.competition_id = :competitionId
-    AND pst.finished_puzzle_photo IS NOT NULL
-    AND NOT EXISTS (
+        $hiddenFromEvent = <<<SQL
+EXISTS (
         SELECT 1 FROM event_hidden_result
         WHERE event_hidden_result.competition_id = pst.competition_id
             AND event_hidden_result.puzzle_solving_time_id = pst.id
     )
+SQL;
+        // The team's view lists a hidden finish, marked; everybody else never gets one
+        $selected = $withHidden ? "pst.id, {$hiddenFromEvent} AS hidden_from_event" : 'pst.id';
+        $notHiddenFromEvent = $withHidden ? '' : "\n    AND NOT {$hiddenFromEvent}";
+        $candidates = <<<SQL
+SELECT {$selected}
+FROM puzzle_solving_time pst
+WHERE pst.competition_id = :competitionId
+    AND pst.finished_puzzle_photo IS NOT NULL{$notHiddenFromEvent}
     AND EXISTS (
         SELECT 1
         FROM competition c
@@ -335,8 +390,11 @@ SQL;
 
         return $this->listedPhotos(
             $candidates,
+            shown: $forEveryone ? ResultPhotosVisibility::sqlShownToEveryone('pst', 'puzzle') : null,
+            notHidden: $forEveryone ? '' : null,
             joins: "\n    " . RoundPuzzleReveal::sqlCompetitionKeepsPictureJoin('puzzle', 'CAST(:competitionId AS UUID)', 'event_picture'),
             where: "\n        AND event_picture.kept IS NOT TRUE",
+            columns: $withHidden ? ",\n        candidate.hidden_from_event" : '',
         );
     }
 
@@ -417,7 +475,7 @@ SQL;
      * @param array<string, string> $parameters
      * @return array{list<SharedResultPhoto>, int}
      */
-    private function photos(string $listed, array $parameters, int $limit, int $offset, string $order = self::NEWEST_FIRST): array
+    private function photos(string $listed, array $parameters, int $limit, int $offset, string $order = self::NEWEST_FIRST, string $select = ''): array
     {
         $query = $listed . <<<SQL
 SELECT
@@ -435,7 +493,7 @@ SELECT
     tracker.country AS player_country,
     puzzle.id AS puzzle_id,
     puzzle.name AS puzzle_name,
-    COUNT(*) OVER () AS total
+    COUNT(*) OVER () AS total{$select}
 FROM photo
 JOIN player tracker ON tracker.id = photo.player_id
 JOIN puzzle ON puzzle.id = photo.puzzle_id
@@ -473,6 +531,7 @@ SQL;
              *     player_country: null|string,
              *     puzzle_id: string,
              *     puzzle_name: string,
+             *     hidden_from_event?: bool,
              * } $row
              */
 
@@ -490,6 +549,7 @@ SQL;
                 puzzleName: $row['puzzle_name'],
                 solvedAt: new DateTimeImmutable($row['solved_at']),
                 solvedAtPrecision: DatePrecision::ofStored($row['solved_at_precision']),
+                hiddenFromEvent: ($row['hidden_from_event'] ?? false) === true,
             );
         }, $rows);
 

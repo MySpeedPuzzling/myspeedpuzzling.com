@@ -46,6 +46,7 @@ final class SeriesPickQueryCoverageTest extends TestCase
         'Services/ParticipantImport/SiteSnapshotReader.php' => self::ROUND_LEVEL,
         'Entity/EventHiddenResult.php' => self::NOT_A_TIMES_EVENT . ' event_hidden_result names the event a hidden result is hidden on (docs/features/galleries.md) - the Community photos read pst.competition_id of its one event.',
         'Query/GetSharedResultPhotos.php' => self::PER_COMPETITION . ' An event\'s Community photos (docs/features/galleries.md §3.3) are the results of that edition.',
+        'Query/GetCompetitionEvents.php' => self::PER_COMPETITION . ' byId(withPhotos: true): whether the event\'s Photos page has a shared finish (docs/features/galleries.md §5.1) - the same results as its Community tab.',
     ];
 
     public function testEveryReadOfATimesEventDecidesSeriesPicks(): void

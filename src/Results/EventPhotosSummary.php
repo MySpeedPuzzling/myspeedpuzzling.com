@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results;
+
+/**
+ * How many photos an event's Photos page has for this viewer, per tab (docs/features/galleries.md §5.1): Official (the
+ * organisers' uploads - E2; none can exist before) and Community (the shared finish photos of the event's results;
+ * uploads come with E3).
+ */
+readonly final class EventPhotosSummary
+{
+    public function __construct(
+        public int $official,
+        public int $community,
+    ) {
+    }
+}

@@ -5270,6 +5270,43 @@ competition_registration:
     releases_waitlist: "Wenn Sie einen Namen aus der Liste des Veranstalters wählen, werden Sie von der Warteliste genommen."
     releases_paid: "Sie haben Ihre eigene Anmeldung bezahlt. Wenn Sie einen Namen aus der Liste des Veranstalters wählen, wird sie storniert und ihr Platz frei. MySpeedPuzzling wickelt keine Zahlungen ab – der Veranstalter führt den Nachweis Ihrer Zahlung, fragen Sie ihn also bei allem rund um die Gebühr."
     releases_paid_confirm: "Meine bezahlte Anmeldung stornieren und mich mit dem gewählten Namen verknüpfen"
+event_photos:
+    native_title: "Fotos"
+    page:
+        title: "Fotos · %event%"
+        heading: "Fotos"
+        meta_description: "Fotos von %event% auf MySpeedPuzzling: die Fotos fertiger Puzzles, die Spieler geteilt haben."
+        share: "Teilen"
+        share_title: "Fotos von %event%"
+        not_public: "Nur du und das Team der Veranstaltung sehen diese Seite. Die Fotos erscheinen hier, sobald die Veranstaltung veröffentlicht und freigegeben ist."
+        footer: "Die Fotos gehören den Spielern, die sie gemacht haben. Jeder Spieler kann seine Fotos jederzeit wieder verbergen."
+    tabs:
+        aria: "Fotos der Veranstaltung"
+        official: "Offiziell"
+        community: "Community"
+    official:
+        empty: "Noch keine offiziellen Fotos."
+        empty_team: "Hier erscheinen die Fotos vom Team der Veranstaltung."
+    community:
+        intro: "1 Foto, das Spieler von dieser Veranstaltung geteilt haben|%count% Fotos, die Spieler von dieser Veranstaltung geteilt haben"
+        empty: "Noch keine Fotos."
+        empty_hint: "Füge deinem Ergebnis von dieser Veranstaltung ein Foto hinzu und zeige es anderen. Es erscheint dann hier."
+        team_note: "Du siehst diese Seite als Team der Veranstaltung: Du kannst ein fertiges Puzzle für die Veranstaltung ausblenden. Am Ergebnis des Spielers und überall sonst ändert das nichts."
+        hidden_badge: "Für die Veranstaltung ausgeblendet"
+        hide: "Für die Veranstaltung ausblenden"
+        show_again: "Wieder anzeigen"
+    card:
+        photos: "1 Foto|%count% Fotos"
+    event_card:
+        title: "Fotos"
+        text_photos: "Fotos fertiger Puzzles, die Spieler von dieser Veranstaltung geteilt haben."
+        text_invite: "Hier erscheinen die Fotos fertiger Puzzles, die Spieler von dieser Veranstaltung teilen."
+        open: "Fotos ansehen"
+    menu:
+        photos: "Fotos"
+    page_editor:
+        hint: "Für Fotos von der Veranstaltung gibt es die Seite Fotos: Die Fotos fertiger Puzzles, die Spieler teilen, erscheinen dort von selbst."
+        link: "Fotos öffnen"
 page_sections:
   manage_button: "Seiteninhalt"
   manage_title: "Seiteninhalt"

@@ -121,6 +121,28 @@ final class EventUrlRedirectSubscriberTest extends WebTestCase
         }
     }
 
+    /**
+     * An event's Photos page (docs/features/galleries.md §4.6): the event's old address leads to the target's Photos page;
+     * an event that became a series or an organization has none - still 404
+     */
+    public function testAnOldPhotosPathLeadsToTheTargetsPhotosPage(): void
+    {
+        $browser = self::createClient();
+
+        $this->remember(EventUrlPath::event('gone-event'), Competition::class, CompetitionFixture::COMPETITION_WJPC_2024);
+        $this->remember(EventUrlPath::edition('gone-series', 'gone-edition'), Competition::class, CompetitionSeriesFixture::EDITION_EJJ_69);
+        $this->remember(EventUrlPath::event('gone-to-a-series'), CompetitionSeries::class, CompetitionSeriesFixture::SERIES_EJJ);
+
+        $browser->request('GET', '/en/events/gone-event/photos?view=community');
+        self::assertResponseRedirects('/en/events/wjpc-2024/photos?view=community', 301);
+
+        $browser->request('GET', '/en/series/gone-series/gone-edition/photos');
+        self::assertResponseRedirects('/en/series/euro-jigsaw-jam-series/ejj-69-may-2026/photos', 301);
+
+        $browser->request('GET', '/en/events/gone-to-a-series/photos');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testTheLivePageWins(): void
     {
         $browser = self::createClient();

@@ -278,6 +278,32 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * An event's Photos page (docs/features/galleries.md §3.3, E1): her shared finish at WJPC 2024 is on it for the friend
+     * only - strangers (the admin is the event's team: its Community tab masks her the same) get neither the photo nor her
+     */
+    public function testHerFinishOnTheEventsPhotosPageIsShownToTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/p/her-event-finish.jpg' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_10]);
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => PuzzleSolvingTimeFixture::TIME_10]);
+        $url = '/en/events/wjpc-2024/photos';
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            $content = $this->get($browser, $url);
+            self::assertStringNotContainsString('her-event-finish.jpg', $content, $viewerId ?? 'guest');
+            self::assertStringNotContainsString(self::OWNER, $content, $viewerId ?? 'guest');
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString('her-event-finish.jpg', $this->get($browser, $url));
+    }
+
+    /**
      * The compare page (docs/features/player-comparison.md): a shared comparison of her - solo, or her pair with a public
      * player - names her for the friend only. Strangers get the pair with her masked, and her alone not at all.
      */

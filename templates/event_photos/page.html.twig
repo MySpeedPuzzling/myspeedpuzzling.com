@@ -1,0 +1,89 @@
+{% extends 'base.html.twig' %}
+
+{#
+    An event's Photos page (docs/features/galleries.md §3.3, §6.2; E1): the tabs Official (the organisers' uploads, E2)
+    and Community (the shared finish photos of the event's results - players' uploads come with E3). Never indexed.
+
+    Inputs (AbstractEventPhotosPageController): competition_id, event_name, event_url, series (null | {name, url}),
+    is_team, is_publicly_visible, summary (EventPhotosSummary), official_shown, view (EventPhotosView), page
+    (SharedResultPhotosPage), route + route_parameters (this page), groups (list<SharedResultPhotoGroup> of the tab's
+    page), share_url (null on a page that is not public), card_url (the og:image, null = the default one)
+#}
+
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+
+{% block title %}{{ 'event_photos.page.title'|trans({'%event%': event_name}) }}{% endblock %}
+{# The apps' top bar (NativeTitlesTest): the event's name would not fit next to Back - the page says it under it #}
+{% block native_title %}{{ 'event_photos.native_title'|trans }}{% endblock %}
+
+{% block meta_description %}{{ 'event_photos.page.meta_description'|trans({'%event%': event_name}) }}{% endblock %}
+
+{% block og_image %}{% if card_url %}{{ card_url }}{% else %}{{ parent() }}{% endif %}{% endblock %}
+{% block og_image_size %}{% if card_url %}<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">{% endif %}{% endblock %}
+{% block twitter_card %}{{ card_url ? 'summary_large_image' : 'summary' }}{% endblock %}
+
+{% block content %}
+    {%- set crumbs = [{label: 'events.title'|trans, url: path('events')}]
+        |merge(series ? [{label: series.name, url: series.url}] : [])
+        |merge([{label: event_name, url: event_url}]) -%}
+
+    <div class="ep-page" data-testid="event-photos">
+        {{ include('event_parts/_crumbs.html.twig', {items: crumbs}) }}
+
+        {% if not is_publicly_visible %}
+            <div class="alert alert-warning d-flex gap-2 align-items-start small" role="status" data-event-photos-not-public>
+                <i class="bi bi-eye-slash mt-1" aria-hidden="true"></i>
+                <span>{{ 'event_photos.page.not_public'|trans }}</span>
+            </div>
+        {% endif %}
+
+        <header class="ep-head">
+            <div class="ep-head-text">
+                <h1 class="ep-title">{{ 'event_photos.page.heading'|trans }}</h1>
+                <p class="ep-lead"><a href="{{ event_url }}">{{ event_name }}</a></p>
+            </div>
+            {% if share_url %}
+                {{ include('_share_link_button.html.twig', {
+                    url: share_url,
+                    title: 'event_photos.page.share_title'|trans({'%event%': event_name}),
+                    label: 'event_photos.page.share'|trans,
+                    class: 'btn btn-outline-primary btn-sm ep-share',
+                }) }}
+            {% endif %}
+        </header>
+
+        {{ include('event_photos/_tabs.html.twig') }}
+
+        {% if view.value == 'official' %}
+            <div class="ep-empty" data-testid="event-photos-official-empty">
+                <i class="bi bi-images ep-empty-icon" aria-hidden="true"></i>
+                <p class="ep-empty-title">{{ 'event_photos.official.empty'|trans }}</p>
+                {% if is_team %}<p class="ep-empty-text">{{ 'event_photos.official.empty_team'|trans }}</p>{% endif %}
+            </div>
+        {% elseif groups is empty %}
+            <div class="ep-empty" data-testid="event-photos-community-empty">
+                <i class="bi bi-images ep-empty-icon" aria-hidden="true"></i>
+                <p class="ep-empty-title">{{ 'event_photos.community.empty'|trans }}</p>
+                <p class="ep-empty-text">{{ 'event_photos.community.empty_hint'|trans }}</p>
+            </div>
+        {% else %}
+            <p class="text-muted fs-sm mb-3" data-testid="event-photos-count">{{ 'event_photos.community.intro'|trans({'%count%': summary.community}) }}</p>
+            {% if is_team %}
+                <p class="ep-team-note small text-muted" data-testid="event-photos-team-note"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>{{ 'event_photos.community.team_note'|trans }}</p>
+                <div class="rp-grid" data-testid="event-photos-grid">
+                    {{ include('event_photos/_team_tiles.html.twig') }}
+                </div>
+            {% else %}
+                <div class="rp-grid" data-testid="event-photos-grid">
+                    {{ include('result_photos/_tiles.html.twig', {groups: groups, show_player: true}) }}
+                </div>
+            {% endif %}
+
+            {% if page.pages > 1 %}
+                {{ include('event_photos/_pagination.html.twig') }}
+            {% endif %}
+        {% endif %}
+
+        <p class="ep-footer small text-muted mt-4">{{ 'event_photos.page.footer'|trans }}</p>
+    </div>
+{% endblock %}

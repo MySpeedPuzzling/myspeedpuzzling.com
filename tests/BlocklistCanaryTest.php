@@ -571,6 +571,33 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * An event's Photos page (docs/features/galleries.md §3.3, E1): John's shared finish at WJPC 2024 is on it for a
+     * bystander, never for a player who blocked him
+     */
+    public function testABlockedPlayersFinishIsNowhereOnTheEventsPhotosPage(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/blocked/event-finish.jpg' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_09]);
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => PuzzleSolvingTimeFixture::TIME_09]);
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $url = '/en/events/wjpc-2024/photos';
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', $url);
+        self::assertStringContainsString('event-finish.jpg', (string) $browser->getResponse()->getContent(), 'No canary: the page shows no photo.');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('event-finish.jpg', (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, (string) $browser->getResponse()->getContent());
+    }
+
+    /**
      * The favorite puzzlers page is the owner's alone, so there is no bystander to compare with: the blocker sees the
      * follower until the block, and never after it.
      */

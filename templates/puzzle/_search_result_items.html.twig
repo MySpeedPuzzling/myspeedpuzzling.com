@@ -3,16 +3,36 @@
    pages) so the rendered items can never drift apart.
 
    position_offset: 0 on the initial page render makes the first items
-   eager-loaded (LCP); appended pages omit it (default 999 keeps them lazy). #}
+   eager-loaded (LCP); appended pages omit it (default 999 keeps them lazy).
+
+   starting_view: the puzzle database's starting view (week, month and All time - docs/features/puzzle-overview/
+   popular-puzzles.md "Rows"): chart rows (puzzle/_popular_row.html.twig) with their place = rank_offset + the row's
+   index; search and filter results keep the card (_puzzle_item.html.twig).
+   popular: the rows of a popular window by puzzle id (PopularPuzzle) - "N puzzlers", the chip and the movement; absent
+   on All time and everywhere else. #}
 {% for puzzle in puzzles %}
-    {{ include('_puzzle_item.html.twig', {
-        'puzzle': puzzle,
-        'search': search,
-        'puzzle_statuses': puzzle_statuses,
-        'my_times': my_times,
-        'tags': tags,
-        'difficulty_data': difficulty_data,
-        'offer_counts': offer_counts,
-        'position': loop.index + position_offset|default(999),
-    }) }}
+    {% if starting_view|default(false) %}
+        {{ include('puzzle/_popular_row.html.twig', {
+            'puzzle': puzzle,
+            'entry': (popular|default({}))[puzzle.puzzleId] ?? null,
+            'rank': rank_offset|default(0) + loop.index,
+            'position': loop.index + position_offset|default(999),
+            'puzzle_statuses': puzzle_statuses,
+            'my_times': my_times,
+            'tags': tags,
+            'difficulty_data': difficulty_data,
+            'offer_counts': offer_counts,
+        }) }}
+    {% else %}
+        {{ include('_puzzle_item.html.twig', {
+            'puzzle': puzzle,
+            'search': search,
+            'puzzle_statuses': puzzle_statuses,
+            'my_times': my_times,
+            'tags': tags,
+            'difficulty_data': difficulty_data,
+            'offer_counts': offer_counts,
+            'position': loop.index + position_offset|default(999),
+        }) }}
+    {% endif %}
 {% endfor %}

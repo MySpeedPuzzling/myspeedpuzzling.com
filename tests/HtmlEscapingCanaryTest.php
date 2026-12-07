@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Message\StartConversation;
 use SpeedPuzzling\Web\Services\NewsletterTokenSigner;
+use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
@@ -28,6 +29,8 @@ use Twig\Environment;
  */
 final class HtmlEscapingCanaryTest extends WebTestCase
 {
+    use PopularPuzzlesSeeding;
+
     private const string PAYLOAD = '<img src=x onerror=alert(1)>';
     private const string ESCAPED = '&lt;img src=x onerror=alert(1)&gt;';
 
@@ -71,6 +74,50 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         $this->assertEscaped($content, 'marketplace conversation request');
         self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The marketplace request does not name its puzzle - no canary.');
+    }
+
+    /**
+     * The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md): a puzzle's name on its
+     * row (next to "N pieces", a raw translation) and its Trending tile, an event's name and place on its card
+     */
+    public function testPuzzleDatabaseStartingView(): void
+    {
+        $browser = self::createClient();
+        self::quietFixtures();
+        self::clearPopularCache();
+        $players = self::seedPopularPlayers(30);
+
+        try {
+            $eventId = self::seedPopularEvent('Event ' . self::PAYLOAD);
+            self::getContainer()->get(Connection::class)->executeStatement(
+                'UPDATE competition SET location = :location WHERE id = :id',
+                ['location' => 'Town ' . self::PAYLOAD, 'id' => $eventId],
+            );
+
+            // The first 10 rows, then 4 more Trending shows: the typed name on a row (through its event) and on a tile
+            self::seedPopularResults(self::seedPopularPuzzle('Puzzle ' . self::PAYLOAD), array_slice($players, 0, 30), competitionId: $eventId);
+            foreach (range(1, 9) as $i) {
+                self::seedPopularResults(self::seedPopularPuzzle("Crowd {$i}"), array_slice($players, 0, 25));
+            }
+            foreach (range(1, 4) as $i) {
+                self::seedPopularResults(self::seedPopularPuzzle("Tile {$i}" . ($i === 1 ? ' ' . self::PAYLOAD : '')), array_slice($players, 0, 12));
+            }
+
+            self::getContainer()->get(PopularPuzzles::class)->refresh();
+
+            $browser->request('GET', '/en/puzzle');
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            // The pictures' alt text holds the escaped name ("…&lt;img src=x onerror=…&gt;… - puzzle image"): the pattern
+            // below would read the word inside the attribute as one of the tag's - the attributes go, the text stays
+            $this->assertEscaped((string) preg_replace('~\salt="[^"]*"~', '', $content), 'the starting view');
+            self::assertStringContainsString('>Puzzle ' . self::ESCAPED . '</a>', $content, 'The row does not name its puzzle - no canary.');
+            self::assertStringContainsString('Tile 1 ' . self::ESCAPED, $content, 'Trending does not name its puzzle - no canary.');
+            self::assertStringContainsString('Event ' . self::ESCAPED, $content, 'The events card does not name its event - no canary.');
+            self::assertStringContainsString('Town ' . self::ESCAPED, $content, 'The events card does not show its place - no canary.');
+        } finally {
+            self::clearPopularCache();
+        }
     }
 
     /**

@@ -45,3 +45,16 @@
     opacity: 1;
   }
 }
+
+// A shaped box (lazy_puzzle_image(..., shaped: true)): the wrapper is the picture's own box, so the grey placeholder
+// has exactly the picture's shape and the picture fills it - no bands, no frame; the wrapper's rounded corners clip it
+.lazy-img-wrapper.lazy-img-shaped {
+  flex: none;
+  overflow: hidden;
+
+  .lazy-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}

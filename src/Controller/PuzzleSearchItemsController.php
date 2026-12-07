@@ -10,8 +10,11 @@ use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetTags;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
+use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
+use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,6 +26,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Appends further result pages for the PuzzleSearch live component: returns
  * only the next page of rendered items (constant cost per click) instead of
  * re-rendering the whole component with a growing limit.
+ *
+ * `period=week|month` with no term and no filter: the next rows of that popular window from the cached top 100
+ * (PopularPuzzles::list(), read-time guard included) - the last page carries the "Browse all puzzles" link (`endHtml`).
+ * Anything else is the search's next page, as before - with no term and no filter (All time on the starting view) under
+ * the popular view's hard rule (SearchPuzzle `startingView`: no secret, unapproved or picture-hidden puzzle).
  */
 final class PuzzleSearchItemsController extends AbstractController
 {
@@ -35,6 +43,7 @@ final class PuzzleSearchItemsController extends AbstractController
         readonly private GetSellSwapListItems $getSellSwapListItems,
         readonly private GetPuzzleDifficulty $getPuzzleDifficulty,
         readonly private TranslatorInterface $translator,
+        readonly private PopularPuzzles $popularPuzzles,
     ) {
     }
 
@@ -63,7 +72,17 @@ final class PuzzleSearchItemsController extends AbstractController
         $rawOffset = $request->query->get('offset');
         $offset = is_numeric($rawOffset) ? max(0, (int) $rawOffset) : 0;
 
+        $period = $request->query->all()['period'] ?? null;
+        $window = is_string($period) ? PopularWindow::tryFrom($period) : null;
+
+        if ($window !== null && $window->isRanked() && $criteria->isDefault()) {
+            return $this->popularPage($window, $offset, $playerProfile);
+        }
+
         $piecesFilter = $criteria->piecesRange();
+        // All time's next pages on the starting view follow its hard rule (no secret puzzle); a search or a filter keeps
+        // the site-wide search rule
+        $startingView = $criteria->isDefault();
 
         $totalCount = $this->searchPuzzle->countByUserInput(
             $criteria->brandId,
@@ -74,6 +93,7 @@ final class PuzzleSearchItemsController extends AbstractController
             $criteria->list,
             $playerProfile?->playerId,
             $criteria->artistId,
+            startingView: $startingView,
         );
 
         $offset = min($offset, $totalCount);
@@ -90,6 +110,7 @@ final class PuzzleSearchItemsController extends AbstractController
             list: $criteria->list,
             listPlayerId: $playerProfile?->playerId,
             artistId: $criteria->artistId,
+            startingView: $startingView,
         );
 
         $puzzleIds = array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $puzzles);
@@ -107,6 +128,9 @@ final class PuzzleSearchItemsController extends AbstractController
             'tags' => $this->getTags->allGroupedPerPuzzle($puzzleIds),
             'offer_counts' => $this->getSellSwapListItems->countByPuzzleIds($puzzleIds),
             'difficulty_data' => $this->getPuzzleDifficulty->forPuzzleList($puzzleIds),
+            // All time's next pages on the starting view: its chart rows, numbered on from the page's offset
+            'starting_view' => $startingView,
+            'rank_offset' => $offset,
         ]);
 
         $shownCount = $offset + count($puzzles);
@@ -119,6 +143,51 @@ final class PuzzleSearchItemsController extends AbstractController
                 ? $this->generateUrl('puzzle_search_items', $criteria->toQueryParameters() + ['offset' => $shownCount])
                 : null,
             'remainingLabel' => $this->translator->trans('remaining', ['%puzzle%' => max(0, $totalCount - $shownCount)]),
+        ]);
+    }
+
+    private function popularPage(PopularWindow $window, int $offset, null|PlayerProfile $playerProfile): JsonResponse
+    {
+        $list = $this->popularPuzzles->list($window);
+        $offset = min($offset, $list->count());
+        $entries = $list->slice($offset, PuzzleSearchCriteria::PAGE_SIZE);
+
+        $popular = [];
+        $puzzles = [];
+
+        foreach ($entries as $entry) {
+            $popular[$entry->puzzle->puzzleId] = $entry;
+            $puzzles[] = $entry->puzzle;
+        }
+
+        $puzzleIds = array_keys($popular);
+        $shownCount = $offset + count($entries);
+        $hasMore = $shownCount < $list->count();
+
+        $html = $this->renderView('puzzle/_search_result_items.html.twig', [
+            'puzzles' => $puzzles,
+            'search' => null,
+            'puzzle_statuses' => $this->getUserPuzzleStatuses->byPlayerId($playerProfile?->playerId),
+            'my_times' => $playerProfile !== null && $puzzleIds !== []
+                ? $this->getPlayerBestSoloTimes->forPuzzles($playerProfile->playerId, $puzzleIds)
+                : [],
+            'tags' => $list->tags,
+            'offer_counts' => $list->offerCounts,
+            'difficulty_data' => $list->difficultyData,
+            'popular' => $popular,
+            'starting_view' => true,
+            'rank_offset' => $offset,
+        ]);
+
+        return new JsonResponse([
+            'html' => $html,
+            'hasMore' => $hasMore,
+            'nextUrl' => $hasMore
+                ? $this->generateUrl('puzzle_search_items', ['period' => $window->value, 'offset' => $shownCount])
+                : null,
+            'remainingLabel' => '',
+            // After the last page: on to the whole catalogue (All time)
+            'endHtml' => $hasMore ? null : $this->renderView('puzzle/_popular_browse_all.html.twig'),
         ]);
     }
 }

@@ -18488,3 +18488,50 @@ community_today:
     puzzlers: "{1}par %number% puzzleur|[0,Inf[par %number% puzzleurs"
     more: "Voir ce que tout le monde assemble"
     empty: "Rien pour l'instant aujourd'hui. Les derniers puzzles terminés apparaîtront ici."
+
+"popular_puzzles":
+  "title": "Populaires"
+  "period":
+    "label": "Période"
+    "week": "Cette semaine"
+    "month": "Ce mois-ci"
+    "all_time": "Depuis toujours"
+  "figure":
+    "puzzlers": "%count% puzzleur|%count% puzzleurs"
+  "chip":
+    "new_this_week": "Nouveau cette semaine"
+    "trending": "Tendance"
+    "new": "Nouveau"
+  "strip":
+    "trending": "Tendances"
+    "events": "Aux événements cette semaine"
+    "trending_subtitle": "En hausse par rapport à une semaine habituelle"
+    "events_subtitle": "Là où les puzzleurs se sont retrouvés"
+  "show_more": "Afficher plus"
+  "reason":
+    "new": "%count% puzzleur · nouveau|%count% puzzleurs · nouveau"
+    "usual": "%count% · d'habitude %usual% par semaine"
+    "usual_under_one": "%count% · d'habitude moins de 1 par semaine"
+  "move":
+    "new": "Nouveau"
+    "week":
+      "up": "Monte de %count% place par rapport à la semaine d'avant|Monte de %count% places par rapport à la semaine d'avant"
+      "down": "Descend de %count% place par rapport à la semaine d'avant|Descend de %count% places par rapport à la semaine d'avant"
+      "new": "Nouveau - pas parmi les populaires la semaine d'avant"
+      "same": "Même place que la semaine d'avant"
+    "month":
+      "up": "Monte de %count% place par rapport aux 30 jours d'avant|Monte de %count% places par rapport aux 30 jours d'avant"
+      "down": "Descend de %count% place par rapport aux 30 jours d'avant|Descend de %count% places par rapport aux 30 jours d'avant"
+      "new": "Nouveau - pas parmi les populaires les 30 jours d'avant"
+      "same": "Même place que les 30 jours d'avant"
+  "event":
+    "online": "En ligne"
+    "online_series": "Série en ligne"
+    "series": "Série"
+    "puzzlers_this_week": "%count% puzzleur cette semaine|%count% puzzleurs cette semaine"
+  "browse_all": "Parcourir tous les puzzles"
+  "empty":
+    "week": "Rien de populaire cette semaine pour l'instant."
+    "month": "Rien de populaire ce mois-ci pour l'instant."
+    "show_month": "Voir ce mois-ci"
+    "show_all_time": "Voir depuis toujours"

@@ -18746,3 +18746,52 @@ community_today:
     puzzlers: "{1}by %number% puzzler|[0,Inf[by %number% puzzlers"
     more: "See what everyone is puzzling"
     empty: "Nothing to show yet today. The latest finished puzzles appear here."
+
+# The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md): "Popular" + the window switch,
+# the row chip, the strips. The switch's labels stay on one line at 360 px in every locale (web button group)
+popular_puzzles:
+    title: "Popular"
+    period:
+        label: "Time period"
+        week: "This week"
+        month: "This month"
+        all_time: "All time"
+    figure:
+        puzzlers: "1 puzzler|%count% puzzlers"
+    chip:
+        new_this_week: "New this week"
+        trending: "Trending"
+        new: "New"
+    strip:
+        trending: "Trending"
+        events: "At events this week"
+        trending_subtitle: "Taking off compared with a usual week"
+        events_subtitle: "Where puzzlers met"
+    show_more: "Show more"
+    reason:
+        new: "1 puzzler · new|%count% puzzlers · new"
+        usual: "%count% · usually %usual% a week"
+        usual_under_one: "%count% · usually under 1 a week"
+    move:
+        new: "New"
+        week:
+            up: "Up 1 place from the week before|Up %count% places from the week before"
+            down: "Down 1 place from the week before|Down %count% places from the week before"
+            new: "New - not among the popular puzzles the week before"
+            same: "Same place as the week before"
+        month:
+            up: "Up 1 place from the 30 days before|Up %count% places from the 30 days before"
+            down: "Down 1 place from the 30 days before|Down %count% places from the 30 days before"
+            new: "New - not among the popular puzzles the 30 days before"
+            same: "Same place as the 30 days before"
+    event:
+        online: "Online"
+        online_series: "Online series"
+        series: "Series"
+        puzzlers_this_week: "1 puzzler this week|%count% puzzlers this week"
+    browse_all: "Browse all puzzles"
+    empty:
+        week: "Nothing popular this week yet."
+        month: "Nothing popular this month yet."
+        show_month: "Show this month"
+        show_all_time: "Show all time"

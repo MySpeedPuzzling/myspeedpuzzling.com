@@ -14,19 +14,21 @@ use SpeedPuzzling\Web\Query\GetTags;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Results\CollectionOverview;
+use SpeedPuzzling\Web\Results\PopularPuzzle;
+use SpeedPuzzling\Web\Results\PopularPuzzlesView;
 use SpeedPuzzling\Web\Results\PuzzleDifficultyResult;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Results\PuzzleTag;
 use SpeedPuzzling\Web\Results\UserPuzzleStatuses;
+use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Services\PuzzleFilterOptions;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DifficultyTier;
 use SpeedPuzzling\Web\Value\PiecesRange;
+use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
 use SpeedPuzzling\Web\Value\PuzzleSearchList;
 use SpeedPuzzling\Web\Value\PuzzleSearchListKind;
-use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -41,6 +43,10 @@ use Symfony\UX\LiveComponent\Metadata\UrlMapping;
  * further pages client-side via the puzzle_search_items endpoint (constant
  * per-click cost). Any filter or sort change re-renders page one, which
  * correctly discards the appended items.
+ *
+ * With no search term and no filter it is the "popular now" starting view (docs/features/puzzle-overview/popular-puzzles.md):
+ * the window switch (`period`), the week / month ranking from PopularPuzzles (10 rows, "Show more" appends 20 at a time
+ * from the cached top 100) or the most-solved list for All time, and the strips. A term or a filter ignores `period`.
  */
 #[AsLiveComponent]
 final class PuzzleSearch
@@ -53,6 +59,9 @@ final class PuzzleSearch
     public const string FILTER_LIST = 'list';
     public const string FILTER_PIECES = 'pieces';
     public const string FILTER_DIFFICULTY = 'difficulty';
+
+    /** Rows of a popular window rendered with the page - "Show more" appends PuzzleSearchCriteria::PAGE_SIZE at a time */
+    public const int POPULAR_FIRST_PAGE = 10;
 
     #[LiveProp(writable: true, url: new UrlMapping(as: 'brand'))]
     public null|string $brandId = null;
@@ -108,6 +117,15 @@ final class PuzzleSearch
     #[LiveProp(writable: true, url: true)]
     public null|string $list = null;
 
+    /**
+     * The window of the starting view the visitor picked (PopularWindow value) - null = not picked: the week, or its
+     * thin-window fallback. A picked week that the default view would show anyway is stored as null, so the URL never
+     * carries the default (`?period=week` stays only while the week is too thin to be the default). Cleared as soon as
+     * a term or a filter is set - it means nothing there.
+     */
+    #[LiveProp(writable: true, url: true)]
+    public null|string $period = null;
+
     /** @var list<PuzzleOverview> */
     public array $puzzles = [];
 
@@ -141,6 +159,16 @@ final class PuzzleSearch
     /** @var array<string, null|string> */
     private array $artistLabels = [];
 
+    /** The starting view (no term, no filter) - null for a search or a filtered list */
+    private null|PopularPuzzlesView $popularView = null;
+
+    /**
+     * The rendered rows of a popular window, by puzzle id ("N puzzlers" + the chip on the row)
+     *
+     * @var array<string, PopularPuzzle>
+     */
+    private array $popularEntries = [];
+
     public function __construct(
         private readonly SearchPuzzle $searchPuzzle,
         private readonly GetUserPuzzleStatuses $getUserPuzzleStatuses,
@@ -152,7 +180,7 @@ final class PuzzleSearch
         private readonly GetPuzzleDifficulty $getPuzzleDifficulty,
         private readonly GetPlayerCollections $getPlayerCollections,
         private readonly GetArtists $getArtists,
-        private readonly CacheInterface $cache,
+        private readonly PopularPuzzles $popularPuzzles,
     ) {
         $this->puzzleStatuses = UserPuzzleStatuses::empty();
         $this->criteria = PuzzleSearchCriteria::fromUserInput(null, null, null, null, [], null, false);
@@ -169,6 +197,15 @@ final class PuzzleSearch
         if (in_array($sort, PuzzleSearchCriteria::VALID_SORTS, true)) {
             $this->sortBy = $sort;
         }
+    }
+
+    /**
+     * The window switch (This week | This month | All time) - an unknown value is no pick
+     */
+    #[LiveAction]
+    public function changePeriod(#[LiveArg] string $period): void
+    {
+        $this->period = PopularWindow::tryFrom($period)?->value;
     }
 
     /**
@@ -288,6 +325,8 @@ final class PuzzleSearch
         $this->difficultyTiers = array_map(strval(...), $this->criteria->difficultyTiers);
         $this->sortBy = $this->criteria->chosenSort;
         $this->list = $this->criteria->list?->value();
+        // The window belongs to the starting view only
+        $this->period = $this->criteria->isDefault() ? PopularWindow::tryFrom((string) $this->period)?->value : null;
     }
 
     private function isOfferedArtist(null|string $artistId): bool
@@ -339,12 +378,46 @@ final class PuzzleSearch
     private function loadPuzzles(): bool
     {
         if ($this->criteria->isDefault()) {
-            $cached = $this->getInitialPuzzlesFromCache();
-            $this->puzzles = $cached['puzzles'];
-            $this->totalCount = $cached['count'];
-            $this->tags = $cached['tags'];
-            $this->offerCounts = $cached['offerCounts'];
-            $this->difficultyData = $cached['difficultyData'];
+            // The starting view's count (cached apart: week and month never compute All time's list) stays the sheet's
+            // "Show N puzzles" in every window
+            $this->totalCount = $this->popularPuzzles->startingCount();
+
+            $chosen = PopularWindow::tryFrom((string) $this->period);
+            $this->popularView = $this->popularPuzzles->view($chosen);
+            $list = $this->popularView->list;
+
+            // A picked week the default view shows anyway is no pick - the URL keeps no `period=week`
+            if ($chosen === PopularWindow::Week && $list !== null && $list->count() >= PopularWindow::THIN_BELOW) {
+                $this->period = null;
+            }
+
+            $allTime = $this->popularView->allTime;
+
+            if ($list === null && $allTime !== null) {
+                // All time: the most-solved list under the starting view's hard rule (no secret puzzle, docs "Secret
+                // puzzles"), guarded at read time like the popular windows
+                $this->puzzles = $allTime->puzzles;
+                $this->tags = $allTime->tags;
+                $this->offerCounts = $allTime->offerCounts;
+                $this->difficultyData = $allTime->difficultyData;
+
+                return true;
+            }
+
+            if ($list === null) {
+                return true;
+            }
+
+            $this->puzzles = [];
+
+            foreach ($list->slice(0, self::POPULAR_FIRST_PAGE) as $entry) {
+                $this->puzzles[] = $entry->puzzle;
+                $this->popularEntries[$entry->puzzle->puzzleId] = $entry;
+            }
+
+            $this->tags = $list->tags;
+            $this->offerCounts = $list->offerCounts;
+            $this->difficultyData = $list->difficultyData;
 
             return true;
         }
@@ -423,6 +496,62 @@ final class PuzzleSearch
     public function getLoadMoreUrlParameters(): array
     {
         return $this->criteria->toQueryParameters() + ['offset' => PuzzleSearchCriteria::PAGE_SIZE];
+    }
+
+    /**
+     * The starting view (window shown, its ranking, the strips) - null for a search or a filtered list
+     */
+    public function getPopularView(): null|PopularPuzzlesView
+    {
+        return $this->popularView;
+    }
+
+    /**
+     * The window the switch marks - the one shown (after the thin-window fallback), null outside the starting view
+     */
+    public function getShownPeriod(): null|PopularWindow
+    {
+        return $this->popularView?->window;
+    }
+
+    /**
+     * @return array<string, PopularPuzzle>
+     */
+    public function getPopularEntries(): array
+    {
+        return $this->popularEntries;
+    }
+
+    public function getPopularRemainingCount(): int
+    {
+        return max(0, ($this->popularView?->list?->count() ?? 0) - self::POPULAR_FIRST_PAGE);
+    }
+
+    /**
+     * "Show more" of a popular window: the window actually shown, never the fallback's null
+     *
+     * @return array<string, mixed>
+     */
+    public function getPopularLoadMoreUrlParameters(): array
+    {
+        return ['period' => $this->popularView?->window->value, 'offset' => self::POPULAR_FIRST_PAGE];
+    }
+
+    /**
+     * The switch: every window, its label and its link (the default week links the plain page)
+     *
+     * @return list<array{window: PopularWindow, label: string, parameters: array<string, string>}>
+     */
+    public function getPeriodOptions(): array
+    {
+        return array_map(
+            static fn (PopularWindow $window): array => [
+                'window' => $window,
+                'label' => 'popular_puzzles.period.' . str_replace('-', '_', $window->value),
+                'parameters' => $window === PopularWindow::Week ? [] : ['period' => $window->value],
+            ],
+            PopularWindow::cases(),
+        );
     }
 
     public function getPuzzleStatuses(): UserPuzzleStatuses
@@ -686,35 +815,5 @@ final class PuzzleSearch
         ];
 
         return $options;
-    }
-
-    /**
-     * @return array{
-     *     puzzles: list<PuzzleOverview>,
-     *     count: int,
-     *     tags: array<string, array<PuzzleTag>>,
-     *     offerCounts: array<string, int>,
-     *     difficultyData: array<string, PuzzleDifficultyResult>,
-     * }
-     */
-    private function getInitialPuzzlesFromCache(): array
-    {
-        // v6: PuzzleOverview carries the artists (v5: the main title's language, v4: every other name) - a new shape, so
-        // the old and the new release never read each other's entry (Redis is shared across blue-green)
-        return $this->cache->get('initial_puzzles_v6', function (ItemInterface $item): array {
-            $item->expiresAfter(3600);
-            $pieces = PiecesRange::any();
-
-            $puzzles = $this->searchPuzzle->byUserInput(null, null, $pieces, null, PuzzleSearchCriteria::MOST_SOLVED, 0);
-            $puzzleIds = array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $puzzles);
-
-            return [
-                'puzzles' => $puzzles,
-                'count' => $this->searchPuzzle->countByUserInput(null, null, $pieces, null),
-                'tags' => $this->getTags->allGroupedPerPuzzle($puzzleIds),
-                'offerCounts' => $this->getSellSwapListItems->countByPuzzleIds($puzzleIds),
-                'difficultyData' => $this->getPuzzleDifficulty->forPuzzleList($puzzleIds),
-            ];
-        });
     }
 }

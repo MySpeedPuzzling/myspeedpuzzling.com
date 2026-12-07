@@ -18490,3 +18490,50 @@ community_today:
     puzzlers: "{1}od %number% puzzlera|[0,Inf[od %number% puzzlerů"
     more: "Podívej se, co se právě skládá"
     empty: "Dnes tu zatím nic není. Nejnovější složená puzzle se ukážou tady."
+
+"popular_puzzles":
+  "title": "Populární"
+  "period":
+    "label": "Období"
+    "week": "Tento týden"
+    "month": "Tento měsíc"
+    "all_time": "Celkově"
+  "figure":
+    "puzzlers": "1 puzzler|%count% puzzleři|%count% puzzlerů"
+  "chip":
+    "new_this_week": "Nové tento týden"
+    "trending": "Trendy"
+    "new": "Nové"
+  "strip":
+    "trending": "Trendy"
+    "events": "Na akcích tento týden"
+    "trending_subtitle": "Rozjíždějí se oproti běžnému týdnu"
+    "events_subtitle": "Kde se puzzleři potkali"
+  "show_more": "Zobrazit další"
+  "reason":
+    "new": "1 puzzler · nové|%count% puzzleři · nové|%count% puzzlerů · nové"
+    "usual": "%count% · obvykle %usual% týdně"
+    "usual_under_one": "%count% · obvykle méně než 1 týdně"
+  "move":
+    "new": "Nové"
+    "week":
+      "up": "O 1 místo výš než předchozí týden|O %count% místa výš než předchozí týden|O %count% míst výš než předchozí týden"
+      "down": "O 1 místo níž než předchozí týden|O %count% místa níž než předchozí týden|O %count% míst níž než předchozí týden"
+      "new": "Nové - předchozí týden mezi populárními nebylo"
+      "same": "Stejné místo jako předchozí týden"
+    "month":
+      "up": "O 1 místo výš než předchozích 30 dní|O %count% místa výš než předchozích 30 dní|O %count% míst výš než předchozích 30 dní"
+      "down": "O 1 místo níž než předchozích 30 dní|O %count% místa níž než předchozích 30 dní|O %count% míst níž než předchozích 30 dní"
+      "new": "Nové - předchozích 30 dní mezi populárními nebylo"
+      "same": "Stejné místo jako předchozích 30 dní"
+  "event":
+    "online": "Online"
+    "online_series": "Online série"
+    "series": "Série"
+    "puzzlers_this_week": "1 puzzler tento týden|%count% puzzleři tento týden|%count% puzzlerů tento týden"
+  "browse_all": "Procházet všechna puzzle"
+  "empty":
+    "week": "Tento týden zatím nic populárního."
+    "month": "Tento měsíc zatím nic populárního."
+    "show_month": "Zobrazit tento měsíc"
+    "show_all_time": "Zobrazit celkově"

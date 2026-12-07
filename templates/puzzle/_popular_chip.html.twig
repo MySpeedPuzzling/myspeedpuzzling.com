@@ -1,0 +1,16 @@
+{# The one "why" chip of a popular row (docs/features/puzzle-overview/popular-puzzles.md "Why chip"): the event or series
+   most of its puzzlers came through (its shortcut when it has one, else its name - autoescaped, the full name in `title`,
+   linked to its page when it has a slug), else New this week / Trending / New #}
+{%- if chip is not null -%}
+    {%- if chip.kind.value == 'event' and chip.event is not null -%}
+        {%- set event = chip.event -%}
+        {%- set event_label = event.shortcut is not empty ? event.shortcut : event.name -%}
+        {%- if event.slug is not null -%}
+            <a class="popular-chip popular-chip-event" data-turbo-frame="_top" href="{{ event.kind.value == 'series' ? path('competition_series_detail', {slug: event.slug}) : path('event_detail', {slug: event.slug}) }}" title="{{ event.name }}"><i class="ci-diamond" aria-hidden="true"></i>{{ event_label }}</a>
+        {%- else -%}
+            <span class="popular-chip popular-chip-event" title="{{ event.name }}"><i class="ci-diamond" aria-hidden="true"></i>{{ event_label }}</span>
+        {%- endif -%}
+    {%- else -%}
+        <span class="popular-chip popular-chip-{{ chip.kind.value|replace({'_': '-'}) }}">{{ ('popular_puzzles.chip.' ~ chip.kind.value)|trans }}</span>
+    {%- endif -%}
+{%- endif -%}

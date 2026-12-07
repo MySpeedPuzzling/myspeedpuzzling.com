@@ -1,0 +1,23 @@
+{# The window switch of the puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md "UI"):
+   This week | This month | All time, the shown window marked (after the thin-window fallback). Real links - crawlable,
+   they work before the scripts - that popular_period_controller.js turns into the component's `changePeriod` action
+   (one cached read, no page load, no spinner). One look per platform:
+   - iOS: a segmented control (Human Interface Guidelines: one track, the picked segment raised)
+   - Android: Material 3 single-select filter chips, a scrolling row (four long labels never fit 360 dp as segments)
+   - web: a Bootstrap button group
+   `data-skip-morph`: a re-render replaces the links, so the mark the controller sets at the tap never outlives it. #}
+{% set switch_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+<div class="popular-switch popular-switch-{{ switch_platform }}{{ switch_platform == 'web' ? ' btn-group btn-group-sm' }}" role="group" aria-label="{{ 'popular_puzzles.period.label'|trans }}" data-skip-morph data-testid="popular-switch">
+    {% for option in options %}
+        {% set selected = option.window == shown %}
+        <a href="{{ path('puzzles', option.parameters) }}"
+           class="popular-switch-option{{ switch_platform == 'web' ? ' btn btn-outline-primary' }}{{ selected ? ' active' }}"
+           {% if selected %}aria-current="true"{% endif %}
+           data-period="{{ option.window.value }}"
+           data-controller="popular-period"
+           data-action="popular-period#select">
+            {%- if switch_platform == 'android' %}<i class="bi bi-check2 popular-switch-check" aria-hidden="true"></i>{% endif -%}
+            {{ option.label|trans -}}
+        </a>
+    {% endfor %}
+</div>

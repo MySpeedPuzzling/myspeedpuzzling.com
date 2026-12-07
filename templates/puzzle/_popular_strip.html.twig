@@ -1,0 +1,54 @@
+{# "Trending" on the puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md "Strips"): a
+   native horizontal scroller of small tiles - the picture at its own shape, bottom-aligned in a row of one height so the
+   names line up, the name (2 lines), the brand and the green reason ("18 puzzlers · new" / "12 · usually 3 a week").
+   Previous / next only for a fine pointer (popular_strip_controller.js; the CSS hides them elsewhere), never moving by
+   itself. The picture boxes are reserved (lazy_puzzle_image's shaped wrapper inside a fixed-height row) - nothing shifts
+   while they load; the strip is the page's first content, so its first 4 pictures load at once (position = the tile's
+   place), the first one with fetchpriority=high. Tile width per platform: web 112, iOS 120, Android 124 (M3 carousel,
+   28 dp corners). `data-live-ignore`: the strips are the same in every window, a switch never re-renders them.
+   Params: key (id + translation keys), cards (list<PopularStripPuzzle>) #}
+{% set tile = is_ios() ? 120 : (is_android() ? 124 : 112) %}
+{% set platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+<section class="popular-strip popular-strip-{{ platform }}" id="popular-strip-{{ key }}" aria-labelledby="popular-strip-{{ key }}-title" data-live-ignore data-controller="popular-strip" data-testid="popular-strip-{{ key }}">
+    <div class="popular-strip-head">
+        <div class="popular-section-heading">
+            <h2 class="popular-section-title popular-strip-title" id="popular-strip-{{ key }}-title">{{ ('popular_puzzles.strip.' ~ key)|trans }}</h2>
+            <p class="popular-section-subtitle">{{ ('popular_puzzles.strip.' ~ key ~ '_subtitle')|trans }}</p>
+        </div>
+        {{ include('puzzle/_popular_strip_nav.html.twig') }}
+    </div>
+    <ul class="popular-strip-track popular-tiles" data-popular-strip-target="track" style="--popular-tile: {{ tile }}px">
+        {% for card in cards %}
+            {% set puzzle = card.puzzle %}
+            <li class="popular-card" id="popular-{{ key }}-{{ puzzle.puzzleId }}">
+                <a class="popular-card-link" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
+                    <span class="popular-card-picture">
+                        {{ lazy_puzzle_image(
+                            puzzle.puzzleImage,
+                            'puzzle_small',
+                            'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}),
+                            loop.index,
+                            tile,
+                            'popular-card-image',
+                            tile,
+                            puzzle.puzzleImageRatio,
+                            loop.first,
+                            true
+                        ) }}
+                    </span>
+                    <span class="popular-card-name">{{ puzzle.puzzleName }}</span>
+                </a>
+                <span class="popular-card-brand">{{ puzzle.manufacturerName }}</span>
+                <span class="popular-card-reason" data-popular-reason>
+                    {%- if card.trending is not null and card.trending.value == 'new_this_week' -%}
+                        {{ 'popular_puzzles.reason.new'|trans({'%count%': card.figure}) }}
+                    {%- elseif card.usualWeek == 0 -%}
+                        {{ 'popular_puzzles.reason.usual_under_one'|trans({'%count%': card.figure}) }}
+                    {%- else -%}
+                        {{ 'popular_puzzles.reason.usual'|trans({'%count%': card.figure, '%usual%': card.usualWeek}) }}
+                    {%- endif -%}
+                </span>
+            </li>
+        {% endfor %}
+    </ul>
+</section>

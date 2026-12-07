@@ -1,0 +1,95 @@
+{#
+    A row of the puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md "Rows"): a chart row -
+    the place (+ the movement, ladder style), the cover at its own shape, the name (2 lines), "Brand · N pieces", then
+    "N puzzlers" + the one chip (All time: the completed count + the competitions it was used at), the viewer's time and
+    statuses, and a quiet ⋯ menu (Android ⋮) with the card's actions. The whole row opens the puzzle (the name's link is
+    stretched over it; the chip's link and the menu stay above). Search and filter results keep _puzzle_item.html.twig.
+    Keyed `puzzle-list-item-<id>` like every list row (the native refresh morphs by it, Panther finds it); the statuses
+    span `puzzle-badges-<id>` is the turbo streams' target (collections, wishlist, sell / swap, lend / borrow).
+
+    Inputs: puzzle (PuzzleOverview), entry (null|PopularPuzzle - null on All time), rank (int), position (int: the
+    picture's place on the page, <= 4 loads at once), search, puzzle_statuses, my_times, tags, difficulty_data,
+    offer_counts
+#}
+{% set puzzle_alt = 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) %}
+{% set row_tags = tags[puzzle.puzzleId] ?? [] %}
+{% set row_chip = entry is not null ? entry.chip : null %}
+<div id="puzzle-list-item-{{ puzzle.puzzleId }}" class="col-12 col-lg-6 popular-row-col">
+    <div class="popular-row">
+        <span class="popular-row-rank">
+            <span class="popular-row-place">{{ rank }}</span>
+            {{- include('puzzle/_popular_move.html.twig', {move: entry is not null ? entry.move : null}, with_context = false) -}}
+        </span>
+
+        <span class="popular-row-cover">
+            <span class="diff-corner-host">
+                {{- include('_puzzle_row_image.html.twig', {image: puzzle.puzzleImage, alt: puzzle_alt, position: position, ratio: puzzle.puzzleImageRatio, shaped: true}, with_context = false) -}}
+                {%- if logged_user.profile is not null and logged_user.profile.activeMembership -%}
+                    {{ include('_difficulty_corner.html.twig', {tier: difficulty_data[puzzle.puzzleId].difficultyTier ?? null}, with_context = false) }}
+                {%- endif -%}
+            </span>
+        </span>
+
+        <a class="popular-row-name" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>
+
+        {# The brand links its hub (the catalogue's cross-links, docs/features/seo) - quiet, like the text around it #}
+        <span class="popular-row-meta">
+            {%- if puzzle.manufacturerSlug is not null -%}
+                <a class="popular-row-brand" data-turbo-frame="_top" href="{{ path('brand_puzzles', {slug: puzzle.manufacturerSlug}) }}">{{ puzzle.manufacturerName }}</a>
+            {%- else -%}
+                {{ puzzle.manufacturerName }}
+            {%- endif %} · {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw -}}
+        </span>
+
+        <span class="popular-row-figures puzzle-times-info">
+            {% if entry is not null %}
+                <strong class="popular-row-players" data-popular-puzzlers="{{ entry.players }}">{{ 'popular_puzzles.figure.puzzlers'|trans({'%count%': entry.players}) }}</strong>
+            {% else %}
+                <strong class="popular-row-players">{{ 'puzzle_solved_times'|trans({'%count%': puzzle.solvedTimes})|capitalize|raw }}</strong>
+            {% endif %}
+            <span class="popular-row-extra">
+                {%- if row_chip is not null -%}
+                    {{ include('puzzle/_popular_chip.html.twig', {chip: row_chip}, with_context = false) }}
+                {%- endif -%}
+                {%- if row_tags is not empty and (row_chip is null or row_chip.kind.value != 'event') -%}
+                    {#- The competitions it was used at, cut with … when the line is full - their names in the title (never
+                        one only of drafts, GetTags). A chip naming its event says it already. -#}
+                    <span class="popular-row-used-at" title="{{ row_tags|map(tag => tag.name)|join(', ') }}" data-puzzle-used-at-count="{{ row_tags|length }}"><i class="ci-diamond" aria-hidden="true"></i> {{ 'puzzle_used_at_competitions'|trans({'%count%': row_tags|length}) }}</span>
+                {%- endif -%}
+                {%- if my_times[puzzle.puzzleId] is defined -%}
+                    <span class="popular-row-mine"><i class="ci-user" aria-hidden="true"></i> {{ my_times[puzzle.puzzleId]|puzzlingTime }}</span>
+                {%- endif -%}
+            </span>
+        </span>
+
+        <span class="popular-row-badges" id="puzzle-badges-{{ puzzle.puzzleId }}">
+            {{- include('puzzle/_badges.html.twig', {puzzle_id: puzzle.puzzleId, puzzle_statuses: puzzle_statuses}, with_context = false) -}}
+        </span>
+
+        <div class="dropdown popular-row-menu">
+            <button class="popular-row-menu-button" type="button" data-bs-toggle="dropdown" aria-label="{{ 'accessibility.actions_menu'|trans }}: {{ puzzle.puzzleName }}" aria-expanded="false">
+                <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                    <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: puzzle.puzzleId}) }}">
+                        <i class="ci-add me-1"></i> {{ 'add_solving'|trans }}
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" data-turbo-frame="_top" rel="nofollow" href="{{ path('stopwatch_puzzle', {puzzleId: puzzle.puzzleId}) }}">
+                        <i class="ci-time me-1"></i> {{ 'start_solving'|trans }}
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+
+                {{ include('puzzle/_dropdown_actions.html.twig', {
+                    puzzle_id: puzzle.puzzleId,
+                    puzzle_statuses: puzzle_statuses,
+                    offer_counts: offer_counts|default({}),
+                }, with_context = false) }}
+            </ul>
+        </div>
+    </div>
+</div>

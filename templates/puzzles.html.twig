@@ -34,12 +34,12 @@
         </div>
     </div>
 
-    {# Default view renders server-side: page one comes from the app cache
-       (initial_puzzles_v3), so the synchronous render is cheap and ships
-       crawlable puzzle links + content in the initial HTML. Filtered/search
-       deep links keep loading="defer" for a fast first paint - those states
-       are noindexed or canonicalized to the clean URL anyway. #}
-    {% if app.request.query.count > 0 %}
+    {# Default view renders server-side: the starting view comes from the app cache (the popular windows and strips,
+       All time's initial_puzzles_v7), so the synchronous render is cheap and ships crawlable puzzle links + content in
+       the initial HTML - in every window: `period` alone keeps it (docs/features/puzzle-overview/popular-puzzles.md).
+       Filtered/search deep links keep loading="defer" for a fast first paint - those states are noindexed or
+       canonicalized to the clean URL anyway. #}
+    {% if app.request.query.keys|filter(key => key != 'period')|length > 0 %}
         <twig:PuzzleSearch loading="defer" />
     {% else %}
         <twig:PuzzleSearch />

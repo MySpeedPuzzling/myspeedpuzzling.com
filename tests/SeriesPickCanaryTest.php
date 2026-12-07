@@ -9,8 +9,12 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\MarkSolvingTimeSuspiciousDirectly;
+use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Value\PopularChipKind;
+use SpeedPuzzling\Web\Value\PopularEventKind;
+use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -30,6 +34,7 @@ final class SeriesPickCanaryTest extends WebTestCase
 {
     use TimesBoardSnapshotSwitch;
     use LeaderboardSeeding;
+    use PopularPuzzlesSeeding;
 
     private const string SERIES_LEVEL_PLAYER = PlayerFixture::PLAYER_REGULAR;
     private const string SERIES_LEVEL_USER = PlayerFixture::PLAYER_REGULAR_USER_ID;
@@ -118,6 +123,38 @@ final class SeriesPickCanaryTest extends WebTestCase
         $onScreen->revealAll($this->browser);
         $this->assertSeriesBadge($onScreen->table());
         $this->assertEditionBadge($onScreen->table());
+    }
+
+    /**
+     * The puzzle database's "popular now" view (docs/features/puzzle-overview/popular-puzzles.md "Why chip"): series-level
+     * picks and times linked to an edition all belong to the series - one chip and one "At events this week" card naming
+     * the series, its players counted together (3 series-level + 2 edition + the automatic time of setUp = 6).
+     */
+    public function testThePopularViewCountsSeriesPicksTowardsTheirSeries(): void
+    {
+        $link = $this->scenario->link($this->automaticTimeId);
+        self::assertNotNull($link['competition_series_id']);
+        $players = self::seedPopularPlayers(5);
+        self::seedPopularResults($this->automaticPuzzleId, array_slice($players, 0, 3), seriesId: $link['competition_series_id']);
+        self::seedPopularResults($this->automaticPuzzleId, array_slice($players, 3), competitionId: $link['competition_id'], seriesId: $link['competition_series_id']);
+
+        self::clearPopularCache();
+
+        try {
+            $view = self::getContainer()->get(PopularPuzzles::class)->view(PopularWindow::Week);
+            $row = array_values(array_filter($view->list->entries ?? [], fn ($entry): bool => $entry->puzzle->puzzleId === $this->automaticPuzzleId))[0] ?? null;
+            self::assertNotNull($row);
+            self::assertSame(6, $row->players);
+            self::assertSame(PopularChipKind::Event, $row->chip?->kind);
+            self::assertSame(PopularEventKind::Series, $row->chip->event?->kind);
+            self::assertSame(self::SERIES_LABEL, $row->chip->event->name);
+
+            self::assertCount(1, $view->strips->eventsThisWeek, 'The series and its edition are one card.');
+            self::assertSame(self::SERIES_LABEL, $view->strips->eventsThisWeek[0]->event->name);
+            self::assertSame(6, $view->strips->eventsThisWeek[0]->players);
+        } finally {
+            self::clearPopularCache();
+        }
     }
 
     public function testRecentActivity(): void

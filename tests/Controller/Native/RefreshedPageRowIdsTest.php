@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
+use SpeedPuzzling\Web\Tests\PopularPuzzlesSeeding;
 use SpeedPuzzling\Web\Tests\SpotlightSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TimesBoardOnScreen;
@@ -25,6 +26,7 @@ final class RefreshedPageRowIdsTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
     use LeaderboardSeeding;
+    use PopularPuzzlesSeeding;
     use SpotlightSeeding;
 
     private const string IOS_CURRENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; build/1191; Hotwire Native iOS; Turbo Native iOS; bridge-components: [auth-state button top-bar nav-badges share haptic system-browser]';
@@ -83,6 +85,35 @@ final class RefreshedPageRowIdsTest extends WebTestCase
             self::assertNotSame('', $row->getAttribute('id'), 'a row of the Puzzlers page without an id');
         }
         $this->assertUniqueIds($players, 'puzzlers');
+    }
+
+    /**
+     * The puzzle list's starting view (docs/features/puzzle-overview/popular-puzzles.md): the popular rows keyed by the
+     * puzzle (`puzzle-list-item-<id>`, the list's own), the strips' cards by strip + puzzle (a puzzle is in the list and
+     * in a strip at once), the events by kind + id
+     */
+    public function testThePuzzleListsStartingViewKeysItsRowsAndCards(): void
+    {
+        $browser = $this->signedIn();
+        self::quietFixtures();
+        self::clearPopularCache();
+        self::seedPopularWeek();
+
+        try {
+            $html = $this->page($browser, '/en/puzzle');
+            $crawler = new Crawler($html);
+            self::assertCount(10, $crawler->filter('[data-popular-window] > [id^="puzzle-list-item-"]'));
+
+            foreach ($crawler->filter('.popular-card, .popular-event-card') as $card) {
+                self::assertInstanceOf(\DOMElement::class, $card);
+                self::assertMatchesRegularExpression('/^popular-(trending|event-competition|event-series)-[0-9a-f-]{36}$/', $card->getAttribute('id'));
+            }
+
+            self::assertCount(4, $crawler->filter('.popular-card'), 'Trending, 4 cards');
+            $this->assertUniqueIds($html, 'puzzle list');
+        } finally {
+            self::clearPopularCache();
+        }
     }
 
     /**

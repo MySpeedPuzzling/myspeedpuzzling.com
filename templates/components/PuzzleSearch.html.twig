@@ -59,6 +59,8 @@
                 {% endif %}
             </button>
 
+            {# A popular window (week / month) is its own order - no sort there; All time, a search and a filter keep it #}
+            {% if this.popularView is null or this.popularView.list is null %}
             <div class="dropdown puzzle-search-sort">
                 <button
                     class="btn btn-outline-primary btn-sm dropdown-toggle"
@@ -88,6 +90,7 @@
                     {% endfor %}
                 </div>
             </div>
+            {% endif %}
         </div>
 
         <div class="{{ ps_native ? 'offcanvas' : 'offcanvas-lg' }} offcanvas-bottom puzzle-filters-sheet"
@@ -265,7 +268,47 @@
         {% endif %}
     </div>
 
-    <div class="d-flex align-items-center my-1">
+    {# The starting view - no term, no filter (docs/features/puzzle-overview/popular-puzzles.md): the strips on top
+       ("Trending", then "At events this week"), then "Popular" with the window switch, the week / month ranking (10 rows
+       + "Show more") or All time's most-solved list. A term or a filter shows the search exactly as before. #}
+    {% set ps_popular = this.popularView %}
+    {% set ps_popular_list = ps_popular is not null ? ps_popular.list : null %}
+    {# The strips are data-live-ignore (a window switch keeps them and their loaded pictures), and the library never removes
+       such an element - so they sit in a wrapper rendered always, whose id differs between the starting view and a search:
+       a changed id makes the library replace the wrapper's content (the strips leave with a filter, come back without).
+       Server-rendered with the page (puzzles.html.twig), every picture box sized: nothing below them moves. #}
+    {% set ps_strips_state = ps_popular is not null ? 'on' : 'off' %}
+    {# One look per platform for the rows (_popular-puzzles.scss): iOS chart rows with an inset hairline, Android ⋮ #}
+    {% set ps_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+    {# Under a strip the rows are below the fold: their pictures lazy (no eager, no fetchpriority - Trending's first card
+       has it), else the first rows are the page's first content #}
+    {% set ps_rows_offset = ps_popular is not null and (ps_popular.strips.trending is not empty or ps_popular.strips.eventsThisWeek is not empty) ? 999 : 0 %}
+    <div id="puzzle-search-strips-{{ ps_strips_state }}">
+        {% if ps_popular is not null and ps_popular.strips.trending is not empty %}
+            {{ include('puzzle/_popular_strip.html.twig', {key: 'trending', cards: ps_popular.strips.trending}, with_context = false) }}
+        {% endif %}
+    </div>
+    <div id="puzzle-search-events-strip-{{ ps_strips_state }}">
+        {% if ps_popular is not null and ps_popular.strips.eventsThisWeek is not empty %}
+            {{ include('puzzle/_popular_events_strip.html.twig', {events: ps_popular.strips.eventsThisWeek}, with_context = false) }}
+        {% endif %}
+    </div>
+
+    {% if ps_popular is not null %}
+        <div class="popular-head" id="puzzle-search-popular-head">
+            <h2 class="popular-section-title popular-title">{{ 'popular_puzzles.title'|trans }}</h2>
+            {{ include('puzzle/_popular_switch.html.twig', {options: this.periodOptions, shown: ps_popular.window}, with_context = false) }}
+            {% if ps_popular_list is not null %}
+                <span class="popular-head-loading" style="display: none;" data-loading="show">
+                    <span class="spinner-border text-primary spinner-border-sm" role="status"></span>
+                    <small class="ps-1 text-primary">{{ 'searching'|trans }}</small>
+                </span>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if ps_popular_list is null %}
+    <div class="d-flex align-items-center my-1" id="puzzle-search-count">
         <div class="me-2 mb-1">
             <small class="text-muted">{{ 'total_found'|trans({'%count%': this.totalCount }) }}</small>
         </div>
@@ -275,15 +318,65 @@
             <small class="ps-1 text-primary">{{ 'searching'|trans }}</small>
         </div>
     </div>
+    {% endif %}
 
-    {% if this.totalCount == 0 %}
+    {% if ps_popular_list is not null %}
+        {% if ps_popular_list.count == 0 %}
+            {# A picked window with nothing ranked in it: one line and the next wider window #}
+            {% set ps_wider = ps_popular.window.wider() %}
+            <div class="popular-empty" id="puzzle-search-popular-empty" data-testid="popular-empty">
+                <p class="mb-2 text-muted">{{ ('popular_puzzles.empty.' ~ ps_popular.window.value)|trans }}</p>
+                {% if ps_wider is not null %}
+                    <a class="btn btn-sm btn-outline-primary" href="{{ path('puzzles', {period: ps_wider.value}) }}" data-period="{{ ps_wider.value }}" data-controller="popular-period" data-action="popular-period#select">{{ ('popular_puzzles.empty.show_' ~ ps_wider.value|replace({'-': '_'}))|trans }}</a>
+                {% endif %}
+            </div>
+        {% else %}
+            {# The rows are the list's own cards ("N puzzlers" + the chip instead of the solved count), keyed by puzzle id #}
+            <div id="puzzle-search-results" data-controller="puzzle-load-more">
+                <div class="row popular-rows popular-rows-{{ ps_platform }}" data-skip-morph data-puzzle-load-more-target="grid" data-popular-window="{{ ps_popular.window.value }}">
+                    {{ include('puzzle/_search_result_items.html.twig', {
+                        'puzzles': this.puzzles,
+                        'search': null,
+                        'puzzle_statuses': this.puzzleStatuses,
+                        'my_times': this.myTimes,
+                        'tags': this.tags,
+                        'difficulty_data': this.difficultyData,
+                        'offer_counts': this.offerCounts,
+                        'position_offset': ps_rows_offset,
+                        'popular': this.popularEntries,
+                        'starting_view': true,
+                    }) }}
+                </div>
+
+                <p class="text-center mt-3" data-skip-morph data-puzzle-load-more-target="footer">
+                    {% if this.popularRemainingCount > 0 %}
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-primary"
+                            data-action="puzzle-load-more#load"
+                            data-puzzle-load-more-target="button"
+                            data-next-url="{{ path('puzzle_search_items', this.popularLoadMoreUrlParameters) }}"
+                        >
+                            <span class="d-none" data-puzzle-load-more-target="spinner">
+                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>{{ 'loading'|trans }}
+                            </span>
+                            <span data-puzzle-load-more-target="label">{{ 'popular_puzzles.show_more'|trans }}</span>
+                        </button>
+                    {% else %}
+                        {{ include('puzzle/_popular_browse_all.html.twig', with_context = false) }}
+                    {% endif %}
+                </p>
+            </div>
+        {% endif %}
+    {% elseif this.totalCount == 0 %}
         <p class="mt-2 mb-3 text-muted small">{{ 'puzzle_overview.missing_puzzle_info'|trans }}</p>
         <div class="alert alert-warning mt-2">
             {{ 'filters.no_puzzle_matches_filters'|trans }}
         </div>
     {% else %}
-        <div data-controller="puzzle-load-more">
-            <div class="row g-2 g-md-3" data-skip-morph data-puzzle-load-more-target="grid">
+        <div id="puzzle-search-results" data-controller="puzzle-load-more">
+            {# All time on the starting view: the same chart rows (no movement); a search or a filter: the cards #}
+            <div class="row {{ ps_popular is not null ? 'popular-rows popular-rows-' ~ ps_platform : 'g-2 g-md-3' }}" data-skip-morph data-puzzle-load-more-target="grid">
                 {{ include('puzzle/_search_result_items.html.twig', {
                     'puzzles': this.puzzles,
                     'search': this.search,
@@ -292,7 +385,8 @@
                     'tags': this.tags,
                     'difficulty_data': this.difficultyData,
                     'offer_counts': this.offerCounts,
-                    'position_offset': 0,
+                    'position_offset': ps_rows_offset,
+                    'starting_view': ps_popular is not null,
                 }) }}
             </div>
 

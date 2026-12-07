@@ -2512,3 +2512,10 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
       `.claude/rules/database.md`): `gallery (owner_id)`, `event_photo (competition_id)`, `gallery_item (gallery_id)`,
       `gallery_viewer (gallery_id)`, `event_hidden_result (competition_id)` - drop them (and mirror in `tests/bootstrap.php`)
       once the tables grow; harmless while they are small
+
+## Apps' guest Home (docs/features/mobile-apps/guest-home.md)
+
+- [ ] The cover wall's licensed-art filter is best effort (`GetShowcaseCovers::LICENSED_NAME_PATTERNS`, names and file
+  names): a moderator's "licensed art" flag on the puzzle would be the real fix, before the web homepage hero shows the wall
+- [ ] "Today in the community" refreshes on a Home tap only, not when the app comes back to the foreground (the page is
+  never kept, so no `REVISIT_ROUTES` refresh) - accepted 2026-12-07

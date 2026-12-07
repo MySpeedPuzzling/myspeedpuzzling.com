@@ -1,8 +1,9 @@
 {% extends 'base.html.twig' %}
 
 {#
-    The apps' Home tab for a guest (NativeWelcomeController, docs/features/mobile-apps/README.md phase 1): what this is,
-    sign in, create an account, or browse without one. No membership, no prices (D5).
+    The apps' Home tab for a guest (NativeWelcomeController, docs/features/mobile-apps/guest-home.md): a drifting wall of
+    real puzzle covers, what this is, sign in (the filled button: most installs at launch are web players), create an
+    account, or browse without one, then today in the community. No membership, no prices (D5).
 #}
 
 {# Signing in or up comes back to /native/after-sign-in → /refresh_historical_location: the modal closes and this tab reloads into the hub #}
@@ -11,41 +12,48 @@
 {% block title %}{{ 'native_app.welcome.meta_title'|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
-{% block content %}
-    <div class="row justify-content-center py-4" data-testid="native-welcome" data-controller="native-auth-gate">
-        <div class="col-md-8 col-lg-6 text-center">
-            {# Right after the app's own account was deleted (AccountDeletedNoticeCookie, a few seconds after its first show): calm, nothing about the account #}
-            {% if account_deleted_notice|default(false) and is_native_app() %}
-                <div class="alert alert-success d-flex align-items-start text-start mb-4" role="status" data-testid="native-welcome-account-deleted">
-                    <i class="ci-check-circle me-2 mt-1" aria-hidden="true"></i>
-                    <div>
-                        <strong class="d-block">{{ 'account_deletion.deleted.headline'|trans }}</strong>
-                        <span class="small">{{ 'account_deletion.deleted.done'|trans }}</span>
-                    </div>
+{% block full_content %}
+    {# The page is loaded fresh on every Home tap (NativeSnapshotPolicy never keeps it) - the wall's drift goes on from the clock #}
+    <section class="guest-home{{ wall_rows is empty ? ' guest-home--plain' }}" data-testid="native-welcome" data-controller="native-auth-gate">
+        {% if wall_rows is not empty %}
+            {{ include('_cover_wall.html.twig', {rows: wall_rows, modifier: 'app'}) }}
+        {% endif %}
+
+        {# Right after the app's own account was deleted (AccountDeletedNoticeCookie, a few seconds after its first show): calm, nothing about the account - floats over the wall, nothing moves #}
+        {% if account_deleted_notice|default(false) and is_native_app() %}
+            <div class="guest-home-notice alert alert-success d-flex align-items-start text-start mb-0" role="status" data-testid="native-welcome-account-deleted">
+                <i class="ci-check-circle me-2 mt-1" aria-hidden="true"></i>
+                <div>
+                    <strong class="d-block">{{ 'account_deletion.deleted.headline'|trans }}</strong>
+                    <span class="small">{{ 'account_deletion.deleted.done'|trans }}</span>
                 </div>
-            {% endif %}
-            <img src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949" class="img-fluid mb-3" style="max-width: 9rem;">
+            </div>
+        {% endif %}
 
-            <h1 class="h2 mb-3">{{ 'native_app.welcome.title'|trans }}</h1>
-            <p class="lead text-body-secondary mb-4">{{ 'native_app.welcome.subline'|trans }}</p>
+        <div class="guest-home-body container">
+            <div class="guest-home-pill" data-testid="native-welcome-numbers">
+                <img src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
+                <span>{{ 'native_app.welcome.numbers'|trans({
+                    '%puzzles%': '<b>' ~ catalogue_puzzles|rounded_down ~ '+</b>',
+                    '%puzzlers%': '<b>' ~ puzzlers|rounded_down ~ '+</b>',
+                })|raw }}</span>
+            </div>
 
-            <div class="d-grid gap-2 mb-3">
+            <h1 class="guest-home-title">{{ 'native_app.welcome.title'|trans }}</h1>
+            <p class="guest-home-subline">{{ 'native_app.welcome.subline'|trans }}</p>
+
+            <div class="d-grid gap-2">
                 <a href="{{ path('login', native_return) }}" class="btn btn-primary btn-lg" data-testid="native-welcome-sign-in">{{ 'native_app.welcome.sign_in'|trans }}</a>
                 <a href="{{ path('register', native_return) }}" class="btn btn-outline-primary btn-lg" data-testid="native-welcome-register">{{ 'native_app.welcome.create_account'|trans }}</a>
             </div>
             {# A shell with `tab-links` switches to the Puzzles tab for its start URL (native-chrome.md "Links to a tab"); older ones push the list here #}
-            <p class="mb-5">
+            <p class="guest-home-browse">
                 <a href="{{ native_bridge_component('tab-links') ? path('native_tab', {tab: 'puzzles'}) : path('puzzles') }}" data-testid="native-welcome-browse">{{ 'native_app.welcome.browse'|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
             </p>
 
-            <div class="row g-3 text-center" aria-label="{{ 'homepage.counters.title'|trans }}">
-                {% for key in ['players', 'puzzles', 'hours'] %}
-                    <div class="col-4">
-                        <div class="h4 mb-0">{{ statistics[key]|plain_number }}+</div>
-                        <div class="small text-body-secondary">{{ ('homepage.counters.' ~ key)|trans }}</div>
-                    </div>
-                {% endfor %}
-            </div>
+            {% if community.latest is not empty %}
+                {{ include('_community_today.html.twig', {today: community, modifier: 'app'}) }}
+            {% endif %}
         </div>
-    </div>
+    </section>
 {% endblock %}

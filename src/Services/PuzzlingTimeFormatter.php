@@ -19,6 +19,20 @@ readonly final class PuzzlingTimeFormatter
     }
 
     /**
+     * A solve time without the empty hours, like gapTime() without the sign: "38:12", "02:14:55" (the apps' guest Home)
+     */
+    public function shortTime(int $interval): string
+    {
+        $interval = abs($interval);
+
+        if ($interval < 3600) {
+            return sprintf('%s:%s', $this->minutesElapsed($interval), $this->secondsElapsed($interval));
+        }
+
+        return $this->formatTime($interval);
+    }
+
+    /**
      * Gap behind a faster time, in the leaderboard's own format without the empty hours: "+00:07", "+12:05", "+01:02:05"
      */
     public function gapTime(int $interval): string

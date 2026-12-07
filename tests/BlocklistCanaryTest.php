@@ -305,6 +305,15 @@ final class BlocklistCanaryTest extends WebTestCase
             self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'No canary: the widget names nobody.');
             self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The widget names a player somebody blocked.');
         }
+
+        // The apps' guest Home shows the same last day (docs/features/mobile-apps/guest-home.md) - guests only, the
+        // signed-in go to their hub
+        $browser->restart();
+        $crawler = $browser->request('GET', '/native/en/welcome');
+        self::assertResponseIsSuccessful();
+        $today = $crawler->filter('[data-testid="community-today"]')->text();
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $today, 'No canary: the guest Home names nobody.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $today, 'The guest Home names a player somebody blocked.');
     }
 
     /**

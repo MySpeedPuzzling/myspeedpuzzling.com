@@ -17520,12 +17520,14 @@ native_app:
             unknown: "The purchase did not go through. Please try again."
     welcome:
         meta_title: "Welcome"
-        title: "Your puzzle times, all in one place"
+        title: "Your puzzles, all in one place"
         sign_in: "Sign in"
         create_account: "Create an account"
         browse: "Browse puzzles without an account"
-        # The apps' welcome page (night 2026-12-04): Track + library + community, never "compete" first
-        subline: "Track your solve times, build your puzzle library and see what puzzlers around the world are solving."
+        # The apps' guest Home (night 2026-12-04, redesign 2026-12-07 guest-home.md): every puzzler, relaxed or timed - never "compete" first, never times alone
+        subline: "Keep every puzzle you finish, at your own pace or against the clock, and see what puzzlers around the world are doing."
+        # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
+        numbers: "%puzzles% puzzles · %puzzlers% puzzlers"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Home"
@@ -18671,3 +18673,10 @@ result_photos:
         pagination: "Pages of photos"
         previous: "Previous page"
         next: "Next page"
+# Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
+# "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
+community_today:
+    title: "Today in the community"
+    solved: "{1}%number% puzzle finished|[0,Inf[%number% puzzles finished"
+    puzzlers: "{1}by %number% puzzler|[0,Inf[by %number% puzzlers"
+    more: "See what everyone is puzzling"

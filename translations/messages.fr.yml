@@ -17250,12 +17250,14 @@ native_app:
             unknown: "L’achat n’a pas abouti. Veuillez réessayer."
     welcome:
         meta_title: "Bienvenue"
-        title: "Tous vos temps de puzzle au même endroit"
+        title: "Tous vos puzzles au même endroit"
         sign_in: "Se connecter"
         create_account: "Créer un compte"
         browse: "Parcourir les puzzles sans compte"
-        # The apps' welcome page (night 2026-12-04): Track + library + community, never "compete" first
-        subline: "Notez vos temps, constituez votre bibliothèque de puzzles et découvrez ce que font les puzzleurs du monde entier."
+        # The apps' guest Home (night 2026-12-04, redesign 2026-12-07 guest-home.md): every puzzler, relaxed or timed - never "compete" first, never times alone
+        subline: "Gardez une trace de chaque puzzle terminé, tranquillement ou chrono en main, et découvrez ce que font les puzzleurs du monde entier."
+        # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
+        numbers: "%puzzles% puzzles · %puzzlers% puzzleurs"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Accueil"
@@ -18401,3 +18403,10 @@ result_photos:
         pagination: "Pages de photos"
         previous: "Page précédente"
         next: "Page suivante"
+# Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
+# "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
+community_today:
+    title: "Aujourd'hui dans la communauté"
+    solved: "{1}%number% puzzle terminé|[0,Inf[%number% puzzles terminés"
+    puzzlers: "{1}par %number% puzzleur|[0,Inf[par %number% puzzleurs"
+    more: "Voir ce que tout le monde assemble"

@@ -197,6 +197,9 @@
 // The native apps only: key flows (keyboard, search, stopwatch, edit profile, puzzle list) - docs/features/mobile-apps/polish.md
 @import "native-flows";
 
+// The cover wall + today in the community (the apps' guest Home now; docs/features/mobile-apps/guest-home.md)
+@import "community-showcase";
+
 @import "flag-icons/sass/flag-icons";
 
 // Text grows one step on tablets and one more on desktops - there is the room, and people sit further from the screen

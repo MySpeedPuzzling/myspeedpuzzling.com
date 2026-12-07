@@ -728,6 +728,12 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'No canary: the widget names nobody.');
             self::assertStringNotContainsString(self::OWNER_NAME, $content, 'The widget names a private player.');
         }
+
+        // The apps' guest Home shows the same last day (docs/features/mobile-apps/guest-home.md) - guests only
+        $browser->restart();
+        $content = $this->get($browser, '/native/en/welcome');
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'No canary: the guest Home names nobody.');
+        self::assertStringNotContainsString(self::OWNER_NAME, $content, 'The guest Home names a private player.');
     }
 
     /**

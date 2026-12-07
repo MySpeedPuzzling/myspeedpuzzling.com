@@ -67,6 +67,8 @@ unchanged):
   `/refresh_historical_location` (Hotwire's historical locations) so the modal closes and the tab reloads into the real
   page - only at the end of a Turbo form submission; loaded as a page it goes to `/native/tab/profile` (never a loop,
   links-and-quick-actions.md "Where the link lands in the apps"); sign-out lands on the welcome page as a new tab root. Details: STATUS.md "App UX in the shells".
+- **The guest Home** (the Home tab signed out): a drifting wall of puzzle covers, Sign in / Create an account, today in
+  the community - guest-home.md (redesign 2026-12-07).
 
 ## App Store / Play pre-submission checklist
 

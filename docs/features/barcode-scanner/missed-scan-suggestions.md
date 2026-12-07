@@ -60,8 +60,11 @@ only when the lookup found no puzzle **and** suggested none, from the add form o
 - `Services\Icecat\IcecatLookup`: one GET to `https://live.icecat.biz/api?UserName=…&Language=en&GTIN=<13 digits>`,
   **2.5 s hard limit** (`timeout` + `max_duration`). Timeout, network error, 5xx, an answer it cannot read = `null`
   and one **info** line in the `barcode_scanner` channel - never an exception, never a warning (Sentry): Icecat slow
-  or down is routine. 404 (unknown) and 403 (only in the paid Full Icecat - Ravensburger, Jumbo's newer codes) mean
-  "not known".
+  or down is routine. 400 with Icecat `StatusCode` 16 ("The GTIN can not be found" - what it answers today), 404
+  (unknown) and 403 (only in the paid Full Icecat - Ravensburger, Jumbo's newer codes) mean "not known". **Icecat
+  refusing our account** (404 with `StatusCode` 3 "the Icecat user is unknown" or 18 "Not found user by API Token" -
+  a wrong or rotated `ICECAT_USERNAME` / `ICECAT_API_TOKEN`) is a failure, never cached as "not known", and a
+  **warning** (`IcecatFailure::$accountRefused`): only a person can fix it, otherwise every lookup stays empty.
 - Cache pool `icecat_lookup_cache`: a product 30 days, "not known" 7 days, a failure never (the next scan asks again).
 - What is read: `Brand`, `ProductName` cleaned into a puzzle name (`cleanName()`: without the brand, the article
   number, "Puzzle", "1,000 Pieces" and what follows; null when only a number is left - many products list just the
@@ -123,8 +126,8 @@ re-render) - a later step if players want it.
 
 ## 5. Tests
 
-`BrandCodeInEanTest` (the real pairs above + look-alikes), `IcecatLookupTest` (MockHttpClient: product, cache, 404/403
-cached, timeout/5xx/network/unreadable not cached and only an info line, the 2.5 s options, switched off, names),
+`BrandCodeInEanTest` (the real pairs above + look-alikes), `IcecatLookupTest` (MockHttpClient: product, cache, 400-16/404/403
+cached, a refused account not cached + a warning, timeout/5xx/network/unreadable not cached and only an info line, the 2.5 s options, switched off, names),
 `FindPuzzlesByBrandCodeInEanTest` (forms of the code, hidden / secret / no-barcode / other brand / with an EAN never
 suggested, Icecat matching), `ScanSuggestionsControllerTest` (the three endpoints, the test double
 `Tests\TestDouble\IcecatHttpMock`, wired on in `config/services_test.php`).

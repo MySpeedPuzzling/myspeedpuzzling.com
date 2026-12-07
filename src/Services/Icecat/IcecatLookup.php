@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Icecat;
 
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Results\IcecatFailure;
 use SpeedPuzzling\Web\Results\IcecatProduct;
 use SpeedPuzzling\Web\Value\Ean;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -19,8 +20,12 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * - One GET with a hard 2.5 s limit; a timeout, an error or an answer it cannot read is "nothing known" (null) and an
  *   info line in the barcode_scanner channel - never an exception, never a Sentry issue: Icecat being slow or down is
  *   routine and the scan simply shows today's "not found".
- * - Answers are cached: a product for 30 days, "not in Open Icecat" (404, or 403 = only in the paid Full Icecat) for 7
- *   days, a failure never (the next scan asks again).
+ * - Answers are cached: a product for 30 days, "not in Open Icecat" for 7 days, a failure never (the next scan asks
+ *   again). Icecat says "not known" with HTTP 400 StatusCode 16 ("The GTIN can not be found"), or 404 / 403 (only in
+ *   the paid Full Icecat).
+ * - Icecat refusing **our account** (StatusCode 3 "the Icecat user is unknown", 18 "Not found user by API Token" - both
+ *   HTTP 404) is a failure, never cached as "not known", and a warning: someone has to fix `ICECAT_USERNAME` /
+ *   `ICECAT_API_TOKEN` (a rotated token), otherwise every lookup stays empty.
  * - `ICECAT_USERNAME` empty switches it off. `ICECAT_API_TOKEN` (optional, a secret) goes as the `api-token` header:
  *   Icecat recommends it on every request, and a request with it skips the account's IP check. Production uses our own
  *   account + token; `.env` keeps the public `openIcecat-live` (needs no token).
@@ -33,6 +38,9 @@ final readonly class IcecatLookup
     private const int FOUND_SECONDS = 30 * 86400;
     private const int NOT_FOUND_SECONDS = 7 * 86400;
     private const int MAX_PIECES = 60000;
+    private const int GTIN_NOT_FOUND = 16;
+    /** Icecat's StatusCode when it refuses the account: 3 = unknown user name, 18 = unknown API token */
+    private const array ACCOUNT_REFUSED = [3, 18];
 
     public function __construct(
         private HttpClientInterface $httpClient,
@@ -73,11 +81,17 @@ final readonly class IcecatLookup
         $answer = $this->fetch($gtin);
 
         // A failure is never cached: the next scan asks again
-        if (is_string($answer)) {
-            $this->logger->info('Open Icecat lookup failed', [
+        if ($answer instanceof IcecatFailure) {
+            $context = [
                 'gtin' => $gtin,
-                'reason' => $answer,
-            ]);
+                'reason' => $answer->reason,
+            ];
+
+            if ($answer->accountRefused) {
+                $this->logger->warning('Open Icecat refused our account - check ICECAT_USERNAME / ICECAT_API_TOKEN', $context);
+            } else {
+                $this->logger->info('Open Icecat lookup failed', $context);
+            }
 
             return null;
         }
@@ -92,7 +106,7 @@ final readonly class IcecatLookup
     /**
      * The product, null when Open Icecat does not know it, or why the request failed (a failure must not be cached)
      */
-    private function fetch(string $gtin): null|string|IcecatProduct
+    private function fetch(string $gtin): null|IcecatFailure|IcecatProduct
     {
         try {
             $response = $this->httpClient->request('GET', self::URL, [
@@ -107,22 +121,28 @@ final readonly class IcecatLookup
             ]);
 
             $status = $response->getStatusCode();
-
-            // 404 = unknown, 403 = only in the paid Full Icecat - both mean "Open Icecat does not know it"
-            if ($status === 404 || $status === 403) {
-                return null;
-            }
-
-            if ($status !== 200) {
-                return 'HTTP ' . $status;
-            }
-
             $data = $response->toArray(false);
         } catch (ExceptionInterface $e) {
-            return $e->getMessage();
+            return new IcecatFailure($e->getMessage());
         }
 
-        return self::product($data);
+        if ($status === 200) {
+            return self::product($data);
+        }
+
+        $icecatStatus = $data['StatusCode'] ?? null;
+        $message = is_string($data['Message'] ?? null) ? $data['Message'] : '';
+
+        if (in_array($icecatStatus, self::ACCOUNT_REFUSED, true)) {
+            return new IcecatFailure('HTTP ' . $status . ': ' . $message, accountRefused: true);
+        }
+
+        // 400 + StatusCode 16 = unknown code, 404 = unknown, 403 = only in the paid Full Icecat: "Open Icecat does not know it"
+        if (($status === 400 && $icecatStatus === self::GTIN_NOT_FOUND) || $status === 404 || $status === 403) {
+            return null;
+        }
+
+        return new IcecatFailure('HTTP ' . $status . ($message !== '' ? ': ' . $message : ''));
     }
 
     /**

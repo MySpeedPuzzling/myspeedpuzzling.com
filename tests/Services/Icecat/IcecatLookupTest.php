@@ -80,7 +80,9 @@ final class IcecatLookupTest extends TestCase
      */
     public static function notKnown(): iterable
     {
-        yield 'unknown code' => [404, '{"StatusCode":4,"Code":404,"Message":"The GTIN can not be found"}'];
+        // What Open Icecat answers today for a code it does not know
+        yield 'unknown code (400, StatusCode 16)' => [400, '{"StatusCode":16,"Code":400,"Error":"Bad Request","Message":"The GTIN can not be found"}'];
+        yield 'unknown code (404)' => [404, '{"StatusCode":4,"Code":404,"Message":"The GTIN can not be found"}'];
         yield 'only in Full Icecat' => [403, '{"StatusCode":9,"Code":403,"Error":"Forbidden","Message":"To access Full Icecat content, an app_key is required."}'];
     }
 
@@ -95,6 +97,35 @@ final class IcecatLookupTest extends TestCase
         self::assertNull($lookup->byEan('4005556144822'));
         self::assertSame(1, $client->getRequestsCount());
         self::assertFalse($this->logs->hasRecordThatPasses(static fn (): bool => true, Level::Warning));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function accountRefused(): iterable
+    {
+        yield 'unknown user name' => ['{"StatusCode":3,"Code":404,"Error":"Not Found","Message":"myspeedpuzzling the Icecat user is unknown"}'];
+        yield 'unknown API token' => ['{"StatusCode":18,"Code":404,"Error":"Not Found","Message":"Not found user by API Token"}'];
+    }
+
+    #[DataProvider('accountRefused')]
+    public function testARefusedAccountIsAWarningAndNeverCachedAsNotKnown(string $body): void
+    {
+        $cache = new ArrayAdapter();
+        $client = new MockHttpClient([
+            new MockResponse($body, ['http_code' => 404]),
+            self::json(self::trefl()),
+        ]);
+        $lookup = $this->lookup($client, $cache);
+
+        $refused = $lookup->byEan('5900511105568');
+        // Not cached: once the token is fixed, the next scan gets the answer
+        $next = $lookup->byEan('5900511105568');
+
+        self::assertNull($refused);
+        self::assertSame('Dogs in the garden', $next?->name);
+        self::assertSame(2, $client->getRequestsCount());
+        self::assertTrue($this->logs->hasWarningThatContains('Open Icecat refused our account'));
     }
 
     public function testATimeoutIsNothingNotCachedAndOnlyAnInfoLine(): void

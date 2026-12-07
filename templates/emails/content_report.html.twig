@@ -1,7 +1,7 @@
-{# To the moderation address for every new "Report" (ReportContentHandler) - admins only, English #}
+{# To the moderation address for every new "Report" (ReportContentHandler) and chat report (ReportConversationHandler) - admins only, English #}
 <p>
     <b>Reported:</b> {{ type }}{% if reportedName is not null %} of {{ reportedName }}{% endif %}<br>
-    <b>Reason:</b> {{ reason }}<br>
+    {% if reason is not null %}<b>Reason:</b> {{ reason }}<br>{% endif %}
     <b>Reported by:</b> {{ reporterName }} (#{{ reporterCode }})
 </p>
 

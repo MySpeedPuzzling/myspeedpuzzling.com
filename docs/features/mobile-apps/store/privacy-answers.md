@@ -168,8 +168,8 @@ simulated or real gambling, no ads.
 
 ### Moderation facts for both questionnaires
 Report (2026-12-02): player profiles (⋯ menu), result comments, marketplace listings, chat, feature-request comments -
-every report of a profile, result or listing is e-mailed to the team and listed on `/admin/moderation`
-(`docs/features/content-reports.md`). Block: profiles and chat (site-wide, the blocked side cannot tell). Admin tools:
+every report of a profile, result, listing or chat is e-mailed to the team and listed on `/admin/moderation`
+(`docs/features/content-reports.md`; chat reports e-mailed since 2026-12-07, without the messages). Block: profiles and chat (site-wide, the blocked side cannot tell). Admin tools:
 mute a player's messaging, exclude from the marketplace (`Player.php:162-170`), remove a listing, block on a player's
 behalf. The Terms carry community rules with zero tolerance and "as soon as we can" (no hour promise in public; the App Review
 notes may say 24 hours).

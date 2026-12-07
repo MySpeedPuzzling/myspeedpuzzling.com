@@ -41,8 +41,10 @@ features**. The store screenshots are captured **after** the visual fixes (they 
 
 **2. Jan's review round** - **done 2026-12-04 → 12-07** (feedback F1-F26 in many rounds, all merged and live;
 builds iOS 1204 / Android 1221, Jan 2026-12-07: "so far I love it"). Still open from it: the 4th tab (Jan considers a
-new "Challenges" section, usage data delivered) and the desktop stopwatch button order. Last fixes in progress
-(2026-12-07): open known issues #8 / #9 / #11 + the iOS recap after Save, the full Times boards as page-cache class B.
+new "Challenges" section, usage data delivered) and the desktop stopwatch button order. Last fixes merged and live
+2026-12-07 (#641 Times boards class B, #642 App Store readiness, #643 known issues #8 / #9 / #11, #644 account
+deletion in the apps, #648 chat reports e-mailed) - all in **builds iOS 1220 (TestFlight) / Android 1240 (internal)**.
+The iOS recap after Save did not reproduce; it stays in docs/TODO.md.
 
 **3. Final store assets** - **after Jan's final Android feedback**: final screenshots from production in the release
 build (frame 1 = Evening in Pisa chart; consent: Simona, Wiktor, Tereza, Riina, **Puzzl__inge (given 2026-12-07)** -

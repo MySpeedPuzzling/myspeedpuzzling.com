@@ -110,10 +110,11 @@ Membership) opening in the browser is by design.
 
 - [x] Google Play Console personal developer account created 2026-12-02 (developer name "Jan Mikes" - "Jan Mikeš" was taken)
 - [x] Play: identity verification, trader status, Android device check (the closed test was approved 2026-12-02)
-- [ ] **Play: verify the merchant payment method** (Payments profile: Google sends a small test deposit to the bank
-      account, Jan enters its amount) - **must be done and approved before 2027-01-01** (Play Console banner: otherwise the
-      developer profile and all apps are removed). The deposit arrived 2026-12-07; Jan enters the amount (Payments
-      profile → "Váš bankovní účet nebyl ověřen" → Ověřit), then Google approves
+- [x] **Play: merchant payment method verified** 2026-12-07 (Jan entered the test deposit; the "removed on 2027-01-01"
+      banner is gone from the Play Console home)
+- [x] **Play: 15% service fee tier** registered 2026-12-07 (account group "Jan Mikes" = this account only, no
+      associated accounts declared; Terms of Service for 15% Service Fee Tier accepted on Jan's OK) - 15% on the first
+      US$1M of earnings a year
 - [x] Recruit Android testers: 39 in the closed test (2026-12-02)
 - [x] EU trader disclosure: Apple trader since 2025-12; Google Play trader declared with the account
 - [x] Xcode set up; app id `com.myspeedpuzzling.app`; Apple Individual account (team `XBVR8YE2W6`), agreements,

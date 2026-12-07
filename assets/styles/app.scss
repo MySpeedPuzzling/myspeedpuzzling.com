@@ -1189,9 +1189,19 @@ button[data-submit-prevention-target] {
 
 .btn-outline-primary {
     background: #fff;
+    // A soft lift so the second button stands out from the page a little (Jan, 2026-12-07); none where buttons
+    // are joined into a group, none when disabled
+    box-shadow: 0 .375rem .875rem -.5rem rgba($primary, .55);
 
     &:hover {
         background: $primary;
+    }
+
+    .btn-group > &,
+    .btn-group-vertical > &,
+    &:disabled,
+    &.disabled {
+        box-shadow: none;
     }
 }
 

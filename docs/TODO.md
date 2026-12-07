@@ -18,11 +18,12 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] Real phone: the deletion link from Mail / Gmail opens the app (iOS after the AASA refresh; Android from the next build)
 - [x] Android lands at Home within 2 s of the goodbye page (`TabStartOver.plan` `landAtHome`) - Jan 2026-12-07 "the
-  recommended way": the shell stays as it is, the guest Home says "Your account has been deleted" once
-  (`AccountDeletedNoticeCookie`, account-deletion.md "In the apps"); server side, so the builds already out get it
-- [ ] Walk it on the Android emulator: delete the signed-in account in the app → Home shows the notice, a reload does
-  not, Back never shows the deleted account's You page; count the `native_welcome` GETs of the landing in the server
-  log (one expected - if a landing asks twice, keep the marker a few seconds after it was first shown)
+  recommended way": the shell stays as it is, the guest Home says "Your account has been deleted"
+  (`AccountDeletedNoticeCookie`, a 10 s grace after the first show, account-deletion.md "In the apps"); server side, so
+  every build with `auth-state` gets it with no new binary
+- [ ] Walk it on the Android emulator: delete the signed-in account in the app → Home shows the notice, a reload after
+  10 s does not, Back never shows the deleted account's You page; note how many `native_welcome` GETs one landing makes
+  in the server log
 - [ ] Only if the review asks or players read mail on another device: confirm with the e-mail's 6-digit code in the app
   (needs columns on `account_deletion_request` + a migration - account-deletion.md "Not built")
 

@@ -23,10 +23,11 @@ use Symfony\Component\BrowserKit\Cookie as BrowserCookie;
 use Symfony\Component\HttpFoundation\Cookie;
 
 /**
- * Deleting the account an app is signed in to signs the app out, and the Android shell lands at Home within 2 s
- * (`TabStartOver.plan`, `landAtHome`) - the goodbye page is hardly seen. So the guest Home says "Your account has been
- * deleted" once (AccountDeletedNoticeCookie, docs/features/account-deletion.md "In the apps"). Server side only: the
- * builds already out get it, old shells (`bridge-components: []`) as well as current ones.
+ * Deleting the account an app is signed in to signs the app out, and the Android shell with `auth-state` lands at Home
+ * within 2 s (`TabStartOver.plan`, `landAtHome`) - the goodbye page is hardly seen. So the guest Home says "Your account
+ * has been deleted" (AccountDeletedNoticeCookie, a short grace after the first show; docs/features/account-deletion.md
+ * "In the apps"). Server side only, so every build with `auth-state` gets it; the server does not look at the shell's
+ * components, so it behaves the same for shells without them (which never land there by themselves).
  */
 final class AccountDeletedNoticeTest extends WebTestCase
 {
@@ -38,14 +39,14 @@ final class AccountDeletedNoticeTest extends WebTestCase
     public static function apps(): iterable
     {
         foreach (NativeAppPurchaseCanaryTest::APP_USER_AGENTS as $platform => $userAgent) {
-            yield $platform . ' (old shell)' => [$userAgent];
+            yield $platform . ' (no components)' => [$userAgent];
         }
 
         yield 'Android (current shell)' => [self::ANDROID_CURRENT];
     }
 
     #[DataProvider('apps')]
-    public function testDeletingTheAppsOwnAccountSaysItOnceAtHome(string $userAgent): void
+    public function testDeletingTheAppsOwnAccountSaysItAtHome(string $userAgent): void
     {
         $browser = $this->client($userAgent);
         [$leaving, $player] = $this->seedAccountWithPlayer($browser);
@@ -89,19 +90,34 @@ final class AccountDeletedNoticeTest extends WebTestCase
         self::assertStringNotContainsString('Leaving Soon', $crawler->filter('main')->text());
         self::assertCount(1, $crawler->filter('[data-testid="native-welcome-sign-in"]'), 'The rest of the guest Home as always');
 
-        // Cleared by that page, never kept as a page copy, never shared
-        self::assertTrue($this->markerClearedBy($browser));
-        self::assertNull($browser->getCookieJar()->get(AccountDeletedNoticeCookie::NAME, '/native/'));
+        // No state change for good on a GET: re-set as shown for a few seconds only - never kept as a page copy, never shared
+        $shown = $this->markerSetBy($browser);
+        self::assertNotNull($shown, 'The first show re-sets the marker as shown');
+        self::assertSame(AccountDeletedNoticeCookie::SHOWN, $shown->getValue());
+        self::assertSame('/native/', $shown->getPath());
+        self::assertTrue($shown->isHttpOnly());
+        self::assertSame(Cookie::SAMESITE_LAX, $shown->getSameSite());
+        self::assertLessThanOrEqual(AccountDeletedNoticeCookie::GRACE_SECONDS, $shown->getMaxAge());
+        self::assertGreaterThan(0, $shown->getMaxAge());
         self::assertSame('no-cache', $crawler->filter('meta[name="turbo-cache-control"]')->attr('content'));
         $cacheControl = (string) $browser->getResponse()->headers->get('Cache-Control');
         self::assertStringContainsString('private', $cacheControl);
         self::assertStringContainsString('no-store', $cacheControl);
 
-        // Once: the next Home is the plain guest Home
+        // The same landing asked again (Hotwire iOS #274, a restore visit, a start-over of the tab in front) or a reload
+        // within the grace: still said - and the grace is never extended
+        $crawler = $browser->request('GET', '/native/en/welcome');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="native-welcome-account-deleted"]'));
+        self::assertNull($this->markerSetBy($browser), 'A shown marker is not re-set');
+        self::assertFalse($this->markerClearedBy($browser));
+
+        // The grace over, the WebView dropped it: the plain guest Home
+        $browser->getCookieJar()->expire(AccountDeletedNoticeCookie::NAME, AccountDeletedNoticeCookie::PATH);
         $crawler = $browser->request('GET', '/native/en/welcome');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="native-welcome-account-deleted"]'));
-        self::assertNull($this->markerSetBy($browser), 'Nothing to clear any more');
+        self::assertNull($this->markerSetBy($browser));
     }
 
     /**
@@ -151,7 +167,7 @@ final class AccountDeletedNoticeTest extends WebTestCase
         self::assertNull($this->markerSetBy($browser));
 
         // A browser carrying one anyway: no notice, the cookie neither read nor cleared
-        $browser->getCookieJar()->set(new BrowserCookie(AccountDeletedNoticeCookie::NAME, AccountDeletedNoticeCookie::VALUE, path: '/native/'));
+        $browser->getCookieJar()->set($this->marker());
         $crawler = $browser->request('GET', '/native/en/welcome');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="native-welcome-account-deleted"]'));
@@ -167,13 +183,62 @@ final class AccountDeletedNoticeTest extends WebTestCase
     {
         $browser = $this->client(self::ANDROID_CURRENT);
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $browser->getCookieJar()->set(new BrowserCookie(AccountDeletedNoticeCookie::NAME, AccountDeletedNoticeCookie::VALUE, path: '/native/'));
+        $browser->getCookieJar()->set($this->marker());
 
         $browser->request('GET', '/native/en/welcome');
 
         self::assertResponseRedirects();
         self::assertStringNotContainsString('/native/', (string) $browser->getResponse()->headers->get('Location'));
         self::assertTrue($this->markerClearedBy($browser));
+    }
+
+    /**
+     * The real path of a signed-in Home: a sign-in starts every tab over from its start URL, which sends Home straight to
+     * the hub (NativeTabController) - it clears the marker there, so a later sign-out landing on the guest Home says nothing
+     */
+    public function testSignedInAgainTheTabsStartClearsIt(): void
+    {
+        $browser = $this->client(self::ANDROID_CURRENT);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->getCookieJar()->set($this->marker());
+
+        $browser->request('GET', '/native/tab/home');
+
+        self::assertResponseRedirects();
+        self::assertStringNotContainsString('/native/', (string) $browser->getResponse()->headers->get('Location'));
+        self::assertTrue($this->markerClearedBy($browser));
+
+        // Signed out later (the session and every other cookie gone): the sign-out's landing is the plain guest Home
+        foreach ($browser->getCookieJar()->all() as $cookie) {
+            if ($cookie->getName() !== AccountDeletedNoticeCookie::NAME) {
+                $browser->getCookieJar()->expire($cookie->getName(), $cookie->getPath(), $cookie->getDomain());
+            }
+        }
+
+        $crawler = $browser->request('GET', '/native/en/signed-out');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="native-welcome"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="native-welcome-account-deleted"]'));
+    }
+
+    /**
+     * A tab start URL of a guest leaves the marker alone (the landing right after the deletion passes there)
+     */
+    public function testAGuestsTabStartKeepsIt(): void
+    {
+        $browser = $this->client(self::ANDROID_CURRENT);
+        $browser->getCookieJar()->set($this->marker());
+
+        $browser->request('GET', '/native/tab/home');
+
+        self::assertResponseRedirects('/native/en/welcome');
+        self::assertFalse($this->markerClearedBy($browser));
+        self::assertNull($this->markerSetBy($browser));
+    }
+
+    private function marker(): BrowserCookie
+    {
+        return new BrowserCookie(AccountDeletedNoticeCookie::NAME, AccountDeletedNoticeCookie::VALUE, path: AccountDeletedNoticeCookie::PATH, domain: 'localhost');
     }
 
     private function markerClearedBy(KernelBrowser $browser): bool

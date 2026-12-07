@@ -22,9 +22,10 @@ use Symfony\Component\Routing\Attribute\Route;
  * configuration shows it with `replace_root`, so the tab starts over from it instead of keeping the signed-in pages
  * under a back button.
  *
- * Right after the app's own account was deleted (ConfirmAccountDeletionController), the Android shell lands here within
- * 2 s of the goodbye page (`TabStartOver.plan`, `landAtHome`), so the page says "Your account has been deleted" once:
- * AccountDeletedNoticeCookie, read and cleared here - apps only, the web never reads nor clears it.
+ * Right after the app's own account was deleted (ConfirmAccountDeletionController), the Android shell (with `auth-state`)
+ * lands here within 2 s of the goodbye page (`TabStartOver.plan`, `landAtHome`), so the page says "Your account has been
+ * deleted": AccountDeletedNoticeCookie, shown while it lasts (a short grace after the first show) - apps only, the web
+ * never reads nor touches it. A signed-in player's redirect clears it (also NativeTabController).
  */
 final class NativeWelcomeController extends AbstractController
 {
@@ -81,7 +82,8 @@ final class NativeWelcomeController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         if ($accountDeletedNotice) {
-            AccountDeletedNoticeCookie::clear($request, $response);
+            // Not cleared: a repeated request of the same landing still shows it, for a few seconds (no state change on GET)
+            AccountDeletedNoticeCookie::markShown($request, $response);
             $response->setPrivate();
             $response->headers->addCacheControlDirective('no-store');
         }

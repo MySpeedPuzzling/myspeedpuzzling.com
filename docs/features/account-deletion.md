@@ -88,21 +88,25 @@ stays as it is; the place Android lands on says it instead. When the account an 
 `Max-Age` 120 s, HttpOnly, SameSite=Lax, `Path=/native/`, Secure on https. The session cannot carry it: the deletion
 signs out and the session goes with the account. The guest Home (`NativeWelcomeController`, `native_welcome` and
 `native_signed_out`) shows a calm `role="status"` notice at the top - the goodbye page's own texts
-(`account_deletion.deleted.headline` + `.done`, all 6 locales) in its green alert - and clears the cookie in the same
-answer (`private, no-store`); the next Home is the plain one. Only for app user agents: the web never gets the cookie,
-and a web request carrying one neither shows nor clears it (no `Set-Cookie`, so its cache headers stay). Signed in
-again before Home was opened: the redirect to the hub clears it, so a later sign-out never claims a deletion. Not set
-when the link was opened signed out (no landing, still no cookie - #164) nor for another account (B stays signed in).
-`native_welcome` is never kept as a page copy (`NativeSnapshotPolicy::NEVER_KEPT_ROUTES`), so Back or a tab switch
-cannot bring the notice back from a copy, and the "shown again" refresh replaces only `#msp-account-notices`, which
-the notice is not part of. Server-side only: the Android builds already out get it with no new binary, old shells
-(`bridge-components: []`) as well as current ones. On iOS the goodbye page stays in front; the Home tab started over
-in the background reads the cookie there, so the player sees the notice once when they open Home - fine. Back: no
-shell or navigation change - the shells start the tabs over as before (the Me tab on its sign-in gate), so nothing
-should lead back to the deleted account's You page (read from the code, not walked yet - docs/TODO.md). Android's
-landing loads the welcome page once by the code (`startOver` → `navigator.reset()` while hidden, then `selectTab`); a
-second GET in the same landing would use the marker up before the shown page - the walk counts them. Tests:
-`tests/Controller/Native/AccountDeletedNoticeTest.php`.
+(`account_deletion.deleted.headline` + `.done`, all 6 locales) in its green alert - while the cookie lasts
+(`private, no-store`). **A grace, not a single use** (the rule "no state change on GET": Hotwire iOS 1.3.1 #274
+re-requests a redirect's target, restore visits, Android's start-over of the tab in front): the first show does not
+clear the cookie but re-sets it as `shown` with `Max-Age` 10 s; a `shown` cookie is never re-set, so the grace never
+grows, then the WebView drops it and Home is the plain one (a reload within those seconds says it again - fine). Only
+for app user agents: the web never gets the cookie, and a web request carrying one neither shows nor touches it (no
+`Set-Cookie`, so its cache headers stay). Signed in again: a sign-in starts every tab over from its start URL, and
+`NativeTabController` clears the cookie on a signed-in player's redirect (also the welcome page's own redirect to the
+hub), so a later sign-out landing on `native_signed_out` never claims a deletion. Not set when the link was opened
+signed out (no landing, still no cookie - #164) nor for another account (B stays signed in). `native_welcome` is never
+kept as a page copy (`NativeSnapshotPolicy::NEVER_KEPT_ROUTES`), so Back or a tab switch cannot bring the notice back
+from a copy, and the "shown again" refresh replaces only `#msp-account-notices`, which the notice is not part of.
+**Which builds**: server-side only, so it needs no new binary - but only shells with the `auth-state` bridge component
+start the tabs over on a sign-out and land on the guest Home (all current internal builds have it); a shell without it
+never lands there by itself, so its player sees the goodbye page and no notice. On iOS the goodbye page stays in front;
+the Home tab started over in the background renders the notice then, so the player sees it when they open Home - fine.
+Back: no shell or navigation change - the shells start the tabs over as before (the Me tab on its sign-in gate), so
+nothing should lead back to the deleted account's You page (read from the code, not walked yet - docs/TODO.md).
+Tests: `tests/Controller/Native/AccountDeletedNoticeTest.php`.
 
 **A link of another account** (`ConfirmAccountDeletionController`, web and apps): the link deletes only the account it
 was issued for, but in the app there is no address bar, so a player signed in to account B who opens A's link (a shared
@@ -297,7 +301,7 @@ given (non-interactive runs need `--force`).
 - Entity/repo: `Entity/AccountDeletionRequest`, `Repository/AccountDeletionRequestRepository`
 - Value/exceptions/service: `Value/AccountDeletionToken`, `Exceptions/{InvalidAccountDeletionToken,AccountDeletionTokenExpired}`, `Services/ValidateAccountDeletionToken`, `Value/AccountDeletedNoticeCookie` (the apps' guest Home notice)
 - Query/result: `Query/GetAccountDeletionSummary`, `Results/AccountDeletionSummary`
-- Controllers: `RequestAccountDeletionController`, `ConfirmAccountDeletionController`, `AccountDeletedController`, `Native/NativeWelcomeController` (the notice)
+- Controllers: `RequestAccountDeletionController`, `ConfirmAccountDeletionController`, `AccountDeletedController`, `Native/NativeWelcomeController` (the notice), `Native/NativeTabController` (clears it signed in)
 - In-app store subscription (H §17, 2026-12-02): the danger zone and the last-chance page warn a player whose membership a store bills (`GetLivingStoreSubscription`, `account/_store_subscription_deletion_notice.html.twig`) - Apple keeps billing until cancelled (cancel first; the App Store sheet through the bridge in the iOS app, else its web page), Google's subscription is cancelled by the deletion without a refund; in the iOS app the other store is never named
 - Sign in with Apple (V1-PLAN WP15, 2026-12-02): every Apple sign-in stores Apple's refresh token on the identity (`oauth_identity.apple_refresh_token`, `OauthIdentity::rememberAppleRefreshToken()`); `DeletePlayerHandler` hands it to `RevokeAppleSignInTokens`, handled after the deletion committed (never queued) by `AppleSignInTokenRevoker` (`appleid.apple.com/auth/revoke`) - best effort, a failure is a warning and never blocks the deletion; identities whose last Apple sign-in predates the column have nothing to revoke (`AppleSignInTokenRevocationTest`)
 - Templates: `edit-profile.html.twig` (danger zone), `account_deletion_confirm.html.twig`, `account_deletion_other_account.html.twig` (the other-account question), `account_deletion_dead_link.html.twig`, `account_deleted.html.twig`, `native/welcome.html.twig` (the notice), `emails/account_deletion.html.twig`

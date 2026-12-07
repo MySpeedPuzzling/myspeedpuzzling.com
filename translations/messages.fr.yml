@@ -1259,6 +1259,14 @@ competition_referees:
     "sent": "Nous avons envoyé un lien de confirmation à %email%. Il est valable une heure — vérifiez votre boîte de réception (et vos spams)."
     "too_many_requests": "Vous avez demandé plusieurs liens d'affilée. Vérifiez votre boîte de réception (et vos spams) et patientez un instant avant d'en demander un autre."
     "failed": "Nous n'avons pas pu envoyer l'e-mail de confirmation. Veuillez réessayer dans un instant."
+  "result_photos":
+    "title": "Photos de vos résultats"
+    "default_label": "Montrer les nouvelles photos aux autres"
+    "default_help": "La position de départ de l'interrupteur « Montrer aux autres » quand vous ajoutez des photos à un résultat. Vous décidez pour chaque résultat - ce réglage seul ne montre aucune photo."
+    "older_help": "Les photos ajoutées avant que l'interrupteur « Montrer aux autres » existe ne sont vues que par vous et les autres de chaque résultat."
+    "older_button": "Montrer 1 photo plus ancienne aux autres|Montrer les %count% photos plus anciennes aux autres"
+    "older_confirm": "Montrer 1 photo plus ancienne aux autres ? Vous pourrez la masquer à nouveau sur son résultat.|Montrer les %count% photos plus anciennes aux autres ? Vous pourrez les masquer à nouveau sur chaque résultat."
+    "older_shown": "Les photos d'1 résultat sont maintenant visibles par les autres.|Les photos de %count% résultats sont maintenant visibles par les autres."
 "puzzle_name_display":
   "matched": "Correspondance : %name%"
   "language_not_set": "langue non précisée"
@@ -3097,6 +3105,7 @@ competition_referees:
     </ul>
     <h3 class="h5">Photos que vous envoyez</h3>
     <p>Avant d'enregistrer une photo, nous supprimons ses métadonnées, comme la position GPS. Nous en gardons un court résumé – par exemple la date de prise de vue, la marque de l'appareil et le type de logiciel qui a créé le fichier –, qui n'est jamais affiché et nous aide à vérifier que la photo d'un puzzle est une vraie photo et que le temps d'un résultat est cohérent.</p>
+    <p>Les photos de vos résultats ne sont vues que par vous et les autres de chaque résultat, jusqu'à ce que vous activiez « Montrer aux autres » pour un résultat ; dans vos réglages, vous pouvez faire démarrer l'interrupteur activé pour les nouvelles photos, ou montrer toutes vos photos plus anciennes d'un coup. Tous ceux qui peuvent voir le résultat voient alors ses photos – celles d'un profil privé restent vues uniquement par ceux qui ont le droit de le voir. Vous pouvez le désactiver à tout moment ; les photos que vous retirez d'un résultat sont supprimées. Les modérateurs de MySpeedPuzzling voient les photos d'un résultat, montrées aux autres ou non, lorsqu'ils vérifient son temps ou un signalement le concernant.</p>
     <h3 class="h5">Contrôle des résultats et classements</h3>
     <ul>
         <li>Un contrôle automatique compare chaque temps avec les autres temps du même joueur et avec la difficulté du puzzle. Lorsqu'un temps semble erroné, les modérateurs de MySpeedPuzzling – des joueurs expérimentés que nous avons nommés – l'examinent, et peuvent le voir même si le profil est privé. S'ils décident que le temps doit être vérifié, il n'est pas pris en compte dans les classements et les statistiques. La décision est toujours prise par une personne.</li>
@@ -3157,10 +3166,12 @@ competition_referees:
     "player": "Signaler ce joueur"
     "result": "Signaler ce résultat"
     "listing": "Signaler cette annonce"
+    "photo": "Signaler cette photo"
   "intro":
     "player": "Dites-nous ce qui ne va pas dans le profil de ce joueur - son nom, sa photo, sa description ou ses liens."
     "result": "Dites-nous ce qui ne va pas dans ce résultat ou son commentaire."
     "listing": "Dites-nous ce qui ne va pas dans cette annonce."
+    "photo": "Dites-nous ce qui ne va pas avec cette photo - nous verrons de quelle photo du résultat il s'agit."
   "form":
     "reason": "Pourquoi le signalez-vous ?"
     "details": "Autre chose à nous dire ? (facultatif)"
@@ -18357,3 +18368,13 @@ result_photos:
     flash:
         not_saved: "Ton résultat est enregistré, mais une photo n'a pas pu être envoyée - ajoute-la à nouveau en modifiant le résultat.|Ton résultat est enregistré, mais %count% photos n'ont pas pu être envoyées - ajoute-les à nouveau en modifiant le résultat."
         save_failed: "Ton résultat est enregistré, mais ses autres photos n'ont pas pu être enregistrées - ajoute-les à nouveau en modifiant le résultat."
+        switch_failed: "Ton résultat est enregistré, mais « Montrer aux autres » n'a pas pu être modifié - réessaie en modifiant le résultat."
+    public:
+        label: "Montrer aux autres"
+        help: "Activé : tous ceux qui peuvent voir ce résultat voient ses photos. Désactivé : seulement toi et les autres de ce résultat."
+    viewer:
+        more: "Plus d'options"
+        open_result: "Ouvrir le résultat"
+        report: "Signaler la photo"
+        previous: "Photo précédente"
+        next: "Photo suivante"

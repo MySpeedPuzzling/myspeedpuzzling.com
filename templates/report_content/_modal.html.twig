@@ -1,6 +1,6 @@
 <turbo-frame id="modal-frame">
     <div class="modal-header">
-        <h5 class="modal-title">{{ ('content_report.title.' ~ subject_type.value)|trans }}</h5>
+        <h5 class="modal-title">{{ (photo|default(null) is not null ? 'content_report.title.photo' : 'content_report.title.' ~ subject_type.value)|trans }}</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
     </div>
     <div class="modal-body">

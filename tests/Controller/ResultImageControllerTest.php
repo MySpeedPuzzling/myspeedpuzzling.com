@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Services\ResultImageCache;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\ImagesWithMetadata;
@@ -62,7 +63,8 @@ final class ResultImageControllerTest extends WebTestCase
             ['photo' => $photo, 'id' => $timeId],
         );
 
-        $client->request('GET', '/result-image/' . $timeId);
+        // The card of whoever may edit the result: drawn over the photo (docs/features/result-photos.md §4)
+        $client->request('GET', '/result-image/' . $timeId . '?e=' . self::getContainer()->get(ResultCardPhoto::class)->editorKey($timeId));
 
         self::assertResponseIsSuccessful();
         $jpeg = (string) $client->getResponse()->getContent();
@@ -111,7 +113,7 @@ final class ResultImageControllerTest extends WebTestCase
         $client = self::createClient();
         $this->givePhotoToTheTime();
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
 
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Content-Type', 'image/jpeg');
@@ -126,14 +128,14 @@ final class ResultImageControllerTest extends WebTestCase
         $client->disableReboot();
         $this->givePhotoToTheTime();
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
         self::assertResponseIsSuccessful();
         $first = (string) $client->getResponse()->getContent();
 
         // Nothing to draw from any more - only the kept card can answer
         self::getContainer()->get(Filesystem::class)->delete(self::PHOTO);
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
         self::assertResponseIsSuccessful();
         self::assertSame(md5($first), md5((string) $client->getResponse()->getContent()));
         self::assertFalse($client->getResponse()->headers->hasCacheControlDirective('no-store'));
@@ -148,7 +150,7 @@ final class ResultImageControllerTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
         self::assertResponseIsSuccessful();
         $nameless = (string) $client->getResponse()->getContent();
 
@@ -161,7 +163,7 @@ final class ResultImageControllerTest extends WebTestCase
         // The next request reads the player afresh, as a new request in production does
         self::getContainer()->get('doctrine.orm.entity_manager')->clear();
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
         self::assertResponseIsSuccessful();
         $named = (string) $client->getResponse()->getContent();
 
@@ -178,7 +180,7 @@ final class ResultImageControllerTest extends WebTestCase
         $client = self::createClient();
         $this->givePhotoToTheTime();
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
 
         $response = $client->getResponse();
         self::assertResponseIsSuccessful();
@@ -198,7 +200,7 @@ final class ResultImageControllerTest extends WebTestCase
         TestingLogin::asPlayer($client, PlayerFixture::PLAYER_REGULAR);
         $this->givePhotoToTheTime();
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
 
         self::assertResponseIsSuccessful();
         self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('private'));
@@ -211,17 +213,17 @@ final class ResultImageControllerTest extends WebTestCase
         $client->disableReboot();
         $this->givePhotoToTheTime();
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
         $etag = $client->getResponse()->getEtag();
         self::assertIsString($etag);
         $lastModified = (string) $client->getResponse()->headers->get('Last-Modified');
 
-        $client->request('GET', '/result-image/' . self::TIME, server: ['HTTP_IF_NONE_MATCH' => $etag]);
+        $client->request('GET', $this->ownersCard(), server: ['HTTP_IF_NONE_MATCH' => $etag]);
         self::assertResponseStatusCodeSame(304);
         self::assertSame('', (string) $client->getResponse()->getContent());
         self::assertSame($etag, $client->getResponse()->getEtag());
 
-        $client->request('GET', '/result-image/' . self::TIME, server: ['HTTP_IF_MODIFIED_SINCE' => $lastModified]);
+        $client->request('GET', $this->ownersCard(), server: ['HTTP_IF_MODIFIED_SINCE' => $lastModified]);
         self::assertResponseStatusCodeSame(304);
     }
 
@@ -231,7 +233,7 @@ final class ResultImageControllerTest extends WebTestCase
         $client->disableReboot();
         $this->givePhotoToTheTime();
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
         $etag = $client->getResponse()->getEtag();
         self::assertIsString($etag);
 
@@ -240,7 +242,7 @@ final class ResultImageControllerTest extends WebTestCase
         $database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
         self::getContainer()->get('doctrine.orm.entity_manager')->clear();
 
-        $client->request('GET', '/result-image/' . self::TIME, server: ['HTTP_IF_NONE_MATCH' => $etag]);
+        $client->request('GET', $this->ownersCard(), server: ['HTTP_IF_NONE_MATCH' => $etag]);
         self::assertResponseStatusCodeSame(200);
         self::assertNotSame($etag, $client->getResponse()->getEtag());
         self::assertStringStartsWith(self::JPEG_SIGNATURE, (string) $client->getResponse()->getContent());
@@ -252,15 +254,57 @@ final class ResultImageControllerTest extends WebTestCase
         $client->disableReboot();
         $this->givePhotoToTheTime();
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
         $first = (string) $client->getResponse()->getContent();
 
         // The card was kept 47 h 30 min ago: the server draws it again in 30 minutes, the browser keeps it no longer
         self::getContainer()->get(ClockInterface::class)->sleep(47 * 3600 + 30 * 60); // a MockClock moves on at once
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
         self::assertSame(md5($first), md5((string) $client->getResponse()->getContent()), 'still the kept card');
         self::assertSame('1800', $client->getResponse()->headers->getCacheControlDirective('max-age'));
+    }
+
+    /**
+     * Review of #649: the route is public - only the editors' `?e=` card is drawn over a photo the result does not show to
+     * others; anybody else gets the box, kept apart, never the editors' card kept before
+     */
+    public function testOthersGetTheBoxWhileTheResultKeepsItsPhotosToItself(): void
+    {
+        $client = self::createClient();
+        $client->disableReboot();
+        $this->givePhotoToTheTime();
+        $box = (string) file_get_contents(__DIR__ . '/../../public/img/example-image-ok.jpg');
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        $boxPath = 'puzzles/box-for-card.jpg';
+        $database->executeStatement(
+            'UPDATE puzzle SET image = :image, hide_image_until = NULL WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id)',
+            ['image' => $boxPath, 'id' => self::TIME],
+        );
+        self::getContainer()->get(Filesystem::class)->write($boxPath, $box);
+
+        $client->request('GET', $this->ownersCard());
+        self::assertResponseIsSuccessful();
+        $owners = (string) $client->getResponse()->getContent();
+
+        foreach (['/result-image/' . self::TIME, '/result-image/' . self::TIME . '?e=forged'] as $url) {
+            $client->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertNotSame(md5($owners), md5((string) $client->getResponse()->getContent()), $url);
+        }
+
+        self::assertCount(2, $this->keptCards(), 'each card kept under what it shows');
+
+        // Shown to others: everybody gets the photo - the same card as the owner's
+        $database->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => self::TIME]);
+        $client->request('GET', '/result-image/' . self::TIME);
+        self::assertSame(md5($owners), md5((string) $client->getResponse()->getContent()));
+    }
+
+    private function ownersCard(): string
+    {
+        return '/result-image/' . self::TIME . '?e=' . self::getContainer()->get(ResultCardPhoto::class)->editorKey(self::TIME);
     }
 
     private function givePhotoToTheTime(): void
@@ -300,7 +344,7 @@ final class ResultImageControllerTest extends WebTestCase
         $this->givePhotoToTheTime();
         self::getContainer()->get(Filesystem::class)->write(self::OTHER_PHOTO, (string) file_get_contents(__DIR__ . '/../../public/img/example-image-ok.jpg'));
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
         self::assertResponseIsSuccessful();
         $before = (string) $client->getResponse()->getContent();
 
@@ -309,7 +353,7 @@ final class ResultImageControllerTest extends WebTestCase
         $database->executeStatement($sql, $parameters + ['time' => self::TIME, 'player' => PlayerFixture::PLAYER_REGULAR]);
         self::getContainer()->get('doctrine.orm.entity_manager')->clear();
 
-        $client->request('GET', '/result-image/' . self::TIME);
+        $client->request('GET', $this->ownersCard());
         self::assertResponseIsSuccessful();
         self::assertNotSame(md5($before), md5((string) $client->getResponse()->getContent()), 'not the card kept before the change');
         self::assertCount(2, $this->keptCards(), 'the changed result has a card of its own');

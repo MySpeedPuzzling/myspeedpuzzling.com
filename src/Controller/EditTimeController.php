@@ -344,7 +344,16 @@ final class EditTimeController extends AbstractController
                 $this->addFlash('success', $this->translator->trans('flashes.time_edited'));
 
                 // The result's other photos - a step of its own after the save, one that never throws
-                $this->resultPhotosForm->saveSubmitted($request, $timeId, $player->playerId, newResult: false, coverBefore: $coverBefore);
+                $this->resultPhotosForm->saveSubmitted(
+                    $request,
+                    $timeId,
+                    $player->playerId,
+                    newResult: false,
+                    coverBefore: $coverBefore,
+                    // Photos nobody decided about yet (before the switch existed): the switch opened off for that
+                    // reason only - left off, they stay undecided for Edit profile's "Show all older photos"
+                    offLeavesUndecided: $solvedPuzzle->photosPublic === null && $solvedPuzzle->finishedPuzzlePhoto !== null,
+                );
 
                 if ($isModalRequest && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
                     $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
@@ -418,6 +427,11 @@ final class EditTimeController extends AbstractController
                 editing: true,
                 coverPath: $solvedPuzzle->finishedPuzzlePhoto,
                 extraPaths: $solvedPuzzle->extraPhotos,
+                // "Show to others" is the switch of whoever added the result: as decided, or - never decided - off for
+                // photos it has (uploaded before the switch existed) and the player's default for its first photo
+                public: $solvedPuzzle->playerId === $player->playerId
+                    ? ($solvedPuzzle->photosPublic ?? ($solvedPuzzle->finishedPuzzlePhoto === null && $player->showNewResultPhotos))
+                    : null,
             ),
             // Delete dialog warning: how much XP disappears with this solve (0 = hide line). Only the tracker gets the
             // dialog (docs/features/group-time-editing.md), so a group member editing the time costs no query

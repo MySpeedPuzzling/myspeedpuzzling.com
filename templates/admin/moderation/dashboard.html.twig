@@ -147,6 +147,36 @@
 
                         <pre class="small bg-light p-2 rounded mb-2" style="white-space: pre-wrap;">{{ report.contentSnapshot }}</pre>
 
+                        {# A reported result's photos as they are now, shown to others or not (docs/features/result-photos.md §5):
+                           the reported one marked; "Remove photo" takes it off the result and out of storage #}
+                        {% if report.subjectType.value == 'result' and (report.resultPhotos is not empty or report.photoPath is not null) %}
+                            <div class="mb-2" data-testid="content-report-photos">
+                                {% if report.photoPath is not null and report.photoPath not in report.resultPhotos %}
+                                    <p class="small text-muted mb-1">The reported photo is no longer on the result.</p>
+                                {% endif %}
+                                <div class="d-flex flex-wrap gap-2">
+                                    {% for photo in report.resultPhotos %}
+                                        {% set reported = photo == report.photoPath %}
+                                        <div class="text-center" style="width: 7rem;">
+                                            <a href="{{ photo|thumbnail('puzzle_large') }}" target="_blank" rel="noopener">
+                                                <img src="{{ photo|thumbnail('puzzle_small') }}" alt="Photo {{ loop.index }}" class="img-fluid rounded{{ reported ? ' border border-3 border-danger' }}" loading="lazy">
+                                            </a>
+                                            <div class="small {{ reported ? 'text-danger fw-semibold' : 'text-muted' }}">{{ loop.first ? 'Cover' : 'Photo ' ~ loop.index }}{{ reported ? ' - reported' }}</div>
+                                            {% if report.status.value == 'pending' %}
+                                                <form action="{{ path('admin_remove_result_photo', {timeId: report.subjectId}) }}" method="post" onsubmit="return confirm('Remove this photo from the result and delete it?')">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\AdminRemoveResultPhotoController::CSRF_TOKEN_ID')) }}">
+                                                    <input type="hidden" name="path" value="{{ photo }}">
+                                                    <input type="hidden" name="tab" value="{{ active_tab }}">
+                                                    <input type="hidden" name="reason" value="Reported: {{ report.reason.value }}">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger mt-1" data-testid="remove-result-photo">Remove photo</button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+
                         <p class="small mb-2">
                             {% if report.subjectType.value == 'player' %}
                                 <a href="{{ path('player_profile', {playerId: report.subjectId}) }}" target="_blank" rel="noopener">Open the profile</a>

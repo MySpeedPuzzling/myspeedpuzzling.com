@@ -1,11 +1,11 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ ('content_report.title.' ~ subject_type.value)|trans }}{% endblock %}
+{% block title %}{{ (photo|default(null) is not null ? 'content_report.title.photo' : 'content_report.title.' ~ subject_type.value)|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block content %}
     <div class="mx-auto" style="max-width: 36rem;">
-        <h1 class="h3 mb-3">{{ ('content_report.title.' ~ subject_type.value)|trans }}</h1>
+        <h1 class="h3 mb-3">{{ (photo|default(null) is not null ? 'content_report.title.photo' : 'content_report.title.' ~ subject_type.value)|trans }}</h1>
         {{ include('report_content/_form.html.twig') }}
     </div>
 {% endblock %}

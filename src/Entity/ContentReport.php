@@ -79,6 +79,11 @@ class ContentReport
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $reportedAt,
+        // "Report photo" in the photo viewer (docs/features/result-photos.md §5): the stored path of the photo of the
+        // result that was reported, as it was then - the result's photos can be rearranged later
+        #[Immutable]
+        #[Column(type: Types::STRING, length: 255, nullable: true)]
+        public null|string $photoPath = null,
     ) {
     }
 

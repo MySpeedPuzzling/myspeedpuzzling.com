@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Query\GetOauthIdentities;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Query\GetApiUsage;
 use SpeedPuzzling\Web\Query\GetLivingStoreSubscription;
+use SpeedPuzzling\Web\Query\GetOlderPrivateResultPhotos;
 use SpeedPuzzling\Web\Query\GetOAuth2ClientRequests;
 use SpeedPuzzling\Web\Query\GetPlayerOAuth2Consents;
 use SpeedPuzzling\Web\Query\GetPlayerPersonalAccessTokens;
@@ -62,6 +63,7 @@ final class EditProfileController extends AbstractController
         readonly private ClockInterface $clock,
         readonly private XpFeatureGate $xpFeatureGate,
         readonly private GetLivingStoreSubscription $getLivingStoreSubscription,
+        readonly private GetOlderPrivateResultPhotos $getOlderPrivateResultPhotos,
     ) {
     }
 
@@ -251,6 +253,8 @@ final class EditProfileController extends AbstractController
             'blocked_users' => $this->getUserBlocks->forPlayer($player->playerId),
             // The danger zone warns an in-app store subscriber (H §17)
             'living_store_subscription' => $this->getLivingStoreSubscription->storeOfPlayer($player->playerId),
+            // "Photos of your results" (docs/features/result-photos.md §1): the opt-in for the photos from before the switch
+            'older_private_result_photos' => $this->getOlderPrivateResultPhotos->countFor($player->playerId),
         ]);
     }
 

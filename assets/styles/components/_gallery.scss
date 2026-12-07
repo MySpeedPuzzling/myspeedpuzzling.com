@@ -103,3 +103,84 @@
 .lg-on { overflow: hidden; }
 .lg-item:focus, .lg:focus, .lg-outer:focus,
 .lg-inner:focus { outline: none; }
+
+// The photo viewer of a result's photos (photo_viewer_controller.js, docs/features/result-photos.md) - above the
+// result detail's Bootstrap modal (1055), with its "⋯" / "⋮" menu
+.msp-photo-viewer {
+  .lg-backdrop { z-index: 1070; }
+  .lg-outer { z-index: 1075; }
+
+  .lg-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  // `.lg-toolbar` in every selector: lightGallery's own `.lg-toolbar .lg-icon` loads later (with the viewer)
+  .lg-toolbar .msp-photo-viewer-more {
+    order: 1;
+    font-size: 1.375rem;
+  }
+
+  .lg-close { order: 2; }
+
+  .lg-counter { margin-right: auto; }
+}
+
+.msp-photo-viewer-menu {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 48px);
+  right: 12px;
+  min-width: 12rem;
+  padding: .375rem 0;
+  border-radius: .75rem;
+  background: #fff;
+  box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .3);
+  z-index: 1090;
+
+  &[hidden] { display: none; }
+}
+
+.msp-photo-viewer-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .5rem 1rem;
+  color: $gray-800;
+  text-decoration: none;
+
+  &:hover, &:focus-visible {
+    background: $gray-100;
+    color: $gray-900;
+  }
+}
+
+// iOS: round buttons over a full-screen photo (zoom, ⋯, × - Human Interface Guidelines), swipe down closes too
+.msp-photo-viewer-ios .lg-toolbar .lg-icon {
+  width: 36px;
+  height: 36px;
+  margin: 8px 8px 0 0;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  line-height: 36px;
+  text-align: center;
+  font-size: 1.125rem;
+  color: #fff;
+}
+
+.msp-photo-viewer-ios .msp-photo-viewer-menu {
+  border-radius: 14px;
+  background: rgba(250, 250, 250, .92);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+// Android (Material 3): a solid menu with square-ish corners
+.msp-photo-viewer-android .msp-photo-viewer-menu {
+  border-radius: 4px;
+  padding: .5rem 0;
+}

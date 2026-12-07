@@ -329,3 +329,17 @@ a.pr-team-link {
     margin-top: 0 !important;
     margin-bottom: .75rem !important;
 }
+
+// A result's photos (docs/features/result-photos.md) - the photo viewer opens on a tap
+.pr-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+
+    img {
+        width: 56px;
+        height: 56px;
+        object-fit: cover;
+    }
+}

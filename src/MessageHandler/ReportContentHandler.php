@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Message\ReportContent;
 use SpeedPuzzling\Web\Repository\ContentReportRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
+use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\ReportedContentType;
@@ -28,7 +29,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * "Report" on a profile, a result or a marketplace listing (docs/features/content-reports.md): stores the report with a
+ * "Report" on a profile, a result (or one of its photos) or a marketplace listing (docs/features/content-reports.md): stores the report with a
  * copy of what was reported and e-mails the moderation address, so somebody looks at it soon (Apple 1.2: the developer
  * acts on reports). A second report of the same thing by the same player while the first waits changes nothing.
  */
@@ -41,6 +42,7 @@ readonly final class ReportContentHandler
     public function __construct(
         private PlayerRepository $playerRepository,
         private PuzzleSolvingTimeRepository $puzzleSolvingTimeRepository,
+        private ResultPhotoRepository $resultPhotoRepository,
         private SellSwapListItemRepository $sellSwapListItemRepository,
         private ContentReportRepository $contentReportRepository,
         private ClockInterface $clock,
@@ -57,7 +59,7 @@ readonly final class ReportContentHandler
     public function __invoke(ReportContent $message): void
     {
         $reporter = $this->playerRepository->get($message->reporterId);
-        [$reportedPlayer, $snapshot] = $this->subject($message->subjectType, $message->subjectId, $reporter);
+        [$reportedPlayer, $snapshot, $photoPath] = $this->subject($message->subjectType, $message->subjectId, $reporter, $message->photoPosition);
 
         if ($this->contentReportRepository->hasPendingFrom($message->reporterId, $message->subjectType, $message->subjectId)) {
             return;
@@ -88,6 +90,7 @@ readonly final class ReportContentHandler
             contentSnapshot: $snapshot,
             status: ReportStatus::Pending,
             reportedAt: $now,
+            photoPath: $photoPath,
         );
 
         $this->contentReportRepository->save($report);
@@ -112,16 +115,16 @@ readonly final class ReportContentHandler
     }
 
     /**
-     * @return array{null|Player, string}
+     * @return array{null|Player, string, null|string} the reported player, the copy of what was reported, the reported photo
      * @throws ReportedContentNotFound
      */
-    private function subject(ReportedContentType $type, string $subjectId, Player $reporter): array
+    private function subject(ReportedContentType $type, string $subjectId, Player $reporter, null|int $photoPosition): array
     {
         try {
             return match ($type) {
-                ReportedContentType::Player => $this->player($subjectId, $reporter),
-                ReportedContentType::Result => $this->result($subjectId, $reporter),
-                ReportedContentType::Listing => $this->listing($subjectId, $reporter),
+                ReportedContentType::Player => [...$this->player($subjectId, $reporter), null],
+                ReportedContentType::Result => $this->result($subjectId, $reporter, $photoPosition),
+                ReportedContentType::Listing => [...$this->listing($subjectId, $reporter), null],
             };
         } catch (PlayerNotFound | PuzzleSolvingTimeNotFound | SellSwapListItemNotFound) {
             throw new ReportedContentNotFound();
@@ -152,10 +155,14 @@ readonly final class ReportContentHandler
     }
 
     /**
-     * @return array{null|Player, string}
+     * A result's photo is named by its place among the result's photos as the reporter saw them (the cover first) and
+     * kept as its stored path: the moderators see which one even after the player rearranged them
+     * (docs/features/result-photos.md §5). A place no photo holds any more reports the result.
+     *
+     * @return array{null|Player, string, null|string}
      * @throws PuzzleSolvingTimeNotFound
      */
-    private function result(string $timeId, Player $reporter): array
+    private function result(string $timeId, Player $reporter, null|int $photoPosition): array
     {
         $time = $this->puzzleSolvingTimeRepository->get($timeId);
 
@@ -163,13 +170,28 @@ readonly final class ReportContentHandler
             throw new ReportedContentNotFound();
         }
 
+        $photos = [];
+
+        if ($time->finishedPuzzlePhoto !== null) {
+            $photos[] = $time->finishedPuzzlePhoto;
+
+            foreach ($this->resultPhotoRepository->ofSolvingTime($time) as $photo) {
+                $photos[] = $photo->path;
+            }
+        }
+
+        $photoPath = $photoPosition !== null ? ($photos[$photoPosition - 1] ?? null) : null;
+
         return [$time->player, self::lines([
             'Result of' => $time->player !== null ? self::playerLabel($time->player) : '(imported event result)',
             'Puzzle' => sprintf('%s (%d pieces)', $time->puzzle->name, $time->puzzle->piecesCount),
             'Time (seconds)' => $time->secondsToSolve !== null ? (string) $time->secondsToSolve : null,
             'Comment' => $time->comment,
-            'Finish photo' => $time->finishedPuzzlePhoto,
-        ])];
+            'Reported photo' => $photoPosition === null ? null : ($photoPath !== null
+                ? sprintf('#%d of %d: %s', $photoPosition, count($photos), $photoPath)
+                : sprintf('#%d (no longer on the result)', $photoPosition)),
+            'Photos' => $photos !== [] ? implode(', ', $photos) : null,
+        ]), $photoPath];
     }
 
     /**

@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\MspRatingCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerSkillCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Services\ResultImageVersion;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
 use SpeedPuzzling\Web\Value\RecapProgress;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -47,6 +48,7 @@ final class AddedTimeRecapController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ClockInterface $clock,
         readonly private ResultImageVersion $resultImageVersion,
+        readonly private ResultCardPhoto $resultCardPhoto,
     ) {
     }
 
@@ -143,13 +145,21 @@ final class AddedTimeRecapController extends AbstractController
         // Saved twice? The detection right after the save already stored it (docs/features/duplicate-results.md)
         $duplicates = $viewer !== null ? $this->getPlayerDuplicateCases->openOfTime($viewer->playerId, $timeId) : [];
 
+        // The card of whoever may edit the result shows its cover, switched on or not (docs/features/result-photos.md §4)
+        $cardForEditor = $solvingPuzzle->isEditableBy($viewer?->playerId);
+
         return $this->render('added_time_recap.html.twig', [
             'duplicates' => $duplicates,
             'viewer_player_id' => $viewer?->playerId,
             'viewer_is_member' => $viewerIsMember,
             'solved_puzzle' => $solvingPuzzle,
             // In the share card's address: after an edit neither the browser nor the service worker shows the old card
-            'result_image_version' => $this->resultImageVersion->of($solvingPuzzle, $player),
+            'result_image_version' => $this->resultImageVersion->of(
+                $solvingPuzzle,
+                $player,
+                $this->resultCardPhoto->pathFor($solvingPuzzle, $cardForEditor),
+            ),
+            'result_image_editor_key' => $cardForEditor ? $this->resultCardPhoto->editorKey($solvingPuzzle->timeId) : null,
             'puzzle_difficulty' => $puzzleDifficulty,
             'time_prediction' => $timePrediction,
             'player' => $player,

@@ -1,0 +1,41 @@
+{#
+    A result's photos with the photo viewer (docs/features/result-photos.md, photo_viewer_controller.js).
+    The paths come from a query that gave them to this viewer only (ResultPhotosVisibility): the cover first, then
+    photos 2-5. Only stripped imgproxy renditions, never the uploaded original.
+
+    Variables:
+      - photos: list of stored paths, the cover first
+      - time_id: the result
+      - alt: the pictures' alt text
+      - variant: 'row' (the profile's result row: the cover with "+N") or 'strip' (the result detail: every photo)
+      - open_result: whether the menu offers "Open the result" (not on the result itself)
+      - can_report: whether the menu offers "Report photo" (signed in, somebody else's result)
+#}
+{%- set viewer_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') -%}
+<div class="{{ variant == 'row' ? 'ps-photo' : 'pr-photos' }}"
+     data-controller="photo-viewer"
+     data-photo-viewer-platform-value="{{ viewer_platform }}"
+     data-photo-viewer-result-url-value="{{ open_result ? path('puzzle_result_detail', {timeId: time_id}) : '' }}"
+     data-photo-viewer-report-url-value="{{ can_report ? path('report_content', {type: 'result', subjectId: time_id}) : '' }}"
+     data-photo-viewer-texts-value="{{ {
+         more: 'result_photos.viewer.more'|trans,
+         open_result: 'result_photos.viewer.open_result'|trans,
+         report: 'result_photos.viewer.report'|trans,
+         close: 'forms.close'|trans,
+         previous: 'result_photos.viewer.previous'|trans,
+         next: 'result_photos.viewer.next'|trans,
+     }|json_encode }}"
+>
+    {%- for photo in photos -%}
+        {%- if variant == 'row' and not loop.first -%}
+            <a class="d-none" href="{{ photo|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ photo|thumbnail('puzzle_small') }}" data-alt="{{ alt }}" aria-hidden="true" tabindex="-1"></a>
+        {%- else -%}
+            <a class="gallery-item gallery-item-inline-block rounded-2{{ variant == 'strip' ? ' pr-photo' }}" href="{{ photo|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ photo|thumbnail('puzzle_small') }}" data-alt="{{ alt }}">
+                <img alt="{{ alt }}" class="rounded-2" loading="lazy" src="{{ photo|thumbnail('puzzle_small') }}">
+                {%- if variant == 'row' and photos|length > 1 -%}
+                    <span class="ps-photo-more" aria-label="{{ 'result_photos.more'|trans({'%count%': photos|length - 1}) }}">+{{ photos|length - 1 }}</span>
+                {%- endif -%}
+            </a>
+        {%- endif -%}
+    {%- endfor -%}
+</div>

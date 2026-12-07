@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\PuzzleResultDetail;
 use SpeedPuzzling\Web\Results\PuzzleResultStanding;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
 use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\EventResultsImport\UnclaimedSolo;
@@ -34,6 +35,7 @@ readonly final class GetPuzzleResultDetail
         private PrivateProfileAccess $privateProfileAccess,
         private HiddenPlayers $hiddenPlayers,
         private ClockInterface $clock,
+        private ResultPhotosVisibility $resultPhotosVisibility,
     ) {
     }
 
@@ -58,6 +60,9 @@ readonly final class GetPuzzleResultDetail
         // the profile and the round page link the relay's round instead
         $focusNotRelay = IsRelayResult::notRelay('focus_time');
         $notRelay = IsRelayResult::notRelay('pst');
+        // The puzzle's hide dates come from `focus` - every attempt is of its puzzle
+        $photoEditable = ResultPhotosVisibility::sqlEditableBy('pst');
+        $photoShown = $this->resultPhotosVisibility->sqlShownToOthers('pst', 'focus');
 
         // The subject is the opened time's solo player, or its exact pair/team (`puzzling_team_id`) - never the URL.
         // Everything about the opened time - puzzle, brand, player, skill tier, team name, members - is read once in
@@ -80,6 +85,9 @@ WITH focus AS MATERIALIZED (
         CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS puzzle_image,
         CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image_ratio END AS puzzle_image_ratio,
         puzzle.pieces_count,
+        -- Whether its photos may be shown (ResultPhotosVisibility): a hidden puzzle shows none
+        puzzle.hide_until,
+        puzzle.hide_image_until,
         (SELECT manufacturer.name FROM manufacturer WHERE manufacturer.id = puzzle.manufacturer_id) AS manufacturer_name,
         focus_player.name AS player_name,
         focus_player.code AS player_code,
@@ -158,14 +166,10 @@ SELECT
     pst.unboxed,
     pst.suspicious,
     pst.comment,
-    pst.finished_puzzle_photo,
-    -- Photos 2-5 (docs/features/result-photos.md): like the cover, only for whoever may change the time - nobody else
-    -- gets their paths at all
-    CASE WHEN pst.finished_puzzle_photo IS NOT NULL AND (pst.player_id = CAST(:viewerId AS UUID) OR EXISTS (
-        SELECT 1
-        FROM json_array_elements(pst.team -> 'puzzlers') AS photo_viewer(player)
-        WHERE (photo_viewer.player ->> 'player_id') = CAST(:viewerId AS VARCHAR)
-    )) THEN (
+    -- The photos (docs/features/result-photos.md §4): for whoever may change the time, and for everybody else only when
+    -- its player shows them to others and nobody of it is masked for the viewer - nobody else gets their paths at all
+    CASE WHEN photo_access.allowed THEN pst.finished_puzzle_photo END AS finished_puzzle_photo,
+    CASE WHEN pst.finished_puzzle_photo IS NOT NULL AND photo_access.allowed THEN (
         SELECT json_agg(rp.path ORDER BY rp.position) FROM result_photo rp WHERE rp.puzzle_solving_time_id = pst.id
     ) END AS extra_photos,
     (pst.created_via = :eventImport) AS imported_from_event,
@@ -241,6 +245,10 @@ FROM focus
     INNER JOIN puzzle_solving_time pst ON pst.id = subject_times.id
     LEFT JOIN competition ON competition.id = pst.competition_id
     LEFT JOIN competition_series cs ON cs.id = COALESCE(competition.series_id, pst.competition_series_id)
+    -- Only a row with a photo asks who may see it
+    LEFT JOIN LATERAL (
+        SELECT (CASE WHEN {$photoEditable} THEN true ELSE {$photoShown} END) AS allowed
+    ) photo_access ON pst.finished_puzzle_photo IS NOT NULL
 WHERE {$notRelay}
     {$notHidden}
 ORDER BY COALESCE(pst.finished_at, pst.tracked_at) DESC, pst.tracked_at DESC

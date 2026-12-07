@@ -1270,6 +1270,14 @@ competition_referees:
     "sent": "Potvrzovací odkaz jsme poslali na %email%. Platí jednu hodinu — podívejte se do schránky (i do spamu)."
     "too_many_requests": "Požádali jste o několik odkazů za sebou. Zkontrolujte prosím schránku (i spam) a chvíli počkejte, než požádáte o další."
     "failed": "Potvrzovací e-mail se nepodařilo odeslat. Zkuste to prosím za chvíli znovu."
+  "result_photos":
+    "title": "Fotky vašich výsledků"
+    "default_label": "Ukazovat nové fotky ostatním"
+    "default_help": "Jak začíná přepínač „Ukázat ostatním“, když k výsledku přidáte fotky. Rozhodujete u každého výsledku - samo toto nastavení žádnou fotku neukáže."
+    "older_help": "Fotky, které jste přidali dřív, než přepínač „Ukázat ostatním“ existoval, vidíte jen vy a ostatní z daného výsledku."
+    "older_button": "Ukázat ostatním 1 starší fotku|Ukázat ostatním všechny %count% starší fotky|Ukázat ostatním všech %count% starších fotek"
+    "older_confirm": "Ukázat ostatním 1 starší fotku? U jejího výsledku ji můžete zase skrýt.|Ukázat ostatním všechny %count% starší fotky? U každého výsledku je můžete zase skrýt.|Ukázat ostatním všech %count% starších fotek? U každého výsledku je můžete zase skrýt."
+    "older_shown": "Fotky 1 výsledku teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní."
 "puzzle_name_display":
   "matched": "Shoda: %name%"
   "language_not_set": "jazyk neuveden"
@@ -3105,6 +3113,7 @@ recap_progress:
     </ul>
     <h3 class="h5">Fotky, které nahráváte</h3>
     <p>Než fotku uložíme, odstraníme z ní metadata, například polohu GPS. Ponecháme si o ní krátký souhrn – například kdy byla fotka pořízena, značku fotoaparátu a typ softwaru, který soubor vytvořil –, který se nikde nezobrazuje a pomáhá nám ověřit, že fotka puzzle je skutečná fotka a že čas výsledku sedí.</p>
+    <p>Fotky vašich výsledků vidíte jen vy a ostatní z daného výsledku, dokud u výsledku nezapnete „Ukázat ostatním“; v nastavení si můžete nechat přepínač u nových fotek předem zapnout, nebo ukázat všechny starší fotky najednou. Pak fotky vidí každý, kdo vidí výsledek – fotky soukromého profilu dál vidí jen ti, kdo profil vidět smí. Kdykoli to můžete zase vypnout; fotky, které z výsledku odstraníte, smažeme. Moderátoři MySpeedPuzzling vidí fotky výsledku, ukázané ostatním i neukázané, když kontrolují jeho čas nebo nahlášení.</p>
     <h3 class="h5">Kontrola výsledků a žebříčky</h3>
     <ul>
         <li>Automatická kontrola porovnává každý čas s ostatními časy téhož hráče a s obtížností puzzle. Když čas vypadá chybně, posoudí ho moderátoři MySpeedPuzzling – zkušení hráči, které jsme jmenovali –, a to i u soukromého profilu. Pokud rozhodnou, že čas potřebuje ověření, nezapočítává se do žebříčků a statistik. Rozhoduje vždy člověk.</li>
@@ -3165,10 +3174,12 @@ recap_progress:
     "player": "Nahlásit hráče"
     "result": "Nahlásit výsledek"
     "listing": "Nahlásit inzerát"
+    "photo": "Nahlásit fotku"
   "intro":
     "player": "Dejte nám vědět, co je špatně na profilu tohoto hráče - jméno, obrázek, popis nebo odkazy."
     "result": "Dejte nám vědět, co je špatně na tomto výsledku nebo jeho komentáři."
     "listing": "Dejte nám vědět, co je s tímto inzerátem špatně."
+    "photo": "Dejte nám vědět, co je s touto fotkou špatně - uvidíme, kterou fotku výsledku myslíte."
   "form":
     "reason": "Proč to nahlašujete?"
     "details": "Chcete nám ještě něco sdělit? (nepovinné)"
@@ -18359,3 +18370,13 @@ result_photos:
     flash:
         not_saved: "Výsledek je uložený, ale jednu fotku se nepodařilo nahrát - přidej ji znovu úpravou výsledku.|Výsledek je uložený, ale %count% fotky se nepodařilo nahrát - přidej je znovu úpravou výsledku.|Výsledek je uložený, ale %count% fotek se nepodařilo nahrát - přidej je znovu úpravou výsledku."
         save_failed: "Výsledek je uložený, ale jeho další fotky se nepodařilo uložit - přidej je znovu úpravou výsledku."
+        switch_failed: "Výsledek je uložený, ale „Ukázat ostatním“ se nepodařilo změnit - zkus to znovu úpravou výsledku."
+    public:
+        label: "Ukázat ostatním"
+        help: "Zapnuto: fotky uvidí každý, kdo vidí tento výsledek. Vypnuto: jen ty a ostatní z tohoto výsledku."
+    viewer:
+        more: "Další možnosti"
+        open_result: "Otevřít výsledek"
+        report: "Nahlásit fotku"
+        previous: "Předchozí fotka"
+        next: "Další fotka"

@@ -20,6 +20,24 @@ final class ResultPhotoPaths
     }
 
     /**
+     * The cover (`finished_puzzle_photo`) and photos 2-5 (`extra_photos`) only where the viewer may see them - NULL
+     * otherwise, so no path reaches the page. Expects `photo_access.visible` (sqlAccessJoin()).
+     */
+    public static function sqlVisibleColumns(string $alias): string
+    {
+        return "CASE WHEN photo_access.visible THEN {$alias}.finished_puzzle_photo END AS finished_puzzle_photo,\n"
+            . "    CASE WHEN photo_access.visible THEN (SELECT json_agg(rp.path ORDER BY rp.position) FROM result_photo rp WHERE rp.puzzle_solving_time_id = {$alias}.id) END AS extra_photos";
+    }
+
+    /**
+     * The join sqlVisibleColumns() reads: `$visible` = ResultPhotosVisibility::sqlVisibleToViewer(), asked once per row
+     */
+    public static function sqlAccessJoin(string $visible): string
+    {
+        return "LEFT JOIN LATERAL (SELECT {$visible} AS visible) photo_access ON true";
+    }
+
+    /**
      * @return list<string>
      */
     public static function fromJson(mixed $json): array

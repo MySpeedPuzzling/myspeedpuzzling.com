@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Results\ResultImage;
 use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\UnfinishedPace;
 use Sentry\Tracing\SpanContext;
@@ -41,22 +42,26 @@ readonly final class GetResultImage
         private ResultImageVersion $resultImageVersion,
         private LoggerInterface $logger,
         private ClockInterface $clock,
+        private ResultCardPhoto $resultCardPhoto,
     ) {
     }
 
     /**
+     * @param bool $forEditor the card of whoever may edit the result (its cover, switched on or not) - everybody else's
+     *        shows the cover only while the result shows its photos to others (ResultCardPhoto)
      * @throws PuzzleSolvingTimeNotFound
      */
-    public function forSolvingTime(string $timeId): ResultImage
+    public function forSolvingTime(string $timeId, bool $forEditor = false): ResultImage
     {
         $solvingTime = $this->getPlayerSolvedPuzzles->byTimeId($timeId);
         $player = $this->getPlayerProfile->byId($solvingTime->playerId);
+        $photoPath = $this->resultCardPhoto->pathFor($solvingTime, $forEditor);
         // A public, unauthenticated image that is kept for a while (ResultImageCache): it follows the player's own
         // setting, never who is looking - allow-listed friends get the nameless one as well. The
         // separate path keeps a copy rendered while the profile was public from being served.
         $isPrivateProfile = $this->resultImageVersion->isPrivateProfile($solvingTime->playerId);
         // Kept under what it shows: a changed result never gets the card of before (ResultImageVersion)
-        $version = $this->resultImageVersion->of($solvingTime, $player);
+        $version = $this->resultImageVersion->of($solvingTime, $player, $photoPath);
         $path = $isPrivateProfile
             ? "players/$player->playerId/results/$timeId-$version-hidden.jpg"
             : "players/$player->playerId/results/$timeId-$version.jpg";
@@ -121,7 +126,7 @@ readonly final class GetResultImage
         $puzzleNameLines = (int) ceil(strlen($puzzleName) / 25);
         $puzzleNameOffset = (int) ((3 - $puzzleNameLines) * $fontSizeNormal / 3);
         $puzzleNameHeight = $puzzleNameLines * $fontSizeNormal;
-        [$imageContent, $withPlaceholder] = $this->timed('photo read', fn (): array => $this->photoFor($solvingTime));
+        [$imageContent, $withPlaceholder] = $this->timed('photo read', fn (): array => $this->photoFor($solvingTime, $photoPath));
 
         $regular = __DIR__ . '/../../assets/fonts/Rubik/Rubik-Regular.ttf';
         $light = __DIR__ . '/../../assets/fonts/Rubik/Rubik-Light.ttf';
@@ -218,7 +223,7 @@ readonly final class GetResultImage
     }
 
     /**
-     * The photo the share image is drawn over - the finished-puzzle photo, else the box. A missing
+     * The photo the share image is drawn over - ResultCardPhoto::pathFor(): the finished-puzzle photo, else the box. A missing
      * one never fails the image (it is fetched by social crawlers, a 500 helps nobody): the
      * placeholder stands in. A photo the database knows but storage does not have, or a puzzle
      * without any image, is a data problem worth a look (warning); an image held back until a
@@ -226,9 +231,8 @@ readonly final class GetResultImage
      *
      * @return array{0: string, 1: bool} photo bytes, drawn with the placeholder
      */
-    private function photoFor(SolvedPuzzleDetail $solvingTime): array
+    private function photoFor(SolvedPuzzleDetail $solvingTime, null|string $imagePath): array
     {
-        $imagePath = $solvingTime->finishedPuzzlePhoto ?? $solvingTime->puzzleImage;
         $context = [
             'timeId' => $solvingTime->timeId,
             'puzzleId' => $solvingTime->puzzleId,

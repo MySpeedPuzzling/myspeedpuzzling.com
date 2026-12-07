@@ -10,13 +10,16 @@ use SpeedPuzzling\Web\Results\ContentReportOverview;
 use SpeedPuzzling\Web\Value\ContentReportReason;
 use SpeedPuzzling\Web\Value\ReportedContentType;
 use SpeedPuzzling\Web\Value\ReportStatus;
+use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 
 /**
  * The admins' list of "Report"s on profiles, results and listings (moderation dashboard,
- * docs/features/content-reports.md) - admin tooling, sees everyone
+ * docs/features/content-reports.md) - admin tooling, sees everyone: a reported result's photos too, whether shown to
+ * others or not
  */
 readonly final class GetContentReports
 {
+    // A reported result's photos as they are now (cover first) - the dashboard's "Remove photo" acts on these
     private const string SELECT = <<<SQL
 SELECT
     cr.id AS report_id,
@@ -34,11 +37,18 @@ SELECT
     reported.id AS reported_player_id,
     reported.name AS reported_player_name,
     reported.code AS reported_player_code,
-    resolver.name AS resolved_by_name
+    resolver.name AS resolved_by_name,
+    cr.photo_path,
+    reported_time.finished_puzzle_photo AS result_cover,
+    CASE WHEN reported_time.finished_puzzle_photo IS NOT NULL THEN (SELECT json_agg(rp.path ORDER BY rp.position) FROM result_photo rp WHERE rp.puzzle_solving_time_id = reported_time.id) END AS result_extra_photos
 FROM content_report cr
 LEFT JOIN player reporter ON reporter.id = cr.reporter_id
 LEFT JOIN player reported ON reported.id = cr.reported_player_id
 LEFT JOIN player resolver ON resolver.id = cr.resolved_by_id
+LEFT JOIN LATERAL (
+    SELECT pst.id, pst.finished_puzzle_photo FROM puzzle_solving_time pst
+    WHERE cr.subject_type = 'result' AND pst.id = CAST(cr.subject_id AS UUID)
+) reported_time ON true
 SQL;
 
     public function __construct(
@@ -100,8 +110,15 @@ SQL;
              *     reported_player_name: null|string,
              *     reported_player_code: null|string,
              *     resolved_by_name: null|string,
+             *     photo_path: null|string,
+             *     result_cover: null|string,
+             *     result_extra_photos: null|string,
              * } $row
              */
+
+            $resultPhotos = $row['result_cover'] !== null
+                ? [$row['result_cover'], ...ResultPhotoPaths::fromJson($row['result_extra_photos'])]
+                : [];
 
             return new ContentReportOverview(
                 reportId: $row['report_id'],
@@ -120,6 +137,8 @@ SQL;
                 resolvedAt: $row['resolved_at'] !== null ? new DateTimeImmutable($row['resolved_at']) : null,
                 resolvedByName: $row['resolved_by_name'],
                 adminNote: $row['admin_note'],
+                photoPath: $row['photo_path'],
+                resultPhotos: $resultPhotos,
             );
         }, $rows);
     }

@@ -1728,6 +1728,14 @@ edit_profile:
         sent: "We've sent a confirmation link to %email%. It's valid for one hour — check your inbox (and the spam folder)."
         too_many_requests: "You've asked for a few links in a row. Please check your inbox (and the spam folder) and wait a moment before asking for another."
         failed: "We couldn't send the confirmation e-mail. Please try again in a moment."
+    result_photos:
+        title: "Photos of your results"
+        default_label: "Show new photos to others"
+        default_help: "How the “Show to others” switch starts when you add photos to a result. You decide on every result - this setting shows no photo by itself."
+        older_help: "Photos you added before the “Show to others” switch existed are seen only by you and the others in each result."
+        older_button: "Show 1 older photo to others|Show all %count% older photos to others"
+        older_confirm: "Show 1 older photo to others? You can switch it off again on its result.|Show all %count% older photos to others? You can switch them off again on each result."
+        older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
 
 # docs/features/puzzle-names/README.md "Display"
 puzzle_name_display:
@@ -3647,6 +3655,7 @@ privacy_policy:
         </ul>
         <h3 class="h5">Photos you upload</h3>
         <p>Before we store a photo, we remove its metadata, such as the GPS position. We keep a short summary of it – for example when the photo was taken, the brand of the camera and the type of software that made the file – which is never shown and helps us check that a puzzle's photo is a real photo and that a result's time fits.</p>
+        <p>The photos of your results are seen only by you and the others in each result until you switch on “Show to others” for a result; in your settings you can have the switch start on for new photos, or show all your older photos at once. Then everyone who can see the result sees its photos – the photos of a private profile stay seen only by those allowed to see it. You can switch it off again at any time; photos you remove from a result are deleted. MySpeedPuzzling's moderators see a result's photos, shown to others or not, when they check its time or a report about it.</p>
         <h3 class="h5">Checking results and rankings</h3>
         <ul>
             <li>An automatic check compares each time with the same player's other times and with the puzzle's difficulty. When a time looks wrong, MySpeedPuzzling's moderators – experienced players appointed by us – review it, and can see it even if the profile is private. If they decide that the time needs verification, it is not counted in rankings and statistics. The decision is always made by a person.</li>
@@ -3708,10 +3717,12 @@ content_report:
         player: "Report this player"
         result: "Report this result"
         listing: "Report this listing"
+        photo: "Report this photo"
     intro:
         player: "Tell us what is wrong with this player's profile - their name, picture, description or links."
         result: "Tell us what is wrong with this result or its comment."
         listing: "Tell us what is wrong with this listing."
+        photo: "Tell us what is wrong with this photo - we will see which photo of the result you mean."
     form:
         reason: "Why are you reporting it?"
         details: "Anything else we should know? (optional)"
@@ -18627,3 +18638,13 @@ result_photos:
     flash:
         not_saved: "Your result is saved, but a photo could not be uploaded - add it again by editing the result.|Your result is saved, but %count% photos could not be uploaded - add them again by editing the result."
         save_failed: "Your result is saved, but its other photos could not be saved - add them again by editing the result."
+        switch_failed: "Your result is saved, but “Show to others” could not be changed - try again by editing the result."
+    public:
+        label: "Show to others"
+        help: "On: everyone who can see this result sees its photos. Off: only you and the others in this result."
+    viewer:
+        more: "More options"
+        open_result: "Open the result"
+        report: "Report photo"
+        previous: "Previous photo"
+        next: "Next photo"

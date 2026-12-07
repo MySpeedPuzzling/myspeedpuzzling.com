@@ -1225,6 +1225,14 @@ competition_referees:
     "sent": "Wir haben einen Bestätigungslink an %email% geschickt. Er ist eine Stunde gültig – schauen Sie in Ihr Postfach (und in den Spam-Ordner)."
     "too_many_requests": "Sie haben mehrere Links hintereinander angefordert. Bitte prüfen Sie Ihr Postfach (und den Spam-Ordner) und warten Sie einen Moment, bevor Sie einen weiteren anfordern."
     "failed": "Wir konnten die Bestätigungs-E-Mail nicht senden. Bitte versuchen Sie es gleich noch einmal."
+  "result_photos":
+    "title": "Fotos Ihrer Ergebnisse"
+    "default_label": "Neue Fotos anderen zeigen"
+    "default_help": "Wie der Schalter „Anderen zeigen“ startet, wenn Sie einem Ergebnis Fotos hinzufügen. Sie entscheiden bei jedem Ergebnis - diese Einstellung allein zeigt kein Foto."
+    "older_help": "Fotos, die Sie hinzugefügt haben, bevor es den Schalter „Anderen zeigen“ gab, sehen nur Sie und die anderen im jeweiligen Ergebnis."
+    "older_button": "1 älteres Foto anderen zeigen|Alle %count% älteren Fotos anderen zeigen"
+    "older_confirm": "1 älteres Foto anderen zeigen? Sie können es bei seinem Ergebnis wieder ausschalten.|Alle %count% älteren Fotos anderen zeigen? Sie können sie bei jedem Ergebnis wieder ausschalten."
+    "older_shown": "Die Fotos von 1 Ergebnis sehen jetzt auch andere.|Die Fotos von %count% Ergebnissen sehen jetzt auch andere."
 "puzzle_name_display":
   "matched": "Treffer: %name%"
   "language_not_set": "Sprache nicht angegeben"
@@ -3021,6 +3029,7 @@ badges:
     </ul>
     <h3 class="h5">Fotos, die Sie hochladen</h3>
     <p>Bevor wir ein Foto speichern, entfernen wir seine Metadaten, etwa die GPS-Position. Wir behalten eine kurze Zusammenfassung davon – zum Beispiel, wann das Foto aufgenommen wurde, die Marke der Kamera und die Art der Software, die die Datei erstellt hat –, die nirgends angezeigt wird und uns hilft zu prüfen, ob das Foto eines Puzzles ein echtes Foto ist und ob die Zeit eines Ergebnisses stimmt.</p>
+    <p>Die Fotos Ihrer Ergebnisse sehen nur Sie und die anderen im jeweiligen Ergebnis, bis Sie bei einem Ergebnis „Anderen zeigen“ einschalten; in Ihren Einstellungen können Sie den Schalter für neue Fotos eingeschaltet starten lassen oder alle älteren Fotos auf einmal zeigen. Dann sieht jeder, der das Ergebnis sehen kann, seine Fotos – die Fotos eines privaten Profils sehen weiterhin nur die, die es sehen dürfen. Sie können es jederzeit wieder ausschalten; Fotos, die Sie aus einem Ergebnis entfernen, werden gelöscht. Die Moderatoren von MySpeedPuzzling sehen die Fotos eines Ergebnisses, ob anderen gezeigt oder nicht, wenn sie seine Zeit oder eine Meldung dazu prüfen.</p>
     <h3 class="h5">Prüfung von Ergebnissen und Ranglisten</h3>
     <ul>
         <li>Eine automatische Prüfung vergleicht jede Zeit mit den anderen Zeiten desselben Spielers und mit der Schwierigkeit des Puzzles. Wirkt eine Zeit falsch, prüfen sie die Moderatoren von MySpeedPuzzling – erfahrene Spieler, die wir ernannt haben –, auch bei einem privaten Profil. Entscheiden sie, dass die Zeit eine Überprüfung braucht, wird sie in Ranglisten und Statistiken nicht gezählt. Die Entscheidung trifft immer ein Mensch.</li>
@@ -3081,10 +3090,12 @@ badges:
     "player": "Spieler melden"
     "result": "Ergebnis melden"
     "listing": "Angebot melden"
+    "photo": "Dieses Foto melden"
   "intro":
     "player": "Sagen Sie uns, was mit dem Profil dieses Spielers nicht stimmt - Name, Bild, Beschreibung oder Links."
     "result": "Sagen Sie uns, was mit diesem Ergebnis oder seinem Kommentar nicht stimmt."
     "listing": "Sagen Sie uns, was mit diesem Angebot nicht stimmt."
+    "photo": "Sagen Sie uns, was mit diesem Foto nicht stimmt - wir sehen, welches Foto des Ergebnisses Sie meinen."
   "form":
     "reason": "Warum melden Sie das?"
     "details": "Möchten Sie uns noch etwas mitteilen? (optional)"
@@ -18360,3 +18371,13 @@ result_photos:
     flash:
         not_saved: "Dein Ergebnis ist gespeichert, aber ein Foto konnte nicht hochgeladen werden - füge es erneut hinzu, indem du das Ergebnis bearbeitest.|Dein Ergebnis ist gespeichert, aber %count% Fotos konnten nicht hochgeladen werden - füge sie erneut hinzu, indem du das Ergebnis bearbeitest."
         save_failed: "Dein Ergebnis ist gespeichert, aber seine weiteren Fotos konnten nicht gespeichert werden - füge sie erneut hinzu, indem du das Ergebnis bearbeitest."
+        switch_failed: "Dein Ergebnis ist gespeichert, aber „Anderen zeigen“ konnte nicht geändert werden - versuche es erneut, indem du das Ergebnis bearbeitest."
+    public:
+        label: "Anderen zeigen"
+        help: "An: Alle, die dieses Ergebnis sehen können, sehen seine Fotos. Aus: nur du und die anderen in diesem Ergebnis."
+    viewer:
+        more: "Weitere Optionen"
+        open_result: "Ergebnis öffnen"
+        report: "Foto melden"
+        previous: "Vorheriges Foto"
+        next: "Nächstes Foto"

@@ -8,6 +8,9 @@ import * as bootstrap from 'bootstrap';
 // global search is a class on <body>. Dropdowns count only when Bootstrap opened them (shown.bs.dropdown) - a menu a
 // template renders with `show` is part of the page, not something Back closes.
 const OVERLAY_SELECTOR = '.modal.show, .offcanvas.show, .offcanvas.showing, dialog[open]';
+// The photo viewer (lightGallery, photo_viewer_controller.js) is open while <html> carries `lg-on` (set on open, taken
+// off the moment it starts closing)
+const VIEWER_OPEN_CLASS = 'lg-on';
 const BOOTSTRAP_EVENTS = ['shown.bs.modal', 'hidden.bs.modal', 'shown.bs.offcanvas', 'hidden.bs.offcanvas'];
 
 /*
@@ -30,6 +33,7 @@ export default class extends BridgeComponent {
         document.addEventListener('hidden.bs.dropdown', this.dropdownHidden);
         this.observer = new MutationObserver(this.report);
         this.observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        this.observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
         BOOTSTRAP_EVENTS.forEach(name => document.addEventListener(name, this.report));
         // <dialog> opening and closing
         document.addEventListener('toggle', this.report, true);
@@ -53,6 +57,7 @@ export default class extends BridgeComponent {
 
         return this.openDropdowns.size > 0
             || document.body.classList.contains('global-search-shown')
+            || document.documentElement.classList.contains(VIEWER_OPEN_CLASS)
             || document.querySelector(OVERLAY_SELECTOR) !== null;
     }
 
@@ -78,6 +83,13 @@ export default class extends BridgeComponent {
     }
 
     _closeTopmost() {
+        // The photo viewer stands above everything, the result detail's modal too
+        const viewer = [...document.querySelectorAll('.lg-container.lg-show-in')].pop();
+        if (viewer && document.documentElement.classList.contains(VIEWER_OPEN_CLASS)) {
+            viewer.dispatchEvent(new CustomEvent('msp:close-viewer'));
+            return true;
+        }
+
         const toggle = [...this.openDropdowns].pop();
         if (toggle) {
             this.openDropdowns.delete(toggle);

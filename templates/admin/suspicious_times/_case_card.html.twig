@@ -223,10 +223,15 @@
                                 <blockquote class="tv-quote text-break">{{ case.comment }}</blockquote>
                             </figure>
                         {% endif %}
+                        {# Every photo of the result, shown to others or not (docs/features/result-photos.md) #}
                         {% if case.finishedPuzzlePhoto %}
-                            <a class="flex-shrink-0" href="{{ case.finishedPuzzlePhoto|thumbnail('puzzle_large') }}" target="_blank" rel="noopener" data-turbo="false">
-                                <img class="rounded-2" style="max-width: 72px; max-height: 96px;" loading="lazy" alt="Finished puzzle photo (opens large)" src="{{ case.finishedPuzzlePhoto|thumbnail('puzzle_small') }}">
-                            </a>
+                            <div class="d-flex flex-wrap gap-1 flex-shrink-0" style="max-width: 16rem;" data-testid="case-photos">
+                                {% for photo in [case.finishedPuzzlePhoto]|merge(case.extraPhotos) %}
+                                    <a href="{{ photo|thumbnail('puzzle_large') }}" target="_blank" rel="noopener" data-turbo="false">
+                                        <img class="rounded-2" style="max-width: 72px; max-height: 96px;" loading="lazy" alt="{{ loop.first ? 'Finished puzzle photo (opens large)' : 'Photo ' ~ loop.index ~ ' of the result (opens large)' }}" src="{{ photo|thumbnail('puzzle_small') }}">
+                                    </a>
+                                {% endfor %}
+                            </div>
                         {% endif %}
                     </div>
                 {% endif %}

@@ -169,16 +169,17 @@
                     {{ include('my_fields/_result_block.html.twig', {own_field_values: own_field_values, time_id: attempt.timeId, result_in_modal: result_in_modal|default(false)}) }}
                 {% endif %}
 
-                {# Like on the profile: the photo of the finished puzzle only for whoever may edit the time #}
-                {# ...and its other photos (docs/features/result-photos.md) - the query gives their paths to that viewer only #}
-                {% if attempt.finishedPuzzlePhoto is not null and attempt.isEditableBy(viewer_id) %}
-                    <div class="d-flex flex-wrap gap-1 mt-1">
-                        {% for photo in [attempt.finishedPuzzlePhoto]|merge(attempt.extraPhotos) %}
-                            <a class="d-inline-block" href="{{ photo|thumbnail('puzzle_large') }}" target="_blank" rel="noopener" data-turbo="false">
-                                <img class="rounded-2" style="max-width: 50px; max-height: 66px;" loading="lazy" alt="{{ 'puzzle_result.finished_photo'|trans }}" src="{{ photo|thumbnail('puzzle_small') }}">
-                            </a>
-                        {% endfor %}
-                    </div>
+                {# The photos (docs/features/result-photos.md): the query gives them to whoever may edit the time, and
+                   to others when its player shows them and nobody of it is masked for them #}
+                {% if attempt.finishedPuzzlePhoto is not null %}
+                    {{ include('result_photos/_viewer.html.twig', {
+                        photos: [attempt.finishedPuzzlePhoto]|merge(attempt.extraPhotos),
+                        time_id: attempt.timeId,
+                        alt: 'puzzle_result.finished_photo'|trans,
+                        variant: 'strip',
+                        open_result: false,
+                        can_report: viewer_id is not null and not attempt.isEditableBy(viewer_id),
+                    }) }}
                 {% endif %}
             </li>
         {% endfor %}

@@ -20,6 +20,8 @@ readonly final class ResultPhotosFormState
         public bool $editing,
         public int $lost = 0,
         public int $max = ResultPhoto::MAX_PHOTOS,
+        // "Show to others" as it opens; null = the switch is not shown (somebody else added the result)
+        public null|bool $public = null,
     ) {
     }
 }

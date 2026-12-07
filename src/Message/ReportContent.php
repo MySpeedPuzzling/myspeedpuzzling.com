@@ -15,6 +15,11 @@ readonly final class ReportContent
         public string $subjectId,
         public ContentReportReason $reason,
         public null|string $details,
+        /**
+         * "Report photo" in the photo viewer: which of the result's photos (1 = the cover, 2-5 its other photos, in the
+         * order the reporter saw them) - the handler reads which file that is
+         */
+        public null|int $photoPosition = null,
     ) {
     }
 }

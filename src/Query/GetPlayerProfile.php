@@ -241,7 +241,9 @@ SELECT
     -- Private (docs/features/player-birth-year.md): the owner's own row only, like the time zone - byId() never selects it
     player.birth_year,
     -- The owner's own row only, like the time zone: what the collection pickers preselect (CollectionPreselection)
-    player.default_collection_id
+    player.default_collection_id,
+    -- The owner's own row only: pre-sets the "Show to others" switch of the add form (docs/features/result-photos.md)
+    player.show_new_result_photos
 FROM player
 LEFT JOIN user_account ON user_account.user_id = player.user_id
 LEFT JOIN membership ON membership.player_id = player.id

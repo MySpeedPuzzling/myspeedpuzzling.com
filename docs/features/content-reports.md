@@ -11,12 +11,13 @@ another.
 |---|---|---|
 | A player's profile (name, avatar, bio, links) | the ⋯ menu of the player header (`player/_header_actions_menu.html.twig`), next to "Block this player" | the player |
 | A result's comment | under the comment in the result detail (`puzzle_result/_body.html.twig`), only for somebody else's result | whoever tracked it (null for an imported event result) |
+| A result's photo (since 2026-12-07) | "Report photo" in the photo viewer's ⋯ / ⋮ menu (`result_photos/_viewer.html.twig`), only for somebody else's result shown to others | whoever tracked it |
 | A marketplace listing | the flag on the marketplace card (`marketplace/_listing_card.html.twig`) and on the seller's list (`sell-swap/_item_card.html.twig`) | the seller |
 | A chat | "Report conversation" in the chat (`report_conversation`, its own `ConversationReport` row, unchanged) - e-mailed since 2026-12-07, see "Chat reports" | the other participant |
 | A feature-request comment | unchanged: `FeatureRequestCommentReport` (no admin queue yet - see Open) | |
 
-Finish photos are **not** a surface: they are shown only to whoever may edit the time (`_player_solvings.html.twig`
-`is_owner`, `puzzle_result/_body.html.twig` `isEditableBy`). Avatars are covered by the profile report. Puzzle box
+Finish photos are a surface since 2026-12-07: a player can show a result's photos to others ("Show to others",
+`docs/features/result-photos.md` "As built: phase 2"). Avatars are covered by the profile report. Puzzle box
 pictures go through the catalogue's own review ("Suggest a change" → wrong picture).
 
 Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find the e-mail on the Help and support page
@@ -27,7 +28,11 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
 - `GET|POST /{_locale}/report/{player|result|listing}/{id}` (`ReportContentController`, route `report_content`): the form
   opens in the shared modal (`modal-frame`) - links need no id, so the player menu works in the header and the compact
   bar; a full page otherwise (`?return=` through `ReturnUrl`). Reason (`ContentReportReason`; "Inappropriate picture"
-  only for a profile) + optional details ≤ 1000. Valid → `ReportContent`; modal = toast + modal closed, page = flash +
+  for a profile and a result, not a listing) + optional details ≤ 1000. `?photo=1..5` on a result (the viewer sends the
+  place of the photo shown) = "Report this photo", "Inappropriate picture" chosen; the handler keeps that photo's stored
+  path in `content_report.photo_path` (the copy says "Reported photo: #N of M" and lists every photo), so the
+  moderators see which one even after the player rearranged them. The same reporter + result while pending = nothing
+  new, whichever photo (per result, as before). Valid → `ReportContent`; modal = toast + modal closed, page = flash +
   redirect; invalid = 422.
 - `ReportContentHandler`: loads the reported thing (404 `ReportedContentNotFound` when it is gone **or the reporter's
   own**), stores a `content_report` row with a **plain-text copy of what was reported** (`contentSnapshot`: name/bio/
@@ -38,7 +43,10 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
 - Admins: section "Profiles, results and listings" on `/admin/moderation` (`GetContentReports`, pending / all tabs as
   the chat reports): the copy, links to the profile / result / seller's list, "Moderation history & actions" (warn,
   mute, marketplace ban - the existing tools), "Remove listing" for a listing (the existing `admin_remove_listing`,
-  without `report_id` - that one is a chat report id), then Resolved / Dismiss with a note
+  without `report_id` - that one is a chat report id), for a result **every photo** of it (the reported one marked) with
+  "Remove photo" (`admin_remove_result_photo`, admins: the photo taken off the result - the next one becomes the
+  cover - the stored object deleted, a `result_photo_removed` moderation action; renditions already served stay cached
+  up to a year: `docs/features/result-photos.md` "As built: phase 2"), then Resolved / Dismiss with a note
   (`ResolveContentReport`, CSRF `resolve_content_report`).
 - Account deletion (`DeletePlayerHandler::anonymizeReportsAndModeration()`): reports **about** the player are **kept**
   (Jan 2026-12-02: safety and repeat offenders - a reported player must not wipe the record by leaving; legitimate

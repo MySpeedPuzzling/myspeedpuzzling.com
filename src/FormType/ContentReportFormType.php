@@ -16,8 +16,8 @@ use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotNull;
 
 /**
- * The "Report" form (ReportContentController) - the reasons offered depend on what is reported: a photo only where
- * one can be seen (a profile's avatar)
+ * The "Report" form (ReportContentController) - the reasons offered depend on what is reported: a picture only where
+ * one can be seen (a profile's avatar, a result's photos - docs/features/result-photos.md §5)
  *
  * @extends AbstractType<ContentReportFormData>
  */
@@ -35,7 +35,7 @@ final class ContentReportFormType extends AbstractType
 
         $reasons = array_values(array_filter(
             ContentReportReason::cases(),
-            static fn (ContentReportReason $reason): bool => $reason !== ContentReportReason::InappropriatePhoto || $type === ReportedContentType::Player,
+            static fn (ContentReportReason $reason): bool => $reason !== ContentReportReason::InappropriatePhoto || $type !== ReportedContentType::Listing,
         ));
 
         $builder->add('reason', EnumType::class, [

@@ -731,7 +731,7 @@ final class PuzzleAddController extends AbstractController
             'pace_confirmed' => $paceConfirmed,
             'kept_photos' => $keptPhotos,
             // The photo row (up to 5 photos) - null while switched off: the single photo field, byte for byte as before
-            'result_photos' => $this->resultPhotosForm->forForm($request, $userProfile->playerId, $keptPhotos, editing: false),
+            'result_photos' => $this->resultPhotosForm->forForm($request, $userProfile->playerId, $keptPhotos, editing: false, public: $userProfile->showNewResultPhotos),
             'secret_puzzle_notice' => $secretPuzzleNotice,
             'official_entry' => $officialEntry,
             'official_entry_ref' => $officialEntryRef,

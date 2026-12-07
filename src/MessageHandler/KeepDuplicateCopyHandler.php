@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
+use SpeedPuzzling\Web\Entity\ResultMedia;
 use SpeedPuzzling\Web\Exceptions\CanNotModifyOtherPlayersTime;
 use SpeedPuzzling\Web\Exceptions\DuplicateCaseChanged;
 use SpeedPuzzling\Web\Exceptions\DuplicateCaseNotFound;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\ResultDuplicateCaseRepository;
+use SpeedPuzzling\Web\Repository\ResultMediaRepository;
 use SpeedPuzzling\Web\Results\DuplicateCopiesDeleted;
 use SpeedPuzzling\Web\Services\CustomFields\CustomValuesOfRemovedCopy;
 use SpeedPuzzling\Web\Services\DuplicateResults\DuplicateCaseSetResolver;
@@ -52,6 +54,7 @@ readonly final class KeepDuplicateCopyHandler
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
         private CustomValuesOfRemovedCopy $customValuesOfRemovedCopy,
+        private ResultMediaRepository $resultMediaRepository,
     ) {
     }
 
@@ -86,9 +89,15 @@ readonly final class KeepDuplicateCopyHandler
             $firstTryMayMove = $this->firstTryMayMove($kept, $deleted, $player);
             $firstTryLeftOff = $firstTryMayMove === false;
 
+            $coverBefore = $kept->finishedPuzzlePhoto;
+
             if ($kept->takeOverFrom($deleted, $player, $firstTryMayMove)) {
                 $roundResolution = $this->roundResolver->resolve($kept);
                 $kept->roundResolved($roundResolution->round, $roundResolution->chosen);
+            }
+
+            if ($coverBefore === null && $kept->finishedPuzzlePhoto !== null) {
+                $this->takeOverShowToOthers($kept, $deleted);
             }
         }
 
@@ -128,6 +137,47 @@ readonly final class KeepDuplicateCopyHandler
         $this->resultReviewReactions->recordFor($player->id->toString());
 
         return new DuplicateCopiesDeleted(deleted: count($deleted), firstTryLeftOff: $firstTryLeftOff);
+    }
+
+    /**
+     * The kept result took its cover over from a deleted copy: the copy's "Show to others" decision goes with it
+     * (docs/features/result-photos.md) - a photo that was private on the copy stays private, and the kept result's own
+     * switch (if it still had one) never shows a photo the player did not switch on.
+     *
+     * @param list<PuzzleSolvingTime> $deleted
+     */
+    private function takeOverShowToOthers(PuzzleSolvingTime $kept, array $deleted): void
+    {
+        $source = null;
+
+        foreach ($deleted as $copy) {
+            if ($copy->finishedPuzzlePhoto === $kept->finishedPuzzlePhoto) {
+                $source = $copy;
+
+                break;
+            }
+        }
+
+        // Read, not loaded: the copy is deleted below, its row with it (the foreign key cascades)
+        $sourcePublic = $source !== null ? $this->resultMediaRepository->photosPublicOf($source) : null;
+        $keptMedia = $this->resultMediaRepository->ofSolvingTime($kept);
+
+        if ($sourcePublic === null) {
+            // Nobody decided about the copy's photo: neither about it on the kept result
+            if ($keptMedia !== null) {
+                $this->resultMediaRepository->delete($keptMedia);
+            }
+
+            return;
+        }
+
+        if ($keptMedia !== null) {
+            $keptMedia->showPhotosToOthers($sourcePublic, $this->clock->now());
+
+            return;
+        }
+
+        $this->resultMediaRepository->save(new ResultMedia($kept, $sourcePublic, $this->clock->now()));
     }
 
     /**

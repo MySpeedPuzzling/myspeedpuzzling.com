@@ -31,7 +31,7 @@ const SLOW_UPLOAD_AFTER_MS = 10000;
  * photo can be cropped / turned like the form's single photo always could (image_editor_controller.js, not in the modal).
  */
 export default class extends Controller {
-    static targets = ['list', 'tile', 'addTile', 'input', 'dropzone', 'status', 'error', 'refs', 'coverToken', 'help'];
+    static targets = ['list', 'tile', 'addTile', 'input', 'dropzone', 'status', 'error', 'refs', 'coverToken', 'help', 'publicSwitch'];
 
     static values = {
         max: { type: Number, default: 5 },
@@ -683,6 +683,12 @@ export default class extends Controller {
     render() {
         this.tiles.forEach((tile, index) => this.renderTile(tile, index));
         this.addTileTarget.classList.toggle('d-none', this.tiles.length >= this.maxValue);
+
+        // "Show to others" only once a photo is in (smart forms) - its value goes with the form either way
+        if (this.hasPublicSwitchTarget) {
+            this.publicSwitchTarget.hidden = this.tiles.length === 0;
+        }
+
         this.renderStatus();
     }
 

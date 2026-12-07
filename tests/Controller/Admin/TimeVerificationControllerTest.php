@@ -180,6 +180,29 @@ final class TimeVerificationControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_SLOW));
     }
 
+    /**
+     * The moderators look at the evidence: every photo of the result, whether its player shows them to others or not
+     * (docs/features/result-photos.md §1)
+     */
+    public function testTheCaseCardShowsEveryPhotoOfTheResult(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/steady/case-cover.jpg' WHERE id = :id", ['id' => SuspiciousTimesFixture::TIME_STEADY_FAST]);
+        $connection->executeStatement(
+            "INSERT INTO result_photo (id, puzzle_solving_time_id, path, position, upload_metadata, created_at) VALUES ('019ae000-0000-7000-8000-0000000000d1', :id, 'players/steady/case-second.jpg', 2, NULL, " . TestClock::SQL_NOW . "), ('019ae000-0000-7000-8000-0000000000d2', :id, 'players/steady/case-third.jpg', 3, NULL, " . TestClock::SQL_NOW . ')',
+            ['id' => SuspiciousTimesFixture::TIME_STEADY_FAST],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', '/admin/time-verification?tab=fast');
+
+        self::assertResponseIsSuccessful();
+        $photos = $crawler->filter('#case-' . SuspiciousTimesFixture::CASE_PENDING_FAST . ' [data-testid="case-photos"] img');
+        self::assertCount(3, $photos);
+        self::assertStringContainsString('case-third.jpg', (string) $photos->eq(2)->attr('src'));
+    }
+
     public function testModeratorMarksATimeWithTheReasonsTheyKeep(): void
     {
         $browser = $this->signedInModerator();

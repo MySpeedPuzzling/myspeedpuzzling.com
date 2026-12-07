@@ -34,7 +34,11 @@ readonly final class ResultImageVersion
         return $this->playerRepository->get($playerId)->isPrivate;
     }
 
-    public function of(SolvedPuzzleDetail $time, PlayerProfile $player): string
+    /**
+     * @param null|string $photoPath the picture the card is drawn over (ResultCardPhoto::pathFor()) - the editors' card
+     *        and everybody else's differ by it alone, so each is kept apart
+     */
+    public function of(SolvedPuzzleDetail $time, PlayerProfile $player, null|string $photoPath): string
     {
         $isPrivateProfile = $this->isPrivateProfile($time->playerId);
 
@@ -46,7 +50,7 @@ readonly final class ResultImageVersion
             $time->piecesCount,
             $time->time,
             $time->players === null ? null : count($time->players),
-            $time->finishedPuzzlePhoto ?? $time->puzzleImage,
+            $photoPath,
             $time->puzzleImageHidden,
             $isPrivateProfile,
             $isPrivateProfile ? null : $player->playerName,

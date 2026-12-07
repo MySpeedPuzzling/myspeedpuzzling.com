@@ -494,6 +494,31 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /**
+     * "Scan barcode" on Puzzles needing improvement (LinkScannedBarcodeController) - a secret puzzle gets no code and
+     * the answer names nothing of it
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('hideModes')]
+    public function testAScannedBarcodeNeverGoesOnASecretPuzzle(PuzzleHideMode $hideMode): void
+    {
+        $browser = self::createClient();
+        $puzzleId = $this->secretPuzzle($hideMode);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_PRIVATE);
+        $crawler = $browser->request('GET', '/en/puzzles-needing-improvement?missing=ean');
+        $token = (string) $crawler->filter('[data-improvement-scan-token-value]')->attr('data-improvement-scan-token-value');
+        self::assertNotSame('', $token);
+
+        $browser->request('POST', str_replace('{id}', $puzzleId, '/en/puzzle/{id}/scanned-barcode'), [
+            'ean' => PuzzleFixture::EAN_UNKNOWN,
+            '_token' => $token,
+        ], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+
+        self::assertContains($browser->getResponse()->getStatusCode(), [404, 422]);
+        self::assertStringNotContainsString('improvement-ean-' . $puzzleId, (string) $browser->getResponse()->getContent());
+        $ean = self::getContainer()->get(Connection::class)->fetchOne('SELECT ean FROM puzzle WHERE id = ?', [$puzzleId]);
+        self::assertTrue($ean === null || (is_string($ean) && str_contains($ean, PuzzleFixture::EAN_UNKNOWN) === false));
+    }
+
     public function testTheMarketplaceFilterIsNoWayToASecretPuzzle(): void
     {
         $browser = self::createClient();

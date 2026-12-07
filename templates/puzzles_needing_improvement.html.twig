@@ -60,9 +60,21 @@
        puzzle page's "Pending proposal" (Jan, 2026-12-04) - guests see what the catalogue has now #}
     {% set show_proposed = logged_user.profile is not null %}
 
+    {# "Scan barcode" on a row missing its EAN (signed-in players, docs/features/puzzles-needing-improvement.md "Scan the
+       barcodes of your puzzles"): one scanner for the page, improvement_scan_controller.js posts the read code for the
+       row it was opened from (LinkScannedBarcodeController) and plays the answering stream #}
+    {% set offer_scan = logged_user.profile is not null %}
+
     {% if puzzles is empty %}
         <p class="text-muted">{{ 'puzzles_needing_improvement.empty'|trans }}</p>
     {% else %}
+        {% if offer_scan %}
+        <div {{ stimulus_controller('improvement-scan', {
+                 url: path('link_scanned_barcode', {puzzleId: '__PUZZLE__'}),
+                 token: csrf_token(constant('SpeedPuzzling\\Web\\Controller\\LinkScannedBarcodeController::CSRF_TOKEN_ID')),
+             }) }}
+             data-action="barcode-scanner:scanned->improvement-scan#scanned">
+        {% endif %}
         {# .gallery: the picture opens big in the lightbox (gallery_controller.js, as on the puzzle page) - whether it is
            too small or not the puzzle is judged on the picture, not on the thumbnail; the arrows walk the page's
            pictures. The name stays the way to the puzzle page. puzzle_large never enlarges: a small picture shows small #}
@@ -113,6 +125,20 @@
                         {% endif %}
                     </div>
 
+                    {# The box in hand: scan its barcode straight onto the puzzle (no review while it has none) #}
+                    {% if offer_scan and puzzle.eanMissing and not puzzle.eanProposed %}
+                        <button type="button" class="btn btn-sm btn-primary flex-shrink-0"
+                                id="improvement-scan-{{ puzzle.puzzleId }}"
+                                data-puzzle-id="{{ puzzle.puzzleId }}"
+                                data-puzzle-name="{{ puzzle.puzzleName }}"
+                                title="{{ 'puzzles_needing_improvement.scan.button'|trans }}"
+                                {{ stimulus_action('improvement-scan', 'open') }}>
+                            <i class="bi bi-upc-scan" aria-hidden="true"></i>
+                            <span class="d-none d-lg-inline ms-1">{{ 'puzzles_needing_improvement.scan.button'|trans }}</span>
+                            <span class="visually-hidden d-lg-none">{{ 'puzzles_needing_improvement.scan.button'|trans }}</span>
+                        </button>
+                    {% endif %}
+
                     {# Always there - with a suggestion already waiting, the form shows it (pending proposals) #}
                     <a class="btn btn-sm btn-outline-primary flex-shrink-0"
                        id="improvement-action-{{ puzzle.puzzleId }}"
@@ -127,6 +153,36 @@
                 </li>
             {% endfor %}
         </ul>
+
+        {% if offer_scan %}
+            {# The add form's scanner modal (_solving_time_form.html.twig): full screen in the apps, where the shell's
+               own scanner opens instead when it has one #}
+            <div class="modal fade" tabindex="-1" role="dialog" aria-labelledby="improvement-scanner-title"
+                 {{ stimulus_target('improvement-scan', 'modal') }}
+                 data-controller="barcode-scanner"{% if is_native_app() %} data-native-scanner-sheet{% endif %}>
+                <div class="modal-dialog {{ is_native_app() ? 'modal-fullscreen' : 'modal-dialog-centered' }}" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div class="min-w-0">
+                                <h5 class="modal-title" id="improvement-scanner-title">{{ 'scan.title'|trans }}</h5>
+                                <p class="small text-muted mb-0 text-truncate" {{ stimulus_target('improvement-scan', 'puzzleName') }}></p>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+                        </div>
+                        <div class="modal-body p-0">
+                            {{ include('_barcode_scanner_viewfinder.html.twig', {hidden: false}) }}
+                        </div>
+                        <div class="modal-footer justify-content-center d-none">
+                            <button type="button" class="btn btn-outline-secondary d-none"
+                                    data-barcode-scanner-target="toggleButton"
+                                    data-action="click->barcode-scanner#toggle">{{ 'scan.title'|trans }}</button>
+                        </div>
+                        <input type="hidden" data-barcode-scanner-target="input">
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
     {% endif %}
 
     {{ include('puzzle/_pagination.html.twig', {

@@ -256,13 +256,14 @@
                                through suggestions. A form rendered before this release may have posted several; they are
                                shown so nothing typed is lost. The scanner fills the EAN input, a refused code gets "Clear" #}
                             {% set first_ean = solving_time_form.puzzleEans.children|first %}
-                            <div class="mb-3">
+                            <div class="mb-3 ean-nudge-field">
                                 <div class="label-row">
                                     <label class="form-label" for="{{ first_ean.vars.id }}">{{ 'forms.ean'|trans }}</label>
                                     {{ include('puzzle/_codes_help_link.html.twig', {field_label: 'forms.ean'|trans}, with_context = false) }}
                                 </div>
                                 <div class="input-group">
-                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput'})}) }}
+                                    {# The blank placeholder only lets CSS tell an empty field (:placeholder-shown) - the nudge below #}
+                                    {{ form_widget(first_ean, {'attr': first_ean.vars.attr|merge({'data-time-form-autocomplete-target': 'eanInput', 'placeholder': ' '})}) }}
                                     {% if active_puzzle is null %}
                                         <button type="button" class="btn btn-outline-secondary"
                                                 data-action="click->time-form-autocomplete#openScanner"
@@ -280,6 +281,11 @@
                                     {% endif %}
                                 </div>
                                 <div data-time-form-autocomplete-target="eanErrors">{{ form_errors(first_ean) }}</div>
+                                {# A quiet word while the field is empty (docs/features/puzzles-needing-improvement.md "Scan the
+                                   barcodes of your puzzles"): no click, no check - CSS hides it once a code is in (_optional-rows.scss) #}
+                                <div class="form-text ean-nudge" data-testid="ean-nudge">
+                                    <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>{{ 'forms.ean_nudge'|trans }}{% if xp_system_visible() %} {{ 'forms.ean_nudge_karma'|trans }}{% endif %}
+                                </div>
                                 {% for code in solving_time_form.puzzleEans.children|slice(1) %}
                                     <div class="mt-2">{{ form_widget(code) }}{{ form_errors(code) }}</div>
                                 {% endfor %}

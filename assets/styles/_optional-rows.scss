@@ -99,3 +99,14 @@
   line-height: 1;
   font-size: 1.15rem;
 }
+
+// "Scan the barcode - others then find this puzzle by scanning too" under the add form's empty EAN field
+// (docs/features/puzzles-needing-improvement.md "Scan the barcodes of your puzzles"). Shown only while the field is empty:
+// the input carries a blank placeholder for :placeholder-shown. A browser without :has() never shows it (fail-quiet).
+.ean-nudge {
+  display: none;
+}
+
+.ean-nudge-field:has(input:placeholder-shown) .ean-nudge {
+  display: block;
+}

@@ -14186,6 +14186,7 @@ data_import:
             status: "Status (says what the row is)"
             public_comment: "Public comment"
             collection: "Collection"
+            copies: "Copies (how many I have)"
             computed: "Worked out by MySpeedPuzzling - not imported"
             ready_made_field: "One of my fields"
         role:
@@ -14244,6 +14245,7 @@ data_import:
             barcode_damaged: "This barcode did not survive the spreadsheet whole."
             type_unknown: "We do not know whether this means solo, pair or team."
             attempt_unreadable: "We could not read an attempt number here."
+            copies_unreadable: "We could not read a number of copies here - a whole number from 1 to 99."
             status_unknown: "We do not know what this status means."
             yes_no_unknown: "We could not tell whether this is a yes or a no."
             type_open: "The sheet asks whether these are pair or team results - answer it first."

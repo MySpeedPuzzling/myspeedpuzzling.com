@@ -113,13 +113,23 @@ final readonly class MappedColumn
      */
     public static function fromArray(array $data): self
     {
+        $field = StoredShape::nullableEnum($data, 'field', ImportField::class);
+        $readyMade = StoredShape::nullableEnum($data, 'readyMade', StandardCustomField::class);
+
+        if (($field === ImportField::ReadyMadeField) !== ($readyMade !== null)) {
+            throw new InvalidImportMapping('A ready-made field must be named, and only for a column that is one.');
+        }
+
+        // A mapping stored while "Copies" was a ready-made field: the real number of copies now
+        [$field, $readyMade] = ImportField::ofStored($field, $readyMade);
+
         $column = new self(
             StoredShape::int($data, 'column', 1, DataImportLimits::MAX_COLUMNS),
             StoredShape::string($data, 'header', 2000),
-            StoredShape::nullableEnum($data, 'field', ImportField::class),
+            $field,
             StoredShape::enum($data, 'certainty', ColumnCertainty::class),
             StoredShape::string($data, 'reason', 30),
-            StoredShape::nullableEnum($data, 'readyMade', StandardCustomField::class),
+            $readyMade,
             StoredShape::nullableEnum($data, 'role', ImportColumnRole::class),
             StoredShape::nullableEnum($data, 'offered', ImportField::class),
             StoredShape::nullableEnum($data, 'unit', DurationUnit::class),
@@ -127,10 +137,6 @@ final readonly class MappedColumn
 
         if (in_array($column->reason, self::REASONS, true) === false) {
             throw new InvalidImportMapping('A column\'s reason is not one we know.');
-        }
-
-        if (($column->field === ImportField::ReadyMadeField) !== ($column->readyMade !== null)) {
-            throw new InvalidImportMapping('A ready-made field must be named, and only for a column that is one.');
         }
 
         if ($column->role !== null && $column->field !== null) {

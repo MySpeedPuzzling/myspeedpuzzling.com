@@ -40,6 +40,7 @@
             {%- if row.firstTry %}{% set facts = facts|merge(['data_import.add.first_try'|trans]) %}{% endif -%}
             {%- if said.kind == 'owned' %}{% set facts = facts|merge(['data_import.columns.row.kind.owned'|trans]) %}{% endif -%}
             {%- if said.kind == 'both' %}{% set facts = facts|merge(['data_import.columns.row.kind.owned'|trans]) %}{% endif -%}
+            {%- if said.kind in ['owned', 'both'] and said.copies is not null and said.copies > 1 %}{% set facts = facts|merge(['your_copy.copies_count'|trans({'%count%': said.copies})]) %}{% endif -%}
             {%- if said.kind == 'wish_list' %}{% set facts = facts|merge(['data_import.columns.row.kind.wish_list'|trans]) %}{% endif -%}
             {{ facts|join(' · ') }}
         </div>

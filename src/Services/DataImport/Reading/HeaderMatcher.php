@@ -342,7 +342,8 @@ final readonly class HeaderMatcher
             }
         }
 
-        // Only the ones offered: an "Artist" column is no field of ours any more (the artist is catalogue data)
+        // Only the ones offered: an "Artist" column is no field of ours any more (the artist is catalogue data), a
+        // "Copies" column is ImportField::Copies (the collection item's own number)
         foreach (StandardCustomField::offered() as $readyMade) {
             foreach ($readyMade->headerWords() as $language => $ofLanguage) {
                 foreach ($ofLanguage as $word) {

@@ -58,7 +58,7 @@ final readonly class ImportSheetScreen
             ImportField::SolvedOn, ImportField::Time, ImportField::SolvedWith, ImportField::SolvingType, ImportField::FirstTry,
             ImportField::AttemptNumber, ImportField::SolvedWithoutBox, ImportField::PublicComment,
         ],
-        'ownership' => [ImportField::Status, ImportField::Owned, ImportField::NotOwned, ImportField::Collection, ImportField::AlreadyOnMySpeedPuzzling],
+        'ownership' => [ImportField::Status, ImportField::Owned, ImportField::NotOwned, ImportField::Collection, ImportField::Copies, ImportField::AlreadyOnMySpeedPuzzling],
     ];
 
     public function __construct(

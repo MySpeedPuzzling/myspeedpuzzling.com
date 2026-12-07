@@ -399,7 +399,9 @@ Cron (lily): `17 5 * * * … php bin/console myspeedpuzzling:pair-unlisted-puzzl
 - **Answers to the pairing's questions**: a result kept for `similar_result_exists`, `somebody_elses_result`,
   `unusual_time`, `first_try_taken` has no "add it anyway" on the unlisted page yet.
 - **The player's own fields and notes** of an unlisted row are not stored with the unlisted result and are not
-  written when it is paired (they are still on the import's row while its content is kept).
+  written when it is paired (they are still on the import's row while its content is kept). **Nor is its number of
+  copies** (a Copies column, `value-readers.md` "Copies"): `unlisted_ownership` has no column for it, so an item made
+  by a pairing has 1 (docs/TODO.md "Home collection").
 - **Export**: no sections `unlisted_puzzles` / `unlisted_results` / `unlisted_collection_items` in the library export.
 - **Admins**: no page for pairings and no admin Undo; a pairing is on `unlisted_pairing`, what it made by
   `unlisted_result.pairing_id` / `converted_solving_time_id`, a deleted result whole in `solving_time_graveyard`.

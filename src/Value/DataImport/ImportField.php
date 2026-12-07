@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value\DataImport;
 
+use SpeedPuzzling\Web\Value\StandardCustomField;
+
 /**
  * What a column of an imported sheet can be (docs/features/data-import/README.md "Sheets and columns" - the "This is"
  * list), with the header words the import takes for it in the six languages of the site.
@@ -36,10 +38,31 @@ enum ImportField: string
     case Status = 'status';
     case PublicComment = 'public_comment';
     case Collection = 'collection';
+    /**
+     * How many of the puzzle the player keeps - the collection item's number of copies (CollectionItem::$copies,
+     * 1 to CollectionItem::MAX_COPIES). Until 2026-12 the ready-made field "Copies" took this column
+     * (StandardCustomField::Copies, kept only for the players who have it): a mapping stored with it reads as this
+     */
+    case Copies = 'copies';
     /** A column of formulas MySpeedPuzzling works out itself (pieces per minute, place, percentages) - "Don't import" */
     case Computed = 'computed';
     /** One of the ready-made fields (StandardCustomField) - which one is in the guess */
     case ReadyMadeField = 'ready_made_field';
+
+    /**
+     * What a stored mapping's field is now (MappedColumn, ImportLayoutContent): the retired ready-made field "Copies"
+     * is the real number of copies - every other pair stays as it was stored.
+     *
+     * @return array{null|self, null|StandardCustomField}
+     */
+    public static function ofStored(null|self $field, null|StandardCustomField $readyMade): array
+    {
+        if ($field === self::ReadyMadeField && $readyMade === StandardCustomField::Copies) {
+            return [self::Copies, null];
+        }
+
+        return [$field, $readyMade];
+    }
 
     /**
      * Column headers the import takes for this field, per language - compared folded, without punctuation
@@ -199,6 +222,16 @@ enum ImportField: string
             'es' => ['colección', 'lista'],
             'fr' => ['collection', 'liste', 'pile'],
             'ja' => ['コレクション', 'リスト'],
+        ],
+        // The words the ready-made field "Copies" had (StandardCustomField::headerWords()) - "count" / "anzahl" tie
+        // with the piece count and "nombre" with the name: the values or the player decide
+        'copies' => [
+            'en' => ['copies', 'quantity', 'count', 'qty'],
+            'cs' => ['kusů', 'počet kusů', 'množství'],
+            'de' => ['exemplare', 'anzahl', 'menge'],
+            'es' => ['copias', 'ejemplares', 'cantidad'],
+            'fr' => ['exemplaires', 'quantité', 'nombre'],
+            'ja' => ['個数', '数量', '所持数'],
         ],
         'computed' => [
             'en' => ['ppm', 'pieces per minute', 'pieces/minute', 'pieces per min', 'pieces/min', 'pcs/min', 'pcs per min', 'pcs per minute', 'pieces a minute', 'pph', 'pieces per hour', 'pieces/hour', 'pcs/hour', 'pieces/h', 'pcs/h', 'pace', 'speed', 'seconds per piece', 'time per piece', 'diff', 'difference', 'percentage', 'percent', 'percentile', 'in top percentage', 'top percentage', 'standing', 'current standing', 'place', 'placing', 'placement', 'rank', 'ranking', 'position', 'days to complete', 'average', 'avg'],

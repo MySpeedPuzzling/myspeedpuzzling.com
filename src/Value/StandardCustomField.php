@@ -12,9 +12,13 @@ namespace SpeedPuzzling\Web\Value;
  *
  * A key is stored (`custom_field.standard_key`) - never rename a case's value, never change a type.
  *
- * Kept but no longer offered: "Artist" (`artist`, StandardCustomField::offered()) - since 2026-12 the artist is
- * catalogue data (docs/features/artists/README.md); the players who added the field keep it as their own, the import
- * never maps a column to it.
+ * Kept but no longer offered (StandardCustomField::offered()) - the players who added one keep it as their own, the
+ * manage page and the import's column choices no longer have it, the import never maps a column to it:
+ * - "Artist" (`artist`) - since 2026-12 the artist is catalogue data (docs/features/artists/README.md);
+ * - "Copies" (`copies`) - since 2026-12-07 a collection item has a real number of copies (CollectionItem::$copies,
+ *   docs/features/collections/home-collection/README.md D4); the import's Copies column sets it (ImportField::Copies,
+ *   which took over the header words - a mapping stored with this field reads as that one). No value was moved: in
+ *   production no collection item held one (2 players had the field, checked 2026-12-07).
  *
  * Not here on purpose: "Sold for". A puzzle marked as sold or swapped leaves the collections, and its item's values go
  * with the item - the field would promise to keep what the app then drops (docs/TODO.md "Custom fields").
@@ -52,8 +56,9 @@ enum StandardCustomField: string
 
     public function isOffered(): bool
     {
-        // The artist is catalogue data now (docs/features/artists/README.md) - a private value never becomes public
-        return $this !== self::Artist;
+        // The artist is catalogue data now (docs/features/artists/README.md) - a private value never becomes public;
+        // the copies are the collection item's own number now (CollectionItem::$copies)
+        return $this !== self::Artist && $this !== self::Copies;
     }
 
     public function type(): CustomFieldType
@@ -218,6 +223,7 @@ enum StandardCustomField: string
             'fr' => ['où il est', 'emplacement', 'lieu', 'rangement', 'étagère'],
             'ja' => ['保管場所', '場所', '置き場所'],
         ],
+        // Not offered: an import's Copies column is ImportField::Copies now (the same words, kept there)
         'copies' => [
             'en' => ['copies', 'quantity', 'count', 'qty'],
             'cs' => ['kusů', 'počet kusů', 'množství'],

@@ -10,6 +10,8 @@ use SpeedPuzzling\Web\Tests\Services\DataImport\ImportTestKit as Kit;
 use SpeedPuzzling\Web\Value\DataImport\DateOrder;
 use SpeedPuzzling\Web\Value\DataImport\DurationReadingRule;
 use SpeedPuzzling\Web\Value\DataImport\DurationShape;
+use SpeedPuzzling\Web\Value\DataImport\ImportField;
+use SpeedPuzzling\Web\Value\DataImport\ImportMapping;
 use SpeedPuzzling\Web\Value\DataImport\ImportPuzzleKey;
 use SpeedPuzzling\Web\Value\DataImport\ImportSheetOptions;
 use SpeedPuzzling\Web\Value\DataImport\ImportSourceKey;
@@ -24,6 +26,9 @@ use SpeedPuzzling\Web\Value\PuzzlingType;
  */
 final class ImportRowParserTest extends TestCase
 {
+    /** The proposal the last parse() read its sheet under */
+    private null|ImportMapping $lastMapping = null;
+
     public function testAResultRowBecomesTypedValuesAndTheKeysOfStage4a(): void
     {
         $row = $this->parse('2021', [
@@ -182,6 +187,64 @@ final class ImportRowParserTest extends TestCase
         self::assertSame([['field' => 'status', 'code' => 'status_unknown', 'value' => 'half done']], $rows[7]->problems);
     }
 
+    /**
+     * A Copies column is the collection item's number of copies (ImportField::Copies, docs/features/data-import/
+     * value-readers.md "Copies"): a whole number 1 to 99 on a row that puts the puzzle into the collection; anything
+     * else is a problem of the row, never a guess - and a row that puts nothing into the collection neither keeps
+     * the number nor waits for a look at it.
+     */
+    public function testACopiesColumnIsTheItemsNumberOfCopies(): void
+    {
+        $rows = $this->parse('Puzzles', [
+            1 => ['Title', 'Brand', 'Pieces', 'Completed?', 'Copies'],
+            2 => ['Paper Moon Café', 'Ravensburger', 1000, '', 2],
+            3 => ['Tin Soldiers', 'Jumbo', 500, 'Y', '3x'],
+            4 => ['Lighthouse Keeper', 'Heye', 1000, '', 1],
+            5 => ['Orange Trams', 'Trefl', 1500, '', ''],
+            6 => ['Wool Shop', 'Eurographics', 1000, '', 0],
+            7 => ['Moth Collection', 'Pomegranate', 1000, '', 'two'],
+            8 => ['Glass Garden', 'Heye', 1000, '', 100],
+            9 => ['Copper Kettles', 'Jumbo', 1000, '', 1.5],
+            10 => ['Night Ferry', 'Heye', 1000, '', 1],
+            11 => ['Sugar Mill', 'Heye', 1000, '', 2],
+            12 => ['Mossy Steps', 'Heye', 1000, '', 1],
+            13 => ['Attic Window', 'Heye', 1000, '', 4],
+        ]);
+
+        self::assertNotNull($this->lastMapping);
+        self::assertSame(ImportField::Copies, $this->lastMapping->columns[4]->field);
+
+        self::assertSame([2, 3, 1], [$rows[2]->parsed['copies'], $rows[3]->parsed['copies'], $rows[4]->parsed['copies']]);
+        self::assertSame(['owned', 'both'], [$rows[2]->kind->value, $rows[3]->kind->value]);
+        self::assertSame([], $rows[2]->problems);
+        // An empty cell: the item's own default (1)
+        self::assertArrayNotHasKey('copies', $rows[5]->parsed);
+        self::assertSame([], $rows[5]->problems);
+
+        foreach ([6 => '0', 7 => 'two', 8 => '100', 9 => '1.5'] as $number => $value) {
+            self::assertSame([['field' => 'copies', 'code' => 'copies_unreadable', 'value' => $value]], $rows[$number]->problems, (string) $number);
+            self::assertArrayNotHasKey('copies', $rows[$number]->parsed);
+        }
+
+        // The number is no part of what the row is: the same puzzle with another number is the same owned puzzle
+        self::assertSame(ImportSourceKey::owned((string) $rows[2]->puzzleKey), $rows[2]->sourceKey);
+
+        $results = $this->parse('2021', [
+            1 => ['Puzzle', 'Pieces', 'Date', 'Time', 'Copies'],
+            2 => ['Paper Boats', 1000, Kit::date('2021-01-30'), Kit::duration(3723), 2],
+            3 => ['Button Jar', 1000, Kit::date('2021-02-03'), Kit::duration(3800), 'many'],
+            4 => ['Lemon Grove', 1000, Kit::date('2021-02-08'), Kit::duration(3900), 1],
+            5 => ['Quiet Canal', 1000, Kit::date('2021-02-11'), Kit::duration(4000), 1],
+        ]);
+
+        self::assertNotNull($this->lastMapping);
+        self::assertSame(ImportField::Copies, $this->lastMapping->columns[4]->field);
+
+        self::assertSame(['result', 'result'], [$results[2]->kind->value, $results[3]->kind->value]);
+        self::assertArrayNotHasKey('copies', $results[2]->parsed);
+        self::assertSame([], $results[3]->problems);
+    }
+
     public function testTheSameCellsUnderTheSameMappingAlwaysGiveTheSameRow(): void
     {
         $first = (new Kit())->workbook(ImportShapes::trainingWorkbook());
@@ -229,6 +292,7 @@ final class ImportRowParserTest extends TestCase
     {
         $sheet = (new Kit())->workbook([Kit::sheet($title, $rows)])[$title];
         self::assertSame([], $sheet['proposal']->mapping->questions);
+        $this->lastMapping = $sheet['proposal']->mapping;
 
         return $sheet['rows'];
     }

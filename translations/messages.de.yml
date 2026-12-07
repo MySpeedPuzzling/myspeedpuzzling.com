@@ -13926,6 +13926,7 @@ data_import:
             status: "Status (sagt, was die Zeile ist)"
             public_comment: "Öffentlicher Kommentar"
             collection: "Sammlung"
+            copies: "Exemplare (wie viele ich habe)"
             computed: "Berechnet MySpeedPuzzling selbst - wird nicht importiert"
             ready_made_field: "Eines meiner Felder"
         role:
@@ -13984,6 +13985,7 @@ data_import:
             barcode_damaged: "Dieser Barcode hat die Tabelle nicht vollständig überstanden."
             type_unknown: "Wir wissen nicht, ob das Solo, Paar oder Team bedeutet."
             attempt_unreadable: "Hier konnten wir keine Versuchsnummer lesen."
+            copies_unreadable: "Hier konnten wir keine Anzahl der Exemplare lesen - eine ganze Zahl von 1 bis 99."
             status_unknown: "Wir wissen nicht, was dieser Status bedeutet."
             yes_no_unknown: "Wir konnten nicht erkennen, ob das ein Ja oder ein Nein ist."
             type_open: "Das Blatt fragt, ob das Paar- oder Team-Ergebnisse sind - beantworte das zuerst."

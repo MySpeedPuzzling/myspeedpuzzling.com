@@ -330,7 +330,7 @@ Per row, for one `mapping_version` of its sheet: `kind` (`result`, `owned`, `bot
            "puzzleId": "<uuid, our export>", "pictureUrl": "https://…",
            "date": "2026-01-10 | 2021-09 | 2021", "datePrecision": "day | month | year", "seconds": 2893,
            "type": "solo | duo | team", "people": ["Ana"], "firstTry": true, "attempt": 1, "withoutBox": false,
-           "alreadyOnMsp": true, "comment": "public", "collection": "…", "notes": ["what stood beside a time"],
+           "alreadyOnMsp": true, "comment": "public", "collection": "…", "copies": 2, "notes": ["what stood beside a time"],
            "custom": {"<ready-made field's key>": "…"}, "from": {"brand": "lookup", "seconds": "text"},
            "content": "<sha256 of all of the above>", "occurrence": 2,
            "keys": {"puzzle": "1:…", "result": "1:…", "owned": "1:…", "wishList": "1:…"}}
@@ -353,8 +353,13 @@ is the versions stage's.
   the first 5,000 rows did not show) · `date_unreadable`, `date_in_the_future`, `date_before_1950`,
   `date_order_open`, `date_day_or_month_open`, `date_other_order` (it can only be read the other way round than the
   sheet's dates - taken, and shown), `date_no_year` · `barcode_scientific_notation`, `barcode_digits_lost` ·
-  `type_unknown`, `attempt_unreadable`, `status_unknown`, `yes_no_unknown`. A value with a problem is never taken:
-  no piece count in the key, no time.
+  `type_unknown`, `attempt_unreadable`, `copies_unreadable`, `status_unknown`, `yes_no_unknown`. A value with a
+  problem is never taken: no piece count in the key, no time.
+- **Copies** (`ImportField::Copies`, 2026-12-07 - `value-readers.md` "Copies"): a whole number 1-99 is `copies`,
+  anything else the problem `copies_unreadable`. Only a row that puts the puzzle into the collection (`owned`,
+  `both`) keeps either: on a result or a wish the number would be used for nothing, so it is dropped with its problem
+  and never holds the row. Not part of any key - the same puzzle with another number is the same owned puzzle, and
+  a file read again with a changed number adds nothing.
 - **What a row is:** the sheet's `rowMeaning`; `by_column` = the status word, a tick (yes → solved; on a list of
   puzzles also owned), else a result when the row holds one, else owned. An "I own it" yes makes a result `both`;
   "not mine any more" (a flag, a word, a tag) makes `both` a result and an owned row nothing (`not_mine`).

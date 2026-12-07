@@ -46,6 +46,11 @@ final class ImportRowAnswersTest extends TestCase
         yield 'another word is none of them' => [ImportField::SolvingType, 'crowd', null];
         yield 'an attempt number' => [ImportField::AttemptNumber, '3', 3];
         yield 'attempt zero' => [ImportField::AttemptNumber, '0', null];
+        yield 'copies' => [ImportField::Copies, '3', 3];
+        yield 'copies with an x' => [ImportField::Copies, '2x', 2];
+        yield 'no copies are no number of copies' => [ImportField::Copies, '0', null];
+        yield 'more copies than an item keeps' => [ImportField::Copies, '100', null];
+        yield 'copies in words are not read' => [ImportField::Copies, 'a few', null];
         yield 'yes' => [ImportField::FirstTry, 'yes', true];
         yield 'no' => [ImportField::SolvedWithoutBox, 'no', false];
         yield 'maybe is neither' => [ImportField::FirstTry, 'maybe', null];
@@ -108,6 +113,34 @@ final class ImportRowAnswersTest extends TestCase
         // "Leave this row out"
         $leftOut = $kit->parser->parse(2, $cells, $mapping, $options, rowAnswers: [ImportRowAnswers::LEFT_OUT => true, ...$answers]);
         self::assertSame([ImportRowLeftOut::ByPlayer, DataImportRowKind::NotAPuzzle], [$leftOut->leftOut, $leftOut->kind]);
+    }
+
+    public function testAnAnsweredNumberOfCopiesStandsInsteadOfTheCell(): void
+    {
+        $kit = new ImportTestKit();
+        $sheet = ImportTestKit::sheet('Shelf', [
+            1 => ['Puzzle', 'Brand', 'Pieces', 'Copies'],
+            2 => ['Zq Answered Harbour', 'Heye', 1000, 'a pair'],
+            3 => ['Zq Plain Meadow', 'Heye', 500, 2],
+            4 => ['Zq Plain Orchard', 'Heye', 500, 1],
+            5 => ['Zq Plain Pond', 'Heye', 500, 1],
+        ]);
+        $proposal = $kit->workbook([$sheet])['Shelf']['proposal'];
+        $cells = $sheet->rows[2];
+
+        $asRead = $kit->parser->parse(2, $cells, $proposal->mapping, $proposal->options);
+        self::assertSame(['copies_unreadable'], array_column($asRead->problems, 'code'));
+        self::assertTrue(ImportRowAnswers::isAnswerable(ImportField::Copies->value));
+
+        $answered = $kit->parser->parse(2, $cells, $proposal->mapping, $proposal->options, rowAnswers: ['copies' => self::answers()->read(ImportField::Copies, '2')]);
+        self::assertSame([], $answered->problems);
+        self::assertSame(2, $answered->parsed['copies']);
+        // The number is no part of the row's keys
+        self::assertSame($asRead->sourceKey, $answered->sourceKey);
+
+        // A stored answer out of range is passed over - never a guess
+        $broken = $kit->parser->parse(2, $cells, $proposal->mapping, $proposal->options, rowAnswers: ['copies' => ['text' => '0', 'value' => 0]]);
+        self::assertSame(['copies_unreadable'], array_column($broken->problems, 'code'));
     }
 
     public function testNoTimeMakesTheRowWhatAnEmptyTimeCellMakesIt(): void

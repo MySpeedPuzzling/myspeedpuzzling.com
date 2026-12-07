@@ -13925,6 +13925,7 @@ data_import:
             status: "Stav (říká, co řádek je)"
             public_comment: "Veřejný komentář"
             collection: "Sbírka"
+            copies: "Počet kusů (kolik jich mám)"
             computed: "Spočítá si MySpeedPuzzling - neimportuje se"
             ready_made_field: "Jedno z mých polí"
         role:
@@ -13983,6 +13984,7 @@ data_import:
             barcode_damaged: "Tento čárový kód se v tabulce nezachoval celý."
             type_unknown: "Nevíme, jestli to znamená sólo, dvojici, nebo tým."
             attempt_unreadable: "Tady jsme nedokázali přečíst číslo pokusu."
+            copies_unreadable: "Tady jsme nedokázali přečíst počet kusů - celé číslo od 1 do 99."
             status_unknown: "Nevíme, co tento stav znamená."
             yes_no_unknown: "Nepoznali jsme, jestli je to ano, nebo ne."
             type_open: "List se ptá, jestli jde o výsledky dvojic nebo týmů - nejdřív na to odpovězte."

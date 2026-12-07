@@ -194,6 +194,13 @@ return App::config([
                     'adapters' => ['cache.app'],
                     'default_lifetime' => 600,
                 ],
+                // The puzzle database's "popular now" view (PopularPuzzles): the week and month rankings and the strips, three
+                // shared entries, fully hydrated, 30 minutes - overwritten every 10 minutes by
+                // myspeedpuzzling:refresh-popular-puzzles, the web reads the same pool and keys. Disposable: a miss is one
+                // recompute on the request
+                'popular_puzzles_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
                 // The apps' home-screen widget payload (NativeWidgetCommunity): one snapshot for everybody, 10 minutes -
                 // every installed widget asks every 30 minutes, the statements run once per snapshot. Disposable
                 'native_widget_cache' => [

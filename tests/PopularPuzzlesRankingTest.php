@@ -1,0 +1,407 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use SpeedPuzzling\Web\Results\PopularPuzzle;
+use SpeedPuzzling\Web\Results\PopularPuzzlesList;
+use SpeedPuzzling\Web\Results\PopularStripPuzzle;
+use SpeedPuzzling\Web\Services\PopularPuzzles;
+use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
+use SpeedPuzzling\Web\Value\PopularChipKind;
+use SpeedPuzzling\Web\Value\PopularEventKind;
+use SpeedPuzzling\Web\Value\PopularWindow;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * The ranking rules of the "popular now" view (docs/features/puzzle-overview/popular-puzzles.md "Ranking rules", "Why
+ * chip", "Strips"), on seeded rows only - every fixture result is taken out of the windows first.
+ */
+final class PopularPuzzlesRankingTest extends KernelTestCase
+{
+    use PopularPuzzlesSeeding;
+
+    private PopularPuzzles $popular;
+
+    /** @var list<string> */
+    private array $players;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->popular = self::getContainer()->get(PopularPuzzles::class);
+
+        self::quietFixtures();
+        self::clearPopularCache();
+        $this->players = self::seedPopularPlayers(20);
+    }
+
+    protected function tearDown(): void
+    {
+        self::clearPopularCache();
+        parent::tearDown();
+    }
+
+    public function testAPuzzleScoresItsDistinctPlayersAndTheirResultsBreakTies(): void
+    {
+        $repeated = self::seedPopularPuzzle('Three Players Twice');
+        self::seedPopularResults($repeated, $this->players(3));
+        self::seedPopularResults($repeated, $this->players(3), trackedAgo: '-1 day', finishedAgo: '-1 day');
+
+        $wider = self::seedPopularPuzzle('Four Players Once');
+        self::seedPopularResults($wider, $this->players(4));
+
+        $sameAsRepeated = self::seedPopularPuzzle('Three Players Once');
+        self::seedPopularResults($sameAsRepeated, $this->players(3));
+
+        $week = $this->week();
+
+        self::assertSame([$wider, $repeated, $sameAsRepeated], $this->idsOf($week->entries), 'Players first, then results.');
+        self::assertSame(3, $this->entry($week, $repeated)->players);
+        self::assertSame(6, $this->entry($week, $repeated)->results);
+    }
+
+    public function testEqualPuzzlesAreInPuzzleIdOrder(): void
+    {
+        $first = self::seedPopularPuzzle('Twin A');
+        $second = self::seedPopularPuzzle('Twin B');
+        self::seedPopularResults($second, $this->players(3));
+        self::seedPopularResults($first, $this->players(3));
+
+        $expected = [$first, $second];
+        sort($expected);
+
+        self::assertSame($expected, $this->idsOf($this->week()->entries));
+    }
+
+    public function testAnImportedResultWithoutAPlayerCountsAsOne(): void
+    {
+        $puzzleId = self::seedPopularPuzzle('Imported Evening');
+        self::seedPopularResults($puzzleId, [$this->players[0], null, null]);
+
+        self::assertSame(3, $this->entry($this->week(), $puzzleId)->players);
+    }
+
+    public function testFewerThanThreePlayersAreNotRanked(): void
+    {
+        $puzzleId = self::seedPopularPuzzle('Only Two');
+        self::seedPopularResults($puzzleId, $this->players(2));
+        self::seedPopularResults($puzzleId, $this->players(2), trackedAgo: '-1 day', finishedAgo: '-1 day');
+
+        self::assertNull($this->entryOrNull($this->week(), $puzzleId));
+    }
+
+    public function testSuspiciousAndUnfinishedResultsAreNotCounted(): void
+    {
+        $puzzleId = self::seedPopularPuzzle('Doubtful Night');
+        self::seedPopularResults($puzzleId, $this->players(2));
+        self::seedPopularResults($puzzleId, [$this->players[5]], suspicious: true);
+        self::seedPopularResults($puzzleId, [$this->players[6]], piecesPlaced: 400);
+
+        self::assertNull($this->entryOrNull($this->week(), $puzzleId), 'A suspicious and an unfinished result made it three.');
+
+        self::seedPopularResults($puzzleId, [$this->players[7]]);
+        self::clearPopularCache();
+        self::assertSame(3, $this->entry($this->week(), $puzzleId)->players);
+    }
+
+    /**
+     * A result counts when entered AND solved in the window - a late entry of an old solve does not make a puzzle popular
+     * now. A finish date entered as a day (midnight) on the window's first day still counts.
+     */
+    public function testALateEntryOfAnOldSolveCountsOnlyWhereItWasSolved(): void
+    {
+        $late = self::seedPopularPuzzle('Old Solve Entered Now');
+        self::seedPopularResults($late, $this->players(3), trackedAgo: '-1 day', finishedAgo: '-20 days');
+
+        $dayOnly = self::seedPopularPuzzle('Finished On The First Day');
+        self::seedPopularResults($dayOnly, $this->players(3), trackedAgo: '-1 day', finishedAgo: '-7 days midnight');
+
+        $noFinish = self::seedPopularPuzzle('No Finish Date');
+        self::seedPopularResults($noFinish, $this->players(3), trackedAgo: '-3 days', finishedAgo: null);
+
+        $enteredBefore = self::seedPopularPuzzle('Entered Before The Week');
+        self::seedPopularResults($enteredBefore, $this->players(3), trackedAgo: '-8 days', finishedAgo: '-8 days');
+
+        $week = $this->week();
+        self::assertNull($this->entryOrNull($week, $late));
+        self::assertNull($this->entryOrNull($week, $enteredBefore));
+        self::assertNotNull($this->entryOrNull($week, $dayOnly));
+        self::assertNotNull($this->entryOrNull($week, $noFinish));
+
+        $month = $this->popular->list(PopularWindow::Month);
+        self::assertNotNull($this->entryOrNull($month, $late), 'Solved 20 days ago - in the month.');
+        self::assertNotNull($this->entryOrNull($month, $enteredBefore));
+    }
+
+    public function testTheEventChipNeedsFivePlayersAndAThirdOfThePuzzlesPlayers(): void
+    {
+        $eventId = self::seedPopularEvent('Willow Creek Puzzle Cup');
+
+        // 15 players, 5 through the event: exactly a third
+        $third = self::seedPopularPuzzle('Exactly A Third');
+        self::seedPopularResults($third, array_slice($this->players, 0, 5), competitionId: $eventId);
+        self::seedPopularResults($third, array_slice($this->players, 5, 10));
+
+        // 16 players, 5 through the event: less than a third
+        $less = self::seedPopularPuzzle('Less Than A Third');
+        self::seedPopularResults($less, array_slice($this->players, 0, 5), competitionId: $eventId);
+        self::seedPopularResults($less, array_slice($this->players, 5, 11));
+
+        // 4 players, all through the event: fewer than 5
+        $few = self::seedPopularPuzzle('Four At The Event');
+        self::seedPopularResults($few, $this->players(4), competitionId: $eventId);
+
+        $week = $this->week();
+        $chip = $this->entry($week, $third)->chip;
+        self::assertSame(PopularChipKind::Event, $chip?->kind);
+        self::assertSame('Willow Creek Puzzle Cup', $chip->event?->name);
+        self::assertSame(PopularEventKind::Competition, $chip->event?->kind);
+        self::assertSame($eventId, $chip->event?->id);
+
+        // Not the event - the next chip (rising: 16 players, nobody before)
+        self::assertSame(PopularChipKind::NewThisWeek, $this->entry($week, $less)->chip?->kind);
+        self::assertNull($this->entry($week, $few)->chip);
+    }
+
+    public function testRisingNeedsTenPlayersAndThreeTimesTheWeeklyAverageBefore(): void
+    {
+        // 10 now, nobody before: "New this week"
+        $fresh = self::seedPopularPuzzle('Fresh Arrival');
+        self::seedPopularResults($fresh, $this->players(10));
+
+        // 10 now, 9 in the 4 weeks before: 10 / ((9 + 4) / 4) = 3.08
+        $rising = self::seedPopularPuzzle('Rising Star');
+        self::seedPopularResults($rising, $this->players(10));
+        self::seedPopularResults($rising, array_slice($this->players, 10, 9), trackedAgo: '-20 days', finishedAgo: '-20 days');
+
+        // 10 now, 10 before: 10 / 3.5 = 2.86
+        $steady = self::seedPopularPuzzle('Steady Favourite');
+        self::seedPopularResults($steady, $this->players(10));
+        self::seedPopularResults($steady, array_slice($this->players, 10, 10), trackedAgo: '-20 days', finishedAgo: '-20 days');
+
+        // 9 now, nobody before
+        $small = self::seedPopularPuzzle('Small Crowd');
+        self::seedPopularResults($small, $this->players(9));
+
+        $week = $this->week();
+        self::assertSame(PopularChipKind::NewThisWeek, $this->entry($week, $fresh)->chip?->kind);
+        self::assertSame(PopularChipKind::Rising, $this->entry($week, $rising)->chip?->kind);
+        self::assertNull($this->entry($week, $steady)->chip);
+        self::assertNull($this->entry($week, $small)->chip);
+
+        // The month knows no rising
+        $month = $this->popular->list(PopularWindow::Month);
+        self::assertNull($this->entry($month, $fresh)->chip);
+    }
+
+    public function testTheNewChipIsAPuzzleApprovedInsideTheWindowAndAnEventBeatsIt(): void
+    {
+        $thisWeek = self::seedPopularPuzzle('Approved Three Days Ago', approvedAgo: '-3 days');
+        self::seedPopularResults($thisWeek, $this->players(3));
+
+        $thisMonth = self::seedPopularPuzzle('Approved Twenty Days Ago', approvedAgo: '-20 days');
+        self::seedPopularResults($thisMonth, $this->players(3));
+
+        $eventId = self::seedPopularEvent('Birch Hall Open');
+        $both = self::seedPopularPuzzle('New And At An Event', approvedAgo: '-3 days');
+        self::seedPopularResults($both, $this->players(12), competitionId: $eventId);
+
+        $week = $this->week();
+        self::assertSame(PopularChipKind::New, $this->entry($week, $thisWeek)->chip?->kind);
+        self::assertNull($this->entry($week, $thisMonth)->chip);
+        self::assertSame(PopularChipKind::Event, $this->entry($week, $both)->chip?->kind, 'event > rising > new');
+
+        $month = $this->popular->list(PopularWindow::Month);
+        self::assertSame(PopularChipKind::New, $this->entry($month, $thisMonth)->chip?->kind);
+    }
+
+    public function testRisingCollapsesIdenticalPuzzlesOfOneBrand(): void
+    {
+        $calendars = [];
+        foreach (range(1, 3) as $i) {
+            $calendars[] = self::seedPopularPuzzle('Advent Calendar Village');
+        }
+        $otherBrand = self::seedPopularPuzzle('Advent Calendar Village', manufacturerId: ManufacturerFixture::MANUFACTURER_TREFL);
+        $others = [self::seedPopularPuzzle('Rising Lake'), self::seedPopularPuzzle('Rising Hill')];
+
+        foreach ([...$calendars, $otherBrand, ...$others] as $puzzleId) {
+            self::seedPopularResults($puzzleId, $this->players(10));
+        }
+
+        $rising = $this->idsOfCards($this->popular->strips()->rising);
+
+        self::assertCount(1, array_intersect($calendars, $rising), 'One card for the identical calendars.');
+        self::assertContains($otherBrand, $rising);
+        self::assertCount(4, $rising);
+    }
+
+    public function testAStripWithFewerThanFourItemsIsEmpty(): void
+    {
+        foreach (range(1, 3) as $i) {
+            self::seedPopularResults(self::seedPopularPuzzle("Rising {$i}"), $this->players(10));
+        }
+
+        self::assertSame([], $this->popular->strips()->rising);
+
+        self::seedPopularResults(self::seedPopularPuzzle('Rising 4'), $this->players(10));
+        self::clearPopularCache();
+
+        self::assertCount(4, $this->popular->strips()->rising);
+    }
+
+    public function testNewInTheCatalogueAndMostWanted(): void
+    {
+        $newOnes = [];
+        foreach (range(1, 4) as $i) {
+            $newOnes[] = $puzzleId = self::seedPopularPuzzle("Brand New {$i}", approvedAgo: '-10 days');
+            self::seedPopularResults($puzzleId, $this->players($i));
+        }
+        // New but nobody solved it in the last 30 days; solved but approved long ago
+        $unsolved = self::seedPopularPuzzle('Brand New Unsolved', approvedAgo: '-10 days');
+        $old = self::seedPopularPuzzle('Old And Solved', approvedAgo: '-100 days');
+        self::seedPopularResults($old, $this->players(10));
+
+        $wanted = [];
+        foreach (range(1, 4) as $i) {
+            $wanted[] = $puzzleId = self::seedPopularPuzzle("Wanted {$i}");
+            self::seedPopularWishes($puzzleId, array_slice($this->players, 0, 2 + $i));
+        }
+        $twoWishes = self::seedPopularPuzzle('Wanted By Two');
+        self::seedPopularWishes($twoWishes, $this->players(2));
+        $oldWishes = self::seedPopularPuzzle('Wanted Long Ago');
+        self::seedPopularWishes($oldWishes, $this->players(5), addedAgo: '-40 days');
+
+        $strips = $this->popular->strips();
+
+        self::assertSame(array_reverse($newOnes), $this->idsOfCards($strips->newInCatalogue), 'By players.');
+        self::assertNotContains($unsolved, $this->idsOfCards($strips->newInCatalogue));
+        self::assertNotContains($old, $this->idsOfCards($strips->newInCatalogue));
+
+        self::assertSame(array_reverse($wanted), $this->idsOfCards($strips->mostWanted));
+        self::assertSame(6, $strips->mostWanted[0]->figure);
+    }
+
+    public function testAtEventsThisWeekCountsAnEventsPlayersAndListsItsPuzzles(): void
+    {
+        $eventId = self::seedPopularEvent('Pine Valley Jigsaw Day');
+        $puzzles = [];
+        foreach (range(1, 5) as $i) {
+            $puzzles[] = $puzzleId = self::seedPopularPuzzle("Pine Valley {$i}");
+            self::seedPopularResults($puzzleId, array_slice($this->players, 0, 10 - $i), competitionId: $eventId);
+        }
+
+        $smallEventId = self::seedPopularEvent('Tiny Library Meetup');
+        self::seedPopularResults(self::seedPopularPuzzle('Tiny Library'), $this->players(4), competitionId: $smallEventId);
+
+        $events = $this->popular->strips()->eventsThisWeek;
+
+        self::assertCount(1, $events, 'An event needs 5 players.');
+        self::assertSame('Pine Valley Jigsaw Day', $events[0]->event->name);
+        self::assertSame(9, $events[0]->players);
+        self::assertSame(array_slice($puzzles, 0, 4), $this->idsOfCards($events[0]->puzzles), 'Its first 4 puzzles by players.');
+    }
+
+    public function testTheDefaultViewFallsBackFromAThinWeekToTheMonthAndToAllTime(): void
+    {
+        // 9 ranked this week, 10 this month
+        foreach (range(1, 9) as $i) {
+            self::seedPopularResults(self::seedPopularPuzzle("Weekly {$i}"), $this->players(3));
+        }
+        self::seedPopularResults(self::seedPopularPuzzle('Monthly'), $this->players(3), trackedAgo: '-20 days', finishedAgo: '-20 days');
+
+        $view = $this->popular->view();
+        self::assertSame(PopularWindow::Month, $view->window);
+        self::assertFalse($view->chosen);
+        self::assertSame(10, $view->list?->count());
+
+        // A picked window shows what it has
+        $week = $this->popular->view(PopularWindow::Week);
+        self::assertSame(PopularWindow::Week, $week->window);
+        self::assertTrue($week->chosen);
+        self::assertSame(9, $week->list?->count());
+
+        self::assertNull($this->popular->view(PopularWindow::AllTime)->list);
+
+        // One more this week: the week is shown
+        self::seedPopularResults(self::seedPopularPuzzle('Weekly 10'), $this->players(3));
+        self::clearPopularCache();
+        self::assertSame(PopularWindow::Week, $this->popular->view()->window);
+    }
+
+    public function testTheDefaultViewFallsBackToAllTimeWhenTheMonthIsThinToo(): void
+    {
+        foreach (range(1, 9) as $i) {
+            self::seedPopularResults(self::seedPopularPuzzle("Monthly {$i}"), $this->players(3), trackedAgo: '-20 days', finishedAgo: '-20 days');
+        }
+
+        $view = $this->popular->view();
+        self::assertSame(PopularWindow::AllTime, $view->window);
+        self::assertNull($view->list);
+        self::assertSame([], $this->popular->view(PopularWindow::Week)->list?->entries);
+    }
+
+    public function testTheListCarriesWhatTheRowsRender(): void
+    {
+        $puzzleId = self::seedPopularPuzzle('Rendered Row');
+        self::seedPopularResults($puzzleId, $this->players(3));
+
+        $week = $this->week();
+        $entry = $this->entry($week, $puzzleId);
+
+        self::assertSame('Rendered Row', $entry->puzzle->puzzleName);
+        self::assertSame(PopularWindow::Week, $week->window);
+        self::assertEquals(TestClock::now(), $week->computedAt);
+    }
+
+    private function week(): PopularPuzzlesList
+    {
+        return $this->popular->list(PopularWindow::Week);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function players(int $count): array
+    {
+        return array_slice($this->players, 0, $count);
+    }
+
+    private function entry(PopularPuzzlesList $list, string $puzzleId): PopularPuzzle
+    {
+        $entry = $this->entryOrNull($list, $puzzleId);
+        self::assertNotNull($entry, "{$puzzleId} is not ranked.");
+
+        return $entry;
+    }
+
+    private function entryOrNull(PopularPuzzlesList $list, string $puzzleId): null|PopularPuzzle
+    {
+        foreach ($list->entries as $entry) {
+            if ($entry->puzzle->puzzleId === $puzzleId) {
+                return $entry;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<PopularPuzzle> $entries
+     * @return list<string>
+     */
+    private function idsOf(array $entries): array
+    {
+        return array_map(static fn (PopularPuzzle $entry): string => $entry->puzzle->puzzleId, $entries);
+    }
+
+    /**
+     * @param list<PopularStripPuzzle> $cards
+     * @return list<string>
+     */
+    private function idsOfCards(array $cards): array
+    {
+        return array_map(static fn (PopularStripPuzzle $card): string => $card->puzzle->puzzleId, $cards);
+    }
+}

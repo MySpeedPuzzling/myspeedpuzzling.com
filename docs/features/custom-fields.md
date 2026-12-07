@@ -17,8 +17,8 @@ In the app and in every text the feature is called **My fields**; the code says 
 - **Fill them in / change them on a saved result:** the result detail shows the owner their values with an
   "Edit" / "Fill in" link to the values form (`result_my_fields`, `/{_locale}/custom-fields/result/{timeId}`) - in
   the modal frame from the detail, a full page otherwise.
-- **Fill them in on a puzzle of a collection:** in the item's edit form (card menu → Edit, the form that edits the
-  comment) - the only page that shows them ("Collection items" below).
+- **Fill them in on a puzzle of a collection:** in "Your copy" (card menu → Your copy, or the row of My data) - the
+  sheet that shows them ("The item's edit form" below).
 - **Download them:** both exports carry the player's own fields as extra columns (`docs/features/data-export.md`
   "Own fields").
 
@@ -332,8 +332,8 @@ ones; a puzzle in two collections is two items with their own values).
 
 **A value of a collection item is never rendered or selected on a collection page, list, card, API response, share
 page, the marketplace or a lending surface - not for anybody, not for the owner either** (those lists are shared
-between viewers and cached). The owner sees and changes them in the item's edit form, and gets them in their own
-library export; "My data" will be the third place.
+between viewers and cached). The owner sees and changes them in "Your copy" (the item's sheet, opened from the
+collection page and from My data), sees them in My data's table and gets them in their own library export.
 
 How the code keeps it:
 
@@ -350,29 +350,32 @@ How the code keeps it:
 
 ### The item's edit form
 
-`EditCollectionItemCommentController` (`edit_collection_item_comment`, a full page - it has no modal) shows the
-comment as before and, under it, the owner's fields for collection puzzles (`my_fields/_inputs.html.twig`, plain
-`my_fields[<field id>]` inputs beside the Symfony form) with one quiet line: "Only you see these fields. They are
-never shown on your collection's page - not even when the collection is public." A player without such fields gets
-one quiet line with a link to "My fields" instead.
+Since the home collection's S1 it is **"Your copy"**: `MyDataPuzzleRowController` (`my_data_puzzle_row`), the sheet
+of My data, opened from the collection page's card in the modal too (`docs/features/my-data.md` "Your copy").
+The old `EditCollectionItemCommentController` (`edit_collection_item_comment`) only redirects there (GET 301, POST
+303 - nothing of an old tab's post is saved); its form type, form data and template are gone. Under the comment the
+owner's fields for collection puzzles (`my_fields/_inputs.html.twig`, plain `my_fields[<field id>]` inputs) with one
+quiet line: "Only you see these fields. They are never shown on your collection's page - not even when the
+collection is public." A player without such fields gets one quiet line with a link to "My fields" instead. The
+comment's hint says the comment is public with the collection and names "Private notes" as the place for the
+player's own notes (a link to "My fields" while the player has no such field).
 
-**The comment form was there first and keeps working whatever happens to the fields:**
+**The comment keeps working whatever happens to the fields:**
 
-- **Reading fails open:** any error while loading the fields or the item's values = the form of a player without
-  fields (a warning is logged: `Custom fields could not be loaded for the collection item's edit form`); a save from
-  it saves the comment and leaves the values alone.
+- **Reading fails open:** any error while loading the fields or the item's values = the sheet of a player without
+  fields (a warning is logged: `Custom fields could not be loaded for a row of My data`); a save from it saves the
+  comment and leaves the values alone.
 - **Checked before anything is written:** `SubmittedValuesChange::problems()` - the writer's own rule, without a
   write. A value that can not be stored: **422**, the message at its field, everything typed still in the form,
-  **nothing saved** - not the other fields, not the comment. A comment that is too long: 422 as before, the fields
-  keep what was typed.
-- **Then the comment** (`EditCollectionItemComment`, unchanged), its flash and its redirect - **then the fields**
-  (`SetCollectionItemCustomValues`), only when one of them changed, by a step that never throws: a write that failed
-  at the database closes Doctrine's entity manager, and nothing of the comment may depend on that. If it fails, the
-  comment is saved and the player is told "Your comment is saved. Your own fields could not be saved - please try
-  again." (a warning with a `CustomValuesWriteFailure`: `Custom fields of a collection item could not be saved - its
-  comment was`). A field archived in another tab meanwhile is simply no longer the form's.
-- **The flash fits what happened:** "Saved." when a field changed, the comment's own "Comment was successfully
-  updated." when only the comment was in play.
+  **nothing saved** - not the other fields, not the comment, not the copies. A comment that is too long or copies
+  outside 1-99: 422 likewise.
+- **Then the comment** (`EditCollectionItemComment`) and the copies (`ChangeCollectionItemCopies`), each only when
+  changed - **then the fields** (`SetCollectionItemCustomValues` through `CustomFieldsOfMyDataRow`), only when one of
+  them changed, by a step that never throws: a write that failed at the database closes Doctrine's entity manager,
+  and nothing before it may depend on that. If it fails, the rest is saved and the player is told "Everything else
+  is saved. Your own fields could not be saved - please try again." (over a collection page; My data says its own
+  "Not everything could be saved …"; a warning with a `CustomValuesWriteFailure`: `Custom fields of a collection item
+  could not be saved from My data`). A field archived in another tab meanwhile is simply no longer the form's.
 - Only the fields the form shows are taken from the request; a rating whose radios are all unchecked sends nothing
   and keeps what is stored.
 - The form names its `action` explicitly; the answer is `Cache-Control: private, no-store`.

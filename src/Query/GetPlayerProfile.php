@@ -238,6 +238,8 @@ SELECT
     (user_account.id IS NOT NULL AND user_account.email_verified_at IS NULL) AS email_unverified,
     -- Private (docs/features/player-timezone.md): the owner's own row only, byId() never selects it
     player.timezone,
+    -- Private (docs/features/player-birth-year.md): the owner's own row only, like the time zone - byId() never selects it
+    player.birth_year,
     -- The owner's own row only, like the time zone: what the collection pickers preselect (CollectionPreselection)
     player.default_collection_id
 FROM player

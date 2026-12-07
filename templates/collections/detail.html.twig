@@ -7,6 +7,7 @@
 
 {% set can_select = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and logged_user.profile.activeMembership %}
 <div data-controller="collection-items collection-filter{{ can_select ? ' collection-selection' }}"
+     data-collection-filter-sort-key-value="collection-sort:{{ collection.collectionId ?? ('main:' ~ collection.playerId) }}"
      {% if can_select %}
      data-collection-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}"
      data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape turbo:submit-end@document->collection-selection#submitted"
@@ -27,10 +28,19 @@
                     <span class="badge bg-primary rounded-pill fs-xs fw-normal ms-2" data-testid="default-collection-badge">{{ 'collections.default.badge'|trans }}</span>
                 {% endif %}
                 {% if logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
-                    <a href="{{ collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId, 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) : path('edit_system_collection', {playerId: player.playerId, 'return': path('system_collection_detail', {playerId: player.playerId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="fs-sm fw-normal {{ collection.visibility.value == 'public' ? 'text-primary' : 'text-muted' }} ms-2 me-2 text-decoration-underline">
-                        <i class="{{ collection.visibility.value == 'public' ? 'ci-eye' : 'ci-locked' }} me-1"></i>{{ collection.visibility.value == 'public' ? 'collections.public'|trans : 'collections.private'|trans }}
+                    <a href="{{ collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId, 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) : path('edit_system_collection', {playerId: player.playerId, 'return': path('system_collection_detail', {playerId: player.playerId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="fs-sm fw-normal {{ collection.visibility.value == 'private' ? 'text-muted' : 'text-primary' }} ms-2 me-2 text-decoration-underline">
+                        {% if collection.visibility.value == 'shared' %}
+                            <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'collection_sharing.visibility_shared'|trans }}
+                        {% else %}
+                            <i class="{{ collection.visibility.value == 'public' ? 'ci-eye' : 'ci-locked' }} me-1"></i>{{ collection.visibility.value == 'public' ? 'collections.public'|trans : 'collections.private'|trans }}
+                        {% endif %}
                     </a>
-                    {% if collection.visibility.value != 'public' %}
+                    {% if collection.visibility.value == 'shared' %}
+                        {# The owner's way to the people it is shared with (docs/features/collections/home-collection/sharing.md) #}
+                        <a href="{{ path('collection_sharing', {collectionId: collection.collectionId ?? 'main'}) }}" class="badge rounded-pill text-bg-light border fw-normal fs-xs text-decoration-none collection-sharing-pill" data-testid="collection-shared-with-pill">
+                            <i class="bi bi-people-fill me-1" aria-hidden="true"></i>{{ shared_with_count > 0 ? 'collection_sharing.pill'|trans({'%count%': shared_with_count}) : 'collection_sharing.choose_people'|trans }}
+                        </a>
+                    {% elseif collection.visibility.value != 'public' %}
                         <small class="text-muted fs-xs">{{ 'collections.change_to_public_hint'|trans }}</small>
                     {% endif %}
                 {% endif %}
@@ -39,6 +49,11 @@
                 {% if logged_user.profile is null or logged_user.profile.playerId != collection.playerId %}
                     {{ profile_name(player) }}
                     <span class="text-muted px-2">•</span>
+                    {% if shared_with_you|default(false) %}
+                        {# Only a chosen viewer gets this far on a shared collection (CollectionAccess) #}
+                        <span class="text-primary" data-testid="collection-shared-with-you"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'collection_sharing.shared_with_you'|trans }}</span>
+                        <span class="text-muted px-2">•</span>
+                    {% endif %}
                 {% endif %}
                 {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}
                 {{ 'collections.items_count'|trans({'%count%': '<span id="collection-count" data-collection-items-target="count">' ~ items|length ~ '</span>'})|raw }}
@@ -67,6 +82,12 @@
                     <i class="bi bi-shuffle me-1"></i> {{ 'puzzle_picker.pick_from_collection'|trans }}
                 </a>
                 {{ include('multiscan/_entry_button.html.twig', {params: {context: collection.collectionId ?? system_collection_id}}) }}
+                {# Shelf labels of the whole collection - a print page of its own (Owner tools); web only, printing inside the native apps is unverified #}
+                {% if not is_native_app() %}
+                    <a href="{{ path('collection_labels', {collectionId: collection.collectionId ?? system_collection_id}) }}" class="btn btn-sm btn-outline-primary" rel="nofollow" data-turbo="false" data-testid="collection-labels-link">
+                        <i class="bi bi-printer me-1" aria-hidden="true"></i> {{ 'collection_tools.labels.button'|trans }}
+                    </a>
+                {% endif %}
                 {% if collection.collectionId %}
                     <a href="{{ path('puzzle_add') }}?mode=collection&collection={{ collection.collectionId }}" class="btn btn-sm btn-outline-primary">
                         {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'collections.add_puzzle_here.button'|trans }}
@@ -125,7 +146,7 @@
                 </div>
 
                 {{ include('_difficulty_filter_chips.html.twig') }}
-                {{ include('_difficulty_sort.html.twig') }}
+                {{ include('collections/_filter_tools.html.twig') }}
             </div>
         </div>
     {% endif %}

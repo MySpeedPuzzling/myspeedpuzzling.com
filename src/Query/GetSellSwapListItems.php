@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Ramsey\Uuid\Uuid;
 use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -49,7 +50,8 @@ SELECT
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
-    m.name as manufacturer_name
+    m.name as manufacturer_name,
+    (SELECT COALESCE(json_agg(lp.path ORDER BY lp.position, lp.id), '[]') FROM sell_swap_list_item_photo lp WHERE lp.listing_id = ssli.id AND (p.hide_image_until IS NULL OR p.hide_image_until <= :now::timestamp)) AS photo_paths
 FROM sell_swap_list_item ssli
 JOIN puzzle p ON ssli.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
@@ -83,6 +85,7 @@ SQL;
              *     image: string|null,
              *     image_ratio: string|null,
              *     manufacturer_name: string|null,
+             *     photo_paths: string,
              * } $row
              */
 
@@ -106,6 +109,7 @@ SQL;
                 reservedForPlayerId: $row['reserved_for_player_id'],
                 reservedForPlayerName: $row['reserved_for_player_name'],
                 publishedOnMarketplace: (bool) $row['published_on_marketplace'],
+                photoPaths: self::photoPaths($row['photo_paths']),
             );
         }, $data);
     }
@@ -132,7 +136,8 @@ SELECT
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
-    m.name as manufacturer_name
+    m.name as manufacturer_name,
+    (SELECT COALESCE(json_agg(lp.path ORDER BY lp.position, lp.id), '[]') FROM sell_swap_list_item_photo lp WHERE lp.listing_id = ssli.id AND (p.hide_image_until IS NULL OR p.hide_image_until <= :now::timestamp)) AS photo_paths
 FROM sell_swap_list_item ssli
 JOIN puzzle p ON ssli.puzzle_id = p.id
 LEFT JOIN manufacturer m ON p.manufacturer_id = m.id
@@ -168,6 +173,7 @@ SQL;
          *     image: string|null,
          *     image_ratio: string|null,
          *     manufacturer_name: string|null,
+         *     photo_paths: string,
          * } $row
          */
 
@@ -191,6 +197,7 @@ SQL;
             reservedForPlayerId: $row['reserved_for_player_id'],
             reservedForPlayerName: $row['reserved_for_player_name'],
             publishedOnMarketplace: (bool) $row['published_on_marketplace'],
+            photoPaths: self::photoPaths($row['photo_paths']),
         );
     }
 
@@ -207,6 +214,51 @@ SQL;
             ->fetchOne();
 
         return is_numeric($result) ? (int) $result : 0;
+    }
+
+    /**
+     * The id of the player's listing of a puzzle (one per player and puzzle), null when there is none
+     */
+    public function listingIdOf(string $playerId, string $puzzleId): null|string
+    {
+        $result = $this->database
+            ->executeQuery(
+                'SELECT id FROM sell_swap_list_item WHERE player_id = :playerId AND puzzle_id = :puzzleId',
+                ['playerId' => $playerId, 'puzzleId' => $puzzleId],
+            )
+            ->fetchOne();
+
+        return is_string($result) ? $result : null;
+    }
+
+    /**
+     * Whether any of these puzzles is listed by the player as "Sell or swap" - the bulk "Mark as sold/swapped" asks
+     * how those left only then
+     *
+     * @param list<string> $puzzleIds
+     */
+    public function hasSellOrSwapAmong(string $playerId, array $puzzleIds): bool
+    {
+        $puzzleIds = array_values(array_filter($puzzleIds, static fn (string $id): bool => Uuid::isValid($id)));
+
+        if ($puzzleIds === []) {
+            return false;
+        }
+
+        $query = <<<SQL
+SELECT EXISTS (
+    SELECT 1 FROM sell_swap_list_item
+    WHERE player_id = :playerId AND puzzle_id IN (:puzzleIds) AND listing_type = :both
+)
+SQL;
+
+        return (bool) $this->database
+            ->executeQuery(
+                $query,
+                ['playerId' => $playerId, 'puzzleIds' => $puzzleIds, 'both' => ListingType::Both->value],
+                ['puzzleIds' => ArrayParameterType::STRING],
+            )
+            ->fetchOne();
     }
 
     public function isPuzzleInSellSwapList(string $playerId, string $puzzleId): bool
@@ -307,5 +359,18 @@ SQL;
             ->fetchOne();
 
         return is_numeric($result) ? (int) $result : 0;
+    }
+
+    /**
+     * The public keys of the photos shown on a listing (docs/features/collections/home-collection/README.md "On a
+     * listing") - copies the seller published, never a `private/` key
+     *
+     * @return list<string>
+     */
+    private static function photoPaths(string $json): array
+    {
+        $paths = json_decode($json, true);
+
+        return is_array($paths) ? array_values(array_filter($paths, is_string(...))) : [];
     }
 }

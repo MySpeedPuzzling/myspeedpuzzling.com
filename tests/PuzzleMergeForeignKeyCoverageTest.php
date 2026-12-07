@@ -33,6 +33,7 @@ final class PuzzleMergeForeignKeyCoverageTest extends KernelTestCase
         'import_puzzle_decision.puzzle_id' => 'moved onto the survivor (ImportPuzzleDecision::puzzleMergedInto()) - a player\'s remembered pairing means the survivor now; one per player and puzzle key',
         'lent_puzzle.puzzle_id' => 'moved onto the survivor, one the owner lends already dropped',
         'lent_puzzle_transfer.puzzle_id' => 'moved onto the survivor (bulk, ids recorded in the audit first)',
+        'previously_owned_puzzle.puzzle_id' => 'moved onto the survivor (PreviouslyOwnedPuzzle::puzzleMergedInto()) - the player\'s own history of a puzzle that left their home, no unique key to clash on; recorded as previouslyOwnedPuzzles in the audit, the revert moves them back',
         'puzzle_artist.puzzle_id' => 'deleted with the puzzle - its artists are added to the survivor\'s first (Puzzle::changeArtists(), each once, up to five; recorded as artistIds in the audit, the revert gives them back)',
         'puzzle_change_request.puzzle_id' => 'moved onto the survivor (PuzzleChangeRequest::puzzleMergedInto()), then closed when already applied',
         'puzzle_difficulty.puzzle_id' => 'deleted with the puzzle - recomputed for the survivor by the insights batch',

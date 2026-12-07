@@ -1,0 +1,20 @@
+{#
+    The answer of every change of the photos of a copy (CopyPhotosAnswer): the section read again for the signed-in
+    owner, replacing #copy-photos-<item id>. Nothing for anybody else (own_copy_photos() is null - the controllers 404
+    before that anyway).
+
+    Variables: item_id, return_url, error, caption_error (optional)
+#}
+{% set section = own_copy_photos(item_id) %}
+{% if section is not null %}
+<turbo-stream action="replace" target="copy-photos-{{ section.collectionItemId }}">
+    <template>
+        {{ include('copy_photos/_photos.html.twig', {
+            section: section,
+            return_url: return_url,
+            error: error,
+            caption_error: caption_error|default(null),
+        }) }}
+    </template>
+</turbo-stream>
+{% endif %}

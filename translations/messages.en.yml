@@ -2973,12 +2973,15 @@ membership:
                 text: "See how you perform with the people you puzzle with."
             collections:
                 title: "Your own collections"
-                text: "As many as you like, one of them picked by default when you add a puzzle, with your times and predictions on every puzzle."
+                text: "As many as you like, one of them picked by default when you add a puzzle, with your times and predictions on every puzzle - and shared with the people you choose."
                 short: "As many as you like"
             multiscan:
                 title: "Multiscan"
                 text: "Scan a pile of boxes and add, move or lend them all at once."
                 short: "Add a pile of boxes"
+            collection_tools:
+                title: "Many puzzles at once"
+                text: "Tick puzzles on your collection page to set one of your own fields on all of them - a shelf, a price - or to print shelf labels with a QR code for them."
             search_scanner:
                 title: "Scan from the search bar"
                 text: "Find any puzzle by pointing your camera at its barcode - in the search and in the puzzle database."
@@ -3623,10 +3626,11 @@ privacy_policy:
             <li>You can import your puzzle records from a spreadsheet file, or from a Google Sheets table shared with “Anyone with the link” – we then download it from Google through that link, without access to your Google account.</li>
             <li>The file itself is deleted 30 days after the import. What we read from its rows – including the names of other people in it, such as your puzzling partners – is kept with the import, seen only by you, so that the same rows are never added twice and an import can be undone. It is deleted when you discard the import or delete your account. What you add to your profile from it is kept like any other result.</li>
         </ul>
-        <h3 class="h5">Your own fields and time zone</h3>
+        <h3 class="h5">Your own fields, time zone and year of birth</h3>
         <ul>
             <li>“My fields” – your own notes and values on your results and puzzles – are private: only you see them.</li>
             <li>Your time zone is detected from your browser when you sign up (you can change it in your settings), so that dates and times are shown in your local time. It is not shown to anyone else.</li>
+            <li>You can add your year of birth in your settings – it is optional and only years for people aged 13 and over can be chosen. It is never shown to anyone and we never share it – not with other players, organisers or partners. We use it only to place you in an age group (for example 40–49) for statistics and for filtering by age group, where others may see which group you are in, but never your year. The legal basis is your consent (Art. 6(1)(a) GDPR): you withdraw it by removing the year in your settings, which deletes it at once; otherwise it is deleted with your account.</li>
         </ul>
         <h3 class="h5">Photos you upload</h3>
         <p>Before we store a photo, we remove its metadata, such as the GPS position. We keep a short summary of it – for example when the photo was taken, the brand of the camera and the type of software that made the file – which is never shown and helps us check that a puzzle's photo is a real photo and that a result's time fits.</p>
@@ -7767,6 +7771,7 @@ private_profile_viewers:
     add_submit: "Add"
     choose_player: "Choose at least one player."
     suggestions: "Players you follow:"
+    suggestions_more: "Show %count% more"
     list_title: "People who can see me (%count%)"
     empty: "Nobody yet - you are hidden from everyone."
     remove: "Remove"
@@ -8368,6 +8373,53 @@ duplicate_check:
         with_viewer_team: "%name% already saved your team result with exactly %time% (%date%) – it is on your profile"
         teammate: "%name% already has exactly %time% on this puzzle from %date%"
         teammate_other_day: "%name% has %time% on this puzzle from %date%"
+copy_photos:
+    add: "Add photo"
+    caption:
+        label: "Caption of photo %number%"
+        placeholder: "Add a caption"
+    counter: "%count% of %max%"
+    counter_over: "%count% photos"
+    delete:
+        confirm: "Delete photo"
+        question: "Delete this photo? This cannot be undone."
+    empty: "The box, its condition, a missing piece. Only you see them."
+    error:
+        caption: "A caption is plain text of at most 80 characters."
+        expired: "This page was open for too long. Please try again."
+        limit: "This puzzle has 6 photos already. Delete one to add another."
+        no_photo: "Choose a photo first."
+        not_saved: "The photo could not be saved right now. Please try again in a moment."
+        photo_gone: "This photo is no longer waiting to be added. If it is not here, please pick it again."
+        unreadable: "This file could not be read as a photo. Please pick a JPEG, PNG, HEIC or WebP photo."
+    lightbox:
+        label: "Photo of your copy"
+        next: "Next photo"
+        position: "%number% of %count%"
+        previous: "Previous photo"
+    menu:
+        add_caption: "Add caption"
+        delete: "Delete"
+        edit_caption: "Edit caption"
+        label: "Options for photo %number%"
+        move_left: "Move left"
+        move_right: "Move right"
+    photo_label: "Photo %number% of %count% - open full size"
+    photo_label_captioned: "Photo %number% of %count%: %caption% - open full size"
+    private: "Only you see these photos."
+    title: "Photos of your copy"
+    upload:
+        added: "Photo added."
+        dismiss: "Remove"
+        failed: "Upload failed"
+        not_image: "Only photos can be added here."
+        not_saved: "Not saved"
+        retry: "Try again"
+        too_many: "Room for %count% more - the first ones you picked are being added."
+        unreadable: "This photo could not be read from your device. Pick it again from your gallery."
+        uploading: "Uploading the photo… %percent% %"
+        uploading_many: "Uploading %count% photos… %percent% %"
+    upload_button: "Upload"
 photo_upload:
     uploading: "Uploading the photo… %percent% %"
     uploading_slow: "Slow connection - uploading the photo… %percent% %. You can keep filling in the form."
@@ -9818,6 +9870,87 @@ participants_sheet_people:
     bulk_reg_stopped_by_you: "Stopped - 1 was not sent.|Stopped - %count% were not sent."
 # end participants_sheet_people
 
+# Owner tools of a collection: filters and sorts, "Set a field…", totals, shelf labels, "You own this"
+# (docs/features/collections/home-collection/README.md "Owner tools")
+collection_tools:
+    filter:
+        all: "All"
+        at_home: "At home"
+        by_my_fields: "Filter by my fields"
+        lent_label: "At home or lent out"
+        lent_out: "Lent out"
+        not_solved: "Not solved"
+        not_solved_by_me: "Not solved by me"
+        solved: "Solved"
+        solved_by_me: "Solved by me"
+        solved_label: "Solved or not"
+    labels:
+        button: "Shelf labels"
+        count: "1 label|%formatted% labels"
+        count_range: "Labels %from%–%to% of %total%"
+        empty: "No puzzles to print labels for."
+        hint: "Pick the size of your sticker sheet, then Print. In the print window choose A4, scale 100 % (\"Actual size\", not \"Fit to page\") and no headers or footers. Try one sheet on plain paper first and hold it against your labels."
+        large: "Large 99 × 68 mm (8 per sheet)"
+        pages: "Pages of labels"
+        pieces: "1 piece|%count% pieces"
+        print: "Print"
+        print_selected: "Print labels"
+        size: "Label size"
+        small: "Small 64 × 38 mm (21 per sheet)"
+        title: "Shelf labels"
+    own:
+        copies: "1 copy|%count% copies"
+        in_collection: "In your collection"
+        your_copy: "Your copy"
+    set_field:
+        action: "Set a field…"
+        already_had_value: "1 already had a value|%count% already had a value"
+        done: "Set on 1 puzzle|Set on %count% puzzles"
+        empty: "Type a value to set - this never takes values away."
+        make_field: "Make a field"
+        mode_empty: "Only where it is empty"
+        mode_label: "Puzzles that already have a value"
+        mode_overwrite: "Overwrite"
+        no_fields: "You have no fields for your puzzles yet. Make one - a shelf, a price, a rating - and set it on many puzzles at once here."
+        other_field: "Another field"
+        pick: "Which field?"
+        skipped: "1 was no longer here|%count% were no longer here"
+        submit: "Set for 1 puzzle|Set for %count% puzzles"
+        title: "Set a field on 1 puzzle|Set a field on %count% puzzles"
+    sort:
+        brand: "Brand A–Z"
+        ean: "EAN"
+        name: "Name A–Z"
+        oldest: "Oldest first"
+        pieces_asc: "Pieces ↑"
+        pieces_desc: "Pieces ↓"
+        recent: "Recently added"
+    totals:
+        band:
+            from_1000: "1000–1499 pieces"
+            from_1500: "1500–2999 pieces"
+            from_3000: "3000 pieces and more"
+            from_500: "500–999 pieces"
+            under_500: "Under 500 pieces"
+        copies: "1 copy|%formatted% copies"
+        copies_label: "Copies"
+        missing: "1 with missing pieces|%formatted% with missing pieces"
+        missing_label: "Missing pieces"
+        pieces: "%formatted% pieces in total"
+        pieces_label: "Pieces"
+        pile: "What's on the unsolved pile (1 puzzle)|What's on the unsolved pile (%formatted% puzzles)"
+        pile_brands: "Brands"
+        pile_pieces: "Pieces"
+        price: "%formatted% paid in total"
+        price_label: "Price paid"
+        puzzles: "1 puzzle|%formatted% puzzles"
+        puzzles_label: "Puzzles"
+        scope_all: "All your puzzles"
+        scope_one: "In %collection%"
+        solved: "%percent%% solved (%solved%)"
+        solved_label: "Solved"
+        title: "Totals"
+
 # Select several puzzles on a collection page (docs/features/collections/bulk-actions.md)
 collection_selection:
     lend: "Lend to…"
@@ -9855,6 +9988,43 @@ collection_selection:
         already_there: "1 was already there.|%count% were already there."
         skipped: "1 was no longer here.|%count% were no longer here."
         open: "Open"
+
+# Sharing a collection with chosen people (docs/features/collections/home-collection/sharing.md)
+collection_sharing:
+    add_help: "Search by name or player code. Nobody gets a notification."
+    add_label: "Players"
+    add_submit: "Add"
+    add_title: "Add people"
+    added: "Added to the list."
+    change_visibility: "Change visibility"
+    choose_people: "Choose people…"
+    empty: "Nobody yet. Add the people who should see this collection."
+    form_help: "Only people I choose: you pick them after saving, and nobody else sees the collection."
+    intro: "Only you and the people on this list see this collection. Nobody is told when you add them - they find it in your library."
+    limit_note: "A collection can be shared with up to %limit% people."
+    limit_reached: "This collection is shared with %limit% people, the most there can be. Remove somebody to add another."
+    list_title: "People you chose (%count%)"
+    members_only: "Choosing people for your own collections is part of the membership. You can still remove people."
+    not_on_profile_list: "Can't open it yet - not on the list of who can see your profile"
+    now_choose: "Saved. Now choose who can see it."
+    pill: "Shared with 1|Shared with %count%"
+    private_profile: "Your profile is private. The people here open this collection only when they are also on the list of who can see your profile."
+    private_profile_link: "Who can see my profile"
+    remove: "Remove"
+    remove_label: "Remove %name%"
+    removed: "Removed. They can no longer open this collection."
+    shared_with_you: "Shared with you"
+    short_title: "Who can see it"
+    status:
+        private: "This collection is private right now, so only you see it. The people below see it once you choose \"Only people I choose\"."
+        public: "This collection is public right now, so everybody sees it. Choose \"Only people I choose\" to show it to the people below only."
+        shared: "Only you and the people below see this collection."
+    suggestions: "Players you follow:"
+    title: "Who can see “%name%”"
+    visibility_shared: "Only people I choose"
+    with_you:
+        intro: "Collections other players chose to show you."
+        title: "Shared with you"
 
 puzzle_selection:
     add_to_collection: "Add to collection…"
@@ -11418,6 +11588,10 @@ email_undeliverable:
         mailbox_full: "The inbox of this address is full, so our e-mails bounce. Free up some space - notifications start again with the next e-mail that gets through."
     server_said: "The server's answer: %answer%"
     change_address: "Change your e-mail address"
+player_birth_year:
+    label: "Year of birth"
+    help: "Optional and private. Your year of birth is never shown to anyone and never shared – not with other players, organisers or partners. We'll use it only for age groups (for example 40–49) in statistics and filters, so others may see which group you're in, but never your year. You can remove it at any time."
+    placeholder: "Not given"
 player_timezone:
     label: "Time zone"
     help: "Lets MySpeedPuzzling show your times in your own time of day. Only you see it."
@@ -14613,6 +14787,88 @@ unlisted_puzzles:
         moved_since: "You moved this puzzle to another collection after the pairing, so the Undo kept it there."
         error: "Something went wrong on our side with this one. We know about it - it stays unlisted, and you can try again."
 
+your_copy:
+    add_details: "Add details"
+    also_in: "Also in"
+    comment_hint:
+        not_public: "The comment shows with the collection to whoever can see it. For your own notes use %private_notes%."
+        on_add: "Everybody who can see the collection sees the comment. Your own private notes go into \"Your copy\" once the puzzle is added."
+        public: "Everybody who can see this collection sees the comment. For your own notes use %private_notes%."
+    copies:
+        help: "How many of this puzzle you keep here."
+        help_public: "How many you keep here. From 2, the collection shows it."
+        invalid: "Enter a whole number from 1 to %max%."
+        label: "Copies"
+        less: "One copy less"
+        more: "One copy more"
+    copies_count: "1 copy|%count% copies"
+    fields_not_saved: "Everything else is saved. Your own fields could not be saved - please try again."
+    menu: "Your copy"
+    moved: "Saved. The puzzle is in %collection% now."
+    not_moved: "Everything else is saved. The puzzle could not be moved - please try again."
+    private_notes: "Private notes"
+    saved: "Your copy is saved."
+    title: "Your copy"
+listing_photos:
+    count: "1 photo|%count% photos"
+    flash:
+        not_saved: "the photos could not be saved - please try again"
+        saved_without_photos: "Saved, but %reason%."
+        too_many: "a listing shows at most %max% photos"
+    open: "Photo %index% of %count%: %name%"
+    picker:
+        help: "Your own photos of this copy stay private. The ones you tick are shown on the listing to everybody (up to %max%)."
+        legend: "Show on the listing"
+        orphans: "These photos are shown on the listing, but their private original is gone. Untick one to take it off."
+        photo: "Photo %index%"
+previously_owned:
+    bulk:
+        message: "They leave your sell/swap list and go to your sold/swapped history. Where you have more copies, one copy less stays in your collection; a last copy leaves your collections and your wishlist, and its comment, your own fields and photos are kept in Previously owned (My data). People who wrote to you about them are told. No buyer is recorded - mark a listing on its own to name one."
+        how: "The ones listed as \"Either Sell or Swap\" were:"
+    copies: "1 copy|%count% copies"
+    count: "1 puzzle|%count% puzzles"
+    counterparty:
+        given_away: "to %name%"
+        sold: "to %name%"
+        swapped: "with %name%"
+    delete:
+        button: "Delete entry"
+        confirm: "The entry, your fields and the photos of this copy are deleted for good. Your sold/swapped history keeps its line."
+        done: "The entry is deleted."
+        expired: "The page was open too long - please try again."
+        submit: "Delete for good"
+    dialog:
+        copies: "You have %owned% copies - 1 stays in your collection.|You have %owned% copies - %count% stay in your collection."
+        copies_help: "The copy that leaves is kept in Previously owned (My data) with its comment and your own fields."
+        how: "What happened?"
+        leaves_list: "The listing leaves your sell/swap list and goes to your sold/swapped history."
+        remove: "Also remove it from my collection"
+        remove_help: "Its comment, your own fields and photos are kept in Previously owned (My data). Turn it off if you still have the puzzle."
+    empty:
+        text: "When you mark a listing as sold or swapped, the copy that leaves is kept here - with its comment, your own fields and photos."
+        title: "Nothing has left your home yet"
+    history_link: "Previously owned"
+    how:
+        given_away: "Given away"
+        sold: "Sold"
+        swapped: "Swapped"
+    intro: "Puzzles that left your home - sold, swapped or given away - with what you kept about them. Only you see this."
+    photos: "1 photo|%count% photos"
+    sheet:
+        collections: "Was in"
+        comment: "Comment"
+        my_fields: "My fields"
+        owned_since: "In your collection since"
+        photos: "Photos"
+        private: "Only you see these photos."
+        title: "Previously owned"
+    sold:
+        kept: "Marked as sold/swapped. The puzzle stays in your collection."
+        not_owned: "Marked as sold/swapped."
+        one_copy_less: "Marked as sold/swapped. 1 copy stays in your collection.|Marked as sold/swapped. %count% copies stay in your collection."
+        removed: "Marked as sold/swapped and taken out of your collections. Its comment, your fields and its photos are kept in Previously owned (My data)."
+    tab: "Previously owned"
+    title: "Previously owned"
 my_data:
     title: "My data"
     intro: "Your results and puzzles as a table - only you can see this page."
@@ -14666,6 +14922,7 @@ my_data:
         source: "Added by"
         ppm: "Pieces per minute"
         collection: "Collection"
+        copies: "Copies"
         added: "Added on"
         solved: "Your results"
         lent: "Lending"

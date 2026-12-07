@@ -1,0 +1,18 @@
+{#
+    An entry deleted from its sheet over the list: the modal closes, the row goes, the count follows - the empty state
+    when it was the last one - and a toast says so.
+
+    Variables: entry_id, remaining (int), message
+#}
+{{ include('_modal_close_stream.html.twig') }}
+{% if remaining > 0 %}
+    <turbo-stream action="remove" target="previously-owned-{{ entry_id }}"></turbo-stream>
+    <turbo-stream action="update" target="previously-owned-count">
+        <template>{{ 'previously_owned.count'|trans({'%count%': remaining}) }}</template>
+    </turbo-stream>
+{% else %}
+    <turbo-stream action="update" target="previously-owned-list">
+        <template>{{ include('previously_owned/_empty.html.twig') }}</template>
+    </turbo-stream>
+{% endif %}
+{{ include('_toast_stream.html.twig', {message: message}) }}

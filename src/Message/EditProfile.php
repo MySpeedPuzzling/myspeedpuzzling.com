@@ -22,6 +22,9 @@ readonly final class EditProfile
         // The player's choice in the settings (docs/features/player-timezone.md): null clears it, an unknown value is
         // ignored. No default on purpose - every form that sends EditProfile must carry the field, or it would clear it
         public null|string $timezone,
+        // Optional and private (docs/features/player-birth-year.md): null removes it, a year BirthYear does not allow
+        // is ignored. No default either - a form without the field (finish_profile) carries the stored value along
+        public null|int $birthYear,
     ) {
     }
 
@@ -38,6 +41,7 @@ readonly final class EditProfile
             instagram: $formData->instagram,
             twitch: $formData->twitch,
             timezone: $formData->timezone,
+            birthYear: $formData->birthYear,
         );
     }
 }

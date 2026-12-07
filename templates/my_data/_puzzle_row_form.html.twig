@@ -1,86 +1,118 @@
 {#
-    The row sheet of one puzzle of the player's collections in "My data" (docs/features/my-data.md "Editing one row")
-    - shared by the modal (_puzzle_row_modal.html.twig) and the page (puzzle_row.html.twig).
+    "Your copy" - the owner's sheet of one puzzle of their collections (docs/features/collections/home-collection/
+    README.md "Your copy", docs/features/my-data.md "Editing one row"), opened from My data's table and from the card of
+    the owner's collection pages. Shared by the modal (_puzzle_row_modal.html.twig) and the page (puzzle_row.html.twig);
+    its Save / Cancel are _puzzle_row_actions.html.twig (the modal's pinned footer, the page's bottom row).
 
-    Edits the comment, the owner's own fields for collection puzzles and - for members - the collection. The owner's
-    values are on this owner-only sheet and never on a collection's own page.
+    The sheet is not one <form>: the photos of the copy (copy_photos/_section.html.twig) are forms of their own and a
+    form can not hold a form. The form `your-copy-form` holds the comment, the owner's own fields and the collection;
+    the copies input and the Save button outside it belong to it by their `form` attribute (plain HTML, no JavaScript).
 
-    The action is explicit: in the modal frame a form without one posts to the page under the modal.
+    The owner's values are on this owner-only sheet and never on a collection's own page. The action is explicit: in
+    the modal frame a form without one posts to the page under the modal.
 
-    Variables: item (CollectionItem - the signed-in player's own), comment, collections (value => name, empty for a
-    player who is no member), picked_collection, collection_error, comment_error, solved (null|ExportablePuzzleSolveSummary),
-    my_fields (CustomFieldsForm), return_url, in_modal
+    Variables: item (CollectionItem - the signed-in player's own), copy (YourCopy - what the sheet shows of it),
+    comment, copies (as typed), copies_error, collections (value => name, empty for a player who is no member),
+    picked_collection, collection_error, comment_error, solved (null|ExportablePuzzleSolveSummary), my_fields
+    (CustomFieldsForm), return_url, context (null|'collection'), in_modal
 #}
-<form action="{{ path('my_data_puzzle_row', {itemId: item.id}) }}" method="post" data-testid="my-data-row-form">
-    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\MyData\\MyDataResultRowController::CSRF_TOKEN_ID')) }}">
-    <input type="hidden" name="return" value="{{ return_url }}">
+{% set form_id = 'your-copy-form' %}
+{% set private_notes = my_fields.fields|filter(field => field.standard is not null and field.standard.value == 'private_notes')|first %}
 
-    <div class="border rounded-2 p-3 mb-3 fs-sm" data-testid="my-data-row-context">
-        <p class="fw-semibold mb-1">
-            <a href="{{ path('puzzle_detail', {puzzleId: item.puzzle.id}) }}" data-turbo-frame="_top" class="text-reset">{{ item.puzzle.name }}</a>
-        </p>
-        <p class="text-muted mb-1">{% if item.puzzle.manufacturer is not null %}{{ item.puzzle.manufacturer.name }} · {% endif %}{{ item.puzzle.piecesCount|format_number }}</p>
-        <p class="mb-1"><span class="text-muted">{{ 'my_data.column.added'|trans }}:</span> {{ result_date(item.addedAt) }}</p>
-        <p class="mb-0" data-testid="my-data-row-solved">
+<div class="your-copy" data-testid="your-copy">
+    <div class="your-copy-head" data-testid="my-data-row-context">
+        <a href="{{ path('puzzle_detail', {puzzleId: copy.puzzleId}) }}" data-turbo-frame="_top" class="your-copy-picture" tabindex="-1" aria-hidden="true">
+            {{ lazy_puzzle_image(copy.image, 'puzzle_small', 'puzzle_img_alt'|trans({'%puzzle%': (copy.brandName ?? '') ~ ' ' ~ copy.puzzleName}), 1, 64, 'rounded-2', null, copy.imageRatio) }}
+        </a>
+        <div class="your-copy-name">
+            <a href="{{ path('puzzle_detail', {puzzleId: copy.puzzleId}) }}" data-turbo-frame="_top" class="fw-semibold text-reset text-break d-block">{{ copy.puzzleName }}</a>
+            {{ include('puzzle/_name.html.twig', {name: copy.puzzleName, alternative_names: copy.puzzleAlternativeNames, class: 'd-block fs-xs'}, with_context = false) }}
+            <span class="d-block fs-sm text-muted">
+                {%- if copy.brandName is not null %}{{ copy.brandName }} · {% endif -%}
+                {{ 'pieces_count'|trans({'%count%': copy.piecesCount|format_number})|raw }}
+            </span>
+        </div>
+    </div>
+
+    {# The facts line: what the player did with it, where it is, who has it #}
+    <ul class="your-copy-facts list-unstyled fs-sm mb-0">
+        <li data-testid="my-data-row-solved">
             {%- if solved is not null -%}
                 {{ 'my_data.cell.solved'|trans({'%count%': solved.solvedCount|format_number}) }}
                 {%- if solved.bestSoloSeconds is not null %} · {{ 'my_data.cell.best'|trans({'%time%': solved.bestSoloSeconds|puzzlingTime}) }}{% endif -%}
             {%- else -%}
                 <span class="text-muted">{{ 'my_data.cell.not_solved'|trans }}</span>
             {%- endif -%}
-        </p>
+        </li>
+        {% if copy.lentOut %}
+            <li data-testid="your-copy-lent"><i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ copy.lentTo is not null ? 'lend_borrow.lent_to'|trans({'%name%': copy.lentTo}) : 'my_data.cell.lent'|trans }}</li>
+        {% endif %}
         {% if collections is empty %}
-            <p class="mb-0 mt-1"><span class="text-muted">{{ 'my_data.column.collection'|trans }}:</span> {{ item.collection is not null ? item.collection.name : 'my_data.main_collection'|trans }}</p>
+            <li><span class="text-muted">{{ 'my_data.column.collection'|trans }}:</span> {{ copy.collectionName ?? 'my_data.main_collection'|trans }}</li>
         {% endif %}
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label" for="my-data-row-comment">{{ 'my_data.column.comment'|trans }}</label>
-        <textarea class="form-control{{ comment_error ? ' is-invalid' }}" name="comment" id="my-data-row-comment" rows="3" maxlength="{{ constant('SpeedPuzzling\\Web\\Controller\\MyData\\MyDataPuzzleRowController::COMMENT_MAX_LENGTH') }}" style="font-size: 16px; min-height: 44px;">{{ comment }}</textarea>
-        {% if comment_error %}
-            <div class="invalid-feedback d-block" data-testid="my-data-row-comment-error">{{ comment_error }}</div>
+        {% if copy.alsoIn is not empty %}
+            <li data-testid="your-copy-also-in"><span class="text-muted">{{ 'your_copy.also_in'|trans }}:</span> {{ copy.alsoIn|map(name => name ?? 'my_data.main_collection'|trans)|join(', ') }}</li>
         {% endif %}
-    </div>
+        <li><span class="text-muted">{{ 'my_data.column.added'|trans }}:</span> {{ result_date(item.addedAt) }}</li>
+    </ul>
 
-    {% if collections is not empty %}
-        <div class="mb-3">
-            <label class="form-label" for="my-data-row-collection">{{ 'my_data.column.collection'|trans }}</label>
-            <select class="form-select{{ collection_error ? ' is-invalid' }}" name="collection" id="my-data-row-collection" style="font-size: 16px; min-height: 44px;">
-                {% for value, name in collections %}
-                    <option value="{{ value }}"{{ value is same as(picked_collection) ? ' selected' }}>{{ name }}</option>
-                {% endfor %}
-            </select>
-            {% if collection_error %}
-                <div class="invalid-feedback d-block" data-testid="my-data-row-collection-error">{{ collection_error }}</div>
+    {{ include('my_data/_copy_extras.html.twig', {form_id: form_id, copies: copies, copies_error: copies_error, seen_by_everybody: copy.isSeenByEverybody}, with_context = false) }}
+
+    {{ include('copy_photos/_section.html.twig', {item_id: item.id.toString, player_id: item.player.id.toString, is_modal: in_modal}, with_context = false) }}
+
+    <form id="{{ form_id }}" action="{{ path('my_data_puzzle_row', {itemId: item.id}) }}" method="post" data-testid="my-data-row-form">
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\MyData\\MyDataResultRowController::CSRF_TOKEN_ID')) }}">
+        <input type="hidden" name="return" value="{{ return_url }}">
+        {% if context is not null %}
+            <input type="hidden" name="context" value="{{ context }}">
+        {% endif %}
+
+        <div class="your-copy-section">
+            <label class="form-label fw-semibold" for="my-data-row-comment">{{ 'my_data.column.comment'|trans }}</label>
+            <textarea class="form-control{{ comment_error ? ' is-invalid' }}" name="comment" id="my-data-row-comment" rows="3" maxlength="{{ constant('SpeedPuzzling\\Web\\Controller\\MyData\\MyDataPuzzleRowController::COMMENT_MAX_LENGTH') }}" aria-describedby="your-copy-comment-hint" style="font-size: 16px; min-height: 44px;">{{ comment }}</textarea>
+            {% if comment_error %}
+                <div class="invalid-feedback d-block" data-testid="my-data-row-comment-error">{{ comment_error }}</div>
             {% endif %}
+            {# The comment is public with the collection - the player's own notes have their place below (D1) #}
+            {% set notes_name = private_notes ? ('your_copy.private_notes'|trans|e) : ('<a href="' ~ (path('my_fields')|e('html_attr')) ~ '" data-turbo-frame="_top">' ~ ('your_copy.private_notes'|trans|e) ~ '</a>') %}
+            <p class="form-text mb-0 your-copy-hint{{ copy.isSeenByEverybody ? ' is-public' }}" id="your-copy-comment-hint" data-testid="your-copy-comment-hint">
+                {%- if copy.isSeenByEverybody %}<i class="bi bi-eye me-1" aria-hidden="true"></i>{% endif -%}
+                {{ (copy.isSeenByEverybody ? 'your_copy.comment_hint.public' : 'your_copy.comment_hint.not_public')|trans({'%private_notes%': notes_name})|raw }}
+            </p>
         </div>
-    {% endif %}
 
-    {% if my_fields.fields is not empty %}
-        <div class="border-top pt-3 mb-3" data-testid="my-data-row-my-fields">
-            <p class="fw-semibold mb-1"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'my_fields.title'|trans }}</p>
-            <p class="form-text mt-0 mb-3">{{ 'my_fields.collection_item.private_note'|trans }}</p>
+        {% if my_fields.fields is not empty %}
+            <div class="your-copy-section" data-testid="my-data-row-my-fields">
+                <p class="fw-semibold mb-1"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'my_fields.title'|trans }}</p>
+                <p class="form-text mt-0 mb-3">{{ 'my_fields.collection_item.private_note'|trans }}</p>
 
-            {% if my_fields.problems is not empty %}
-                <div class="alert alert-danger fs-sm" role="alert">{{ 'my_fields.values.not_saved'|trans }}</div>
-            {% endif %}
+                {% if my_fields.problems is not empty %}
+                    <div class="alert alert-danger fs-sm" role="alert">{{ 'my_fields.values.not_saved'|trans }}</div>
+                {% endif %}
 
-            {{ include('my_fields/_inputs.html.twig', {my_fields: my_fields, id_prefix: 'my-data-row-field'}) }}
-        </div>
-    {% endif %}
+                {{ include('my_fields/_inputs.html.twig', {my_fields: my_fields, id_prefix: 'my-data-row-field'}) }}
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        {% if in_modal %}
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="min-height: 44px;">{{ 'forms.cancel'|trans }}</button>
+                <p class="form-text mb-0"><a href="{{ path('my_fields') }}" data-turbo-frame="_top">{{ 'my_fields.manage_link'|trans }}</a></p>
+            </div>
         {% else %}
-            <a href="{{ return_url }}" class="btn btn-secondary d-inline-flex align-items-center" style="min-height: 44px;">{{ 'forms.cancel'|trans }}</a>
+            <div class="your-copy-section" data-testid="your-copy-no-my-fields">
+                <p class="fw-semibold mb-1"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'my_fields.title'|trans }}</p>
+                <p class="form-text my-0"><a href="{{ path('my_fields') }}" data-turbo-frame="_top">{{ 'my_fields.manage_link'|trans }}</a></p>
+            </div>
         {% endif %}
-        <button type="submit" class="btn btn-primary text-wrap" style="min-height: 44px;" data-testid="my-data-row-save">
-            <i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'forms.save'|trans }}
-        </button>
-    </div>
 
-    {% if my_fields.fields is empty %}
-        <p class="form-text mb-0 mt-3"><a href="{{ path('my_fields') }}" data-turbo-frame="_top">{{ 'my_fields.manage_link'|trans }}</a></p>
-    {% endif %}
-</form>
+        {% if collections is not empty %}
+            <div class="your-copy-section">
+                <label class="form-label fw-semibold" for="my-data-row-collection">{{ 'my_data.column.collection'|trans }}</label>
+                <select class="form-select{{ collection_error ? ' is-invalid' }}" name="collection" id="my-data-row-collection" style="font-size: 16px; min-height: 44px;">
+                    {% for value, name in collections %}
+                        <option value="{{ value }}"{{ value is same as(picked_collection) ? ' selected' }}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+                {% if collection_error %}
+                    <div class="invalid-feedback d-block" data-testid="my-data-row-collection-error">{{ collection_error }}</div>
+                {% endif %}
+            </div>
+        {% endif %}
+    </form>
+</div>

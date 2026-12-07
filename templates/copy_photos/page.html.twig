@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The photos of one of the signed-in player's collection items on a page of their own (CopyPhotosSectionController):
+    where the section's forms land without JavaScript. Owner-only, never indexed, never cached.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'copy_photos.title'|trans }} · {{ section.puzzleName }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<div class="mb-2">
+    <a href="{{ path('my_data_puzzle_row', {itemId: item_id}) }}" class="btn btn-outline-secondary py-1 px-2" style="font-size: 0.75rem;">
+        <i class="ci-arrow-left me-1" aria-hidden="true"></i> <small class="text-muted">{{ 'back_to'|trans }}</small> {{ section.puzzleName }}
+    </a>
+</div>
+
+<div class="mx-auto" style="max-width: 720px;">
+    <h1 class="h3 mb-3">{{ section.puzzleName }}</h1>
+
+    <div class="card card-body shadow-sm">
+        {{ include('copy_photos/_section.html.twig', {item_id: item_id, copy_photos_section: section, is_modal: false, copy_photos_return: path('copy_photos_section', {collectionItemId: item_id})}) }}
+    </div>
+</div>
+{% endblock %}

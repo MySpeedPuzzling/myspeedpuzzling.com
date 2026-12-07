@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Query;
 
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetBorrowCandidates;
 use SpeedPuzzling\Web\Results\BorrowCandidate;
 use SpeedPuzzling\Web\Tests\BorrowSeeding;
@@ -65,6 +66,37 @@ final class GetBorrowCandidatesTest extends KernelTestCase
         $this->seedOwned($this->owner, $this->puzzle, $this->seedCustomCollection($this->owner, true));
 
         self::assertCount(1, $this->candidates(), 'One owner even when the puzzle is in several collections');
+    }
+
+    /**
+     * "Only people I choose" (docs/features/collections/home-collection/sharing.md): a shared collection counts for a
+     * chosen asker only - main and custom alike, and never across a block.
+     */
+    public function testSharedCollectionsCountForAChosenAskerOnly(): void
+    {
+        $database = $this->borrowDatabase();
+        $database->executeStatement("UPDATE player SET puzzle_collection_visibility = 'shared' WHERE id = :id", ['id' => $this->owner]);
+        $this->seedOwned($this->owner, $this->puzzle);
+        $shelf = $this->seedCustomCollection($this->owner, false);
+        $database->executeStatement("UPDATE collection SET visibility = 'shared' WHERE id = :id", ['id' => $shelf]);
+        $other = $this->seedPuzzle(500, 'Harbour');
+        $this->seedWished($this->asker, $other);
+        $this->seedOwned($this->owner, $other, $shelf);
+
+        self::assertCount(0, $this->candidatesOf([$this->puzzle, $other]), 'Not chosen');
+
+        foreach ([null, $shelf] as $collectionId) {
+            $this->borrowDatabase()->executeStatement(
+                'INSERT INTO collection_viewer (id, owner_id, collection_id, viewer_id, added_at) VALUES (:id, :owner, :collection, :viewer, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'owner' => $this->owner, 'collection' => $collectionId, 'viewer' => $this->asker],
+            );
+        }
+
+        self::assertCount(2, $this->candidatesOf([$this->puzzle, $other]), 'Chosen for both');
+
+        $this->seedBlock($this->owner, $this->asker);
+
+        self::assertCount(0, $this->candidatesOf([$this->puzzle, $other]), 'A block outranks the choice');
     }
 
     public function testSomebodyWhoIsNotAFavoriteIsNotListed(): void
@@ -138,5 +170,14 @@ final class GetBorrowCandidatesTest extends KernelTestCase
     private function candidates(): array
     {
         return self::getContainer()->get(GetBorrowCandidates::class)->forPuzzles($this->asker, [$this->puzzle]);
+    }
+
+    /**
+     * @param list<string> $puzzleIds
+     * @return list<BorrowCandidate>
+     */
+    private function candidatesOf(array $puzzleIds): array
+    {
+        return self::getContainer()->get(GetBorrowCandidates::class)->forPuzzles($this->asker, $puzzleIds);
     }
 }

@@ -37,6 +37,8 @@ return App::config([
             'pairs_teams_picker_public' => '%pairsTeamsPickerPublic%',
             // Background photo uploads (kill switch) - see docs/features/feature_flags.md
             'direct_photo_uploads' => '%directPhotoUploads%',
+            // Photos of the player's own copy (docs/features/collections/home-collection/) - see docs/features/feature_flags.md
+            'copy_photos' => '%copyPhotos%',
             // The sandbox (docs/features/sandbox/README.md): its banner + noindex meta, and where it is for developers
             'sandbox' => '%sandbox%',
             'sandbox_url' => '%env(trim:string:SANDBOX_URL)%',

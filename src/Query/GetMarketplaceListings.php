@@ -58,6 +58,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     reserved_for_player_name: string|null,
  *     bringing?: bool,
  *     on_viewer_wishlist?: bool,
+ *     photo_count?: int|string,
  * }
  */
 readonly final class GetMarketplaceListings
@@ -88,6 +89,13 @@ readonly final class GetMarketplaceListings
     pl.average_rating AS seller_average_rating,
     ssli.reserved_for_player_id,
     COALESCE(rp.name, CHR(35) || UPPER(rp.code)) AS reserved_for_player_name';
+
+    // The photos the seller shows on the listing (docs/features/collections/home-collection/README.md "On a listing") -
+    // counted for the page's rows only, by the index (listing_id, position). None while the puzzle's picture is
+    // embargoed: a seller's photo of a secret box would give it away
+    private const string PHOTO_COUNT = ',
+    (SELECT COUNT(*) FROM sell_swap_list_item_photo lp JOIN puzzle hp ON hp.id = page.puzzle_id
+     WHERE lp.listing_id = page.item_id AND (hp.hide_image_until IS NULL OR hp.hide_image_until <= :now::timestamp)) AS photo_count';
 
     private const string FROM = '
 FROM sell_swap_list_item ssli
@@ -245,8 +253,9 @@ SQL;
     EXISTS (SELECT 1 FROM wish_list_item wli WHERE wli.player_id = :viewerWishlistId AND wli.puzzle_id = page.puzzle_id) AS on_viewer_wishlist"
             : '';
 
+        $photoCount = self::PHOTO_COUNT;
         $query = <<<SQL
-{$with}SELECT page.*{$labelColumns}{$wishlistColumn}
+{$with}SELECT page.*{$labelColumns}{$wishlistColumn}{$photoCount}
 FROM (
 {$page}
 ) page{$labelJoins}
@@ -276,8 +285,10 @@ SQL;
         $from = self::FROM;
         [$with, $labelColumns, $labelJoins, $labelParams] = $this->labels(null);
 
+        $photoCount = self::PHOTO_COUNT;
+
         $query = <<<SQL
-{$with}SELECT page.*{$labelColumns}
+{$with}SELECT page.*{$labelColumns}{$photoCount}
 FROM (
 SELECT {$columns}
 {$from}
@@ -810,6 +821,7 @@ SQL;
             sellerAverageRating: $row['seller_average_rating'] !== null ? (float) $row['seller_average_rating'] : null,
             bringing: (bool) ($row['bringing'] ?? false),
             onViewerWishlist: (bool) ($row['on_viewer_wishlist'] ?? false),
+            photoCount: (int) ($row['photo_count'] ?? 0),
             bringingTo: self::eventLabel($row, 'bringing_to'),
             sellerGoesTo: self::eventLabel($row, 'seller_goes_to'),
         );

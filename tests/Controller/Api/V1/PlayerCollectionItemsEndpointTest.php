@@ -51,6 +51,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *     image: null|string,
  *     comment: null|string,
  *     added_at: string,
+ *     copies: int,
  *     statistics: array{solved_times: int, solo: StatisticsGroup, duo: StatisticsGroup, team: StatisticsGroup},
  *     difficulty: null|array{score: null|float, level: null|string, confidence: string, sample_size: int},
  *     prediction: null|array<string, mixed>,
@@ -82,7 +83,7 @@ final class PlayerCollectionItemsEndpointTest extends WebTestCase
 
         foreach ($rawItems as $rawItem) {
             $this->assertSame(
-                [...self::ORIGINAL_ITEM_KEYS, 'statistics', 'difficulty', 'prediction', 'solves'],
+                [...self::ORIGINAL_ITEM_KEYS, 'copies', 'statistics', 'difficulty', 'prediction', 'solves'],
                 $this->keys($rawItem),
             );
             $this->assertIsArray($rawItem);

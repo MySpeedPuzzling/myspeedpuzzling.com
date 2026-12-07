@@ -27,16 +27,13 @@
     {{ include('data_import/_explain.html.twig', {text: 'data_import.explain.unlisted'|trans, more: 'data_import.explain.unlisted_more'|trans, fold: true, testid: 'my-data-explain-unlisted'}, with_context = false) }}
     <p class="text-muted fs-sm mb-3">{{ 'my_data.intro'|trans }}</p>
 
-    <ul class="nav nav-tabs mb-3" data-testid="my-data-tabs">
-        {% for name in ['results', 'puzzles', 'wishlist'] %}
-            <li class="nav-item">
-                <a class="nav-link {{ name == tab ? 'active' }}" {% if name == tab %}aria-current="page"{% endif %}
-                   href="{{ path('my_data', name == 'results' ? {} : {tab: name}) }}">{{ ('my_data.tab.' ~ name)|trans }}</a>
-            </li>
-        {% endfor %}
-    </ul>
+    {{ include('my_data/_tabs.html.twig', {active: tab}, with_context = false) }}
 
     {{ include('my_data/_toolbar.html.twig') }}
+
+    {% if tab == 'puzzles' %}
+        {{ include('my_data/_totals.html.twig', {totals: totals|default(null)}) }}
+    {% endif %}
 
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
         <p class="fs-sm text-muted mb-0" data-testid="my-data-summary" data-total="{{ page.total }}">

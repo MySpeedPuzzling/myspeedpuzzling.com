@@ -56,7 +56,19 @@
             <label class="form-label" for="{{ input_id }}">{{ my_field_label(field) }}</label>
         {% endif %}
 
-        {% if field.type.value == 'text' %}
+        {% if field.type.value == 'text' and my_fields.isOneLine(field) %}
+            {# A one-line text field of the owner's collection puzzles offers their own earlier texts
+               (OwnValueSuggestions) - the browser's own list, no JavaScript #}
+            {% set suggestions = my_fields.suggestionsOf(field) %}
+            <input type="text" autocomplete="off" class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\CustomValues::TEXT_MAX_LENGTH') }}" style="font-size: 16px; min-height: 44px;"{% if suggestions is not empty %} list="{{ input_id }}-suggestions"{% endif %}>
+            {% if suggestions is not empty %}
+                <datalist id="{{ input_id }}-suggestions" data-testid="my-fields-suggestions">
+                    {% for suggestion in suggestions %}
+                        <option value="{{ suggestion }}"></option>
+                    {% endfor %}
+                </datalist>
+            {% endif %}
+        {% elseif field.type.value == 'text' %}
             <textarea class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" rows="2" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\CustomValues::TEXT_MAX_LENGTH') }}" style="font-size: 16px; min-height: 44px;">{{ value }}</textarea>
         {% elseif field.type.value == 'number' %}
             <input type="text" inputmode="decimal" autocomplete="off" class="form-control{{ problem ? ' is-invalid' }}" id="{{ input_id }}" name="{{ name }}" value="{{ value }}" style="font-size: 16px; min-height: 44px;">

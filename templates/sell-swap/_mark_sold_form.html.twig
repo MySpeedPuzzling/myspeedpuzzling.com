@@ -9,10 +9,48 @@
 <input type="hidden" name="context" value="{{ context|default('detail') }}">
 <input type="hidden" name="collection_id" value="{{ collection_id|default('') }}">
 
+{# What the sale does at home (docs/features/collections/home-collection/README.md "Selling and swapping"):
+   owned_copies = the most copies over the seller's items of the puzzle (0 = none) #}
+{% set owned_copies = owned_copies|default(0) %}
 <div class="alert alert-warning mb-3">
-    <i class="bi bi-exclamation-triangle me-2"></i>
-    {{ 'sell_swap_list.mark_sold.warning'|trans }}
+    <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
+    {{ 'previously_owned.dialog.leaves_list'|trans }}
 </div>
+
+{% if owned_copies > 1 %}
+    <div class="sold-at-home mb-3" data-testid="sold-copies-line">
+        <i class="bi bi-layers" aria-hidden="true"></i>
+        <div>
+            <div class="fw-medium">{{ 'previously_owned.dialog.copies'|trans({'%count%': owned_copies - 1, '%owned%': owned_copies}) }}</div>
+            <div class="fs-sm text-muted">{{ 'previously_owned.dialog.copies_help'|trans }}</div>
+        </div>
+    </div>
+{% elseif owned_copies == 1 %}
+    <div class="sold-at-home mb-3">
+        <div class="form-check form-switch mb-0">
+            {# Unticked sends "0" (the hidden input), ticked sends "1" after it #}
+            <input type="hidden" name="remove_from_collection" value="0">
+            <input class="form-check-input" type="checkbox" role="switch" id="sold-remove-{{ item_id }}" name="remove_from_collection" value="1" checked
+                   aria-describedby="sold-remove-{{ item_id }}-help" data-testid="sold-remove-switch">
+            <label class="form-check-label fw-medium" for="sold-remove-{{ item_id }}">{{ 'previously_owned.dialog.remove'|trans }}</label>
+            <div class="form-text mt-0" id="sold-remove-{{ item_id }}-help">{{ 'previously_owned.dialog.remove_help'|trans }}</div>
+        </div>
+    </div>
+{% endif %}
+
+{% if asks_how|default(false) and owned_copies > 0 %}
+    <fieldset class="mb-3" data-testid="sold-how">
+        <legend class="form-label fs-sm fw-medium mb-1">{{ 'previously_owned.dialog.how'|trans }}</legend>
+        <div class="d-flex gap-3">
+            {% for how in ['sold', 'swapped'] %}
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="how" id="sold-how-{{ how }}-{{ item_id }}" value="{{ how }}" {{ loop.first ? 'checked' }}>
+                    <label class="form-check-label" for="sold-how-{{ how }}-{{ item_id }}">{{ ('previously_owned.how.' ~ how)|trans }}</label>
+                </div>
+            {% endfor %}
+        </div>
+    </fieldset>
+{% endif %}
 
 <div class="mb-4" data-controller="favorite-player-select">
     {{ form_label(form.buyerInput) }}

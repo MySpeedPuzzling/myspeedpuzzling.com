@@ -115,9 +115,11 @@ what fits that platform best** - a native feel and the device's own conventions,
 ### Read side - before building any page, API answer or e-mail that lists players, results, events or puzzles
 Reusing an existing query is not enough: the page itself must keep the cross-feature guarantees - blocked players hidden
 (`HiddenPlayers`), private players masked (`PrivateProfileAccess`), suspicious times neither counted nor timed,
-tracker-less (imported) results handled, drafts/unapproved events hidden, custom field values never shown - and **a new
+tracker-less (imported) results handled, drafts/unapproved events hidden, custom field values never shown, shared
+collections only for the people chosen, photos of a player's copy never shown to others - and **a new
 surface is added to the matching canary tests** (`BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`,
-`TrackerlessTimeCanaryTest`, `SeriesPickCanaryTest`, `CustomValuesPrivacyCanaryTest`). Details: `.claude/rules/queries.md`.
+`TrackerlessTimeCanaryTest`, `SeriesPickCanaryTest`, `CustomValuesPrivacyCanaryTest`, `SharedCollectionCanaryTest`,
+`CopyPhotosPrivacyCanaryTest`). Details: `.claude/rules/queries.md`.
 
 ## Where knowledge lives
 

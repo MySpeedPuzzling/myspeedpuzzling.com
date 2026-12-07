@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Api;
 
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 
 /**
@@ -25,6 +26,7 @@ final readonly class PuzzleLibraryVisibility
 {
     public function __construct(
         private ApiTokenOwner $tokenOwner,
+        private CollectionAccess $collectionAccess,
     ) {
     }
 
@@ -44,6 +46,43 @@ final readonly class PuzzleLibraryVisibility
         }
 
         return $sectionVisibility === CollectionVisibility::Public;
+    }
+
+    /**
+     * A collection - the main one (`$collectionId` null, visibility = the owner's puzzle-collection setting) or a
+     * custom one: the owner always; a private profile hides it from anybody the profile does not reveal; then the
+     * website's rule (CollectionAccess) - public, or shared with the token's player. Kept apart from
+     * isVisibleToTokenOwner() so the four lists can never pick up "shared" semantics.
+     */
+    public function isCollectionVisibleToTokenOwner(PlayerProfile $owner, null|string $collectionId, CollectionVisibility $visibility): bool
+    {
+        if ($this->isOwnedByTokenOwner($owner)) {
+            return true;
+        }
+
+        if ($owner->isPrivate) {
+            return false;
+        }
+
+        return $this->collectionAccess->canView($owner->playerId, $collectionId, $visibility);
+    }
+
+    /**
+     * The visibility the API reports for a collection: the owner sees their own setting, "shared" included; anybody
+     * else sees "public" or "private" only - a collection shared with them reads "private" (it is not public, and the
+     * value set the field had before sharing existed stays closed for strict clients).
+     */
+    public function reportedCollectionVisibility(PlayerProfile $owner, CollectionVisibility $visibility): string
+    {
+        if ($this->isOwnedByTokenOwner($owner)) {
+            return $visibility->value;
+        }
+
+        if ($owner->isPrivate || $visibility !== CollectionVisibility::Public) {
+            return CollectionVisibility::Private->value;
+        }
+
+        return $visibility->value;
     }
 
     /**

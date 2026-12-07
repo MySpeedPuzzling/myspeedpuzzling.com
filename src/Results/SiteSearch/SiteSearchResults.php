@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\SiteSearch;
 
 use SpeedPuzzling\Web\Results\ArtistOption;
+use SpeedPuzzling\Web\Results\OwnCopy;
 use SpeedPuzzling\Web\Results\PlayerIdentification;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 
@@ -39,6 +40,7 @@ readonly final class SiteSearchResults
      * @param list<string> $order every group name once
      * @param array<string, int> $counts every group's total, by group name
      * @param string $type self::ALL or one group name
+     * @param array<string, OwnCopy> $ownCopies the signed-in viewer's own copies of the puzzles shown, by puzzle id
      */
     public function __construct(
         public string $query,
@@ -51,6 +53,7 @@ readonly final class SiteSearchResults
         public array $order,
         public array $counts = [],
         public string $type = self::ALL,
+        public array $ownCopies = [],
     ) {
     }
 
@@ -70,6 +73,11 @@ readonly final class SiteSearchResults
             && $this->brands === []
             && $this->events === []
             && $this->artists === [];
+    }
+
+    public function ownCopyOf(string $puzzleId): null|OwnCopy
+    {
+        return $this->ownCopies[$puzzleId] ?? null;
     }
 
     public function count(string $group): int

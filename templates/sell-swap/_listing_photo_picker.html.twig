@@ -1,0 +1,46 @@
+{#
+    "Show on the listing" (docs/features/collections/home-collection/README.md "On a listing", D3): the photos of the
+    seller's own copy as tick boxes, inside the seller's own add / edit listing form. Nothing ticked = nothing public;
+    a ticked photo gets a public copy when the form is saved, an unticked one that was shown loses it. Photos the
+    listing shows whose private photo is gone are listed too (their public copy), ticked until unticked.
+
+    Plain inputs beside the Symfony form (ListingPhotoChoices::INPUT…); the hidden marker tells the controller the
+    picker was there - without it the listing's photos are left alone. Works without JavaScript.
+
+    Variables: listing_photos (ListingPhotoChoices)
+#}
+{% if listing_photos is defined and listing_photos is not null and not listing_photos.isEmpty %}
+    <fieldset class="listing-photo-picker mb-4" data-testid="listing-photo-picker">
+        <legend class="form-label fs-sm fw-medium mb-1">{{ 'listing_photos.picker.legend'|trans }}</legend>
+        <p class="form-text mt-0 mb-2" id="listing-photo-picker-help">{{ 'listing_photos.picker.help'|trans({'%max%': constant('SpeedPuzzling\\Web\\Value\\ListingPhotoLimits::MAX_PER_LISTING')}) }}</p>
+        <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Results\\ListingPhotos\\ListingPhotoChoices::INPUT_SHOWN') }}" value="1">
+
+        <div class="listing-photo-picker-grid" aria-describedby="listing-photo-picker-help">
+            {% for photo in listing_photos.photos %}
+                <label class="listing-photo-picker-tile">
+                    <input type="checkbox" class="listing-photo-picker-check"
+                           name="{{ constant('SpeedPuzzling\\Web\\Results\\ListingPhotos\\ListingPhotoChoices::INPUT') }}[]"
+                           value="{{ photo.id }}" {{ listing_photos.isShown(photo.id) ? 'checked' }}
+                           data-testid="listing-photo-choice">
+                    <img src="{{ photo.thumbnailUrl }}" alt="{{ photo.caption ?? 'listing_photos.picker.photo'|trans({'%index%': loop.index}) }}"
+                         loading="lazy" width="120" height="120" referrerpolicy="no-referrer">
+                    <span class="listing-photo-picker-state" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                </label>
+            {% endfor %}
+            {% for orphan in listing_photos.orphans %}
+                <label class="listing-photo-picker-tile">
+                    <input type="checkbox" class="listing-photo-picker-check"
+                           name="{{ constant('SpeedPuzzling\\Web\\Results\\ListingPhotos\\ListingPhotoChoices::INPUT_KEPT') }}[]"
+                           value="{{ orphan.id }}" {{ listing_photos.isOrphanKept(orphan.id) ? 'checked' }}
+                           data-testid="listing-photo-kept">
+                    <img src="{{ orphan.path|thumbnail('puzzle_small') }}" alt="{{ 'listing_photos.picker.photo'|trans({'%index%': listing_photos.photos|length + loop.index}) }}"
+                         loading="lazy" width="120" height="120">
+                    <span class="listing-photo-picker-state" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                </label>
+            {% endfor %}
+        </div>
+        {% if listing_photos.orphans is not empty %}
+            <p class="form-text mb-0">{{ 'listing_photos.picker.orphans'|trans }}</p>
+        {% endif %}
+    </fieldset>
+{% endif %}

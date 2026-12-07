@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Controller;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetBorrowedPuzzles;
+use SpeedPuzzling\Web\Query\GetCollectionsSharedWithViewer;
+use SpeedPuzzling\Web\Query\GetCollectionViewers;
 use SpeedPuzzling\Web\Query\GetLentPuzzles;
 use SpeedPuzzling\Web\Query\GetPlayerCollectionsWithCounts;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
@@ -15,6 +17,7 @@ use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetUnsolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Results\CollectionOverviewWithCount;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,6 +41,9 @@ final class PuzzleLibraryController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private TranslatorInterface $translator,
         readonly private ClockInterface $clock,
+        readonly private CollectionAccess $collectionAccess,
+        readonly private GetCollectionsSharedWithViewer $getCollectionsSharedWithViewer,
+        readonly private GetCollectionViewers $getCollectionViewers,
     ) {
     }
 
@@ -68,7 +74,8 @@ final class PuzzleLibraryController extends AbstractController
         $loggedPlayerProfile = $this->retrieveLoggedUserProfile->getProfile();
         $isOwnProfile = $loggedPlayerProfile !== null && $loggedPlayerProfile->playerId === $player->playerId;
 
-        $collections = $this->getPlayerCollectionsWithCounts->byPlayerId($player->playerId, $isOwnProfile);
+        // Public ones, all for the owner, and the ones the owner shared with this viewer (CollectionAccess)
+        $collections = $this->getPlayerCollectionsWithCounts->byPlayerIdForViewer($player->playerId);
         $systemCollectionPuzzleCount = $this->getPlayerCollectionsWithCounts->countSystemCollection($player->playerId);
         $unsolvedPuzzlesCount = $this->getUnsolvedPuzzles->countByPlayerId($player->playerId)
             + $this->getBorrowedPuzzles->countUnsolvedByHolderId($player->playerId);
@@ -76,8 +83,8 @@ final class PuzzleLibraryController extends AbstractController
         $sellSwapListCount = $this->getSellSwapListItems->countByPlayerId($player->playerId);
         $solvedPuzzlesCount = $this->getPlayerSolvedPuzzles->countByPlayerId($player->playerId);
 
-        // Add system collection if public or own profile
-        if ($player->puzzleCollectionVisibility === CollectionVisibility::Public || $isOwnProfile === true) {
+        // Add system collection if public, own profile, or shared with this viewer
+        if ($this->collectionAccess->canView($player->playerId, null, $player->puzzleCollectionVisibility)) {
             array_unshift($collections, new CollectionOverviewWithCount(
                 collectionId: null,
                 name: $this->translator->trans('collections.system_name'),
@@ -183,10 +190,33 @@ final class PuzzleLibraryController extends AbstractController
             ));
         }
 
+        // Sharing (docs/features/collections/home-collection/sharing.md), statements only where it is used: the owner's
+        // "Shared with 4" counts when a collection of theirs is shared, and on their own library the collections other
+        // players shared with them (one index lookup - nothing found for nearly everybody)
+        $sharedWithCounts = [];
+        $sharedWithMe = [];
+
+        if ($isOwnProfile) {
+            foreach ($collections as $collection) {
+                if ($collection->visibility === CollectionVisibility::Shared) {
+                    $sharedWithCounts = $this->getCollectionViewers->countsByCollectionOf($player->playerId);
+                    break;
+                }
+            }
+
+            $sharedWithMe = $this->getCollectionsSharedWithViewer->forViewer($player->playerId);
+
+            if ($sharedWithMe !== []) {
+                $this->collectionAccess->noteSharedCollectionShown();
+            }
+        }
+
         return $this->render('puzzle_library.html.twig', [
             'collections' => $collections,
             'player' => $player,
             'isOwnProfile' => $isOwnProfile,
+            'shared_with_counts' => $sharedWithCounts,
+            'shared_with_me' => $sharedWithMe,
         ]);
     }
 }

@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Services\CollectionItemRows;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -29,6 +30,7 @@ readonly final class MovePuzzleToCollectionHandler
         private PuzzleRepository $puzzleRepository,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private ClockInterface $clock,
+        private CollectionItemRows $collectionItemRows,
     ) {
     }
 
@@ -53,9 +55,10 @@ readonly final class MovePuzzleToCollectionHandler
         if ($existingTargetItem !== null) {
             // Already in the target: it only leaves the source, the comment goes to the target item
             if ($sourceItem !== null && $sourceItem !== $existingTargetItem) {
-                // The owner's own fields of the leaving item fill the gaps of the one that stays
-                // (docs/features/custom-fields.md "Collection items")
-                $existingTargetItem->fillCustomValueGapsFrom($sourceItem);
+                // The owner's own fields of the leaving item fill the gaps of the one that stays, which keeps the larger
+                // number of copies and takes the leaving item's photos (docs/features/custom-fields.md "Collection
+                // items", docs/features/collections/home-collection/README.md) - before the leaving item is deleted
+                $this->collectionItemRows->becomeOne([[$existingTargetItem, $sourceItem]]);
                 $this->collectionItemRepository->delete($sourceItem);
             }
 

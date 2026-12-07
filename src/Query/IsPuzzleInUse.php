@@ -21,6 +21,7 @@ readonly final class IsPuzzleInUse
         'wish_list_item' => 'puzzle_id',
         'sell_swap_list_item' => 'puzzle_id',
         'sold_swapped_item' => 'puzzle_id',
+        'previously_owned_puzzle' => 'puzzle_id',
         'lent_puzzle' => 'puzzle_id',
         'lent_puzzle_transfer' => 'puzzle_id',
         'stopwatch' => 'puzzle_id',

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
 use SpeedPuzzling\Web\Services\SystemMessageSender;
 use SpeedPuzzling\Web\Value\SystemMessageType;
+use SpeedPuzzling\Web\Services\ListingPhotos\ListingPhotosGoing;
 use SpeedPuzzling\Web\Services\ListingRequest\ListingRequestCloser;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -21,6 +22,7 @@ readonly final class RemovePuzzleFromSellSwapListHandler
 {
     public function __construct(
         private ListingRequestCloser $listingRequestCloser,
+        private ListingPhotosGoing $listingPhotosGoing,
         private ConversationRepository $conversationRepository,
         private PlayerRepository $playerRepository,
         private PuzzleRepository $puzzleRepository,
@@ -42,6 +44,7 @@ readonly final class RemovePuzzleFromSellSwapListHandler
 
         if ($item !== null) {
             $this->listingRequestCloser->listingsGoing([$item]);
+            $this->listingPhotosGoing->listingsGoing([$item]);
 
             // Send system messages BEFORE deleting (deletion nullifies FK on conversations)
             $this->systemMessageSender->sendToAllConversations(

@@ -15,12 +15,37 @@
 
     For list context, additional parameters:
     - remaining_count: Number of remaining items in the sell/swap list
+
+    puzzle_stays (docs/features/collections/home-collection/README.md "Selling and swapping"): one copy less, or the
+    seller kept it - on a collection / unsolved page the card is shown again (`item`, `puzzle_statuses`, its copies
+    and without the listing) instead of being removed.
 #}
 
 {{ include('_modal_close_stream.html.twig') }}
 
-{% if context|default('detail') == 'collection-detail' %}
-    {# Collection detail page: remove the card (marking as sold removes from all collections) #}
+{% if puzzle_stays|default(false) and context|default('detail') == 'collection-detail' and item|default(null) is not null %}
+    {% set coll_id = collection_id|default('__system_collection__') %}
+    {{ include('_library_item_stream.html.twig', {
+        action: 'replace',
+        page_context: 'collection',
+        item: item,
+        puzzle_statuses: puzzle_statuses,
+        logged_user: logged_user,
+        isOwnProfile: true,
+        source_collection_id: coll_id,
+        currentCollectionId: coll_id,
+    }) }}
+{% elseif puzzle_stays|default(false) and context|default('detail') == 'unsolved-detail' and item|default(null) is not null %}
+    {{ include('_library_item_stream.html.twig', {
+        action: 'replace',
+        page_context: 'unsolved',
+        item: item,
+        puzzle_statuses: puzzle_statuses,
+        logged_user: logged_user,
+        isOwnProfile: true,
+    }) }}
+{% elseif context|default('detail') == 'collection-detail' %}
+    {# Collection detail page: remove the card (the last copy left every collection) #}
     {{ include('_library_item_stream.html.twig', {
         action: 'remove',
         page_context: 'collection',

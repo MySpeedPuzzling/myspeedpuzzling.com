@@ -36,12 +36,14 @@ readonly final class GetCollectionItems
 SELECT
     ci.id as collection_item_id,
     ci.comment,
+    ci.copies,
     ci.added_at,
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
     p.search_names,
     p.search_codes,
+    p.ean,
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
@@ -61,12 +63,14 @@ SQL;
             /** @var array{
              *     collection_item_id: string,
              *     comment: string|null,
+             *     copies: int,
              *     added_at: string,
              *     puzzle_id: string,
              *     puzzle_name: string,
              *     puzzle_alternative_names: string,
              *     search_names: null|string,
              *     search_codes: null|string,
+             *     ean: null|string,
              *     pieces_count: int,
              *     image: string|null,
              *     image_ratio: string|null,
@@ -87,8 +91,27 @@ SQL;
                 imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
                 comment: $row['comment'],
                 addedAt: new DateTimeImmutable($row['added_at']),
+                copies: $row['copies'],
+                ean: $row['ean'],
             );
         }, $data);
+    }
+
+    /**
+     * How many copies of a puzzle the player owns: the largest number of copies over their items of it, 0 when no
+     * collection of theirs holds it (docs/features/collections/home-collection/README.md "One player, one puzzle, one
+     * collection - the copies"). The sold dialog decides on it.
+     */
+    public function ownedCopies(string $playerId, string $puzzleId): int
+    {
+        $result = $this->database
+            ->executeQuery(
+                'SELECT COALESCE(MAX(copies), 0) FROM collection_item WHERE player_id = :playerId AND puzzle_id = :puzzleId',
+                ['playerId' => $playerId, 'puzzleId' => $puzzleId],
+            )
+            ->fetchOne();
+
+        return is_numeric($result) ? (int) $result : 0;
     }
 
     public function countByCollectionAndPlayer(null|string $collectionId, string $playerId): int
@@ -130,12 +153,14 @@ SQL;
 SELECT
     ci.id as collection_item_id,
     ci.comment,
+    ci.copies,
     ci.added_at,
     p.id as puzzle_id,
     p.name as puzzle_name,
     p.alternative_names as puzzle_alternative_names,
     p.search_names,
     p.search_codes,
+    p.ean,
     p.pieces_count,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS image,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image_ratio END AS image_ratio,
@@ -149,12 +174,14 @@ SQL;
         /** @var array{
          *     collection_item_id: string,
          *     comment: string|null,
+         *     copies: int,
          *     added_at: string,
          *     puzzle_id: string,
          *     puzzle_name: string,
          *     puzzle_alternative_names: string,
          *     search_names: null|string,
          *     search_codes: null|string,
+         *     ean: null|string,
          *     pieces_count: int,
          *     image: string|null,
          *     image_ratio: string|null,
@@ -182,6 +209,8 @@ SQL;
             imageRatio: $row['image_ratio'] !== null ? (float) $row['image_ratio'] : null,
             comment: $row['comment'],
             addedAt: new DateTimeImmutable($row['added_at']),
+            copies: $row['copies'],
+            ean: $row['ean'],
         );
     }
 }

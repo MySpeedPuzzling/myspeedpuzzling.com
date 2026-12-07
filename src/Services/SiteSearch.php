@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetArtists;
 use SpeedPuzzling\Web\Query\GetOrganizations;
+use SpeedPuzzling\Web\Query\GetOwnCopiesOfPuzzles;
 use SpeedPuzzling\Web\Query\SearchBrands;
 use SpeedPuzzling\Web\Query\SearchEvents;
 use SpeedPuzzling\Web\Query\SearchPlayers;
@@ -72,6 +73,8 @@ readonly final class SiteSearch
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
         private SiteSearchFolds $folds,
+        private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private GetOwnCopiesOfPuzzles $getOwnCopiesOfPuzzles,
     ) {
     }
 
@@ -176,6 +179,12 @@ readonly final class SiteSearch
             $type = SiteSearchResults::ALL;
         }
 
+        // "You own this": the signed-in viewer's own copies of the puzzles shown - one statement, puzzles found only
+        $viewerId = $puzzles !== [] ? $this->retrieveLoggedUserProfile->getProfile()?->playerId : null;
+        $ownCopies = $viewerId !== null
+            ? $this->getOwnCopiesOfPuzzles->ofPlayer($viewerId, array_map(static fn (PuzzleOverview $puzzle): string => $puzzle->puzzleId, $puzzles))
+            : [];
+
         return new SiteSearchResults(
             query: $query,
             puzzles: $puzzles,
@@ -187,6 +196,7 @@ readonly final class SiteSearch
             order: self::order($tiers),
             counts: $counts,
             type: $type,
+            ownCopies: $ownCopies,
         );
     }
 

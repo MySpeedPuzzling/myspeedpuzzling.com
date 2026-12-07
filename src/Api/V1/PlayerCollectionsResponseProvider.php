@@ -8,8 +8,12 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Services\Api\PuzzleLibraryVisibility;
 
 /**
+ * Another player's custom collections: the public ones, and the ones shared with the token's player
+ * ("Only people I choose", reported as "private" to anybody but the owner - PuzzleLibraryVisibility).
+ *
  * @implements ProviderInterface<PlayerCollectionsResponse>
  */
 final readonly class PlayerCollectionsResponseProvider implements ProviderInterface
@@ -17,6 +21,7 @@ final readonly class PlayerCollectionsResponseProvider implements ProviderInterf
     public function __construct(
         private GetPlayerCollections $getPlayerCollections,
         private GetPlayerProfile $getPlayerProfile,
+        private PuzzleLibraryVisibility $libraryVisibility,
     ) {
     }
 
@@ -35,14 +40,14 @@ final readonly class PlayerCollectionsResponseProvider implements ProviderInterf
             );
         }
 
-        $collections = $this->getPlayerCollections->byPlayerId($playerId, includePrivate: false);
+        $collections = $this->getPlayerCollections->byPlayerIdForViewer($profile->playerId);
 
         $responses = array_map(
-            static fn($collection) => new CollectionResponse(
+            fn($collection) => new CollectionResponse(
                 collectionId: $collection->collectionId ?? 'default',
                 name: $collection->name,
                 description: $collection->description,
-                visibility: $collection->visibility->value,
+                visibility: $this->libraryVisibility->reportedCollectionVisibility($profile, $collection->visibility),
             ),
             $collections,
         );

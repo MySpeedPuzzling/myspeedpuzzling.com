@@ -7,10 +7,20 @@ import { searchKeyMatcher } from '../search_fold.js';
  *
  * A unified filter for collection/library items across all pages.
  * Features: text search, manufacturer dropdown, piece-count chips + custom from-to,
- * difficulty tier chips + difficulty sort (members), listing type filter, price range filter.
+ * difficulty tier chips + difficulty sort (members), listing type filter, price range filter,
+ * and on a collection page (docs/features/collections/home-collection/README.md "Owner tools") the viewer's
+ * Solved / Not solved and the owner's At home / Lent out chips plus the sorts of collections/_filter_tools.html.twig,
+ * the chosen sort remembered per collection (sortKey value) in localStorage.
  *
- * All targets are optional - the controller gracefully handles missing elements.
+ * All targets are optional - the controller gracefully handles missing elements. An item without the attribute a
+ * filter reads (re-rendered by a turbo stream) is never hidden by that filter.
+ *
+ * Up to 1,754 cards: a filter decides every card first and writes the changed styles after; a sort reads each card's
+ * key once, sorts plain values and moves the cards in one go (and not at all when the order stays).
  */
+// Cards moved per idle slice while the DOM catches up with a sort's CSS order
+const RECONCILE_CHUNK = 60;
+
 export default class extends Controller {
     static targets = [
         "item",              // Each filterable collection item - data-search holds its stored search keys (names + codes)
@@ -22,7 +32,11 @@ export default class extends Controller {
         "piecesMin",         // Custom piece-count "from" input - what the filter actually reads
         "piecesMax",         // Custom piece-count "to" input
         "difficultyTier",    // Difficulty tier checkboxes (members) - items carry data-difficulty-tier
-        "sortSelect",        // Difficulty sort (members) - items carry data-difficulty-score, empty = not rated yet
+        "sortSelect",        // The sort - "" = the page's own order (a collection: recently added first); oldest, name,
+                             // pieces_asc, pieces_desc, brand, ean (collection cards' data-name / data-brand / data-ean);
+                             // easiest / hardest (members) by data-difficulty-score, empty = not rated yet
+        "solvedChip",        // Collection page: "" all, "1" solved, "0" not solved - items carry data-solved (the viewer's own)
+        "lentChip",          // Collection page, the owner's: "" all, "0" at home, "1" lent out - items carry data-lent
         "availability",      // Wishlist availability checkboxes - value "offers" / "shipsToMe" / "favorites" keeps items whose
                              // data-offers / data-ships-to-me / data-favorites is above 0 (docs/features/wishlist-availability.md)
         "listingTypeSelect", // Listing type select dropdown (sell-swap)
@@ -34,6 +48,11 @@ export default class extends Controller {
 
     static classes = ["hidden"];
 
+    static values = {
+        // Where the chosen sort is remembered (a collection page: one key per collection); empty = not remembered
+        sortKey: String,
+    };
+
     connect() {
         // The page's own order, for "Default order" - by puzzle id, so an item a turbo stream replaced keeps its place
         this.defaultPositions = new Map(this.itemTargets.map((item, index) => [item.dataset.puzzleId, index]));
@@ -41,9 +60,42 @@ export default class extends Controller {
         this.initializeFilters();
         this.updateVisibleCount();
 
-        // A browser restoring form values on reload (Firefox) keeps the chosen sort - apply it
-        if (this.hasSortSelectTarget && this.sortSelectTarget.value !== '') {
-            this.sort();
+        if (this.hasSortSelectTarget) {
+            // The sort chosen last time on this collection - only one this page still offers
+            const remembered = this.rememberedSort();
+
+            if (remembered !== null && [...this.sortSelectTarget.options].some((option) => option.value === remembered)) {
+                this.sortSelectTarget.value = remembered;
+            }
+
+            // ... or a browser restoring form values on reload (Firefox) keeps the chosen sort - apply it
+            if (this.sortSelectTarget.value !== '') {
+                this.sort();
+            }
+        }
+    }
+
+    rememberedSort() {
+        if (!this.sortKeyValue) return null;
+
+        try {
+            return window.localStorage.getItem(this.sortKeyValue);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    rememberSort(value) {
+        if (!this.sortKeyValue) return;
+
+        try {
+            if (value === '') {
+                window.localStorage.removeItem(this.sortKeyValue);
+            } else {
+                window.localStorage.setItem(this.sortKeyValue, value);
+            }
+        } catch (e) {
+            // Private mode, storage full or switched off: the sort simply is not remembered
         }
     }
 
@@ -160,6 +212,8 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.cancelReconcile();
+
         if (this.tomSelect) {
             this.tomSelect.destroy();
             this.tomSelect = null;
@@ -230,13 +284,18 @@ export default class extends Controller {
         const listingType = this.getSelectedListingType();
         const priceRange = this.getPriceRange();
         this.availability = this.availabilityTargets.filter(checkbox => checkbox.checked).map(checkbox => checkbox.value);
+        this.solved = this.checkedChip(this.solvedChipTargets);
+        this.lent = this.checkedChip(this.lentChipTargets);
 
+        // Decide every item first, write afterwards - and only the styles that change
+        const items = this.itemTargets;
+        const visible = items.map(item => this.itemMatchesFilters(item, matchesSearch, manufacturer, piecesRange, difficultyTiers, listingType, priceRange));
         let visibleCount = 0;
 
-        this.itemTargets.forEach(item => {
-            const isVisible = this.itemMatchesFilters(item, matchesSearch, manufacturer, piecesRange, difficultyTiers, listingType, priceRange);
-            item.style.display = isVisible ? '' : 'none';
-            if (isVisible) visibleCount++;
+        items.forEach((item, index) => {
+            const display = visible[index] ? '' : 'none';
+            if (item.style.display !== display) item.style.display = display;
+            if (visible[index]) visibleCount++;
         });
 
         this.updateVisibleCount(visibleCount);
@@ -271,6 +330,15 @@ export default class extends Controller {
         // Difficulty tier filter: "0" = not rated yet, which has its own chip, as on the puzzle database.
         // An item without the attribute (re-rendered by a turbo stream) is never hidden by it.
         if (difficultyTiers.size > 0 && item.dataset.difficultyTier !== undefined && !difficultyTiers.has(item.dataset.difficultyTier)) {
+            return false;
+        }
+
+        // Solved / Not solved (the viewer's own), At home / Lent out (the owner's)
+        if (this.solved && item.dataset.solved !== undefined && item.dataset.solved !== this.solved) {
+            return false;
+        }
+
+        if (this.lent && item.dataset.lent !== undefined && item.dataset.lent !== this.lent) {
             return false;
         }
 
@@ -316,6 +384,11 @@ export default class extends Controller {
         return { min, max };
     }
 
+    // The value of the checked radio chip, "" for "All" or none
+    checkedChip(chips) {
+        return chips.find(chip => chip.checked)?.value ?? '';
+    }
+
     getSelectedDifficultyTiers() {
         return new Set(this.difficultyTierTargets.filter(checkbox => checkbox.checked).map(checkbox => checkbox.value));
     }
@@ -351,37 +424,156 @@ export default class extends Controller {
         this.noResultsTarget.classList.toggle('hidden', !show);
     }
 
-    // Reorders the items, independent of the filters (they only hide). Not rated yet - or an item a turbo stream
-    // re-rendered without the score - goes last either way, equal ones keep the page's own order.
-    sort() {
-        if (this.itemTargets.length < 2) return;
-
+    // Reorders the items, independent of the filters (they only hide). An item without the sort's value (not rated
+    // yet, no EAN, no brand - or re-rendered by a turbo stream without it) goes last either way; equal ones keep the
+    // page's own order (by name first for pieces, brand and EAN). Each card's key is read once, the comparator sees
+    // plain values, the cards move in one go - and not at all when the order stays.
+    sort(event) {
         const direction = this.hasSortSelectTarget ? this.sortSelectTarget.value : '';
+
+        // Chosen by the person (not restored on connect): remembered for this collection
+        if (event) {
+            this.rememberSort(direction);
+        }
+
         const items = this.itemTargets;
-        const container = items[0].parentElement;
-        const anchor = items[items.length - 1].nextSibling;
-        const position = item => this.defaultPositions.get(item.dataset.puzzleId) ?? Number.MAX_SAFE_INTEGER;
-        const score = item => {
-            const value = parseFloat(item.dataset.difficultyScore ?? '');
-            return Number.isFinite(value) ? value : null;
-        };
+        if (items.length < 2) return;
 
-        const sorted = [...items].sort((a, b) => {
-            if (direction === 'easiest' || direction === 'hardest') {
-                const scoreA = score(a);
-                const scoreB = score(b);
+        const descending = direction === 'pieces_desc' || direction === 'hardest';
+        const tieByName = ['pieces_asc', 'pieces_desc', 'brand', 'ean'].includes(direction);
+        const reversed = direction === 'oldest';
 
-                if (scoreA !== scoreB) {
-                    if (scoreA === null) return 1;
-                    if (scoreB === null) return -1;
-                    return direction === 'hardest' ? scoreB - scoreA : scoreA - scoreB;
-                }
+        const rows = items.map((item) => {
+            const data = item.dataset;
+            let primary = null;
+
+            if (direction === 'name') {
+                primary = data.name ?? null;
+            } else if (direction === 'pieces_asc' || direction === 'pieces_desc') {
+                const pieces = parseInt(data.piecesCount, 10);
+                primary = Number.isFinite(pieces) ? pieces : null;
+            } else if (direction === 'brand') {
+                primary = data.brand ? data.brand : null;
+            } else if (direction === 'ean') {
+                primary = data.ean ? data.ean.padStart(14, '0') : null;
+            } else if (direction === 'easiest' || direction === 'hardest') {
+                const score = parseFloat(data.difficultyScore ?? '');
+                primary = Number.isFinite(score) ? score : null;
             }
 
-            return position(a) - position(b);
+            return {
+                item,
+                primary,
+                name: data.name ?? '',
+                position: this.defaultPositions.get(data.puzzleId) ?? Number.MAX_SAFE_INTEGER,
+            };
         });
 
-        sorted.forEach(item => container.insertBefore(item, anchor));
+        rows.sort((a, b) => {
+            if (a.primary !== b.primary) {
+                if (a.primary === null) return 1;
+                if (b.primary === null) return -1;
+                const order = a.primary < b.primary ? -1 : 1;
+                return descending ? -order : order;
+            }
+
+            if (tieByName && a.name !== b.name) {
+                return a.name < b.name ? -1 : 1;
+            }
+
+            return reversed ? b.position - a.position : a.position - b.position;
+        });
+
+        this.cancelReconcile();
+
+        const sorted = rows.map(row => row.item);
+
+        if (sorted.every((item, index) => item === items[index])) {
+            sorted.forEach((item) => { if (item.style.order !== '') item.style.order = ''; });
+            return;
+        }
+
+        const container = items[0].parentElement;
+
+        // A list that is not a flex / grid row (`order` would do nothing there): the cards move in one go
+        if (!/flex|grid/.test(window.getComputedStyle(container).display)) {
+            const anchor = items[items.length - 1].nextSibling;
+            const fragment = document.createDocumentFragment();
+            sorted.forEach((item) => {
+                if (item.style.order !== '') item.style.order = '';
+                fragment.appendChild(item);
+            });
+            container.insertBefore(fragment, anchor);
+            return;
+        }
+
+        // Moving every card at once blocked the page: about a second from the change to the next paint for 368 cards
+        // in Chromium (each card is styled and laid out again, its Stimulus targets reconnect) - also on every visit
+        // with a remembered sort. So the new order is painted at once by the cards' CSS `order` (~30 ms), and the
+        // cards are then moved into the same order in chunks while the browser is idle (~2-4 s for 368 cards, no task
+        // over ~150 ms): keyboard focus and screen readers follow the DOM, so it must end up matching what is seen.
+        // When it does, the `order`s are cleared.
+        sorted.forEach((item, index) => {
+            const order = String(index);
+            if (item.style.order !== order) item.style.order = order;
+        });
+        this.reconcile(container, sorted);
+    }
+
+    // Moves the cards into the DOM order of `sorted`, RECONCILE_CHUNK at a time while the browser is idle. Nothing
+    // changes on screen meanwhile (the CSS order decides); a card holding the focus is never moved (moving it would
+    // blur it) - the work waits until the focus has left the list.
+    reconcile(container, sorted) {
+        let index = 0;
+
+        const step = () => {
+            this.reconcileHandle = null;
+
+            if (container.contains(document.activeElement) && document.activeElement !== container) {
+                this.reconcileHandle = { timeout: window.setTimeout(step, 300) };
+                return;
+            }
+
+            const until = Math.min(index + RECONCILE_CHUNK, sorted.length);
+
+            for (; index < until; index++) {
+                const item = sorted[index];
+
+                if (item.parentElement !== container) continue;
+
+                const reference = index === 0 ? this.firstItemIn(container) : sorted[index - 1].nextSibling;
+                if (reference !== item) container.insertBefore(item, reference);
+            }
+
+            if (index < sorted.length) {
+                this.scheduleReconcile(step);
+                return;
+            }
+
+            sorted.forEach((item) => { if (item.style.order !== '') item.style.order = ''; });
+        };
+
+        this.scheduleReconcile(step);
+    }
+
+    firstItemIn(container) {
+        const first = this.itemTargets.find(item => item.parentElement === container);
+
+        return first ?? null;
+    }
+
+    scheduleReconcile(step) {
+        this.reconcileHandle = typeof window.requestIdleCallback === 'function'
+            ? { idle: window.requestIdleCallback(step, { timeout: 50 }) }
+            : { timeout: window.setTimeout(step, 16) };
+    }
+
+    cancelReconcile() {
+        if (!this.reconcileHandle) return;
+
+        if (this.reconcileHandle.idle !== undefined) window.cancelIdleCallback(this.reconcileHandle.idle);
+        if (this.reconcileHandle.timeout !== undefined) window.clearTimeout(this.reconcileHandle.timeout);
+        this.reconcileHandle = null;
     }
 
     reset() {
@@ -408,6 +600,15 @@ export default class extends Controller {
             checkbox.checked = false;
         });
 
+        this.availabilityTargets.forEach(checkbox => {
+            checkbox.checked = false;
+        });
+
+        // Solved / lent chips back to "All"
+        [...this.solvedChipTargets, ...this.lentChipTargets].forEach(chip => {
+            chip.checked = chip.value === '';
+        });
+
         // Reset listing type to "all"
         if (this.hasListingTypeSelectTarget) {
             this.listingTypeSelectTarget.value = 'all';
@@ -421,8 +622,10 @@ export default class extends Controller {
             this.priceMaxTarget.value = '';
         }
 
+        // The page's own order again - and nothing remembered any more
         if (this.hasSortSelectTarget) {
             this.sortSelectTarget.value = '';
+            this.rememberSort('');
             this.sort();
         }
 

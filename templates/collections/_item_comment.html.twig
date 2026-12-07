@@ -1,0 +1,19 @@
+{#
+    The comment of one collection puzzle on its card (_puzzle_library_item.html.twig) - public like the collection.
+    Always rendered, empty without a comment: the "Your copy" sheet's save replaces exactly this element
+    (my_data/_your_copy_saved_stream.html.twig), so a first comment has a place to go.
+
+    Variables: item_id (the collection item's id), comment (null|string)
+#}
+{% if comment %}
+    <div id="collection-item-{{ item_id }}-comment" class="mt-1" data-controller="expandable-text"
+         data-expandable-text-truncated-class="collection-comment-truncated">
+        <em class="text-muted fs-sm collection-comment-truncated"
+            data-expandable-text-target="text">{{ comment }}</em>
+        <a href="#" class="fs-sm"
+           data-expandable-text-target="toggle"
+           data-action="click->expandable-text#expand:prevent">{{ 'show_more'|trans }}</a>
+    </div>
+{% else %}
+    <div id="collection-item-{{ item_id }}-comment"></div>
+{% endif %}

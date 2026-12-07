@@ -2399,12 +2399,15 @@ badges:
         "text": "Sieh, wie gut du mit den Leuten puzzelst, mit denen du puzzelst."
       "collections":
         "title": "Eigene Sammlungen"
-        "text": "So viele du willst, eine davon beim Hinzufügen eines Puzzles vorausgewählt, mit deinen Zeiten und Prognosen bei jedem Puzzle."
+        "text": "So viele du willst, eine davon beim Hinzufügen eines Puzzles vorausgewählt, mit deinen Zeiten und Prognosen bei jedem Puzzle - und geteilt mit den Leuten, die du auswählst."
         "short": "So viele du willst"
       "multiscan":
         "title": "Multiscan"
         "text": "Scanne einen Stapel Schachteln und füge alle auf einmal hinzu, verschiebe oder verleihe sie."
         "short": "Einen Stapel hinzufügen"
+      "collection_tools":
+        "title": "Viele Puzzles auf einmal"
+        "text": "Hake auf deiner Sammlungsseite Puzzles an, um bei allen auf einmal eines deiner eigenen Felder auszufüllen – ein Regal, einen Preis – oder um Regaletiketten mit QR-Code für sie zu drucken."
       "search_scanner":
         "title": "Scannen in der Suche"
         "text": "Finde jedes Puzzle, indem du die Kamera auf seinen Barcode richtest – in der Suche und in der Puzzle-Datenbank."
@@ -2997,10 +3000,11 @@ badges:
         <li>Sie können Ihre Puzzle-Aufzeichnungen aus einer Tabellendatei importieren oder aus einer Google-Tabelle, die für „Jeder mit dem Link“ freigegeben ist – wir laden sie dann über diesen Link bei Google herunter, ohne Zugriff auf Ihr Google-Konto.</li>
         <li>Die Datei selbst wird 30 Tage nach dem Import gelöscht. Was wir aus ihren Zeilen lesen – auch die Namen anderer Personen darin, etwa Ihrer Puzzle-Partner –, bewahren wir beim Import auf; nur Sie sehen es. So werden dieselben Zeilen nie zweimal hinzugefügt, und ein Import lässt sich rückgängig machen. Es wird gelöscht, wenn Sie den Import verwerfen oder Ihr Konto löschen. Was Sie daraus Ihrem Profil hinzufügen, wird wie jedes andere Ergebnis aufbewahrt.</li>
     </ul>
-    <h3 class="h5">Eigene Felder und Zeitzone</h3>
+    <h3 class="h5">Eigene Felder, Zeitzone und Geburtsjahr</h3>
     <ul>
         <li>„Meine Felder“ – Ihre eigenen Notizen und Werte zu Ihren Ergebnissen und Puzzles – sind privat: Nur Sie sehen sie.</li>
         <li>Ihre Zeitzone wird bei der Registrierung aus Ihrem Browser ermittelt (Sie können sie in Ihren Einstellungen ändern), damit Daten und Uhrzeiten in Ihrer Ortszeit angezeigt werden. Sie wird niemand anderem angezeigt.</li>
+        <li>In Ihren Einstellungen können Sie Ihr Geburtsjahr angeben – das ist freiwillig, und wählbar sind nur Jahre für Personen ab 13 Jahren. Es wird niemandem angezeigt und wir geben es nie weiter – weder an andere Spieler noch an Veranstalter oder Partner. Wir verwenden es nur, um Sie einer Altersgruppe (zum Beispiel 40–49) zuzuordnen, für Statistiken und für Filter nach Altersgruppe, bei denen andere sehen können, zu welcher Gruppe Sie gehören, aber nie Ihr Jahr. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO): Sie widerrufen sie, indem Sie das Jahr in Ihren Einstellungen entfernen – es wird dann sofort gelöscht; ansonsten wird es mit Ihrem Konto gelöscht.</li>
     </ul>
     <h3 class="h5">Fotos, die Sie hochladen</h3>
     <p>Bevor wir ein Foto speichern, entfernen wir seine Metadaten, etwa die GPS-Position. Wir behalten eine kurze Zusammenfassung davon – zum Beispiel, wann das Foto aufgenommen wurde, die Marke der Kamera und die Art der Software, die die Datei erstellt hat –, die nirgends angezeigt wird und uns hilft zu prüfen, ob das Foto eines Puzzles ein echtes Foto ist und ob die Zeit eines Ergebnisses stimmt.</p>
@@ -3272,11 +3276,6 @@ badges:
       "title": "Puzzle-Sammlung bearbeiten"
     "submit": "Änderungen speichern"
     "info": "Sie können nur die Sichtbarkeit Ihrer Puzzle-Sammlung ändern. Name und Beschreibung können nicht geändert werden."
-  "edit_comment":
-    "title": "Kommentar bearbeiten"
-    "meta":
-      "title": "Kommentar bearbeiten - %name%"
-    "submit": "Speichern"
   "remove_puzzle": "Aus Sammlung entfernen"
   "move_puzzle": "Puzzle in Sammlung verschieben"
   "copy_puzzle": "Puzzle in Sammlung kopieren"
@@ -7239,6 +7238,7 @@ private_profile_viewers:
     add_submit: "Hinzufügen"
     choose_player: "Wählen Sie mindestens einen Spieler."
     suggestions: "Spieler, denen Sie folgen:"
+    suggestions_more: "%count% weitere anzeigen"
     list_title: "Personen, die mich sehen können (%count%)"
     empty: "Noch niemand - Sie sind vor allen verborgen."
     remove: "Entfernen"
@@ -7839,6 +7839,53 @@ duplicate_check:
         with_viewer_team: "%name% hat Ihr Team-Ergebnis mit genau %time% (%date%) bereits gespeichert – es ist in Ihrem Profil"
         teammate: "%name% hat für dieses Puzzle bereits genau %time% vom %date%"
         teammate_other_day: "%name% hat %time% für dieses Puzzle vom %date%"
+copy_photos:
+    add: "Foto hinzufügen"
+    caption:
+        label: "Bildunterschrift von Foto %number%"
+        placeholder: "Bildunterschrift hinzufügen"
+    counter: "%count% von %max%"
+    counter_over: "%count% Fotos"
+    delete:
+        confirm: "Foto löschen"
+        question: "Dieses Foto löschen? Das lässt sich nicht rückgängig machen."
+    empty: "Die Schachtel, ihr Zustand, ein fehlendes Teil. Nur du siehst sie."
+    error:
+        caption: "Eine Bildunterschrift ist reiner Text mit höchstens 80 Zeichen."
+        expired: "Diese Seite war zu lange geöffnet. Bitte versuche es noch einmal."
+        limit: "Dieses Puzzle hat schon 6 Fotos. Lösche eines, um ein weiteres hinzuzufügen."
+        no_photo: "Wähle zuerst ein Foto aus."
+        not_saved: "Das Foto konnte gerade nicht gespeichert werden. Bitte versuche es gleich noch einmal."
+        photo_gone: "Dieses Foto wartet nicht mehr darauf, hinzugefügt zu werden. Falls es nicht hier ist, wähle es bitte noch einmal aus."
+        unreadable: "Diese Datei konnte nicht als Foto gelesen werden. Bitte wähle ein Foto im Format JPEG, PNG, HEIC oder WebP."
+    lightbox:
+        label: "Foto deines Exemplars"
+        next: "Nächstes Foto"
+        position: "%number% von %count%"
+        previous: "Vorheriges Foto"
+    menu:
+        add_caption: "Bildunterschrift hinzufügen"
+        delete: "Löschen"
+        edit_caption: "Bildunterschrift bearbeiten"
+        label: "Optionen für Foto %number%"
+        move_left: "Nach links"
+        move_right: "Nach rechts"
+    photo_label: "Foto %number% von %count% - in voller Größe öffnen"
+    photo_label_captioned: "Foto %number% von %count%: %caption% - in voller Größe öffnen"
+    private: "Nur du siehst diese Fotos."
+    title: "Fotos deines Exemplars"
+    upload:
+        added: "Foto hinzugefügt."
+        dismiss: "Entfernen"
+        failed: "Hochladen fehlgeschlagen"
+        not_image: "Hier können nur Fotos hinzugefügt werden."
+        not_saved: "Nicht gespeichert"
+        retry: "Erneut versuchen"
+        too_many: "Platz für noch %count% - die zuerst ausgewählten werden hinzugefügt."
+        unreadable: "Dieses Foto konnte auf deinem Gerät nicht gelesen werden. Wähle es neu aus der Galerie."
+        uploading: "Foto wird hochgeladen… %percent% %"
+        uploading_many: "%count% Fotos werden hochgeladen… %percent% %"
+    upload_button: "Hochladen"
 photo_upload:
     uploading: "Foto wird hochgeladen… %percent% %"
     uploading_slow: "Langsame Verbindung - Foto wird hochgeladen… %percent% %. Du kannst das Formular weiter ausfüllen."
@@ -9475,6 +9522,87 @@ participants_sheet_people:
   "next_year": "Späteres Jahr: %year%"
   "back": "Kommende Veranstaltungen"
 
+# Owner tools of a collection: filters and sorts, "Set a field…", totals, shelf labels, "You own this"
+# (docs/features/collections/home-collection/README.md "Owner tools")
+collection_tools:
+    filter:
+        all: "Alle"
+        at_home: "Zu Hause"
+        by_my_fields: "Nach meinen Feldern filtern"
+        lent_label: "Zu Hause oder verliehen"
+        lent_out: "Verliehen"
+        not_solved: "Nicht gelegt"
+        not_solved_by_me: "Nicht von mir gelegt"
+        solved: "Gelegt"
+        solved_by_me: "Von mir gelegt"
+        solved_label: "Gelegt oder nicht"
+    labels:
+        button: "Regaletiketten"
+        count: "1 Etikett|%formatted% Etiketten"
+        count_range: "Etiketten %from%–%to% von %total%"
+        empty: "Keine Puzzles, für die Etiketten gedruckt werden können."
+        hint: "Wähle die Größe deines Etikettenbogens und dann „Drucken“. Wähle im Druckfenster A4, Skalierung 100 % („Tatsächliche Größe“, nicht „An Seite anpassen“) und keine Kopf- und Fußzeilen. Probiere zuerst einen Bogen auf normalem Papier aus und halte ihn gegen deine Etiketten."
+        large: "Groß 99 × 68 mm (8 pro Bogen)"
+        pages: "Etikettenseiten"
+        pieces: "1 Teil|%count% Teile"
+        print: "Drucken"
+        print_selected: "Etiketten drucken"
+        size: "Etikettengröße"
+        small: "Klein 64 × 38 mm (21 pro Bogen)"
+        title: "Regaletiketten"
+    own:
+        copies: "1 Exemplar|%count% Exemplare"
+        in_collection: "In deiner Sammlung"
+        your_copy: "Dein Exemplar"
+    set_field:
+        action: "Feld ausfüllen…"
+        already_had_value: "1 hatte schon einen Wert|%count% hatten schon einen Wert"
+        done: "Bei 1 Puzzle ausgefüllt|Bei %count% Puzzles ausgefüllt"
+        empty: "Gib einen Wert ein - hiermit werden nie Werte gelöscht."
+        make_field: "Feld anlegen"
+        mode_empty: "Nur wo es leer ist"
+        mode_label: "Puzzles, die schon einen Wert haben"
+        mode_overwrite: "Überschreiben"
+        no_fields: "Du hast noch keine Felder für deine Puzzles. Lege eines an - ein Regal, einen Preis, eine Bewertung - und fülle es hier bei vielen Puzzles auf einmal aus."
+        other_field: "Anderes Feld"
+        pick: "Welches Feld?"
+        skipped: "1 war nicht mehr hier|%count% waren nicht mehr hier"
+        submit: "Für 1 Puzzle ausfüllen|Für %count% Puzzles ausfüllen"
+        title: "Feld bei 1 Puzzle ausfüllen|Feld bei %count% Puzzles ausfüllen"
+    sort:
+        brand: "Marke A–Z"
+        ean: "EAN"
+        name: "Name A–Z"
+        oldest: "Älteste zuerst"
+        pieces_asc: "Teile ↑"
+        pieces_desc: "Teile ↓"
+        recent: "Zuletzt hinzugefügt"
+    totals:
+        band:
+            from_1000: "1000–1499 Teile"
+            from_1500: "1500–2999 Teile"
+            from_3000: "3000 Teile und mehr"
+            from_500: "500–999 Teile"
+            under_500: "Unter 500 Teilen"
+        copies: "1 Exemplar|%formatted% Exemplare"
+        copies_label: "Exemplare"
+        missing: "1 mit fehlenden Teilen|%formatted% mit fehlenden Teilen"
+        missing_label: "Fehlende Teile"
+        pieces: "%formatted% Teile insgesamt"
+        pieces_label: "Teile"
+        pile: "Was auf dem Stapel ungelegter Puzzles liegt (1 Puzzle)|Was auf dem Stapel ungelegter Puzzles liegt (%formatted% Puzzles)"
+        pile_brands: "Marken"
+        pile_pieces: "Teile"
+        price: "%formatted% insgesamt bezahlt"
+        price_label: "Bezahlter Preis"
+        puzzles: "1 Puzzle|%formatted% Puzzles"
+        puzzles_label: "Puzzles"
+        scope_all: "Alle deine Puzzles"
+        scope_one: "In %collection%"
+        solved: "%percent% % gelegt (%solved%)"
+        solved_label: "Gelegt"
+        title: "Insgesamt"
+
 # Select several puzzles on a collection page (docs/features/collections/bulk-actions.md)
 collection_selection:
     lend: "Verleihen an…"
@@ -9512,6 +9640,43 @@ collection_selection:
         already_there: "1 war schon dort.|%count% waren schon dort."
         skipped: "1 war nicht mehr hier.|%count% waren nicht mehr hier."
         open: "Öffnen"
+
+# Sharing a collection with chosen people (docs/features/collections/home-collection/sharing.md)
+collection_sharing:
+    add_help: "Suche nach Name oder Spielercode. Niemand wird benachrichtigt."
+    add_label: "Spieler"
+    add_submit: "Hinzufügen"
+    add_title: "Personen hinzufügen"
+    added: "Zur Liste hinzugefügt."
+    change_visibility: "Sichtbarkeit ändern"
+    choose_people: "Personen auswählen…"
+    empty: "Noch niemand. Füge die Personen hinzu, die diese Sammlung sehen sollen."
+    form_help: "Nur Personen, die ich auswähle: Du wählst sie nach dem Speichern aus, und sonst sieht niemand die Sammlung."
+    intro: "Nur du und die Personen auf dieser Liste sehen diese Sammlung. Wer hinzugefügt wird, bekommt keine Nachricht - die Sammlung findet man in deiner Puzzlebibliothek."
+    limit_note: "Eine Sammlung kann mit bis zu %limit% Personen geteilt werden."
+    limit_reached: "Diese Sammlung ist mit %limit% Personen geteilt, mehr geht nicht. Entferne jemanden, um eine weitere Person hinzuzufügen."
+    list_title: "Ausgewählte Personen (%count%)"
+    members_only: "Personen für deine eigenen Sammlungen auszuwählen ist Teil der Mitgliedschaft. Entfernen kannst du Personen weiterhin."
+    not_on_profile_list: "Kann sie noch nicht öffnen - steht nicht unter „Wer mein Profil sehen kann“"
+    now_choose: "Gespeichert. Wähle jetzt aus, wer sie sehen kann."
+    pill: "Geteilt mit 1|Geteilt mit %count%"
+    private_profile: "Dein Profil ist privat. Die Personen hier können diese Sammlung nur öffnen, wenn sie auch unter „Wer mein Profil sehen kann“ stehen."
+    private_profile_link: "Wer mein Profil sehen kann"
+    remove: "Entfernen"
+    remove_label: "%name% entfernen"
+    removed: "Entfernt. Diese Person kann die Sammlung nicht mehr öffnen."
+    shared_with_you: "Mit dir geteilt"
+    short_title: "Wer sie sehen kann"
+    status:
+        private: "Diese Sammlung ist gerade privat, also siehst nur du sie. Die Personen unten sehen sie, sobald du „Nur Personen, die ich auswähle“ wählst."
+        public: "Diese Sammlung ist gerade öffentlich, also sieht sie jeder. Wähle „Nur Personen, die ich auswähle“, um sie nur den Personen unten zu zeigen."
+        shared: "Nur du und die Personen unten sehen diese Sammlung."
+    suggestions: "Spieler, denen du folgst:"
+    title: "Wer „%name%“ sehen kann"
+    visibility_shared: "Nur Personen, die ich auswähle"
+    with_you:
+        intro: "Sammlungen, die andere Spieler mit dir teilen."
+        title: "Mit dir geteilt"
 
 puzzle_selection:
     add_to_collection: "Zur Sammlung hinzufügen…"
@@ -11164,6 +11329,10 @@ email_undeliverable:
         mailbox_full: "Das Postfach dieser Adresse ist voll, deshalb kommen unsere E-Mails zurück. Schaffen Sie etwas Platz - die Benachrichtigungen starten wieder mit der nächsten E-Mail, die ankommt."
     server_said: "Antwort des Servers: %answer%"
     change_address: "E-Mail-Adresse ändern"
+player_birth_year:
+    label: "Geburtsjahr"
+    help: "Freiwillig und privat. Ihr Geburtsjahr wird niemandem angezeigt und mit niemandem geteilt – weder mit anderen Spielern noch mit Veranstaltern oder Partnern. Wir verwenden es nur für Altersgruppen (zum Beispiel 40–49) in Statistiken und Filtern; andere können also sehen, zu welcher Gruppe Sie gehören, aber nie Ihr Jahr. Sie können es jederzeit entfernen."
+    placeholder: "Nicht angegeben"
 player_timezone:
     label: "Zeitzone"
     help: "Damit MySpeedPuzzling deine Zeiten in deiner Ortszeit anzeigen kann. Nur du siehst sie."
@@ -14358,6 +14527,88 @@ unlisted_puzzles:
         moved_since: "Du hast dieses Puzzle nach der Verknüpfung in eine andere Sammlung verschoben, daher blieb es dort."
         error: "Hierbei ist auf unserer Seite etwas schiefgegangen. Wir wissen davon - es bleibt nicht gelistet, und du kannst es erneut versuchen."
 
+your_copy:
+    add_details: "Details hinzufügen"
+    also_in: "Auch in"
+    comment_hint:
+        not_public: "Der Kommentar wird mit der Sammlung allen gezeigt, die sie sehen können. Für deine eigenen Notizen nutze %private_notes%."
+        on_add: "Alle, die die Sammlung sehen können, sehen den Kommentar. Deine privaten Notizen kommen in „Dein Exemplar“, sobald das Puzzle hinzugefügt ist."
+        public: "Alle, die diese Sammlung sehen können, sehen den Kommentar. Für deine eigenen Notizen nutze %private_notes%."
+    copies:
+        help: "Wie viele Exemplare dieses Puzzles du hier hast."
+        help_public: "Wie viele du hier hast. Ab 2 zeigt die Sammlung es an."
+        invalid: "Gib eine ganze Zahl von 1 bis %max% ein."
+        label: "Exemplare"
+        less: "Ein Exemplar weniger"
+        more: "Ein Exemplar mehr"
+    copies_count: "1 Exemplar|%count% Exemplare"
+    fields_not_saved: "Alles andere ist gespeichert. Deine eigenen Felder konnten nicht gespeichert werden - bitte versuche es noch einmal."
+    menu: "Dein Exemplar"
+    moved: "Gespeichert. Das Puzzle ist jetzt in %collection%."
+    not_moved: "Alles andere ist gespeichert. Das Puzzle konnte nicht verschoben werden - bitte versuche es noch einmal."
+    private_notes: "Private Notizen"
+    saved: "Dein Exemplar ist gespeichert."
+    title: "Dein Exemplar"
+listing_photos:
+    count: "1 Foto|%count% Fotos"
+    flash:
+        not_saved: "die Fotos konnten nicht gespeichert werden - bitte versuche es noch einmal"
+        saved_without_photos: "Gespeichert, aber %reason%."
+        too_many: "ein Angebot zeigt höchstens %max% Fotos"
+    open: "Foto %index% von %count%: %name%"
+    picker:
+        help: "Deine eigenen Fotos dieses Exemplars bleiben privat. Die angehakten werden im Angebot allen gezeigt (bis zu %max%)."
+        legend: "Im Angebot zeigen"
+        orphans: "Diese Fotos werden im Angebot gezeigt, aber ihr privates Original gibt es nicht mehr. Entferne den Haken bei einem, um es herauszunehmen."
+        photo: "Foto %index%"
+previously_owned:
+    bulk:
+        message: "Sie verlassen deine Verkauf/Tausch-Liste und kommen in deinen Verkauft/Getauscht-Verlauf. Wo du mehrere Exemplare hast, bleibt eines weniger in deiner Sammlung; ein letztes Exemplar verlässt deine Sammlungen und deine Wunschliste, und sein Kommentar, deine eigenen Felder und Fotos bleiben in „Ehemalige Puzzles“ (Meine Daten) erhalten. Wer dir dazu geschrieben hat, wird benachrichtigt. Kein Käufer wird gespeichert - markiere ein Angebot einzeln, um einen anzugeben."
+        how: "Die als „Verkauf oder Tausch“ angebotenen wurden:"
+    copies: "1 Exemplar|%count% Exemplare"
+    count: "1 Puzzle|%count% Puzzles"
+    counterparty:
+        given_away: "an %name%"
+        sold: "an %name%"
+        swapped: "mit %name%"
+    delete:
+        button: "Eintrag löschen"
+        confirm: "Der Eintrag, deine Felder und die Fotos dieses Exemplars werden endgültig gelöscht. Dein Verkauft/Getauscht-Verlauf behält seine Zeile."
+        done: "Der Eintrag ist gelöscht."
+        expired: "Die Seite war zu lange geöffnet - bitte versuche es noch einmal."
+        submit: "Endgültig löschen"
+    dialog:
+        copies: "Du hast %owned% Exemplare - 1 bleibt in deiner Sammlung.|Du hast %owned% Exemplare - %count% bleiben in deiner Sammlung."
+        copies_help: "Das Exemplar, das geht, bleibt mit seinem Kommentar und deinen eigenen Feldern in „Ehemalige Puzzles“ (Meine Daten) erhalten."
+        how: "Was ist passiert?"
+        leaves_list: "Das Angebot verlässt deine Verkauf/Tausch-Liste und kommt in deinen Verkauft/Getauscht-Verlauf."
+        remove: "Auch aus meiner Sammlung entfernen"
+        remove_help: "Sein Kommentar, deine eigenen Felder und Fotos bleiben in „Ehemalige Puzzles“ (Meine Daten) erhalten. Schalte es aus, wenn du das Puzzle noch hast."
+    empty:
+        text: "Wenn du ein Angebot als verkauft oder getauscht markierst, wird das Exemplar, das geht, hier aufbewahrt - mit seinem Kommentar, deinen eigenen Feldern und Fotos."
+        title: "Noch hat nichts dein Zuhause verlassen"
+    history_link: "Ehemalige Puzzles"
+    how:
+        given_away: "Verschenkt"
+        sold: "Verkauft"
+        swapped: "Getauscht"
+    intro: "Puzzles, die dein Zuhause verlassen haben - verkauft, getauscht oder verschenkt - mit dem, was du dazu aufbewahrt hast. Nur du siehst das."
+    photos: "1 Foto|%count% Fotos"
+    sheet:
+        collections: "War in"
+        comment: "Kommentar"
+        my_fields: "Meine Felder"
+        owned_since: "In deiner Sammlung seit"
+        photos: "Fotos"
+        private: "Nur du siehst diese Fotos."
+        title: "Ehemaliges Puzzle"
+    sold:
+        kept: "Als verkauft/getauscht markiert. Das Puzzle bleibt in deiner Sammlung."
+        not_owned: "Als verkauft/getauscht markiert."
+        one_copy_less: "Als verkauft/getauscht markiert. 1 Exemplar bleibt in deiner Sammlung.|Als verkauft/getauscht markiert. %count% Exemplare bleiben in deiner Sammlung."
+        removed: "Als verkauft/getauscht markiert und aus deinen Sammlungen genommen. Sein Kommentar, deine Felder und seine Fotos bleiben in „Ehemalige Puzzles“ (Meine Daten) erhalten."
+    tab: "Ehemalige Puzzles"
+    title: "Ehemalige Puzzles"
 my_data:
     title: "Meine Daten"
     intro: "Deine Ergebnisse und Puzzles als Tabelle - nur du siehst diese Seite."
@@ -14411,6 +14662,7 @@ my_data:
         source: "Hinzugefügt über"
         ppm: "Teile pro Minute"
         collection: "Sammlung"
+        copies: "Exemplare"
         added: "Hinzugefügt am"
         solved: "Deine Ergebnisse"
         lent: "Verleih"

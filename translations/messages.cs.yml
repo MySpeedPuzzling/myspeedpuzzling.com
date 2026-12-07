@@ -2483,12 +2483,15 @@ recap_progress:
         "text": "Uvidíš, jak se ti daří s lidmi, se kterými skládáš."
       "collections":
         "title": "Vlastní sbírky"
-        "text": "Kolik chceš, jedna z nich předvybraná při přidávání puzzle, u každého puzzle tvé časy a odhady."
+        "text": "Kolik chceš, jedna z nich předvybraná při přidávání puzzle, u každého puzzle tvé časy a odhady - a sdílené s lidmi, které si vybereš."
         "short": "Kolik chceš"
       "multiscan":
         "title": "Hromadné skenování"
         "text": "Naskenuj hromádku krabic a všechny najednou přidej, přesuň nebo půjč."
         "short": "Přidej hromádku krabic"
+      "collection_tools":
+        "title": "Mnoho puzzle najednou"
+        "text": "Zaškrtni puzzle na stránce sbírky a vyplň u všech najednou některé ze svých polí - polici, cenu - nebo pro ně vytiskni štítky na police s QR kódem."
       "search_scanner":
         "title": "Skenování z vyhledávání"
         "text": "Najdi jakékoli puzzle tím, že fotoaparát namíříš na jeho čárový kód – ve vyhledávání i v databázi puzzlí."
@@ -3081,10 +3084,11 @@ recap_progress:
         <li>Své záznamy o puzzle můžete importovat ze souboru tabulky nebo z tabulky Google Sheets sdílené pro „Kdokoli s odkazem“ – tu si pak přes tento odkaz stáhneme z Googlu, bez přístupu k vašemu účtu Google.</li>
         <li>Samotný soubor smažeme 30 dní po importu. Co z jeho řádků přečteme – včetně jmen dalších lidí v něm, například vašich parťáků – uchováváme u importu a vidíte to jen vy, aby se tytéž řádky nikdy nepřidaly dvakrát a import šel vrátit zpět. Smaže se, když import zahodíte nebo smažete svůj účet. Co si z něj přidáte do profilu, uchováváme jako každý jiný výsledek.</li>
     </ul>
-    <h3 class="h5">Vlastní pole a časové pásmo</h3>
+    <h3 class="h5">Vlastní pole, časové pásmo a rok narození</h3>
     <ul>
         <li>„Moje pole“ – vaše vlastní poznámky a hodnoty u výsledků a puzzle – jsou soukromá: vidíte je jen vy.</li>
         <li>Vaše časové pásmo zjistíme při registraci z vašeho prohlížeče (změnit ho můžete v nastavení), abychom vám data a časy ukazovali ve vašem místním čase. Nikomu jinému se nezobrazuje.</li>
+        <li>V nastavení můžete uvést svůj rok narození – je to nepovinné a vybrat lze jen roky pro lidi od 13 let. Nikomu ho neukazujeme a s nikým ho nesdílíme – ani s ostatními hráči, pořadateli nebo partnery. Používáme ho jen k zařazení do věkové skupiny (například 40–49) pro statistiky a filtrování podle věkové skupiny, kde ostatní mohou vidět, do které skupiny patříte, ale nikdy váš rok. Právním základem je váš souhlas (čl. 6 odst. 1 písm. a) GDPR): odvoláte ho tím, že rok v nastavení odeberete, a tím ho hned smažeme; jinak ho smažeme spolu s vaším účtem.</li>
     </ul>
     <h3 class="h5">Fotky, které nahráváte</h3>
     <p>Než fotku uložíme, odstraníme z ní metadata, například polohu GPS. Ponecháme si o ní krátký souhrn – například kdy byla fotka pořízena, značku fotoaparátu a typ softwaru, který soubor vytvořil –, který se nikde nezobrazuje a pomáhá nám ověřit, že fotka puzzle je skutečná fotka a že čas výsledku sedí.</p>
@@ -3339,11 +3343,6 @@ recap_progress:
       "title": "Upravit Sbírku puzzle"
     "submit": "Uložit změny"
     "info": "Můžete změnit pouze viditelnost vaší Sbírky puzzle. Název a popis nelze upravit."
-  "edit_comment":
-    "title": "Upravit komentář"
-    "meta":
-      "title": "Upravit komentář - %name%"
-    "submit": "Uložit"
   "remove_puzzle": "Odebrat ze sbírky"
   "move_puzzle": "Přesunout puzzle do sbírky"
   "copy_puzzle": "Zkopírovat puzzle do sbírky"
@@ -7315,6 +7314,7 @@ private_profile_viewers:
     add_submit: "Přidat"
     choose_player: "Vyberte alespoň jednoho hráče."
     suggestions: "Hráči, které sledujete:"
+    suggestions_more: "Zobrazit další (%count%)"
     list_title: "Lidé, kteří mě vidí (%count%)"
     empty: "Zatím nikdo - jste skryti přede všemi."
     remove: "Odebrat"
@@ -7915,6 +7915,53 @@ duplicate_check:
         with_viewer_team: "%name% už uložil/a váš společný týmový výsledek s časem přesně %time% (%date%) – máš ho na profilu"
         teammate: "%name% už má u těchto puzzlí přesně %time% z %date%"
         teammate_other_day: "%name% má u těchto puzzlí %time% z %date%"
+copy_photos:
+    add: "Přidat fotku"
+    caption:
+        label: "Popisek fotky %number%"
+        placeholder: "Přidej popisek"
+    counter: "%count% z %max%"
+    counter_over: "Fotky: %count%"
+    delete:
+        confirm: "Smazat fotku"
+        question: "Smazat tuhle fotku? Nejde to vrátit."
+    empty: "Krabice, její stav, chybějící dílek. Vidíš je jen ty."
+    error:
+        caption: "Popisek je obyčejný text o nejvýš 80 znacích."
+        expired: "Stránka byla otevřená moc dlouho. Zkus to prosím znovu."
+        limit: "Tohle puzzle už má 6 fotek. Jednu smaž, abys mohl(a) přidat další."
+        no_photo: "Nejdřív vyber fotku."
+        not_saved: "Fotku teď nejde uložit. Zkus to prosím za chvíli znovu."
+        photo_gone: "Tahle fotka už nečeká na přidání. Pokud tu není, vyber ji prosím znovu."
+        unreadable: "Tento soubor nejde přečíst jako fotku. Vyber prosím fotku ve formátu JPEG, PNG, HEIC nebo WebP."
+    lightbox:
+        label: "Fotka tvého kusu"
+        next: "Další fotka"
+        position: "%number% z %count%"
+        previous: "Předchozí fotka"
+    menu:
+        add_caption: "Přidat popisek"
+        delete: "Smazat"
+        edit_caption: "Upravit popisek"
+        label: "Možnosti fotky %number%"
+        move_left: "Posunout doleva"
+        move_right: "Posunout doprava"
+    photo_label: "Fotka %number% z %count% - otevřít v plné velikosti"
+    photo_label_captioned: "Fotka %number% z %count%: %caption% - otevřít v plné velikosti"
+    private: "Tyhle fotky vidíš jen ty."
+    title: "Fotky tvého kusu"
+    upload:
+        added: "Fotka přidána."
+        dismiss: "Odebrat"
+        failed: "Nahrání se nepovedlo"
+        not_image: "Sem jdou přidat jen fotky."
+        not_saved: "Neuloženo"
+        retry: "Zkusit znovu"
+        too_many: "Místo ještě pro %count% - přidávají se ty, které jsi vybral(a) jako první."
+        unreadable: "Tuhle fotku nejde ze zařízení načíst. Vyber ji znovu z galerie."
+        uploading: "Nahrávám fotku… %percent% %"
+        uploading_many: "Nahrávám fotky (%count%)… %percent% %"
+    upload_button: "Nahrát"
 photo_upload:
     uploading: "Nahrávám fotku… %percent% %"
     uploading_slow: "Pomalé připojení - nahrávám fotku… %percent% %. Klidně vyplňuj formulář dál."
@@ -9566,6 +9613,84 @@ participants_sheet_people:
   "next_year": "Pozdější rok: %year%"
   "back": "Nadcházející události"
 
+collection_tools:
+    filter:
+        all: "Vše"
+        at_home: "Doma"
+        by_my_fields: "Filtrovat podle mých polí"
+        lent_label: "Doma, nebo půjčené"
+        lent_out: "Půjčené"
+        not_solved: "Nesložené"
+        not_solved_by_me: "Nesložené mnou"
+        solved: "Složené"
+        solved_by_me: "Složené mnou"
+        solved_label: "Složené, nebo ne"
+    labels:
+        button: "Štítky na police"
+        count: "1 štítek|%formatted% štítky|%formatted% štítků"
+        count_range: "Štítky %from%–%to% z %total%"
+        empty: "Nejsou tu žádná puzzle, pro která by šly vytisknout štítky."
+        hint: "Vyber velikost svého archu samolepek a klikni na Tisk. V okně tisku zvol A4, měřítko 100 % („Skutečná velikost“, ne „Přizpůsobit stránce“) a bez záhlaví a zápatí. Nejdřív vytiskni jeden arch na obyčejný papír a přilož ho k archu se štítky."
+        large: "Velké 99 × 68 mm (8 na arch)"
+        pages: "Stránky se štítky"
+        pieces: "1 dílek|%count% dílky|%count% dílků"
+        print: "Tisk"
+        print_selected: "Vytisknout štítky"
+        size: "Velikost štítku"
+        small: "Malé 64 × 38 mm (21 na arch)"
+        title: "Štítky na police"
+    own:
+        copies: "1 kus|%count% kusy|%count% kusů"
+        in_collection: "Ve tvé sbírce"
+        your_copy: "Tvůj kus"
+    set_field:
+        action: "Vyplnit pole…"
+        already_had_value: "1 už mělo hodnotu|%count% už měla hodnotu|%count% už mělo hodnotu"
+        done: "Vyplněno u 1 puzzle|Vyplněno u %count% puzzle|Vyplněno u %count% puzzle"
+        empty: "Napiš hodnotu, kterou chceš vyplnit - nikdy tím žádné hodnoty nesmažeš."
+        make_field: "Vytvořit pole"
+        mode_empty: "Jen tam, kde je prázdné"
+        mode_label: "Puzzle, která už hodnotu mají"
+        mode_overwrite: "Přepsat"
+        no_fields: "Zatím nemáš žádná pole pro svá puzzle. Vytvoř si nějaké - polici, cenu, hodnocení - a tady ho vyplníš u mnoha puzzle najednou."
+        other_field: "Jiné pole"
+        pick: "Které pole?"
+        skipped: "1 už tu nebylo|%count% už tu nebyla|%count% už tu nebylo"
+        submit: "Vyplnit u 1 puzzle|Vyplnit u %count% puzzle|Vyplnit u %count% puzzle"
+        title: "Vyplnit pole u 1 puzzle|Vyplnit pole u %count% puzzle|Vyplnit pole u %count% puzzle"
+    sort:
+        brand: "Značka A–Z"
+        ean: "EAN"
+        name: "Název A–Z"
+        oldest: "Od nejstarších"
+        pieces_asc: "Dílky ↑"
+        pieces_desc: "Dílky ↓"
+        recent: "Naposledy přidané"
+    totals:
+        band:
+            from_1000: "1000–1499 dílků"
+            from_1500: "1500–2999 dílků"
+            from_3000: "3000 dílků a víc"
+            from_500: "500–999 dílků"
+            under_500: "Do 500 dílků"
+        copies: "1 kus|%formatted% kusy|%formatted% kusů"
+        copies_label: "Počet kusů"
+        missing: "1 s chybějícími dílky|%formatted% s chybějícími dílky|%formatted% s chybějícími dílky"
+        missing_label: "Chybějící dílky"
+        pieces: "Celkem dílků: %formatted%"
+        pieces_label: "Dílky"
+        pile: "Co čeká na složení (1 puzzle)|Co čeká na složení (%formatted% puzzle)|Co čeká na složení (%formatted% puzzle)"
+        pile_brands: "Značky"
+        pile_pieces: "Dílky"
+        price: "Celkem zaplaceno %formatted%"
+        price_label: "Zaplacená cena"
+        puzzles: "1 puzzle|%formatted% puzzle|%formatted% puzzle"
+        puzzles_label: "Puzzle"
+        scope_all: "Všechna tvoje puzzle"
+        scope_one: "Ve sbírce %collection%"
+        solved: "%percent%% složeno (%solved%)"
+        solved_label: "Složeno"
+        title: "Souhrn"
 # Select several puzzles on a collection page (docs/features/collections/bulk-actions.md)
 collection_selection:
     lend: "Půjčit…"
@@ -9604,6 +9729,41 @@ collection_selection:
         skipped: "1 už tu nebylo.|%count% už tu nebyla.|%count% už tu nebylo."
         open: "Otevřít"
 
+collection_sharing:
+    add_help: "Hledej podle jména nebo kódu hráče. Nikomu nepřijde upozornění."
+    add_label: "Hráči"
+    add_submit: "Přidat"
+    add_title: "Přidat lidi"
+    added: "Přidáno na seznam."
+    change_visibility: "Změnit viditelnost"
+    choose_people: "Vybrat lidi…"
+    empty: "Zatím nikdo. Přidej lidi, kteří mají tuhle sbírku vidět."
+    form_help: "Jen lidé, které vyberu: vybereš je po uložení a nikdo jiný sbírku neuvidí."
+    intro: "Tuhle sbírku vidíš jen ty a lidé na tomto seznamu. Přidaní lidé nedostanou žádné upozornění - sbírku najdou ve tvé puzzle knihovně."
+    limit_note: "Sbírku můžeš sdílet nejvýš s %limit% lidmi."
+    limit_reached: "Tahle sbírka je sdílená s %limit% lidmi, víc to nejde. Někoho odeber, abys mohl(a) přidat dalšího."
+    list_title: "Vybraní lidé (%count%)"
+    members_only: "Výběr lidí pro vlastní sbírky je součástí členství. Odebírat lidi můžeš i tak."
+    not_on_profile_list: "Zatím ji neotevře - není na seznamu „Kdo vidí můj profil“"
+    now_choose: "Uloženo. Teď vyber, kdo ji uvidí."
+    pill: "Sdíleno s 1 hráčem|Sdíleno s %count% hráči|Sdíleno s %count% hráči"
+    private_profile: "Tvůj profil je soukromý. Lidé tady tuhle sbírku otevřou, jen když jsou i na seznamu „Kdo vidí můj profil“."
+    private_profile_link: "Kdo vidí můj profil"
+    remove: "Odebrat"
+    remove_label: "Odebrat hráče %name%"
+    removed: "Odebráno. Tuhle sbírku už neotevře."
+    shared_with_you: "Sdíleno s tebou"
+    short_title: "Kdo ji vidí"
+    status:
+        private: "Tahle sbírka je teď soukromá, takže ji vidíš jen ty. Lidé níže ji uvidí, jakmile zvolíš „Jen lidé, které vyberu“."
+        public: "Tahle sbírka je teď veřejná, takže ji vidí všichni. Zvol „Jen lidé, které vyberu“, a uvidí ji jen lidé níže."
+        shared: "Tuhle sbírku vidíš jen ty a lidé níže."
+    suggestions: "Hráči, které sleduješ:"
+    title: "Kdo vidí „%name%“"
+    visibility_shared: "Jen lidé, které vyberu"
+    with_you:
+        intro: "Sbírky, které ti ostatní hráči chtěli ukázat."
+        title: "Sdíleno s tebou"
 puzzle_selection:
     add_to_collection: "Přidat do sbírky…"
     add_to_collection_short: "Přidat do…"
@@ -11168,6 +11328,10 @@ email_undeliverable:
         mailbox_full: "Schránka této adresy je plná, takže se naše e-maily vracejí. Uvolněte v ní místo - upozornění se obnoví s prvním e-mailem, který dorazí."
     server_said: "Odpověď serveru: %answer%"
     change_address: "Změnit e-mailovou adresu"
+player_birth_year:
+    label: "Rok narození"
+    help: "Nepovinné a soukromé. Váš rok narození se nikomu nezobrazí a s nikým ho nesdílíme – ani s ostatními hráči, pořadateli nebo partnery. Použijeme ho jen pro věkové skupiny (například 40–49) ve statistikách a filtrech, takže ostatní mohou vidět, do které skupiny patříte, ale nikdy váš rok. Kdykoli ho můžete odebrat."
+    placeholder: "Neuvedeno"
 player_timezone:
     label: "Časové pásmo"
     help: "Díky němu ti MySpeedPuzzling ukáže časy podle tvého místního času. Vidíš ho jen ty."
@@ -14362,6 +14526,88 @@ unlisted_puzzles:
         moved_since: "Toto puzzle jste po spárování přesunuli do jiné sbírky, proto ho tam vrácení ponechalo."
         error: "U tohoto se na naší straně něco pokazilo. Víme o tom - zůstává mimo databázi a můžete to zkusit znovu."
 
+your_copy:
+    add_details: "Přidat podrobnosti"
+    also_in: "Také ve sbírkách"
+    comment_hint:
+        not_public: "Komentář se ukazuje u sbírky každému, kdo ji vidí. Na vlastní poznámky použij %private_notes%."
+        on_add: "Komentář uvidí každý, kdo vidí sbírku. Vlastní soukromé poznámky si zapíšeš do části „Tvůj kus“, jakmile puzzle přidáš."
+        public: "Komentář uvidí každý, kdo vidí tuhle sbírku. Na vlastní poznámky použij %private_notes%."
+    copies:
+        help: "Kolik kusů tohoto puzzle tady máš."
+        help_public: "Kolik kusů tady máš. Od 2 kusů to sbírka ukazuje."
+        invalid: "Zadej celé číslo od 1 do %max%."
+        label: "Počet kusů"
+        less: "O kus méně"
+        more: "O kus více"
+    copies_count: "1 kus|%count% kusy|%count% kusů"
+    fields_not_saved: "Všechno ostatní je uložené. Tvoje vlastní pole se nepodařilo uložit - zkus to prosím znovu."
+    menu: "Tvůj kus"
+    moved: "Uloženo. Puzzle je teď ve sbírce %collection%."
+    not_moved: "Všechno ostatní je uložené. Puzzle se nepodařilo přesunout - zkus to prosím znovu."
+    private_notes: "Soukromé poznámky"
+    saved: "Tvůj kus je uložený."
+    title: "Tvůj kus"
+listing_photos:
+    count: "1 fotka|%count% fotky|%count% fotek"
+    flash:
+        not_saved: "fotky se nepodařilo uložit - zkus to prosím znovu"
+        saved_without_photos: "Uloženo, ale %reason%."
+        too_many: "nabídka ukáže nejvýš %max% fotek"
+    open: "Fotka %index% z %count%: %name%"
+    picker:
+        help: "Tvoje vlastní fotky tohoto kusu zůstávají soukromé. Ty, které zaškrtneš, uvidí u nabídky všichni (nejvýš %max%)."
+        legend: "Ukázat u nabídky"
+        orphans: "Tyhle fotky se u nabídky ukazují, ale jejich soukromý originál už neexistuje. Odškrtni fotku, a z nabídky zmizí."
+        photo: "Fotka %index%"
+previously_owned:
+    bulk:
+        message: "Odejdou ze seznamu k prodeji/výměně a přesunou se do historie prodaných/vyměněných. Kde máš víc kusů, zůstane ti ve sbírce o kus méně; poslední kus odejde z tvých sbírek i ze seznamu přání a jeho komentář, tvoje vlastní pole a fotky zůstanou v části Dříve vlastněné (Moje data). Lidé, kteří ti o nich psali, dostanou zprávu. Kupující se nezaznamená - pokud ho chceš uvést, označ nabídku samostatně."
+        how: "Ty nabízené jako „Prodej i výměna“ byly:"
+    copies: "1 kus|%count% kusy|%count% kusů"
+    count: "1 puzzle|%count% puzzle|%count% puzzle"
+    counterparty:
+        given_away: "pro %name%"
+        sold: "pro %name%"
+        swapped: "s %name%"
+    delete:
+        button: "Smazat záznam"
+        confirm: "Záznam, tvoje pole a fotky tohoto kusu se nadobro smažou. V historii prodaných/vyměněných jeho řádek zůstane."
+        done: "Záznam je smazaný."
+        expired: "Stránka byla otevřená moc dlouho - zkus to prosím znovu."
+        submit: "Nadobro smazat"
+    dialog:
+        copies: "Počet kusů: %owned% - 1 ti zůstane ve sbírce.|Počet kusů: %owned% - %count% ti zůstanou ve sbírce.|Počet kusů: %owned% - %count% ti zůstane ve sbírce."
+        copies_help: "Kus, který odchází, zůstane i s komentářem a tvými vlastními poli v části Dříve vlastněné (Moje data)."
+        how: "Co se stalo?"
+        leaves_list: "Nabídka odejde ze seznamu k prodeji/výměně a přesune se do historie prodaných/vyměněných."
+        remove: "Odebrat ho i z mé sbírky"
+        remove_help: "Jeho komentář, tvoje vlastní pole a fotky zůstanou v části Dříve vlastněné (Moje data). Vypni to, pokud puzzle pořád máš."
+    empty:
+        text: "Když označíš nabídku jako prodanou nebo vyměněnou, kus, který odchází, zůstane tady - i s komentářem, tvými vlastními poli a fotkami."
+        title: "Z tvého domova zatím nic neodešlo"
+    history_link: "Dříve vlastněné"
+    how:
+        given_away: "Darováno"
+        sold: "Prodáno"
+        swapped: "Vyměněno"
+    intro: "Puzzle, která od tebe odešla - prodaná, vyměněná nebo darovaná - s tím, co sis k nim uložil(a). Vidíš to jen ty."
+    photos: "1 fotka|%count% fotky|%count% fotek"
+    sheet:
+        collections: "Bylo ve sbírkách"
+        comment: "Komentář"
+        my_fields: "Moje pole"
+        owned_since: "Ve tvé sbírce od"
+        photos: "Fotky"
+        private: "Tyhle fotky vidíš jen ty."
+        title: "Dříve vlastněné"
+    sold:
+        kept: "Označeno jako prodáno/vyměněno. Puzzle ti zůstává ve sbírce."
+        not_owned: "Označeno jako prodáno/vyměněno."
+        one_copy_less: "Označeno jako prodáno/vyměněno. Ve sbírce ti zůstává 1 kus.|Označeno jako prodáno/vyměněno. Ve sbírce ti zůstávají %count% kusy.|Označeno jako prodáno/vyměněno. Ve sbírce ti zůstává %count% kusů."
+        removed: "Označeno jako prodáno/vyměněno a odebráno z tvých sbírek. Jeho komentář, tvoje pole a fotky zůstanou v části Dříve vlastněné (Moje data)."
+    tab: "Dříve vlastněné"
+    title: "Dříve vlastněné"
 my_data:
     title: "Moje data"
     intro: "Tvoje výsledky a puzzle jako tabulka - tuhle stránku vidíš jen ty."
@@ -14415,6 +14661,7 @@ my_data:
         source: "Přidáno přes"
         ppm: "Dílků za minutu"
         collection: "Sbírka"
+        copies: "Počet kusů"
         added: "Přidáno"
         solved: "Tvoje výsledky"
         lent: "Půjčování"

@@ -40,6 +40,7 @@ use SpeedPuzzling\Web\Services\Community\CommunityStatsCalculator;
 use SpeedPuzzling\Web\Services\Insights\InsightsProfileRecalculator;
 use SpeedPuzzling\Web\Services\ParticipantImport\SiteSnapshotReader;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Services\PuzzlesSorter;
 use SpeedPuzzling\Web\Services\PuzzleStatisticsCalculator;
 use SpeedPuzzling\Web\Services\SuspiciousTimes\SuspiciousTimeClassifier;
@@ -48,6 +49,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\TeamComposition;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\SolvingTimeDeletedVia;
@@ -66,6 +68,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 final class TrackerlessTimeCanaryTest extends WebTestCase
 {
     use InteractsWithLiveComponents;
+    use PopularPuzzlesSeeding;
     use TimesBoardSnapshotSwitch;
     use TrackerlessTimeSeeding;
     use UnfinishedResultSeeding;
@@ -465,6 +468,35 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $teamsAfter = $distribution->byPiecesCounts([1000], PuzzlingType::Team)[1000] ?? null;
         self::assertNotNull($teamsAfter);
         self::assertSame(($teamsBefore->playersCount ?? 0) + 2, $teamsAfter->playersCount, 'Each anonymous team is one solver.');
+    }
+
+    /**
+     * The puzzle database's "popular now" view (docs/features/puzzle-overview/popular-puzzles.md "Ranking rules"): each
+     * result without a tracker is one player - two anonymous teams and two single people make 4, the single person who
+     * ran out of time none (unfinished). Solved 20 days ago, they rank in the month, not the week.
+     */
+    public function testThePopularViewCountsEachOneAsAPlayer(): void
+    {
+        self::quietFixtures();
+        $this->seed();
+        $this->seedSolo();
+        self::clearPopularCache();
+        $popular = self::getContainer()->get(PopularPuzzles::class);
+
+        try {
+            $players = [];
+            foreach ([PopularWindow::Week, PopularWindow::Month] as $window) {
+                foreach ($popular->list($window)->entries as $entry) {
+                    if ($entry->puzzle->puzzleId === self::PUZZLE) {
+                        $players[$window->value] = $entry->players;
+                    }
+                }
+            }
+
+            self::assertSame(['month' => 4], $players);
+        } finally {
+            self::clearPopularCache();
+        }
     }
 
     public function testGlobalBoardsLeaveThemOutWithTheSharedSnapshot(): void

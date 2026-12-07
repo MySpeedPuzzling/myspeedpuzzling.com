@@ -14,7 +14,6 @@ use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetSellSwapListItems;
 use SpeedPuzzling\Web\Query\GetTags;
 use SpeedPuzzling\Web\Query\PopularPuzzleVisibility;
-use SpeedPuzzling\Web\Results\PopularEvent;
 use SpeedPuzzling\Web\Results\PopularEventStrip;
 use SpeedPuzzling\Web\Results\PopularPuzzle;
 use SpeedPuzzling\Web\Results\PopularPuzzleChip;

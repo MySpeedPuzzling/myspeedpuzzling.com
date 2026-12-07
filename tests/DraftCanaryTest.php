@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionNotEligibleForMarketplace;
 use SpeedPuzzling\Web\Query\GetAdminQueueCounts;
 use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
 use SpeedPuzzling\Web\Query\GetUpcomingEventsCount;
+use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\DeclaredAdvancementStep;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -24,6 +25,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Value\CommunityScope;
+use SpeedPuzzling\Web\Value\PopularChipKind;
+use SpeedPuzzling\Web\Value\PopularWindow;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
@@ -47,6 +50,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class DraftCanaryTest extends WebTestCase
 {
     use OverridesFeatureFlagEnv;
+    use PopularPuzzlesSeeding;
 
     private const string COMPETITION = 'competition';
     private const string SERIES = 'competition_series';
@@ -372,6 +376,49 @@ final class DraftCanaryTest extends WebTestCase
         $this->setDraft(self::COMPETITION, OrganizationFixture::COMPETITION_WILLOW_PENDING_DRAFT, false);
         $this->setDraft(self::ORGANIZATION, OrganizationFixture::ORGANIZATION_CEDAR_PENDING_DRAFT, false);
         self::assertSame((int) $draftCount + 2, $adminCounts->forViewer(true)->competitionApprovals, 'No canary: published pending items are not counted.');
+    }
+
+    /**
+     * The puzzle database's "popular now" view (docs/features/puzzle-overview/popular-puzzles.md): a row's event chip and
+     * "At events this week" name an event only while it is public - a draft one-time event, and an edition of a draft
+     * series (its results belong to the series). Turned back into a draft after the entries were built, it is gone on
+     * the very next read (the read-time guard); after the next refresh too.
+     */
+    public function testThePopularViewNamesNoDraftEvent(): void
+    {
+        self::createClient();
+        self::quietFixtures();
+        self::clearPopularCache();
+        $popular = self::getContainer()->get(PopularPuzzles::class);
+
+        try {
+            foreach (
+                [
+                [self::COMPETITION, OrganizationFixture::COMPETITION_DRAFT_NIGHT, OrganizationFixture::COMPETITION_DRAFT_NIGHT, OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME],
+                [self::SERIES, OrganizationFixture::SERIES_QUIET_PINES_DRAFT, OrganizationFixture::EDITION_QUIET_PINES_1, OrganizationFixture::SERIES_QUIET_PINES_DRAFT_NAME],
+                ] as [$table, $draftId, $competitionId, $name]
+            ) {
+                self::quietFixtures();
+                $puzzleId = self::seedPopularPuzzle('Draft canary puzzle ' . $table);
+                self::seedPopularResults($puzzleId, self::seedPopularPlayers(6), competitionId: $competitionId);
+
+                $this->setDraft($table, $draftId, false);
+                $popular->refresh();
+                // Picked, so the thin week is not swapped for all time
+                $view = $popular->view(PopularWindow::Week);
+                $row = array_values(array_filter($view->list->entries ?? [], static fn ($entry): bool => $entry->puzzle->puzzleId === $puzzleId))[0] ?? null;
+                self::assertSame(PopularChipKind::Event, $row?->chip?->kind, 'No canary: the published event is not the chip.');
+                self::assertSame($name, $row->chip->event?->name);
+                self::assertSame($name, $view->strips->eventsThisWeek[0]->event->name ?? null, 'No canary: the published event is not at events this week.');
+
+                $this->setDraft($table, $draftId, true);
+                self::assertStringNotContainsString($name, serialize($popular->view(PopularWindow::Week)), 'A draft is named by the popular view (cached entries).');
+                $popular->refresh();
+                self::assertStringNotContainsString($name, serialize($popular->view(PopularWindow::Week)), 'A draft is named by the popular view (refreshed).');
+            }
+        } finally {
+            self::clearPopularCache();
+        }
     }
 
     public function testTheApprovalQueueNeverListsADraft(): void

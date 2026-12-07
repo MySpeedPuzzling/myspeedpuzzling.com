@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\PopularPuzzle;
 use SpeedPuzzling\Web\Results\PopularPuzzlesList;
 use SpeedPuzzling\Web\Results\PopularStripPuzzle;
@@ -135,6 +136,23 @@ final class PopularPuzzlesRankingTest extends KernelTestCase
         self::assertNotNull($this->entryOrNull($month, $enteredBefore));
     }
 
+    /**
+     * A result known only to its month or year (an imported spreadsheet row stands on the first day of the period) is not
+     * known to be solved in the window (docs/features/data-import/date-precision.md)
+     */
+    public function testAResultWithoutARealDayIsNotCounted(): void
+    {
+        $puzzleId = self::seedPopularPuzzle('Imported December');
+        self::seedPopularResults($puzzleId, $this->players(3), trackedAgo: '-1 day', finishedAgo: '-3 days');
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle_solving_time SET finished_at_precision = 'month' WHERE puzzle_id = :id",
+            ['id' => $puzzleId],
+        );
+
+        self::assertNull($this->entryOrNull($this->week(), $puzzleId));
+        self::assertNull($this->entryOrNull($this->popular->list(PopularWindow::Month), $puzzleId));
+    }
+
     public function testTheEventChipNeedsFivePlayersAndAThirdOfThePuzzlesPlayers(): void
     {
         $eventId = self::seedPopularEvent('Willow Creek Puzzle Cup');
@@ -157,8 +175,8 @@ final class PopularPuzzlesRankingTest extends KernelTestCase
         $chip = $this->entry($week, $third)->chip;
         self::assertSame(PopularChipKind::Event, $chip?->kind);
         self::assertSame('Willow Creek Puzzle Cup', $chip->event?->name);
-        self::assertSame(PopularEventKind::Competition, $chip->event?->kind);
-        self::assertSame($eventId, $chip->event?->id);
+        self::assertSame(PopularEventKind::Competition, $chip->event->kind);
+        self::assertSame($eventId, $chip->event->id);
 
         // Not the event - the next chip (rising: 16 players, nobody before)
         self::assertSame(PopularChipKind::NewThisWeek, $this->entry($week, $less)->chip?->kind);
@@ -220,7 +238,7 @@ final class PopularPuzzlesRankingTest extends KernelTestCase
     public function testRisingCollapsesIdenticalPuzzlesOfOneBrand(): void
     {
         $calendars = [];
-        foreach (range(1, 3) as $i) {
+        for ($i = 0; $i < 3; $i++) {
             $calendars[] = self::seedPopularPuzzle('Advent Calendar Village');
         }
         $otherBrand = self::seedPopularPuzzle('Advent Calendar Village', manufacturerId: ManufacturerFixture::MANUFACTURER_TREFL);

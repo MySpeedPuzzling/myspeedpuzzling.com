@@ -9,6 +9,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use SpeedPuzzling\Web\Results\PopularEvent;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PopularEventKind;
 use SpeedPuzzling\Web\Value\PopularWindow;
 
@@ -18,7 +19,8 @@ use SpeedPuzzling\Web\Value\PopularWindow;
  *
  * A result counts when it is finished (CountsAsSolve), not suspicious, **entered** in the window (`tracked_at >= since`)
  * **and solved** in it (`COALESCE(finished_at, tracked_at) >= date_trunc('day', since)` - a finish date entered as a day
- * compares as a date): a late entry of an old solve must not make a puzzle look popular now. A puzzle scores its
+ * compares as a date; a result known only to its month or year never): a late entry of an old solve must not make a
+ * puzzle look popular now. A puzzle scores its
  * distinct players - an imported result without a player (player_id NULL) counts as one each. Team members are not
  * counted, the tracker is. Every statement leaves out what PopularPuzzleVisibility::sqlVisible() hides, and names
  * events only through IsCompetitionPubliclyVisible / IsSeriesPubliclyVisible; a series pick belongs to its series
@@ -52,15 +54,18 @@ readonly final class GetPopularPuzzles
 
     /**
      * A counted result of the window starting at $sinceParameter (and ending at :now): finished, not suspicious, entered
-     * and solved in the window
+     * and solved in the window. A result known only to its month or year (an imported spreadsheet row - finished_at is
+     * the first day of the period, DatePrecision) is not known to be solved in the window: left out.
      */
     private static function sqlCounted(string $alias, string $sinceParameter = ':since'): string
     {
         $countsAsSolve = CountsAsSolve::condition($alias);
+        $exactDay = DatePrecision::sqlExactDay($alias);
 
         return "{$alias}.tracked_at >= {$sinceParameter}::timestamp"
             . " AND {$alias}.tracked_at <= :now::timestamp"
             . " AND COALESCE({$alias}.finished_at, {$alias}.tracked_at) >= date_trunc('day', {$sinceParameter}::timestamp)"
+            . " AND {$exactDay}"
             . " AND {$alias}.suspicious = false"
             . " AND {$countsAsSolve}";
     }

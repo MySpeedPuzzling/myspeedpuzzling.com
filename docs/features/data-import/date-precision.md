@@ -137,6 +137,7 @@ result is a result** - unaffected. What needs a real day leaves a result without
 | The profile's chart of average times per week / month - `GetPlayerChartData` | Per week: **left out**. Per month: a month is in its month, a year is left out |
 | "Most active of the month" - `GetMostActivePlayers::mostActiveSoloPlayersInMonth()` | A month is of its month; a **year is left out** |
 | Players page: last 7 / 30 / 60 days - `CommunityStatsCalculator` (`day_at`) | **Left out** |
+| Puzzle database "popular now": week / month ranking, chips, strips - `GetPopularPuzzles` (docs/features/puzzle-overview/popular-puzzles.md) | **Left out** - a result counts only when solved in the window, and an invented day is not known to be in it |
 | Players page: this month, last month, the 12 monthly counts (`month_at`) | A month is of its month; a **year is left out** |
 | Players page moments (personal best, n-th result, pieces milestone, first result) - `PlayerMomentDetector` | **Never a moment** - a moment happened on a day. It still counts in the running totals and is a time to beat for what came after |
 | Weekly digest: "solved this week", its highlights, who gets one - `PlayerPeriodActivityReader`, `GetContentDigestRecipients` | **Left out** |

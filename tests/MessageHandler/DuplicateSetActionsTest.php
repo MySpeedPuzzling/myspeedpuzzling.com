@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Results\DuplicateReviewCopy;
 use SpeedPuzzling\Web\Results\DuplicateReviewSet;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\FirstTryScenario;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -250,7 +251,7 @@ final class DuplicateSetActionsTest extends KernelTestCase
         foreach ([$keptId => $kept, $copyId => $copy] as $timeId => $public) {
             if ($public !== null) {
                 $this->database->executeStatement(
-                    'INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, :public, NOW())',
+                    'INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, :public, ' . TestClock::SQL_NOW . ')',
                     ['id' => $timeId, 'public' => $public ? 'true' : 'false'],
                 );
             }

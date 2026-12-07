@@ -297,7 +297,7 @@ final class ResultImageControllerTest extends WebTestCase
         self::assertCount(2, $this->keptCards(), 'each card kept under what it shows');
 
         // Shown to others: everybody gets the photo - the same card as the owner's
-        $database->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, NOW())', ['id' => self::TIME]);
+        $database->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => self::TIME]);
         $client->request('GET', '/result-image/' . self::TIME);
         self::assertSame(md5($owners), md5((string) $client->getResponse()->getContent()));
     }

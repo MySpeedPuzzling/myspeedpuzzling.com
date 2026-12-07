@@ -23,6 +23,7 @@ final class PrivateProfileQueryCoverageTest extends TestCase
     private const array RAW_COLUMN = [
         'Query/GetAchievementHolders.php' => self::GLOBAL_RANKING,
         'Query/GetXpLeaderboard.php' => self::GLOBAL_RANKING,
+        'Services/ResultPhotos/ResultPhotosVisibility.php' => 'sqlShownToEveryone() is for the share card (`/result-image`, ResultCardPhoto), one image for whoever asks: a private member hides the photos whatever allow list there is - the raw setting, never revealing more. sqlShownToOthers() selects PrivateProfileAccess::sqlIsPrivate().',
         'Query/GetCommunityPulse.php' => 'The apps\' home-screen widget (docs/features/mobile-apps/widget.md): one anonymous snapshot shared by everybody - nobody is revealed, so only public players are named (`player.is_private = false`), whoever asks. PrivateProfileCanaryTest pins it.',
         'Services/Community/CommunityStatsCalculator.php' => 'Counts public newcomers per scope (community_scope_stats.new_faces14d) - an aggregate without identity, the raw setting decides who is counted.',
         'Query/GetRequestableListings.php' => 'What the buyer may ask a seller for, for the buyer id it is given (the request sheet and the AskForListings handler alike, no security token): a private seller is named only when the buyer is on their allow list - the rule PrivateProfileAccess applies, written out for that id.',

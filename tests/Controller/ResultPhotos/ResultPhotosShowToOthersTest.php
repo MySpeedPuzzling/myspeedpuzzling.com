@@ -385,6 +385,12 @@ final class ResultPhotosShowToOthersTest extends WebTestCase
         $this->removePhoto($browser, self::THIRD);
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM result_photo WHERE puzzle_solving_time_id = :id', ['id' => self::TIME]));
         self::assertFalse($filesystem->fileExists(self::THIRD));
+        self::assertTrue($this->photosPublic(self::TIME));
+
+        // The last one goes: no photo, no "Show to others" - a cover the result gets later is decided again
+        $this->removePhoto($browser, self::SECOND);
+        self::assertNull($this->connection()->fetchOne('SELECT finished_puzzle_photo FROM puzzle_solving_time WHERE id = :id', ['id' => self::TIME]));
+        self::assertNull($this->photosPublic(self::TIME));
 
         // A player cannot
         TestingLogin::asPlayer($browser, self::OWNER);

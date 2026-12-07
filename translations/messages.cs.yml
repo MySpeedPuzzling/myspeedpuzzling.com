@@ -5368,6 +5368,7 @@ event_photos:
         empty_hint: "Přidejte fotku ke svému výsledku z této akce a ukažte ji ostatním. Objeví se tady."
         team_note: "Stránku vidíte jako tým akce: dokončené puzzle můžete z akce skrýt. Na výsledku hráče ani nikde jinde se tím nic nezmění."
         hidden_badge: "Skryto z akce"
+        hidden_count: "1 fotka skrytá|%count% fotky skryté|%count% fotek skrytých"
         hide: "Skrýt z akce"
         show_again: "Znovu zobrazit"
     card:

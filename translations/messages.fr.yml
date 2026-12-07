@@ -5359,6 +5359,7 @@ event_photos:
         empty_hint: "Ajoutez une photo à votre résultat de cet événement et montrez-la aux autres. Elle apparaîtra ici."
         team_note: "Vous voyez cette page en tant qu'équipe de l'événement : vous pouvez masquer un puzzle terminé de l'événement. Cela ne change rien au résultat du joueur ni ailleurs."
         hidden_badge: "Masqué de l'événement"
+        hidden_count: "1 photo masquée|%count% photos masquées"
         hide: "Masquer de l'événement"
         show_again: "Afficher à nouveau"
     card:

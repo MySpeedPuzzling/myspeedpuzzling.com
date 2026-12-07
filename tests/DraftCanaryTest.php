@@ -10,11 +10,14 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotEligibleForMarketplace;
 use SpeedPuzzling\Web\Query\GetAdminQueueCounts;
+use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Query\GetEventPhotos;
 use SpeedPuzzling\Web\Query\GetMarketplaceEvents;
 use SpeedPuzzling\Web\Query\GetUpcomingEventsCount;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\DeclaredAdvancementStep;
 use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
@@ -591,6 +594,59 @@ final class DraftCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $browser->request('GET', '/en/event-photos/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT);
         self::assertResponseRedirects('/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '/photos', Response::HTTP_FOUND);
+    }
+
+    /**
+     * An event's Photos page, its event page's `hasPhotos` and its preview card (docs/features/galleries.md §9, §10.3 E1):
+     * a catalogue puzzle a round of the event keeps secret (a manual reveal not made yet) is on none of them - for a guest
+     * nor for the event's team - though the site-wide hide (`puzzle.hide_until`) is not set (`hides_everywhere` off). Once
+     * revealed, it is back.
+     */
+    public function testAPuzzleARoundOfTheEventKeepsSecretIsNotOnItsPhotosPage(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $event = CompetitionFixture::COMPETITION_WJPC_2024;
+        $round = CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION;
+        $timeId = PuzzleSolvingTimeFixture::TIME_09;
+        $page = '/en/events/wjpc-2024/photos';
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/p/round-secret-cover.jpg' WHERE id = :id", ['id' => $timeId]);
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ') ON CONFLICT (puzzle_solving_time_id) DO UPDATE SET photos_public = true', ['id' => $timeId]);
+        $puzzleId = $connection->fetchOne('SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
+        self::assertIsString($puzzleId);
+        $connection->executeStatement(
+            "INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, unboxed, hide_until_round_starts, reveal_mode, hides_everywhere) SELECT :id, :round, :puzzle, false, false, 'automatic', false WHERE NOT EXISTS (SELECT 1 FROM competition_round_puzzle WHERE round_id = :round AND puzzle_id = :puzzle)",
+            ['id' => Uuid::uuid7()->toString(), 'round' => $round, 'puzzle' => $puzzleId],
+        );
+
+        $shown = function (bool $expected, string $state) use ($browser, $page, $event): void {
+            foreach ([null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+                $browser->getCookieJar()->clear();
+                if ($viewer !== null) {
+                    TestingLogin::asPlayer($browser, $viewer);
+                }
+
+                $browser->request('GET', $page);
+                self::assertResponseIsSuccessful();
+                self::assertSame($expected, str_contains((string) $browser->getResponse()->getContent(), 'round-secret-cover.jpg'), "{$state}: the page for " . ($viewer ?? 'a guest'));
+            }
+
+            self::assertSame($expected, self::getContainer()->get(GetCompetitionEvents::class)->byId($event, withPhotos: true)->hasPhotos, "{$state}: hasPhotos");
+            $facts = self::getContainer()->get(GetEventPhotos::class)->cardFacts($event);
+            self::assertNotNull($facts);
+            self::assertSame($expected ? ['players/p/round-secret-cover.jpg'] : [], $facts->covers, "{$state}: the card");
+            self::assertSame($expected ? 1 : 0, $facts->count, "{$state}: the card's count");
+        };
+
+        $shown(true, 'Not secret - or the test proves nothing');
+
+        $connection->executeStatement("UPDATE competition_round_puzzle SET hide_until_round_starts = true, reveal_mode = 'manual', reveal_at = NULL, hides_everywhere = false, unboxed = false WHERE round_id = :round AND puzzle_id = :puzzle", ['round' => $round, 'puzzle' => $puzzleId]);
+        self::assertNull($connection->fetchOne('SELECT hide_until FROM puzzle WHERE id = :id', ['id' => $puzzleId]), 'Kept secret by the event only');
+        $shown(false, 'Secret until the organiser reveals it');
+
+        // "Reveal now" leaves a scheduled reveal behind
+        $connection->executeStatement("UPDATE competition_round_puzzle SET reveal_mode = 'scheduled', reveal_at = " . TestClock::SQL_NOW . " - INTERVAL '1 minute' WHERE round_id = :round AND puzzle_id = :puzzle", ['round' => $round, 'puzzle' => $puzzleId]);
+        $shown(true, 'Revealed');
     }
 
     private static function inThePast(string $competitionId): string

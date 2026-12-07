@@ -67,7 +67,10 @@
                 <p class="ep-empty-text">{{ 'event_photos.community.empty_hint'|trans }}</p>
             </div>
         {% else %}
-            <p class="text-muted fs-sm mb-3" data-testid="event-photos-count">{{ 'event_photos.community.intro'|trans({'%count%': summary.community}) }}</p>
+            <p class="text-muted fs-sm mb-3" data-testid="event-photos-count">
+                {{- 'event_photos.community.intro'|trans({'%count%': summary.shownCommunity}) -}}
+                {%- if summary.hiddenCommunity > 0 %} · <span data-testid="event-photos-hidden-count">{{ 'event_photos.community.hidden_count'|trans({'%count%': summary.hiddenCommunity}) }}</span>{% endif -%}
+            </p>
             {% if is_team %}
                 <p class="ep-team-note small text-muted" data-testid="event-photos-team-note"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>{{ 'event_photos.community.team_note'|trans }}</p>
                 <div class="rp-grid" data-testid="event-photos-grid">

@@ -5293,6 +5293,7 @@ event_photos:
         empty_hint: "Füge deinem Ergebnis von dieser Veranstaltung ein Foto hinzu und zeige es anderen. Es erscheint dann hier."
         team_note: "Du siehst diese Seite als Team der Veranstaltung: Du kannst ein fertiges Puzzle für die Veranstaltung ausblenden. Am Ergebnis des Spielers und überall sonst ändert das nichts."
         hidden_badge: "Für die Veranstaltung ausgeblendet"
+        hidden_count: "1 Foto ausgeblendet|%count% Fotos ausgeblendet"
         hide: "Für die Veranstaltung ausblenden"
         show_again: "Wieder anzeigen"
     card:

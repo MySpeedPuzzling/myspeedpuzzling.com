@@ -5294,6 +5294,7 @@ event_photos:
         empty_hint: "Añade una foto a tu resultado de este evento y muéstrala a los demás. Aparecerá aquí."
         team_note: "Ves esta página como equipo del evento: puedes ocultar un puzzle terminado del evento. Eso no cambia nada en el resultado del jugador ni en ningún otro sitio."
         hidden_badge: "Oculto del evento"
+        hidden_count: "1 foto oculta|%count% fotos ocultas"
         hide: "Ocultar del evento"
         show_again: "Mostrar de nuevo"
     card:

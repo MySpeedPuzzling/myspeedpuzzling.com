@@ -52,7 +52,10 @@ final class GetEventPhotosTest extends KernelTestCase
         $hidden = array_map(static fn (SharedResultPhoto $photo): string => basename($photo->path, '.jpg') . ($photo->hiddenFromEvent ? ' (hidden)' : ''), $team);
         sort($hidden);
         self::assertSame(['wjpc-admin-cover (hidden)', 'wjpc-admin-second (hidden)', 'wjpc-john-cover'], $hidden);
-        self::assertSame(3, $query->summary(self::EVENT, true)->community);
+        self::assertSame(3, $query->summary(self::EVENT, true)->community, 'The team\'s pages list the hidden finishes too');
+        self::assertSame(2, $query->summary(self::EVENT, true)->hiddenCommunity);
+        self::assertSame(1, $query->summary(self::EVENT, true)->shownCommunity(), 'What others see');
+        self::assertSame(0, $query->summary(self::EVENT, false)->hiddenCommunity);
     }
 
     public function testTheCardShowsWhatEverybodySees(): void
@@ -121,6 +124,10 @@ final class GetEventPhotosTest extends KernelTestCase
             'needs verification' => [
                 "UPDATE puzzle_solving_time SET suspicious = true WHERE id = '" . PuzzleSolvingTimeFixture::TIME_09 . "'",
                 "UPDATE puzzle_solving_time SET suspicious = false WHERE id = '" . PuzzleSolvingTimeFixture::TIME_09 . "'",
+            ],
+            'a puzzle a round keeps secret (a manual reveal not made yet), not site-wide' => [
+                "INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, unboxed, hide_until_round_starts, reveal_mode, hides_everywhere) SELECT '" . Uuid::uuid7()->toString() . "', '{$round}', pst.puzzle_id, false, false, 'automatic', false FROM puzzle_solving_time pst WHERE pst.id = '" . PuzzleSolvingTimeFixture::TIME_09 . "' AND NOT EXISTS (SELECT 1 FROM competition_round_puzzle crp WHERE crp.round_id = '{$round}' AND crp.puzzle_id = pst.puzzle_id); UPDATE competition_round_puzzle SET hide_until_round_starts = true, reveal_mode = 'manual', reveal_at = NULL, hides_everywhere = false WHERE round_id = '{$round}' AND puzzle_id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = '" . PuzzleSolvingTimeFixture::TIME_09 . "')",
+                "UPDATE competition_round_puzzle SET reveal_mode = 'scheduled', reveal_at = " . TestClock::SQL_NOW . " - INTERVAL '1 minute' WHERE round_id = '{$round}'",
             ],
             'a puzzle a round keeps back' => [
                 "UPDATE competition_round SET unboxed = true, results_first_published_at = NULL WHERE id = '{$round}'; INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, unboxed, hide_until_round_starts, reveal_mode, hides_everywhere) SELECT '" . Uuid::uuid7()->toString() . "', '{$round}', pst.puzzle_id, false, false, 'automatic', false FROM puzzle_solving_time pst WHERE pst.id = '" . PuzzleSolvingTimeFixture::TIME_09 . "' AND NOT EXISTS (SELECT 1 FROM competition_round_puzzle crp WHERE crp.round_id = '{$round}' AND crp.puzzle_id = pst.puzzle_id)",

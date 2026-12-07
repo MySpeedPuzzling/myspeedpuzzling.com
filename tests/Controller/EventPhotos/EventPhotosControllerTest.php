@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\EventPhotos;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Services\Card\CardCache;
+use SpeedPuzzling\Web\Value\CardKind;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -110,8 +112,12 @@ final class EventPhotosControllerTest extends WebTestCase
         $official = $browser->request('GET', self::PAGE . '?view=official');
         self::assertCount(1, $official->filter('[data-testid="event-photos-official-empty"]'));
 
-        // Hide the admin's own finish
+        // Hide the admin's own finish. Opened at the bare address (the event page's card links it), the form comes back to
+        // that very address and replaces the page - never a second copy of it (a new screen in the apps)
         $form = $this->formOf($crawler, PuzzleSolvingTimeFixture::TIME_11, 'hide');
+        self::assertSame(self::PAGE, $form->filter('input[name="return"]')->attr('value'));
+        self::assertSame('replace', $form->attr('data-turbo-action'));
+        self::assertSame(self::PAGE . '?view=community', $this->formOf($browser->request('GET', self::PAGE . '?view=community'), PuzzleSolvingTimeFixture::TIME_11, 'hide')->filter('input[name="return"]')->attr('value'));
         $browser->request('POST', (string) $form->attr('action'), ['_token' => $this->tokenOf($form), 'return' => self::PAGE . '?view=community']);
         self::assertResponseStatusCodeSame(303);
         self::assertSame(self::PAGE . '?view=community', $browser->getResponse()->headers->get('Location'));
@@ -127,6 +133,10 @@ final class EventPhotosControllerTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-testid="event-photos-team-item"]'));
         self::assertCount(1, $crawler->filter('[data-hidden-from-event]'));
         self::assertCount(1, $crawler->filter('[data-testid="event-photos-show"]'));
+        // Its counts say what others see, and how many it hid (the admin's two photos)
+        self::assertStringContainsString('1 photo players shared', $crawler->filter('[data-testid="event-photos-count"]')->text());
+        self::assertSame('2 photos hidden', $crawler->filter('[data-testid="event-photos-hidden-count"]')->text());
+        self::assertSame('Community 1', trim($crawler->filter('[data-testid="event-photos-tab-community"]')->text()));
 
         // Everybody else does not
         $browser->getCookieJar()->clear();
@@ -209,6 +219,13 @@ final class EventPhotosControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(301);
         self::assertSame($edition . '?view=community', $browser->getResponse()->headers->get('Location'));
 
+        // Only the page's own parameters go along - a crafted one never moves the redirect nor answers 500
+        foreach (['?seriesSlug=evil&editionSlug=other&page=2', '?_locale=xx&page=2', '?seriesSlug=a/b&page=2', '?view=elsewhere&page=x&page=2'] as $query) {
+            $browser->request('GET', '/en/events/lantern-night-one/photos' . $query);
+            self::assertResponseStatusCodeSame(301, $query);
+            self::assertSame($edition . '?page=2', $browser->getResponse()->headers->get('Location'), $query);
+        }
+
         $crawler = $browser->request('GET', $edition);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString(OrganizationFixture::SERIES_LANTERN_NIGHTS_NAME, $crawler->filter('.ev-crumbs')->text());
@@ -246,10 +263,16 @@ final class EventPhotosControllerTest extends WebTestCase
         $browser->request('POST', '/en/event-photos/' . self::EVENT . '/result/' . PuzzleSolvingTimeFixture::TIME_09 . '/hide', ['_token' => 'whatever']);
         self::assertResponseStatusCodeSame(404);
 
-        // The event page has no Photos card nor ⋯ menu item
+        // The event page has no Photos card
         $crawler = $browser->request('GET', '/en/events/wjpc-2024');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-event-photos-card]'));
+        self::assertStringNotContainsString('/en/event-photos/', (string) $browser->getResponse()->getContent());
+
+        // ... nor its ⋯ menu (a frame of its own) an item
+        $crawler = $browser->request('GET', '/en/event-actions/competition/' . self::EVENT, server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan(0, $crawler->filter('turbo-frame#event-manage-menu .ev-action')->count(), 'The team sees the menu - or the test proves nothing');
         self::assertStringNotContainsString('/en/event-photos/', (string) $browser->getResponse()->getContent());
     }
 
@@ -277,7 +300,7 @@ final class EventPhotosControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-event-photos-card]'), 'An old event with shared finishes');
     }
 
-    public function testTheCardOfTheSharedPageIsKeptAndAnyOtherVersionIsNot(): void
+    public function testTheCardOfTheSharedPageIsKeptAndAnyOtherVersionReadsItUncached(): void
     {
         $browser = $this->browser();
         $this->seedPhotos();
@@ -295,9 +318,15 @@ final class EventPhotosControllerTest extends WebTestCase
         self::assertStringContainsString('max-age=', (string) $response->headers->get('Cache-Control'), 'The guest page\'s version is the current card');
         self::assertNotNull($response->headers->get('ETag'));
 
+        // A made-up version gets the kept card of the current facts - read, never drawn again - and is not to be kept.
+        // The kept file is swapped for a marker: whatever answers it was read from the cache
+        $version = (string) preg_replace('~^.*-([0-9a-f]{16})\.jpg$~', '$1', $card);
+        self::getContainer()->get(CardCache::class)->write(CardCache::pathOf(CardKind::EventPhotos, strtolower(self::EVENT), $version), 'kept card');
         $browser->request('GET', '/event-photos-card/' . self::EVENT . '-en-0123456789abcdef.jpg');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-cache', (string) $browser->getResponse()->headers->get('Cache-Control'));
+        self::assertNull($browser->getResponse()->headers->get('ETag'));
+        self::assertSame('kept card', (string) $browser->getResponse()->getContent());
 
         // A draft has no card
         $this->connection()->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => self::EVENT]);

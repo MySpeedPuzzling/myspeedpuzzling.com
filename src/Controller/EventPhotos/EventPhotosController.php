@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\EventPhotos;
 
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Results\CompetitionReference;
+use SpeedPuzzling\Web\Value\EventPhotosView;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -42,12 +43,19 @@ final class EventPhotosController extends AbstractEventPhotosPageController
         $this->assertVisible($competition, $isTeam);
 
         if ($competition->series !== null && $competition->series->slug !== null && $competition->slug !== null) {
-            $query = $request->query->all();
+            // Only the page's own parameters go along, the route's last: a crafted `?seriesSlug=` / `?_locale=` never
+            // moves the redirect elsewhere nor breaks it into a 500
+            $view = $request->query->get('view');
+            $page = $request->query->get('page');
+            $query = [
+                ...(is_string($view) && EventPhotosView::tryFrom($view) !== null ? ['view' => $view] : []),
+                ...(is_string($page) && ctype_digit($page) ? ['page' => $page] : []),
+            ];
 
             return $this->redirectToRoute('edition_photos', [
+                ...$query,
                 'seriesSlug' => $competition->series->slug,
                 'editionSlug' => $competition->slug,
-                ...array_filter($query, static fn (mixed $value): bool => is_string($value)),
             ], Response::HTTP_MOVED_PERMANENTLY);
         }
 

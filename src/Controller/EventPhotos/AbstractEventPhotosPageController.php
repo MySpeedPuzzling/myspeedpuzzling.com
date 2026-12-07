@@ -39,7 +39,7 @@ use Symfony\Contracts\Service\Attribute\Required;
  * - Never indexed. Guests may keep the shared 60 s cache (a hide reaches them that late at most - §3.4).
  *
  * Statements: the event, the summary, the tab's page (a guest: the event + 2) - the viewer's permissions besides for a
- * signed-in player.
+ * signed-in player, and for the team one more (how many photos it hid - EventPhotosSummary).
  */
 abstract class AbstractEventPhotosPageController extends AbstractController
 {
@@ -152,8 +152,8 @@ abstract class AbstractEventPhotosPageController extends AbstractController
     /**
      * The og:image of the first Community page: its card's version comes from what the page lists - for a guest (a chat
      * app's or a crawler's fetch) exactly the card's facts (GetSharedResultPhotos::cardOfCompetition()), so it costs no
-     * statement. A signed-in viewer's own view may differ: their link's card is then drawn for the current facts, not kept
-     * (EventPhotosCardController). Any other tab or page links no card of its own.
+     * statement. A signed-in viewer's own view may differ: their link then answers the kept card of the current facts,
+     * `no-cache` (EventPhotosCardController). Any other tab or page links no card of its own.
      *
      * @param list<SharedResultPhoto> $photos
      */

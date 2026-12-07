@@ -232,7 +232,7 @@ Further rules:
 
 - **Community finishes:**
   - candidates `pst.competition_id = :competitionId AND pst.finished_puzzle_photo IS NOT NULL`;
-  - then `GetSharedResultPhotos::listedPhotos()` (`sqlShownToOthers`, not suspicious, `player_id IS NOT NULL`, `HiddenPlayers` both ways);
+  - then `GetSharedResultPhotos::listedPhotos()` (`sqlShownToOthers`, not suspicious, `player_id IS NOT NULL`, `HiddenPlayers` - the players the viewer blocked, as on every grid and as 3.1 says; "both ways" is open for Jan, see "As built (E1)");
   - minus the round-picture rule: `RoundPuzzleReveal::sqlCompetitionKeepsPictureJoin('puzzle', ':competitionId', 'rp')` with `rp.kept IS NOT TRUE`, so a finish of a puzzle that a round of **this** event still keeps back (secret before the reveal, unboxed before the first publish) is absent;
   - minus `event_hidden_result`.
 
@@ -1420,7 +1420,11 @@ E1 alone is a page of shared finishes with an Official tab nobody can fill yet.
   is on no edition's page (`GetEventPhotosTest`); a finish of a secret / hidden-image puzzle is absent until the reveal
   and an unboxed round's until the first publish (G0 + `DraftCanaryTest`); a hidden finish is gone for guests and shown
   marked to the team; an old event without photos shows no card.
-- `SecretPuzzleRouteCanaryTest` needs no entry: no new route takes a puzzle id.
+- §9 names `SecretPuzzleRouteCanaryTest` for the event-scoped secret puzzle, but that canary only lists routes taking a
+  puzzle id (no new one) - so the §9 / §10.3 acceptance is pinned at page level instead (a deviation in where, not what): `DraftCanaryTest::testAPuzzleARoundOfTheEventKeepsSecretIsNotOnItsPhotosPage`
+  (a catalogue puzzle kept secret by a round of the event only - manual reveal not made yet, `hides_everywhere` off, no
+  `puzzle.hide_until` - is absent from the guest's and the team's Community tab, `hasPhotos` and the card's facts, and
+  back once revealed) and a matching case in `GetEventPhotosTest`'s `hasPhotos` agreement.
 - `NativeSnapshotPolicy`: the pages stay default FRESH (no entry), as 6.7 says.
 
 **Deviations from this doc (the code wins):**
@@ -1436,12 +1440,19 @@ E1 alone is a page of shared finishes with an Official tab nobody can fill yet.
   rule, a publicly visible event) stays - so a draft's preview lists no finish, and a team member never sees a finish
   of a player they blocked or may not see. Manage mode over uploads (3.3) is E3's.
 - The team tile is one per finish (cover + every photo in the viewer) with Hide / Show again; the public grid keeps
-  `result_photos/_tiles.html.twig` (a square per photo). Paging is per photo (30), as the grids.
+  `result_photos/_tiles.html.twig` (a square per photo). Paging is per photo (30), as the grids - so on the team's tab a
+  finish whose photos cross a page boundary has a tile on both pages (the second starts on a photo that is not its
+  cover, with a partial count and its own Hide). Accepted for E1 (a finish has at most 5 photos; Hide on either tile
+  hides the whole finish); paging the team's view per finish would need its own count and window over results.
+- The team's counts (the Community tab, "N photos players shared") are what others see, plus "N photos hidden" when it
+  hid any (one more statement, the team only); its pages still count the hidden ones it lists.
 - Card route `/event-photos-card/{competitionId}-{locale}-{version}.jpg` (5.3 has no locale): the card is drawn in the
   sharer's page language; `ja` draws English (no CJK font, G0's TODO). No event logo: `PhotoCollageCard` draws the MSP
   logo, the event's name, its dates and "N photos". `GetEventPhotosCard::card()` / `version()`, not `forEvent()`.
 - The og:image card is linked from Community page 1 only; any other tab or page keeps the default image. A signed-in
-  viewer's own version may differ from the card's: their link then draws the current facts with `no-cache`.
+  viewer's own version may differ from the card's: their link then answers the kept card of the current facts with
+  `no-cache` - any version that is not the current one reads that kept card, never a drawing of its own (a made-up
+  version cannot make the server draw again).
 - Hide / Show again use a session CSRF token (`event_photos_manage_<id>`, the page is the team's, signed in), checked in
   the controller after the team check; the handler re-checks the team (`GetCompetitionPermissions` / admin, the
   `RemoveEventResultClaimHandler` precedent) and that the result is the event's.
@@ -1452,6 +1463,11 @@ E1 alone is a page of shared finishes with an Official tab nobody can fill yet.
   `HiddenPlayers`, as on every result-photo grid) hides only the players the **viewer** blocked: a player John blocked
   still sees John's finish. E1 follows the grids; the other direction would need `HiddenPlayers` to read
   `blocked_id = viewer` too (a change for every grid) - for Jan / a later phase to decide.
+- Hide / Show again come back to the URL the page was opened at (`?view=` only when it had one: the event page's card
+  links the bare page) and the form carries `data-turbo-action="replace"`: the 303 never pushes a second copy of the
+  page (a new screen in the apps, whose Back would show the finish still un-hidden).
+- The edition's old event address 301s with only `view` (official | community) and a numeric `page`, the route
+  parameters last - a crafted `?seriesSlug=` / `?_locale=` neither moves the redirect nor answers 500.
 - `event_photos_by_id` checks the event's visibility before it redirects (a draft's or an unapproved event's address is
   never named in a `Location` to anybody but its team).
 - The card's dates are the event's own `date_from` / `date_to` (one statement, no rounds read); the event page's header
@@ -1464,3 +1480,10 @@ card in en and cs, the team's Community tab with Hide and Show again (a test org
 empty Official tab. The clone's photo files are not in the dev storage: tiles and cards show the placeholder. The
 native walks (tabs replacing each other with Back leaving the page, the share sheet, no pull-to-refresh) are left to
 the orchestrator.
+
+**After the review (2026-12-07):** the team's Hide labels wrap under their own tile at 390 px (de "Für die Veranstaltung
+ausblenden" ran over the next tile - the theme's `$btn-white-space: nowrap`), checked in de, fr and en; Hide from the
+bare page comes back to it (303 to the same URL, the form `replace`); the team's counts read "54 … · 1 photo hidden"
+against the guest's 54; a crafted `?seriesSlug=` / `?_locale=` on an edition's event address 301s to the right page;
+a made-up card version answers the kept card's bytes with `no-cache`. Native to walk: Hide from the event page card's
+bare `/photos` address (the screen stack, what Back shows), and the team grid in German on an iPhone-width screen.

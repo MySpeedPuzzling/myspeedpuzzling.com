@@ -94,12 +94,16 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   only the `event_hidden_result` exclusion and marks rows (`SharedResultPhoto::$hiddenFromEvent`) - every other rule
   stays. noindex (meta + header). Hide / Show again: POST `event_result_photos_hide|unhide` + session CSRF
   `event_photos_manage_<id>` → `HideResultFromEventPhotos` / `ShowResultInEventPhotosAgain` (`SerializedByLock`
-  `event-photos-<id>`, handler re-checks the team via `EventPhotosManagement`, idempotent).
+  `event-photos-<id>`, handler re-checks the team via `EventPhotosManagement`, idempotent). The form returns to the
+  very URL it was opened at (`?view=` only when it had one) with `data-turbo-action="replace"` - never a second copy
+  of the page in the apps. The team's counts are what others see (`EventPhotosSummary::shownCommunity()`) + "N
+  hidden"; its paging counts the hidden too. The edition's 301 forwards only a valid `view` / numeric `page`, the
+  route parameters last.
 - **Event page card (E1)**: `GetCompetitionEvents::byId(withPhotos: true)` adds `has_photos` (finishes only, everyone's
   view) to the event's own statement (+0); `EventPhotosEntry::forEventPage()` shows `event_parts/_photos_card` with
   photos, or as an invitation from the first day until 30 days after the last; never with the flag off.
 - **Event card (E1)**: `event_photos_card` `/event-photos-card/{id}-{locale}-{version}.jpg` (locale-free route, the
   sharer's language in the path; ja draws English - no CJK font). Facts = `GetEventPhotos::cardFacts()` (publicly
   visible only, the everyone view via `cardOfCompetition()`); the page's og:image version is computed from the guest
-  page's own rows (+0 statements). Current version → kept card, private max-age ≤ 1 h + ETag; any other → drawn,
-  `no-cache`. Own limiter `event_photos_card`. Old event addresses: `EventUrlRedirectSubscriber` maps photos routes.
+  page's own rows (+0 statements). Current version → kept card, private max-age ≤ 1 h + ETag; any other → the same
+  kept card (never drawn for a made-up address), `no-cache`. Own limiter `event_photos_card`. Old event addresses: `EventUrlRedirectSubscriber` maps photos routes.

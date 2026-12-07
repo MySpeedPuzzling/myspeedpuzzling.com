@@ -10,7 +10,7 @@
     <nav class="ep-tabs" aria-label="{{ 'event_photos.tabs.aria'|trans }}">
         <ul class="nav nav-pills small">
             {% for tab in ['community', 'official'] %}
-                {%- set count = tab == 'official' ? summary.official : summary.community -%}
+                {%- set count = tab == 'official' ? summary.official : summary.shownCommunity -%}
                 <li class="nav-item">
                     <a class="nav-link py-1 px-3 {{ view.value == tab ? 'active' }}" {% if view.value == tab %}aria-current="page" {% endif %}href="{{ path(route, route_parameters|merge({view: tab})) }}"{{ replace|raw }} data-testid="event-photos-tab-{{ tab }}">
                         {{- ('event_photos.tabs.' ~ tab)|trans }} <span class="ep-tab-count">{{ count }}</span>

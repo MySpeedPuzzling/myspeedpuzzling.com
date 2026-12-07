@@ -17,7 +17,10 @@
     next: 'result_photos.viewer.next'|trans,
 }|json_encode -%}
 {%- set token = csrf_token('event_photos_manage_' ~ competition_id|lower) -%}
-{%- set back = path(route, route_parameters|merge({view: view.value}|merge(page.number > 1 ? {page: page.number} : {}))) -%}
+{#- Back to this very address (`?view=` only when it had one - the card on the event page links the bare page): the 303
+    lands on the URL the page was opened at, and the form says `replace` too - Hide never pushes a second copy of the page
+    (a new screen in the apps, an extra history entry on the web) -#}
+{%- set back = path(route, route_parameters|merge(app.request.query.has('view') ? {view: view.value} : {})|merge(page.number > 1 ? {page: page.number} : {})) -%}
 {%- for group in groups -%}
     {%- set result = group.result -%}
     {%- set player_name = player_display_name(result.playerName, result.playerCode) -%}
@@ -50,7 +53,7 @@
             <a href="{{ path('player_profile', {playerId: result.playerId}) }}">{{ player_name }}</a>
             <span class="text-muted"> · {{ result_date(result.solvedAt, result.solvedAtPrecision) }}</span>
         </figcaption>
-        <form method="post" action="{{ path(result.hiddenFromEvent ? 'event_result_photos_unhide' : 'event_result_photos_hide', {competitionId: competition_id, resultId: result.timeId}) }}" class="ep-team-action">
+        <form method="post" action="{{ path(result.hiddenFromEvent ? 'event_result_photos_unhide' : 'event_result_photos_hide', {competitionId: competition_id, resultId: result.timeId}) }}" class="ep-team-action" data-turbo-action="replace">
             <input type="hidden" name="_token" value="{{ token }}">
             <input type="hidden" name="return" value="{{ back }}">
             <button type="submit" class="btn btn-link btn-sm p-0 {{ result.hiddenFromEvent ? '' : 'text-danger' }}" data-testid="event-photos-{{ result.hiddenFromEvent ? 'show' : 'hide' }}">

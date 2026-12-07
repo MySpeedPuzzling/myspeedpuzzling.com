@@ -56,19 +56,16 @@ readonly final class GetEventPhotosCard
     }
 
     /**
-     * The card for these facts - kept under its version (CardCache) when `$keep`: an unknown or stale version is drawn
-     * for the current facts but not kept
+     * The card for these facts, kept under their version (CardCache): drawn once, then read - whichever version an
+     * address asked for (a stale or unknown one gets the current card too, never a drawing of its own)
      */
-    public function card(EventPhotosCardFacts $facts, string $locale, bool $keep): ResultImage
+    public function card(EventPhotosCardFacts $facts, string $locale): ResultImage
     {
         $path = CardCache::pathOf(CardKind::EventPhotos, $facts->competitionId, $this->version($facts, $locale));
+        $kept = $this->cardCache->read($path);
 
-        if ($keep) {
-            $kept = $this->cardCache->read($path);
-
-            if ($kept !== null) {
-                return new ResultImage($kept->content, withPlaceholder: false, drawnAt: $kept->keptAt);
-            }
+        if ($kept !== null) {
+            return new ResultImage($kept->content, withPlaceholder: false, drawnAt: $kept->keptAt);
         }
 
         $lines = array_values(array_filter([
@@ -77,10 +74,6 @@ readonly final class GetEventPhotosCard
         ], static fn (string $line): bool => $line !== ''));
 
         $content = $this->photoCollageCard->draw($this->photos($facts), $facts->title, $lines);
-
-        if ($keep === false) {
-            return new ResultImage($content, withPlaceholder: false, drawnAt: null);
-        }
 
         $this->cardCache->write($path, $content);
 

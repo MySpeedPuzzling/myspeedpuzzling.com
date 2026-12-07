@@ -30,13 +30,18 @@ readonly final class GetEventPhotos
     }
 
     /**
-     * One statement. Official is 0 until E2: no event_photo row can exist before its uploads.
+     * One statement - the team two (how many photos it hid, so its counts say what others see). Official is 0 until E2:
+     * no event_photo row can exist before its uploads.
      */
     public function summary(string $competitionId, bool $team): EventPhotosSummary
     {
+        $community = $this->getSharedResultPhotos->summaryOfCompetition($competitionId, withHidden: $team)->count;
+        $shown = $team ? $this->getSharedResultPhotos->summaryOfCompetition($competitionId)->count : $community;
+
         return new EventPhotosSummary(
             official: 0,
-            community: $this->getSharedResultPhotos->summaryOfCompetition($competitionId, withHidden: $team)->count,
+            community: $community,
+            hiddenCommunity: max(0, $community - $shown),
         );
     }
 

@@ -23,7 +23,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * - Event photos off, or an event that is not publicly visible (draft, unapproved): not found.
  * - The version in the address is the current one: the kept card (CardCache) - private, the browser keeps it up to an
  *   hour (never longer than the server keeps it), strong ETag, Last-Modified.
- * - Any other version (stale, or a signed-in viewer's own view): drawn for the current facts, `no-cache`, not kept.
+ * - Any other version (stale, or a signed-in viewer's own view): the same kept card of the current facts (never drawn
+ *   again for an address made up), `no-cache`.
  * - Its own rate limit per client IP (event_photos_card), checked before anything is read; noindex,
  *   `Referrer-Policy: strict-origin`.
  */
@@ -72,7 +73,7 @@ final class EventPhotosCardController extends AbstractController
         $facts = $this->getEventPhotos->cardFacts($competitionId) ?? throw $this->createNotFoundException();
         $locale = GetEventPhotosCard::locale($cardLocale);
         $current = $version === $this->getEventPhotosCard->version($facts, $locale) && $locale === $cardLocale;
-        $card = $this->getEventPhotosCard->card($facts, $locale, keep: $current);
+        $card = $this->getEventPhotosCard->card($facts, $locale);
 
         $response = new Response($card->content, Response::HTTP_OK, [
             'Content-Type' => 'image/jpeg',

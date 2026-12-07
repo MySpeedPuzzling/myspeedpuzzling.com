@@ -100,11 +100,12 @@ Guideline numbers in brackets.
   switch off the app shows no paywall and the attached subscriptions cannot be found (2.1(b)). Re-check on submission day.
 - [ ] **Jan** - version 1.0: both subscriptions added to the version, each with its review screenshot and note "Me tab →
   Membership", state "Ready to Submit" (billing-runbook.md Apple 7, 14); Paid Apps agreement active.
-- [ ] **Jan** - the trial: **`STORE_BILLING_OFFER_TRIAL=1` is already on in production (read 2026-12-07)**, although this
-  item says it stays `0` until the sandbox spike - decide: switch it off until the spike, or accept the risk (an iOS 17/18 phone:
-  `allowIntroductoryOffer: false` really suppresses the trial - billing-runbook.md "Then, before the trial is switched
-  on"). On our paywall the notes' "accounts our server marks eligible" holds either way; what StoreKit's own purchase
-  sheet shows on iOS 17/18 depends on that pending sandbox check.
+- [x] **Jan** - the trial: `STORE_BILLING_OFFER_TRIAL=1` stays on in production - **Jan accepted the risk 2026-12-07**
+  instead of waiting for the iOS 17/18 sandbox spike (billing-runbook.md "Then, before the trial is switched on"). The
+  risk: on iOS 17/18 StoreKit may ignore `allowIntroductoryOffer: false`, so a player our server marks not eligible (had
+  the web trial or a membership) could still get the store's free week on Apple's purchase sheet. Our paywall shows
+  the trial line only to eligible players either way. The spike stays worth doing on any iOS 17/18 phone; if `false` is
+  ignored there, keep the trial Android-only.
 - [ ] **Jan, after the approval** - Streamlined Purchasing off; the Production test notification again; lift the
   reconcile pause (billing-runbook.md Apple 10, 12).
 

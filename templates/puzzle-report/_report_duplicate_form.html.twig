@@ -8,7 +8,7 @@
         'data-turbo-frame': in_modal ? 'modal-frame' : '_top',
         'data-controller': 'report-duplicate-form',
         'data-report-duplicate-form-current-puzzle-id-value': puzzle_id,
-        'data-report-duplicate-form-ean-search-url-value': path('puzzle_by_ean_search', {ean: '__EAN__'}),
+        'data-report-duplicate-form-ean-search-url-value': path('puzzle_by_ean_search', {ean: '__EAN__', surface: 'report_duplicate'}),
         'data-report-duplicate-form-not-found-message-value': 'puzzle_report.scan.not_found'|trans,
         'data-report-duplicate-form-same-puzzle-message-value': 'puzzle_report.scan.same_puzzle'|trans,
         'data-report-duplicate-form-multiple-puzzles-message-value': 'scan.puzzle_form.multiple_puzzles'|trans,

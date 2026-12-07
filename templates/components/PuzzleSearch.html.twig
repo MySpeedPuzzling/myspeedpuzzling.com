@@ -11,7 +11,7 @@
         <div class="puzzle-search-toolbar">
             {# The scanner fills this field like the global search's: members start the camera (or the app's reader),
                anybody else gets the members' modal; a scanned EAN is searched like a typed one #}
-            <div class="puzzle-search-field" data-controller="barcode-scanner">
+            <div class="puzzle-search-field" data-controller="barcode-scanner"{{ include('_barcode_scanner_report_attributes.html.twig', {surface: 'puzzle_search'}, with_context = false) }}>
                 <div class="input-group">
                     <input
                         type="search"

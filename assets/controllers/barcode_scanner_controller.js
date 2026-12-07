@@ -83,6 +83,11 @@ export default class extends Controller {
         // "Type the code instead" on the camera problem: the host's own way to type (multiscan's keyboard toggle);
         // without it the button shows only when the scanner fills a visible text field (the global search)
         typeInsteadSelector: { type: String, default: '' },
+        // A search screen's report of each code read (docs/features/barcode-scanner/scan-misses.md): the server
+        // records the ones that find no puzzle. Set for signed-in players only (_barcode_scanner_report_attributes)
+        reportUrl: { type: String, default: '' },
+        reportSurface: { type: String, default: '' },
+        reportToken: { type: String, default: '' },
     };
 
     connect() {
@@ -1184,6 +1189,7 @@ export default class extends Controller {
             this.inputTarget.value = code;
             this.inputTarget.dispatchEvent(new Event('change', { bubbles: true }));
             this._emitScanned(code);
+            this._reportScan(code, 'camera');
             this.stopScanning();
         }
     }
@@ -1712,6 +1718,25 @@ export default class extends Controller {
         return true;
     }
 
+    /**
+     * Fire-and-forget report of a read code (docs/features/barcode-scanner/scan-misses.md) - never waited for, never
+     * retried, a failure changes nothing on the page.
+     */
+    _reportScan(code, input) {
+        if (this.reportUrlValue === '' || typeof navigator.sendBeacon !== 'function') {
+            return;
+        }
+
+        try {
+            const data = new FormData();
+            data.append('ean', code);
+            data.append('surface', this.reportSurfaceValue);
+            data.append('input', input);
+            data.append('_token', this.reportTokenValue);
+            navigator.sendBeacon(this.reportUrlValue, data);
+        } catch (e) { /* the report is only a measurement */ }
+    }
+
     _emitScanned(code) {
         // Dispatch custom event for other controllers to listen
         this.element.dispatchEvent(new CustomEvent('barcode-scanner:scanned', {
@@ -1940,6 +1965,7 @@ export default class extends Controller {
             detail: { code: code },
             bubbles: true
         }));
+        this._reportScan(code, 'native');
 
         if (this.hasResultsTarget) {
             this.resultsTarget.classList.remove('d-none');

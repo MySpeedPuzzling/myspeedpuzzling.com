@@ -47,6 +47,8 @@ final class ModeratorAccessTest extends WebTestCase
         yield 'artists' => ['/admin/artists'];
         yield 'artist search' => ['/admin/artists?q=clara'];
         yield 'artist detail' => ['/admin/artists/' . ArtistFixture::ARTIST_CLARA];
+        yield 'unknown barcodes' => ['/admin/unknown-barcodes'];
+        yield 'unknown barcodes resolved' => ['/admin/unknown-barcodes?tab=resolved'];
     }
 
     /**

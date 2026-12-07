@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Missed scans (`docs/features/barcode-scanner/scan-misses.md`, 2026-12-07)
+
+- [ ] After ~4 weeks of data: answer the question it was built for - how many misses are boxes we do not have vs
+      editions/codes of puzzles we have vs misreads (Android vs iOS) - and decide the next growth step from it.
+- [ ] Retention: prune or anonymise `ean_scan_miss` rows older than a year (a cron + console command dispatching a
+      message), once the table is big enough to matter.
+- [ ] The moderator guide (`templates/moderators/guide.html.twig`) does not mention "Unknown barcodes" yet.
+- [ ] Typed codes in the search screens are not recorded (only the scanner reports) - fine while the question is about
+      scans; revisit if moderators want typed EAN searches too.
+
 ## Account deletion inside the apps (`docs/features/account-deletion.md` "In the apps, and a link of another account", 2026-12-07)
 
 - [ ] Real phone: the deletion link from Mail / Gmail opens the app (iOS after the AASA refresh; Android from the next build)

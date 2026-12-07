@@ -53,6 +53,8 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Services\SecretPuzzleRefusalMessage;
 use SpeedPuzzling\Web\Value\BrandCodeList;
+use SpeedPuzzling\Web\Value\ScanSurface;
+use SpeedPuzzling\Web\Services\Barcode\EanScanMissRecorder;
 use SpeedPuzzling\Web\Value\CollectionPreselection;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\Ean;
@@ -258,6 +260,7 @@ final class MultiscanTray
         readonly private GetCurrentPuzzleIds $getCurrentPuzzleIds,
         readonly private PhotoStash $photoStash,
         readonly private FindPuzzlesByBrandCodeInEan $findPuzzlesByBrandCodeInEan,
+        readonly private EanScanMissRecorder $eanScanMissRecorder,
     ) {
     }
 
@@ -471,6 +474,8 @@ final class MultiscanTray
                 return;
             }
         } elseif ($candidates === []) {
+            // A missed scan (docs/features/barcode-scanner/scan-misses.md)
+            $this->eanScanMissRecorder->record($code->digits, ScanSurface::Multiscan);
             $key = $this->newRowKey();
             $this->rows[] = ['key' => $key, 'ean' => $code->digits, 'puzzleId' => null, 'state' => 'unknown', 'candidateIds' => []];
             $this->notify('unknown', $code->digits, null, $key);

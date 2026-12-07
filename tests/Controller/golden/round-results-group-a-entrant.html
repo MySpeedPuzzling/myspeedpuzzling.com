@@ -385,6 +385,11 @@
                                         </a>
                                     </li>
                                                                         <li>
+                                        <a class="dropdown-item pb-1 " href="/admin/unknown-barcodes">
+                                            Unknown barcodes
+                                        </a>
+                                    </li>
+                                    <li>
                                         <a class="dropdown-item pb-1 " href="/admin/artists">
                                             Artists
                                         </a>
@@ -1197,7 +1202,7 @@
      data-site-search-recent-key-value="msp-recent-searches:018d0000-0000-0000-0000-000000000003"
      data-site-search-remove-label-value="Remove “%query%” from recent searches"
      data-site-search-results-label-value="Results: %count%"
-               data-action="barcode-scanner:scanned->site-search#scanned">    <div class="ss-bar" role="search">
+               data-action="barcode-scanner:scanned->site-search#scanned" data-barcode-scanner-report-url-value="/scanned-barcode" data-barcode-scanner-report-surface-value="site_search" data-barcode-scanner-report-token-value="csrf-token">    <div class="ss-bar" role="search">
         <label class="ss-field">
             <i class="ci-search ss-field-icon" aria-hidden="true"></i>
             <span class="visually-hidden">Search</span>

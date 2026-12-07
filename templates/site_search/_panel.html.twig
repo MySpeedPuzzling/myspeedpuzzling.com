@@ -32,7 +32,7 @@
          data-native-search-scan-title-value="{{ 'site_search.scan.title'|trans }}"
          data-native-search-scan-locked-value="{{ ss_member ? 'false' : 'true' }}"
      {% endif %}
-     data-action="barcode-scanner:scanned->site-search#scanned">
+     data-action="barcode-scanner:scanned->site-search#scanned"{{ include('_barcode_scanner_report_attributes.html.twig', {surface: 'site_search'}, with_context = false) }}>
     {#- A real GET form only on the search page (its no-JavaScript fallback); the overlay and the native screen are
         JavaScript-only, and a form at the end of every web page would be the page's last form -#}
     {% set ss_bar_tag = mode == 'page' ? 'form' : 'div' %}

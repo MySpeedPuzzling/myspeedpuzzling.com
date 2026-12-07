@@ -1,0 +1,154 @@
+# Puzzle database: popular now (default view of `/puzzle`)
+
+Design of record and delivery plan. Proposal with production numbers and mockups:
+https://claude.ai/artifact/FmxVh4AsrTMNpbDvzitmi4 (2026-12-07).
+
+## Why
+
+`/puzzle` opens on the all-time most solved list, which barely changes. Production, 2026-12-07 (read-only): 9-11 of the
+weekly top 20 (by players) change every week, only 8 of this week's top 20 are in the all-time top 20, and the weekly
+list surfaces puzzles from competitions and online series (Kites at Dusk: #1 this week, #1,662 all time, 39 of its 43
+players through the Euro Jigsaw Jam online series).
+
+## Jan's decisions (2026-12-07)
+
+1. Scope C: popular list + one "why" chip per row + "At events this week" strip + strips Rising, New in the catalogue,
+   Most wanted, From your favourite puzzlers + "Popular this week" as a sort for filtered/search views.
+2. Default window 7 days rolling. Switch: **This week | This month | All time** ("All time" = today's list, unchanged).
+3. No "Today" tab.
+4. Count **distinct players**.
+5. The home page (`MostSolvedPuzzles`, hub) stays as is - the hub gets its own rework later.
+6. Layout: search + filters (unchanged) → "At events this week" strip → Popular list, **10 rows first + "Show more"** →
+   the other strips → the existing catalogue-browse section.
+7. No feature flag - straight to everyone; a revert is the rollback.
+8. Refresh often (every 10 minutes), never tell the user how often - no "refreshed every…" caption.
+9. **Secret, hidden-until and unreleased puzzles must NEVER appear anywhere in this feature** - covered by tests (below).
+10. Performance is critical: the first load must stay fast; measure the cold cache too. Clean UI and UX.
+
+Search, filters and their results behave exactly as today. Only the starting view (no search term, no filter) changes.
+
+## Ranking rules (one definition, `PopularPuzzles`)
+
+A result counts when it is: finished (`CountsAsSolve`), not suspicious, **entered** in the window (`tracked_at >= since`)
+**and solved** in it (`COALESCE(finished_at, tracked_at) >= date_trunc('day', since)` - a finish date entered as a day
+only compares as a date). About 16 % of a week's results are late entries; they must not make a puzzle look popular now.
+
+- Score = distinct players: `COUNT(DISTINCT player_id) + COUNT(*) FILTER (WHERE player_id IS NULL)` (an imported result
+  without a player counts as one).
+- Minimum 3 players. Ties: results desc, then puzzle id (stable pages). Keep the top 100 per window.
+- Windows: `week` = 7 days, `month` = 30 days. `all-time` is the existing list (`initial_puzzles_v6` path) - untouched.
+- **Thin window fallback:** the default view opens on `week`; if the week has fewer than 10 ranked puzzles (sandbox,
+  local DB, tests, a quiet week) it opens on `month`, and below 10 there on `all-time`. The switch shows the window
+  actually shown. An explicitly chosen window shows what it has (an empty week says so in one line and offers This month).
+
+### Why chip (at most one per row; priority event > rising > new)
+- **Event:** the event or series (series pick: `COALESCE(c.series_id, pst.competition_series_id)`) that at least 5
+  players AND at least a third of the puzzle's players in the window came through. Only publicly visible events/series
+  (`IsCompetitionPubliclyVisible`, `IsSeriesPubliclyVisible`). Text = the event/series name, linked to its page.
+- **Rising** (week only): players this week ≥ 10 and ≥ 3 × the weekly average of the 4 weeks before
+  (`players / ((prev28 + 4) / 4.0)` style smoothing so 0 → 0 is not infinite). Text e.g. "New this week" when prev = 0,
+  else "Rising".
+- **New:** the puzzle was approved (`COALESCE(approved_at, added_at)`) inside the window.
+
+## Strips (computed with the week ranking, same cron)
+
+| Strip | Rule | Size |
+|---|---|---|
+| At events this week | events/series with ≥ 5 counted players this week, ordered by players; each with its puzzles (≤ 4 shown) | ≤ 6 events |
+| Rising this week | rising rule above, ordered by lift; identical (brand, name) collapsed to one (advent calendars) | ≤ 12 |
+| New in the catalogue | approved in the last 30 days and solved by ≥ 1 player in the last 30 days, by players then newest | ≤ 12 |
+| Most wanted | distinct players adding it to a wishlist in the last 30 days, ≥ 3 | ≤ 12 |
+| From your favourite puzzlers | signed-in only: puzzles the viewer's favourite puzzlers solved in the last 7 days (count rule above), by how many favourites | ≤ 12 |
+
+A strip with fewer than 4 items is not shown. "From your favourite puzzlers" is per viewer: favourites the viewer may not
+see are skipped (`HiddenPlayers` both ways, `PrivateProfileAccess`); it shows a count ("2 of your favourites"), no names.
+
+## Secret puzzles - the hard rule
+
+A puzzle is **never** shown by this feature (list, chip, strip, events strip, load more, favourites, any JSON) when:
+`puzzle.approved = false`, or `hide_until > now`, or `hide_image_until > now` (unreleased / embargoed, secret competition
+puzzles, unboxed rounds, Ravensburger Puzzle Month placeholders - `SecretPuzzleHides` keeps both columns in sync for
+round rows that hide a puzzle everywhere), **or any competition round row of it is still hidden** - name or picture
+(`RoundPuzzleReveal::sqlHidden()` / `sqlImageHidden()` over `competition_round_puzzle` + `competition_round`): a round's
+own secret (`hideUntilRoundStarts` without `hidesEverywhere`) leaves the columns alone, and naming such a puzzle next to
+its event would reveal the round. Not "image hidden" - **the whole puzzle is left out**. One SQL helper
+(`PopularPuzzleVisibility::sqlVisible(puzzleAlias, nowParameter)`) carries the rule for every statement and the guard.
+
+The filtered/search "Popular this week" sort keeps today's result set and count (search rules unchanged); a puzzle failing
+the rule above simply has **no score** there (sorted with the unscored ones), re-checked at read time.
+
+Enforced twice:
+1. At compute time in every statement (`WHERE` on the three columns, `:now` from `ClockInterface`).
+2. **At read time on every request**: the cached payload is filtered by one cheap statement over its ids
+   (`SELECT id FROM puzzle WHERE id = ANY(:ids) AND <visible now>`), and event/series ids likewise through the public
+   visibility rules. So a puzzle made secret (or an event turned back into a draft) after the cache was built is gone at
+   once, not 10 minutes later.
+
+Tests (must exist before merge, in one file `tests/PopularPuzzlesSecretTest.php` or similar): fixture puzzles - one per
+case (hide_until ahead, hide_image_until ahead, unapproved, a round puzzle before its reveal) - each with ≥ 5 players'
+counted results in the window, so they would otherwise rank high. Assert none of them (by name AND by id) appears in:
+the ranking, every strip, chips, the events strip, the rendered `/en/puzzle` HTML (anonymous and signed in), the
+load-more answer, the filtered "Popular this week" sort, the favourites strip. Plus the late case: warm the cache, then
+set `hide_until` ahead, render again → absent. Register new routes taking a puzzle id in `SecretPuzzleRoutesTest` /
+`SecretPuzzleRouteCanaryTest`. New surfaces also go into `DraftCanaryTest` (event chips/strip), `SeriesPickCanaryTest`,
+`TrackerlessTimeCanaryTest`, and for the favourites strip `BlocklistCanaryTest` + `PrivateProfileCanaryTest`.
+
+## Caching and performance
+
+- One shared app-cache entry per payload (Redis `cache.app`, keys versioned: `popular_puzzles_v1_week`,
+  `popular_puzzles_v1_month`, `popular_strips_v1`), **fully hydrated** like `initial_puzzles_v6` (rows, tags, offer
+  counts, difficulty data, chip data) so the warm page costs the same statements as today plus the read-time visibility
+  guard (1-2 PK statements). Expiry 30 minutes.
+- Refreshed every 10 minutes by `myspeedpuzzling:refresh-popular-puzzles` (console command → message
+  `RefreshPopularPuzzles` → handler recomputes and overwrites the entries; prints the time per payload). Cron row in
+  `~/www/lily.srv/apps/myspeedpuzzling/cron.d` like `recalculate-community-stats` (an offset minute, e.g. `5-59/10`).
+- A miss (cold Redis, first deploy) computes on the request through `CacheInterface::get()` (its lock keeps a burst to
+  one computation). That cold path is measured and must stay acceptable (target: whole cold render < 500 ms on
+  production data; warm default view not slower than today).
+- Favourites strip (PR 2): per viewer, lazy-loaded (`loading="lazy"` component) so it never slows the first paint; the
+  player side (blocks, private profiles, removed favourites) is checked on every request, never cached; at most a cached
+  candidate list of puzzle ids, filtered by the read-time guard.
+- The refresh handler **overwrites** the entries in place (compute, then `get()` with beta `INF` or a `save()`), never
+  deletes first - readers always find the old value until the new one is written. Verify the console container and the
+  web container share the cache namespace (same image, `cache.prefix_seed` / `kernel.project_dir`): a test or a check that
+  the entry written by the command is the one the component reads. Test env: `cache.app` is a filesystem pool per
+  `TEST_TOKEN`, so "warm, then make secret, then render" really hits the cache.
+- Filtered "Popular this week" sort: reads the cached week scores (all puzzles with ≥ 1 counted player, not only the top
+  100 - store a compact `puzzleId => players` map, ~4k entries) and orders the filtered query by it
+  (`LEFT JOIN unnest(:ids::uuid[], :players::int[])`), puzzles without a score after, by most solved. No aggregate on
+  `puzzle_solving_time` per request.
+- Services holding per-request state implement `ResetInterface` (FrankenPHP worker mode).
+- Query budget test for the anonymous and signed-in default view.
+
+## UI
+
+- Reuse the existing puzzle row/card markup of the list (`PuzzleSearch` templates) - same look as today; the row's count
+  shows "N players" for week/month (existing "solved" count for All time). The chip sits on the row's meta line.
+- The window switch belongs to the `PuzzleSearch` component (`LiveProp` `period`, URL-mapped, **omitted from the URL when
+  `week`**, ignored as soon as a search term or a filter is set). A non-default period must not switch the page to
+  `loading="defer"` (the template's `app.request.query.count > 0` check ignores it), and `isDefault()` stays true.
+- 10 rows first; "Show more" appends 20 at a time from the cached top 100 (the existing client-side append through
+  `puzzle_search_items`, extended with the period), then a "Browse all puzzles" link (switches to All time).
+- Strips: horizontal native scrollers (`overflow-x:auto`, `scroll-snap`), small cards (picture, name, brand, one figure),
+  previous/next buttons on desktop pointers, never auto-advancing. Strip heading links nowhere new (no new pages).
+- Platforms (`is_ios()` / `is_android()` / `is_web()`): iOS - the switch styled as a segmented control (HIG); Android -
+  Material 3 single-select filter chips in a scrolling row (four long labels don't fit 360 dp as segmented buttons);
+  web - Bootstrap button group. No spinner on a switch (one cache read), no blips, row DOM ids = puzzle ids (stable for
+  the apps' background refresh - `NativeSnapshotPolicy` class B entry for `puzzles` updated if needed).
+- SEO: default view stays server-rendered (crawlable links in the first HTML); robots and canonical unchanged.
+- Translations: new keys in all 6 locales (en first, then cs, de, es, fr, ja) - `.claude/rules/translations.md`.
+
+## Delivery
+
+Two PRs, so the only surface showing other players' activity gets its own review.
+
+- **PR 1 (core)** - branch `feature/popular-puzzles`, worktree `.claude/worktrees/popular-puzzles`: ranking rules,
+  week/month cache + refresh command/message/handler, read-time guard, chips, the switch, "At events this week",
+  Rising, New in the catalogue, Most wanted, UI on all three platforms, translations, docs + rule file, secret tests.
+- **PR 2** - "From your favourite puzzlers" strip + "Popular this week" sort for filtered/search views.
+
+Steps per PR: backend agent → UI agent (same worktree, one after another) → parallel review (code + rules; secret +
+privacy audit; performance: cold/warm, production read-only EXPLAIN; browser check at 375 / 768 / 1280 px with iOS and
+Android user agents on a date-shifted preview database) → fixes → CI green → Jan's OK → merge → deploy → **then** the
+cron row in `~/www/lily.srv` (the command must exist first) → run the refresh once on production, record the cold
+timings, check Sentry.

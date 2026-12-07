@@ -2215,6 +2215,17 @@ competition_referees:
     "multiple_brands": "Plusieurs marques trouvées pour l'EAN %ean%. Veuillez en sélectionner une dans la liste."
     "multiple_puzzles": "Plusieurs puzzles trouvés pour l'EAN %ean%. Veuillez en sélectionner un dans la liste."
     "not_found": "Puzzle avec l'EAN %ean% non trouvé. Essayez de rechercher par nom ou ajoutez-le comme nouveau puzzle."
+  "suggestions":
+    "title": "Est-ce celui-ci ?"
+    "brand_code_matches": "Le code de marque correspond"
+    "same_product": "Même produit"
+    "this_one": "Celui-ci"
+    "chosen": "Choisi. À l'enregistrement, le code-barres scanné est aussi ajouté à ce puzzle."
+    "looking_up": "Recherche…"
+    "looks_like": "On dirait :"
+    "add_it": "L'ajouter"
+    "credit": "Données produit : Icecat"
+    "pieces": "%count% pièces"
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"

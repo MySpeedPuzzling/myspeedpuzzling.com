@@ -16,6 +16,11 @@ const isFromServer = (item) => typeof item.name === 'string';
 // answer is coming, a slow body gets LIST_TOTAL_TIMEOUT_MS in all (the brand list is ~80 KB compressed)
 const LIST_TIMEOUT_MS = 10000;
 const LIST_TOTAL_TIMEOUT_MS = 60000;
+// A missed scan asks Open Icecat (docs/features/barcode-scanner/missed-scan-suggestions.md): the server gives up after
+// 2.5 s, the page after this - and shows "Looking it up…" only when the answer is not there quickly
+const ICECAT_TIMEOUT_MS = 3000;
+const ICECAT_SPINNER_DELAY_MS = 250;
+
 const renderOption = (item, escape) => `<div>${isFromServer(item) ? item.text : escape(item.text ?? item.value ?? '')}</div>`;
 
 export default class extends Controller {
@@ -35,6 +40,12 @@ export default class extends Controller {
         allowNew: { type: Boolean, default: true },
         // The edit form's picker stays closed until asked for - its brand's puzzles are fetched only then
         optionsOnDemand: { type: Boolean, default: false },
+        // A missed scan's "Is it this one?" + Open Icecat (docs/features/barcode-scanner/missed-scan-suggestions.md):
+        // the link sent beside the save when a suggested puzzle is chosen, the Icecat lookup (absent = switched off)
+        suggestionLinkUrl: String,
+        suggestionLinkToken: String,
+        icecatUrl: String,
+        suggestionTexts: { type: Object, default: {} },
         // The event creation wizard: a picker left empty is "Decide later" - the form goes out without a puzzle
         optional: { type: Boolean, default: false },
         // The edit form: the result's own puzzle ({brand, option}) stays selectable where its brand's list leaves it
@@ -61,6 +72,10 @@ export default class extends Controller {
     _brandOptionsGeneration = 0;
     // A barcode scan's "which brand?" filter holds the other options back until the player picks or types
     _optionsHeldBack = null;
+    // A missed scan: the number of the latest one (an older Icecat answer is ignored) and the suggested puzzle the
+    // player picked - {puzzleId, ean}, linked when the form is sent with it still chosen
+    _missGeneration = 0;
+    _pendingLink = null;
 
     initialize() {
         this._onBrandConnect = this._onBrandConnect.bind(this);
@@ -69,6 +84,7 @@ export default class extends Controller {
         this._handleBarcodeScanned = this._handleBarcodeScanned.bind(this);
         this._onFormSubmit = this._onFormSubmit.bind(this);
         this._onFieldInvalid = this._onFieldInvalid.bind(this);
+        this._linkSuggestedOnSubmit = this._linkSuggestedOnSubmit.bind(this);
     }
 
     connect() {
@@ -96,6 +112,8 @@ export default class extends Controller {
         // behind Tom Select: the browser refuses the submit before any submit listener runs and points its
         // own "Fill out this field" bubble at an input nobody can see.
         this.formElement?.addEventListener('invalid', this._onFieldInvalid, true);
+
+        this.formElement?.addEventListener('submit', this._linkSuggestedOnSubmit);
     }
 
     disconnect() {
@@ -108,6 +126,8 @@ export default class extends Controller {
         document.removeEventListener('barcode-scanner:scanned', this._handleBarcodeScanned);
         document.removeEventListener('submit', this._onFormSubmit, true);
         this.formElement?.removeEventListener('invalid', this._onFieldInvalid, true);
+        this.formElement?.removeEventListener('submit', this._linkSuggestedOnSubmit);
+        this._missGeneration++;
 
         // A list request still running ends here; a reconnect starts a new one
         if (this._brandOptionsRequest) {
@@ -1201,6 +1221,9 @@ export default class extends Controller {
                 modalInstance.hide();
             }
 
+            // A new scan forgets what the last one suggested
+            this._clearMissSuggestions();
+
             // Handle response based on number of puzzles and brands found
             if (data.puzzles.length === 1) {
                 // Single puzzle found - auto-select
@@ -1217,6 +1240,10 @@ export default class extends Controller {
             } else {
                 // Nothing found - show new puzzle form
                 this._handlePuzzleNotFound(ean, null);
+            }
+
+            if (data.puzzles.length === 0) {
+                this._offerMissSuggestions(ean, data);
             }
         } catch (error) {
             console.error('Error searching puzzle by EAN:', error);
@@ -1361,5 +1388,346 @@ export default class extends Controller {
             this.scannerMessageTarget.textContent = message;
             this.scannerMessageTarget.classList.remove('d-none');
         }
+    }
+
+    // ---- A missed scan: "Is it this one?" + Open Icecat (docs/features/barcode-scanner/missed-scan-suggestions.md).
+    // Everything here comes on top of today's "not found" (brand chosen, new-puzzle fields, the EAN filled in), which
+    // stays exactly as it was when there is nothing to suggest or anything fails.
+
+    _clearMissSuggestions() {
+        this._missGeneration++;
+        this._pendingLink = null;
+        this.element.querySelector('[data-scan-suggestions]')?.remove();
+    }
+
+    async _offerMissSuggestions(ean, data) {
+        // Only the add-time form offers them (its template carries the link + texts) - other forms using this
+        // controller (a round's puzzle, the event wizard) keep today's "not found"
+        if (!this.hasScannerMessageTarget || !this.hasSuggestionLinkUrlValue) {
+            return;
+        }
+
+        const generation = this._missGeneration;
+        const suggestions = Array.isArray(data.suggestions) ? data.suggestions : [];
+
+        if (suggestions.length > 0) {
+            const panel = this._missPanel();
+            panel.append(this._suggestionList(ean, suggestions, this._text('brandCodeMatches')));
+            return;
+        }
+
+        if (!this.hasIcecatUrlValue || this.icecatUrlValue === '') {
+            return;
+        }
+
+        const abort = new AbortController();
+        const timeout = setTimeout(() => abort.abort(), ICECAT_TIMEOUT_MS);
+        let spinner = null;
+        const spinnerTimer = setTimeout(() => {
+            if (generation === this._missGeneration) {
+                spinner = this._spinnerLine();
+                this._missPanel().append(spinner);
+            }
+        }, ICECAT_SPINNER_DELAY_MS);
+
+        let answer = null;
+
+        try {
+            const response = await fetch(this.icecatUrlValue.replace('__EAN__', encodeURIComponent(ean)), {
+                signal: abort.signal,
+                headers: { Accept: 'application/json' },
+            });
+
+            if (response.ok) {
+                answer = await response.json();
+            }
+        } catch (error) {
+            // Slow, offline or refused - today's "not found" is all the player sees
+            answer = null;
+        } finally {
+            clearTimeout(timeout);
+            clearTimeout(spinnerTimer);
+        }
+
+        if (generation !== this._missGeneration) {
+            return;
+        }
+
+        spinner?.remove();
+
+        if (!answer || answer.found !== true || !answer.product) {
+            const panel = this.element.querySelector('[data-scan-suggestions]');
+            if (panel && panel.childElementCount === 0) {
+                panel.remove();
+            }
+            return;
+        }
+
+        this._renderIcecat(ean, answer);
+    }
+
+    _renderIcecat(ean, answer) {
+        const panel = this._missPanel();
+        const product = answer.product;
+        const parts = [product.brand, product.name, product.piecesCount ? this._piecesText(product.piecesCount) : null]
+            .filter((part) => typeof part === 'string' && part !== '');
+
+        const looksLike = document.createElement('div');
+        looksLike.className = 'mb-1';
+        looksLike.dataset.testid = 'scan-icecat-product';
+        looksLike.append(`${this._text('looksLike')} `);
+        const strong = document.createElement('strong');
+        strong.textContent = parts.join(' · ');
+        looksLike.append(strong);
+        panel.append(looksLike);
+
+        const candidates = Array.isArray(answer.candidates) ? answer.candidates : [];
+
+        if (candidates.length > 0) {
+            panel.append(this._suggestionList(ean, candidates, this._text('sameProduct')));
+        } else {
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'btn btn-outline-primary btn-sm mb-1';
+            add.dataset.testid = 'scan-icecat-add';
+            add.innerHTML = '<i class="bi-plus-circle me-1"></i>';
+            add.append(this._text('addIt'));
+            add.addEventListener('click', () => {
+                add.disabled = true;
+                this._addFromIcecat(answer).finally(() => add.remove());
+            });
+            panel.append(add);
+        }
+
+        // Open Icecat's licence asks for the credit wherever its data is shown
+        const credit = document.createElement('div');
+        credit.className = 'text-muted';
+        credit.style.fontSize = '0.75rem';
+        credit.textContent = this._text('credit');
+        panel.append(credit);
+    }
+
+    _suggestionList(ean, suggestions, tagText) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mb-1';
+        wrapper.dataset.testid = 'scan-suggestions';
+
+        const title = document.createElement('div');
+        title.className = 'fw-semibold mb-1';
+        title.textContent = this._text('title');
+        wrapper.append(title);
+
+        const list = document.createElement('div');
+        list.className = 'd-flex flex-column gap-1';
+
+        suggestions.forEach((suggestion) => {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'btn btn-light btn-sm text-start d-flex align-items-center gap-2 py-1 w-100';
+            row.dataset.puzzleId = suggestion.id;
+
+            const image = document.createElement('img');
+            image.src = suggestion.imageUrl;
+            image.alt = '';
+            image.width = 40;
+            image.height = 40;
+            image.loading = 'lazy';
+            image.className = 'rounded-1 flex-shrink-0';
+            image.style.objectFit = 'cover';
+
+            const text = document.createElement('span');
+            text.className = 'flex-grow-1 min-w-0';
+            const name = document.createElement('span');
+            name.className = 'd-block text-truncate fw-medium';
+            name.textContent = suggestion.name;
+            const details = document.createElement('span');
+            details.className = 'd-block small text-muted text-truncate';
+            details.textContent = [suggestion.brandName, this._piecesText(suggestion.piecesCount), suggestion.brandCode]
+                .filter((part) => part).join(' · ');
+            const tag = document.createElement('span');
+            tag.className = 'badge text-bg-success fw-normal';
+            tag.textContent = tagText;
+            text.append(name, details, tag);
+
+            const action = document.createElement('span');
+            action.className = 'small text-primary text-nowrap fw-medium';
+            action.textContent = this._text('thisOne');
+
+            row.append(image, text, action);
+            row.addEventListener('click', () => this._chooseSuggestion(ean, suggestion, wrapper));
+            list.append(row);
+        });
+
+        wrapper.append(list);
+
+        return wrapper;
+    }
+
+    async _chooseSuggestion(ean, suggestion, wrapper) {
+        const generation = this._missGeneration;
+        const selected = await this._selectSuggested(suggestion);
+
+        if (!selected || generation !== this._missGeneration) {
+            return;
+        }
+
+        this._pendingLink = { puzzleId: suggestion.id, ean };
+
+        // The picked row stays, marked; the others go - the picker above now shows the puzzle
+        wrapper.querySelectorAll('button[data-puzzle-id]').forEach((row) => {
+            if (row.dataset.puzzleId !== suggestion.id) {
+                row.remove();
+            } else {
+                row.disabled = true;
+                row.classList.replace('btn-light', 'btn-outline-success');
+            }
+        });
+
+        const chosen = document.createElement('div');
+        chosen.className = 'small mt-1';
+        chosen.dataset.testid = 'scan-suggestion-chosen';
+        chosen.innerHTML = '<i class="bi-check-circle-fill text-success me-1"></i>';
+        chosen.append(this._text('chosen'));
+        wrapper.append(chosen);
+    }
+
+    async _selectSuggested(suggestion) {
+        const brandTom = this.brandTarget.tomselect;
+        const puzzleTom = this.puzzleTarget.tomselect;
+
+        if (!brandTom || !puzzleTom) {
+            return false;
+        }
+
+        if (!brandTom.getOption(suggestion.brandId)) {
+            brandTom.addOption({ value: suggestion.brandId, text: escapeHtml(suggestion.brandName), name: suggestion.brandName });
+        }
+
+        if (brandTom.getValue() !== suggestion.brandId) {
+            brandTom.setValue(suggestion.brandId);
+        }
+
+        if (this._puzzleOptionsFetchPromise) {
+            await this._puzzleOptionsFetchPromise;
+        }
+
+        // As _handlePuzzleFound(): Tom Select finishes taking the brand's options first
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        if (!puzzleTom.options[suggestion.id] && suggestion.option) {
+            puzzleTom.addOption(suggestion.option);
+        }
+
+        puzzleTom.setValue(suggestion.id);
+
+        return puzzleTom.getValue() === suggestion.id;
+    }
+
+    // "Add it": what Icecat says fills only what the player left empty - the name as a new puzzle, pieces, brand code
+    async _addFromIcecat(answer) {
+        const brandTom = this.brandTarget.tomselect;
+        const puzzleTom = this.puzzleTarget.tomselect;
+        const product = answer.product;
+
+        if (!brandTom || !puzzleTom) {
+            return;
+        }
+
+        if (!brandTom.getValue()) {
+            const brand = answer.brand ?? { id: product.brand, name: null };
+
+            if (!brandTom.getOption(brand.id)) {
+                // Ours: a server option; else typed text, like a player's new brand (ManufacturerResolver on save)
+                brandTom.addOption(brand.name ? { value: brand.id, text: escapeHtml(brand.name), name: brand.name } : { value: brand.id, text: brand.id });
+            }
+
+            brandTom.setValue(brand.id);
+        }
+
+        if (this._puzzleOptionsFetchPromise) {
+            await this._puzzleOptionsFetchPromise;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        if (product.name && !puzzleTom.getValue()) {
+            if (!puzzleTom.options[product.name]) {
+                puzzleTom.addOption({ value: product.name, text: product.name });
+            }
+            puzzleTom.setValue(product.name);
+        }
+
+        if (!this.hasNewPuzzleTarget) {
+            return;
+        }
+
+        this._fillIfEmpty(this.newPuzzleTarget.querySelector('input[name$="[puzzlePiecesCount]"]'), product.piecesCount);
+        this._fillIfEmpty(this.newPuzzleTarget.querySelector('input[name*="[puzzleBrandCodes]"]'), product.brandCode);
+    }
+
+    _fillIfEmpty(input, value) {
+        if (!input || value === null || value === undefined || input.value.trim() !== '') {
+            return;
+        }
+
+        input.value = String(value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    // The form goes out with the picked suggestion still chosen: the scanned code goes on that puzzle, beside the save
+    // (never instead of it - the answer is not even read)
+    _linkSuggestedOnSubmit(event) {
+        const pending = this._pendingLink;
+
+        if (event.defaultPrevented || !pending || !this.hasSuggestionLinkUrlValue || this.puzzleTarget.value !== pending.puzzleId) {
+            return;
+        }
+
+        this._pendingLink = null;
+
+        fetch(this.suggestionLinkUrlValue.replace('__PUZZLE__', encodeURIComponent(pending.puzzleId)), {
+            method: 'POST',
+            keepalive: true,
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-Token': this.suggestionLinkTokenValue,
+            },
+            body: JSON.stringify({ ean: pending.ean }),
+        }).catch(() => {});
+    }
+
+    _missPanel() {
+        let panel = this.element.querySelector('[data-scan-suggestions]');
+
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.className = 'mt-2 pt-2 border-top';
+            panel.dataset.scanSuggestions = '';
+            this.scannerMessageTarget.append(panel);
+            this.scannerMessageTarget.classList.remove('d-none');
+        }
+
+        return panel;
+    }
+
+    _spinnerLine() {
+        const line = document.createElement('div');
+        line.className = 'd-flex align-items-center gap-2 text-muted';
+        line.dataset.testid = 'scan-icecat-looking-up';
+        line.setAttribute('role', 'status');
+        line.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+        line.append(this._text('lookingUp'));
+
+        return line;
+    }
+
+    _text(key) {
+        return this.suggestionTextsValue?.[key] ?? '';
+    }
+
+    _piecesText(count) {
+        return count ? this._text('pieces').replace('__COUNT__', String(count)) : '';
     }
 }

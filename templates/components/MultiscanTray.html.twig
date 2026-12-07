@@ -437,6 +437,26 @@
                 {% endif %}
 
                 {% if not this.quickAddOpen %}
+                    {# "Is it this one?" - the brand code in the barcode (docs/features/barcode-scanner/missed-scan-suggestions.md) #}
+                    {% set suggestions = computed.resolveSuggestions %}
+                    {% if suggestions|length > 0 %}
+                        <div class="fw-medium small mb-1">{{ 'scan.suggestions.title'|trans }}</div>
+                        <div class="d-flex flex-column gap-1 mb-3" data-testid="multiscan-scan-suggestions">
+                            {% for candidate in suggestions %}
+                                <button type="button" class="btn btn-outline-secondary btn-sm text-start d-flex align-items-center gap-2 py-1"
+                                        data-action="live#action" data-live-action-param="link" data-live-puzzle-id-param="{{ candidate.puzzleId }}">
+                                    {{ lazy_puzzle_image(candidate.puzzleImage, 'puzzle_small', candidate.puzzleName, 999, 40, 'rounded-1', 40, candidate.puzzleImageRatio) }}
+                                    <span class="flex-grow-1 min-w-0">
+                                        <span class="d-block text-truncate">{{ candidate.puzzleName }}</span>
+                                        <span class="d-block small text-muted">{{ candidate.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': candidate.piecesCount})|raw }}</span>
+                                        <span class="badge text-bg-success-subtle text-success-emphasis fw-normal">{{ 'scan.suggestions.brand_code_matches'|trans }}{% if candidate.puzzleIdentificationNumber %} · {{ puzzle_brand_codes(candidate.puzzleIdentificationNumber)|join(', ') }}{% endif %}</span>
+                                    </span>
+                                    <span class="small text-primary text-nowrap"><i class="bi-link-45deg"></i> {{ 'scan.suggestions.this_one'|trans }}</span>
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
                     <label class="form-label small mb-1" for="multiscan-resolve-query">{{ 'multiscan.resolve.search_label'|trans }}</label>
                     <input type="search" id="multiscan-resolve-query" class="form-control form-control-sm mb-2" data-model="debounce(300)|resolveQuery" value="{{ this.resolveQuery }}" placeholder="{{ 'multiscan.resolve.search_placeholder'|trans }}" autocomplete="off" autofocus>
 

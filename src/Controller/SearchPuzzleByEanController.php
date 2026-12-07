@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Query\GetManufacturers;
+use SpeedPuzzling\Web\Query\FindPuzzlesByBrandCodeInEan;
 use SpeedPuzzling\Web\Query\FindPuzzlesByScannedEan;
 use SpeedPuzzling\Web\Services\PuzzleChoicesBuilder;
+use SpeedPuzzling\Web\Services\ScanSuggestionRows;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,6 +20,8 @@ final class SearchPuzzleByEanController extends AbstractController
         readonly private FindPuzzlesByScannedEan $findPuzzlesByScannedEan,
         readonly private GetManufacturers $getManufacturers,
         readonly private PuzzleChoicesBuilder $puzzleChoicesBuilder,
+        readonly private FindPuzzlesByBrandCodeInEan $findPuzzlesByBrandCodeInEan,
+        readonly private ScanSuggestionRows $scanSuggestionRows,
     ) {
     }
 
@@ -49,6 +53,12 @@ final class SearchPuzzleByEanController extends AbstractController
                 'brands' => $brands,
                 'ean' => $ean,
                 'correctedEan' => null,
+                // "Is it this one?" (docs/features/barcode-scanner/missed-scan-suggestions.md)
+                'suggestions' => $this->scanSuggestionRows->rows(
+                    $this->findPuzzlesByBrandCodeInEan->byScannedCode($ean),
+                    $request->getLocale(),
+                    ScanSuggestionRows::REASON_BRAND_CODE,
+                ),
             ]);
         }
 

@@ -2221,6 +2221,17 @@ badges:
     "not_found": "Puzzle s EAN %ean% nebylo nalezeno. Zkuste hledat podle názvu nebo přidejte nové puzzle."
     "multiple_brands": "Pro EAN %ean% bylo nalezeno více značek. Vyberte jednu z nabídky."
     "multiple_puzzles": "Pro EAN %ean% bylo nalezeno více puzzlí. Vyberte jedno z nabídky."
+  "suggestions":
+    "title": "Není to tohle?"
+    "brand_code_matches": "Kód značky sedí"
+    "same_product": "Stejný výrobek"
+    "this_one": "Tohle"
+    "chosen": "Vybráno. Po uložení se naskenovaný čárový kód přidá i k tomuto puzzle."
+    "looking_up": "Hledáme…"
+    "looks_like": "Vypadá to na:"
+    "add_it": "Přidat"
+    "credit": "Údaje o výrobku: Icecat"
+    "pieces": "%count% dílků"
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"

@@ -311,7 +311,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser->restart();
         $crawler = $browser->request('GET', '/native/en/welcome');
         self::assertResponseIsSuccessful();
-        $today = $crawler->filter('[data-testid="native-welcome-today"]')->text();
+        $today = $crawler->filter('[data-testid="community-today"]')->text();
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $today, 'No canary: the guest Home names nobody.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $today, 'The guest Home names a player somebody blocked.');
     }

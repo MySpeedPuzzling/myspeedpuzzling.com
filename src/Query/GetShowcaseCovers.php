@@ -8,10 +8,10 @@ use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 
 /**
- * Catalogue facts for the apps' guest Home (NativeGuestHome, docs/features/mobile-apps/guest-home.md): the covers of
- * its drifting puzzle wall and how many puzzles the catalogue holds. Puzzles only - nobody is named, no viewer matters.
+ * The covers of the drifting puzzle wall (CommunityShowcase, docs/features/mobile-apps/guest-home.md - the apps' guest
+ * Home now, the web homepage next). Puzzles only - nobody is named, no viewer matters.
  */
-readonly final class GetGuestHomeShowcase
+readonly final class GetShowcaseCovers
 {
     // The wall's tiles are landscape (4:3-ish): a portrait or square cover cropped into one loses its picture
     public const float MIN_RATIO = 1.15;
@@ -24,12 +24,13 @@ readonly final class GetGuestHomeShowcase
     }
 
     /**
-     * The image paths of the most solved puzzles with a landscape cover. A cover held back (`hide_image_until`) or a
-     * puzzle still secret (`hide_until`, a competition's puzzle before its reveal) never shows.
+     * The image paths of the most solved approved puzzles with a landscape cover. A cover held back
+     * (`hide_image_until`) or a puzzle still secret (`hide_until`, a competition's puzzle before its reveal) never shows.
+     * A brand left off the wall would be a condition on `puzzle.manufacturer_id` here.
      *
      * @return list<string>
      */
-    public function wallCovers(int $limit): array
+    public function mostSolved(int $limit): array
     {
         $query = <<<SQL
 SELECT puzzle.image
@@ -54,24 +55,5 @@ SQL;
         ])->fetchFirstColumn();
 
         return $images;
-    }
-
-    /**
-     * The puzzles of the catalogue - all of them but a secret one before its reveal (`hide_until`), the ones waiting
-     * for approval too: the number Jan quotes (2026-12-07, 49,364 then); the wall shows approved covers only
-     */
-    public function cataloguePuzzles(): int
-    {
-        $query = <<<SQL
-SELECT COUNT(*)
-FROM puzzle
-WHERE puzzle.hide_until IS NULL OR puzzle.hide_until <= CAST(:now AS timestamp)
-SQL;
-
-        $count = $this->database->executeQuery($query, [
-            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-        ])->fetchOne();
-
-        return is_numeric($count) ? (int) $count : 0;
     }
 }

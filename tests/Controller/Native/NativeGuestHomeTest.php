@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Services\Native\NativeGuestHome;
+use SpeedPuzzling\Web\Services\CommunityShowcase;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -15,7 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * The apps' guest Home (docs/features/mobile-apps/guest-home.md): the wall of covers, the catalogue's numbers and
- * today's community - one snapshot for every guest, with the widget's rules for who is named.
+ * today's community (CommunityShowcase) - one snapshot for every guest, with the widget's rules for who is named.
  */
 final class NativeGuestHomeTest extends WebTestCase
 {
@@ -41,15 +41,15 @@ final class NativeGuestHomeTest extends WebTestCase
         );
         $solvedPuzzles = $connection->fetchOne('SELECT COUNT(*) FROM puzzle_statistics WHERE solved_times_count > 0');
         self::assertIsNumeric($solvedPuzzles);
-        self::assertGreaterThanOrEqual(NativeGuestHome::WALL_MINIMUM + 2, (int) $solvedPuzzles, 'No canary: too few solved puzzles in the fixtures for a wall.');
+        self::assertGreaterThanOrEqual(CommunityShowcase::WALL_MINIMUM + 2, (int) $solvedPuzzles, 'No canary: too few solved puzzles in the fixtures for a wall.');
 
         $crawler = $browser->request('GET', self::URL, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
 
         self::assertResponseIsSuccessful();
-        $wall = $crawler->filter('[data-testid="native-welcome-wall"]');
+        $wall = $crawler->filter('[data-testid="cover-wall"]');
         self::assertCount(1, $wall);
         self::assertSame('true', $wall->attr('aria-hidden'));
-        self::assertCount(4, $wall->filter('.guest-home-wall-row'));
+        self::assertCount(4, $wall->filter('.cover-wall-row'));
         // Each row's six covers twice (a seamless loop)
         self::assertCount(48, $wall->filter('img'));
         $html = $wall->html();
@@ -57,14 +57,14 @@ final class NativeGuestHomeTest extends WebTestCase
         self::assertStringNotContainsString(self::HELD_BACK_IMAGE, $html, 'A held-back cover is on the wall.');
         self::assertStringNotContainsString('portrait-cover', $html, 'A portrait cover is cropped into a landscape tile.');
         // The drift goes on from the clock, it never starts over on a Home tap
-        self::assertMatchesRegularExpression('/animation-delay: -\d+s/', (string) $wall->filter('.guest-home-wall-row')->first()->attr('style'));
+        self::assertMatchesRegularExpression('/animation-delay: -\d+s/', (string) $wall->filter('.cover-wall-row')->first()->attr('style'));
     }
 
     public function testFewCoversLeaveTheWallOutAndRepeatWhenEnough(): void
     {
-        self::assertSame([], NativeGuestHome::rows(['a', 'b', 'c']));
+        self::assertSame([], CommunityShowcase::rows(['a', 'b', 'c']));
 
-        $rows = NativeGuestHome::rows(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']);
+        $rows = CommunityShowcase::rows(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']);
         self::assertCount(4, $rows);
         foreach ($rows as $row) {
             self::assertCount(6, $row);
@@ -88,19 +88,19 @@ final class NativeGuestHomeTest extends WebTestCase
         $crawler = $browser->request('GET', self::URL, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
 
         self::assertResponseIsSuccessful();
-        $today = $crawler->filter('[data-testid="native-welcome-today"]');
+        $today = $crawler->filter('[data-testid="community-today"]');
         self::assertCount(1, $today);
-        $solves = $today->filter('a.guest-home-solve');
+        $solves = $today->filter('a.community-today-solve');
         self::assertCount(3, $solves);
         // The newest first: the relax solve has no time, only when
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $solves->eq(0)->text());
-        self::assertCount(0, $solves->eq(0)->filter('.guest-home-solve-seconds'));
-        self::assertCount(1, $solves->eq(0)->filter('.guest-home-solve-ago'));
+        self::assertCount(0, $solves->eq(0)->filter('.community-today-seconds'));
+        self::assertCount(1, $solves->eq(0)->filter('.community-today-ago'));
         // Under an hour without the empty hours
-        self::assertSame('36:40', $solves->eq(1)->filter('.guest-home-solve-seconds')->text());
+        self::assertSame('36:40', $solves->eq(1)->filter('.community-today-seconds')->text());
         self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, $solves->eq(0)->attr('href'));
-        self::assertSame('/en/recent-activity', $today->filter('[data-testid="native-welcome-today-more"]')->attr('href'));
-        self::assertMatchesRegularExpression('/\d+ puzzles finished by \d+ puzzlers?/', $today->filter('.guest-home-today-sum')->text());
+        self::assertSame('/en/recent-activity', $today->filter('[data-testid="community-today-more"]')->attr('href'));
+        self::assertMatchesRegularExpression('/\d+ puzzles finished by \d+ puzzlers?/', $today->filter('.community-today-sum')->text());
     }
 
     public function testTheNumbersAreRoundedDownFloors(): void

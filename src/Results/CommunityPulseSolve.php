@@ -21,7 +21,7 @@ readonly final class CommunityPulseSolve
         public string $playerName,
         public null|string $playerCountry,
         public DateTimeImmutable $trackedAt,
-        // For the apps' guest Home card (NativeGuestHome) - the widget's JSON does not carry them
+        // For "Today in the community" (CommunityShowcase) - the widget's JSON does not carry them
         public string $puzzleId,
         // NULL while the puzzle's image is held back (`hide_image_until`) or it has none
         public null|string $puzzleImage,

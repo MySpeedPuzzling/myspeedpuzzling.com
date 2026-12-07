@@ -188,6 +188,12 @@ return App::config([
                     'adapters' => ['cache.app'],
                     'default_lifetime' => 180,
                 ],
+                // The first screen's community showcase (CommunityShowcase: the cover wall + today in the community, the
+                // apps' guest Home): one snapshot for everybody, 10 minutes. Disposable
+                'community_showcase_cache' => [
+                    'adapters' => ['cache.app'],
+                    'default_lifetime' => 600,
+                ],
                 // The apps' home-screen widget payload (NativeWidgetCommunity): one snapshot for everybody, 10 minutes -
                 // every installed widget asks every 30 minutes, the statements run once per snapshot. Disposable
                 'native_widget_cache' => [

@@ -17260,12 +17260,6 @@ native_app:
         subline: "Zapisuj si každé složené puzzle, v klidu i na čas, a sleduj, co skládají puzzleři z celého světa."
         # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
         numbers: "%puzzles% puzzle · %puzzlers% puzzlerů"
-        # The last 24 hours (GetCommunityPulse): "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
-        today:
-            title: "Dnes v komunitě"
-            solved: "{1}%number% složené puzzle|[2,4]%number% složená puzzle|[0,Inf[%number% složených puzzle"
-            puzzlers: "{1}od %number% puzzlera|[0,Inf[od %number% puzzlerů"
-            more: "Podívej se, co se právě skládá"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Domů"
@@ -18411,3 +18405,10 @@ result_photos:
         pagination: "Stránky s fotkami"
         previous: "Předchozí stránka"
         next: "Další stránka"
+# Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
+# "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
+community_today:
+    title: "Dnes v komunitě"
+    solved: "{1}%number% složené puzzle|[2,4]%number% složená puzzle|[0,Inf[%number% složených puzzle"
+    puzzlers: "{1}od %number% puzzlera|[0,Inf[od %number% puzzlerů"
+    more: "Podívej se, co se právě skládá"

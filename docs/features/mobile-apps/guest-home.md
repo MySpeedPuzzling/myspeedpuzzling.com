@@ -14,8 +14,8 @@ seconds.
 1. **The puzzle wall**: four tilted rows of real puzzle covers drifting sideways, fading to white where the text
    starts. The rows behind the text are quieter so nothing competes with it (Jan on the emulator, 2026-12-07: full opacity
    was too busy, 30 % too faint): the third (behind the title and subline) and the fourth (Jan's round 2) at 65 %. Decorative (`aria-hidden`).
-2. **The numbers pill**: the mascot + "49,000+ puzzles · 12,500+ puzzlers" - every puzzle of the catalogue but a secret
-   one (`hide_until`) and the registered players, rounded down to the nearest 500 (`RoundedDownCount`, Twig
+2. **The numbers pill**: the mascot + "49,000+ puzzles · 12,500+ puzzlers" - every approved puzzle of the catalogue but a secret
+   one (`hide_until`, `CatalogueNumbersProvider`) and the registered players, rounded down to the nearest 500 (`RoundedDownCount`, Twig
    `|rounded_down`) and written with the locale's thousands separator like the store listings (en 12,500 · cs/fr
    12 500 · de/es 12.500); below 1,000 as it is. It never counts up (the page is loaded fresh on every Home tap).
 3. **Title + subline**: "Your puzzles, all in one place" / "Keep every puzzle you finish, at your own pace or against
@@ -35,22 +35,30 @@ goes.
 
 ## Data and caching
 
-`NativeGuestHome` - one snapshot for every guest, its own entries in the widget's cache pool `native_widget_cache`
-(never the widget's: `community_v1.json` is native contract and its ETag a hash of the payload), plain arrays:
+Built to be reused by the web homepage next round (Jan 2026-12-07 - not built for the web yet): the data service, the
+round-down helper and the two partials are platform-neutral; the apps' look comes from a modifier class.
 
-- `community()` - 10 minutes: `GetCommunityPulse::lastDay()`, the widget's rules for who is named (public players
+`CommunityShowcase` (`src/Services/`) - one snapshot for everybody, its own cache pool `community_showcase_cache`
+(never the widget's entry: `community_v1.json` is native contract and its ETag a hash of the payload), plain arrays:
+
+- `today()` - 10 minutes: `GetCommunityPulse::lastDay()`, the widget's rules for who is named (public players
   nobody blocked, solo results with a tracker, not imported, not suspicious, no secret puzzle). The solves carry the
   puzzle id and its image (`hide_image_until` respected) since 2026-12-07; the widget's JSON does not.
-- `wall()` - 10 minutes (a cover held back or a puzzle made secret leaves the wall soon): `GetGuestHomeShowcase::wallCovers(24)` = the most solved approved puzzles with a landscape
+- `wall()` - 10 minutes (a cover held back or a puzzle made secret leaves the wall soon): `GetShowcaseCovers::mostSolved(24)` = the most solved approved puzzles with a landscape
   cover (`image_ratio` 1.15-1.9; held-back covers and secret puzzles never). Fewer than 8 covers (a young catalogue,
   dev) leave the wall out (`guest-home--plain`); fewer than 24 repeat.
-- `cataloguePuzzles()` - a minute, like `HomepageStatistics` (the puzzlers' count comes from there).
+- The pill's numbers reuse what the site already quotes: `CatalogueNumbersProvider` (approved, not secret puzzles -
+  the homepage's and the tracker page's number, 6 hours) and `HomepageStatistics` (players, a minute).
+
+Partials: `_cover_wall.html.twig` (`rows`, `modifier`) and `_community_today.html.twig` (`today`, `modifier`), texts
+`community_today.*`; styles `assets/styles/_community-showcase.scss` - `.cover-wall--app`, `.community-today--app`
+and the page's own `.guest-home*` (under `html.native-app`).
 
 Canaries: `BlocklistCanaryTest` and `PrivateProfileCanaryTest` (the widget's tests request the guest Home too).
 Tests: `NativeGuestHomeTest`, `NativeEndpointsTest`, `AccountDeletedNoticeTest`.
 
 To leave a brand's covers off the wall (asked 2026-12-07: Disney?), add a condition on `puzzle.manufacturer_id` in
-`GetGuestHomeShowcase::wallCovers()`.
+`GetShowcaseCovers::mostSolved()`.
 
 ## Motion
 
@@ -62,6 +70,6 @@ on a `$gray-200` tile.
 
 ## Platforms
 
-Styles: `assets/styles/_native-guest-home.scss`, all under `html.native-app` (the page is apps-only). iOS 26: the page
+Styles: `assets/styles/_community-showcase.scss` (see above). iOS 26: the page
 scrolls under the glass top bar and the floating tab bar; Android: below the solid Material bar. The web homepage hero
 in the same spirit is a separate next round (Jan 2026-12-07).

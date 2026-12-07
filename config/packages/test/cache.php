@@ -109,6 +109,10 @@ return App::config([
                     'tags' => true,
                 ],
                 // Built from the times a test seeds and DAMA rolls back - never what an earlier test saw
+                'community_showcase_cache' => [
+                    'adapters' => ['cache.adapter.array'],
+                ],
+                // Built from the times a test seeds and DAMA rolls back - never what an earlier test saw
                 'native_widget_cache' => [
                     'adapters' => ['cache.adapter.array'],
                 ],

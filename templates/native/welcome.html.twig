@@ -13,24 +13,10 @@
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
 {% block full_content %}
-    {# The page is loaded fresh on every Home tap (NativeSnapshotPolicy never keeps it): the drift goes on from where the clock is, it does not start over #}
-    {% set wall_clock = now()|date('U') %}
+    {# The page is loaded fresh on every Home tap (NativeSnapshotPolicy never keeps it) - the wall's drift goes on from the clock #}
     <section class="guest-home{{ wall_rows is empty ? ' guest-home--plain' }}" data-testid="native-welcome" data-controller="native-auth-gate">
         {% if wall_rows is not empty %}
-            <div class="guest-home-wall" aria-hidden="true" data-testid="native-welcome-wall">
-                <div class="guest-home-wall-tilt">
-                    {% for row in wall_rows %}
-                        {% set duration = 60 + loop.index0 * 10 %}
-                        <div class="guest-home-wall-row{{ loop.last ? ' guest-home-wall-row--faint' }}" style="animation-duration: {{ duration }}s; animation-delay: -{{ wall_clock % duration }}s">
-                            {% for pass in 1..2 %}
-                                {% for image in row %}
-                                    <img src="{{ image|puzzle_image('puzzle_small') }}" alt="" width="200" height="147" decoding="async">
-                                {% endfor %}
-                            {% endfor %}
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
+            {{ include('_cover_wall.html.twig', {rows: wall_rows, modifier: 'app'}) }}
         {% endif %}
 
         {# Right after the app's own account was deleted (AccountDeletedNoticeCookie, a few seconds after its first show): calm, nothing about the account - floats over the wall, nothing moves #}
@@ -65,33 +51,8 @@
                 <a href="{{ native_bridge_component('tab-links') ? path('native_tab', {tab: 'puzzles'}) : path('puzzles') }}" data-testid="native-welcome-browse">{{ 'native_app.welcome.browse'|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
             </p>
 
-            {# The last 24 hours of the community, the widget's rules (GetCommunityPulse): public players nobody blocked, solo solves, nothing suspicious #}
             {% if community.latest is not empty %}
-                <div class="guest-home-today" data-testid="native-welcome-today">
-                    <div class="guest-home-today-head">
-                        <h2>{{ 'native_app.welcome.today.title'|trans }}</h2>
-                        <span class="guest-home-today-dot" aria-hidden="true"></span>
-                    </div>
-                    <p class="guest-home-today-sum">
-                        {{ 'native_app.welcome.today.solved'|trans({'%count%': community.solved, '%number%': '<b>' ~ community.solved|locale_number ~ '</b>'})|raw }}
-                        {{ 'native_app.welcome.today.puzzlers'|trans({'%count%': community.puzzlers, '%number%': '<b>' ~ community.puzzlers|locale_number ~ '</b>'})|raw }}
-                    </p>
-                    {% for solve in community.latest %}
-                        <a class="guest-home-solve" href="{{ path('puzzle_detail', {puzzleId: solve.puzzleId}) }}">
-                            <img src="{{ solve.image|puzzle_image('puzzle_small') }}" alt="" width="200" height="147" loading="lazy" decoding="async">
-                            <span class="guest-home-solve-text">
-                                <span class="guest-home-solve-puzzle">{{ solve.puzzle }}</span>
-                                <span class="guest-home-solve-meta">{{ solve.player }} · {{ 'pieces_count'|trans({'%count%': solve.pieces})|raw }}</span>
-                            </span>
-                            <span class="guest-home-solve-time">
-                                {% if solve.seconds is not null %}<span class="guest-home-solve-seconds">{{ solve.seconds|shortTime }}</span>{% endif %}
-                                <span class="guest-home-solve-ago">{{ solve.at|ago }}</span>
-                            </span>
-                        </a>
-                    {% endfor %}
-                    {# The live feed - the page the home-screen widget opens too (NativeWidgetOpenController); public, guests welcome #}
-                    <a class="guest-home-today-more" href="{{ path('recent_activity') }}" data-testid="native-welcome-today-more">{{ 'native_app.welcome.today.more'|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
-                </div>
+                {{ include('_community_today.html.twig', {today: community, modifier: 'app'}) }}
             {% endif %}
         </div>
     </section>

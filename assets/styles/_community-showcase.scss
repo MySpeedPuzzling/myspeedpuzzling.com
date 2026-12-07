@@ -1,0 +1,282 @@
+// The community showcase of a first screen (docs/features/mobile-apps/guest-home.md): the drifting wall of puzzle
+// covers (`_cover_wall.html.twig`) and "Today in the community" (`_community_today.html.twig`), each looked by a
+// modifier - `--app` = the apps' guest Home (templates/native/welcome.html.twig, whose own layout is the
+// `.guest-home*` part below, apps only). The web homepage gets its own modifier in a later round.
+
+@keyframes cover-wall-drift {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+
+// ---- The cover wall, the apps' look: behind the top of the page, the text starts on its fade ----
+.cover-wall--app {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 22.5rem;
+    overflow: hidden;
+    pointer-events: none;
+
+    // The text starts on this fade: the covers stay visible above it and fade almost to white behind the subline
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 4.375rem 0 0;
+        background: linear-gradient(to bottom, rgba($white, 0) 0%, rgba($white, .72) 34%, rgba($white, .84) 62%, $white 100%);
+    }
+
+    .cover-wall-tilt {
+        position: absolute;
+        top: -.875rem;
+        left: -4.5rem;
+        right: -4.5rem;
+        display: grid;
+        gap: .625rem;
+        transform: rotate(-7deg);
+    }
+
+    // Each row holds its covers twice and moves by half its width: the loop has no seam. The covers carry their right
+    // margin themselves (a flex gap would leave half a gap at the seam). Duration and the clock's delay come inline.
+    .cover-wall-row {
+        display: flex;
+        width: max-content;
+        animation: cover-wall-drift 60s linear infinite;
+
+        &:nth-child(2) { animation-direction: reverse; margin-left: -3.75rem; }
+        // The third row runs behind the title and the subline, the fourth behind the subline and the buttons: quieter,
+        // so nothing there competes with the text (Jan 2026-12-07 on the emulator: full was too busy, .3 too faint)
+        &:nth-child(3) { margin-left: -1.25rem; opacity: .65; }
+
+        img {
+            flex: 0 0 auto;
+            width: 7.375rem;
+            height: 5.4375rem;
+            margin-right: .625rem;
+            object-fit: cover;
+            border-radius: .5rem;
+            background: $gray-200;
+            box-shadow: 0 4px 10px -4px rgba($gray-900, .35);
+        }
+    }
+
+    .cover-wall-row--last {
+        opacity: .65;
+        margin-left: -5.625rem;
+        animation-direction: reverse;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .cover-wall-row { animation: none; }
+    }
+}
+
+// ---- Today in the community, the apps' look: a card lifted off the white page by a soft shadow ----
+.community-today--app {
+    padding: .875rem .875rem .25rem;
+    border-radius: 1.125rem;
+    background: $white;
+    box-shadow: 0 0 0 1px rgba($gray-900, .06), 0 2px 6px -2px rgba($gray-900, .12), 0 16px 32px -12px rgba($gray-900, .3);
+
+    h2 {
+        margin: 0;
+        font-size: .96875rem;
+        font-weight: $font-weight-medium;
+        color: $gray-900;
+    }
+
+    .community-today-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem;
+    }
+
+    .community-today-dot {
+        width: .4375rem;
+        height: .4375rem;
+        border-radius: 50%;
+        background: $success;
+        box-shadow: 0 0 0 3px rgba($success, .22);
+    }
+
+    .community-today-sum {
+        margin: .125rem 0 .5rem;
+        font-size: .8125rem;
+        color: $gray-700;
+
+        b {
+            color: $gray-900;
+            font-weight: $font-weight-medium;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .community-today-solve {
+        display: grid;
+        grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+        gap: .625rem;
+        align-items: center;
+        padding: .5rem 0;
+        border-top: 1px solid $border-color;
+        color: inherit;
+        text-decoration: none;
+
+        img {
+            width: 3.25rem;
+            height: 2.375rem;
+            object-fit: cover;
+            border-radius: .375rem;
+            background: $gray-200;
+        }
+    }
+
+    .community-today-text {
+        min-width: 0;
+    }
+
+    .community-today-puzzle,
+    .community-today-meta {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .community-today-puzzle {
+        font-size: .84375rem;
+        font-weight: $font-weight-medium;
+        line-height: 1.25;
+        color: $gray-900;
+    }
+
+    .community-today-meta {
+        font-size: .75rem;
+        color: $gray-600;
+    }
+
+    .community-today-time {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .community-today-seconds {
+        display: block;
+        font-size: .84375rem;
+        font-weight: $font-weight-medium;
+        font-variant-numeric: tabular-nums;
+        color: $gray-700;
+    }
+
+    .community-today-ago {
+        display: block;
+        font-size: .6875rem;
+        color: $gray-600;
+    }
+
+    .community-today-more {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .125rem;
+        padding: .625rem 0 .5rem;
+        border-top: 1px solid $border-color;
+        font-size: .875rem;
+        font-weight: $font-weight-medium;
+        text-decoration: none;
+    }
+}
+
+// ---- The apps' guest Home page around them (apps only) ----
+html.native-app {
+    .guest-home {
+        position: relative;
+        overflow: hidden;
+        padding-bottom: 1.5rem;
+    }
+
+    // Floats over the wall for its few seconds, so nothing below moves when it goes
+    .guest-home-notice {
+        position: absolute;
+        top: .75rem;
+        left: 1rem;
+        right: 1rem;
+        z-index: 3;
+        box-shadow: 0 10px 24px -12px rgba($gray-900, .45);
+    }
+
+    .guest-home-body {
+        position: relative;
+        z-index: 1;
+        padding-top: 6.5rem;
+    }
+
+    .guest-home--plain .guest-home-body {
+        padding-top: 1.5rem;
+    }
+
+    // Without the wall there is nothing to float over: the notice takes its own place above the pill
+    .guest-home--plain .guest-home-notice {
+        position: static;
+        margin: 1rem 1rem 0;
+    }
+
+    .guest-home-pill {
+        display: flex;
+        align-items: center;
+        gap: .625rem;
+        width: max-content;
+        max-width: 100%;
+        margin: 0 auto .375rem;
+        padding: .4375rem .875rem .4375rem .5rem;
+        border-radius: 999px;
+        background: $white;
+        box-shadow: 0 8px 22px -8px rgba($gray-900, .35);
+        font-size: .8125rem;
+        line-height: 1.3;
+        color: $gray-700;
+
+        img {
+            flex: 0 0 auto;
+            width: 1.875rem;
+            height: auto;
+        }
+
+        b {
+            color: $gray-900;
+            font-weight: $font-weight-medium;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .guest-home-title {
+        margin: 0;
+        font-size: 1.625rem;
+        line-height: 1.18;
+        font-weight: $font-weight-medium;
+        letter-spacing: -.015em;
+        text-align: center;
+        text-wrap: balance;
+        // Near-black over the quiet covers: more contrast than $gray-900, less harsh than #000 (Jan 2026-12-07)
+        color: #111;
+    }
+
+    .guest-home-subline {
+        margin: .5rem 0 1.125rem;
+        font-size: .9375rem;
+        line-height: 1.5;
+        text-align: center;
+        text-wrap: pretty;
+        // A hair lighter than the title, clearly darker than the usual $gray-700 (Jan 2026-12-07)
+        color: #1f2430;
+    }
+
+    // Air around the link: under the buttons and before today's card (Jan 2026-12-07, two rounds of +8 px)
+    .guest-home-browse {
+        margin: .9375rem 0 1.875rem;
+        text-align: center;
+
+        a {
+            font-weight: $font-weight-medium;
+            text-decoration: none;
+        }
+    }
+}

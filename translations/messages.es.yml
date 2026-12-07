@@ -17264,12 +17264,6 @@ native_app:
         subline: "Guarda cada puzzle que terminas, con calma o contra el reloj, y mira qué están armando puzzleros de todo el mundo."
         # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
         numbers: "%puzzles% puzzles · %puzzlers% puzzleros"
-        # The last 24 hours (GetCommunityPulse): "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
-        today:
-            title: "Hoy en la comunidad"
-            solved: "{1}%number% puzzle terminado|[0,Inf[%number% puzzles terminados"
-            puzzlers: "{1}por %number% puzzlero|[0,Inf[por %number% puzzleros"
-            more: "Mira qué está armando todo el mundo"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Inicio"
@@ -18415,3 +18409,10 @@ result_photos:
         pagination: "Páginas de fotos"
         previous: "Página anterior"
         next: "Página siguiente"
+# Today in the community (CommunityShowcase, _community_today.html.twig - the apps' guest Home, the web homepage next):
+# "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
+community_today:
+    title: "Hoy en la comunidad"
+    solved: "{1}%number% puzzle terminado|[0,Inf[%number% puzzles terminados"
+    puzzlers: "{1}por %number% puzzlero|[0,Inf[por %number% puzzleros"
+    more: "Mira qué está armando todo el mundo"

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Native;
 
+use SpeedPuzzling\Web\Services\CatalogueNumbersProvider;
+use SpeedPuzzling\Web\Services\CommunityShowcase;
 use SpeedPuzzling\Web\Services\HomepageStatistics;
-use SpeedPuzzling\Web\Services\Native\NativeGuestHome;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\AccountDeletedNoticeCookie;
@@ -17,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The apps' Home tab for a guest (docs/features/mobile-apps/README.md phase 1, design: guest-home.md): what
  * MySpeedPuzzling is, sign in, create an account, or browse without one (App Store 5.1.1: guests can use the app) - under
- * a drifting wall of puzzle covers, with today's community below (NativeGuestHome). A signed-in player goes to their
+ * a drifting wall of puzzle covers, with today's community below (CommunityShowcase). A signed-in player goes to their
  * hub. Not for search engines (noindex, robots.txt disallows /native/).
  *
  * `native_signed_out` is the same page where signing out lands in the apps (NativeSignOutSubscriber): the path
@@ -34,7 +35,8 @@ final class NativeWelcomeController extends AbstractController
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private HomepageStatistics $homepageStatistics,
-        readonly private NativeGuestHome $guestHome,
+        readonly private CommunityShowcase $communityShowcase,
+        readonly private CatalogueNumbersProvider $catalogueNumbersProvider,
     ) {
     }
 
@@ -80,9 +82,9 @@ final class NativeWelcomeController extends AbstractController
 
         $response = $this->render('native/welcome.html.twig', [
             'puzzlers' => $this->homepageStatistics->all()['players'],
-            'wall_rows' => $this->guestHome->wall(),
-            'catalogue_puzzles' => $this->guestHome->cataloguePuzzles(),
-            'community' => $this->guestHome->community(),
+            'wall_rows' => $this->communityShowcase->wall(),
+            'catalogue_puzzles' => $this->catalogueNumbersProvider->numbers()->puzzles,
+            'community' => $this->communityShowcase->today(),
             'account_deleted_notice' => $accountDeletedNotice,
         ]);
         $response->headers->set('X-Robots-Tag', 'noindex');

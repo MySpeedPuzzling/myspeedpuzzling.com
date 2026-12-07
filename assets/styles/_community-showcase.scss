@@ -4,9 +4,18 @@
 // `.guest-home*` part below); `--web` = the homepage (templates/homepage.html.twig, docs/features/homepage.md, whose
 // own layout is _homepage.scss).
 
+// A row holds its covers several times over (`passes` in `_cover_wall.html.twig`) and moves by exactly one pass, starting
+// one pass to the left: wherever it is in the loop, covers reach past both edges of the screen, so neither end of the
+// row ever comes into view (Jan 2026-12-07: a "blip" on the right when a two-pass row's end slid in on a wide screen)
 @keyframes cover-wall-drift {
-    from { transform: translateX(0); }
+    from { transform: translateX(-25%); }
     to { transform: translateX(-50%); }
+}
+
+// The homepage's six-pass rows: one pass is a sixth of the row
+@keyframes cover-wall-drift-wide {
+    from { transform: translateX(calc(-100% / 6)); }
+    to { transform: translateX(calc(-200% / 6)); }
 }
 
 // ---- The cover wall, the apps' look: behind the top of the page, the text starts on its fade ----
@@ -35,8 +44,9 @@
         transform: rotate(-7deg);
     }
 
-    // Each row holds its covers twice and moves by half its width: the loop has no seam. The covers carry their right
-    // margin themselves (a flex gap would leave half a gap at the seam). Duration and the clock's delay come inline.
+    // Each row holds its covers four times and moves by one pass (the keyframes above): the loop has no seam. The covers
+    // carry their right margin themselves (a flex gap would leave half a gap at the seam). Duration and the clock's
+    // delay come inline.
     .cover-wall-row {
         display: flex;
         width: max-content;
@@ -300,29 +310,35 @@
         content: "";
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, $white 0%, $white 36%, rgba($white, .78) 50%, rgba($white, 0) 66%),
+        // The covers run on behind the message, faintly (Jan 2026-12-07: "go further behind the text"); the text column
+        // ends about 60 px left of the middle at every desktop width, the covers come up to full strength past it
+        background: linear-gradient(90deg, rgba($white, .96) 0%, rgba($white, .88) calc(50% - 46rem), rgba($white, .82) calc(50% - 4rem), rgba($white, 0) calc(50% + 10rem)),
             linear-gradient(180deg, rgba($white, 0) 62%, $white 100%);
     }
 
+    // Five rows (the first one again at the bottom, homepage.html.twig) turned around the hero's middle: the rows
+    // cover the hero from edge to edge; only the far corners are left to the fades
     .cover-wall-tilt {
         position: absolute;
-        top: -2.5rem;
-        left: 34%;
+        top: 50%;
+        left: 0;
+        right: 0;
         display: grid;
         gap: .875rem;
-        transform: rotate(-7deg);
-        transform-origin: top left;
+        transform: translateY(-50%) rotate(-7deg);
+        transform-origin: 50% 50%;
     }
 
-    // As on the apps' wall: each row twice, moved by half its width; the covers carry their own right margin
+    // As on the apps' wall, with six passes (wide screens); the covers carry their own right margin
     .cover-wall-row {
         display: flex;
         width: max-content;
-        animation: cover-wall-drift 80s linear infinite;
+        animation: cover-wall-drift-wide 80s linear infinite;
 
         &:nth-child(2) { animation-direction: reverse; margin-left: -5.625rem; }
-        // The two lower rows are the quiet ones, like the apps' (Jan 2026-12-07: .65)
-        &:nth-child(3) { margin-left: -2.5rem; opacity: .65; }
+        // The lower rows are the quiet ones, like the apps' (Jan 2026-12-07: .65)
+        &:nth-child(n+3) { opacity: .65; }
+        &:nth-child(3) { margin-left: -2.5rem; }
 
         img {
             flex: 0 0 auto;
@@ -365,10 +381,14 @@
             background: linear-gradient(180deg, rgba($white, 0) 30%, rgba($white, .8) 62%, $white 100%);
         }
 
+        // The phone keeps its own layout (Jan 2026-12-07: "mobile is perfect"): the top-left corner as before
         .cover-wall-tilt {
             top: -.875rem;
             left: -3.75rem;
+            right: auto;
             gap: .625rem;
+            transform: rotate(-7deg);
+            transform-origin: top left;
         }
 
         .cover-wall-row img {

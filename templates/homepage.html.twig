@@ -44,7 +44,7 @@
     {# ============ Hero: the cover wall + one message ============ #}
     <section class="home-hero{{ wall_rows is empty ? ' home-hero--plain' }}" data-testid="homepage-hero">
         {% if wall_rows is not empty %}
-            {{ include('_cover_wall.html.twig', {rows: wall_rows, modifier: 'web'}) }}
+            {{ include('_cover_wall.html.twig', {rows: wall_rows|merge([wall_rows|first]), modifier: 'web', passes: 6}) }}
         {% endif %}
 
         <div class="container home-hero-container">
@@ -64,7 +64,7 @@
                         <a href="{{ path('login') }}" class="btn btn-outline-primary btn-lg" data-testid="homepage-sign-in">{{ 'homepage.hero.sign_in'|trans }}</a>
                     </div>
                     <p class="home-hero-browse">
-                        <a href="{{ path('puzzles') }}" data-testid="homepage-browse">{{ 'homepage.hero.browse'|trans({'%count%': catalogue_floor}) }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+                        <a href="{{ path('puzzles') }}" data-testid="homepage-browse">{{ 'homepage.hero.browse'|trans({'%count%': catalogue_floor}) }}&nbsp;<i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
                     </p>
                 {% endif %}
             </div>

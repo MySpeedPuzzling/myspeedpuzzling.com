@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\EventSubscriber\NativeAuthPageSubscriber;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\UserLocaleListener;
 use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,22 +25,27 @@ use Symfony\Component\Routing\Attribute\Route;
  * One exception: a visitor signed in to ANOTHER account who deleted the link's account (ConfirmAccountDeletionController,
  * "This link deletes another account" → Continue) is still signed in - "Your account has been deleted" would be wrong.
  * The deletion leaves a one-time marker in their session right before the redirect; read once, for the account that
- * left it, it turns the page into "The account A has been deleted. You're still signed in as B." Nothing else changes:
- * no session is started or read for anybody without one (#164).
+ * left it and within MARKER_LIFETIME_SECONDS (a redirect never followed must not keep A's address in B's session), it
+ * turns the page into "The account A has been deleted. You're still signed in as B." Nothing else changes: no session is
+ * started or read for anybody without one (#164). Locale-free, opened signed in (B): the player's saved language stays.
  */
 final class AccountDeletedController extends AbstractController
 {
     public const string OTHER_ACCOUNT_SESSION_KEY = 'account_deleted_other_account';
 
+    /** The marker is for the redirect right after the deletion, nothing later */
+    public const int MARKER_LIFETIME_SECONDS = 120;
+
     public function __construct(
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private readonly ClockInterface $clock,
     ) {
     }
 
     #[Route(
         path: '/account-deleted',
         name: 'account_deleted',
-        defaults: [NativeAuthPageSubscriber::ROUTE_DEFAULT => true],
+        defaults: [NativeAuthPageSubscriber::ROUTE_DEFAULT => true, UserLocaleListener::KEEPS_PLAYER_LOCALE => true],
         methods: ['GET'],
     )]
     public function __invoke(Request $request): Response
@@ -86,6 +93,8 @@ final class AccountDeletedController extends AbstractController
             || !is_string($marker['email'] ?? null)
             || !is_string($marker['player'] ?? null)
             || !is_string($marker['signed_in_user_id'] ?? null)
+            || !is_int($marker['expires_at'] ?? null)
+            || $marker['expires_at'] <= $this->clock->now()->getTimestamp()
         ) {
             return null;
         }

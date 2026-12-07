@@ -284,10 +284,43 @@ final class AccountDeletionOtherAccountTest extends WebTestCase
             'email' => 'someone@example.com',
             'player' => 'Someone',
             'signed_in_user_id' => 'not-the-signed-in-account',
+            'expires_at' => TestClock::now()->getTimestamp() + 60,
         ]);
         $crawler = $browser->request('GET', '/account-deleted');
         self::assertCount(0, $crawler->filter('[data-testid="account-deleted-other-account"]'));
         self::assertStringContainsString('Your account has been deleted', $crawler->filter('main')->text());
+    }
+
+    /**
+     * The marker is for the redirect right after the deletion: one left behind (the redirect never followed) neither
+     * names the other account later nor stays in the session once read; one without an expiry counts for nothing
+     */
+    #[DataProvider('clients')]
+    public function testAnOldOtherAccountMarkerIsIgnoredAndDropped(null|string $userAgent): void
+    {
+        $browser = $this->client($userAgent);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', '/en/my-profile');
+        $regular = self::getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR);
+        self::assertNotNull($regular->userId);
+        $signedIn = self::getContainer()->get(UserAccountRepository::class)->findByUserId($regular->userId);
+        self::assertNotNull($signedIn);
+
+        $marker = ['email' => 'someone@example.com', 'player' => 'Someone', 'signed_in_user_id' => $signedIn->userId];
+
+        foreach (['expired' => ['expires_at' => TestClock::now()->getTimestamp() - 1], 'no expiry' => []] as $case => $expiry) {
+            $this->putIntoSession($browser, AccountDeletedController::OTHER_ACCOUNT_SESSION_KEY, $marker + $expiry);
+
+            $crawler = $browser->request('GET', '/account-deleted');
+            self::assertCount(0, $crawler->filter('[data-testid="account-deleted-other-account"]'), $case);
+            self::assertStringNotContainsString('someone@example.com', $crawler->filter('main')->text(), $case);
+            self::assertNull($this->sessionValue($browser, AccountDeletedController::OTHER_ACCOUNT_SESSION_KEY), $case . ': dropped once read');
+        }
+
+        // A fresh one for this account does name it - the check above is about the expiry, not the shape
+        $this->putIntoSession($browser, AccountDeletedController::OTHER_ACCOUNT_SESSION_KEY, $marker + ['expires_at' => TestClock::now()->getTimestamp() + 60]);
+        $crawler = $browser->request('GET', '/account-deleted');
+        self::assertCount(1, $crawler->filter('[data-testid="account-deleted-other-account"]'));
     }
 
     /**
@@ -395,11 +428,28 @@ final class AccountDeletionOtherAccountTest extends WebTestCase
         $player->changeLocale('cs');
         $browser->getContainer()->get(EntityManagerInterface::class)->flush();
 
-        $browser->request('GET', $path, server: ['HTTP_ACCEPT_LANGUAGE' => 'de']);
-
+        $browser->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'de');
+        $crawler = $browser->request('GET', $path);
         self::assertResponseIsSuccessful();
+        self::assertSame('cs', $this->savedLocaleOfTheRegularPlayer($browser), 'the question');
+
+        // ... and all the way through: Continue, the last-chance page, the deletion, B's goodbye page (B is signed in there)
+        $browser->submit($crawler->filter('[data-testid="account-deletion-other-account-continue"]')->form());
+        $browser->followRedirect();
+        self::assertSame('cs', $this->savedLocaleOfTheRegularPlayer($browser), 'the last-chance page');
+
+        $this->confirm($browser, $path);
+        self::assertResponseRedirects('/account-deleted');
+        $crawler = $browser->followRedirect();
+        self::assertCount(1, $crawler->filter('[data-testid="account-deleted-other-account"]'));
+        self::assertSame('cs', $this->savedLocaleOfTheRegularPlayer($browser), 'the goodbye page');
+    }
+
+    private function savedLocaleOfTheRegularPlayer(KernelBrowser $browser): null|string
+    {
         $browser->getContainer()->get(EntityManagerInterface::class)->clear();
-        self::assertSame('cs', $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->locale);
+
+        return $browser->getContainer()->get(PlayerRepository::class)->get(PlayerFixture::PLAYER_REGULAR)->locale;
     }
 
     private function confirm(KernelBrowser $browser, string $path, bool $ticked = true): Crawler

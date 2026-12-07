@@ -17,8 +17,9 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * - every personal claim link's token (docs/features/competitions-management/participant-linking.md §6.5, R4): the
  *   claim page `/<locale>/claim/<token>` and the link without a language `/claim/<token>` - a claim token links whoever
  *   opens it signed in;
- * - every e-mailed account link's token: the account deletion `/delete-account/<64 hex>` and the password reset
- *   `/password-reset/<64 hex>` (each a one-hour power over an account; `send_default_pii` sends the URL and the Referer);
+ * - every e-mailed account link's token: the account deletion `/delete-account/<token>` and the password reset
+ *   `/password-reset/<token>` (64 hex, each a one-hour power over an account; `send_default_pii` sends the URL and the
+ *   Referer) - by the routes' loose shape, so a truncated token or one with junk appended goes too;
  * - the current request's own token wherever it appears (route parameters, query parameters of a logged statement),
  *   when the request is one of the `compete_*` or `participant_claim*` routes, or the account deletion / password
  *   reset page.
@@ -33,9 +34,17 @@ final readonly class OnlineTokenRedactor
     private const string TOKEN_CHARACTER = '[1-9A-HJ-NP-Za-km-z]';
     private const int MAX_DEPTH = 8;
 
-    /** The e-mailed account links whose path carries a 64-hex token (AccountDeletionToken, PasswordResetToken) */
+    /**
+     * The e-mailed account links whose path carries a token (AccountDeletionToken, PasswordResetToken: 64 hex). Matched by
+     * the routes' own loose shape (`[0-9a-zA-Z]{1,128}`, so a wrapped or truncated link still reaches them) from 16
+     * characters on - a token cut short or with junk appended is still most of a secret; shorter paths (`sent`) are not.
+     */
     private const array ACCOUNT_LINK_ROUTES = ['confirm_account_deletion', 'password_reset'];
-    private const string ACCOUNT_TOKEN = '/^[0-9a-f]{64}$/';
+    private const string ACCOUNT_TOKEN_SHAPE = '[0-9a-zA-Z]{16,}';
+    private const string ACCOUNT_TOKEN = '/^' . self::ACCOUNT_TOKEN_SHAPE . '$/';
+
+    /** A slash, JSON-escaped or URL-encoded - also encoded twice (a `return=` inside a `return=`) */
+    private const string ACCOUNT_SLASH = '(?:\\\\?/|%(?:25)?2F)';
 
     public function __construct(
         private RequestStack $requestStack,
@@ -210,13 +219,13 @@ final readonly class OnlineTokenRedactor
     }
 
     /**
-     * `/delete-account/<token>`, `/password-reset/<token>` - also with JSON-escaped or URL-encoded slashes
+     * `/delete-account/<token>`, `/password-reset/<token>` - also with JSON-escaped, URL-encoded or twice-encoded slashes
      */
     private static function accountLinkPattern(): string
     {
-        $slash = self::SLASH;
+        $slash = self::ACCOUNT_SLASH;
 
-        return '~(' . $slash . '(?:delete-account|password-reset)' . $slash . ')([0-9a-f]{64})(?![0-9a-z])~i';
+        return '~(' . $slash . '(?:delete-account|password-reset)' . $slash . ')(' . self::ACCOUNT_TOKEN_SHAPE . ')(?![0-9a-zA-Z])~i';
     }
 
     private static function pattern(): string

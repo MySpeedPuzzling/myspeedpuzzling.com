@@ -93,8 +93,11 @@ before) without that recorded consent goes back to the question (303) and delete
 token of another link, or a consent given while signed in as another account do not count. After the deletion B stays
 signed in and the consent is removed; the goodbye page then says "The account A has been deleted. You're still
 signed in as B." with Back to my profile (`AccountDeletedController`, a one-time marker the deletion puts in the session
-right before the redirect - read once, only for the account that left it; the own-account and signed-out goodbye page
-is unchanged). Signed out or signed in to the link's own account nothing changed (no session
+right before the redirect - read once, only for the account that left it and within 2 minutes, so a redirect never
+followed does not keep A's address in B's session; the own-account and signed-out goodbye page is unchanged). The
+goodbye page keeps B's saved language (`KEEPS_PLAYER_LOCALE`, like the link's page). The account links' tokens never
+reach Sentry or the logs (`OnlineTokenRedactor`: `/delete-account/…`, `/password-reset/…` by the routes' loose shape,
+16+ characters, also truncated, with junk appended or with a twice-encoded slash). Signed out or signed in to the link's own account nothing changed (no session
 touched for an anonymous visitor). The one web change: a browser signed in to another account used to delete in one
 step. Tests: `AccountDeletionOtherAccountTest` (web + iOS + Android user agents), `EmailedAccountLinksTest`.
 

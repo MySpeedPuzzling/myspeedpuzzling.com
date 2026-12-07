@@ -172,6 +172,7 @@ final class ConfirmAccountDeletionController extends AbstractController
                 'email' => $userAccount->email,
                 'player' => PlayerDisplayName::orNull($deletedPlayer?->name, $deletedPlayer?->code) ?? $userAccount->email,
                 'signed_in_user_id' => $signedIn->userId,
+                'expires_at' => $this->clock->now()->getTimestamp() + AccountDeletedController::MARKER_LIFETIME_SECONDS,
             ];
         }
 

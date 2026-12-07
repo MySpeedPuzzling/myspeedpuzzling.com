@@ -48,6 +48,8 @@ final class ImportRowDraft
     public null|bool $notMine = null;
     public null|string $comment = null;
     public null|string $collection = null;
+    /** How many of the puzzle the player keeps (CopiesReader) - only an owned row keeps it */
+    public null|int $copies = null;
     /** @var list<string> */
     public array $notes = [];
     /** @var array<string, mixed> */

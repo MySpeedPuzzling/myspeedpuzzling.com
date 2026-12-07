@@ -13922,6 +13922,7 @@ data_import:
             status: "Statut (dit ce qu'est la ligne)"
             public_comment: "Commentaire public"
             collection: "Collection"
+            copies: "Exemplaires (combien j'en ai)"
             computed: "Calculé par MySpeedPuzzling - non importé"
             ready_made_field: "L'un de mes champs"
         role:
@@ -13980,6 +13981,7 @@ data_import:
             barcode_damaged: "Ce code-barres n'a pas été conservé en entier par le tableur."
             type_unknown: "Nous ne savons pas si cela signifie solo, duo ou équipe."
             attempt_unreadable: "Nous n'avons pas pu lire un numéro d'essai ici."
+            copies_unreadable: "Nous n'avons pas pu lire un nombre d'exemplaires ici - un nombre entier de 1 à 99."
             status_unknown: "Nous ne savons pas ce que signifie ce statut."
             yes_no_unknown: "Nous n'avons pas pu savoir si c'est un oui ou un non."
             type_open: "La feuille demande s'il s'agit de résultats en duo ou en équipe - répondez d'abord."

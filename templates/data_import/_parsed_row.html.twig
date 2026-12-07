@@ -27,6 +27,7 @@
             {%- set facts = facts|merge(['data_import.columns.row.solved_on'|trans({'%date%': row.text('date')})]) -%}
         {%- endif -%}
         {%- if row.people is not empty %}{% set facts = facts|merge(['data_import.columns.row.with'|trans({'%people%': row.people|join(', ')})]) %}{% endif -%}
+        {%- if row.copies is not null and row.copies > 1 %}{% set facts = facts|merge(['your_copy.copies_count'|trans({'%count%': row.copies})]) %}{% endif -%}
         <span class="badge bg-faded-primary text-primary me-1" data-testid="parsed-row-kind">{{ ('data_import.columns.row.kind.' ~ row.kind)|trans }}</span>
         {{ facts|join(' · ') }}
     </div>

@@ -117,8 +117,8 @@ Its own page (a card that unfolds would be a page inside a page on a phone), top
 
    The picker: The puzzle (name, brand, pieces, barcode, brand code) · The result (solved on, time, solved with,
    solo/pair/team, first try, attempt number, without the box, public comment) · Owning and lists (status, I own
-   it, not mine any more, collection, already on MySpeedPuzzling) · My fields (the 17 ready-made fields, in the
-   page's language) · Not imported ("Don't import", "Worked out by MySpeedPuzzling").
+   it, not mine any more, collection, copies, already on MySpeedPuzzling) · My fields (the ready-made fields
+   `StandardCustomField::offered()` - not Artist, not Copies - in the page's language) · Not imported ("Don't import", "Worked out by MySpeedPuzzling").
 7. **Save and read the rows again** - one button for everything above.
 8. **The first rows, as we understood them** - five rows as cards: puzzle name, brand, pieces, time, day, people,
    what the row is, and its problems in plain words.

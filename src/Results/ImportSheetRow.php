@@ -48,6 +48,14 @@ readonly final class ImportSheetRow
     }
 
     /**
+     * How many of the puzzle the player keeps, as the row says it (an owned row only) - null when it does not.
+     */
+    public function copies(): null|int
+    {
+        return is_int($this->parsed['copies'] ?? null) ? $this->parsed['copies'] : null;
+    }
+
+    /**
      * The solving time as `h:mm:ss` - null when the row has none.
      */
     public function time(): null|string

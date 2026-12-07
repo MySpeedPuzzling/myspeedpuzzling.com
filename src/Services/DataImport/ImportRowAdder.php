@@ -227,6 +227,14 @@ readonly final class ImportRowAdder
                     addedAt: $now,
                 );
 
+                // How many the player keeps, when the file says it (ImportField::Copies) - through the entity's own
+                // method; a stored value out of its range (a row parsed by another version) leaves the 1
+                $copies = $row->parsed['copies'] ?? null;
+
+                if (is_int($copies) && $copies > 1 && $copies <= CollectionItem::MAX_COPIES) {
+                    $item->changeCopies($copies);
+                }
+
                 // The constructor records PuzzleAddedToCollection; its one reaction removes a wish list item behind
                 // Undo's back (RemoveFromWishListWhenAddedToCollection) - so the event is taken off and the player's
                 // setting is honoured here, where it is written down (README D18). Anything else stays

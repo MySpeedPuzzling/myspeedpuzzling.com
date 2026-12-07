@@ -13917,6 +13917,7 @@ data_import:
             status: "状態（行が何を表すかを示す）"
             public_comment: "公開コメント"
             collection: "コレクション"
+            copies: "個数（持っている数）"
             computed: "MySpeedPuzzling が計算する項目（インポートしない）"
             ready_made_field: "マイ項目のひとつ"
         role:
@@ -13975,6 +13976,7 @@ data_import:
             barcode_damaged: "このバーコードは表計算ソフトで完全には保たれていません。"
             type_unknown: "ソロ・ペア・チームのどれを表すのかわかりません。"
             attempt_unreadable: "ここから挑戦回数を読み取れませんでした。"
+            copies_unreadable: "ここから個数を読み取れませんでした。1〜99の整数です。"
             status_unknown: "この状態が何を表すのかわかりません。"
             yes_no_unknown: "「はい」なのか「いいえ」なのか判断できませんでした。"
             type_open: "このシートは、ペアまたはチームの記録かどうかをたずねています - 先に回答してください。"

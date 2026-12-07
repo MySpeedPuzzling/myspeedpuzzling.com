@@ -142,6 +142,7 @@ final class ImportRowSheet
             'time' => $row->time(),
             'attempt_number' => $row->text('attempt'),
             'public_comment' => $row->text('comment'),
+            'copies' => $row->text('copies'),
             default => null,
         };
     }

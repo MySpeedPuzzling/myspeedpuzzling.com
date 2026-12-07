@@ -13926,6 +13926,7 @@ data_import:
             status: "Estado (dice qué es la fila)"
             public_comment: "Comentario público"
             collection: "Colección"
+            copies: "Ejemplares (cuántos tengo)"
             computed: "Lo calcula MySpeedPuzzling: no se importa"
             ready_made_field: "Uno de mis campos"
         role:
@@ -13984,6 +13985,7 @@ data_import:
             barcode_damaged: "Este código de barras no se conservó entero en la hoja de cálculo."
             type_unknown: "No sabemos si esto significa individual, pareja o equipo."
             attempt_unreadable: "No pudimos leer aquí un número de intento."
+            copies_unreadable: "No pudimos leer aquí un número de ejemplares: un número entero del 1 al 99."
             status_unknown: "No sabemos qué significa este estado."
             yes_no_unknown: "No pudimos saber si esto es un sí o un no."
             type_open: "La hoja pregunta si son resultados de pareja o de equipo - responde primero."

@@ -8,8 +8,12 @@ use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Exceptions\InvalidImportMapping;
 use SpeedPuzzling\Web\Tests\Services\DataImport\ImportShapes;
 use SpeedPuzzling\Web\Tests\Services\DataImport\ImportTestKit;
+use SpeedPuzzling\Web\Value\DataImport\ImportField;
+use SpeedPuzzling\Web\Value\DataImport\ImportLayoutContent;
 use SpeedPuzzling\Web\Value\DataImport\ImportMapping;
 use SpeedPuzzling\Web\Value\DataImport\ImportSheetOptions;
+use SpeedPuzzling\Web\Value\DataImport\MappedColumn;
+use SpeedPuzzling\Web\Value\StandardCustomField;
 
 /**
  * The mapping and the options as they are stored (docs/features/data-import/columns.md "The mapping", "Options"):
@@ -63,6 +67,30 @@ final class ImportMappingTest extends TestCase
             ['durations' => [], 'dateOrder' => null, 'shortDates' => null, 'typedDatesSwapped' => null, 'year' => ['year' => 2023, 'by' => 'sheet_name'], 'solvingType' => null, 'lookupSheetId' => null, 'collectionLabel' => null, 'partner' => null, 'solvingTypeAnswered' => false],
             $sheet['proposal']->options->toArray(),
         );
+    }
+
+    /**
+     * "Copies" was a ready-made field until 2026-12-07: a mapping or a remembered layout stored with it reads as the
+     * real number of copies (ImportField::Copies) - never as the retired field, which the import must not add again
+     */
+    public function testAColumnStoredAsTheRetiredReadyMadeCopiesIsTheRealNumberOfCopies(): void
+    {
+        $column = MappedColumn::fromArray(['column' => 3, 'header' => 'Copies', 'field' => 'ready_made_field', 'readyMade' => 'copies', 'role' => null, 'certainty' => 'certain', 'reason' => 'player', 'offered' => null, 'unit' => null]);
+
+        self::assertSame([ImportField::Copies, null, 'copies'], [$column->field, $column->readyMade, $column->slot()]);
+        self::assertSame(['field' => 'copies', 'readyMade' => null], array_intersect_key($column->toArray(), ['field' => 1, 'readyMade' => 1]));
+
+        $layout = ImportLayoutContent::fromArray([
+            'shape' => ImportLayoutContent::SHAPE,
+            'kind' => 'owned',
+            'rowMeaning' => 'owned',
+            'title' => 'Shelf',
+            'columns' => ['copies#1' => ['field' => 'ready_made_field', 'readyMade' => 'copies'], 'price#1' => ['field' => 'ready_made_field', 'readyMade' => 'price_paid']],
+        ]);
+
+        self::assertSame(['field' => ImportField::Copies, 'readyMade' => null], $layout->columns['copies#1']);
+        // Every other ready-made field stays what it was
+        self::assertSame(['field' => ImportField::ReadyMadeField, 'readyMade' => StandardCustomField::PricePaid], $layout->columns['price#1']);
     }
 
     public function testWhatIsNotAMappingIsRefused(): void

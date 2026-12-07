@@ -347,14 +347,27 @@ leading zeros. A UPC-A whose leading zero a number cell dropped (`36000291452`) 
 Ravensburger code is refused there). Everything else is in `other`, as typed - never compared with the catalogue as
 a barcode. Brand codes need no reader of their own: `BrandCodeList::fromInputs()` takes the cell's text.
 
+## Copies - `CopiesReader`
+
+`CopiesReader::read(string): ?int` (2026-12-07) - a cell of a Copies column (`ImportField::Copies`): how many of the
+puzzle the player keeps, the collection item's real number (`collection_item.copies`,
+`docs/features/collections/home-collection/README.md` D4). A whole number **1 to `CollectionItem::MAX_COPIES` (99)**,
+as "Your copy" takes it: `2`, the number 2 or 2.0, `2.0`, `2x`, `x2`, `×2`. Anything else is null - `0`, a negative,
+`1.5`, `100`, `two`, `a pair` - and never guessed: the parser makes it the row's problem `copies_unreadable`
+(`columns.md` "What a parsed row holds"), which the player answers on the row sheet (a number, or "leave this row
+out"). The same reader decides the column's fit in `ColumnRecogniser` (the share of cells it reads), so under
+`Count` / `Anzahl` a column of 500s and 1000s is the piece count for sure, while one of 1s and 2s stays for the
+player to decide.
+
 ## Headers - `ImportField` + `HeaderMatcher`
 
 `ImportField` is the "This is" list of the README's step 2: puzzle name, brand, pieces, barcode, brand code, solved
 on, time, solved with, solo/pair/team, first try, attempt number, solved without the box, already on
-MySpeedPuzzling, owned, not owned, status, public comment, collection - plus two special ones: `computed`
+MySpeedPuzzling, owned, not owned, status, public comment, collection, copies (since 2026-12-07 - the words of the
+retired ready-made field "Copies", see "Copies" above) - plus two special ones: `computed`
 ("MySpeedPuzzling works this out": ppm, pieces/min, pieces per minute, diff, percentage, standing, place, rank,
-average …) and `ready_made_field` (one of `StandardCustomField` - private notes, started on, the ratings, price,
-artist …).
+average …) and `ready_made_field` (one of `StandardCustomField::offered()` - private notes, started on, the ratings,
+price …; never Artist or Copies, which are no longer offered).
 
 The words are data: `ImportField::headerWords()` per language (en, cs, de, es, fr, ja) and, for the ready-made
 fields, their own `StandardCustomField::headerWords()` plus a few more in `HeaderMatcher` (`comment` → private
@@ -369,7 +382,8 @@ and `NoOfPieces` are one header. A part in brackets is a note, not the name: `Ti
 - **Score 100** = the header is one of the field's words.
 - **`sure`** = the one guess a column may be mapped by from its header alone: it is exact, no other field has the
   word, and the word does not mean several things. Never sure - the values or the player decide:
-  - words two fields share (ties, both at 100): `Count` / `Anzahl` (pieces or copies), `Name` (the puzzle or a
+  - words two fields share (ties, both at 100): `Count` / `Anzahl` (pieces or copies), `nombre` (the
+    puzzle's name in Spanish, a number of copies in French), `Name` (the puzzle or a
     person), `Completed` / `Finished` / `Solved` / `dokončeno` / `beendet` … (the date solved **or** a status - a
     "Completed" column is a date in one real file and a yes/no in another), `Place` (a rank or where it is kept),
     `stav` / `estado` / `状態` (status or condition), `note` (a remark, or in French a mark out of five);

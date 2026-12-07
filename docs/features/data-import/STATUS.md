@@ -56,6 +56,16 @@ committed with `git add -A`; one destructive command per call, never the dev dat
 
 ## Log
 
+- 2026-12-07 - **A Copies column sets the collection item's real number of copies.** With `collection_item.copies`
+  (the home collection, D4) the ready-made field "Copies" overlapped it: `ImportField::Copies` takes the field's
+  header words in six languages (picker group "Owning and lists"), `CopiesReader` reads 1-99 (`2`, `2x`, `x2`),
+  anything else is the row's problem `copies_unreadable` (answerable on the row sheet) - on an owned / both row
+  only; a result or a wish drops it. `ImportRowAdder` sets it on the item it creates through
+  `CollectionItem::changeCopies()`; an item that was there keeps its number. `StandardCustomField::Copies` is no
+  longer offered (kept for the 2 players who have it); a stored mapping or layout with it reads as the new field
+  (`ImportField::ofStored()`). No data move: production had no collection item with a value of the field. Rows
+  show "N copies" (parsed rows, "What will be added"). Not carried for a puzzle kept as unlisted (docs/TODO.md).
+
 - 2026-12-03 - **"Skip" on a column card; the two-columns error names the other one and goes away when it no
   longer applies.** A player's report (CSV with two empty columns at its end): after a refused save the red "Another
   column is already this" stayed under both columns although she had switched them back to "Don't import", so it

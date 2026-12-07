@@ -204,6 +204,39 @@ final class ImportAddingTest extends KernelTestCase
         self::assertSame([3, 2, 1, 2, 1], [$batch['rows_added'], $batch['rows_already_yours'], $batch['results_added'], $batch['collection_items_added'], $batch['wish_list_items_added']]);
     }
 
+    /**
+     * A Copies column sets the real number of copies of the item the row creates (ImportField::Copies, CollectionItem::
+     * changeCopies()) - never of an item that was there before, and never through the retired ready-made field
+     */
+    public function testTheNumberOfCopiesIsTheNewItemsOwn(): void
+    {
+        $player = $this->seedPairingPlayer('copies');
+        $brand = $this->seedBrand('Zqcopy');
+        $three = $this->seedCataloguePuzzle('Zq Copy Three', 1000, $brand);
+        $both = $this->seedCataloguePuzzle('Zq Copy Both', 500, $brand);
+        $plain = $this->seedCataloguePuzzle('Zq Copy Plain', 500, $brand);
+        $odd = $this->seedCataloguePuzzle('Zq Copy Odd', 500, $brand);
+        $alreadyOwned = $this->seedCataloguePuzzle('Zq Copy Already', 500, $brand);
+        $this->pairingDatabase()->insert('collection_item', ['id' => Uuid::uuid7()->toString(), 'player_id' => $player->id->toString(), 'puzzle_id' => $alreadyOwned, 'added_at' => '2020-01-01 00:00:00']);
+
+        [$import, $sheet] = $this->importOf($player);
+        $this->ownedRow($import, $sheet, 'Zq Copy Three', 1000, 'Zqcopy', ['copies' => 3]);
+        $this->resultRow($import, $sheet, 'Zq Copy Both', 500, 'Zqcopy', '2023-05-05', 2400, ['copies' => 2], DataImportRowKind::Both);
+        $this->ownedRow($import, $sheet, 'Zq Copy Plain', 500, 'Zqcopy');
+        // A row stored by another version with a number out of range: the item keeps its 1
+        $this->ownedRow($import, $sheet, 'Zq Copy Odd', 500, 'Zqcopy', ['copies' => 500]);
+        $alreadyRow = $this->ownedRow($import, $sheet, 'Zq Copy Already', 500, 'Zqcopy', ['copies' => 4]);
+        $this->pair($import);
+
+        $this->addAndWork($import, $player);
+
+        $copies = $this->pairingDatabase()->fetchAllKeyValue('SELECT puzzle_id, copies FROM collection_item WHERE player_id = :id', ['id' => $player->id->toString()]);
+        self::assertEquals([$three => 3, $both => 2, $plain => 1, $odd => 1, $alreadyOwned => 1], $copies);
+        self::assertSame(['already_yours', 'owned'], [$this->rowNow($alreadyRow)['state'], $this->rowNow($alreadyRow)['already_yours_how']]);
+        // Not a value of the player's own fields: no ready-made "Copies" field is added for them
+        self::assertSame(0, $this->pairingCount("SELECT COUNT(*) FROM player_custom_field WHERE player_id = :id AND standard_key = 'copies'", ['id' => $player->id->toString()]));
+    }
+
     public function testAPuzzleWithOnlyAnUnfinishedResultIsStillSomethingToWishFor(): void
     {
         // An unfinished result (pieces placed when a round's time ran out) is no solve

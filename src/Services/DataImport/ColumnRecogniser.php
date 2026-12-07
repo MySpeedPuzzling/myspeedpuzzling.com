@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\DataImport;
 
 use SpeedPuzzling\Web\Services\DataImport\Reading\BarcodeCellReader;
+use SpeedPuzzling\Web\Services\DataImport\Reading\CopiesReader;
 use SpeedPuzzling\Web\Services\DataImport\Reading\DurationReader;
 use SpeedPuzzling\Web\Services\DataImport\Reading\HeaderMatcher;
 use SpeedPuzzling\Web\Services\DataImport\Reading\ImportDateReader;
@@ -476,7 +477,7 @@ final readonly class ColumnRecogniser
     /**
      * How well a column's values go with a field: the share of them the field's reader takes, 0 - 1.
      *
-     * @param array{count: int, formulas: int, texts: int, numbers: int, dateCells: int, durationCells: int, pieces: int, usualPieces: int, durations: int, dates: int, yesNo: int, barcodes: int, smallNumbers: int, distinct: int, length: int, textDays: int, textTimes: int} $profile
+     * @param array{count: int, formulas: int, texts: int, numbers: int, dateCells: int, durationCells: int, pieces: int, usualPieces: int, durations: int, dates: int, yesNo: int, barcodes: int, smallNumbers: int, copies: int, distinct: int, length: int, textDays: int, textTimes: int} $profile
      */
     private static function fit(FieldGuess $guess, array $profile): float
     {
@@ -496,7 +497,7 @@ final readonly class ColumnRecogniser
     }
 
     /**
-     * @param array{count: int, formulas: int, texts: int, numbers: int, dateCells: int, durationCells: int, pieces: int, usualPieces: int, durations: int, dates: int, yesNo: int, barcodes: int, smallNumbers: int, distinct: int, length: int, textDays: int, textTimes: int} $profile
+     * @param array{count: int, formulas: int, texts: int, numbers: int, dateCells: int, durationCells: int, pieces: int, usualPieces: int, durations: int, dates: int, yesNo: int, barcodes: int, smallNumbers: int, copies: int, distinct: int, length: int, textDays: int, textTimes: int} $profile
      */
     private static function fitOf(ImportField $field, array $profile): float
     {
@@ -516,6 +517,8 @@ final readonly class ColumnRecogniser
             // "Got rid of": yes / x / "Back to the library" - a word is an answer too
             ImportField::NotOwned => max($profile['yesNo'], $profile['texts']) / $count,
             ImportField::AttemptNumber => $profile['smallNumbers'] / $count,
+            // How many of a puzzle: 1 to 99 - a column of 500s and 1000s under "Count" is the pieces
+            ImportField::Copies => $profile['copies'] / $count,
             // A status is words or ticks - a column of dates or of numbers is not one
             ImportField::Status => max($profile['yesNo'], $profile['texts'] - $profile['dates']) / $count,
             ImportField::SolvingType => max($profile['texts'], $profile['smallNumbers']) / $count,
@@ -526,11 +529,11 @@ final readonly class ColumnRecogniser
     /**
      * @param list<array<string, mixed>> $values
      *
-     * @return array{count: int, formulas: int, texts: int, numbers: int, dateCells: int, durationCells: int, pieces: int, usualPieces: int, durations: int, dates: int, yesNo: int, barcodes: int, smallNumbers: int, distinct: int, length: int, textDays: int, textTimes: int}
+     * @return array{count: int, formulas: int, texts: int, numbers: int, dateCells: int, durationCells: int, pieces: int, usualPieces: int, durations: int, dates: int, yesNo: int, barcodes: int, smallNumbers: int, copies: int, distinct: int, length: int, textDays: int, textTimes: int}
      */
     private function profile(array $values): array
     {
-        $profile = ['count' => count($values), 'formulas' => 0, 'texts' => 0, 'numbers' => 0, 'dateCells' => 0, 'durationCells' => 0, 'pieces' => 0, 'usualPieces' => 0, 'durations' => 0, 'dates' => 0, 'yesNo' => 0, 'barcodes' => 0, 'smallNumbers' => 0, 'length' => 0, 'textDays' => 0, 'textTimes' => 0];
+        $profile = ['count' => count($values), 'formulas' => 0, 'texts' => 0, 'numbers' => 0, 'dateCells' => 0, 'durationCells' => 0, 'pieces' => 0, 'usualPieces' => 0, 'durations' => 0, 'dates' => 0, 'yesNo' => 0, 'barcodes' => 0, 'smallNumbers' => 0, 'copies' => 0, 'length' => 0, 'textDays' => 0, 'textTimes' => 0];
         $seen = [];
 
         foreach ($values as $cell) {
@@ -573,6 +576,7 @@ final readonly class ColumnRecogniser
             // A barcode a spreadsheet spoiled (4.00556E+12) still says what the column is
             $profile['barcodes'] += in_array($this->barcodeReader->read($input)->certainty, [BarcodeCertainty::Barcodes, BarcodeCertainty::Damaged], true) ? 1 : 0;
             $profile['smallNumbers'] += preg_match('/^\d{1,3}$/', trim($shown)) === 1 ? 1 : 0;
+            $profile['copies'] += CopiesReader::read($shown) !== null ? 1 : 0;
         }
 
         $profile['distinct'] = count($seen);

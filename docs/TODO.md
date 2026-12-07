@@ -60,10 +60,9 @@ that would otherwise be forgotten. Newest section on top.
 
 - [ ] The Panther suite (not run by CI) has drifted red on `main`: 6 TomSelect add-to-collection pickers (`.ts-dropdown .option` never shows), `AddTimeRequiredFieldsTest` brand question, `CoPuzzlerPickerTest` order - found 2026-12-07, identical on `origin/main`.
 
-- [ ] The ready-made field "Copies" overlaps the real number of copies (`collection_item.copies`, D4): map the data
-  import's Copies column (`HeaderMatcher`) to the real number, move existing "Copies" values over, then stop offering
-  the field (`StandardCustomField::isOffered()`, like Artist) - kept for now so an import does not lose the column
-  (2026-12-06: 2 players have the field in production - retire it together with the import mapping, never before).
+- [ ] A puzzle of an import kept as unlisted loses the row's number of copies (a Copies column): `unlisted_ownership`
+  has no column for it, so the item a pairing makes has 1 (`docs/features/data-import/unlisted-puzzles.md` "Left for
+  later") - needs a column + carrying it in `UnlistedRowWriter` / `UnlistedPairer`.
 - [ ] The sort's idle DOM catch-up waits while the focus stays inside the list (a keyboard user tabbing through cards
   keeps the CSS `order` until they leave it) - fine for now, revisit if it shows
 

@@ -39,6 +39,11 @@ the sum: the same physical box may have been listed twice).
 
 **How many copies the player owns** = `max(copies)` over their items of the puzzle. That is what selling decides on.
 
+**The data import sets it** (2026-12-07): a Copies column of a spreadsheet (`ImportField::Copies`,
+`docs/features/data-import/value-readers.md` "Copies") is the number of the item the row creates - an item that was
+there before keeps its own. The ready-made custom field "Copies" that stood in for it is no longer offered
+(`docs/features/custom-fields.md`); no value had to be moved (none was stored in production).
+
 ### Selling and swapping (D4, D5)
 
 The "Mark as sold / swapped" dialog of a listing whose puzzle the seller owns:

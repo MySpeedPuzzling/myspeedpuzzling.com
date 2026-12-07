@@ -237,7 +237,9 @@ unlisted result (`kept_reason` = the first, as before - `questions` is not store
    - two equal rows the player confirmed as two (`add_as_separate`) get a `ResultDuplicatePrevention`
      (`saved_anyway`, via `spreadsheet_import`).
 4. **The collection puzzle** (kind owned / both): the player's **system collection**; an item that is there makes
-   that part "already yours" and is never touched (not its comment, not its values). The new item's
+   that part "already yours" and is never touched (not its comment, not its values, not its number of copies). A new
+   item takes the row's `copies` (a Copies column, 2026-12-07) through `CollectionItem::changeCopies()` - checked
+   to be 1-99 first, so a row stored by another version never fails; without it the item has 1. The new item's
    `PuzzleAddedToCollection` is taken off (its one reaction removes a wish list item behind Undo's back) and the
    wish list's "remove when added to my collection" is honoured here and written down.
 5. **The wish list puzzle** (kind wish_list): unless it is on the list, owned in any collection, or solved.

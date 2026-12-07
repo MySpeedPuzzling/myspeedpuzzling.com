@@ -713,7 +713,7 @@ anyone to re-enter anything.
 | Bought from | collection items | text | file 1 | - |
 | Price paid | collection items | number | file 1 | what the collection cost |
 | Where it is | collection items | text | files 2, 3 | - |
-| Copies | collection items | number | file 3 | - |
+| Copies (**no longer offered** since 2026-12-07 - the item's real number of copies, below) | collection items | number | file 3 | - |
 | Artist | collection items | text | files 1, 2 | a catalogue attribute, once enough players agree per puzzle |
 | Year of release | collection items | number | file 1 | the same |
 | Material | collection items | cardboard / wood / plastic | files 2, 1 (in notes) | the same |
@@ -727,6 +727,13 @@ anyone to re-enter anything.
 **Artist is no longer offered (2026-12-01)**: the artist became catalogue data (`docs/features/artists/README.md`) -
 the Puzzle Tracker column is not imported, an "Artist" header is no field of ours, and imported values are a later
 change-proposal source (docs/TODO.md "Artists").
+
+**Copies is no longer offered (2026-12-07)**: a collection item has a real number of copies
+(`collection_item.copies`, `docs/features/collections/home-collection/README.md` D4). A Copies column is an import
+field of its own now (`ImportField::Copies`, the field's header words in six languages, "Owning and lists" in the
+picker) that sets the number of the item a row creates (`value-readers.md` "Copies", `columns.md`, `adding.md` step
+4); a mapping or layout stored with the ready-made field reads as it. Nothing was moved: in production no collection
+item held a value of the field.
 
 Artist, year and material are facts about the puzzle, not about one player's copy. They are stored privately like
 every custom value; nothing is copied into the shared catalogue from an import. What the import gives us is the

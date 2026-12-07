@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\DataImport;
 
 use SpeedPuzzling\Web\Services\DataImport\Reading\BarcodeCellReader;
+use SpeedPuzzling\Web\Services\DataImport\Reading\CopiesReader;
 use SpeedPuzzling\Web\Services\DataImport\Reading\DurationReader;
 use SpeedPuzzling\Web\Services\DataImport\Reading\FlagWithDateReader;
 use SpeedPuzzling\Web\Services\DataImport\Reading\ImportDateReader;
@@ -187,6 +188,14 @@ final readonly class ImportRowParser
         }
 
         $isResult = $kind === DataImportRowKind::Result || $kind === DataImportRowKind::Both;
+        $isOwned = $kind === DataImportRowKind::Owned || $kind === DataImportRowKind::Both;
+
+        // The number of copies is the collection item's: a row that puts nothing into the collection (a result, a
+        // wish) neither keeps it nor waits for a look at a cell it would not use
+        if ($isOwned === false) {
+            $row->copies = null;
+            $row->problems = array_values(array_filter($row->problems, static fn (array $problem): bool => $problem['field'] !== ImportField::Copies->value));
+        }
 
         // "Who was your partner on this sheet?" - the player's one answer for a sheet of pair / team results that has
         // no column for it (docs/features/data-import/people.md "A sheet called Pairs"): the people of every row
@@ -223,7 +232,7 @@ final readonly class ImportRowParser
                 $keys['result'] = ImportSourceKey::result($puzzleKey, $row->date, $row->precision, $row->seconds, $type);
             }
 
-            if ($kind === DataImportRowKind::Owned || $kind === DataImportRowKind::Both) {
+            if ($isOwned) {
                 $keys['owned'] = ImportSourceKey::owned($puzzleKey, $row->collection ?? $options->collectionLabel);
             }
 
@@ -252,6 +261,7 @@ final readonly class ImportRowParser
             'alreadyOnMsp' => $isResult ? $row->alreadyOnMsp : null,
             'comment' => $row->comment,
             'collection' => $row->collection,
+            'copies' => $row->copies,
             'notes' => $row->notes,
             'custom' => $row->custom,
             'from' => $row->from,
@@ -378,6 +388,17 @@ final readonly class ImportRowParser
                     $row->collection = $read->value === true ? mb_substr($column->header, 0, 200) : $row->collection;
                 } else {
                     $row->collection = mb_substr($text, 0, 200);
+                }
+
+                break;
+            case ImportField::Copies:
+                $copies = CopiesReader::read($text);
+
+                if ($copies === null) {
+                    // 0, a fraction, more than CollectionItem::MAX_COPIES, a word: never a guess
+                    $row->problem($field, 'copies_unreadable', $text);
+                } else {
+                    $row->copies = $copies;
                 }
 
                 break;

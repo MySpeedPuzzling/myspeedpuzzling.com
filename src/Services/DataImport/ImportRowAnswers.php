@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Services\DataImport;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Services\DataImport\Reading\BarcodeCellReader;
+use SpeedPuzzling\Web\Services\DataImport\Reading\CopiesReader;
 use SpeedPuzzling\Web\Services\DataImport\Reading\DurationReader;
 use SpeedPuzzling\Web\Services\DataImport\Reading\ImportDateReader;
 use SpeedPuzzling\Web\Services\DataImport\Reading\PiecesReader;
@@ -69,6 +71,7 @@ final readonly class ImportRowAnswers
         'owned' => 'yes_no',
         'status' => 'status',
         'public_comment' => 'text',
+        'copies' => 'number',
     ];
 
     private const array STATUS = ['result', 'owned', 'wish_list', 'both'];
@@ -116,6 +119,7 @@ final readonly class ImportRowAnswers
                 default => null,
             },
             ImportField::Status => in_array($text, self::STATUS, true) ? $text : null,
+            ImportField::Copies => CopiesReader::read($text),
             default => null,
         };
 
@@ -294,6 +298,14 @@ final readonly class ImportRowAnswers
             case ImportField::AttemptNumber:
                 if (is_int($value) && $value >= 1) {
                     $row->attempt = $value;
+
+                    return true;
+                }
+
+                return false;
+            case ImportField::Copies:
+                if (is_int($value) && $value >= 1 && $value <= CollectionItem::MAX_COPIES) {
+                    $row->copies = $value;
 
                     return true;
                 }

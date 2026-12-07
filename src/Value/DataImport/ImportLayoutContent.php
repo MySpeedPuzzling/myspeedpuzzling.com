@@ -105,6 +105,8 @@ final readonly class ImportLayoutContent
                 throw new InvalidImportMapping('A ready-made field must be named, and only for a column that is one.');
             }
 
+            // A layout remembered while "Copies" was a ready-made field: the real number of copies now
+            [$field, $readyMade] = ImportField::ofStored($field, $readyMade);
             $columns[(string) $key] = ['field' => $field, 'readyMade' => $readyMade];
         }
 

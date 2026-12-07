@@ -103,6 +103,41 @@ final class ColumnRecogniserTest extends TestCase
         self::assertSame([ImportField::Status, ColumnCertainty::Certain], [$asTicks[1]->field, $asTicks[1]->certainty]);
     }
 
+    /**
+     * A Copies column is the collection item's real number of copies (ImportField::Copies) - no longer the ready-made
+     * field. "Count" is the piece count or the copies: 1 to 99 fits both, so the player decides; 500s and 1000s are
+     * no number of copies, so the pieces are sure.
+     */
+    public function testACopiesColumnIsTheRealNumberOfCopies(): void
+    {
+        $columns = $this->recognise([
+            1 => ['Puzzle', 'Copies', 'Počet kusů'],
+            2 => ['Quiet Canal', 2, '1'],
+            3 => ['Paper Kites', 1, '3x'],
+        ]);
+
+        self::assertSame([ImportField::Copies, null, ColumnCertainty::Certain], [$columns[1]->field, $columns[1]->readyMade, $columns[1]->certainty]);
+        // Two columns on one number: the weaker is offered, not taken
+        self::assertSame([null, MappedColumn::BY_DUPLICATE, ImportField::Copies], [$columns[2]->field, $columns[2]->reason, $columns[2]->offered]);
+    }
+
+    public function testCountIsDecidedByTheValues(): void
+    {
+        $pieces = $this->recognise([
+            1 => ['Puzzle', 'Count'],
+            2 => ['Quiet Canal', 1000],
+            3 => ['Paper Kites', 500],
+        ]);
+        $either = $this->recognise([
+            1 => ['Puzzle', 'Count'],
+            2 => ['Quiet Canal', 2],
+            3 => ['Paper Kites', 1],
+        ]);
+
+        self::assertSame([ImportField::Pieces, ColumnCertainty::Certain], [$pieces[1]->field, $pieces[1]->certainty]);
+        self::assertNotSame(ColumnCertainty::Certain, $either[1]->certainty);
+    }
+
     public function testNeverTwoColumnsOnOneSingleValuedFieldTheWeakerBecomesUnknown(): void
     {
         $columns = $this->recognise([

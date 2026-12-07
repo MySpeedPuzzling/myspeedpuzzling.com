@@ -139,7 +139,8 @@ final class HeaderMatcherTest extends TestCase
         yield 'en: price' => ['price', $readyMade, StandardCustomField::PricePaid];
         yield 'en: tags' => ['tags', $readyMade, StandardCustomField::MyTags];
         yield 'en: difficulty' => ['difficulty', $readyMade, StandardCustomField::HowHardItFelt];
-        yield 'en: copies' => ['Copies', $readyMade, StandardCustomField::Copies];
+        yield 'en: copies' => ['Copies', ImportField::Copies];
+        yield 'en: quantity' => ['Quantity', ImportField::Copies];
         yield 'en: year of release' => ['Year of release', $readyMade, StandardCustomField::YearOfRelease];
         yield 'en: location' => ['Location', $readyMade, StandardCustomField::WhereItIs];
 
@@ -390,13 +391,14 @@ final class HeaderMatcherTest extends TestCase
     public static function ambiguousHeaders(): iterable
     {
         $pieces = [ImportField::Pieces, null];
+        $copies = [ImportField::Copies, null];
         $readyMade = static fn (StandardCustomField $field): array => [ImportField::ReadyMadeField, $field];
 
-        yield 'Count: pieces or copies' => ['Count', [$pieces, $readyMade(StandardCustomField::Copies)]];
-        yield 'Anzahl: pieces or copies' => ['Anzahl', [$pieces, $readyMade(StandardCustomField::Copies)]];
+        yield 'Count: pieces or copies' => ['Count', [$pieces, $copies]];
+        yield 'Anzahl: pieces or copies' => ['Anzahl', [$pieces, $copies]];
         yield 'Name: the puzzle or a person' => ['Name', [[ImportField::PuzzleName, null], [ImportField::SolvedWith, null]]];
         yield 'cs: jméno is a person\'s name' => ['Jméno', [[ImportField::SolvedWith, null]]];
-        yield 'es: nombre - a name, and in French a number' => ['Nombre', [[ImportField::PuzzleName, null], $readyMade(StandardCustomField::Copies)]];
+        yield 'es: nombre - a name, and in French a number' => ['Nombre', [[ImportField::PuzzleName, null], $copies]];
         yield 'Type' => ['Type', [[ImportField::SolvingType, null]]];
         yield 'Status' => ['Status', [[ImportField::Status, null]]];
         yield 'Completed: a date in one file, a yes/no in another' => ['Completed', [[ImportField::SolvedOn, null], [ImportField::Status, null]]];
@@ -412,7 +414,7 @@ final class HeaderMatcherTest extends TestCase
         yield 'de: Groesse' => ['Groesse', [$pieces]];
         yield 'fr: note - a remark or a mark out of five' => ['Note', [$readyMade(StandardCustomField::PrivateNotes), $readyMade(StandardCustomField::HowILikedIt)]];
         yield 'cs: stav - the status or the condition' => ['Stav', [[ImportField::Status, null], $readyMade(StandardCustomField::Condition)]];
-        yield 'with a note in brackets' => ['Count (pcs)', [$pieces, $readyMade(StandardCustomField::Copies)]];
+        yield 'with a note in brackets' => ['Count (pcs)', [$pieces, $copies]];
     }
 
     #[DataProvider('sureHeaders')]
@@ -470,6 +472,40 @@ final class HeaderMatcherTest extends TestCase
             self::assertNotContains(StandardCustomField::Artist, array_map(static fn (FieldGuess $guess): null|StandardCustomField => $guess->readyMadeField, $guesses), $header);
             self::assertNotContains(ImportField::PuzzleName, array_map(static fn (FieldGuess $guess): ImportField => $guess->field, $guesses), $header);
         }
+    }
+
+    /**
+     * The collection item has a real number of copies (CollectionItem::$copies): a Copies column sets it - every word
+     * the retired ready-made field "Copies" had, in six languages, is the import's own field now, never the ready-made
+     * one (docs/features/data-import/value-readers.md "Copies")
+     */
+    public function testACopiesColumnIsTheRealNumberOfCopies(): void
+    {
+        $matcher = new HeaderMatcher();
+        $words = 0;
+
+        foreach (StandardCustomField::Copies->headerWords() as $language => $ofLanguage) {
+            foreach ($ofLanguage as $word) {
+                $guesses = $matcher->guess($word);
+                $exact = array_filter($guesses, static fn (FieldGuess $guess): bool => $guess->isExact() && $guess->field === ImportField::Copies);
+
+                self::assertCount(1, $exact, sprintf('"%s" (%s)', $word, $language));
+                self::assertNotContains(StandardCustomField::Copies, array_map(static fn (FieldGuess $guess): null|StandardCustomField => $guess->readyMadeField, $guesses), $word);
+                $words++;
+            }
+        }
+
+        self::assertSame(19, $words);
+        self::assertSame(StandardCustomField::Copies->headerWords(), ImportField::Copies->headerWords());
+        self::assertFalse(StandardCustomField::Copies->isOffered());
+        self::assertNotContains(StandardCustomField::Copies, StandardCustomField::offered());
+
+        // Words no other field has are sure by themselves; "Count" and its like tie with the piece count
+        self::assertTrue($matcher->guess('Copies')[0]->sure);
+        self::assertTrue($matcher->guess('Počet kusů')[0]->sure);
+        self::assertTrue($matcher->guess('Exemplare')[0]->sure);
+        self::assertSame(ImportField::Pieces, $matcher->guess('Count')[0]->field);
+        self::assertSame(ImportField::Pieces, $matcher->guess('Anzahl')[0]->field);
     }
 
     public function testAHeldWordIsNeverSure(): void

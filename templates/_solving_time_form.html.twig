@@ -143,8 +143,7 @@
              {% if icecat_lookup_enabled() %}data-time-form-autocomplete-icecat-url-value="{{ path('puzzle_by_ean_icecat', {ean: '00000000'})|replace({'00000000': '__EAN__'}) }}"{% endif %}
              data-time-form-autocomplete-suggestion-texts-value="{{ {
                  title: 'scan.suggestions.title'|trans,
-                 brandCodeMatches: 'scan.suggestions.brand_code_matches'|trans,
-                 sameProduct: 'scan.suggestions.same_product'|trans,
+                 notFoundShort: 'scan.suggestions.not_found_short'|trans,
                  thisOne: 'scan.suggestions.this_one'|trans,
                  chosen: 'scan.suggestions.chosen'|trans,
                  lookingUp: 'scan.suggestions.looking_up'|trans,

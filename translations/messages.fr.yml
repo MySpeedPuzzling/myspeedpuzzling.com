@@ -2228,9 +2228,9 @@ competition_referees:
   "suggestions":
     "title": "Est-ce celui-ci ?"
     "brand_code_matches": "Le code de marque correspond"
-    "same_product": "Même produit"
     "this_one": "Celui-ci"
-    "chosen": "Choisi. À l'enregistrement, le code-barres scanné est aussi ajouté à ce puzzle."
+    "chosen": "Choisi. Le code-barres est ajouté à l'enregistrement."
+    "not_found_short": "L'EAN %ean% n'est pas encore dans notre catalogue."
     "looking_up": "Recherche…"
     "looks_like": "On dirait :"
     "add_it": "L'ajouter"

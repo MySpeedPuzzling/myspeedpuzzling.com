@@ -1432,8 +1432,7 @@ export default class extends Controller {
         const suggestions = Array.isArray(data.suggestions) ? data.suggestions : [];
 
         if (suggestions.length > 0) {
-            const panel = this._missPanel();
-            panel.append(this._suggestionList(ean, suggestions, this._text('brandCodeMatches')));
+            this._missPanel(ean).append(this._suggestionList(ean, suggestions));
             return;
         }
 
@@ -1488,25 +1487,26 @@ export default class extends Controller {
     }
 
     _renderIcecat(ean, answer) {
-        const panel = this._missPanel();
-        const product = answer.product;
-        const parts = [product.brand, product.name, product.piecesCount ? this._piecesText(product.piecesCount) : null]
-            .filter((part) => typeof part === 'string' && part !== '');
-
-        const looksLike = document.createElement('div');
-        looksLike.className = 'mb-1';
-        looksLike.dataset.testid = 'scan-icecat-product';
-        looksLike.append(`${this._text('looksLike')} `);
-        const strong = document.createElement('strong');
-        strong.textContent = parts.join(' · ');
-        looksLike.append(strong);
-        panel.append(looksLike);
-
         const candidates = Array.isArray(answer.candidates) ? answer.candidates : [];
 
         if (candidates.length > 0) {
-            panel.append(this._suggestionList(ean, candidates, this._text('sameProduct')));
+            // Our own puzzle says it all - Icecat's own line would only repeat brand, name and pieces
+            this._missPanel(ean).append(this._suggestionList(ean, candidates));
         } else {
+            const panel = this._missPanel();
+            const product = answer.product;
+            const parts = [product.brand, product.name, product.piecesCount ? this._piecesText(product.piecesCount) : null]
+                .filter((part) => typeof part === 'string' && part !== '');
+
+            const looksLike = document.createElement('div');
+            looksLike.className = 'mb-1';
+            looksLike.dataset.testid = 'scan-icecat-product';
+            looksLike.append(`${this._text('looksLike')} `);
+            const strong = document.createElement('strong');
+            strong.textContent = parts.join(' · ');
+            looksLike.append(strong);
+            panel.append(looksLike);
+
             const add = document.createElement('button');
             add.type = 'button';
             add.className = 'btn btn-outline-primary btn-sm mb-1';
@@ -1520,15 +1520,15 @@ export default class extends Controller {
             panel.append(add);
         }
 
-        // Open Icecat's licence asks for the credit wherever its data is shown
+        // Open Icecat's licence asks for the credit wherever its data is shown (a candidate is found by it too)
         const credit = document.createElement('div');
         credit.className = 'text-muted';
         credit.style.fontSize = '0.75rem';
         credit.textContent = this._text('credit');
-        panel.append(credit);
+        this._missPanel().append(credit);
     }
 
-    _suggestionList(ean, suggestions, tagText) {
+    _suggestionList(ean, suggestions) {
         const wrapper = document.createElement('div');
         wrapper.className = 'mb-1';
         wrapper.dataset.testid = 'scan-suggestions';
@@ -1565,10 +1565,7 @@ export default class extends Controller {
             details.className = 'd-block small text-muted text-truncate';
             details.textContent = [suggestion.brandName, this._piecesText(suggestion.piecesCount), suggestion.brandCode]
                 .filter((part) => part).join(' · ');
-            const tag = document.createElement('span');
-            tag.className = 'badge text-bg-success fw-normal';
-            tag.textContent = tagText;
-            text.append(name, details, tag);
+            text.append(name, details);
 
             const action = document.createElement('span');
             action.className = 'small text-primary text-nowrap fw-medium';
@@ -1719,12 +1716,21 @@ export default class extends Controller {
         }).catch(() => {});
     }
 
-    _missPanel() {
+    // With a puzzle to suggest (ean given), the long "not found - search by name or add it" turns into one short line
+    _missPanel(ean = null) {
+        if (ean !== null && this._text('notFoundShort') !== '') {
+            const first = this.scannerMessageTarget.firstChild;
+
+            if (first && first.nodeType === Node.TEXT_NODE) {
+                first.textContent = this._text('notFoundShort').replace('%ean%', ean);
+            }
+        }
+
         let panel = this.element.querySelector('[data-scan-suggestions]');
 
         if (!panel) {
             panel = document.createElement('div');
-            panel.className = 'mt-2 pt-2 border-top';
+            panel.className = 'mt-1';
             panel.dataset.scanSuggestions = '';
             this.scannerMessageTarget.append(panel);
             this.scannerMessageTarget.classList.remove('d-none');

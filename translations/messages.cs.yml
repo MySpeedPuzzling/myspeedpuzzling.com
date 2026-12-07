@@ -2234,9 +2234,9 @@ badges:
   "suggestions":
     "title": "Není to tohle?"
     "brand_code_matches": "Kód značky sedí"
-    "same_product": "Stejný výrobek"
     "this_one": "Tohle"
-    "chosen": "Vybráno. Po uložení se naskenovaný čárový kód přidá i k tomuto puzzle."
+    "chosen": "Vybráno. Čárový kód se přidá při uložení."
+    "not_found_short": "EAN %ean% zatím v katalogu nemáme."
     "looking_up": "Hledáme…"
     "looks_like": "Vypadá to na:"
     "add_it": "Přidat"

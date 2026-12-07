@@ -2189,9 +2189,9 @@ badges:
   "suggestions":
     "title": "Ist es dieses?"
     "brand_code_matches": "Markencode passt"
-    "same_product": "Gleiches Produkt"
     "this_one": "Dieses"
-    "chosen": "Ausgewählt. Beim Speichern kommt der gescannte Barcode auch zu diesem Puzzle."
+    "chosen": "Ausgewählt. Der Barcode kommt beim Speichern dazu."
+    "not_found_short": "EAN %ean% ist noch nicht in unserem Katalog."
     "looking_up": "Wird nachgeschlagen…"
     "looks_like": "Sieht aus wie:"
     "add_it": "Hinzufügen"

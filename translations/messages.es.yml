@@ -2199,9 +2199,9 @@ badges:
   "suggestions":
     "title": "¿Es este?"
     "brand_code_matches": "El código de marca coincide"
-    "same_product": "Mismo producto"
     "this_one": "Este"
-    "chosen": "Elegido. Al guardar, el código de barras escaneado también se añade a este puzzle."
+    "chosen": "Elegido. El código de barras se añade al guardar."
+    "not_found_short": "El EAN %ean% aún no está en nuestro catálogo."
     "looking_up": "Buscando…"
     "looks_like": "Parece:"
     "add_it": "Añadirlo"

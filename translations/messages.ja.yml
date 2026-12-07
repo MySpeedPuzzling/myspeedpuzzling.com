@@ -2454,9 +2454,9 @@ badges:
   "suggestions":
     "title": "このパズルですか？"
     "brand_code_matches": "ブランドコードが一致"
-    "same_product": "同じ商品"
     "this_one": "これ"
-    "chosen": "選択しました。保存すると、スキャンしたバーコードがこのパズルにも追加されます。"
+    "chosen": "選択しました。保存するとバーコードが追加されます。"
+    "not_found_short": "EAN %ean% はまだカタログにありません。"
     "looking_up": "調べています…"
     "looks_like": "この商品のようです："
     "add_it": "追加する"

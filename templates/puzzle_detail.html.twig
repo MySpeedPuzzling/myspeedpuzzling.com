@@ -297,14 +297,12 @@
                             <img alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}) }}" src="{{ puzzle.puzzleImage|puzzle_image('puzzle_medium') }}" {{ puzzle_image_dimensions(puzzle.puzzleImageRatio, 110) }} fetchpriority="high">
                         {% endif %}
                     </div>
-                    {# "Photos from players" (docs/features/result-photos.md "As built: phase 3"): a quiet link under the
-                       box to their grid, only when the puzzle has a photo shown to this viewer - never a gallery on the
-                       page itself (Jan 2026-12-07: the puzzle comes first); the rows below carry a camera each #}
+                    {# "Photos from players" (docs/features/result-photos.md "As built: phase 3"): a quiet link to their
+                       grid, only when the puzzle has a photo shown to this viewer - never a gallery on the page itself
+                       (Jan 2026-12-07: the puzzle comes first); the rows below carry a camera each. Under the box on a
+                       wide screen; a phone's box is a 112 px thumbnail, so there it is a line of the text beside it #}
                     {% if result_photos.hasAny() %}
-                        <a class="rp-photos-link" href="{{ path('puzzle_photos', {puzzleId: puzzle.puzzleId}) }}" data-testid="result-photos-link">
-                            <i class="bi bi-camera" aria-hidden="true"></i>
-                            <span>{{ 'result_photos.link.puzzle'|trans({'%count%': result_photos.count}) }}</span>
-                        </a>
+                        {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'aside'}, with_context = false) }}
                     {% endif %}
                 </div>
 
@@ -345,6 +343,9 @@
                             <span class="puzzle-head-artists d-block small mt-1">
                                 {{- (puzzle.artists.artists|length == 1 ? 'artists.puzzle_line_one' : 'artists.puzzle_line_many')|trans({'%names%': artist_links})|raw -}}
                             </span>
+                        {% endif %}
+                        {% if result_photos.hasAny() %}
+                            {{ include('result_photos/_puzzle_link.html.twig', {puzzle_id: puzzle.puzzleId, count: result_photos.count, place: 'info'}, with_context = false) }}
                         {% endif %}
                     </div>
 

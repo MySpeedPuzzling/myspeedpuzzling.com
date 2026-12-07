@@ -11,6 +11,7 @@ use Nette\Utils\Json;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\SharedResultPhoto;
+use SpeedPuzzling\Web\Results\SharedResultPhotosStrip;
 use SpeedPuzzling\Web\Results\SharedResultPhotosSummary;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
@@ -31,7 +32,8 @@ use SpeedPuzzling\Web\Value\ResultPhotoPaths;
  * "from players"); they see theirs on the result itself. Only stored paths come back - the page shows stripped
  * imgproxy renditions of them.
  *
- * Each list has a summary (how many photos) and its rows (a page of the list).
+ * Each list has a summary (how many photos) and its rows (a page of the list); a profile's photo row takes its first
+ * photos and the count in one statement (stripOfPlayer()).
  */
 readonly final class GetSharedResultPhotos
 {
@@ -61,7 +63,7 @@ readonly final class GetSharedResultPhotos
             return [];
         }
 
-        return $this->photos($this->puzzleResults(), ['puzzleId' => $puzzleId], $limit, $offset);
+        return $this->photos($this->puzzleResults(), ['puzzleId' => $puzzleId], $limit, $offset)[0];
     }
 
     public function summaryOfPlayer(string $playerId): SharedResultPhotosSummary
@@ -82,7 +84,22 @@ readonly final class GetSharedResultPhotos
             return [];
         }
 
-        return $this->photos($this->playerResults(), self::playerParameters($playerId), $limit, $offset);
+        return $this->photos($this->playerResults(), self::playerParameters($playerId), $limit, $offset)[0];
+    }
+
+    /**
+     * The profile's photo row: its first photos and how many there are, one statement (the count is the list's, taken
+     * before the limit) - the profile spends no more than the summary alone would
+     */
+    public function stripOfPlayer(string $playerId, int $limit): SharedResultPhotosStrip
+    {
+        if (Uuid::isValid($playerId) === false) {
+            return SharedResultPhotosStrip::none();
+        }
+
+        [$photos, $count] = $this->photos($this->playerResults(), self::playerParameters($playerId), $limit, 0);
+
+        return new SharedResultPhotosStrip($photos, $count);
     }
 
     /**
@@ -192,8 +209,10 @@ SQL;
     }
 
     /**
+     * A page of the list and how many photos the whole list has (0 when the page is empty: past the end of the list)
+     *
      * @param array<string, string> $parameters
-     * @return list<SharedResultPhoto>
+     * @return array{list<SharedResultPhoto>, int}
      */
     private function photos(string $candidates, array $parameters, int $limit, int $offset): array
     {
@@ -212,7 +231,8 @@ SELECT
     tracker.avatar AS player_avatar,
     tracker.country AS player_country,
     puzzle.id AS puzzle_id,
-    puzzle.name AS puzzle_name
+    puzzle.name AS puzzle_name,
+    COUNT(*) OVER () AS total
 FROM photo
 JOIN player tracker ON tracker.id = photo.player_id
 JOIN puzzle ON puzzle.id = photo.puzzle_id
@@ -230,7 +250,10 @@ SQL;
             'offset' => ParameterType::INTEGER,
         ]);
 
-        return array_map(static function (array $row): SharedResultPhoto {
+        $total = $rows === [] ? 0 : $rows[0]['total'];
+        assert(is_int($total) || is_string($total));
+
+        $photos = array_map(static function (array $row): SharedResultPhoto {
             /**
              * @var array{
              *     time_id: string,
@@ -266,5 +289,7 @@ SQL;
                 solvedAtPrecision: DatePrecision::ofStored($row['solved_at_precision']),
             );
         }, $rows);
+
+        return [$photos, (int) $total];
     }
 }

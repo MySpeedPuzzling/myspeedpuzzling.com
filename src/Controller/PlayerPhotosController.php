@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * A player's "Photos" (docs/features/result-photos.md "As built: phase 3"): every photo of the player's results shown to
- * others as a grid (paged, noindex), opened from the profile's "N photos" link. The profile's gates: a player hidden
+ * others as a grid (paged, noindex), opened from the profile's photo row ("See all"). The profile's gates: a player hidden
  * from the viewer (blocked) is not found (GetPlayerProfile::byId()), and so is a private player the viewer may not see -
  * the profile shows them masked, without photos, so there is nothing to open (and the page would name them).
  */

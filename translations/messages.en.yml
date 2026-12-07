@@ -18650,7 +18650,10 @@ result_photos:
         photos: "1 photo|%count% photos"
     link:
         puzzle: "1 player photo|%count% player photos"
-        player: "1 photo|%count% photos"
+    strip:
+        player_title: "Photos"
+        see_all: "See all"
+        more: "1 more photo - see all|%count% more photos - see all"
     grid:
         alt: "%puzzle% finished by %player%"
         puzzle_title: "Photos of %puzzle%"

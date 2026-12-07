@@ -18382,7 +18382,10 @@ result_photos:
         photos: "1 fotka|%count% fotky|%count% fotek"
     link:
         puzzle: "1 fotka od hráčů|%count% fotky od hráčů|%count% fotek od hráčů"
-        player: "1 fotka|%count% fotky|%count% fotek"
+    strip:
+        player_title: "Fotky"
+        see_all: "Zobrazit vše"
+        more: "1 další fotka - zobrazit vše|%count% další fotky - zobrazit vše|%count% dalších fotek - zobrazit vše"
     grid:
         alt: "Hotové puzzle %puzzle% · %player%"
         puzzle_title: "Fotky puzzle %puzzle%"

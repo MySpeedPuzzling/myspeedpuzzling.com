@@ -18347,7 +18347,6 @@ relax_solvers:
     heading: "Resuelto en modo relax (%count%×)"
     note: "Sin tiempo, sin posición. Lo más reciente primero."
     no_date: "Sin fecha"
-    photo: "Foto del puzzle terminado"
     solved_times: "Resuelto %count%×"
     no_times_heading: "Aún no hay tiempos"
     no_times_text: "%count%× resuelto en modo relax. Cronometra tu resolución y sé el primero en la clasificación."

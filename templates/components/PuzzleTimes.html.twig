@@ -640,13 +640,15 @@
                                                 {%~ endfor %}
                                                 {%~ if lead.players|filter(p => p.anonymousSlot is not null) is not empty %}{{ include('_anonymous_puzzlers.html.twig', {players: lead.players, team_name: lead.teamName}) }}{% endif %}
                                             {%~ endif %}
-                                            {%~ if relax_row|length > 1 or relax_row|filter(solve => solve.hasPhoto) is not empty %}
+                                            {#~ The camera as on a ranked row: photos of the result the row opens that the viewer may see #}
+                                            {%~ set relax_photos = this.relaxPhotoCounts[lead.timeId] ?? 0 %}
+                                            {%~ if relax_row|length > 1 or relax_photos > 0 %}
                                                 <span class="lb-relax-extras">
                                                     {%- if relax_row|length > 1 -%}
                                                         <span class="badge rounded-pill" title="{{ 'relax_solvers.solved_times'|trans({'%count%': relax_row|length}) }}">×{{ relax_row|length }}</span>
                                                     {%- endif -%}
-                                                    {%- if relax_row|filter(solve => solve.hasPhoto) is not empty -%}
-                                                        <i class="bi bi-camera text-muted" role="img" aria-label="{{ 'relax_solvers.photo'|trans }}" title="{{ 'relax_solvers.photo'|trans }}"></i>
+                                                    {%- if relax_photos > 0 -%}
+                                                        <span class="badge rounded-pill lb-photos-badge" data-testid="result-photos-count" title="{{ 'result_photos.leaderboard.photos'|trans({'%count%': relax_photos}) }}"><i class="bi bi-camera" aria-hidden="true"></i><span class="visually-hidden">{{ 'result_photos.leaderboard.photos'|trans({'%count%': relax_photos}) }}</span><span aria-hidden="true">{{ relax_photos }}</span></span>
                                                     {%- endif -%}
                                                 </span>
                                             {%~ endif %}

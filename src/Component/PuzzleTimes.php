@@ -142,6 +142,15 @@ final class PuzzleTimes
     // The relax solves in $relaxRows - the count on the link above the leaderboard and on the list's heading
     public int $relaxSolvesCount = 0;
 
+    /**
+     * The camera on the relax rows, as on the ranked rows (docs/features/result-photos.md "As built: phase 3"): photos
+     * the viewer would see on the result detail the row opens (its newest solve) - asked only for rows whose newest
+     * solve has a cover
+     *
+     * @var array<string, int>
+     */
+    public array $relaxPhotoCounts = [];
+
     // Relax rows per tab the viewer sees (blocklist, private players, filters) - a tab with any is clickable
     public int $soloRelaxRowsCount = 0;
     public int $duoRelaxRowsCount = 0;
@@ -856,6 +865,7 @@ final class PuzzleTimes
     ): void {
         $this->relaxRows = [];
         $this->relaxSolvesCount = 0;
+        $this->relaxPhotoCounts = [];
         $this->soloRelaxRowsCount = 0;
         $this->duoRelaxRowsCount = 0;
         $this->groupRelaxRowsCount = 0;
@@ -901,10 +911,17 @@ final class PuzzleTimes
             }
 
             $this->relaxRows = $rows;
+            $withCover = [];
 
             foreach ($rows as $row) {
                 $this->relaxSolvesCount += count($row);
+
+                if ($row[0]->hasPhoto) {
+                    $withCover[] = $row[0]->timeId;
+                }
             }
+
+            $this->relaxPhotoCounts = $this->getResultPhotoCounts->visibleTo($withCover);
         }
     }
 

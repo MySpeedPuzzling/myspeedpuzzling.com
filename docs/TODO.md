@@ -30,9 +30,6 @@ that would otherwise be forgotten. Newest section on top.
 ## Result photos - after phase 1 (`docs/features/result-photos.md` "As built: phase 1", 2026-12-06)
 
 - [ ] Phase 4 (video) - the doc's §8 (phase 2 "Show to others" and phase 3 "photo links + See all grids" built 2026-12-07)
-- [ ] Relax and unfinished rows of the puzzle page keep their old `hasPhoto` camera: it shows for any cover, also one
-  the player keeps private (it says a photo exists, the photo itself stays hidden) - give them the phase 3 count
-  (`sqlVisibleToViewer()`) or drop it (result-photos.md "As built: phase 3")
 - [ ] A private player sees no "N photos" link on their own profile and no own photos in a puzzle's grid (the grids are
   what others are shown - their allow list sees them): fine for Jan? (result-photos.md "As built: phase 3")
 - [ ] Photo links: the leaderboard camera counts what the result detail shows (the viewer's own private photos too),

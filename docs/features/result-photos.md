@@ -443,8 +443,9 @@ camera. No new table, no migration; nothing of the add form, `puzzle_solving_tim
   photos, all fixtures, so the page budgets did not move) - the count the result detail shows the viewer
   (`sqlVisibleToViewer()`: cover + photos 2-5, for whoever may edit the result also when private). A grey pill with a
   camera in the row's badges (`_leaderboard_time_badges.html.twig` `photos`), no thumbnail - the row itself opens the
-  result detail. Rows keep their ids and widths. The relax and unfinished rows keep their old `hasPhoto` camera
-  (`docs/TODO.md`).
+  result detail. Rows keep their ids and widths. The relax rows ("Solved in relax mode") get the same pill for the
+  result the row opens (its newest solve; `PuzzleTimes::$relaxPhotoCounts`, the same one statement, none when no row's
+  newest solve has a cover) - their old camera showed for any cover, also a private one. Unfinished rows have none.
   - Why not inside the leaderboard statements (the first build): the visibility subqueries were costed for every
     result of the puzzle, and the biggest puzzle's solo statement passed Postgres' JIT threshold - 28 → 58 ms, pairs
     36 → 50 ms, teams 2.6 → 5.9 ms on the measuring copy.

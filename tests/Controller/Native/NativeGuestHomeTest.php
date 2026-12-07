@@ -39,6 +39,15 @@ final class NativeGuestHomeTest extends WebTestCase
             "UPDATE puzzle SET image = 'puzzles/portrait-cover.jpg', image_ratio = 0.75 WHERE id = :id",
             ['id' => PuzzleFixture::PUZZLE_1000_01],
         );
+        // Licensed-character art stays off the wall (App Review 5.2), whatever the case or the accent
+        $connection->executeStatement(
+            "UPDATE puzzle SET name = 'Disney Pixar Color Palette', image = 'puzzles/licensed-disney.jpg' WHERE id = :id",
+            ['id' => PuzzleFixture::PUZZLE_500_02],
+        );
+        $connection->executeStatement(
+            "UPDATE puzzle SET name = 'POKÉMON Collage', image = 'puzzles/licensed-pokemon.jpg' WHERE id = :id",
+            ['id' => PuzzleFixture::PUZZLE_1000_02],
+        );
         $solvedPuzzles = $connection->fetchOne('SELECT COUNT(*) FROM puzzle_statistics WHERE solved_times_count > 0');
         self::assertIsNumeric($solvedPuzzles);
         self::assertGreaterThanOrEqual(CommunityShowcase::WALL_MINIMUM + 2, (int) $solvedPuzzles, 'No canary: too few solved puzzles in the fixtures for a wall.');
@@ -56,6 +65,8 @@ final class NativeGuestHomeTest extends WebTestCase
         self::assertStringContainsString('/preset:puzzle_small/plain/puzzles/cover-', $html);
         self::assertStringNotContainsString(self::HELD_BACK_IMAGE, $html, 'A held-back cover is on the wall.');
         self::assertStringNotContainsString('portrait-cover', $html, 'A portrait cover is cropped into a landscape tile.');
+        self::assertStringNotContainsString('licensed-disney', $html, 'Disney art is on the wall.');
+        self::assertStringNotContainsString('licensed-pokemon', $html, 'Pokémon art is on the wall.');
         // The drift goes on from the clock, it never starts over on a Home tap
         self::assertMatchesRegularExpression('/animation-delay: -\d+s/', (string) $wall->filter('.cover-wall-row')->first()->attr('style'));
     }

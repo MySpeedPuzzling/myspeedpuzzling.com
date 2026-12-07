@@ -57,8 +57,10 @@ and the page's own `.guest-home*` (under `html.native-app`).
 Canaries: `BlocklistCanaryTest` and `PrivateProfileCanaryTest` (the widget's tests request the guest Home too).
 Tests: `NativeGuestHomeTest`, `NativeEndpointsTest`, `AccountDeletedNoticeTest`.
 
-To leave a brand's covers off the wall (asked 2026-12-07: Disney?), add a condition on `puzzle.manufacturer_id` in
-`GetShowcaseCovers::mostSolved()`.
+**No licensed-character art on the wall** (decided 2026-12-07): a puzzle whose name matches
+`GetShowcaseCovers::LICENSED_NAME_PATTERNS` (Disney, Pixar, Marvel, Star Wars, Harry Potter, Pokémon - about 1,700 on
+production) never becomes a wall tile - a marketing collage of such art on the apps' first screen is an IP risk in App
+Review (guideline 5.2), and on the public homepage hero later. "Today in the community" shows real solves unfiltered.
 
 ## Motion
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 
@@ -17,6 +18,14 @@ readonly final class GetShowcaseCovers
     public const float MIN_RATIO = 1.15;
     public const float MAX_RATIO = 1.9;
 
+    /**
+     * Licensed-character art never goes on the wall (decided 2026-12-07): a marketing collage of Disney / Marvel / … art
+     * on the apps' first screen is an IP risk in App Review (guideline 5.2), and on the public homepage hero later too.
+     * Matched on the puzzle's name (`ILIKE`, `_` = any one letter: Pokémon / Pokemon). Only the wall - the real solves
+     * in "Today in the community" stay as they are.
+     */
+    public const array LICENSED_NAME_PATTERNS = ['%disney%', '%pixar%', '%marvel%', '%star wars%', '%harry potter%', '%pok_mon%'];
+
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
@@ -26,7 +35,7 @@ readonly final class GetShowcaseCovers
     /**
      * The image paths of the most solved approved puzzles with a landscape cover. A cover held back
      * (`hide_image_until`) or a puzzle still secret (`hide_until`, a competition's puzzle before its reveal) never shows.
-     * A brand left off the wall would be a condition on `puzzle.manufacturer_id` here.
+     * Nor does licensed-character art (LICENSED_NAME_PATTERNS).
      *
      * @return list<string>
      */
@@ -42,6 +51,7 @@ WHERE puzzle_statistics.solved_times_count > 0
     AND puzzle.image_ratio BETWEEN :minRatio AND :maxRatio
     AND (puzzle.hide_image_until IS NULL OR puzzle.hide_image_until <= CAST(:now AS timestamp))
     AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= CAST(:now AS timestamp))
+    AND NOT (puzzle.name ILIKE ANY (ARRAY[:licensed]))
 ORDER BY puzzle_statistics.solved_times_count DESC, puzzle.id
 LIMIT :limit
 SQL;
@@ -52,7 +62,8 @@ SQL;
             'maxRatio' => self::MAX_RATIO,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             'limit' => $limit,
-        ])->fetchFirstColumn();
+            'licensed' => self::LICENSED_NAME_PATTERNS,
+        ], ['licensed' => ArrayParameterType::STRING])->fetchFirstColumn();
 
         return $images;
     }

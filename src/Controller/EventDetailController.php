@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Services\EventDetail\EventPagePuzzles;
 use SpeedPuzzling\Web\Services\EventDetail\EventPageResultsResolver;
 use SpeedPuzzling\Web\Services\EventDetail\RoundsTimelineBuilder;
 use SpeedPuzzling\Web\Services\EventJustJoinedFlash;
+use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosEntry;
 use SpeedPuzzling\Web\Services\EventWizard\LinkMyResultsEntry;
 use SpeedPuzzling\Web\Services\EventsPage\EventRowFactory;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderCardResolver;
@@ -60,6 +61,7 @@ final class EventDetailController extends AbstractController
         readonly private PartnerFinderCardResolver $partnerFinderCardResolver,
         readonly private LinkMyResultsEntry $linkMyResultsEntry,
         readonly private EventPageResultsResolver $eventPageResultsResolver,
+        readonly private EventPhotosEntry $eventPhotosEntry,
     ) {
     }
 
@@ -95,7 +97,8 @@ final class EventDetailController extends AbstractController
         }
 
         $competitionId = $competition->id->toString();
-        $competitionEvent = $this->getCompetitionEvents->byId($competitionId);
+        // Whether its Photos page has something to show rides on the same statement, while event photos are on
+        $competitionEvent = $this->getCompetitionEvents->byId($competitionId, withPhotos: $this->eventPhotosEntry->isEnabled());
         $rounds = array_values($this->getEditionRounds->forCompetition($competitionId));
         $now = $this->clock->now();
         $eventTitle = EventTitle::forCompetition($competitionEvent, null, $rounds, $now);
@@ -213,6 +216,15 @@ final class EventDetailController extends AbstractController
             'organization' => $competitionEvent->organization,
             'eligibility' => $competitionEvent->eligibility,
             'event_types' => EventTypes::shownOf($competitionEvent->eventTypes),
+            // The "Photos" card (docs/features/galleries.md §6.3) - its team also gets it on a page that is not public;
+            // the voter is asked only then
+            'photos_card' => $this->eventPhotosEntry->forEventPage(
+                event: $competitionEvent,
+                mayOpen: $this->eventPhotosEntry->isEnabled()
+                    && ($isPubliclyVisible || $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId)),
+                photosUrl: $this->generateUrl('event_photos', ['slug' => (string) $competition->slug]),
+                now: $now,
+            ),
             'draft_state' => $competitionEvent->isDraft
                 ? new DraftState(DraftState::KIND_COMPETITION, $competitionId, $competitionEvent->name, true)
                 : null,

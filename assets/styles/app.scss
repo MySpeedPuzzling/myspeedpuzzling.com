@@ -132,6 +132,9 @@
 @import "partner-finder-card";
 @import "partner-finder-gate";
 
+// An event's Photos page and its card on the event pages (docs/features/galleries.md, E1)
+@import "event-photos";
+
 // Organizations and drafts (docs/features/organizations/README.md) - one file per workstream
 @import "organization-page";
 @import "drafts";

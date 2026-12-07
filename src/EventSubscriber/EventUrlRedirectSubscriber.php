@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\EventSubscriber;
 
 use SpeedPuzzling\Web\Exceptions\DraftNotVisible;
 use SpeedPuzzling\Web\Query\GetEventUrlRedirect;
+use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Value\EventUrlPath;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -20,7 +21,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * event, a series turned into an organization with a new slug) answers 301 to where the page is now
  * (docs/features/organizations/README.md, D6 - rows written by EventUrlRedirects, read by GetEventUrlRedirect).
  *
- * Runs on the 404 of the five event routes only, so a page that exists never pays for the lookup - **the live page
+ * Runs on the 404 of the event routes only (ROUTES), so a page that exists never pays for the lookup - **the live page
  * always wins**. A draft's own 404 (DraftNotVisible) is not redirected either: the draft holds the path, it is just not
  * public (P5). An explicit slug change through the "URL" field or the API writes no row - that rule is unchanged.
  */
@@ -32,11 +33,23 @@ readonly final class EventUrlRedirectSubscriber implements EventSubscriberInterf
         'edition_detail',
         'event_round_results',
         'edition_round_results',
+        // An event's Photos page (docs/features/galleries.md §4.6): its event's old address, then the target's Photos page
+        'event_photos',
+        'edition_photos',
+    ];
+
+    /**
+     * A page under the event's own address: the event's redirect row decides, the target keeps the page
+     */
+    private const array PAGES_OF_EVENTS = [
+        'event_photos' => ['event_detail' => 'event_photos', 'edition_detail' => 'edition_photos'],
+        'edition_photos' => ['event_detail' => 'event_photos', 'edition_detail' => 'edition_photos'],
     ];
 
     public function __construct(
         private GetEventUrlRedirect $getEventUrlRedirect,
         private UrlGeneratorInterface $urlGenerator,
+        private EventPhotosFeature $eventPhotosFeature,
     ) {
     }
 
@@ -66,6 +79,11 @@ readonly final class EventUrlRedirectSubscriber implements EventSubscriberInterf
             return;
         }
 
+        // With event photos off their pages do not exist - nothing to look up
+        if (array_key_exists((string) $route, self::PAGES_OF_EVENTS) && $this->eventPhotosFeature->isEnabled() === false) {
+            return;
+        }
+
         /** @var array<string, mixed> $routeParams */
         $path = self::path((string) $route, $routeParams);
 
@@ -77,6 +95,17 @@ readonly final class EventUrlRedirectSubscriber implements EventSubscriberInterf
 
         if ($target === null) {
             return;
+        }
+
+        if (array_key_exists((string) $route, self::PAGES_OF_EVENTS)) {
+            $pageRoute = self::PAGES_OF_EVENTS[(string) $route][$target['route']] ?? null;
+
+            // The event became something without the page (a series, an organization): no redirect
+            if ($pageRoute === null) {
+                return;
+            }
+
+            $target['route'] = $pageRoute;
         }
 
         $url = $this->urlGenerator->generate($target['route'], $target['params'] + ['_locale' => $request->getLocale()]);
@@ -105,9 +134,9 @@ readonly final class EventUrlRedirectSubscriber implements EventSubscriberInterf
         $roundSlug = self::param($params, 'roundSlug');
 
         return match ($route) {
-            'event_detail' => $slug !== null ? EventUrlPath::event($slug) : null,
+            'event_detail', 'event_photos' => $slug !== null ? EventUrlPath::event($slug) : null,
             'competition_series_detail' => $slug !== null ? EventUrlPath::series($slug) : null,
-            'edition_detail' => $seriesSlug !== null && $editionSlug !== null ? EventUrlPath::edition($seriesSlug, $editionSlug) : null,
+            'edition_detail', 'edition_photos' => $seriesSlug !== null && $editionSlug !== null ? EventUrlPath::edition($seriesSlug, $editionSlug) : null,
             'event_round_results' => $slug !== null && $roundSlug !== null ? EventUrlPath::eventRound($slug, $roundSlug) : null,
             'edition_round_results' => $seriesSlug !== null && $editionSlug !== null && $roundSlug !== null
                 ? EventUrlPath::editionRound($seriesSlug, $editionSlug, $roundSlug)

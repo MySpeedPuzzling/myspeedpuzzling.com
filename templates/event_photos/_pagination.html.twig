@@ -1,0 +1,19 @@
+{# The Community tab's pages (the "See all" grids' pagination). Variables: page, route, route_parameters, view #}
+{%- set parameters = route_parameters|merge({view: view.value}) -%}
+{%- set window_from = max(1, page.number - 2) -%}
+{%- set window_to = min(page.pages, page.number + 2) -%}
+<nav class="mt-4" aria-label="{{ 'result_photos.grid.pagination'|trans }}">
+    <ul class="pagination flex-wrap">
+        {% if page.hasPrevious %}
+            <li class="page-item"><a class="page-link" href="{{ path(route, parameters|merge({page: page.number - 1})) }}" aria-label="{{ 'result_photos.grid.previous'|trans }}"><i class="bi bi-chevron-left" aria-hidden="true"></i></a></li>
+        {% endif %}
+        {% for p in window_from..window_to %}
+            <li class="page-item {{ p == page.number ? 'active' }}">
+                <a class="page-link" href="{{ path(route, p > 1 ? parameters|merge({page: p}) : parameters) }}" {% if p == page.number %}aria-current="page"{% endif %}>{{ p }}</a>
+            </li>
+        {% endfor %}
+        {% if page.hasNext %}
+            <li class="page-item"><a class="page-link" href="{{ path(route, parameters|merge({page: page.number + 1})) }}" aria-label="{{ 'result_photos.grid.next'|trans }}"><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+        {% endif %}
+    </ul>
+</nav>

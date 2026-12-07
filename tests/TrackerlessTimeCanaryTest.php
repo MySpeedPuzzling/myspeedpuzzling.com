@@ -431,6 +431,8 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         self::assertStringNotContainsString('team-cover.jpg', $this->page('/en/puzzle/' . self::PUZZLE . '/photos'));
         self::assertSame([], self::getContainer()->get(GetResultPhotoCounts::class)->visibleTo([$pals->id->toString()]), 'An imported result has no camera');
         self::assertStringNotContainsString('data-testid="result-photos-count"', $page);
+        // The event's Photos page (docs/features/galleries.md §3.3, E1)
+        self::assertStringNotContainsString('team-cover.jpg', $this->page('/en/events/' . self::TRACKERLESS_EVENT_SLUG . '/photos'));
     }
 
     public function testStatisticsCountThem(): void

@@ -5260,6 +5260,44 @@ competition_registration:
     releases_waitlist: "主催者の名簿から名前を選ぶと、キャンセル待ちから外れます。"
     releases_paid: "ご自身の登録は支払い済みです。主催者の名簿から名前を選ぶと、その登録はキャンセルされ、枠は開放されます。MySpeedPuzzlingでは支払いを処理しません。お支払いの記録は主催者が保管していますので、参加費に関することは主催者にお尋ねください。"
     releases_paid_confirm: "支払い済みの登録をキャンセルして、選んだ名前に紐付ける"
+event_photos:
+    native_title: "写真"
+    page:
+        title: "写真 · %event%"
+        heading: "写真"
+        meta_description: "MySpeedPuzzlingの%event%の写真：プレイヤーが共有した完成パズルの写真。"
+        share: "共有"
+        share_title: "%event%の写真"
+        not_public: "このページはあなたとイベントのチームだけが見られます。イベントが公開・承認されると、ここに写真が表示されます。"
+        footer: "写真は撮影したプレイヤーのものです。プレイヤーはいつでも自分の写真の公開をやめられます。"
+    tabs:
+        aria: "イベントの写真"
+        official: "公式"
+        community: "コミュニティ"
+    official:
+        empty: "公式の写真はまだありません。"
+        empty_team: "イベントのチームの写真がここに表示されます。"
+    community:
+        intro: "このイベントでプレイヤーが共有した写真 %count% 枚"
+        empty: "写真はまだありません。"
+        empty_hint: "このイベントの結果に写真を追加して、ほかの人に公開しましょう。ここに表示されます。"
+        team_note: "イベントのチームとしてこのページを見ています：完成したパズルをイベントから非表示にできます。プレイヤーの結果やほかの場所には何も影響しません。"
+        hidden_badge: "イベントで非表示"
+        hidden_count: "非表示の写真 %count% 枚"
+        hide: "イベントで非表示にする"
+        show_again: "再表示する"
+    card:
+        photos: "写真 %count% 枚"
+    event_card:
+        title: "写真"
+        text_photos: "このイベントでプレイヤーが共有した完成パズルの写真。"
+        text_invite: "このイベントでプレイヤーが共有する完成パズルの写真がここに表示されます。"
+        open: "写真を見る"
+    menu:
+        photos: "写真"
+    page_editor:
+        hint: "イベントの写真には「写真」ページを使ってください：プレイヤーが共有する完成パズルの写真が自動的に表示されます。"
+        link: "写真を開く"
 page_sections:
   manage_button: "ページ内容"
   manage_title: "ページ内容"

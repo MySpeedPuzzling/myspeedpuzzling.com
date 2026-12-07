@@ -1,0 +1,64 @@
+{#
+    The event team's Community tab (docs/features/galleries.md §3.3, E1): one square per finish - its cover, every photo
+    of it in the viewer (photo_viewer_controller.js, as result_photos/_tiles.html.twig) - with Hide from the event /
+    Show again under it. A hidden finish is marked and dimmed; nobody but the team sees it. The rows come from
+    GetSharedResultPhotos::communityOfCompetition(withHidden: true): shown to others for this viewer, nobody of them
+    masked or blocked - so no masked row and no player id to hide.
+
+    Variables: groups (list<SharedResultPhotoGroup>), competition_id, route, route_parameters, view, page
+#}
+{%- set viewer_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') -%}
+{%- set viewer_texts = {
+    more: 'result_photos.viewer.more'|trans,
+    open_result: 'result_photos.viewer.open_result'|trans,
+    report: 'result_photos.viewer.report'|trans,
+    close: 'forms.close'|trans,
+    previous: 'result_photos.viewer.previous'|trans,
+    next: 'result_photos.viewer.next'|trans,
+}|json_encode -%}
+{%- set token = csrf_token('event_photos_manage_' ~ competition_id|lower) -%}
+{#- Back to this very address (`?view=` only when it had one - the card on the event page links the bare page): the 303
+    lands on the URL the page was opened at, and the form says `replace` too - Hide never pushes a second copy of the page
+    (a new screen in the apps, an extra history entry on the web) -#}
+{%- set back = path(route, route_parameters|merge(app.request.query.has('view') ? {view: view.value} : {})|merge(page.number > 1 ? {page: page.number} : {})) -%}
+{%- for group in groups -%}
+    {%- set result = group.result -%}
+    {%- set player_name = player_display_name(result.playerName, result.playerCode) -%}
+    {%- set alt = 'result_photos.grid.alt'|trans({'%puzzle%': result.puzzleName, '%player%': player_name}) -%}
+    <figure class="rp-grid-item ep-team-item mb-0{{ result.hiddenFromEvent ? ' ep-team-item-hidden' }}"
+            data-testid="event-photos-team-item"
+            {% if result.hiddenFromEvent %}data-hidden-from-event{% endif %}
+            data-controller="photo-viewer"
+            data-photo-viewer-platform-value="{{ viewer_platform }}"
+            data-photo-viewer-result-url-value="{{ path('puzzle_result_detail', {timeId: result.timeId}) }}"
+            data-photo-viewer-report-url-value=""
+            data-photo-viewer-texts-value="{{ viewer_texts }}"
+    >
+        <div class="rp-tile">
+            {%- for item in group.items -%}
+                <a class="{{ loop.first ? 'rp-tile-link' : 'd-none' }}" href="{{ item.path|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ item.path|thumbnail('puzzle_small') }}" data-alt="{{ alt }}"{% if not loop.first %} aria-hidden="true" tabindex="-1"{% endif %}>
+                    {%- if loop.first -%}
+                        <img alt="{{ alt }}" src="{{ item.path|thumbnail('puzzle_small') }}" srcset="{{ item.path|thumbnail('puzzle_small') }} 200w, {{ item.path|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 128px" loading="lazy" decoding="async">
+                    {%- endif -%}
+                </a>
+            {%- endfor -%}
+            {%- if group.items|length > 1 -%}
+                <span class="ep-team-count" aria-hidden="true"><i class="bi bi-images"></i> {{ group.items|length }}</span>
+            {%- endif -%}
+            {%- if result.hiddenFromEvent -%}
+                <span class="ep-team-badge">{{ 'event_photos.community.hidden_badge'|trans }}</span>
+            {%- endif -%}
+        </div>
+        <figcaption class="rp-grid-caption">
+            <a href="{{ path('player_profile', {playerId: result.playerId}) }}">{{ player_name }}</a>
+            <span class="text-muted"> · {{ result_date(result.solvedAt, result.solvedAtPrecision) }}</span>
+        </figcaption>
+        <form method="post" action="{{ path(result.hiddenFromEvent ? 'event_result_photos_unhide' : 'event_result_photos_hide', {competitionId: competition_id, resultId: result.timeId}) }}" class="ep-team-action" data-turbo-action="replace">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <input type="hidden" name="return" value="{{ back }}">
+            <button type="submit" class="btn btn-link btn-sm p-0 {{ result.hiddenFromEvent ? '' : 'text-danger' }}" data-testid="event-photos-{{ result.hiddenFromEvent ? 'show' : 'hide' }}">
+                <i class="bi bi-{{ result.hiddenFromEvent ? 'eye' : 'eye-slash' }} me-1" aria-hidden="true"></i>{{ (result.hiddenFromEvent ? 'event_photos.community.show_again' : 'event_photos.community.hide')|trans }}
+            </button>
+        </form>
+    </figure>
+{%- endfor -%}

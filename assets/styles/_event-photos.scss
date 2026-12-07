@@ -1,0 +1,139 @@
+// An event's Photos page and its card on the event pages (docs/features/galleries.md §6.2, §6.3; templates/event_photos/,
+// templates/event_parts/_photos_card.html.twig). The grid itself is the result photos' (.rp-grid, _result-photos.scss).
+
+.ep-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.ep-head-text {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+
+.ep-title {
+    margin: 0 0 .25rem;
+    font-size: 1.5rem;
+    font-weight: 500;
+}
+
+.ep-lead {
+    margin: 0;
+    font-size: $font-size-sm;
+
+    a {
+        color: $gray-700;
+        text-decoration: none;
+    }
+}
+
+.ep-tabs {
+    margin-bottom: 1rem;
+}
+
+.ep-tab-count {
+    margin-left: .25rem;
+    opacity: .7;
+    font-variant-numeric: tabular-nums;
+}
+
+.ep-empty {
+    padding: 2.5rem 1rem;
+    border: 1px dashed $gray-300;
+    border-radius: $border-radius-lg;
+    text-align: center;
+}
+
+.ep-empty-icon {
+    display: block;
+    margin-bottom: .5rem;
+    color: $gray-400;
+    font-size: 2rem;
+}
+
+.ep-empty-title {
+    margin-bottom: .25rem;
+    font-weight: 500;
+}
+
+.ep-empty-text {
+    max-width: 32rem;
+    margin: 0 auto;
+    color: $gray-600;
+    font-size: $font-size-sm;
+}
+
+// The team's square per finish: the number of its photos and the "Hidden from the event" mark on it
+.ep-team-item .rp-tile {
+    position: relative;
+}
+
+.ep-team-count,
+.ep-team-badge {
+    position: absolute;
+    left: 6px;
+    padding: 1px 6px;
+    border-radius: $border-radius-pill;
+    background: rgba($black, .6);
+    color: $white;
+    font-size: .6875rem;
+    line-height: 1.5;
+    pointer-events: none;
+}
+
+.ep-team-count {
+    top: 6px;
+}
+
+.ep-team-badge {
+    bottom: 6px;
+    max-width: calc(100% - 12px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ep-team-item-hidden img {
+    opacity: .45;
+    filter: grayscale(.6);
+}
+
+.ep-team-action {
+    margin-top: 2px;
+    font-size: .75rem;
+
+    .btn {
+        font-size: inherit;
+        text-decoration: none;
+        // The theme's buttons never wrap ($btn-white-space): a long label ("Für die Veranstaltung ausblenden") would run
+        // over the next tile's button on a phone - here it wraps under its own tile
+        white-space: normal;
+        text-align: start;
+        max-width: 100%;
+    }
+}
+
+// The card on the event and edition pages, after the rounds
+.ep-card {
+    color: inherit;
+    transition: border-color .15s ease;
+
+    &:hover,
+    &:focus-visible {
+        border-color: $primary !important;
+    }
+}
+
+.ep-card-text {
+    // The text wraps, the button keeps its line - never past the card's edge on a phone
+    min-width: 0;
+}
+
+.ep-card-icon {
+    color: $primary;
+    font-size: 1.5rem;
+}

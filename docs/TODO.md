@@ -2543,6 +2543,10 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
       `.claude/rules/database.md`): `gallery (owner_id)`, `event_photo (competition_id)`, `gallery_item (gallery_id)`,
       `gallery_viewer (gallery_id)`, `event_hidden_result (competition_id)` - drop them (and mirror in `tests/bootstrap.php`)
       once the tables grow; harmless while they are small
+- [ ] E2: "Add photos from the event" for organisers - there is no after-the-event checklist to put it in
+      (`GetReadyChecklist` ends with the event); the Official tab, its uploads and `hasPhotos` over `event_photo`
+      (galleries.md "As built (E1)")
+- [ ] The event Photos card draws Japanese pages in English until the card has a CJK font (see the first item)
 
 ## Apps' guest Home (docs/features/mobile-apps/guest-home.md)
 

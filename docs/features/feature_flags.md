@@ -85,6 +85,11 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   `EditProfileController` reads no gallery and the notice stays out while it is off. Each addition sits inline at the
   start of an existing line, so the flag-off HTML is byte-identical (walked against the base commit: hub, profile,
   photos, Edit profile, guest and signed in; the membership pages 500 in a dev without Stripe keys on both sides). Dev: `GALLERIES=1` in `.env.local`.
+- **Gated by `EVENT_PHOTOS` (E1, 2026-12-07):** `src/Controller/EventPhotos/*` (every route 404s with the flag off,
+  before any read), `EventUrlRedirectSubscriber` (no lookup for the photos routes), `EventPhotosEntry` (the event and
+  edition pages' Photos card and their `withPhotos` column), Twig global `event_photos` in
+  `events/_manage_items.html.twig` (⋯ "Photos") and `page_section_form.html.twig` (the Gallery section's hint).
+  Keep it off in production until E2 (Official uploads).
 - **Default:** off. Jan switches them on in production (lily), **never between an iOS/Android submission and its
   approval** (D14, `docs/features/mobile-apps/README.md` submission day). The Notes for Review of the first submission
   after `GALLERIES` is on mention the 3-gallery cap.

@@ -1,6 +1,6 @@
 # Galleries: shareable photo walls, albums and event photos
 
-Status: **G0 built** (2026-12-07, "As built (G0)" at the end); G1 and later phases planned, Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
+Status: **G0 and E1 built** (2026-12-07, "As built (G0)" / "As built (E1)" at the end); G1 and later phases planned, Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
 
 The feature extends result photos (`docs/features/result-photos.md`, phases 1-3 built) and changes none of its rules. A result's photos are still shown to others only while the result's "Show to others" switch is on.
 
@@ -232,7 +232,7 @@ Further rules:
 
 - **Community finishes:**
   - candidates `pst.competition_id = :competitionId AND pst.finished_puzzle_photo IS NOT NULL`;
-  - then `GetSharedResultPhotos::listedPhotos()` (`sqlShownToOthers`, not suspicious, `player_id IS NOT NULL`, `HiddenPlayers` both ways);
+  - then `GetSharedResultPhotos::listedPhotos()` (`sqlShownToOthers`, not suspicious, `player_id IS NOT NULL`, `HiddenPlayers` - the players the viewer blocked, as on every grid and as 3.1 says; "both ways" is open for Jan, see "As built (E1)");
   - minus the round-picture rule: `RoundPuzzleReveal::sqlCompetitionKeepsPictureJoin('puzzle', ':competitionId', 'rp')` with `rp.kept IS NOT TRUE`, so a finish of a puzzle that a round of **this** event still keeps back (secret before the reveal, unboxed before the first publish) is absent;
   - minus `event_hidden_result`.
 
@@ -1375,3 +1375,115 @@ page; the warning modal and Android Back; My galleries on the You page and the n
 - For G3 (`docs/TODO.md`): `SharePhotoWallHandler` treats a moderator-hidden wall that is still `link` as "already
   works" and returns, so the controller would flash success while the link 404s - G3 (which adds hiding) decides what
   sharing a hidden wall answers.
+## As built (E1, 2026-12-07)
+
+An event's Photos page with the Community finishes, behind `EVENT_PHOTOS` (off = every new route 404s before anything is
+read, the event pages, the ⋯ menu and the page editor are unchanged). **Keep `EVENT_PHOTOS` off in production until E2**:
+E1 alone is a page of shared finishes with an Official tab nobody can fill yet.
+
+**Built:**
+- Routes and controllers (`src/Controller/EventPhotos/`): `event_photos` / `edition_photos` (6.1 paths) on
+  `AbstractEventPhotosPageController`; `event_photos_by_id`; `event_result_photos_hide` / `_unhide`;
+  `event_photos_card`. Order on the page: flag, the event by slug, team (`COMPETITION_EDIT`, asked only of a signed-in
+  viewer), `DraftNotVisible` unless publicly visible or the team, then the edition's 301 - the partner-finder order.
+- `Query\GetEventPhotos` (`summary`, `community`, `cardFacts`) on `GetSharedResultPhotos`: `communityOfCompetition()` /
+  `summaryOfCompetition()` gained `withHidden` (the team: the `event_hidden_result` exclusion lifted, rows marked
+  `SharedResultPhoto::$hiddenFromEvent`) and `cardOfCompetition()` (covers + count on the everyone fragment,
+  `sqlShownToEveryone`, no viewer).
+- Hide / Show again: `HideResultFromEventPhotos` / `ShowResultInEventPhotosAgain` (+ handlers, `EventPhotosManagement`,
+  `EventPhotosNotManageable`), `SerializedByLock` on `event-photos-<id>` (the 4.2 key), idempotent.
+- Event and edition pages: `GetCompetitionEvents::byId(withPhotos: true)` adds `has_photos` to the event's own statement;
+  `EventPhotosEntry` + `event_parts/_photos_card.html.twig`. ⋯ menu "Photos" (`events/_manage_items.html.twig`), the page
+  editor's Gallery hint (`page_section_form.html.twig`), Twig global `event_photos`.
+- Event card: `Services\EventPhotos\GetEventPhotosCard` on G0's `PhotoCollageCard` / `CardVersion` / `CardCache`
+  (`CardKind::EventPhotos`); limiter `event_photos_card` (600/min per IP).
+- `EventUrlRedirectSubscriber`: the photos routes follow an event's redirect row to the target's photos page (a target
+  that is a series or an organization: still 404). `NO_PULL_TO_REFRESH_EXACT_ROUTES`: `event_photos`, `edition_photos`.
+  The card is in `NativeNoDeadTapsTest::FILES_NOT_LINKED_IN_THE_APPS` (an og:image, no page links it); the apps' bundled
+  path configuration regenerated (`BundledPathConfigurationTest`).
+- Templates `templates/event_photos/` (`page`, `_tabs`, `_pagination`, `_team_tiles`), `assets/styles/_event-photos.scss`,
+  translations `event_photos.*` in 6 locales.
+- Tests: `EventPhotosControllerTest` (incl. a card drawn from a real JPEG beside an undecodable cover),
+  `EventPhotosVisibilityHandlersTest`, `GetEventPhotosTest` (incl. `hasPhotos` agreeing with the listing for a hidden,
+  switched-off, private, needs-verification and kept-back finish), `PageSectionEditorTest` (the hint), plus
+  `DraftCanaryTest` (draft page + card, secret / hidden-image puzzle), `BlocklistCanaryTest`, `PrivateProfileCanaryTest`,
+  `TrackerlessTimeCanaryTest`, `EventUrlRedirectSubscriberTest`, `NativeTitlesTest` (`event_photos`).
+
+**Verified:**
+- Statements: a guest's Photos page = the event + 2 (pinned, `EventPhotosControllerTest`); the event / edition pages
+  +0 with the flag on (`DetailPagesQueryBudgetTest` unchanged); flag off reads neither `result_media` nor
+  `event_hidden_result`.
+- The guest view equals the everyone view (`HiddenPlayers::sqlExclude()` is empty for a guest,
+  `PrivateProfileAccess::sqlIsPrivate()` is the raw setting), so the og:image version computed from the guest page's rows
+  is the card's current version (asserted: the guest's card URL answers the kept, cacheable card).
+- Acceptance: a draft / unapproved event's page and card 404 for guests and players off the team; a series-level pick
+  is on no edition's page (`GetEventPhotosTest`); a finish of a secret / hidden-image puzzle is absent until the reveal
+  and an unboxed round's until the first publish (G0 + `DraftCanaryTest`); a hidden finish is gone for guests and shown
+  marked to the team; an old event without photos shows no card.
+- §9 names `SecretPuzzleRouteCanaryTest` for the event-scoped secret puzzle, but that canary only lists routes taking a
+  puzzle id (no new one) - so the §9 / §10.3 acceptance is pinned at page level instead (a deviation in where, not what): `DraftCanaryTest::testAPuzzleARoundOfTheEventKeepsSecretIsNotOnItsPhotosPage`
+  (a catalogue puzzle kept secret by a round of the event only - manual reveal not made yet, `hides_everywhere` off, no
+  `puzzle.hide_until` - is absent from the guest's and the team's Community tab, `hasPhotos` and the card's facts, and
+  back once revealed) and a matching case in `GetEventPhotosTest`'s `hasPhotos` agreement.
+- `NativeSnapshotPolicy`: the pages stay default FRESH (no entry), as 6.7 says.
+
+**Deviations from this doc (the code wins):**
+- No "Add photos from the event" checklist item: the organiser checklist (`GetReadyChecklist`) is a pure before-the-event
+  list and returns nothing once the event is over - there is no after-event checklist to extend. It comes with E2's
+  uploads (TODO).
+- Official is always 0 in E1 (no `event_photo` row can exist before E2): non-team viewers get no tabs, the team an
+  empty Official tab. `hasPhotos` and `summary()` count finishes only; uploads join in E2 / E3.
+- The ⋯ menu links `?view=community` (not `official`, empty until E2) through a new `event_photos_by_id` route (302 to
+  the slug page): the menu and the page editor know only the id.
+- The team's Community tab lifts only the hide exclusion: every other rule (shown to others for this viewer, the
+  viewer's own blocks - `HiddenPlayers` is the blocker's side only, as on every grid -, masking, the round-picture
+  rule, a publicly visible event) stays - so a draft's preview lists no finish, and a team member never sees a finish
+  of a player they blocked or may not see. Manage mode over uploads (3.3) is E3's.
+- The team tile is one per finish (cover + every photo in the viewer) with Hide / Show again; the public grid keeps
+  `result_photos/_tiles.html.twig` (a square per photo). Paging is per photo (30), as the grids - so on the team's tab a
+  finish whose photos cross a page boundary has a tile on both pages (the second starts on a photo that is not its
+  cover, with a partial count and its own Hide). Accepted for E1 (a finish has at most 5 photos; Hide on either tile
+  hides the whole finish); paging the team's view per finish would need its own count and window over results.
+- The team's counts (the Community tab, "N photos players shared") are what others see, plus "N photos hidden" when it
+  hid any (one more statement, the team only); its pages still count the hidden ones it lists.
+- Card route `/event-photos-card/{competitionId}-{locale}-{version}.jpg` (5.3 has no locale): the card is drawn in the
+  sharer's page language; `ja` draws English (no CJK font, G0's TODO). No event logo: `PhotoCollageCard` draws the MSP
+  logo, the event's name, its dates and "N photos". `GetEventPhotosCard::card()` / `version()`, not `forEvent()`.
+- The og:image card is linked from Community page 1 only; any other tab or page keeps the default image. A signed-in
+  viewer's own version may differ from the card's: their link then answers the kept card of the current facts with
+  `no-cache` - any version that is not the current one reads that kept card, never a drawing of its own (a made-up
+  version cannot make the server draw again).
+- Hide / Show again use a session CSRF token (`event_photos_manage_<id>`, the page is the team's, signed in), checked in
+  the controller after the team check; the handler re-checks the team (`GetCompetitionPermissions` / admin, the
+  `RemoveEventResultClaimHandler` precedent) and that the result is the event's.
+- The photos pages use the full `Competition::isPubliclyVisible()` (draft, approval, series, organization), stricter than
+  `EventDetailController`'s draft-only check - the read side's `SQL_CONDITION` would show nothing anyway.
+- The card limiter is named `event_photos_card` (G1 adds `gallery_card`).
+- 3.3 says the finishes exclude blocked players "both ways". The read model (`GetSharedResultPhotos::listedPhotos()`,
+  `HiddenPlayers`, as on every result-photo grid) hides only the players the **viewer** blocked: a player John blocked
+  still sees John's finish. E1 follows the grids; the other direction would need `HiddenPlayers` to read
+  `blocked_id = viewer` too (a change for every grid) - for Jan / a later phase to decide.
+- Hide / Show again come back to the URL the page was opened at (`?view=` only when it had one: the event page's card
+  links the bare page) and the form carries `data-turbo-action="replace"`: the 303 never pushes a second copy of the
+  page (a new screen in the apps, whose Back would show the finish still un-hidden).
+- The edition's old event address 301s with only `view` (official | community) and a numeric `page`, the route
+  parameters last - a crafted `?seriesSlug=` / `?_locale=` neither moves the redirect nor answers 500.
+- `event_photos_by_id` checks the event's visibility before it redirects (a draft's or an unapproved event's address is
+  never named in a `Location` to anybody but its team).
+- The card's dates are the event's own `date_from` / `date_to` (one statement, no rounds read); the event page's header
+  shows its rounds' timeline, which can start a day later when the rounds do (seen on a real-shaped event in the walk).
+
+**Browser walk (web, 2026-12-07, a clone of the dev database with migrations run on the clone only):** a one-time event
+and a series edition with shared finishes (switched on in the clone), the event page's Photos card (desktop and a 390 px
+phone - the card's button overflowed on a phone and was fixed), the guest page in en and cs, the empty state, the
+card in en and cs, the team's Community tab with Hide and Show again (a test organiser created in the clone) and its
+empty Official tab. The clone's photo files are not in the dev storage: tiles and cards show the placeholder. The
+native walks (tabs replacing each other with Back leaving the page, the share sheet, no pull-to-refresh) are left to
+the orchestrator.
+
+**After the review (2026-12-07):** the team's Hide labels wrap under their own tile at 390 px (de "Für die Veranstaltung
+ausblenden" ran over the next tile - the theme's `$btn-white-space: nowrap`), checked in de, fr and en; Hide from the
+bare page comes back to it (303 to the same URL, the form `replace`); the team's counts read "54 … · 1 photo hidden"
+against the guest's 54; a crafted `?seriesSlug=` / `?_locale=` on an edition's event address 301s to the right page;
+a made-up card version answers the kept card's bytes with `no-cache`. Native to walk: Hide from the event page card's
+bare `/photos` address (the screen stack, what Back shows), and the team grid in German on an iPhone-width screen.

@@ -5271,6 +5271,44 @@ competition_registration:
     releases_waitlist: "Al elegir un nombre de la lista del organizador sales de la lista de espera."
     releases_paid: "Pagaste tu propia inscripción. Al elegir un nombre de la lista del organizador se cancela y su plaza se libera. MySpeedPuzzling no procesa pagos: el organizador guarda el registro de tu pago, así que pregúntale por cualquier asunto relacionado con la cuota."
     releases_paid_confirm: "Cancelar mi inscripción pagada y conectarme con el nombre que elegí"
+event_photos:
+    native_title: "Fotos"
+    page:
+        title: "Fotos · %event%"
+        heading: "Fotos"
+        meta_description: "Fotos de %event% en MySpeedPuzzling: las fotos de puzzles terminados que compartieron los jugadores."
+        share: "Compartir"
+        share_title: "Fotos de %event%"
+        not_public: "Solo tú y el equipo del evento veis esta página. Las fotos aparecerán aquí cuando el evento esté publicado y aprobado."
+        footer: "Las fotos son de los jugadores que las hicieron. Cada jugador puede dejar de mostrar las suyas en cualquier momento."
+    tabs:
+        aria: "Fotos del evento"
+        official: "Oficiales"
+        community: "Comunidad"
+    official:
+        empty: "Todavía no hay fotos oficiales."
+        empty_team: "Aquí aparecerán las fotos del equipo del evento."
+    community:
+        intro: "1 foto que los jugadores compartieron de este evento|%count% fotos que los jugadores compartieron de este evento"
+        empty: "Todavía no hay fotos."
+        empty_hint: "Añade una foto a tu resultado de este evento y muéstrala a los demás. Aparecerá aquí."
+        team_note: "Ves esta página como equipo del evento: puedes ocultar un puzzle terminado del evento. Eso no cambia nada en el resultado del jugador ni en ningún otro sitio."
+        hidden_badge: "Oculto del evento"
+        hidden_count: "1 foto oculta|%count% fotos ocultas"
+        hide: "Ocultar del evento"
+        show_again: "Mostrar de nuevo"
+    card:
+        photos: "1 foto|%count% fotos"
+    event_card:
+        title: "Fotos"
+        text_photos: "Fotos de puzzles terminados que los jugadores compartieron de este evento."
+        text_invite: "Aquí aparecen las fotos de puzzles terminados que los jugadores comparten de este evento."
+        open: "Ver fotos"
+    menu:
+        photos: "Fotos"
+    page_editor:
+        hint: "Para las fotos del evento, usa la página Fotos: las fotos de puzzles terminados que comparten los jugadores aparecen allí solas."
+        link: "Abrir Fotos"
 page_sections:
   manage_button: "Contenido de la página"
   manage_title: "Contenido de la página"

@@ -57,6 +57,7 @@ use SpeedPuzzling\Web\Value\EventTypes;
  *     organization_ref_short_name?: null|string,
  *     organization_ref_slug?: null|string,
  *     organization_ref_public?: bool|string,
+ *     has_photos?: bool|string,
  * }
  */
 readonly final class CompetitionEvent
@@ -126,6 +127,9 @@ readonly final class CompetitionEvent
         // The public leagues holding a round of it (leagues PUB) - only GetCompetitionEvents::byId() reads them, in its
         // own statement: the event and edition pages link them at no statement of their own
         public array $leagues = [],
+        // Something to show on its Photos page (docs/features/galleries.md §5.1, E1: a shared finish photo) - only
+        // GetCompetitionEvents::byId(withPhotos: true) reads it, so only the event and edition pages pay for it
+        public bool $hasPhotos = false,
     ) {
         $this->link = $this->appendUtm($link);
         // While the event manages registration on MySpeedPuzzling the external link stays saved but is not shown -
@@ -185,6 +189,7 @@ readonly final class CompetitionEvent
             bracketRoundIds: self::bracketRoundIds($row['bracket_round_ids'] ?? null),
             competitorPages: self::parseBool($row['competitor_pages'] ?? false),
             leagues: LeagueLink::listFromJson($row['public_leagues'] ?? null),
+            hasPhotos: self::parseBool($row['has_photos'] ?? false),
         );
     }
 

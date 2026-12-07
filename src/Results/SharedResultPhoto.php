@@ -33,6 +33,9 @@ readonly final class SharedResultPhoto
         public string $puzzleName,
         public DateTimeImmutable $solvedAt,
         public DatePrecision $solvedAtPrecision = DatePrecision::Day,
+        // Only an event team's Community tab lists a finish it hid from the event (docs/features/galleries.md §3.3) -
+        // marked, so the team can show it again; everybody else never gets one
+        public bool $hiddenFromEvent = false,
     ) {
     }
 

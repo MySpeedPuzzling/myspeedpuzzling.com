@@ -5345,6 +5345,44 @@ competition_registration:
     releases_waitlist: "Výběrem jména ze seznamu organizátora odejdete z čekací listiny."
     releases_paid: "Svou vlastní registraci jste zaplatili. Výběrem jména ze seznamu organizátora se zruší a její místo se uvolní. MySpeedPuzzling nezpracovává platby - záznam o vaší platbě vede organizátor, ptejte se ho proto na vše kolem poplatku."
     releases_paid_confirm: "Zrušit mou zaplacenou registraci a propojit mě s vybraným jménem"
+event_photos:
+    native_title: "Fotky"
+    page:
+        title: "Fotky · %event%"
+        heading: "Fotky"
+        meta_description: "Fotky z akce %event% na MySpeedPuzzling: fotky dokončených puzzlí, které hráči sdíleli."
+        share: "Sdílet"
+        share_title: "Fotky z akce %event%"
+        not_public: "Tuto stránku vidíte jen vy a tým akce. Fotky se tu objeví, jakmile bude akce zveřejněná a schválená."
+        footer: "Fotky patří hráčům, kteří je pořídili. Každý hráč může svoje fotky kdykoli přestat ukazovat."
+    tabs:
+        aria: "Fotky z akce"
+        official: "Oficiální"
+        community: "Komunita"
+    official:
+        empty: "Zatím tu nejsou žádné oficiální fotky."
+        empty_team: "Tady se objeví fotky od týmu akce."
+    community:
+        intro: "1 fotka, kterou hráči sdíleli z této akce|%count% fotky, které hráči sdíleli z této akce|%count% fotek, které hráči sdíleli z této akce"
+        empty: "Zatím tu nejsou žádné fotky."
+        empty_hint: "Přidejte fotku ke svému výsledku z této akce a ukažte ji ostatním. Objeví se tady."
+        team_note: "Stránku vidíte jako tým akce: dokončené puzzle můžete z akce skrýt. Na výsledku hráče ani nikde jinde se tím nic nezmění."
+        hidden_badge: "Skryto z akce"
+        hidden_count: "1 fotka skrytá|%count% fotky skryté|%count% fotek skrytých"
+        hide: "Skrýt z akce"
+        show_again: "Znovu zobrazit"
+    card:
+        photos: "1 fotka|%count% fotky|%count% fotek"
+    event_card:
+        title: "Fotky"
+        text_photos: "Fotky dokončených puzzlí, které hráči sdíleli z této akce."
+        text_invite: "Tady se objeví fotky dokončených puzzlí, které hráči z této akce sdílí."
+        open: "Zobrazit fotky"
+    menu:
+        photos: "Fotky"
+    page_editor:
+        hint: "Pro fotky z akce použijte stránku Fotky: fotky dokončených puzzlí, které hráči sdílí, se tam objeví samy."
+        link: "Otevřít Fotky"
 page_sections:
   manage_button: "Obsah stránky"
   manage_title: "Obsah stránky"

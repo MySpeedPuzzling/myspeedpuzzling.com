@@ -18611,7 +18611,6 @@ relax_solvers:
     heading: "Solved in relax mode (%count%×)"
     note: "No time, no rank. Newest first."
     no_date: "No date"
-    photo: "Finish photo"
     solved_times: "Solved %count%×"
     no_times_heading: "No times yet"
     no_times_text: "%count%× solved in relax mode. Time your solve and be the first on the leaderboard."

@@ -42,7 +42,7 @@ final class PuzzleTimesRelaxTest extends WebTestCase
 
     public function testRelaxSolversAreListedAfterTheLeaderboardNewestFirst(): void
     {
-        $this->seedRelaxSolve(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, daysAgo: 2, photo: 'finish.jpg');
+        $withPhoto = $this->seedRelaxSolve(PlayerFixture::PLAYER_ADMIN, self::PUZZLE, daysAgo: 2, photo: 'finish.jpg');
         $this->seedRelaxSolve(PlayerFixture::PLAYER_WITH_FAVORITES, self::PUZZLE, daysAgo: 5);
         $this->seedRelaxSolve(PlayerFixture::PLAYER_WITH_FAVORITES, self::PUZZLE, daysAgo: 9);
 
@@ -63,7 +63,7 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         self::assertIsInt($section);
         self::assertLessThan($section, strrpos($html, 'id="leaderboard-row-'));
 
-        // Newest first, the undated solve last; ×2 for two solves, the camera for a photo
+        // Newest first, the undated solve last; ×2 for two solves
         $list = substr($html, $section);
         $admin = strpos($list, self::ADMIN_NAME);
         $michael = strpos($list, PlayerFixture::PLAYER_WITH_FAVORITES_NAME);
@@ -74,11 +74,23 @@ final class PuzzleTimesRelaxTest extends WebTestCase
         self::assertLessThan($michael, $admin);
         self::assertLessThan($john, $michael);
         self::assertStringContainsString('×2', $list);
-        self::assertSame(1, substr_count($list, 'bi-camera'));
         self::assertStringContainsString('No date', $list);
+        // The camera as on a ranked row (docs/features/result-photos.md "As built: phase 3"): the photo is private, so a
+        // visitor gets none
+        self::assertStringNotContainsString('data-testid="result-photos-count"', $list);
 
         // The tab still counts the leaderboard only
         self::assertStringContainsString('Solo (2)', $html);
+
+        // Shown to others: the camera with the count of the result the row opens
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')',
+            ['id' => $withPhoto->id->toString()],
+        );
+        $shown = $this->render('solo');
+        $list = substr($shown, (int) strpos($shown, 'id="relax-solves"'));
+        self::assertSame(1, substr_count($list, 'data-testid="result-photos-count"'));
+        self::assertStringContainsString('1 photo</span>', $list);
     }
 
     public function testFiltersNarrowTheRelaxList(): void

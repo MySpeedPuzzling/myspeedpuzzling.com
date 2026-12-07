@@ -76,6 +76,9 @@ final class NativeContractTest extends WebTestCase
         // The native search screen (docs/features/site-search.md): `connect` {placeholder, scanTitle, scanLocked, query}
         // answered by {action: query|submit|scan}; `fill` {query} - native_search_controller.js
         'search',
+        // A link to another tab's start URL (`/native/tab/<name>`) switches to that tab - only a name; the welcome
+        // page's "Browse puzzles" (native-chrome.md "Links to a tab")
+        'tab-links',
     ];
 
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */

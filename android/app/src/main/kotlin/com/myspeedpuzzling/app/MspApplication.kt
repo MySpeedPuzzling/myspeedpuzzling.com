@@ -50,6 +50,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("search", ::SearchComponent), // = SearchComponent.NAME
             // The page of a tab shown again hears it from the shell (ShownAgain.kt, native-chrome.md "Fresh when shown again")
             BridgeComponentFactory("shown-again", ::ShownAgainCapability), // = ShownAgainCapability.NAME
+            // A link to another tab's start URL switches to that tab (TabLinks.kt, native-chrome.md "Links to a tab")
+            BridgeComponentFactory("tab-links", ::TabLinksCapability), // = TabLinksCapability.NAME
         )
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `-Pmsp.storeBilling=false`
         // makes the library-only bundle, whose user agent must not offer them
@@ -66,6 +68,7 @@ class MspApplication : Application() {
         // does by default
         Hotwire.registerRouteDecisionHandlers(
             SystemBrowserRouteDecisionHandler(),
+            TabLinksRouteDecisionHandler(),
             AddFlowRouteDecisionHandler(),
             AppNavigationRouteDecisionHandler(),
             BrowserTabRouteDecisionHandler(),

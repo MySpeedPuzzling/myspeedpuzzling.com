@@ -121,9 +121,15 @@ final class MspTabBarController: HotwireTabBarController {
         }
     }
 
+    /// Another tab is shown by a tap on the bar (ConnectionReturn: a page showing "No connection" tries again), called
+    /// once the selection is in place
+    var onTabShown: (() -> Void)?
+
     @objc func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
         if viewController === selectedViewController {
             reselected(viewController)
+        } else {
+            DispatchQueue.main.async { [weak self] in self?.onTabShown?() }
         }
         return true
     }
@@ -132,6 +138,8 @@ final class MspTabBarController: HotwireTabBarController {
     @objc func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
         if tab === selectedTab, let viewController = tab.viewController {
             reselected(viewController)
+        } else {
+            DispatchQueue.main.async { [weak self] in self?.onTabShown?() }
         }
         return true
     }

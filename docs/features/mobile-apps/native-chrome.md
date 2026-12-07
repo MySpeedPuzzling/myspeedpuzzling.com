@@ -49,6 +49,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `share` | `native_bridge.js` `sendToNative()` (share_link / share_image controllers) | `share` | `{url?, title?, imageUrl?}` - `imageUrl` a path of this site | none |
 | `haptic` | `assets/haptics.js` `haptic(kind)` | `feedback` | `{kind: success\|warning\|error\|light\|selection}` | none |
 | `app-settings` | `barcode_scanner_controller.js` `openAppSettings` (the button only when advertised) | `open` | none | none - the shell opens the app's own page in the system settings ([rc-fixes.md](rc-fixes.md)) |
+| `tab-links` | none (a name: `native_bridge_component('tab-links')` in `native/welcome.html.twig`) | - | - | - (a link to another tab's start URL `/native/tab/<name>` selects that tab - "Open RC issues #8, #9, #11" below) |
 | `shown-again` (Android only) | none (a name: `hasNativeBridgeComponent('shown-again')` in `native_page_refresh.js`) | - | - | the shell dispatches the DOM event `msp:shown-again` on the page of the tab selected / in front when the app comes back ("Fresh when shown again" below) |
 | `top-bar-lift` (Android only) | none (a name: `native_bridge_component('top-bar-lift')` in `base.html.twig` → `html.native-top-bar-lift`) | - | - | - ("Glass top bar" below: a docked strip takes the lifted bar's grey) |
 | `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
@@ -56,7 +57,8 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 
 ### Path-configuration properties
 
-`context` (`default` / `modal`), `presentation` (`replace_root`), `pull_to_refresh_enabled`, Android
+`context` (`default` / `modal`), `presentation` (`replace_root`; Android also on `/native/signed-in`, the sign-in link's
+landing - "Open RC issues #8, #9, #11"), `pull_to_refresh_enabled`, Android
 `uri`, `open_externally` (`true`: the shell opens the URL in the system browser - WP13), `form_result` and `add_form`
 (`true`: the add flow, WP13), iOS `animated` (`false` on the sign-out landing - "QA fixes" below), iOS
 `view_controller` (`search`: the native search screen) and Android `fallback_uri` (`hotwire://fragment/web` for a shell
@@ -926,6 +928,12 @@ traced, and the probe may have changed the timing. `html { scroll-behavior: smoo
 `scroll-behavior: auto` for the apps the recap still opened mid-page. Regression status undetermined: it is
 intermittent, so the earlier 27.2 walk with the recap at the top proves nothing, and the bisect against `42b0a5773`
 was not run. Next: several saves per side of the bisect, then the offset after the push transition ends.
+**Re-checked 2026-12-07 on main (after #584's instant scroll and #626's add form at the top): not reproduced with
+script-driven saves** - 5 of 5 saves from the Add tab's root form (the form filled and scrolled to Save by script, 950 px,
+Save clicked by script - no finger, no keyboard) opened the recap at the top (`scrollY` 0 read two and four seconds after
+the push through the WebKit inspector, no shell probe; screenshots at the top), iOS 26.1 simulator, Back between the
+saves. The original sighting was touch-driven, so the item stays open in docs/TODO.md (touch saves, 27.2, a phone);
+nothing changed.
 
 **Android: Messages without its count on tabs restarted by a sign-in** - after sign-out and sign-in from another
 tab's top bar, Home showed the Messages icon without its count (each page's `#native-nav-badge-messages` had it; a
@@ -1964,6 +1972,85 @@ live page), `ShownAgainTest`, `NativeAccountNoticesTest`, `NativeSnapshotPolicyT
   tab → Back and re-tap → the form at the top (`native_add_form_scroll.js`). The joined front start-over is JVM-tested
   only (two reports in a row were not produced on the emulator). With a first page slower than 20 s, a quick action is
   routed before the tab's start redirect and the redirect still replaces it (the generic gate) - older than this change.
+
+## Open RC issues #8, #9, #11 (2026-12-07, branch `apps-open-issues`)
+
+The last open low-severity rows of STATUS.md "Known issues (RC)", each checked again on main first (own walk server on
+fixtures, the shared API 36 emulator, an own iOS 26.1 simulator).
+
+**Sign-in link lands at the Me tab's root (Android, Known issue #8)**. Still open on main, but not where the row said:
+a password in the gate's sheet landed on the root every time (6 walks read from screenshots: the gate's Sign in ×4,
+the top bar's Sign in ×2; more cold-start and fast-tap runs were scored by a detector that could not tell Back from the
+logo, so they do not count; the six-digit code was not walked). The **e-mailed link** did not (2 of 2): it opens as a
+page pushed on the Me tab (over the guest gate), and on Android its plain POST (links-and-quick-actions.md "Where the
+link lands in the apps") is redirected to the profile, which Hotwire Android routes as one more pushed page - the tab
+held gate → link page → profile: Back showed the link page (whose check ran again and showed the profile once more),
+then the gate. iOS submits the link through Turbo with `replace`, so the link page goes; its profile stays pushed over
+the gate (one Back, the 12-03 walk's "Back → profile as tab root").
+- **Fix, server only (reaches build 1221)**: in the Android app a link without a booked page lands on
+  `/native/signed-in` (`LoginLinkSuccessHandler`) - the Profile tab's start under its own name (`NativeTabController`,
+  route `native_signed_in`: the gate for a guest, the You page / profile for a player, one redirect) - and Android's
+  path configuration gives that path `presentation: replace_root` (`NativePathConfiguration::ANDROID_REPLACE_ROOT_ROUTES`,
+  Android only: iOS takes any `replace_root` but a tab's start URL for the sign-out landing and moves it to Home). The
+  WebView's POST redirect is proposed with that URL (`shouldOverrideUrlLoading`), so the link page and the gate go and the
+  Me tab's root is the You page - where a sign-in in the sheet lands too. A departure from #542's "the link lands on the
+  profile" for Android only; a booked page (`?return=` of a link asked for on the web) stays the target, iOS and the web
+  are unchanged. Pinned: `SignInLinkInTheAppsTest`, `NativeEndpointsTest::testTheAndroidSignInLinkLandingStartsTheMeTabOver`.
+- Walked (accounts with a password): link asked for in the gate's sheet with the sheet still open when the link came (3 runs - 2 on the unchanged
+  1.4.1 debug shell, 1 on this branch's), link from outside after the app was ended ("Sign in to the app?" + tap, a cold
+  start; this branch's shell) - the You page as the root, no Back, every other tab started over once; the password from
+  the gate still at the root.
+- Not walked: an **account switch** by the link (signed in as A, B's link, "Sign in as … instead") - the local mail
+  server stopped answering during the walk. By the code it now ends with the whole Me stack replaced by B's You page
+  (the replace_root comes before the report, so `dropPreviousAccountPages` finds the reporter at the first screen and
+  has nothing to drop); #621 walked it ending on B's profile with the You page under it - docs/TODO.md.
+- An installed Android app that has not fetched the new path configuration yet (it caches the server's copy) pushes
+  `/native/signed-in` instead of making it the root: as deep as before (the You page over the link page), no loop.
+- **Not covered: an Auth0-legacy account** (no password of its own - the fixture accounts are all legacy; the walks
+  used two with a password set). Its link goes to the "Set a fresh password?" sheet first (`LoginLinkSuccessHandler`
+  returns that before the Android landing), and the sheet ends on `my_profile` (`SetPasswordAfterSignInLinkController`,
+  a Turbo form submission - its proposal is the redirect's final URL, so a server landing cannot catch it): by the code
+  the profile still lands pushed over the link page and the gate. Not walked - docs/TODO.md.
+- **Still pushed over the gate, both platforms**: a password reset saved in the sheet over the gate (its 303 to
+  `my_profile` leaves the sheet and pushes the profile; Back → the gate, which reloads as the You page). A Turbo form
+  submission proposes the redirect's final URL, so `/native/signed-in` cannot catch it server-side - docs/TODO.md.
+
+**Back online (Known issue #9)**. Still open on main on both shells: no code retried an error screen; Android walked
+(cold start offline → Home and Me on "No connection"; back online - both stayed until "Try again"). Now
+(`ConnectionReturn.kt` / `.swift`, needs the new builds):
+- **When**: the page in front tries again once the phone is online again (Android `ConnectivityManager` default-network
+  callback: internet + validated, registered while the activity is started; iOS `NWPathMonitor` satisfied), after
+  0.6 s of staying online; a tab whose page shows the error tries again when it is shown (tab selected) and the page in
+  front when the app comes back to the foreground - both only while the phone is online. A hidden tab never loads by
+  itself (its report would count as an app-loaded hidden page, and nobody looks at it).
+- **What**: exactly the error screen's "Try again" (Android `refresh(displayProgress = true)`, iOS Hotwire's retry
+  handler + the error view removed), with the usual loading state. Only for "No connection" and "This is taking too
+  long" - a missing or refused page, a server error, the site's protection (blocked screen) and anything else stay until
+  the player acts. Once per occasion: a try that is running is never started again, a try that fails shows the screen
+  again and waits for the next occasion - no loop, no storm (one request per page in front per occasion).
+- **Android: a tap while offline is "No connection" now** (`ErrorKind.of`: Turbo's status 0, which Hotwire Android
+  1.4.1 passes on as -1) - before, it was "The page could not be loaded" (and a visit-error beacon that could not
+  arrive); iOS already showed it as offline (error code 0).
+- Walked: Android (airplane mode for the callback + the walk server's `adb reverse` removed, as `adb reverse` ignores
+  airplane mode): cold start offline → back online with the app in front: Home loaded by itself; Me shown → loaded; a
+  tap offline → "No connection"; the app to the background, online again, back to the front → loaded. iOS simulator
+  (the Mac's network cannot go away, so the walk server was stopped instead): a tap → "No connection", server back,
+  Puzzles shown again → loaded ("too slow" too); a tap → "No connection", the app to the background (Settings), server
+  back, the app to the front → loaded. Tab smoke on the final APK (every tab selection now asks the page in front, the
+  lazy Add tab's first tap too): a cold start, all five tabs as a guest and signed in - each loaded. Needs a phone: the reconnect itself on iOS (NWPathMonitor), Android on
+  real mobile data / Wi-Fi switches.
+
+**Links to a tab (Known issue #11)**. Still open on main: iOS (walked) and Android (walked) both pushed the puzzle list
+inside Home for the guest welcome page's "Browse puzzles without an account". Now a page links a tab by its start URL
+(`/native/tab/<name>`) and a shell advertising `tab-links` switches to that tab instead of opening it in the tab the link
+was on (`TabLinksRouteDecisionHandler`, iOS + Android: a plain link - advance, default context - to exactly another tab's
+start URL on our site, no query; the tab's own start URL, a start-over's replace and everything else are ordinary
+visits). The tab shows its first screen, as the top bar's logo does for Home (`selectTab(named:)` /
+`selectTabNamed`). The welcome page gives `/native/tab/puzzles` only to such shells (`native_bridge_component('tab-links')`);
+older shells keep `/en/puzzle` and push it as before (a tab start URL pushed in an old shell would keep `/native/tab/`
+as the page's location, which `IncomingRouting` / `TabStartOver.frontPoll` wait on). Pinned: `NativeContractTest`
+(`tab-links`), `NativeEndpointsTest::testBrowsingPuzzlesFromTheWelcomePageGoesToThePuzzlesTab`, `TabLinksTest` /
+`TabLinksTests`. Walked on both: the Puzzles tab in front on its list (the logo, no Back), Home still on the welcome page.
 
 ## Times boards as B (2026-12-06)
 

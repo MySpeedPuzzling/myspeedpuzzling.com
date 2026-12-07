@@ -36,6 +36,10 @@ enum class ErrorKind(val key: String) {
         fun of(statusCode: Int?, isTimeout: Boolean, isNetwork: Boolean): ErrorKind = when {
             isTimeout -> TIMEOUT
             isNetwork -> OFFLINE
+            // A Turbo visit whose request got no answer at all (Turbo's status 0, which Hotwire Android 1.4.1 passes on
+            // as -1 after its own check for a cross-origin redirect - a tap after the phone went offline); iOS shows it
+            // as offline too (ErrorScreen.swift, error code 0)
+            statusCode != null && statusCode <= 0 -> OFFLINE
             statusCode == 404 || statusCode == 410 -> NOT_FOUND
             statusCode == 401 || statusCode == 403 -> FORBIDDEN
             statusCode != null && statusCode in 500..599 -> SERVER

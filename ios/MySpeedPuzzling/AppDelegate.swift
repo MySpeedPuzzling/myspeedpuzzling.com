@@ -115,6 +115,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             AppSettingsComponent.self,
             // The native search screen (SearchScreen, docs/features/site-search.md)
             SearchComponent.self,
+            // A link to another tab's start URL switches to that tab (TabLinks.swift, native-chrome.md "Links to a tab")
+            TabLinksCapability.self,
         ]
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `MSP_STORE_BILLING=NO`
         // builds without them, and its user agent must not offer them
@@ -126,6 +128,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // Hotwire does by default
         Hotwire.registerRouteDecisionHandlers([
             SystemBrowserRouteDecisionHandler(),
+            TabLinksRouteDecisionHandler(),
             AddFlowRouteDecisionHandler(),
             QuickActionGateRouteDecisionHandler(),
             AppNavigationRouteDecisionHandler(),

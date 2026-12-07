@@ -208,6 +208,15 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * Android only (`replace_root`): where the e-mailed sign-in link lands in the Android app - the Me tab's start under
+     * its own name (NativeTabController::SIGNED_IN, LoginLinkSuccessHandler). Not on iOS: its shell takes any
+     * `replace_root` but a tab's start URL for the sign-out landing and moves it to Home.
+     */
+    public const array ANDROID_REPLACE_ROOT_ROUTES = [
+        'native_signed_in',
+    ];
+
+    /**
      * Pages with their own layout and no Turbo (venue screens, embeds, print sheets, the analytics studio, the asset
      * recovery page): a WebView visit would hang into the error screen, and a WebView cannot print - the shells open
      * them in the system browser (`open_externally`, docs/features/mobile-apps/native-chrome.md WP13).
@@ -341,6 +350,7 @@ final readonly class NativePathConfiguration
                 // last page without a view, a blank Home until the next tab switch (QA 2026-12-04, native-chrome.md
                 // "Signing out from the menu sheet"). Android's shell has no such property
                 ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => $android ? ['presentation' => 'replace_root'] : ['presentation' => 'replace_root', 'animated' => false]],
+                ...($android ? [['patterns' => $this->exactPatternsFor(self::ANDROID_REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']]] : []),
                 ['patterns' => $this->exactPatternsFor(self::FORM_RESULT_ROUTES), 'properties' => ['form_result' => true]],
                 ['patterns' => $this->patternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],
                 [

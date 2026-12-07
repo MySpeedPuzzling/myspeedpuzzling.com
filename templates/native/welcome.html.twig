@@ -23,8 +23,9 @@
                 <a href="{{ path('login', native_return) }}" class="btn btn-primary btn-lg" data-testid="native-welcome-sign-in">{{ 'native_app.welcome.sign_in'|trans }}</a>
                 <a href="{{ path('register', native_return) }}" class="btn btn-outline-primary btn-lg" data-testid="native-welcome-register">{{ 'native_app.welcome.create_account'|trans }}</a>
             </div>
+            {# A shell with `tab-links` switches to the Puzzles tab for its start URL (native-chrome.md "Links to a tab"); older ones push the list here #}
             <p class="mb-5">
-                <a href="{{ path('puzzles') }}" data-testid="native-welcome-browse">{{ 'native_app.welcome.browse'|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+                <a href="{{ native_bridge_component('tab-links') ? path('native_tab', {tab: 'puzzles'}) : path('puzzles') }}" data-testid="native-welcome-browse">{{ 'native_app.welcome.browse'|trans }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
             </p>
 
             <div class="row g-3 text-center" aria-label="{{ 'homepage.counters.title'|trans }}">

@@ -21,6 +21,10 @@ final class SceneController: UIResponder {
     private var signOutHome = TabStartOver.SignOutHome()
     /// Tabs whose current load the app started while they were hidden - TabPreload, a start-over (TabStartOver.counts)
     private var loadedHidden = Set<String>()
+    /// "No connection" tries again by itself once the phone is online (ConnectionReturn.swift)
+    private let connectionWatch = ConnectionWatch()
+    private let failedPages = FailedPages()
+    private var renderedObserver: NSObjectProtocol?
 }
 
 extension SceneController: UIWindowSceneDelegate {
@@ -42,6 +46,21 @@ extension SceneController: UIWindowSceneDelegate {
         tabBarController.load(HotwireTab.all)
         // A tapped push (PushNotifications) - also one that launched the app, opened now that the tabs exist
         PushNotifications.shared.tabBarController = tabBarController
+
+        // Back online: the page in front tries again by itself; a tab shown again (or the app back in front) while the
+        // phone is online: so does its page if it shows "No connection" (ConnectionReturn)
+        renderedObserver = NotificationCenter.default.addObserver(forName: MspWebViewController.didRender, object: nil, queue: .main) { [weak self] note in
+            MainActor.assumeIsolated {
+                if let page = note.object as? UIViewController { self?.failedPages.rendered(page) }
+            }
+        }
+        // Only while the app is in front: the path monitor runs for the app's lifetime (the foreground has its own try)
+        connectionWatch.onBack = { [weak self] in
+            guard let self, self.window?.windowScene?.activationState == .foregroundActive else { return }
+            self.retryPageInFront(online: true)
+        }
+        connectionWatch.start()
+        tabBarController.onTabShown = { [weak self] in self?.retryPageInFront() }
 
         // Localized alert buttons, no second camera prompt on our own site (UIController)
         for tab in HotwireTab.all {
@@ -87,6 +106,23 @@ extension SceneController: UIWindowSceneDelegate {
         }
         // Launched by a tap on the home-screen widget (WidgetLink.swift)
         WidgetLink.open(connectionOptions.urlContexts, in: tabBarController)
+    }
+
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        retryPageInFront()
+    }
+
+    /// The page in front (a sheet's included) tries again when it shows "No connection" (or "too slow") and the phone
+    /// is online - never a hidden tab's page: that one waits until it is shown (ConnectionReturn)
+    private func retryPageInFront(online: Bool? = nil) {
+        let navigator = tabBarController.activeNavigator
+        let stack = tabBarController.presentedViewController != nil ? navigator.modalRootViewController : navigator.rootViewController
+        let retried = failedPages.retry(stack.topViewController, online: online ?? connectionWatch.isOnline)
+#if DEBUG
+        if retried {
+            debugPrint("[MspConnection] the page in front tries again (online)")
+        }
+#endif
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
@@ -332,6 +368,13 @@ extension SceneController: NavigatorDelegate {
             ErrorScreen.pendingPageURL = visitable.currentVisitableURL
             errorPresenter.presentError(error, retryHandler: retryHandler)
             ErrorScreen.pendingPageURL = nil
+            // What its "Try again" does, for a try by itself once the phone is online (ConnectionReturn)
+            if let retryHandler {
+                failedPages.failed(errorPresenter, kind: ErrorKind(error)) { [weak errorPresenter] in
+                    retryHandler()
+                    errorPresenter?.removeErrorViewController()
+                }
+            }
         }
     }
 }

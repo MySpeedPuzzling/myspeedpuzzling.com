@@ -107,7 +107,9 @@ the link's landing:
 Now (server only - the TestFlight / Play builds out there are fixed by the deploy, no shell change):
 - `LoginLinkSuccessHandler` - the link (not the code, `afterSignInCode()`) never lands on a sheet-only path
   (`/native/after-sign-in`, `*_historical_location`; `NativeHistoricalLocationController::isNativeOnlyPath()`), it goes
-  to the profile; a normal booked page stays the target. Web and apps alike: a link asked for in the app's sheet and
+  to the profile; a normal booked page stays the target. **Android since 2026-12-07**: to `/native/signed-in` instead,
+  the Me tab's start with `replace_root` in Android's path configuration - the profile was pushed over the link's page
+  and the guest gate (Known issue #8, native-chrome.md "Open RC issues #8, #9, #11"). Web and apps alike: a link asked for in the app's sheet and
   opened in the phone's browser now lands on the profile there too (before: the home page, through two redirects).
 - In the **iOS** app the link page submits through **Turbo** (`data-turbo="true"`, `data-turbo-action="replace"`,
   `requestSubmit()` 0.8 s after `turbo:load`, only while the page is still shown - the second of the two visits sends;

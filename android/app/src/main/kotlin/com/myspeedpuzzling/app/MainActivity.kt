@@ -68,7 +68,8 @@ class MainActivity : HotwireActivity() {
             tellShownAgain(tab)
             OverlayComponent.refreshAll()
             resumeAccountDrop(tab)
-            retryFailedPreload(tab.configuration.name)
+            // A tab showing "No connection" tries again when shown while the phone is online (ConnectionReturn)
+            if (!retryFailedPreload(tab.configuration.name)) retryWhenOnline(tab, selected = true)
             if (isFrontPageTracked()) FrontPage.update(this)
         }
         // Replaces Hotwire's own reselect listener (it clears the tab): AddFlow.reselect - back to the root, else the page's
@@ -121,9 +122,16 @@ class MainActivity : HotwireActivity() {
         startOverHandler.post { resumeAccountDrop(bottomNavigationController.currentTab) }
         // Tab preload goes on in the foreground only
         preloadPlan.onForeground()?.let { schedulePreload(it) }
+        // Back online: the page in front tries again by itself; back in front: so does one showing "No connection"
+        // while the phone is online (ConnectionReturn)
+        connectionWatch.start()
+        if (::bottomNavigationController.isInitialized) {
+            startOverHandler.post { retryWhenOnline(bottomNavigationController.currentTab) }
+        }
     }
 
     override fun onStop() {
+        connectionWatch.stop()
         preloadHandler.removeCallbacksAndMessages(null)
         preloadPlan.onBackground()
         super.onStop()
@@ -644,14 +652,40 @@ class MainActivity : HotwireActivity() {
 
     /**
      * A preloaded tab first selected while it shows the error screen (the hidden load failed - offline then): it tries
-     * again at once, as "Try again" would, instead of showing the old failure
+     * again at once, as "Try again" would, instead of showing the old failure - true when it did
      */
-    private fun retryFailedPreload(name: String) {
-        if (name !in preloadedTabs || !preloadSelected.add(name)) return
-        val tab = tabs.firstOrNull { it.configuration.name == name } ?: return
+    private fun retryFailedPreload(name: String): Boolean {
+        if (name !in preloadedTabs || !preloadSelected.add(name)) return false
+        val tab = tabs.firstOrNull { it.configuration.name == name } ?: return false
         val page = delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator?.currentDestination
         if ((page as? ShowsErrorScreen)?.showsErrorScreen == true) {
             (page as? dev.hotwire.navigation.fragments.HotwireWebFragment)?.refresh(displayProgress = true)
+            return true
+        }
+        return false
+    }
+
+    // The phone's network while the activity is started (ConnectionReturn): back online, the tab in front tries again
+    private val connectionWatch by lazy {
+        ConnectionWatch(this) {
+            if (::bottomNavigationController.isInitialized && canNavigate()) retryWhenOnline(bottomNavigationController.currentTab, online = true)
+        }
+    }
+
+    /**
+     * The page in front in [tab] (a sheet over it included) tries again when it shows "No connection" (or "too slow")
+     * and the phone is online - never a hidden tab's page: that one waits until it is shown (ConnectionReturn)
+     */
+    private fun retryWhenOnline(
+        tab: dev.hotwire.navigation.tabs.HotwireBottomTab,
+        online: Boolean = connectionWatch.isOnline(),
+        // The tab-selected listener runs before the controller's current tab is the new one
+        selected: Boolean = false
+    ) {
+        if (!selected && tab != bottomNavigationController.currentTab) return
+        val page = delegate.findNavigatorHost(tab.configuration.navigatorHostId)?.navigator?.currentDestination as? ShowsErrorScreen ?: return
+        if (page.retryWhenOnline(online)) {
+            android.util.Log.d("MspConnection", "${tab.configuration.name}: tries again (online)")
         }
     }
 

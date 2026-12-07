@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Security;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\Native\NativeHistoricalLocationController;
+use SpeedPuzzling\Web\Controller\Native\NativeTabController;
 use SpeedPuzzling\Web\Entity\UserAccount;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -20,12 +21,16 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
  * link in the app"): asked for in the sign-in sheet, it books `/native/after-sign-in` - the path that closes the sheet.
  * The link itself never runs in the sheet (it opens as a page of its own), so it lands on the profile; the 6-digit code
  * typed into the sheet keeps the path. RC walk 2026-12-03: Android looped on the refresh, iOS ended on "No connection".
+ * Android lands at the Me tab's root (`/native/signed-in`, `replace_root` in its path configuration - Known issue #8:
+ * the profile was pushed over the link's page and the guest gate, two Backs); iOS keeps the profile.
  */
 final class SignInLinkInTheAppsTest extends WebTestCase
 {
     private const string WEB_SELF_SUBMIT = "getElementById('sign-in-link-check-form').submit()";
 
     private const string APP_SELF_SUBMIT = "document.addEventListener('turbo:load'";
+
+    private const string ANDROID_WITH_TOP_BAR = 'Hotwire Native Android; Turbo Native Android; bridge-components: [auth-state button top-bar]; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36';
 
     public function testTheLinkInTheAppsLandsOnTheProfileWithAndWithoutAPassword(): void
     {
@@ -58,7 +63,7 @@ final class SignInLinkInTheAppsTest extends WebTestCase
 
                 $browser->submit($form->form());
 
-                self::assertResponseRedirects('/en/my-profile', 302, $message);
+                self::assertResponseRedirects($platform === 'Android' ? NativeTabController::SIGNED_IN : '/en/my-profile', 302, $message);
                 $token = $browser->getContainer()->get(TokenStorageInterface::class)->getToken();
                 self::assertNotNull($token, $message);
                 $this->assertChainEndsOnAPage($browser, $message);
@@ -82,6 +87,29 @@ final class SignInLinkInTheAppsTest extends WebTestCase
         self::assertResponseRedirects('/en/my-profile');
     }
 
+    public function testALinkFromOutsideTheAndroidAppLandsAtTheMeTabsRoot(): void
+    {
+        $browser = self::createClient(server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
+        $url = $this->linkFor($browser, $this->seedAccount($browser, true), NativeHistoricalLocationController::AFTER_SIGN_IN);
+
+        $browser->getCookieJar()->clear();
+        $crawler = $browser->request('GET', $url);
+        self::assertCount(1, $crawler->filter('[data-testid="sign-in-link-app-confirm"]'));
+
+        $browser->submit($crawler->filter('#sign-in-link-check-form')->form());
+        self::assertResponseRedirects(NativeTabController::SIGNED_IN);
+
+        // The Me tab's first screen in one more redirect (the own profile for this shell without the native top bar)
+        $browser->followRedirect();
+        self::assertResponseRedirects();
+        self::assertStringStartsWith('/en/player-profile/', (string) $browser->getResponse()->headers->get('Location'));
+        $this->assertChainEndsOnAPage($browser, 'from outside');
+
+        // A shell with the top bar starts the Me tab on the "You" page
+        $browser->request('GET', NativeTabController::SIGNED_IN, server: ['HTTP_USER_AGENT' => self::ANDROID_WITH_TOP_BAR]);
+        self::assertResponseRedirects('/native/en/you');
+    }
+
     public function testInTheAppsANormalBookedPageStaysTheLinksTarget(): void
     {
         $browser = self::createClient(server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
@@ -103,7 +131,7 @@ final class SignInLinkInTheAppsTest extends WebTestCase
             $crawler = $browser->request('GET', $url);
             $browser->submit($crawler->filter('#sign-in-link-check-form')->form());
 
-            self::assertResponseRedirects('/en/my-profile', message: $booked);
+            self::assertResponseRedirects(NativeTabController::SIGNED_IN, message: $booked);
         }
     }
 

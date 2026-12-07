@@ -30,6 +30,8 @@ final class BrandCodeInEanTest extends TestCase
         yield 'Enjoy without its leading zero' => ['5949194017386', 'ENJOY-1738'];
         yield 'Jumbo without its leading zero' => ['8710126015445', '1544'];
         yield 'Dino' => ['8590878532984', 'DI532984'];
+        yield 'Bluebird' => ['3663384911668', 'F-91166'];
+        yield 'Bluebird -P, spaced' => ['3663384703263', '70 326 - P'];
     }
 
     #[DataProvider('realPairs')]

@@ -12,7 +12,7 @@ namespace SpeedPuzzling\Web\Value;
  * Only exact rules, each measured on production (2026-12-07) against the puzzles that hold both codes - the share of
  * those whose stored EAN the rule gives back: Ravensburger 97 %, Trefl 97 %, Clementoni 95 %, Schmidt 94 %, Jumbo
  * (5-digit codes) 93 %, Gibsons 98 %, Educa 97 %, Cobble Hill 96 %, Heye 99 %, Eurographics 92 %, Enjoy 98 %, Dino 95 %,
- * Castorland 75 %. Brands whose codes are not in their EAN (White Mountain, Jumbo's 10-digit codes) have no rule.
+ * Castorland 75 %, Bluebird 96 % (its "70315-P" codes too). Brands whose codes are not in their EAN (White Mountain, Jumbo's 10-digit codes) have no rule.
  */
 readonly final class BrandCodeInEan
 {
@@ -45,6 +45,7 @@ readonly final class BrandCodeInEan
         '8710126' => self::FIVE, // Jumbo (5-digit codes)
         '5012269' => self::FIVE, // Gibsons
         '5949194' => self::FIVE, // Enjoy
+        '3663384' => self::FIVE, // Bluebird (Grafika shares the prefix, but has no EAN prefix of its own in the catalogue)
         '625012' => self::FIVE, // Cobble Hill (UPC-A)
         '6281366' => self::EUROGRAPHICS, // Eurographics (UPC-A)
         '5904438' => self::SIX_WITH_CHECK, // Castorland

@@ -29,6 +29,7 @@ brand code is that number. `Value\BrandCodeInEan` holds the rules - only exact o
 | Jumbo (5-digit codes) | 8710126 | 5 digits | 93 % |
 | Gibsons | 5012269 | 5 digits | 98 % |
 | Enjoy | 5949194 | 5 digits | 98 % |
+| Bluebird | 3663384 | 5 digits (`70315-P`, `F-91166`) | 96 % |
 | Cobble Hill (UPC-A) | 625012 | 5 digits (`80107` ↔ `625012801072`) | 96 % |
 | Eurographics (UPC-A) | 6281366 | 4 digits of `6000-xxxx` | 92 % |
 | Castorland | 5904438 | 6 digits that end with the check (`C-104116-2` ↔ `5904438104116`) | 75 % |

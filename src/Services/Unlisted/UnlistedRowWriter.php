@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Unlisted;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CollectionItem;
 use SpeedPuzzling\Web\Entity\DataImportPuzzle;
 use SpeedPuzzling\Web\Entity\DataImportRow;
 use SpeedPuzzling\Web\Entity\Player;
@@ -184,6 +185,8 @@ readonly final class UnlistedRowWriter
                 collectionLabel: self::text($parsed['collection'] ?? null),
                 importRowId: $row->id,
                 createdAt: $now,
+                // The number of copies belongs to an owned puzzle only (ImportRowAdder reads it the same way)
+                copies: $newMark === UnlistedOwnershipKind::Owned ? self::copies($parsed['copies'] ?? null) : 1,
             );
             $this->unlistedRepository->saveOwnership($ownership);
             $made['ownershipId'] = $ownership->id->toString();
@@ -321,5 +324,11 @@ readonly final class UnlistedRowWriter
     private static function text(mixed $value): null|string
     {
         return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
+    /** The row's parsed number of copies (CopiesReader) - anything out of range is the default 1 */
+    private static function copies(mixed $value): int
+    {
+        return is_int($value) && $value >= 1 && $value <= CollectionItem::MAX_COPIES ? $value : 1;
     }
 }

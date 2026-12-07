@@ -357,7 +357,8 @@ as "Your copy" takes it: `2`, the number 2 or 2.0, `2.0`, `2x`, `x2`, `×2`. Any
 (`columns.md` "What a parsed row holds"), which the player answers on the row sheet (a number, or "leave this row
 out"). The same reader decides the column's fit in `ColumnRecogniser` (the share of cells it reads), so under
 `Count` / `Anzahl` a column of 500s and 1000s is the piece count for sure, while one of 1s and 2s stays for the
-player to decide.
+player to decide. A puzzle kept as unlisted keeps the number on its owned mark (`unlisted_ownership.copies`) and the
+item its pairing makes gets it (`unlisted-puzzles.md`).
 
 ## Headers - `ImportField` + `HeaderMatcher`
 

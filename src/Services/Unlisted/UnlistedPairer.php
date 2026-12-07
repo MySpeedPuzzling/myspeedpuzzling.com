@@ -442,6 +442,11 @@ readonly final class UnlistedPairer
             addedAt: $now,
         );
 
+        // The number of copies the file said (as ImportRowAdder, through the entity's own method; out of range = 1)
+        if ($ownership->copies > 1 && $ownership->copies <= CollectionItem::MAX_COPIES) {
+            $item->changeCopies($ownership->copies);
+        }
+
         // As ImportRowAdder: the event's one reaction removes a wish list item behind Undo's back, so it is taken off
         // and the player's setting is honoured here, where it is written down
         foreach ($item->popEvents() as $event) {

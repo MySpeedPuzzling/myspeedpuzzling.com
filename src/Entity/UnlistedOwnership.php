@@ -95,6 +95,10 @@ class UnlistedOwnership
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $createdAt,
+        /** How many of the puzzle the row said the player keeps (a Copies column) - the item a pairing makes gets it */
+        #[Immutable]
+        #[Column(options: ['default' => 1])]
+        public int $copies = 1,
     ) {
     }
 

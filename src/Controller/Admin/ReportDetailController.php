@@ -28,7 +28,10 @@ final class ReportDetailController extends AbstractController
     public function __invoke(string $reportId): Response
     {
         $report = $this->getReports->byId($reportId);
-        $moderationHistory = $this->getModerationActions->forPlayer($report->reportedPlayerId);
+        // The other side may have deleted the account - the report stays, without a player to look up
+        $moderationHistory = $report->reportedPlayerId !== null
+            ? $this->getModerationActions->forPlayer($report->reportedPlayerId)
+            : [];
 
         return $this->render('admin/moderation/report_detail.html.twig', [
             'report' => $report,

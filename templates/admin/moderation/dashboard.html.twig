@@ -48,8 +48,12 @@
                         {% for report in reports %}
                             <tr>
                                 <td>
-                                    <div>{{ report.reporterName }}</div>
-                                    <small class="text-muted">#{{ report.reporterCode }}</small>
+                                    {% if report.reporterCode is not null %}
+                                        <div>{{ report.reporterName }}</div>
+                                        <small class="text-muted">#{{ report.reporterCode }}</small>
+                                    {% else %}
+                                        <div class="text-muted">Deleted account</div>
+                                    {% endif %}
                                     <div class="d-md-none mt-1">
                                         <small class="text-muted">
                                             {{ report.reportedAt|ago }}
@@ -61,8 +65,13 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <div>{{ report.reportedPlayerName }}</div>
-                                    <small class="text-muted">#{{ report.reportedPlayerCode }}</small>
+                                    {% if report.reportedPlayerId is not null %}
+                                        <div>{{ report.reportedPlayerName }}</div>
+                                        <small class="text-muted">#{{ report.reportedPlayerCode }}</small>
+                                    {% else %}
+                                        {% if report.reportedPlayerName is not null %}<div>{{ report.reportedPlayerName }}</div>{% endif %}
+                                        <small class="text-muted">deleted account</small>
+                                    {% endif %}
                                 </td>
                                 <td>
                                     <div class="text-truncate" style="max-width: 250px;">

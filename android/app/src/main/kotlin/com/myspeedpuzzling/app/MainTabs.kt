@@ -17,6 +17,9 @@ private fun Context.tab(name: String, titleResId: Int, iconResId: Int, hostId: I
     )
 )
 
+/** The tabs' names, in the bar's order (the start URLs `/native/tab/<name>`, TabLinks) */
+val MAIN_TAB_NAMES = listOf("home", "puzzles", "add", "community", "profile")
+
 fun Context.mainTabs() = listOf(
     tab("home", R.string.tab_home, R.drawable.ic_tab_home, R.id.home_navigator_host),
     tab("puzzles", R.string.tab_puzzles, R.drawable.ic_tab_puzzles, R.id.puzzles_navigator_host),

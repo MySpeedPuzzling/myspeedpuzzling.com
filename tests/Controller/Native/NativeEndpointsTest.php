@@ -329,6 +329,25 @@ final class NativeEndpointsTest extends WebTestCase
         self::assertStringNotContainsString('native_app.', (string) $browser->getResponse()->getContent(), 'every text translated');
     }
 
+    /**
+     * "Browse puzzles without an account" switches to the Puzzles tab in a shell with `tab-links` (it gets the tab's
+     * start URL - Known issue #11); older shells keep the list's own URL and push it in Home as before
+     */
+    public function testBrowsingPuzzlesFromTheWelcomePageGoesToThePuzzlesTab(): void
+    {
+        $browser = self::createClient();
+
+        foreach ([NativeChromeTest::ios('auth-state', 'tab-links'), NativeChromeTest::android('auth-state', 'tab-links')] as $userAgent) {
+            $crawler = $browser->request('GET', '/native/en/welcome', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertSame('/native/tab/puzzles', $crawler->filter('a[data-testid="native-welcome-browse"]')->attr('href'), $userAgent);
+        }
+
+        foreach ([NativeChromeTest::ios('auth-state'), NativeChromeTest::android('auth-state')] as $userAgent) {
+            $crawler = $browser->request('GET', '/native/en/welcome', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertSame('/en/puzzle', $crawler->filter('a[data-testid="native-welcome-browse"]')->attr('href'), $userAgent);
+        }
+    }
+
     public function testASignedInPlayerSkipsTheWelcomePage(): void
     {
         $browser = self::createClient();

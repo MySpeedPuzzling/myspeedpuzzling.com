@@ -102,7 +102,8 @@ Guideline numbers in brackets.
   Membership", state "Ready to Submit" (billing-runbook.md Apple 7, 14); Paid Apps agreement active.
 - [ ] **Jan** - the trial: `STORE_BILLING_OFFER_TRIAL` stays `0` until the sandbox spike (an iOS 17/18 phone:
   `allowIntroductoryOffer: false` really suppresses the trial - billing-runbook.md "Then, before the trial is switched
-  on"). The notes say only "accounts our server marks eligible", true either way.
+  on"). On our paywall the notes' "accounts our server marks eligible" holds either way; what StoreKit's own purchase
+  sheet shows on iOS 17/18 depends on that pending sandbox check.
 - [ ] **Jan, after the approval** - Streamlined Purchasing off; the Production test notification again; lift the
   reconcile pause (billing-runbook.md Apple 10, 12).
 

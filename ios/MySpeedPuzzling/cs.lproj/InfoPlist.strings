@@ -7,5 +7,5 @@
 /* The permission prompts (Info.plist keeps the English default) - native-chrome, generated */
 "NSCameraUsageDescription" = "MySpeedPuzzling používá fotoaparát ke skenování čárového kódu na krabici puzzle, k focení složených puzzle a v online soutěžích pro fotky a živé video vašeho skládání a pro živé studio.";
 "NSPhotoLibraryUsageDescription" = "MySpeedPuzzling vám umožní přiložit fotku složeného puzzle.";
-"NSPhotoLibraryAddUsageDescription" = "MySpeedPuzzling uloží obrázek do vaší knihovny fotek, když ho zvolíte uložit, třeba kartu s vaším výsledkem nebo QR kód puzzle.";
+"NSPhotoLibraryAddUsageDescription" = "MySpeedPuzzling uloží obrázek do vaší knihovny fotek, když se ho rozhodnete uložit, třeba kartu s vaším výsledkem nebo QR kód puzzle.";
 "NSMicrophoneUsageDescription" = "MySpeedPuzzling používá mikrofon, když mluvíte v živém studiu online soutěže, a pro zvuk videa, které natočíte ve výběru fotky.";

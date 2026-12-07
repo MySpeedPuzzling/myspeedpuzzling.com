@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Native;
+
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Services\Native\NativeGuestHome;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * The apps' guest Home (docs/features/mobile-apps/guest-home.md): the wall of covers, the catalogue's numbers and
+ * today's community - one snapshot for every guest, with the widget's rules for who is named.
+ */
+final class NativeGuestHomeTest extends WebTestCase
+{
+    private const string URL = '/native/en/welcome';
+    private const string HELD_BACK_IMAGE = 'puzzles/held-back-cover.jpg';
+
+    public function testTheWallShowsLandscapeCoversOfSolvedPuzzlesAndNeverAHeldBackOne(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        // Every solved puzzle gets a landscape cover, but one is still held back and one is a portrait
+        $connection->executeStatement(
+            "UPDATE puzzle SET image = 'puzzles/cover-' || puzzle.id || '.jpg', image_ratio = 1.36
+             WHERE puzzle.id IN (SELECT puzzle_id FROM puzzle_statistics WHERE solved_times_count > 0)",
+        );
+        $connection->executeStatement(
+            "UPDATE puzzle SET image = :image, hide_image_until = " . TestClock::SQL_NOW . " + INTERVAL '3 days' WHERE id = :id",
+            ['image' => self::HELD_BACK_IMAGE, 'id' => PuzzleFixture::PUZZLE_500_01],
+        );
+        $connection->executeStatement(
+            "UPDATE puzzle SET image = 'puzzles/portrait-cover.jpg', image_ratio = 0.75 WHERE id = :id",
+            ['id' => PuzzleFixture::PUZZLE_1000_01],
+        );
+        $solvedPuzzles = $connection->fetchOne('SELECT COUNT(*) FROM puzzle_statistics WHERE solved_times_count > 0');
+        self::assertIsNumeric($solvedPuzzles);
+        self::assertGreaterThanOrEqual(NativeGuestHome::WALL_MINIMUM + 2, (int) $solvedPuzzles, 'No canary: too few solved puzzles in the fixtures for a wall.');
+
+        $crawler = $browser->request('GET', self::URL, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
+
+        self::assertResponseIsSuccessful();
+        $wall = $crawler->filter('[data-testid="native-welcome-wall"]');
+        self::assertCount(1, $wall);
+        self::assertSame('true', $wall->attr('aria-hidden'));
+        self::assertCount(4, $wall->filter('.guest-home-wall-row'));
+        // Each row's six covers twice (a seamless loop)
+        self::assertCount(48, $wall->filter('img'));
+        $html = $wall->html();
+        self::assertStringContainsString('/preset:puzzle_small/plain/puzzles/cover-', $html);
+        self::assertStringNotContainsString(self::HELD_BACK_IMAGE, $html, 'A held-back cover is on the wall.');
+        self::assertStringNotContainsString('portrait-cover', $html, 'A portrait cover is cropped into a landscape tile.');
+        // The drift goes on from the clock, it never starts over on a Home tap
+        self::assertMatchesRegularExpression('/animation-delay: -\d+s/', (string) $wall->filter('.guest-home-wall-row')->first()->attr('style'));
+    }
+
+    public function testFewCoversLeaveTheWallOutAndRepeatWhenEnough(): void
+    {
+        self::assertSame([], NativeGuestHome::rows(['a', 'b', 'c']));
+
+        $rows = NativeGuestHome::rows(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']);
+        self::assertCount(4, $rows);
+        foreach ($rows as $row) {
+            self::assertCount(6, $row);
+        }
+        self::assertSame(['a', 'b', 'c', 'd', 'e', 'f'], $rows[0]);
+        self::assertSame(['g', 'h', 'i', 'j', 'a', 'b'], $rows[1]);
+    }
+
+    public function testTodaysCommunityNamesTheLatestSolvesWithTheirTimeOrNoneForARelaxSolve(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        foreach ([[2200, '3 minutes'], [null, '2 minutes']] as [$seconds, $ago]) {
+            $connection->executeStatement(
+                "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, puzzling_type, puzzlers_count)
+                 VALUES (:id, :player, :puzzle, :seconds, " . TestClock::SQL_NOW . " - INTERVAL '{$ago}', " . TestClock::SQL_NOW . " - INTERVAL '{$ago}', true, false, 'solo', 1)",
+                ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_500_02, 'seconds' => $seconds],
+            );
+        }
+
+        $crawler = $browser->request('GET', self::URL, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
+
+        self::assertResponseIsSuccessful();
+        $today = $crawler->filter('[data-testid="native-welcome-today"]');
+        self::assertCount(1, $today);
+        $solves = $today->filter('a.guest-home-solve');
+        self::assertCount(3, $solves);
+        // The newest first: the relax solve has no time, only when
+        self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $solves->eq(0)->text());
+        self::assertCount(0, $solves->eq(0)->filter('.guest-home-solve-seconds'));
+        self::assertCount(1, $solves->eq(0)->filter('.guest-home-solve-ago'));
+        self::assertSame('00:36:40', $solves->eq(1)->filter('.guest-home-solve-seconds')->text());
+        self::assertSame('/en/puzzle/' . PuzzleFixture::PUZZLE_500_02, $solves->eq(0)->attr('href'));
+        self::assertSame('/en/recent-activity', $today->filter('[data-testid="native-welcome-today-more"]')->attr('href'));
+        self::assertMatchesRegularExpression('/\d+ puzzles finished by \d+ puzzlers?/', $today->filter('.guest-home-today-sum')->text());
+    }
+
+    public function testTheNumbersAreRoundedDownFloors(): void
+    {
+        $browser = self::createClient();
+        $crawler = $browser->request('GET', self::URL, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
+
+        self::assertResponseIsSuccessful();
+        self::assertMatchesRegularExpression('/^[\d ]+\+ puzzles · [\d ]+\+ puzzlers$/', trim($crawler->filter('[data-testid="native-welcome-numbers"]')->text()));
+    }
+}

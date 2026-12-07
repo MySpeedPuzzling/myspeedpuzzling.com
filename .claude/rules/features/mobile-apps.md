@@ -91,7 +91,7 @@ progress: `STATUS.md` there.
 - **Endpoints** (all under `/native/`, robots.txt disallows it, `noindex`): path configuration
   `/native/path-configuration/{ios,android}_v1.json` (`NativePathConfiguration`, regexes built from the router, modal =
   sign-in funnel `MODAL_ROUTES`), tab start URLs `/native/tab/{home,puzzles,add,community,profile}` (one 302 to the final
-  page; locale profile → Accept-Language → en), guest Home `native_welcome`. A locale-free route sets
+  page; locale profile → Accept-Language → en), guest Home `native_welcome` (guest-home.md). A locale-free route sets
   `UserLocaleListener::KEEPS_PLAYER_LOCALE`, or its fallback `en` overwrites the signed-in player's language.
 - **Native features only through bridge components** advertised by the shell (`assets/native_bridge.js`, server side
   `PlatformDetector::hasBridgeComponent()` / Twig `native_bridge_component()` from the user agent's

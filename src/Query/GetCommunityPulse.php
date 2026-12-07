@@ -198,7 +198,7 @@ SQL;
 
         return <<<SQL
 WITH candidate AS MATERIALIZED (
-    SELECT pst.id AS time_id, pst.puzzle_id, {$columns}
+    SELECT pst.id AS time_id, {$columns}
     FROM puzzle_solving_time pst
     INNER JOIN puzzle ON puzzle.id = pst.puzzle_id
     INNER JOIN player ON player.id = pst.player_id
@@ -283,6 +283,8 @@ SQL;
         return <<<SQL
 pst.seconds_to_solve,
     pst.tracked_at,
+    puzzle.id AS puzzle_id,
+    CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS timestamp) THEN NULL ELSE puzzle.image END AS puzzle_image,
     puzzle.name AS puzzle_name,
     puzzle.pieces_count,
     manufacturer.name AS brand_name,
@@ -301,6 +303,8 @@ SQL;
          * @var array{
          *     seconds_to_solve: null|int|string,
          *     tracked_at: string,
+         *     puzzle_id: string,
+         *     puzzle_image: null|string,
          *     puzzle_name: string,
          *     pieces_count: int|string,
          *     brand_name: null|string,
@@ -317,6 +321,8 @@ SQL;
             playerName: PlayerDisplayName::of($row['player_name'], $row['player_code']),
             playerCountry: $row['player_country'],
             trackedAt: new DateTimeImmutable($row['tracked_at']),
+            puzzleId: $row['puzzle_id'],
+            puzzleImage: $row['puzzle_image'],
         );
     }
 }

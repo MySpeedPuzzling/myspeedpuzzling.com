@@ -17252,12 +17252,20 @@ native_app:
             unknown: "Nákup neproběhl. Zkus to prosím znovu."
     welcome:
         meta_title: "Vítej"
-        title: "Tvoje časy skládání na jednom místě"
+        title: "Tvoje puzzle na jednom místě"
         sign_in: "Přihlásit se"
         create_account: "Vytvořit účet"
         browse: "Procházet puzzle bez účtu"
-        # The apps' welcome page (night 2026-12-04): Track + library + community, never "compete" first
-        subline: "Zapisuj si časy skládání, buduj svou puzzle knihovnu a sleduj, co skládají puzzleři z celého světa."
+        # The apps' guest Home (night 2026-12-04, redesign 2026-12-07 guest-home.md): every puzzler, relaxed or timed - never "compete" first, never times alone
+        subline: "Zapisuj si každé složené puzzle, v klidu i na čas, a sleduj, co skládají puzzleři z celého světa."
+        # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
+        numbers: "%puzzles% puzzle · %puzzlers% puzzlerů"
+        # The last 24 hours (GetCommunityPulse): "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
+        today:
+            title: "Dnes v komunitě"
+            solved: "{1}%number% složené puzzle|[2,4]%number% složená puzzle|[0,Inf[%number% složených puzzle"
+            puzzlers: "{1}od %number% puzzlera|[0,Inf[od %number% puzzlerů"
+            more: "Podívej se, co se právě skládá"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Domů"

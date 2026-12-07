@@ -17256,12 +17256,20 @@ native_app:
             unknown: "La compra no se ha completado. Vuelve a intentarlo."
     welcome:
         meta_title: "Bienvenida"
-        title: "Tus tiempos de puzzle, todos en un lugar"
+        title: "Tus puzzles, todos en un lugar"
         sign_in: "Iniciar sesión"
         create_account: "Crear una cuenta"
         browse: "Ver puzzles sin cuenta"
-        # The apps' welcome page (night 2026-12-04): Track + library + community, never "compete" first
-        subline: "Registra tus tiempos, crea tu biblioteca de puzzles y mira qué están armando puzzleros de todo el mundo."
+        # The apps' guest Home (night 2026-12-04, redesign 2026-12-07 guest-home.md): every puzzler, relaxed or timed - never "compete" first, never times alone
+        subline: "Guarda cada puzzle que terminas, con calma o contra el reloj, y mira qué están armando puzzleros de todo el mundo."
+        # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
+        numbers: "%puzzles% puzzles · %puzzlers% puzzleros"
+        # The last 24 hours (GetCommunityPulse): "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
+        today:
+            title: "Hoy en la comunidad"
+            solved: "{1}%number% puzzle terminado|[0,Inf[%number% puzzles terminados"
+            puzzlers: "{1}por %number% puzzlero|[0,Inf[por %number% puzzleros"
+            more: "Mira qué está armando todo el mundo"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Inicio"

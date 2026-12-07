@@ -17217,12 +17217,20 @@ native_app:
             unknown: "購入が完了しませんでした。もう一度お試しください。"
     welcome:
         meta_title: "ようこそ"
-        title: "パズルのタイムをひとつの場所に"
+        title: "あなたのパズルを、ひとつの場所に"
         sign_in: "サインイン"
         create_account: "アカウントを作成"
         browse: "アカウントなしでパズルを見る"
-        # The apps' welcome page (night 2026-12-04): Track + library + community, never "compete" first
-        subline: "完成タイムを記録して、パズルライブラリを育て、世界中のパズラーがいま何を組んでいるかをチェックしましょう。"
+        # The apps' guest Home (night 2026-12-04, redesign 2026-12-07 guest-home.md): every puzzler, relaxed or timed - never "compete" first, never times alone
+        subline: "完成したパズルをすべて記録。のんびりでも、タイムを計っても。世界中のパズラーがいま何をしているかもチェックできます。"
+        # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
+        numbers: "パズル%puzzles%件 · パズラー%puzzlers%人"
+        # The last 24 hours (GetCommunityPulse): "1 271 puzzles finished" + "by 640 puzzlers" on one line; %number% is the formatted count
+        today:
+            title: "今日のコミュニティ"
+            solved: "%number%個のパズルが完成"
+            puzzlers: "（パズラー%number%人）"
+            more: "みんながいま組んでいるパズルを見る"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "ホーム"

@@ -22,18 +22,20 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
 (Jan's decisions, ranking rules, secret rule, caching, "UI (as built)"). Filters, search and the card:
 `.claude/rules/features/catalogue.md` "Puzzle database filters".
 
-- **Popular now** (PR 1, 2026-12-07): with no term and no filter `PuzzleSearch` opens on "At events this week", then
-  "Popular" with the switch **This week | This month | All time** (10 rows + "Show more" 20 at a time from the cached top
-  100, then "Browse all puzzles" → All time), then the strips Rising this week, New in the catalogue, Most wanted, then
-  the catalogue-browse section. All time = the most-solved list, on the starting view under the hard rule below
+- **Popular now** (PR 1, 2026-12-07): with no term and no filter `PuzzleSearch` opens on the strips **Trending**, then
+  **At events this week**, then "Popular" with the switch **This week | This month | All time** (10 rows + "Show more"
+  20 at a time from the cached top 100, then "Browse all puzzles" → All time), then the catalogue-browse section (Jan
+  2026-12-07: Rising renamed Trending and put on top; New in the catalogue and Most wanted removed, not useful).
+  All time = the most-solved list, on the starting view under the hard rule below
   (`initial_puzzles_v7` built by `PopularPuzzles::computeAllTime()`, its "Show more" = `SearchPuzzle` `startingView`,
   the thin fallback too). Search, filters and their results are unchanged (site-wide search rule). No sort control on
-  week / month. The strips repeat nothing shown above them (page order: the list's first 10 rows, Rising, New, Most
-  wanted; 48 stored per strip). A row with an event chip has no "Used at N competitions"; the chip shows the event's
-  shortcut (full name in `title`).
+  week / month. Trending never shows one of the **default view's** first 10 rows (the week or its thin fallback),
+  whichever window is shown - the strips are the same in every window (32 stored for it). A row with an event chip has
+  no "Used at N competitions"; the chip shows the event's shortcut (full name in `title`).
 - **One ranking definition** `PopularPuzzles` (`GetPopularPuzzles` SQL): distinct players whose result was entered AND
-  solved in the window, ≥ 3 players, top 100 per window, chip event > rising > new. Payloads `popular_puzzles_cache`
-  (week, month, strips), overwritten every 10 minutes by `myspeedpuzzling:refresh-popular-puzzles`
+  solved in the window, ≥ 3 players, top 100 per window, chip event > trending (≥ 10 players, ≥ 3 × its usual week;
+  "New this week" with nobody before) > new. Payloads `popular_puzzles_cache` (`popular_puzzles_v2_week|month` hold
+  the chip enum, `popular_strips_v2`), overwritten every 10 minutes by `myspeedpuzzling:refresh-popular-puzzles`
   (`RefreshPopularPuzzles`), a miss computes on the request. Thin fallback: under 10 rows (`THIN_BELOW`) the default view
   opens on the next wider window; the switch marks the window **shown** (`PopularPuzzlesView::$window`); a picked empty
   window says so in one line and offers the next.
@@ -49,11 +51,14 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   Android M3 filter chips, web button group) is links + `popular_period_controller.js` (marks the choice, runs the action
   under `data-msp-quiet-render` - no spinner, no blip). `data-msp-quiet-render` hides `[data-loading]` on the web too.
 - **Rows**: `_puzzle_item.html.twig` with `popular_entry` ("N puzzlers", the chip on its own line `.popular-row-chip`,
-  `puzzle/_popular_chip.html.twig`); ids `puzzle-list-item-<puzzleId>`; strip cards `popular-<strip>-<puzzleId>`, event
-  cards `popular-event-<kind>-<id>` (`RefreshedPageRowIdsTest`). Strips are `data-live-ignore` (a switch never re-renders
-  them; the page does) inside always-rendered wrappers `#puzzle-search-events-strip-on|off` / `#puzzle-search-strips-on|off`:
-  the library never removes a live-ignore element, a changed wrapper id makes it replace the content (a filter drops the
-  strips) - pinned by `PuzzlesPopularViewTest::testTheViewsKeepTheIdsTheirMorphNeeds`.
+  `puzzle/_popular_chip.html.twig`); ids `puzzle-list-item-<puzzleId>`; Trending cards `popular-trending-<puzzleId>`,
+  event cards `popular-event-<kind>-<id>` (`RefreshedPageRowIdsTest`). Strips are `data-live-ignore` (a switch never
+  re-renders them; the page does) inside always-rendered wrappers `#puzzle-search-strips-on|off` (Trending) then
+  `#puzzle-search-events-strip-on|off`, above `#puzzle-search-popular-head`: the library never removes a live-ignore
+  element, a changed wrapper id makes it replace the content (a filter drops the strips) - pinned by
+  `PuzzlesPopularViewTest::testTheViewsKeepTheIdsTheirMorphNeeds`. **The strips sit above the list - nothing in them may
+  change height after the first paint**: rendered with the page, picture boxes sized, `.popular-strip-head` as tall as
+  its previous/next buttons; Trending's first 4 pictures eager.
 - **"Show more"**: `puzzle_search_items?period=week|month&offset=N` serves the popular list only while the criteria are
   default; its last page sends `endHtml` ("Browse all puzzles"). `puzzle_load_more_controller.js` marks appended rows
   `data-msp-appended` and removes them on the component's `render:started` - the library keeps a script-added element
@@ -65,9 +70,9 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   ranks per request. The starting view's count is its own entry (`puzzle_starting_count_v1`) - week and month never
   compute All time's list; the refresh writes all five entries. Guest HTML is shared-cacheable 60 s (`AnonymousCacheHeadersSubscriber`).
 - Tests: `PuzzlesPopularViewTest` (switch, URL, filters ignore the window, defer rule, Show more, fallback, the viewer's
-  data, platforms, strips de-duplicated, sort hidden, chip shortcut), `PopularPuzzlesSecretTest` (every case on every
+  data, platforms, strip order, Trending skips the first rows, sort hidden, chip shortcut), `PopularPuzzlesSecretTest` (every case on every
   surface incl. All time with `puzzle_statistics` seeded, the computed payloads alone, the thin fallback, tags of an event
   turned draft), `DraftCanaryTest::testThePuzzleDatabaseStartingViewNamesNoDraftEvent`, `PopularPuzzlesRankingTest` +
-  `RefreshPopularPuzzlesHandlerTest`; seeding `PopularPuzzlesSeeding` (`quietFixtures()`, `seedPopularWeek()` - its own
-  puzzles per strip, `seedAllTimeSolvedCount()`, clear the cache first and last).
+  `RefreshPopularPuzzlesHandlerTest`; seeding `PopularPuzzlesSeeding` (`quietFixtures()`, `seedPopularWeek()` - 14
+  rows so Trending keeps 4 after the first 10, `seedAllTimeSolvedCount()`, clear the cache first and last).
 - Open (PR 2): "From your favourite puzzlers" strip, "Popular this week" sort for filtered views.

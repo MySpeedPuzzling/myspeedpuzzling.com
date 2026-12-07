@@ -17,8 +17,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
  *
  * The popular entries live in `popular_puzzles_cache` (cache.app: a filesystem pool in tests, it outlives a test and
  * expires on real time) - All time's first page and the starting view's count included - a test clears them first and
- * last (clearPopularCache()), so no entry built from another test's rolled-back rows is ever read. quietFixtures() takes every fixture result and wish out of the windows, so only
- * what a test seeds is ranked.
+ * last (clearPopularCache()), so no entry built from another test's rolled-back rows is ever read. quietFixtures() takes
+ * every fixture result out of the windows, so only what a test seeds is ranked.
  */
 trait PopularPuzzlesSeeding
 {
@@ -30,16 +30,11 @@ trait PopularPuzzlesSeeding
     }
 
     /**
-     * Every fixture result suspicious (not counted) and every wish a year old - the windows hold only seeded rows
+     * Every fixture result suspicious (not counted) - the windows hold only seeded rows
      */
     protected static function quietFixtures(): void
     {
-        $database = self::getContainer()->get(Connection::class);
-        $database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true');
-        $database->executeStatement(
-            'UPDATE wish_list_item SET added_at = :old',
-            ['old' => TestClock::now()->modify('-400 days')->format('Y-m-d H:i:s')],
-        );
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzle_solving_time SET suspicious = true');
     }
 
     /**
@@ -153,26 +148,6 @@ trait PopularPuzzlesSeeding
     }
 
     /**
-     * @param list<string> $playerIds
-     */
-    protected static function seedPopularWishes(string $puzzleId, array $playerIds, string $addedAgo = '-3 days'): void
-    {
-        $database = self::getContainer()->get(Connection::class);
-
-        foreach ($playerIds as $playerId) {
-            $database->executeStatement(
-                'INSERT INTO wish_list_item (id, remove_on_collection_add, added_at, player_id, puzzle_id) VALUES (:id, false, :addedAt, :playerId, :puzzleId)',
-                [
-                    'id' => Uuid::uuid7()->toString(),
-                    'addedAt' => TestClock::now()->modify($addedAgo)->format('Y-m-d H:i:s'),
-                    'playerId' => $playerId,
-                    'puzzleId' => $puzzleId,
-                ],
-            );
-        }
-    }
-
-    /**
      * A public (approved, published) standalone event
      */
     protected static function seedPopularEvent(string $name, bool $draft = false): string
@@ -224,12 +199,10 @@ trait PopularPuzzlesSeeding
     /**
      * A busy week for the rendered starting view: $count puzzles approved 3 days ago, puzzle $i solved this week by
      * 10 + $count - $i players (all through one public event, so each has its event chip; the first ranks first; every
-     * one Rising - 10 players and more, nobody before), the first 4 wished by 3 players. The strips repeat nothing the
-     * page shows above them (the week's first 10 rows, then Rising, then New), so each strip also gets puzzles of its own:
-     * Rising the week's rows after the 10th (the default 14 = 4 cards), New in the catalogue 4 puzzles approved 20 days
-     * ago and solved 15 days ago by 3 players (the month only), Most wanted 4 old puzzles wished by 3 players.
+     * one Trending - 10 players and more, nobody before). Trending never repeats the default view's first 10 rows, so its
+     * cards are the week's rows after the 10th (the default 14 = 4 cards, the strip's minimum).
      *
-     * @return array{puzzles: list<string>, newInCatalogue: list<string>, mostWanted: list<string>, eventId: string, eventName: string}
+     * @return array{puzzles: list<string>, eventId: string, eventName: string}
      */
     protected static function seedPopularWeek(int $count = 14, string $namePrefix = 'Popular Week Puzzle'): array
     {
@@ -241,25 +214,9 @@ trait PopularPuzzlesSeeding
         for ($i = 1; $i <= $count; $i++) {
             $puzzleId = self::seedPopularPuzzle(sprintf('%s %02d', $namePrefix, $i), approvedAgo: '-3 days');
             self::seedPopularResults($puzzleId, array_slice($players, 0, 10 + $count - $i), competitionId: $eventId);
-
-            if ($i <= 4) {
-                self::seedPopularWishes($puzzleId, array_slice($players, 0, 3));
-            }
-
             $puzzles[] = $puzzleId;
         }
 
-        $newInCatalogue = [];
-        $mostWanted = [];
-
-        for ($i = 1; $i <= 4; $i++) {
-            $newInCatalogue[] = $puzzleId = self::seedPopularPuzzle(sprintf('%s New %02d', $namePrefix, $i), approvedAgo: '-20 days');
-            self::seedPopularResults($puzzleId, array_slice($players, 0, 3), trackedAgo: '-15 days', finishedAgo: '-15 days');
-
-            $mostWanted[] = $puzzleId = self::seedPopularPuzzle(sprintf('%s Wanted %02d', $namePrefix, $i), approvedAgo: '-400 days');
-            self::seedPopularWishes($puzzleId, array_slice($players, 0, 3));
-        }
-
-        return ['puzzles' => $puzzles, 'newInCatalogue' => $newInCatalogue, 'mostWanted' => $mostWanted, 'eventId' => $eventId, 'eventName' => $eventName];
+        return ['puzzles' => $puzzles, 'eventId' => $eventId, 'eventName' => $eventName];
     }
 }

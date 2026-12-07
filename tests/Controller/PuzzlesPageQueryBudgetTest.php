@@ -33,10 +33,11 @@ final class PuzzlesPageQueryBudgetTest extends WebTestCase
      */
     public static function provideWindows(): iterable
     {
-        // The read-time guard: the cached puzzle ids, the cached events (rankings + strips together)
+        // The read-time guard: the cached puzzle ids, the cached events and tags - one guard over the week (Trending skips
+        // its first rows in every window), the picked window and the strips together
         yield 'this week' => ['/en/puzzle', 2];
         yield 'this month' => ['/en/puzzle?period=month', 2];
-        // The most-solved list itself is cached (initial_puzzles_v6) - the guard is for the strips
+        // The most-solved list itself is cached (initial_puzzles_v7) - guarded with the week and the strips
         yield 'all time' => ['/en/puzzle?period=all-time', 2];
     }
 

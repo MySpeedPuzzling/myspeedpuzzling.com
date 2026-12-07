@@ -65,7 +65,7 @@ final class RefreshPopularPuzzlesHandlerTest extends KernelTestCase
         self::assertSame([PopularPuzzles::KEY_WEEK, PopularPuzzles::KEY_MONTH, PopularPuzzles::KEY_STRIPS, PopularPuzzles::KEY_ALL_TIME, PopularPuzzles::KEY_STARTING_COUNT], array_keys($result['payloads']));
         self::assertArrayHasKey('all time: puzzles', $result['statements']);
         self::assertArrayHasKey('week: ranking', $result['statements']);
-        self::assertArrayHasKey('rising', $result['statements']);
+        self::assertArrayHasKey('trending', $result['statements']);
         self::assertArrayHasKey('strips: events this week', $result['statements']);
         self::assertSame([$second, $first], $this->weekIds($popular));
     }

@@ -22,11 +22,11 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Jan's hard rule for the "popular now" view (docs/features/puzzle-overview/popular-puzzles.md "Secret puzzles"):
- * secret, hidden-until and unreleased puzzles NEVER appear - not in the ranking, a chip, a strip or the events strip.
+ * secret, hidden-until and unreleased puzzles NEVER appear - not in the ranking, a chip, Trending or the events strip.
  *
- * One puzzle per case, each qualifying for every surface while visible: 12 players' counted results this week (Rising,
- * nobody before), all through a public event (its chip and the events strip), approved 3 days ago (New, New in the
- * catalogue), 3 players' wishes (Most wanted) - more players than the 10 visible fillers, so it would rank first. Proved
+ * One puzzle per case, each qualifying for every surface while visible: 12 players' counted results this week
+ * (Trending, nobody before), all through a public event (its chip and the events strip), approved 3 days ago (New) -
+ * more players than the 10 visible fillers, so it would rank first. Proved
  * both ways like DraftCanaryTest: made visible, it is on every surface (else the test proves nothing); secret, it is on
  * none - by id and by name, over the whole serialized answer. And the late case: the entries built while it was
  * visible, then it turns secret - the next read (no refresh) leaves it out.
@@ -64,7 +64,7 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         $this->players = self::seedPopularPlayers(12);
         $this->eventId = self::seedPopularEvent('Aurora Puzzle Open');
 
-        // Visible fillers: every strip has its 4 items and the week its 10 rows without the secret puzzle
+        // Visible fillers: Trending has its 4 cards and the week its 10 rows without the secret puzzle
         for ($i = 1; $i <= 10; $i++) {
             $this->seedQualifyingPuzzle(sprintf('Filler Meadow %02d', $i), array_slice($this->players, 0, 10));
         }
@@ -239,17 +239,14 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         self::assertSame(PopularChipKind::Event, $entry->chip?->kind);
         self::assertNotNull($this->entryOfList($this->popular->list(PopularWindow::Month)->entries, $puzzleId), 'Not in the month ranking.');
 
-        // Every strip as stored (the page shows a puzzle once - a strip skips the rows and the strips above it - so a
-        // strip shown may leave it out)
+        // The strips as stored (Trending skips the default view's first rows - the page may leave it out there)
         /** @var CacheItemPoolInterface $pool */
         $pool = self::getContainer()->get('popular_puzzles_cache');
         $stored = $pool->getItem(PopularPuzzles::KEY_STRIPS)->get();
         self::assertInstanceOf(PopularStripsPayload::class, $stored);
-        self::assertContains($puzzleId, array_column($stored->rising, 'puzzleId'), 'Not in Rising.');
-        self::assertContains($puzzleId, array_column($stored->newInCatalogue, 'puzzleId'), 'Not in New in the catalogue.');
-        self::assertContains($puzzleId, array_column($stored->mostWanted, 'puzzleId'), 'Not in Most wanted.');
+        self::assertContains($puzzleId, array_column($stored->trending, 'puzzleId'), 'Not in Trending.');
         $strips = $this->popular->strips();
-        self::assertContains($puzzleId, $this->idsOf($strips->rising), 'Not in Rising as read.');
+        self::assertContains($puzzleId, $this->idsOf($strips->trending), 'Not in Trending as read.');
         self::assertCount(1, $strips->eventsThisWeek);
         self::assertContains($puzzleId, $this->idsOf($strips->eventsThisWeek[0]->puzzles), 'Not at its event.');
 
@@ -336,7 +333,7 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         $view = $this->popular->view();
         self::assertSame(PopularWindow::Week, $view->window);
         self::assertGreaterThanOrEqual(PopularWindow::THIN_BELOW, $view->list?->count());
-        self::assertNotSame([], $this->popular->strips()->rising);
+        self::assertNotSame([], $this->popular->strips()->trending);
         self::assertNotSame([], $view->strips->eventsThisWeek);
     }
 
@@ -347,7 +344,6 @@ final class PopularPuzzlesSecretTest extends WebTestCase
     {
         $puzzleId = self::seedPopularPuzzle($name, approvedAgo: '-3 days');
         self::seedPopularResults($puzzleId, $players, competitionId: $this->eventId);
-        self::seedPopularWishes($puzzleId, array_slice($players, 0, 3));
         self::seedAllTimeSolvedCount($puzzleId);
 
         return $puzzleId;

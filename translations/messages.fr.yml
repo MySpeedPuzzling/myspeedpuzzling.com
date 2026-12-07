@@ -18424,16 +18424,13 @@ community_today:
     "all_time": "Depuis toujours"
   "figure":
     "puzzlers": "%count% puzzleur|%count% puzzleurs"
-    "wishlists": "Sur %count% liste de souhaits|Sur %count% listes de souhaits"
   "chip":
     "new_this_week": "Nouveau cette semaine"
-    "rising": "En hausse"
+    "trending": "Tendance"
     "new": "Nouveau"
   "strip":
+    "trending": "Tendances"
     "events": "Aux événements cette semaine"
-    "rising": "En hausse cette semaine"
-    "new": "Nouveaux au catalogue"
-    "wanted": "Les plus souhaités"
   "show_more": "Afficher plus"
   "browse_all": "Parcourir tous les puzzles"
   "empty":

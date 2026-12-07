@@ -18392,16 +18392,13 @@ community_today:
     "all_time": "全期間"
   "figure":
     "puzzlers": "%count%人のパズラー"
-    "wishlists": "%count%人がほしい"
   "chip":
     "new_this_week": "今週の新登場"
-    "rising": "上昇中"
+    "trending": "トレンド"
     "new": "新着"
   "strip":
+    "trending": "トレンド"
     "events": "今週のイベントで"
-    "rising": "今週上昇中"
-    "new": "カタログの新着"
-    "wanted": "みんなの欲しいもの"
   "show_more": "もっと見る"
   "browse_all": "すべてのパズルを見る"
   "empty":

@@ -18684,16 +18684,13 @@ popular_puzzles:
         all_time: "All time"
     figure:
         puzzlers: "1 puzzler|%count% puzzlers"
-        wishlists: "On 1 wishlist|On %count% wishlists"
     chip:
         new_this_week: "New this week"
-        rising: "Rising"
+        trending: "Trending"
         new: "New"
     strip:
+        trending: "Trending"
         events: "At events this week"
-        rising: "Rising this week"
-        new: "New in the catalogue"
-        wanted: "Most wanted"
     show_more: "Show more"
     browse_all: "Browse all puzzles"
     empty:

@@ -36,12 +36,11 @@ use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
 /**
- * The puzzle database's "popular now" starting view (docs/features/puzzle-overview/popular-puzzles.md): the week and
- * month rankings with their "why" chips, and the strips (At events this week, Rising, New in the catalogue, Most
- * wanted).
+ * The puzzle database's "popular now" starting view (docs/features/puzzle-overview/popular-puzzles.md): the strips
+ * on top (Trending, At events this week), then the week and month rankings with their "why" chips.
  *
  * Shared entries in `popular_puzzles_cache` (cache.app, Redis), fully hydrated, 30 minutes:
- * `popular_puzzles_v1_week`, `popular_puzzles_v1_month`, `popular_strips_v1`, All time's first page `initial_puzzles_v7`
+ * `popular_puzzles_v2_week`, `popular_puzzles_v2_month`, `popular_strips_v2`, All time's first page `initial_puzzles_v7`
  * and the starting view's count `puzzle_starting_count_v1`. `myspeedpuzzling:refresh-popular-puzzles` overwrites them
  * every 10 minutes (refresh(): compute, then save over the old value - readers always find one); a miss (cold Redis,
  * first deploy) computes on the request through CacheInterface::get(), whose lock keeps a burst to one computation.
@@ -49,17 +48,19 @@ use Symfony\Contracts\Cache\ItemInterface;
  *
  * Every server render passes the read-time guard: one statement over the cached puzzle ids, one over the cached events
  * and tags (PopularPuzzleVisibility) - a puzzle made secret or an event turned back into a draft after the entry was
- * built is gone from the next render. The strip and fallback thresholds apply after the guard. Strips are de-duplicated
- * in page order: Rising skips the list's first rows shown, New in the catalogue those + Rising's cards, Most wanted all
- * of them.
+ * built is gone from the next render. The strip and fallback thresholds apply after the guard. Trending never shows a
+ * puzzle among the first rows of the default view (the week, or its thin-window fallback) - whichever window is shown:
+ * the strips are the same in every window (a switch keeps them).
  *
  * Holds no state between calls (worker mode).
  */
 readonly final class PopularPuzzles
 {
-    public const string KEY_WEEK = 'popular_puzzles_v1_week';
-    public const string KEY_MONTH = 'popular_puzzles_v1_month';
-    public const string KEY_STRIPS = 'popular_strips_v1';
+    /** v2: the chip Rising became Trending (the enum case is in the payload) */
+    public const string KEY_WEEK = 'popular_puzzles_v2_week';
+    public const string KEY_MONTH = 'popular_puzzles_v2_month';
+    /** v2: Trending + At events this week (v1 also held New in the catalogue and Most wanted) */
+    public const string KEY_STRIPS = 'popular_strips_v2';
     /** v7: under the hard rule (v6 was PuzzleSearch's own, hide_until only) */
     public const string KEY_ALL_TIME = 'initial_puzzles_v7';
     public const string KEY_STARTING_COUNT = 'puzzle_starting_count_v1';
@@ -70,20 +71,20 @@ readonly final class PopularPuzzles
 
     public const int STRIP_SIZE = 12;
 
-    /** A puzzle strip with fewer items is not shown */
+    /** Trending with fewer cards is not shown */
     public const int STRIP_MIN_ITEMS = 4;
 
-    /** The list rows shown first - what the strips do not repeat */
+    /** The default view's rows shown first - what Trending does not repeat */
     public const int FIRST_ROWS = 10;
 
     public const int EVENTS_SHOWN = 6;
     public const int EVENT_PUZZLES_SHOWN = 4;
 
     /**
-     * Kept beyond what is shown, so the read-time guard dropping one, and the page-order de-duplication (the list's first
-     * rows, Rising's, New's cards), still fill a strip
+     * Trending cards kept: up to FIRST_ROWS of them may be the default view's first rows (a trending puzzle is often
+     * among the most popular), and the read-time guard may drop some - STRIP_SIZE still shown after both
      */
-    private const int STRIP_STORED = 48;
+    private const int STRIP_STORED = 32;
     private const int EVENTS_STORED = 8;
     private const int EVENT_PUZZLES_STORED = 8;
 
@@ -115,53 +116,48 @@ readonly final class PopularPuzzles
     /**
      * The starting view. With no window picked: the week, or - while it ranks fewer than PopularWindow::THIN_BELOW
      * puzzles - the month, else All time (list null, `allTime` its most-solved rows). A picked window shows what it has,
-     * empty included. Strips always come from the week, de-duplicated against the rows shown first.
+     * empty included. The strips always come from the week; Trending skips the first rows of the default view whichever
+     * window is shown (the strips are the same in every window). One read-time guard over the week, the picked window
+     * and the strips; only a thin default view guards its wider windows again.
      */
     public function view(null|PopularWindow $chosen = null): PopularPuzzlesView
     {
         $strips = $this->stripsPayload();
-        $window = $chosen ?? PopularWindow::Week;
+        $rankings = [PopularWindow::Week->value => $this->rankingPayload(PopularWindow::Week)];
 
-        if ($window === PopularWindow::AllTime) {
-            $allTime = $this->allTimePayload();
-            [$visibleIds, $visibleKeys] = $this->guard([], $strips, $allTime);
-            $allTimeList = $this->buildAllTime($allTime, $visibleIds, $visibleKeys);
-
-            return new PopularPuzzlesView(
-                $window,
-                $chosen !== null,
-                null,
-                $this->buildStrips($strips, $visibleIds, $visibleKeys, array_slice($allTimeList->puzzleIds(), 0, self::FIRST_ROWS)),
-                $allTimeList,
-            );
+        if ($chosen === PopularWindow::Month) {
+            $rankings[PopularWindow::Month->value] = $this->rankingPayload(PopularWindow::Month);
         }
 
-        $ranking = $this->rankingPayload($window);
-        [$visibleIds, $visibleKeys] = $this->guard([$ranking], $strips);
-        $list = $this->buildList($ranking, $visibleIds, $visibleKeys);
-        $stripsVisibility = [$visibleIds, $visibleKeys];
+        $allTime = $chosen === PopularWindow::AllTime ? $this->allTimePayload() : null;
+        [$visibleIds, $visibleKeys] = $this->guard(array_values($rankings), $strips, $allTime);
 
-        // The thin-window fallback, after the guard: week -> month -> all time (a picked window shows what it has)
-        while ($chosen === null && $list->count() < PopularWindow::THIN_BELOW) {
-            $window = $window->wider();
+        /** @var array<string, PopularPuzzlesList> $lists */
+        $lists = array_map(fn (PopularRankingPayload $ranking): PopularPuzzlesList => $this->buildList($ranking, $visibleIds, $visibleKeys), $rankings);
+        $allTimeList = $allTime === null ? null : $this->buildAllTime($allTime, $visibleIds, $visibleKeys);
 
-            if ($window === null || $window === PopularWindow::AllTime) {
-                $allTime = $this->allTimePayload();
-                [$allTimeIds, $allTimeKeys] = $this->guard([], null, $allTime);
-                $allTimeList = $this->buildAllTime($allTime, $allTimeIds, $allTimeKeys);
-                $firstRows = array_slice($allTimeList->puzzleIds(), 0, self::FIRST_ROWS);
+        // The default view, after the guard: week -> month -> all time while thin
+        $default = PopularWindow::Week;
 
-                return new PopularPuzzlesView(PopularWindow::AllTime, false, null, $this->buildStrips($strips, ...$stripsVisibility, firstRows: $firstRows), $allTimeList);
-            }
-
-            $ranking = $this->rankingPayload($window);
-            [$visibleIds, $visibleKeys] = $this->guard([$ranking], null);
-            $list = $this->buildList($ranking, $visibleIds, $visibleKeys);
+        while ($default !== PopularWindow::AllTime && ($lists[$default->value] ??= $this->list($default))->count() < PopularWindow::THIN_BELOW) {
+            $default = $default->wider() ?? PopularWindow::AllTime;
         }
 
-        $firstRows = array_map(static fn (PopularPuzzle $entry): string => $entry->puzzle->puzzleId, $list->slice(0, self::FIRST_ROWS));
+        if ($default === PopularWindow::AllTime) {
+            $allTimeList ??= $this->allTimeList();
+            $firstRows = array_slice($allTimeList->puzzleIds(), 0, self::FIRST_ROWS);
+        } else {
+            $firstRows = array_map(static fn (PopularPuzzle $entry): string => $entry->puzzle->puzzleId, $lists[$default->value]->slice(0, self::FIRST_ROWS));
+        }
 
-        return new PopularPuzzlesView($window, $chosen !== null, $list, $this->buildStrips($strips, ...$stripsVisibility, firstRows: $firstRows));
+        $shown = $chosen ?? $default;
+        $stripsShown = $this->buildStrips($strips, $visibleIds, $visibleKeys, $firstRows);
+
+        if ($shown === PopularWindow::AllTime) {
+            return new PopularPuzzlesView($shown, $chosen !== null, null, $stripsShown, $allTimeList ?? $this->allTimeList());
+        }
+
+        return new PopularPuzzlesView($shown, $chosen !== null, $lists[$shown->value], $stripsShown);
     }
 
     /**
@@ -187,6 +183,9 @@ readonly final class PopularPuzzles
         return $this->buildList($ranking, $visibleIds, $visibleEvents);
     }
 
+    /**
+     * The strips with no list rows to skip (the handler's tests, the canaries)
+     */
     public function strips(): PopularStrips
     {
         $strips = $this->stripsPayload();
@@ -206,15 +205,15 @@ readonly final class PopularPuzzles
         $payloads = new PopularPuzzlesTimings();
         $saved = true;
 
-        // Rising is read by the week's chips and by its strip - once
-        $rising = $statements->measure('rising', fn (): array => $this->getPopularPuzzles->rising($now));
+        // Trending is read by the week's chips and by its strip - once
+        $trending = $statements->measure('trending', fn (): array => $this->getPopularPuzzles->trending($now));
 
         foreach ([PopularWindow::Week, PopularWindow::Month] as $window) {
-            $payload = $payloads->measure(self::cacheKey($window), fn (): PopularRankingPayload => $this->computeRanking($window, $now, $statements, $rising));
+            $payload = $payloads->measure(self::cacheKey($window), fn (): PopularRankingPayload => $this->computeRanking($window, $now, $statements, $trending));
             $saved = $this->save(self::cacheKey($window), $payload) && $saved;
         }
 
-        $payload = $payloads->measure(self::KEY_STRIPS, fn (): PopularStripsPayload => $this->computeStrips($now, $statements, $rising));
+        $payload = $payloads->measure(self::KEY_STRIPS, fn (): PopularStripsPayload => $this->computeStrips($now, $statements, $trending));
         $saved = $this->save(self::KEY_STRIPS, $payload) && $saved;
 
         $payload = $payloads->measure(self::KEY_ALL_TIME, fn (): PopularAllTimePayload => $this->computeAllTime($now, $statements));
@@ -231,9 +230,9 @@ readonly final class PopularPuzzles
     }
 
     /**
-     * @param null|list<array{puzzle_id: string, players: int, players_before: int, lift: float, puzzle_name: string, manufacturer_id: null|string}> $rising
+     * @param null|list<array{puzzle_id: string, players: int, players_before: int, lift: float, puzzle_name: string, manufacturer_id: null|string}> $trending
      */
-    public function computeRanking(PopularWindow $window, DateTimeImmutable $now, PopularPuzzlesTimings $timings = new PopularPuzzlesTimings(), null|array $rising = null): PopularRankingPayload
+    public function computeRanking(PopularWindow $window, DateTimeImmutable $now, PopularPuzzlesTimings $timings = new PopularPuzzlesTimings(), null|array $trending = null): PopularRankingPayload
     {
         $label = $window->value;
         $ranked = $timings->measure("{$label}: ranking", fn (): array => $this->getPopularPuzzles->ranking($window, $now, self::TOP));
@@ -259,10 +258,10 @@ readonly final class PopularPuzzles
         $otherChips = [];
 
         if ($window === PopularWindow::Week) {
-            $rising ??= $timings->measure('rising', fn (): array => $this->getPopularPuzzles->rising($now));
+            $trending ??= $timings->measure('trending', fn (): array => $this->getPopularPuzzles->trending($now));
 
-            foreach ($rising as $row) {
-                $otherChips[$row['puzzle_id']] = (int) $row['players_before'] === 0 ? PopularChipKind::NewThisWeek : PopularChipKind::Rising;
+            foreach ($trending as $row) {
+                $otherChips[$row['puzzle_id']] = (int) $row['players_before'] === 0 ? PopularChipKind::NewThisWeek : PopularChipKind::Trending;
             }
         }
 
@@ -291,14 +290,35 @@ readonly final class PopularPuzzles
     }
 
     /**
-     * @param null|list<array{puzzle_id: string, players: int, players_before: int, lift: float, puzzle_name: string, manufacturer_id: null|string}> $rising
+     * @param null|list<array{puzzle_id: string, players: int, players_before: int, lift: float, puzzle_name: string, manufacturer_id: null|string}> $trending
      */
-    public function computeStrips(DateTimeImmutable $now, PopularPuzzlesTimings $timings = new PopularPuzzlesTimings(), null|array $rising = null): PopularStripsPayload
+    public function computeStrips(DateTimeImmutable $now, PopularPuzzlesTimings $timings = new PopularPuzzlesTimings(), null|array $trending = null): PopularStripsPayload
     {
+        $trending ??= $timings->measure('trending', fn (): array => $this->getPopularPuzzles->trending($now));
         $eventRows = $timings->measure('strips: events this week', fn (): array => $this->getPopularPuzzles->eventsThisWeek($now, self::EVENTS_STORED, self::EVENT_PUZZLES_STORED));
-        $rising ??= $timings->measure('rising', fn (): array => $this->getPopularPuzzles->rising($now));
-        $newInCatalogue = $timings->measure('strips: new in the catalogue', fn (): array => $this->getPopularPuzzles->newInCatalogue($now, self::STRIP_STORED));
-        $mostWanted = $timings->measure('strips: most wanted', fn (): array => $this->getPopularPuzzles->mostWanted($now, self::STRIP_STORED));
+
+        // Identical puzzles of one brand (advent calendars: 24 boxes, one name) trend together - one card for them
+        $trendingCards = [];
+        $seen = [];
+
+        foreach ($trending as $row) {
+            $sameness = ($row['manufacturer_id'] ?? '') . "\0" . $row['puzzle_name'];
+
+            if (isset($seen[$sameness])) {
+                continue;
+            }
+
+            $seen[$sameness] = true;
+            $trendingCards[] = [
+                'puzzleId' => $row['puzzle_id'],
+                'players' => (int) $row['players'],
+                'kind' => (int) $row['players_before'] === 0 ? PopularChipKind::NewThisWeek : PopularChipKind::Trending,
+            ];
+
+            if (count($trendingCards) >= self::STRIP_STORED) {
+                break;
+            }
+        }
 
         $events = [];
 
@@ -308,47 +328,16 @@ readonly final class PopularPuzzles
             $events[$event->key()]['puzzles'][] = ['puzzleId' => $row['puzzle_id'], 'players' => (int) $row['puzzle_players']];
         }
 
-        // Identical puzzles of one brand (advent calendars: 24 boxes, one name) rise together - one card for them
-        $risingCards = [];
-        $seen = [];
-
-        foreach ($rising as $row) {
-            $sameness = ($row['manufacturer_id'] ?? '') . "\0" . $row['puzzle_name'];
-
-            if (isset($seen[$sameness])) {
-                continue;
-            }
-
-            $seen[$sameness] = true;
-            $risingCards[] = [
-                'puzzleId' => $row['puzzle_id'],
-                'players' => (int) $row['players'],
-                'kind' => (int) $row['players_before'] === 0 ? PopularChipKind::NewThisWeek : PopularChipKind::Rising,
-            ];
-
-            if (count($risingCards) >= self::STRIP_STORED) {
-                break;
-            }
-        }
-
-        $plain = static fn (array $row): array => ['puzzleId' => $row['puzzle_id'], 'players' => (int) $row['players']];
-        $newCards = array_map($plain, $newInCatalogue);
-        $wantedCards = array_map($plain, $mostWanted);
-
         $puzzleIds = [
+            ...array_column($trendingCards, 'puzzleId'),
             ...array_merge(...array_map(static fn (array $event): array => array_column($event['puzzles'], 'puzzleId'), array_values($events))),
-            ...array_column($risingCards, 'puzzleId'),
-            ...array_column($newCards, 'puzzleId'),
-            ...array_column($wantedCards, 'puzzleId'),
         ];
         [$overviews] = $this->hydrate(array_values(array_unique($puzzleIds)), $timings, 'strips', withListData: false);
 
         return new PopularStripsPayload(
             computedAt: $now,
+            trending: $trendingCards,
             events: array_values($events),
-            rising: $risingCards,
-            newInCatalogue: $newCards,
-            mostWanted: $wantedCards,
             overviews: $overviews,
         );
     }
@@ -383,6 +372,16 @@ readonly final class PopularPuzzles
     private function computeStartingCount(): int
     {
         return $this->searchPuzzle->countByUserInput(null, null, PiecesRange::any(), null, startingView: true);
+    }
+
+    /**
+     * All time's first page as it may be shown now (its own guard)
+     */
+    private function allTimeList(): PopularAllTimeList
+    {
+        $allTime = $this->allTimePayload();
+
+        return $this->buildAllTime($allTime, ...$this->guard([], null, $allTime));
     }
 
     private function allTimePayload(): PopularAllTimePayload
@@ -508,50 +507,36 @@ readonly final class PopularPuzzles
     /**
      * @param array<string, true> $visibleIds
      * @param array<string, true> $visibleEvents
-     * @param list<string> $firstRows the list's rows shown first - no strip repeats them
+     * @param list<string> $firstRows the default view's first rows - Trending does not repeat them
      */
     private function buildStrips(PopularStripsPayload $strips, array $visibleIds, array $visibleEvents, array $firstRows = []): PopularStrips
     {
-        // In page order: a puzzle shown above is not shown again
-        $shown = array_fill_keys($firstRows, true);
-
-        $card = static function (array $item, PopularStripsPayload $strips, array $visibleIds): null|PopularStripPuzzle {
-            /** @var array{puzzleId: string, players: int, kind?: PopularChipKind} $item */
-            $overview = $strips->overviews[$item['puzzleId']] ?? null;
-
-            if ($overview === null || isset($visibleIds[$item['puzzleId']]) === false) {
-                return null;
-            }
-
-            return new PopularStripPuzzle($overview, $item['players'], $item['kind'] ?? null);
-        };
-
         /**
          * @param list<array{puzzleId: string, players: int, kind?: PopularChipKind}> $items
+         * @param array<string, true> $skip
          * @return list<PopularStripPuzzle>
          */
-        $strip = static function (array $items, int $size, int $minimum, array $skip = []) use ($card, $strips, $visibleIds): array {
-            /** @var array<string, true> $skip */
-            $cards = array_slice(array_values(array_filter(array_map(
-                static fn (array $item): null|PopularStripPuzzle => isset($skip[$item['puzzleId']]) ? null : $card($item, $strips, $visibleIds),
-                $items,
-            ))), 0, $size);
+        $cards = static function (array $items, int $size, array $skip = []) use ($strips, $visibleIds): array {
+            $cards = [];
 
-            return count($cards) >= $minimum ? $cards : [];
-        };
-        /**
-         * @param list<PopularStripPuzzle> $cards
-         * @param array<string, true> $shown
-         * @return array<string, true>
-         */
-        $remember = static function (array $cards, array $shown): array {
-            foreach ($cards as $shownCard) {
-                $shown[$shownCard->puzzle->puzzleId] = true;
+            foreach ($items as $item) {
+                $overview = $strips->overviews[$item['puzzleId']] ?? null;
+
+                if ($overview === null || isset($visibleIds[$item['puzzleId']]) === false || isset($skip[$item['puzzleId']])) {
+                    continue;
+                }
+
+                $cards[] = new PopularStripPuzzle($overview, $item['players'], $item['kind'] ?? null);
+
+                if (count($cards) >= $size) {
+                    break;
+                }
             }
 
-            return $shown;
+            return $cards;
         };
 
+        $trending = $cards($strips->trending, self::STRIP_SIZE, array_fill_keys($firstRows, true));
         $events = [];
 
         foreach ($strips->events as $event) {
@@ -559,7 +544,7 @@ readonly final class PopularPuzzles
                 continue;
             }
 
-            $puzzles = $strip($event['puzzles'], self::EVENT_PUZZLES_SHOWN, 1);
+            $puzzles = $cards($event['puzzles'], self::EVENT_PUZZLES_SHOWN);
 
             if ($puzzles !== []) {
                 $events[] = new PopularEventStrip($event['event'], $event['players'], $puzzles);
@@ -570,16 +555,9 @@ readonly final class PopularPuzzles
             }
         }
 
-        $rising = $strip($strips->rising, self::STRIP_SIZE, self::STRIP_MIN_ITEMS, $shown);
-        $shown = $remember($rising, $shown);
-        $newInCatalogue = $strip($strips->newInCatalogue, self::STRIP_SIZE, self::STRIP_MIN_ITEMS, $shown);
-        $shown = $remember($newInCatalogue, $shown);
-
         return new PopularStrips(
+            trending: count($trending) >= self::STRIP_MIN_ITEMS ? $trending : [],
             eventsThisWeek: $events,
-            rising: $rising,
-            newInCatalogue: $newInCatalogue,
-            mostWanted: $strip($strips->mostWanted, self::STRIP_SIZE, self::STRIP_MIN_ITEMS, $shown),
         );
     }
 

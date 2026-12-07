@@ -178,21 +178,21 @@ final class PopularPuzzlesRankingTest extends KernelTestCase
         self::assertSame(PopularEventKind::Competition, $chip->event->kind);
         self::assertSame($eventId, $chip->event->id);
 
-        // Not the event - the next chip (rising: 16 players, nobody before)
+        // Not the event - the next chip (trending: 16 players, nobody before)
         self::assertSame(PopularChipKind::NewThisWeek, $this->entry($week, $less)->chip?->kind);
         self::assertNull($this->entry($week, $few)->chip);
     }
 
-    public function testRisingNeedsTenPlayersAndThreeTimesTheWeeklyAverageBefore(): void
+    public function testTrendingNeedsTenPlayersAndThreeTimesTheWeeklyAverageBefore(): void
     {
         // 10 now, nobody before: "New this week"
         $fresh = self::seedPopularPuzzle('Fresh Arrival');
         self::seedPopularResults($fresh, $this->players(10));
 
         // 10 now, 9 in the 4 weeks before: 10 / ((9 + 4) / 4) = 3.08
-        $rising = self::seedPopularPuzzle('Rising Star');
-        self::seedPopularResults($rising, $this->players(10));
-        self::seedPopularResults($rising, array_slice($this->players, 10, 9), trackedAgo: '-20 days', finishedAgo: '-20 days');
+        $trending = self::seedPopularPuzzle('Trending Star');
+        self::seedPopularResults($trending, $this->players(10));
+        self::seedPopularResults($trending, array_slice($this->players, 10, 9), trackedAgo: '-20 days', finishedAgo: '-20 days');
 
         // 10 now, 10 before: 10 / 3.5 = 2.86
         $steady = self::seedPopularPuzzle('Steady Favourite');
@@ -205,11 +205,11 @@ final class PopularPuzzlesRankingTest extends KernelTestCase
 
         $week = $this->week();
         self::assertSame(PopularChipKind::NewThisWeek, $this->entry($week, $fresh)->chip?->kind);
-        self::assertSame(PopularChipKind::Rising, $this->entry($week, $rising)->chip?->kind);
+        self::assertSame(PopularChipKind::Trending, $this->entry($week, $trending)->chip?->kind);
         self::assertNull($this->entry($week, $steady)->chip);
         self::assertNull($this->entry($week, $small)->chip);
 
-        // The month knows no rising
+        // The month knows no trending
         $month = $this->popular->list(PopularWindow::Month);
         self::assertNull($this->entry($month, $fresh)->chip);
     }
@@ -229,76 +229,76 @@ final class PopularPuzzlesRankingTest extends KernelTestCase
         $week = $this->week();
         self::assertSame(PopularChipKind::New, $this->entry($week, $thisWeek)->chip?->kind);
         self::assertNull($this->entry($week, $thisMonth)->chip);
-        self::assertSame(PopularChipKind::Event, $this->entry($week, $both)->chip?->kind, 'event > rising > new');
+        self::assertSame(PopularChipKind::Event, $this->entry($week, $both)->chip?->kind, 'event > trending > new');
 
         $month = $this->popular->list(PopularWindow::Month);
         self::assertSame(PopularChipKind::New, $this->entry($month, $thisMonth)->chip?->kind);
     }
 
-    public function testRisingCollapsesIdenticalPuzzlesOfOneBrand(): void
+    public function testTrendingCollapsesIdenticalPuzzlesOfOneBrand(): void
     {
         $calendars = [];
         for ($i = 0; $i < 3; $i++) {
             $calendars[] = self::seedPopularPuzzle('Advent Calendar Village');
         }
         $otherBrand = self::seedPopularPuzzle('Advent Calendar Village', manufacturerId: ManufacturerFixture::MANUFACTURER_TREFL);
-        $others = [self::seedPopularPuzzle('Rising Lake'), self::seedPopularPuzzle('Rising Hill')];
+        $others = [self::seedPopularPuzzle('Trending Lake'), self::seedPopularPuzzle('Trending Hill')];
 
         foreach ([...$calendars, $otherBrand, ...$others] as $puzzleId) {
             self::seedPopularResults($puzzleId, $this->players(10));
         }
 
-        $rising = $this->idsOfCards($this->popular->strips()->rising);
+        $trending = $this->idsOfCards($this->popular->strips()->trending);
 
-        self::assertCount(1, array_intersect($calendars, $rising), 'One card for the identical calendars.');
-        self::assertContains($otherBrand, $rising);
-        self::assertCount(4, $rising);
+        self::assertCount(1, array_intersect($calendars, $trending), 'One card for the identical calendars.');
+        self::assertContains($otherBrand, $trending);
+        self::assertCount(4, $trending);
     }
 
-    public function testAStripWithFewerThanFourItemsIsEmpty(): void
+    public function testTrendingWithFewerThanFourCardsIsEmpty(): void
     {
         foreach (range(1, 3) as $i) {
-            self::seedPopularResults(self::seedPopularPuzzle("Rising {$i}"), $this->players(10));
+            self::seedPopularResults(self::seedPopularPuzzle("Trending {$i}"), $this->players(10));
         }
 
-        self::assertSame([], $this->popular->strips()->rising);
+        self::assertSame([], $this->popular->strips()->trending);
 
-        self::seedPopularResults(self::seedPopularPuzzle('Rising 4'), $this->players(10));
+        self::seedPopularResults(self::seedPopularPuzzle('Trending 4'), $this->players(10));
         self::clearPopularCache();
 
-        self::assertCount(4, $this->popular->strips()->rising);
+        self::assertCount(4, $this->popular->strips()->trending);
     }
 
-    public function testNewInTheCatalogueAndMostWanted(): void
+    public function testTrendingSkipsTheDefaultViewsFirstRowsInEveryWindow(): void
     {
-        $newOnes = [];
-        foreach (range(1, 4) as $i) {
-            $newOnes[] = $puzzleId = self::seedPopularPuzzle("Brand New {$i}", approvedAgo: '-10 days');
-            self::seedPopularResults($puzzleId, $this->players($i));
+        $players = [...$this->players, ...self::seedPopularPlayers(20)];
+
+        // This week: 14 puzzles, all trending (nobody before), puzzle $i by 24 - $i players - the week ranks them 1..14
+        $week = [];
+        foreach (range(1, 14) as $i) {
+            $week[] = $puzzleId = self::seedPopularPuzzle(sprintf('Trending Week %02d', $i));
+            self::seedPopularResults($puzzleId, array_slice($players, 0, 24 - $i));
         }
-        // New but nobody solved it in the last 30 days; solved but approved long ago
-        $unsolved = self::seedPopularPuzzle('Brand New Unsolved', approvedAgo: '-10 days');
-        $old = self::seedPopularPuzzle('Old And Solved', approvedAgo: '-100 days');
-        self::seedPopularResults($old, $this->players(10));
 
-        $wanted = [];
-        foreach (range(1, 4) as $i) {
-            $wanted[] = $puzzleId = self::seedPopularPuzzle("Wanted {$i}");
-            self::seedPopularWishes($puzzleId, array_slice($this->players, 0, 2 + $i));
+        // The month's first 10 rows: 10 puzzles of 15 days ago with 30 players each (not trending)
+        foreach (range(1, 10) as $i) {
+            self::seedPopularResults(self::seedPopularPuzzle("Month Crowd {$i}"), array_slice($players, 0, 30), trackedAgo: '-15 days', finishedAgo: '-15 days');
         }
-        $twoWishes = self::seedPopularPuzzle('Wanted By Two');
-        self::seedPopularWishes($twoWishes, $this->players(2));
-        $oldWishes = self::seedPopularPuzzle('Wanted Long Ago');
-        self::seedPopularWishes($oldWishes, $this->players(5), addedAgo: '-40 days');
 
-        $strips = $this->popular->strips();
+        $afterTheFirstRows = array_slice($week, PopularPuzzles::FIRST_ROWS);
 
-        self::assertSame(array_reverse($newOnes), $this->idsOfCards($strips->newInCatalogue), 'By players.');
-        self::assertNotContains($unsolved, $this->idsOfCards($strips->newInCatalogue));
-        self::assertNotContains($old, $this->idsOfCards($strips->newInCatalogue));
+        $default = $this->popular->view();
+        self::assertSame(PopularWindow::Week, $default->window);
+        self::assertSame($afterTheFirstRows, $this->idsOfCards($default->strips->trending), 'Not the week\'s first 10 rows.');
 
-        self::assertSame(array_reverse($wanted), $this->idsOfCards($strips->mostWanted));
-        self::assertSame(6, $strips->mostWanted[0]->figure);
+        // The strips are the same in every window (a switch keeps them): still the default view's first rows skipped
+        $month = $this->popular->view(PopularWindow::Month);
+        self::assertNotContains($week[0], $this->idsOf($month->list?->slice(0, PopularPuzzles::FIRST_ROWS) ?? []));
+        self::assertSame($afterTheFirstRows, $this->idsOfCards($month->strips->trending));
+        self::assertSame($afterTheFirstRows, $this->idsOfCards($this->popular->view(PopularWindow::AllTime)->strips->trending));
+
+        // With nothing to skip, the first 12 by lift
+        self::assertSame(array_slice($week, 0, PopularPuzzles::STRIP_SIZE), $this->idsOfCards($this->popular->strips()->trending));
     }
 
     public function testAtEventsThisWeekCountsAnEventsPlayersAndListsItsPuzzles(): void

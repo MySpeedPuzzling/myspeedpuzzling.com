@@ -16,8 +16,8 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
 /**
- * The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md "UI"): the window switch, 10 rows
- * of the week + "Show more" through puzzle_search_items, the strips, the thin-window fallback - and a search or a filter
+ * The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md "UI"): the strips on top, the
+ * window switch, 10 rows of the week + "Show more" through puzzle_search_items, the thin-window fallback - and a search or a filter
  * behaving exactly as before (`period` ignored).
  */
 final class PuzzlesPopularViewTest extends WebTestCase
@@ -70,18 +70,22 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertStringContainsString('offset=10', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'));
         self::assertStringNotContainsString('Total found', $crawler->filter('[data-controller~="live"]')->text());
 
-        // The strips, server-rendered, keyed rows
-        foreach (['events', 'rising', 'new', 'wanted'] as $strip) {
+        // The strips, server-rendered, keyed rows - on top: Trending, then At events this week, then "Popular"
+        foreach (['trending', 'events'] as $strip) {
             self::assertCount(1, $crawler->filter('[data-testid="popular-strip-' . $strip . '"]'), $strip);
         }
+        self::assertCount(2, $crawler->filter('.popular-strip'), 'No other strip.');
         self::assertCount(1, $crawler->filter('#popular-event-competition-' . $week['eventId']));
-        self::assertCount(4, $crawler->filter('#popular-strip-wanted .popular-card'));
+        self::assertSame(
+            ['popular-strip-trending', 'popular-strip-events', 'puzzle-search-popular-head', 'puzzle-search-results'],
+            $crawler->filter('#popular-strip-trending, #popular-strip-events, #puzzle-search-popular-head, #puzzle-search-results')->each(static fn (Crawler $node): string => (string) $node->attr('id')),
+            'In page order.',
+        );
+        self::assertSame('Trending', trim($crawler->filter('#popular-strip-trending-title')->text()));
 
-        // A puzzle once, in page order: Rising skips the 10 rows, New those and Rising's cards, Most wanted all of them
-        $rising = $this->cardIds($crawler, 'rising');
-        self::assertSame(array_slice($week['puzzles'], 10), $rising);
-        self::assertEqualsCanonicalizing($week['newInCatalogue'], $this->cardIds($crawler, 'new'));
-        self::assertEqualsCanonicalizing($week['mostWanted'], $this->cardIds($crawler, 'wanted'));
+        // Trending never repeats the list's first 10 rows; its first 4 pictures load at once (the page's first content)
+        self::assertSame(array_slice($week['puzzles'], 10), $this->cardIds($crawler, 'trending'));
+        self::assertCount(4, $crawler->filter('#popular-strip-trending img[loading="eager"]'));
 
         // The row's event chip says where it was used - no "Used at N competitions" under it; no sort in a popular window
         self::assertCount(0, $crawler->filter('[data-popular-window] [data-puzzle-used-at-count]'));
@@ -128,7 +132,7 @@ final class PuzzlesPopularViewTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-popular-puzzlers]'), 'All time keeps the solved count');
         self::assertStringContainsString('Total found', $crawler->filter('[data-controller~="live"]')->text());
         self::assertStringNotContainsString('period=', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'), 'All time appends the most-solved pages as always');
-        self::assertCount(1, $crawler->filter('[data-testid="popular-strip-rising"]'), 'The strips stay in every window');
+        self::assertCount(1, $crawler->filter('[data-testid="popular-strip-trending"]'), 'The strips stay in every window');
         self::assertCount(1, $crawler->filter('.puzzle-search-sort'), 'All time keeps its sort');
 
         // A term or a filter: deferred as before, the window ignored
@@ -195,8 +199,8 @@ final class PuzzlesPopularViewTest extends WebTestCase
         foreach ([[], ['period' => 'month'], ['period' => 'all-time']] as $data) {
             $crawler = new Crawler($this->component($data)->render()->toString());
             self::assertCount(1, $crawler->filter('#puzzle-search-results'));
-            self::assertCount(1, $crawler->filter('#puzzle-search-events-strip-on > .popular-strip'));
-            self::assertCount(3, $crawler->filter('#puzzle-search-strips-on > .popular-strip'));
+            self::assertCount(1, $crawler->filter('#puzzle-search-strips-on > #popular-strip-trending'));
+            self::assertCount(1, $crawler->filter('#puzzle-search-events-strip-on > #popular-strip-events'));
         }
 
         $crawler = new Crawler($this->component(['pieces' => '1000'])->render()->toString());

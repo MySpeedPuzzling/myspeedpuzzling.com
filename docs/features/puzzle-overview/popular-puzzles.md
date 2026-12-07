@@ -13,13 +13,15 @@ players through the Euro Jigsaw Jam online series).
 ## Jan's decisions (2026-12-07)
 
 1. Scope C: popular list + one "why" chip per row + "At events this week" strip + strips Rising, New in the catalogue,
-   Most wanted, From your favourite puzzlers + "Popular this week" as a sort for filtered/search views.
+   Most wanted, From your favourite puzzlers + "Popular this week" as a sort for filtered/search views. *(Later the same
+   day: New in the catalogue and Most wanted removed, Rising renamed Trending - "Strips and order" below.)*
 2. Default window 7 days rolling. Switch: **This week | This month | All time** ("All time" = today's list, unchanged).
 3. No "Today" tab.
 4. Count **distinct players**.
 5. The home page (`MostSolvedPuzzles`, hub) stays as is - the hub gets its own rework later.
 6. Layout: search + filters (unchanged) → "At events this week" strip → Popular list, **10 rows first + "Show more"** →
-   the other strips → the existing catalogue-browse section.
+   the other strips → the existing catalogue-browse section. *(Changed the same day: the strips on top - "Strips and
+   order" below.)*
 7. No feature flag - straight to everyone; a revert is the rollback.
 8. Refresh often (every 10 minutes), never tell the user how often - no "refreshed every…" caption.
 9. **Secret, hidden-until and unreleased puzzles must NEVER appear anywhere in this feature** - covered by tests (below).
@@ -42,12 +44,26 @@ Search, filters and their results behave exactly as today. Only the starting vie
 - **"Show more" never repeats a row**: the guard leaving a puzzle out shifts the next pages, so the client skips a
   fetched row whose id the grid holds already.
 - **UI**: no sort control on a popular window (week / month; All time, search and filters keep it); the strips repeat
-  nothing shown above them, in page order (Rising skips the list's first 10 rows, New in the catalogue those + Rising's
-  cards, Most wanted all of them; a strip under 4 cards still hides - 48 items stored per strip for it); a row with an
+  nothing the list shows first (now: Trending skips the default view's first 10 rows - "Strips and order"); a row with an
   event chip has no "Used at N competitions" line; the event chip shows the event's shortcut when it has one (full name
   in `title`).
 - **Words**: es "N puzzleros", fr "N puzzleurs" (the site's words; fr uses `%count%` in both forms - French's
   singular covers 0 and 1).
+
+### Strips and order (Jan 2026-12-07, after the browser check)
+
+- **Most wanted and New in the catalogue removed, not useful; Rising kept** - their queries, cached fields,
+  templates and words are gone (`popular_strips_v2`). The chips "New" (approved inside the window, from the ranking rows)
+  and "New this week" (from the trending query) never depended on them and stay.
+- **Rising renamed Trending, on top; events strip second; Popular list last.** The rule is unchanged (≥ 10 players and
+  ≥ 3 × the puzzle's usual weekly number). Words: en "Trending", cs "Trendy", de "Im Trend", es "Tendencia", fr
+  "Tendances" (the row chip "Tendance"), ja "トレンド" - the strip title and the row chip. Internal names follow
+  (`PopularChipKind::Trending`, `GetPopularPuzzles::trending()`, `.popular-chip-trending`, `popular_puzzles.*.trending`;
+  the enum case is in the cached rankings, so `popular_puzzles_v2_week|month`).
+- **Trending never shows a puzzle among the first 10 rows of the default view** (the week, or its thin-window fallback),
+  whichever window is shown: the strips are the same in every window (a switch keeps them), so a page opened on
+  `?period=month` shows the same Trending cards as a switch to it. One read-time guard covers the week, the picked window
+  and the strips (still 2 statements). 32 Trending cards are stored so 12 remain after the skip and the guard.
 
 ## Ranking rules (one definition, `PopularPuzzles`)
 
@@ -64,26 +80,30 @@ only compares as a date). About 16 % of a week's results are late entries; they 
   local DB, tests, a quiet week) it opens on `month`, and below 10 there on `all-time`. The switch shows the window
   actually shown. An explicitly chosen window shows what it has (an empty week says so in one line and offers This month).
 
-### Why chip (at most one per row; priority event > rising > new)
+### Why chip (at most one per row; priority event > trending > new)
 - **Event:** the event or series (series pick: `COALESCE(c.series_id, pst.competition_series_id)`) that at least 5
   players AND at least a third of the puzzle's players in the window came through. Only publicly visible events/series
   (`IsCompetitionPubliclyVisible`, `IsSeriesPubliclyVisible`). Text = the event/series name, linked to its page.
-- **Rising** (week only): players this week ≥ 10 and ≥ 3 × the weekly average of the 4 weeks before
-  (`players / ((prev28 + 4) / 4.0)` style smoothing so 0 → 0 is not infinite). Text e.g. "New this week" when prev = 0,
-  else "Rising".
+- **Trending** (week only; "Rising" until 2026-12-07): players this week ≥ 10 and ≥ 3 × the weekly average of the 4
+  weeks before (`players / ((prev28 + 4) / 4.0)` style smoothing so 0 → 0 is not infinite). Text "New this week" when
+  prev = 0, else "Trending".
 - **New:** the puzzle was approved (`COALESCE(approved_at, added_at)`) inside the window.
 
 ## Strips (computed with the week ranking, same cron)
 
 | Strip | Rule | Size |
 |---|---|---|
-| At events this week | events/series with ≥ 5 counted players this week, ordered by players; each with its puzzles (≤ 4 shown) | ≤ 6 events |
-| Rising this week | rising rule above, ordered by lift; identical (brand, name) collapsed to one (advent calendars) | ≤ 12 |
-| New in the catalogue | approved in the last 30 days and solved by ≥ 1 player in the last 30 days, by players then newest | ≤ 12 |
-| Most wanted | distinct players adding it to a wishlist in the last 30 days, ≥ 3 | ≤ 12 |
-| From your favourite puzzlers | signed-in only: puzzles the viewer's favourite puzzlers solved in the last 7 days (count rule above), by how many favourites | ≤ 12 |
+In page order, on top of the starting view:
 
-A strip with fewer than 4 items is not shown. "From your favourite puzzlers" is per viewer: favourites the viewer may not
+| Strip | Rule | Size |
+|---|---|---|
+| Trending | trending rule above, ordered by lift; identical (brand, name) collapsed to one (advent calendars); never one of the default view's first 10 rows | ≤ 12 |
+| At events this week | events/series with ≥ 5 counted players this week, ordered by players; each with its puzzles (≤ 4 shown) | ≤ 6 events |
+| From your favourite puzzlers (PR 2) | signed-in only: puzzles the viewer's favourite puzzlers solved in the last 7 days (count rule above), by how many favourites | ≤ 12 |
+
+Removed 2026-12-07 (Jan: not useful): New in the catalogue, Most wanted.
+
+A puzzle strip with fewer than 4 items is not shown. "From your favourite puzzlers" is per viewer: favourites the viewer may not
 see are skipped (`HiddenPlayers` both ways, `PrivateProfileAccess`); it shows a count ("2 of your favourites"), no names.
 
 ## Secret puzzles - the hard rule
@@ -122,8 +142,8 @@ set `hide_until` ahead, render again → absent. Register new routes taking a pu
 
 ## Caching and performance
 
-- One shared app-cache entry per payload (Redis `cache.app`, keys versioned: `popular_puzzles_v1_week`,
-  `popular_puzzles_v1_month`, `popular_strips_v1`, All time's first page `initial_puzzles_v7`, the starting view's count
+- One shared app-cache entry per payload (Redis `cache.app`, keys versioned: `popular_puzzles_v2_week`,
+  `popular_puzzles_v2_month`, `popular_strips_v2`, All time's first page `initial_puzzles_v7`, the starting view's count
   `puzzle_starting_count_v1`), **fully hydrated** (rows, tags, offer
   counts, difficulty data, chip data) so the warm page costs the same statements as today plus the read-time visibility
   guard (1-2 PK statements). Expiry 30 minutes.
@@ -184,13 +204,17 @@ Plan first, then what the build did where it differs.
 - Strips: horizontal native scrollers (`overflow-x:auto`, `scroll-snap`), small cards (picture, name, brand, one figure),
   previous/next buttons on desktop pointers, never auto-advancing. Strip heading links nowhere new (no new pages).
   **As built:** `puzzle/_popular_strip.html.twig` / `_popular_events_strip.html.twig` (grid with column flow, snap,
-  hidden scrollbar, bleeding to the screen edge below `lg`), cards `popular-<strip>-<puzzleId>` /
+  hidden scrollbar, bleeding to the screen edge below `lg`), cards `popular-trending-<puzzleId>` /
   `popular-event-<kind>-<id>`; previous/next (`popular_strip_controller.js`, lazy) only under `(hover: hover) and
   (pointer: fine)` and hidden while the strip fits. Strips are `data-live-ignore`: a window switch never re-renders them
   (pictures stay loaded); they are rebuilt with the page. The library never removes a live-ignore element, so they sit in
-  wrappers rendered always whose id says starting view or search (`#puzzle-search-strips-on|off`,
-  `#puzzle-search-events-strip-on|off`) - a changed id replaces the wrapper's content, so a filter or a term drops them. Event cards: name (series → `competition_series_detail`,
-  competition → `event_detail`), up to 4 thumbnails, the puzzlers count. Most wanted's figure = "On N wishlists".
+  wrappers rendered always whose id says starting view or search (`#puzzle-search-strips-on|off` = Trending, then
+  `#puzzle-search-events-strip-on|off`), both above `#puzzle-search-popular-head` - a changed id replaces the wrapper's
+  content, so a filter or a term drops them. Event cards: name (series → `competition_series_detail`, competition →
+  `event_detail`), up to 4 thumbnails, the puzzlers count. **On top since 2026-12-07, so nothing may move the list**:
+  rendered with the page, every picture box sized, the strip head as tall as its previous/next buttons
+  (`min-height`, the controller hiding them for a strip that fits moves nothing), Trending's first 4 pictures load at once
+  (the page's first content). "Browse all puzzles" still scrolls to `#puzzle-search-popular-head`.
 - Platforms (`is_ios()` / `is_android()` / `is_web()`): iOS - the switch styled as a segmented control (HIG); Android -
   Material 3 single-select filter chips in a scrolling row (four long labels don't fit 360 dp as segmented buttons);
   web - Bootstrap button group. No spinner on a switch (one cache read), no blips, row DOM ids = puzzle ids (stable for
@@ -209,8 +233,9 @@ Plan first, then what the build did where it differs.
 Two PRs, so the only surface showing other players' activity gets its own review.
 
 - **PR 1 (core)** - branch `feature/popular-puzzles`, worktree `.claude/worktrees/popular-puzzles`: ranking rules,
-  week/month cache + refresh command/message/handler, read-time guard, chips, the switch, "At events this week",
-  Rising, New in the catalogue, Most wanted, UI on all three platforms, translations, docs + rule file, secret tests.
+  week/month cache + refresh command/message/handler, read-time guard, chips, the switch, Trending, "At events this
+  week" (New in the catalogue and Most wanted were built, then removed by Jan the same day), UI on all three platforms,
+  translations, docs + rule file, secret tests.
 - **PR 2** - "From your favourite puzzlers" strip + "Popular this week" sort for filtered/search views.
 
 Steps per PR: backend agent → UI agent (same worktree, one after another) → parallel review (code + rules; secret +

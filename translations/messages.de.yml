@@ -18428,16 +18428,13 @@ community_today:
     "all_time": "Insgesamt"
   "figure":
     "puzzlers": "1 Puzzler|%count% Puzzler"
-    "wishlists": "Auf 1 Wunschliste|Auf %count% Wunschlisten"
   "chip":
     "new_this_week": "Neu diese Woche"
-    "rising": "Im Kommen"
+    "trending": "Im Trend"
     "new": "Neu"
   "strip":
+    "trending": "Im Trend"
     "events": "Diese Woche bei Events"
-    "rising": "Diese Woche im Kommen"
-    "new": "Neu im Katalog"
-    "wanted": "Am meisten gewünscht"
   "show_more": "Mehr anzeigen"
   "browse_all": "Alle Puzzles durchsuchen"
   "empty":

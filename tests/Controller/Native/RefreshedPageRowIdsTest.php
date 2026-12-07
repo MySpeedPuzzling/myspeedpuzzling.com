@@ -106,10 +106,10 @@ final class RefreshedPageRowIdsTest extends WebTestCase
 
             foreach ($crawler->filter('.popular-card, .popular-event-card') as $card) {
                 self::assertInstanceOf(\DOMElement::class, $card);
-                self::assertMatchesRegularExpression('/^popular-(rising|new|wanted|event-competition|event-series)-[0-9a-f-]{36}$/', $card->getAttribute('id'));
+                self::assertMatchesRegularExpression('/^popular-(trending|event-competition|event-series)-[0-9a-f-]{36}$/', $card->getAttribute('id'));
             }
 
-            self::assertCount(12, $crawler->filter('.popular-card'), 'Rising, New in the catalogue and Most wanted, 4 cards each');
+            self::assertCount(4, $crawler->filter('.popular-card'), 'Trending, 4 cards');
             $this->assertUniqueIds($html, 'puzzle list');
         } finally {
             self::clearPopularCache();

@@ -8,24 +8,21 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\PopularChipKind;
 
 /**
- * The cached strips (`popular_strips_v1`), computed with the week ranking - a few more items than shown, so the
- * read-time guard dropping one still fills the strip. Read through PopularPuzzles into PopularStrips.
+ * The cached strips (`popular_strips_v2`: Trending, At events this week), computed with the week ranking - more items
+ * than shown, so the read-time guard dropping one and Trending skipping the list's first rows still fill the strip.
+ * Read through PopularPuzzles into PopularStrips.
  */
 readonly final class PopularStripsPayload
 {
     /**
+     * @param list<array{puzzleId: string, players: int, kind: PopularChipKind}> $trending
      * @param list<array{event: PopularEvent, players: int, puzzles: list<array{puzzleId: string, players: int}>}> $events
-     * @param list<array{puzzleId: string, players: int, kind: PopularChipKind}> $rising
-     * @param list<array{puzzleId: string, players: int}> $newInCatalogue
-     * @param list<array{puzzleId: string, players: int}> $mostWanted
      * @param array<string, PuzzleOverview> $overviews
      */
     public function __construct(
         public DateTimeImmutable $computedAt,
+        public array $trending,
         public array $events,
-        public array $rising,
-        public array $newInCatalogue,
-        public array $mostWanted,
         public array $overviews,
     ) {
     }

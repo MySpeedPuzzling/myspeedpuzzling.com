@@ -18426,16 +18426,13 @@ community_today:
     "all_time": "Celkově"
   "figure":
     "puzzlers": "1 puzzler|%count% puzzleři|%count% puzzlerů"
-    "wishlists": "Na 1 seznamu přání|Na %count% seznamech přání|Na %count% seznamech přání"
   "chip":
     "new_this_week": "Nové tento týden"
-    "rising": "Stoupá"
+    "trending": "Trendy"
     "new": "Nové"
   "strip":
+    "trending": "Trendy"
     "events": "Na akcích tento týden"
-    "rising": "Stoupá tento týden"
-    "new": "Nové v katalogu"
-    "wanted": "Nejžádanější"
   "show_more": "Zobrazit další"
   "browse_all": "Procházet všechna puzzle"
   "empty":

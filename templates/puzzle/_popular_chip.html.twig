@@ -1,6 +1,6 @@
 {# The one "why" chip of a popular row (docs/features/puzzle-overview/popular-puzzles.md "Why chip"): the event or series
    most of its puzzlers came through (its shortcut when it has one, else its name - autoescaped, the full name in `title`,
-   linked to its page when it has a slug), else New this week / Rising / New #}
+   linked to its page when it has a slug), else New this week / Trending / New #}
 {%- if chip is not null -%}
     {%- if chip.kind.value == 'event' and chip.event is not null -%}
         {%- set event = chip.event -%}

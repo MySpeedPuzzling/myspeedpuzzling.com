@@ -33,11 +33,9 @@ readonly final class GetPopularPuzzles
 {
     public const int MIN_PLAYERS = 3;
     public const int EVENT_MIN_PLAYERS = 5;
-    public const int RISING_MIN_PLAYERS = 10;
-    public const int RISING_MIN_LIFT = 3;
-    public const int RISING_BASELINE_DAYS = 28;
-    public const int MOST_WANTED_MIN_PLAYERS = 3;
-    public const int CATALOGUE_DAYS = 30;
+    public const int TRENDING_MIN_PLAYERS = 10;
+    public const int TRENDING_MIN_LIFT = 3;
+    public const int TRENDING_BASELINE_DAYS = 28;
 
     public function __construct(
         private Connection $database,
@@ -197,20 +195,20 @@ SQL;
     }
 
     /**
-     * Rising this week, over every puzzle: players this week >= RISING_MIN_PLAYERS and >= RISING_MIN_LIFT x the weekly
-     * average of the RISING_BASELINE_DAYS before the week, smoothed (`players / ((before + 4) / 4.0)`) so nobody before
+     * Trending this week, over every puzzle: players this week >= TRENDING_MIN_PLAYERS and >= TRENDING_MIN_LIFT x the weekly
+     * average of the TRENDING_BASELINE_DAYS before the week, smoothed (`players / ((before + 4) / 4.0)`) so nobody before
      * is not an infinite lift. Ordered by lift, then players, then id.
      *
      * @return list<array{puzzle_id: string, players: int, players_before: int, lift: float, puzzle_name: string, manufacturer_id: null|string}>
      */
-    public function rising(DateTimeImmutable $now): array
+    public function trending(DateTimeImmutable $now): array
     {
         $counted = self::sqlCounted('pst');
         $countedBefore = self::sqlCounted('before_pst', ':baselineSince');
         $players = self::sqlPlayers('pst');
         $playersBefore = self::sqlPlayers('before_pst');
         $visible = PopularPuzzleVisibility::sqlVisible('p');
-        $weeks = self::RISING_BASELINE_DAYS / 7;
+        $weeks = self::TRENDING_BASELINE_DAYS / 7;
 
         $query = <<<SQL
 WITH this_week AS MATERIALIZED (
@@ -254,10 +252,10 @@ SQL;
         /** @var list<array{puzzle_id: string, players: int, players_before: int, lift: float, puzzle_name: string, manufacturer_id: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative($query, [
             'since' => PopularWindow::Week->since($now)->format('Y-m-d H:i:s'),
-            'baselineSince' => PopularWindow::Week->since($now)->modify(sprintf('-%d days', self::RISING_BASELINE_DAYS))->format('Y-m-d H:i:s'),
+            'baselineSince' => PopularWindow::Week->since($now)->modify(sprintf('-%d days', self::TRENDING_BASELINE_DAYS))->format('Y-m-d H:i:s'),
             'now' => $now->format('Y-m-d H:i:s'),
-            'minPlayers' => self::RISING_MIN_PLAYERS,
-            'minLift' => self::RISING_MIN_LIFT,
+            'minPlayers' => self::TRENDING_MIN_PLAYERS,
+            'minLift' => self::TRENDING_MIN_LIFT,
         ], [
             'minPlayers' => ParameterType::INTEGER,
             'minLift' => ParameterType::INTEGER,
@@ -348,87 +346,6 @@ SQL;
             'minPlayers' => ParameterType::INTEGER,
             'eventLimit' => ParameterType::INTEGER,
             'puzzleLimit' => ParameterType::INTEGER,
-        ]);
-
-        return $rows;
-    }
-
-    /**
-     * New in the catalogue: approved (COALESCE(approved_at, added_at)) in the last CATALOGUE_DAYS and solved by at least
-     * one player in them (the counting rule), by players, then the newest, then id.
-     *
-     * @return list<array{puzzle_id: string, players: int}>
-     */
-    public function newInCatalogue(DateTimeImmutable $now, int $limit): array
-    {
-        $counted = self::sqlCounted('pst');
-        $players = self::sqlPlayers('pst');
-        $visible = PopularPuzzleVisibility::sqlVisible('p');
-
-        $query = <<<SQL
-WITH counted AS MATERIALIZED (
-    SELECT pst.puzzle_id, {$players} AS players
-    FROM puzzle_solving_time pst
-    WHERE {$counted}
-    GROUP BY pst.puzzle_id
-)
-SELECT counted.puzzle_id, counted.players
-FROM counted
-INNER JOIN puzzle p ON p.id = counted.puzzle_id
-WHERE COALESCE(p.approved_at, p.added_at) >= :since::timestamp
-  AND {$visible}
-ORDER BY counted.players DESC, COALESCE(p.approved_at, p.added_at) DESC, counted.puzzle_id
-LIMIT :limit
-SQL;
-
-        /** @var list<array{puzzle_id: string, players: int}> $rows */
-        $rows = $this->database->fetchAllAssociative($query, [
-            'since' => $now->modify(sprintf('-%d days', self::CATALOGUE_DAYS))->format('Y-m-d H:i:s'),
-            'now' => $now->format('Y-m-d H:i:s'),
-            'limit' => $limit,
-        ], [
-            'limit' => ParameterType::INTEGER,
-        ]);
-
-        return $rows;
-    }
-
-    /**
-     * Most wanted: distinct players who added the puzzle to their wishlist in the last CATALOGUE_DAYS, at least
-     * MOST_WANTED_MIN_PLAYERS, by that count, then id.
-     *
-     * @return list<array{puzzle_id: string, players: int}>
-     */
-    public function mostWanted(DateTimeImmutable $now, int $limit): array
-    {
-        $visible = PopularPuzzleVisibility::sqlVisible('p');
-
-        $query = <<<SQL
-WITH wanted AS MATERIALIZED (
-    SELECT wli.puzzle_id, COUNT(DISTINCT wli.player_id) AS players
-    FROM wish_list_item wli
-    WHERE wli.added_at >= :since::timestamp
-      AND wli.added_at <= :now::timestamp
-    GROUP BY wli.puzzle_id
-    HAVING COUNT(DISTINCT wli.player_id) >= :minPlayers
-)
-SELECT wanted.puzzle_id, wanted.players
-FROM wanted
-INNER JOIN puzzle p ON p.id = wanted.puzzle_id
-WHERE {$visible}
-ORDER BY wanted.players DESC, wanted.puzzle_id
-LIMIT :limit
-SQL;
-
-        /** @var list<array{puzzle_id: string, players: int}> $rows */
-        $rows = $this->database->fetchAllAssociative($query, [
-            'since' => $now->modify(sprintf('-%d days', self::CATALOGUE_DAYS))->format('Y-m-d H:i:s'),
-            'now' => $now->format('Y-m-d H:i:s'),
-            'minPlayers' => self::MOST_WANTED_MIN_PLAYERS,
-            'limit' => $limit,
-        ], [
-            'minPlayers' => ParameterType::INTEGER,
-            'limit' => ParameterType::INTEGER,
         ]);
 
         return $rows;

@@ -1,6 +1,7 @@
 // The puzzle database's starting view (components/PuzzleSearch.html.twig, docs/features/puzzle-overview/popular-puzzles.md
-// "UI"): "Popular" + the window switch (one look per platform), the chip on a popular row, and the strips - native
-// horizontal scrollers of small cards with previous / next for a fine pointer only (popular_strip_controller.js).
+// "UI"): the strips on top (Trending, At events this week) - native horizontal scrollers of small cards with previous /
+// next for a fine pointer only (popular_strip_controller.js) - then "Popular" + the window switch (one look per platform)
+// and the chip on a popular row.
 
 // ---- "Popular" + the switch ------------------------------------------------------------------------------------------
 
@@ -165,7 +166,7 @@
     }
 }
 
-.popular-chip-rising,
+.popular-chip-trending,
 .popular-chip-new-this-week {
     background: mix($success, $white, 14%);
     color: mix($success, $black, 60%);
@@ -173,19 +174,19 @@
 
 // ---- the strips -------------------------------------------------------------------------------------------------------
 
+// On top of the starting view: Trending, then At events this week, then "Popular"
 .popular-strip {
-    margin: 1.5rem 0 .5rem;
+    margin: 1rem 0 0;
 }
 
-.popular-events {
-    margin: .75rem 0 0;
-}
-
+// As tall as the previous / next buttons whether they show or not: the controller hiding them for a strip that fits
+// (popular-strip-fits, after the page is drawn) moves nothing below
 .popular-strip-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: .5rem;
+    min-height: 1.75rem;
     margin-bottom: .5rem;
 }
 

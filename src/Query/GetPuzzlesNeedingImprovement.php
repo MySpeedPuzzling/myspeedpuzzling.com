@@ -75,6 +75,35 @@ SQL;
     }
 
     /**
+     * The puzzles in any of the player's collections whose barcode is missing and nobody has suggested one yet - the
+     * number the "Scan the barcodes of your puzzles" banner names (Collections:BarcodesHint). A puzzle with an EAN (or
+     * "no barcode") waiting for review is not counted: the player may have suggested it already.
+     */
+    public function countBarcodesToScanInCollections(string $playerId): int
+    {
+        [$from, $where, $parameters] = $this->filtered(
+            new ImprovementFilter(need: ImprovementNeed::Ean, collectionPlayerId: $playerId),
+            withBrand: false,
+        );
+
+        $query = <<<SQL
+SELECT COUNT(*)
+{$from}
+WHERE {$where}
+    AND NOT EXISTS (
+        SELECT 1 FROM puzzle_change_request
+        WHERE puzzle_change_request.puzzle_id = puzzle.id
+            AND puzzle_change_request.status = 'pending'
+            AND ((puzzle_change_request.proposed_ean IS NOT NULL AND puzzle_change_request.proposed_ean <> '') OR puzzle_change_request.proposed_ean_absent = true)
+    )
+SQL;
+
+        $count = $this->database->fetchOne($query, $parameters);
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
+    /**
      * @return list<PuzzleNeedingImprovement>
      */
     public function page(ImprovementFilter $filter, int $limit, int $offset): array

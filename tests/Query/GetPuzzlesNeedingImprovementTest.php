@@ -132,6 +132,16 @@ final class GetPuzzlesNeedingImprovementTest extends KernelTestCase
         self::assertArrayNotHasKey(ManufacturerFixture::MANUFACTURER_TREFL, $selected, 'Trefl has no puzzle needing a better image');
     }
 
+    public function testBarcodesToScanInCollectionsLeaveOutSuggestedOnes(): void
+    {
+        // PUZZLE_1000_01 + PUZZLE_1000_02; PUZZLE_500_01 has an EAN suggestion waiting for review
+        self::assertSame(2, $this->query->countBarcodesToScanInCollections(PlayerFixture::PLAYER_REGULAR));
+        self::assertSame(0, $this->query->countBarcodesToScanInCollections(PlayerFixture::PLAYER_WITH_FAVORITES));
+
+        self::changePuzzleEan(PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::EAN_UNKNOWN);
+        self::assertSame(1, $this->query->countBarcodesToScanInCollections(PlayerFixture::PLAYER_REGULAR));
+    }
+
     public function testCollectionFilterKeepsThePlayersPuzzlesOnly(): void
     {
         $filter = new ImprovementFilter(need: ImprovementNeed::Image, collectionPlayerId: PlayerFixture::PLAYER_REGULAR);

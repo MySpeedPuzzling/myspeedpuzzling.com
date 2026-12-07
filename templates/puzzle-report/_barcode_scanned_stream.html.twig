@@ -1,0 +1,23 @@
+{#
+    "Scan barcode" on "Puzzles needing improvement" (LinkScannedBarcodeController): the row's "EAN missing" badge becomes
+    "Barcode added" (or "EAN suggested, waiting for review" when the puzzle got a code meanwhile and a moderator decides)
+    and the scan button goes; a toast says so. A refused code only gets a toast - the row stays as it was.
+
+    Parameters: puzzle_id, outcome ('added' | 'proposed' | 'failed'), code (added/proposed), message (failed)
+#}
+{% if outcome == 'failed' %}
+    {{ include('_toast_stream.html.twig', {message: message, type: 'danger'}) }}
+{% else %}
+    {% set message = outcome == 'added'
+        ? 'puzzles_needing_improvement.scan.added'|trans({'%code%': code})
+        : 'puzzles_needing_improvement.scan.proposed'|trans({'%code%': code}) %}
+    {% if outcome == 'added' and xp_system_visible() %}
+        {% set message = message ~ ' ' ~ 'puzzles_needing_improvement.scan.karma'|trans %}
+    {% endif %}
+    {{ include('_toast_stream.html.twig', {message: message}) }}
+
+    <turbo-stream action="replace" target="improvement-ean-{{ puzzle_id }}">
+        <template>{{ include('puzzle-report/_improvement_badge.html.twig', {puzzle_id: puzzle_id, need: outcome == 'added' ? 'ean_added' : 'ean', proposed: outcome == 'proposed'}, with_context = false) }}</template>
+    </turbo-stream>
+    <turbo-stream action="remove" target="improvement-scan-{{ puzzle_id }}"></turbo-stream>
+{% endif %}

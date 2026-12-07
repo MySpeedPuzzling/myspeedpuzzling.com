@@ -377,7 +377,7 @@ export default class extends Controller {
         event.preventDefault();
         const tile = this.tileOf(event.currentTarget);
 
-        if (!tile || tile.kind !== 'new' || !tile.source) {
+        if (!tile || tile.kind !== 'new' || !tile.source || this.saving()) {
             return;
         }
 
@@ -388,7 +388,8 @@ export default class extends Controller {
     }
 
     replaceFile(tile, file) {
-        if (!this.tiles.includes(tile)) {
+        // Save is waiting for this photo's upload meanwhile: the photo goes as it was (never one without its upload)
+        if (!this.tiles.includes(tile) || this.saving()) {
             return;
         }
 
@@ -411,6 +412,11 @@ export default class extends Controller {
         this.renderTile(tile, this.tiles.indexOf(tile));
         this.renderStatus();
         this.enqueue(tile, file);
+    }
+
+    /** The form is being saved (submit_prevention_controller.js) - a photo is not swapped under it */
+    saving() {
+        return this.form?.getAttribute('data-submit-prevention-is-submitting-value') === 'true';
     }
 
     /** Takes a photo off the row - with a reason shown when it is not the player's own × */

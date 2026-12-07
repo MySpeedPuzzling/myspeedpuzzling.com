@@ -430,6 +430,8 @@ input[type="search"]::-webkit-search-results-decoration {
   }
 
   .is-editable > & { display: block; }
+  // Not while Save waits for the uploads - a photo is not swapped under it
+  [data-submit-prevention-is-submitting-value="true"] .is-editable > & { display: none; }
 }
 
 // The cover: a ring and its label; the other tiles are a tap away from it

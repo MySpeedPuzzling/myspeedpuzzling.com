@@ -48,6 +48,8 @@ final class NativeTitlesTest extends WebTestCase
         // "See all" photos: "Photos" in the bar, the puzzle's / player's name under it
         'puzzle_photos' => ['puzzleId' => PuzzleFixture::PUZZLE_500_01],
         'player_photos' => ['playerId' => PlayerFixture::PLAYER_REGULAR],
+        // "Share my photos" (galleries G1), one tap from My galleries on the "You" page
+        'photo_wall' => [],
     ];
 
     /** Route => why its title is not checked */

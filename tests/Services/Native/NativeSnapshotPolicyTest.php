@@ -164,6 +164,26 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
     }
 
     /**
+     * Re-audited with galleries G1 (docs/features/galleries.md §6.7): the own `player_photos` gained "Share my photos",
+     * a plain link to `photo_wall` - still no form, no Live Component, so it stays class B. The sharing pages themselves
+     * are never kept.
+     */
+    public function testPlayerPhotosStaysClassBWithOnlyALinkToSharing(): void
+    {
+        self::assertTrue(NativeSnapshotPolicy::refreshes('player_photos'));
+
+        $grid = (string) file_get_contents(__DIR__ . '/../../../templates/result_photos/grid.html.twig');
+        self::assertStringNotContainsString('<form', $grid);
+        self::assertStringNotContainsString('live_component', $grid);
+        self::assertStringContainsString("path('photo_wall')", $grid);
+
+        foreach (['my_galleries', 'photo_wall'] as $route) {
+            self::assertArrayHasKey($route, NativeSnapshotPolicy::NEVER_KEPT_ROUTES);
+            self::assertFalse(NativeSnapshotPolicy::refreshes($route), $route);
+        }
+    }
+
+    /**
      * @return list<string>
      */
     private function routeNames(): array

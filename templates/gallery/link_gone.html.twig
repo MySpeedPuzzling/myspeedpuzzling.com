@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The one page of a gallery link the visitor may not open (docs/features/galleries.md §3.2, §5.4): unknown, reset,
+    stopped, blocked, hidden by moderators, a private owner's link they have not confirmed - status 404, `no-store`, and
+    nothing of the gallery on it (no title, no owner, no cover), so nobody can tell a block from a reset. A guest also
+    reads that signing in may help (a gallery shared with chosen people) - the sign-in link carries no token.
+#}
+{% set no_analytics = true %}
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'gallery.link_gone.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block canonical %}{% endblock %}
+{% block hreflang %}{% endblock %}
+{% block json_ld %}{% endblock %}
+
+{% block content %}
+    <div class="text-center py-5 mx-auto" style="max-width: 32rem;" data-testid="gallery-link-gone">
+        <i class="bi bi-link-45deg d-block mb-3 text-muted" style="font-size: 3rem;" aria-hidden="true"></i>
+        <h1 class="h3 mb-3">{{ 'gallery.link_gone.title'|trans }}</h1>
+        <p class="text-muted mb-4">{{ 'gallery.link_gone.text'|trans }}</p>
+        {% if app.user is null %}
+            <p class="fs-sm mb-4">
+                <a href="{{ path('login') }}" data-testid="gallery-link-gone-sign-in">{{ 'gallery.link_gone.sign_in'|trans }}</a>
+            </p>
+        {% endif %}
+        <a href="{{ path('homepage') }}" class="btn btn-outline-primary">{{ 'gallery.link_gone.home'|trans }}</a>
+    </div>
+{% endblock %}

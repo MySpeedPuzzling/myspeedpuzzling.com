@@ -86,6 +86,11 @@ $rp-tile-ground: #eef0f4;
     text-decoration: none;
 }
 
+// The owner's "Share my photos" (docs/features/galleries.md §6.3): next to "See all", the title keeps the left
+.rp-strip-share {
+    margin-left: auto;
+}
+
 // One result's tiles with its viewer: the tiles are the row's / grid's own items
 .rp-group {
     display: contents;

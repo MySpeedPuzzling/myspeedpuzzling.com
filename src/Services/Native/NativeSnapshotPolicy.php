@@ -158,6 +158,9 @@ final readonly class NativeSnapshotPolicy
         'native_welcome' => 'the guest Home',
         'native_signed_out' => 'where signing out lands',
         'native_more' => 'the More page: the player row and the account\'s own links',
+        // Galleries (docs/features/galleries.md §6.7): the owner's sharing state
+        'my_galleries' => 'the owner\'s galleries and their sharing state (Shared / Paused); a copy would show a stopped link as live',
+        'photo_wall' => 'the owner\'s link to their photos: Share / Stop / Reset change it, a copy would show a link that no longer works',
     ];
 
     public function __construct(

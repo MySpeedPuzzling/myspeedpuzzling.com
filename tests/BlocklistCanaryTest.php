@@ -1660,6 +1660,45 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString('library-shared-with-you-section', $content);
     }
 
+    /**
+     * Galleries G1 (docs/features/galleries.md §3.2): a shared link of somebody a block stands between is the one 404
+     * page, either way - the same page as a reset link, so a blocked person cannot tell
+     */
+    public function testAPhotoWallLinkIsTheOne404PageBetweenABlockerAndTheBlockedEitherWay(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $database = self::getContainer()->get(Connection::class);
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\SharePhotoWall(self::BLOCKED));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\SharePhotoWall(self::BLOCKER));
+        $this->block();
+        $tokens = [];
+
+        foreach ([self::BLOCKED, self::BLOCKER] as $owner) {
+            $token = $database->fetchOne("SELECT share_token FROM gallery WHERE owner_id = :id AND source = 'photo_wall'", ['id' => $owner]);
+            self::assertIsString($token);
+            $tokens[$owner] = $token;
+        }
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/en/gallery/' . $tokens[self::BLOCKED]);
+        self::assertResponseIsSuccessful('No canary: the bystander does not open the link.');
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+
+        foreach ([self::BLOCKER => $tokens[self::BLOCKED], self::BLOCKED => $tokens[self::BLOCKER]] as $viewer => $token) {
+            TestingLogin::asPlayer($browser, $viewer);
+
+            foreach (['/g/' . $token, '/en/gallery/' . $token] as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseStatusCodeSame(404, $url);
+                $content = (string) $browser->getResponse()->getContent();
+                self::assertSame("This link doesn't work", trim($browser->getCrawler()->filter('h1')->text()));
+                self::assertStringNotContainsString($viewer === self::BLOCKER ? self::BLOCKED_NAME : self::BLOCKER_NAME, $content);
+            }
+        }
+    }
+
     public static function providePlayerListingPages(): iterable
     {
         yield 'hub' => ['/en/hub'];

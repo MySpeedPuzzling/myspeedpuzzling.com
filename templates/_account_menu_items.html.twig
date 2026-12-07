@@ -7,7 +7,9 @@
       - `chips` - only the `learn` items (pages to read), as the sheet's chips.
     Items behind is_web() are web-only (D5 purchase paths, the profile the app has as a tab); they stay literal markup.
     `account_menu_logout: false` leaves out Log out (the apps' menu ends with its own Log out).
-    Keep the control-flow lines and the call's column as they are: the dropdown's whitespace comes from them.
+    Keep the control-flow lines and the call's column as they are: the dropdown's whitespace comes from them. An item
+    behind a flag that is off must leave the bytes as they were: its `{% if %}…{% endif %}` opens the next item's line
+    (My galleries, GALLERIES - docs/features/galleries.md §6.3).
 #}
 {% import '_account_menu_macros.html.twig' as account_menu %}
 {% set account_menu_mode = account_menu_mode ?? 'dropdown' %}
@@ -40,7 +42,7 @@
                                     {{ account_menu.divider(account_menu_mode) }}
 
                                     {{ account_menu.item(account_menu_mode, {href: path('puzzle_library', {'playerId': logged_user.profile.playerId}), icon: 'bi-collection', label: 'menu.puzzle_library'|trans, active: currentRoute == 'puzzle_library' and routeParams.playerId == logged_user.profile.playerId}) }}
-                                    {{ account_menu.item(account_menu_mode, {href: path('puzzle_picker'), icon: 'bi-shuffle', label: 'puzzle_picker.menu_label'|trans, spacer: true, active: currentRoute == 'puzzle_picker'}) }}
+                                    {% if galleries %}{{ account_menu.item(account_menu_mode, {href: path('my_galleries'), icon: 'bi-images', label: 'gallery.my.title'|trans, testid: 'menu-my-galleries', active: currentRoute in ['my_galleries', 'photo_wall']}) }}{% endif %}{{ account_menu.item(account_menu_mode, {href: path('puzzle_picker'), icon: 'bi-shuffle', label: 'puzzle_picker.menu_label'|trans, spacer: true, active: currentRoute == 'puzzle_picker'}) }}
                                     {{ account_menu.item(account_menu_mode, {href: path('my_data'), icon: 'bi-table', label: 'my_data.title'|trans, testid: 'menu-my-data', active: currentRoute == 'my_data'}) }}
                                     {# Only for a player who has some - the answer is remembered in the session (ViewerUnlistedPuzzles) #}
                                     {% if viewer_unlisted.hasAny %}

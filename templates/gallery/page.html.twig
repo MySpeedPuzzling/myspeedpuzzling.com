@@ -1,0 +1,109 @@
+{% extends 'base.html.twig' %}
+
+{#
+    A shared gallery's page (docs/features/galleries.md §5.4, §6.2), reached by its token - in G1 the photo wall: every
+    photo the owner shows to others. The token is in the address, so (§3.4) no canonical / hreflang / structured data,
+    no GA, `noindex, nofollow` (+ the headers of GalleryLinkHeaders). og:image = the card (GalleryCardController), its
+    version from the same facts.
+
+    The owner sees what a guest with the link sees, plus the bar with Manage. Share: for the owner while the link works,
+    for others on what anybody with the link may open (never on a gallery shared with chosen people).
+    A private owner shared their name and picture, never their profile: no link to it, and the tiles carry no result
+    link (`open_results: false` - the profile and the results stay masked for strangers).
+
+    Variables: gallery (GalleryView), photos (SharedResultPhotosStrip: a page + the count), page, card (GalleryCardFacts),
+    is_owner, can_share
+#}
+{% set no_analytics = true %}
+{% set hide_comparison_launcher = true %}
+{% set owner_name = player_display_name(gallery.ownerName, gallery.ownerCode) %}
+{% set is_wall = gallery.source.value == 'photo_wall' %}
+{% set gallery_title = is_wall ? 'gallery.page.photo_wall_title'|trans({'%player%': owner_name}) : gallery.title %}
+{% set owner_masked = gallery.ownerIsPrivate and not is_owner %}
+{% set share_url = absolute_url(path('gallery_link', {token: gallery.shareToken})) %}
+
+{% block title %}{{ gallery_title }}{% endblock %}
+{% block native_title %}{{ is_wall ? 'gallery.page.photo_wall_native_title'|trans : gallery_title }}{% endblock %}
+{% block meta_description %}{{ 'gallery.page.meta_description'|trans({'%player%': owner_name}) }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block canonical %}{% endblock %}
+{% block hreflang %}{% endblock %}
+{% block json_ld %}{% endblock %}
+{% block og_title %}{{ gallery_title }}{% endblock %}
+{% block og_image %}{{ absolute_url(path('gallery_card', {token: gallery.shareToken, version: card.version()})) }}{% endblock %}
+{% block og_image_size %}<meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        {% endblock %}
+{% block twitter_card %}summary_large_image{% endblock %}
+
+{% block content %}
+    <div class="gallery-page" data-testid="gallery-page">
+        {% if is_owner %}
+            <div class="alert alert-info d-flex flex-wrap align-items-center gap-2 py-2 fs-sm" data-testid="gallery-owner-bar">
+                <span class="me-auto"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar'|trans }}</span>
+                <a class="btn btn-sm btn-outline-primary" href="{{ path('photo_wall') }}">{{ 'gallery.page.manage'|trans }}</a>
+            </div>
+        {% endif %}
+
+        <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
+            <div class="d-flex align-items-center gap-2 me-auto">
+                {{ include('_player_avatar.html.twig', {
+                    player_id: owner_masked ? null : gallery.ownerId,
+                    name: owner_name,
+                    avatar: gallery.ownerAvatar,
+                    country_code: null,
+                    size: 'lg',
+                }, with_context = false) }}
+                <div>
+                    <h1 class="h3 mb-0">{{ gallery_title }}</h1>
+                    <p class="text-muted fs-sm mb-0" data-testid="gallery-counts">
+                        {%- if owner_masked -%}
+                            {{ 'gallery.page.by'|trans({'%player%': owner_name}) }}
+                        {%- else -%}
+                            {{ 'gallery.page.by_before'|trans }} <a href="{{ path('player_profile', {playerId: gallery.ownerId}) }}">{{ owner_name }}</a>
+                        {%- endif %} · {{ 'gallery.page.photos'|trans({'%count%': photos.count}) }}
+                    </p>
+                </div>
+            </div>
+            {% if (is_owner and gallery.linkWorks()) or (not is_owner and can_share) %}
+                {{ include('_share_link_button.html.twig', {
+                    url: share_url,
+                    title: gallery_title,
+                    label: 'gallery.page.share'|trans,
+                    class: 'btn btn-primary btn-sm',
+                    copied_label: 'photo_wall.copied'|trans,
+                }, with_context = false) }}
+            {% endif %}
+        </div>
+
+        {% if gallery.description %}
+            <p class="mb-3">{{ gallery.description|nl2br }}</p>
+        {% endif %}
+
+        {% if photos.hasAny() %}
+            <div class="rp-grid" data-testid="gallery-grid">
+                {{ include('result_photos/_tiles.html.twig', {
+                    groups: photos.groups(),
+                    show_player: false,
+                    open_results: not owner_masked,
+                }) }}
+            </div>
+        {% else %}
+            <p class="text-muted" data-testid="gallery-empty">{{ 'gallery.page.empty'|trans }}</p>
+        {% endif %}
+
+        {% if page.pages > 1 %}
+            <nav class="mt-4" aria-label="{{ 'result_photos.grid.pagination'|trans }}">
+                <ul class="pagination flex-wrap">
+                    {% for p in 1..page.pages %}
+                        <li class="page-item {{ p == page.number ? 'active' }}">
+                            <a class="page-link" href="{{ path('gallery', p > 1 ? {token: gallery.shareToken, page: p} : {token: gallery.shareToken}) }}" {% if p == page.number %}aria-current="page"{% endif %}>{{ p }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+        {% endif %}
+
+        <p class="text-muted fs-sm mt-4 mb-0">{{ 'gallery.page.footer'|trans }}</p>
+    </div>
+{% endblock %}

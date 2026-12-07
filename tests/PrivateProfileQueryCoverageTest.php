@@ -76,6 +76,7 @@ final class PrivateProfileQueryCoverageTest extends TestCase
         'Services/PuzzleIntelligence/MspRatingCalculator.php' => self::BACKGROUND,
         'Services/PuzzleIntelligence/PuzzleIntelligenceRecalculator.php' => self::BACKGROUND,
         'Services/PuzzleIntelligence/RatingEntriesSync.php' => self::BACKGROUND,
+        'Query/GetGallery.php' => 'The gallery\'s gate, not a masking decision (docs/features/galleries.md §3.2): a private owner\'s link opens only while they confirmed the warning, a profile gallery only for their allow list (its flag in the same row) - GalleryAccess decides from the owner\'s own setting, and nothing of the owner is shown before it said yes.',
     ];
 
     public function testEveryReadOfTheRawColumnIsADecision(): void

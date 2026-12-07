@@ -1745,6 +1745,90 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Galleries G1 (docs/features/galleries.md §3.2, D5): her own photo wall goes out by link only after she confirmed
+     * the warning - a link from before she turned private is Paused (the one 404 page, also for her friend) - and once
+     * it is out it names her, never her profile: no player id anywhere on the page
+     */
+    public function testHerPhotoWallLinkOpensOnlyAfterSheConfirmedAndCarriesNoPlayerId(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $this->galleryPhotos($connection, PuzzleSolvingTimeFixture::TIME_37, 'jane');
+
+        // Shared while public, then private: Paused
+        $connection->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\SharePhotoWall(self::OWNER));
+        $connection->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
+        $token = $connection->fetchOne("SELECT share_token FROM gallery WHERE owner_id = :id AND source = 'photo_wall'", ['id' => self::OWNER]);
+        self::assertIsString($token);
+
+        foreach ([null, self::FRIEND, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->getCookieJar()->clear();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+            $browser->request('GET', '/en/gallery/' . $token);
+            self::assertResponseStatusCodeSame(404, 'A Paused link opens for nobody but her');
+            self::assertStringNotContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent());
+        }
+
+        self::getContainer()->get('doctrine')->getManager()->clear();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\SharePhotoWall(self::OWNER, privateOwnerConfirmed: true));
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->getCookieJar()->clear();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+            $content = $this->get($browser, '/en/gallery/' . $token);
+            self::assertStringContainsString(self::OWNER_NAME, $content, 'No canary: the confirmed link does not show her.');
+            self::assertStringContainsString('players/p/jane-cover.jpg', $content);
+            self::assertStringNotContainsString(self::OWNER, $content, 'A player id of a private player on her shared page.');
+        }
+    }
+
+    /**
+     * A public player's photo wall (galleries G1): their pair with her is masked for strangers inside it, as on every
+     * grid - only who sees her sees it
+     */
+    public function testAPublicPlayersPhotoWallShowsTheirPairWithHerOnlyToTheFriend(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $this->galleryPhotos($connection, PuzzleSolvingTimeFixture::TIME_08, 'john');
+        $this->galleryPhotos($connection, PuzzleSolvingTimeFixture::TIME_12, 'pair');
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\SharePhotoWall(PlayerFixture::PLAYER_REGULAR));
+        $token = $connection->fetchOne("SELECT share_token FROM gallery WHERE owner_id = :id AND source = 'photo_wall'", ['id' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertIsString($token);
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->getCookieJar()->clear();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+            $content = $this->get($browser, '/en/gallery/' . $token);
+            self::assertStringContainsString('players/p/john-cover.jpg', $content);
+            self::assertStringNotContainsString('players/p/pair-cover.jpg', $content, 'Their pair with a private player, shown to a stranger.');
+            self::assertStringNotContainsString(self::OWNER, $content);
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString('players/p/pair-cover.jpg', $this->get($browser, '/en/gallery/' . $token), 'No canary: the friend does not see the pair.');
+    }
+
+    private function galleryPhotos(Connection $connection, string $timeId, string $prefix): void
+    {
+        $connection->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id', ['path' => 'players/p/' . $prefix . '-cover.jpg', 'id' => $timeId]);
+        $connection->executeStatement(
+            'INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ') ON CONFLICT (puzzle_solving_time_id) DO UPDATE SET photos_public = true',
+            ['id' => $timeId],
+        );
+    }
+
+    /**
      * @param array<string, string> $server
      */
     private function get(KernelBrowser $browser, string $url, array $server = []): string

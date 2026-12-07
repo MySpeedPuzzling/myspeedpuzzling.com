@@ -6,6 +6,9 @@
     result first, paged (SharedResultPhotosPage). Kept out of the index: the photos are the players' own, shown by a
     switch they may turn off any time - the puzzle page and the profile are what search engines get.
 
+    The owner's own grid of a player offers "Share my photos" while GALLERIES is on (docs/features/galleries.md §6.3) - a
+    plain link, so the apps' kept copy of the page stays right (NativeSnapshotPolicy class B).
+
     Variables: kind ('puzzle' | 'player'), puzzle (PuzzleOverview|null), player (PlayerProfile|null), summary, page, groups
 #}
 {% if kind == 'puzzle' %}
@@ -34,7 +37,7 @@
     <h1 class="h3 mb-1">{{ page_title }}</h1>
     <p class="text-muted fs-sm mb-3" data-testid="result-photos-count">{{ 'result_photos.grid.count'|trans({'%count%': summary.count}) }}</p>
 
-    {% if groups is empty %}
+    {% if galleries and kind == 'player' and logged_user.profile is not null and logged_user.profile.playerId == player.playerId %}<p class="mb-3"><a class="btn btn-outline-primary btn-sm" href="{{ path('photo_wall') }}" data-testid="result-photos-share"><i class="bi bi-box-arrow-up me-1" aria-hidden="true"></i>{{ 'photo_wall.title'|trans }}</a></p>{% endif %}{% if groups is empty %}
         <p class="text-muted" data-testid="result-photos-empty">{{ 'result_photos.grid.empty'|trans }}</p>
     {% else %}
         <div class="rp-grid" data-testid="result-photos-grid">

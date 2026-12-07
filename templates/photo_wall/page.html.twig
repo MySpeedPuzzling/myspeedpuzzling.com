@@ -1,0 +1,159 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Share my photos" - the owner's page of their photo wall (docs/features/galleries.md §6.1, §6.6, §6.7, PhotoWallController).
+
+    States:
+      - not shared yet / stopped: "Share my photos" (a stopped one also "Use the old link again"); a private player first
+        reads the warning in a dialog and confirms it (`privateOwnerConfirmed=1`), never inline;
+      - shared: the link with Share (the system share sheet - a second, live tap after the POST) and Copy link, Stop
+        sharing, Reset link;
+      - Paused (a private player's link from before they turned private): the badge, Confirm (the same warning) and Stop;
+      - no photo shown to others: Share is off with the reason.
+    Under it, what the link shows: exactly what a guest with the link sees (GetSharedResultPhotos, the owner's view of a
+    gallery), so a private player sees what goes out.
+
+    Variables: owner (PlayerProfile), wall (GalleryView - not existing() before the first share), preview
+    (SharedResultPhotosStrip), page, share_url (null|string)
+#}
+{% set title = 'photo_wall.title'|trans %}
+{% set needs_warning = owner.isPrivate and not wall.linkWorks() %}
+{% set nothing_to_share = preview.count == 0 %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block native_title %}{{ 'photo_wall.native_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% macro share_form(label, class, needs_warning, reuse, testid) %}
+    {#- One share button: a form posting at once, or - for a private player - the button opening the warning -#}
+    {% if needs_warning %}
+        <button type="button" class="{{ class }}" data-bs-toggle="modal" data-bs-target="#photo-wall-private-warning" data-testid="{{ testid }}">{{ label }}</button>
+    {% else %}
+        <form method="post" action="{{ path('photo_wall_share') }}" class="d-inline">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PhotoWall\\PhotoWallController::CSRF_TOKEN_ID')) }}">
+            {% if reuse %}<input type="hidden" name="reuseOldLink" value="1">{% endif %}
+            <button type="submit" class="{{ class }}" data-testid="{{ testid }}">{{ label }}</button>
+        </form>
+    {% endif %}
+{% endmacro %}
+
+{% block content %}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('my_galleries'), fallbackTitle: 'gallery.my.title'|trans}) }}
+
+    <h1 class="h3 mb-1">{{ title }}</h1>
+    <p class="text-muted mb-3">{{ 'photo_wall.lead'|trans }}</p>
+
+    <div class="card mb-4" data-testid="photo-wall-sharing">
+        <div class="card-body">
+            {% if wall.linkPaused() %}
+                <p class="mb-2">
+                    <span class="badge bg-warning text-dark me-1" data-testid="photo-wall-paused">{{ 'photo_wall.paused_badge'|trans }}</span>
+                    {{ 'photo_wall.paused_text'|trans }}
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    {{ _self.share_form('photo_wall.confirm'|trans, 'btn btn-primary btn-sm', true, false, 'photo-wall-confirm') }}
+                    {{ include('photo_wall/_stop_form.html.twig') }}
+                </div>
+            {% elseif wall.linkWorks() %}
+                <p class="mb-2"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i><strong>{{ 'photo_wall.shared_state'|trans }}</strong> · {{ 'photo_wall.count'|trans({'%count%': preview.count}) }}</p>
+                <label class="form-label fs-sm text-muted mb-1" for="photo-wall-link">{{ 'photo_wall.link_label'|trans }}</label>
+                <div class="d-flex flex-wrap gap-2 mb-3"
+                     data-controller="copy-link"
+                     data-copy-link-url-value="{{ share_url }}"
+                     data-copy-link-copied-value="{{ 'photo_wall.copied'|trans }}">
+                    <input id="photo-wall-link" class="form-control form-control-sm flex-grow-1" style="min-width: 14rem; max-width: 28rem;" type="text" readonly value="{{ share_url }}" data-copy-link-target="field" data-testid="photo-wall-link">
+                    {{ include('_share_link_button.html.twig', {
+                        url: share_url,
+                        title: 'gallery.page.photo_wall_title'|trans({'%player%': player_display_name(owner.playerName, owner.code)}),
+                        label: 'photo_wall.share'|trans,
+                        class: 'btn btn-primary btn-sm',
+                        copied_label: 'photo_wall.copied'|trans,
+                    }, with_context = false) }}
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-copy-link-target="button" data-action="copy-link#copy" data-testid="photo-wall-copy">
+                        <i class="bi bi-copy me-1" aria-hidden="true"></i><span>{{ 'photo_wall.copy'|trans }}</span>
+                    </button>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-secondary btn-sm" href="{{ path('gallery_link', {token: wall.shareToken}) }}" data-testid="photo-wall-open">{{ 'photo_wall.open'|trans }}</a>
+                    {{ include('photo_wall/_stop_form.html.twig') }}
+                    <form method="post" action="{{ path('photo_wall_reset_link') }}" data-turbo-confirm="{{ 'photo_wall.reset_confirm'|trans }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PhotoWall\\PhotoWallController::CSRF_TOKEN_ID')) }}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" data-testid="photo-wall-reset">{{ 'photo_wall.reset'|trans }}</button>
+                    </form>
+                </div>
+            {% else %}
+                <p class="mb-2">
+                    {% if wall.linkStopped() %}{{ 'photo_wall.stopped_state'|trans }}{% else %}{{ 'photo_wall.not_shared_state'|trans }}{% endif %}
+                    {% if not nothing_to_share %} · {{ 'photo_wall.count'|trans({'%count%': preview.count}) }}{% endif %}
+                </p>
+                {% if nothing_to_share %}
+                    <button type="button" class="btn btn-primary btn-sm" disabled data-testid="photo-wall-share">{{ 'photo_wall.share_button'|trans }}</button>
+                    <p class="text-muted fs-sm mt-2 mb-0" data-testid="photo-wall-none-shown">{{ 'photo_wall.none_shown'|trans }}</p>
+                {% else %}
+                    <div class="d-flex flex-wrap gap-2">
+                        {{ _self.share_form(wall.linkStopped() and not needs_warning ? 'photo_wall.new_link'|trans : 'photo_wall.share_button'|trans, 'btn btn-primary btn-sm', needs_warning, false, 'photo-wall-share') }}
+                        {# A private player chooses new or old link in the warning itself #}
+                        {% if wall.linkStopped() and not needs_warning %}
+                            {{ _self.share_form('photo_wall.use_old_link'|trans, 'btn btn-outline-primary btn-sm', needs_warning, true, 'photo-wall-use-old-link') }}
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endif %}
+
+            <p class="text-muted fs-sm mt-3 mb-0" data-testid="photo-wall-note">
+                {{ owner.isPrivate ? 'photo_wall.private_note'|trans : 'photo_wall.public_note'|trans }}
+            </p>
+        </div>
+    </div>
+
+    <h2 class="h5 mb-2">{{ 'photo_wall.preview_title'|trans }}</h2>
+    {% if preview.hasAny() %}
+        <div class="rp-grid" data-testid="photo-wall-preview">
+            {{ include('result_photos/_tiles.html.twig', {
+                groups: preview.groups(),
+                show_player: false,
+            }) }}
+        </div>
+        {% if page.pages > 1 %}
+            <nav class="mt-4" aria-label="{{ 'result_photos.grid.pagination'|trans }}">
+                <ul class="pagination flex-wrap">
+                    {% for p in 1..page.pages %}
+                        <li class="page-item {{ p == page.number ? 'active' }}">
+                            <a class="page-link" href="{{ path('photo_wall', p > 1 ? {page: p} : {}) }}" {% if p == page.number %}aria-current="page"{% endif %}>{{ p }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% else %}
+        <p class="text-muted" data-testid="photo-wall-preview-empty">{{ 'photo_wall.preview_empty'|trans }}</p>
+    {% endif %}
+
+    {# The warning for a private player (§6.6): a dialog, an explicit tap - its form says the player read it #}
+    {% if owner.isPrivate %}
+        <div class="modal fade" id="photo-wall-private-warning" tabindex="-1" aria-labelledby="photo-wall-private-warning-title" aria-hidden="true" data-testid="photo-wall-private-warning">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form method="post" action="{{ path('photo_wall_share') }}">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="photo-wall-private-warning-title">{{ 'photo_wall.private_warning.title'|trans }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-0">{{ 'photo_wall.private_warning.text'|trans({'%count%': preview.count}) }}</p>
+                        </div>
+                        <div class="modal-footer">
+                            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\PhotoWall\\PhotoWallController::CSRF_TOKEN_ID')) }}">
+                            <input type="hidden" name="privateOwnerConfirmed" value="1">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'photo_wall.private_warning.cancel'|trans }}</button>
+                            {% if wall.linkStopped() %}
+                                <button type="submit" name="reuseOldLink" value="1" class="btn btn-outline-primary" data-testid="photo-wall-private-confirm-old">{{ 'photo_wall.use_old_link'|trans }}</button>
+                            {% endif %}
+                            <button type="submit" class="btn btn-primary" data-testid="photo-wall-private-confirm">{{ 'photo_wall.private_warning.confirm'|trans }}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

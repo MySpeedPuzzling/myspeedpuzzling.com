@@ -250,7 +250,7 @@
                 <h2>{{ 'membership.free_forever.title'|trans }}</h2>
                 <p>{{ 'membership.free_forever.lead'|trans }}</p>
                 <ul>
-                    {% for key in ['stopwatch', 'leaderboards', 'xp', 'events', 'teams', 'wishlist', 'marketplace', 'compare', 'scanner'] %}
+                    {% for key in ['stopwatch', 'leaderboards', 'xp', 'events', 'teams', 'wishlist', 'marketplace', 'compare', 'scanner']|merge(galleries ? ['photo_sharing'] : []) %}
                         <li><i class="bi bi-check2" aria-hidden="true"></i> {{ ('membership.free_forever.items.' ~ key)|trans }}</li>
                     {% endfor %}
                 </ul>

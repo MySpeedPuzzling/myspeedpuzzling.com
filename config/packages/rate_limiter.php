@@ -326,6 +326,14 @@ return App::config([
                 'interval' => '1 minute',
                 'lock_factory' => null,
             ],
+            // A gallery's preview card (docs/features/galleries.md §5.3, GalleryCardController): fetched by chat apps and
+            // crawlers for a shared /g/ link, per client address before anything is read - generous, it stops only a loop
+            'gallery_card' => [
+                'policy' => 'sliding_window',
+                'limit' => 600,
+                'interval' => '1 minute',
+                'lock_factory' => null,
+            ],
             // Public API catalog search (GET /api/v1/puzzles) - the only unbounded
             // read in V1, so scraping is kept to a walk. Keyed by the token owner
             // (player behind a PAT / auth-code token, client id for client_credentials);

@@ -213,55 +213,56 @@ live_refresh:
   "meta":
     "title": "Speed Puzzling – Měř časy a soutěž"
     "description": "Připoj se k největší speed puzzling komunitě na světě. Zaznamenávej časy skládání puzzle, šplhej po světových žebříčcích a najdi závody ve svém okolí."
-  "global_statistics": "Tolik času nám všem zabralo poskládat <strong>%puzzles%</strong>&nbsp;puzzlí.<br>To je neuvěřitelných <strong>%pieces%</strong>&nbsp;dílků."
-  "title": "Vítej ve světě Speed Puzzlingu!"
-  "intro_text": "Speed Puzzling je vzrušující sport, kde je cílem skládat puzzle co nejrychleji. Každý dílek se počítá, každá vteřina rozhoduje. Představte si tradiční skládání puzzle, ale s adrenalinem závodní dráhy! Naše platforma je první svého druhu - místo, kde můžete své dovednosti ve skládání puzzle měřit nejen proti času, ale také proti ostatním puzzle nadšencům."
-  "why_block": "<h2 class=\"h3\">Proč se zapojit?</h2>\n<ul>\n    <li><strong>Soutěžte s ostatními:</strong> Zaznamenávejte své časy a porovnávejte je s ostatními puzzlaři</li>\n    <li><strong>Žebříčky a statistiky:</strong> Objevte žebříčky nejrychlejších puzzlařů, nejskládanějších puzzlí a nejaktivnějších uživatelů</li>\n    <li><strong>Půjčovna puzzlí:</strong> Pouze za poštovné a balné si můžete vypůjčit puzzle, poskládat je na čas a zadat svůj výsledek, abyste se mohli porovnat s ostatními</li>\n    <li><strong>Stopky:</strong> Využijte naše integrované stopky pro snadné měření času vašeho skládání</li>\n    <li><strong>Přidejte své puzzle:</strong> Máte puzzle, které na naší stránce chybí? Přidejte ho a podělte se o své časy s komunitou.</li>\n    <li><strong>Budujte svou puzzlařskou komunitu:</strong> Připojte se k naší rostoucí komunitě a sdílejte tipy, triky a přátelskou rivalitu</li>\n    <li><strong>Rozšiřujte své horizonty:</strong> Plánujeme pořádat soutěže, jak online, tak v budoucnu i\
-    \ offline, abyste mohli své dovednosti ukázat naživo</li>\n</ul>\n"
-  "help_us_grow_block": "<h2 class=\"h3\">Pomozte nám růst</h2>\n<p>Naše aplikace je teprve v začátcích a vaše nápady, zpětná vazba a pomoc při odhalování chyb jsou neocenitelné. Připojte se k nám v této rané fázi a mějte přímý vliv na budoucí podobu speed puzzlingu.</p>\n"
-  "start_today_block": "<h2 class=\"h3\">Začněte dnes</h2>\n<p>Ať už jste začátečník nebo zkušený puzzlař, naše platforma vám nabízí ideální místo pro rozvoj vašich dovedností a měření sil s ostatními. Připojte se k nám a staňte se součástí budoucnosti speed puzzlingu!</p>\n"
-  "cta_sign_in": "Přihlásit se"
-  "cta_my_profile": "Můj profil"
-  "cta_recent": "Nejnovější časy"
   "hero":
-    "title": "Domov pro %speed_puzzling%"
-    "title_highlight": "speed puzzling"
-    "subline": "Zaznamenávej časy skládání puzzle, soutěž ve světových žebříčcích a porovnávej se se speed puzzlery z celého světa."
-    "cta_start": "Začni měřit zdarma"
-    "cta_puzzles": "Prozkoumej databázi puzzlí"
-    "cta_add_time": "Přidat čas skládání"
-    "cta_recent_activity": "Nejnovější aktivita"
-    "trust_line": "Zdarma · Své časy už sleduje %count% puzzlerů z celého světa"
+    "title": "Tvoje puzzle na jednom místě"
+    "subline": "Zapisuj si každé složené puzzle, v klidu i na čas, a sleduj, co skládají puzzleři z celého světa."
+    "create_account": "Vytvořit účet zdarma"
+    "sign_in": "Přihlásit se"
+    "browse": "Procházet %count% puzzle bez účtu"
+    "add_puzzle": "Přidat puzzle"
+    "hub": "Přejít do Hubu"
+    "numbers": "%puzzles% puzzle · %puzzlers% puzzlerů"
   "counters":
-    "title": "Živé skóre komunity"
     "pieces": "složených dílků"
     "puzzles": "poskládaných puzzlí"
     "players": "puzzlerů ze světa"
     "hours": "hodin strávených skládáním"
-  "community":
-    "title": "Živě z komunity"
-    "cta": "Zobrazit všechny nejnovější časy"
+  "features":
+    "title": "Vše pro tvoje skládání"
+    "subline": "Začni jedním puzzle. Tvoje časy, statistiky i sbírka rostou s každým dalším."
+    "track":
+      "title": "Zapisuj si časy skládání puzzle"
+      "text": "Měř si skládání vestavěnými <a href=\"%stopwatch_link%\">stopkami</a>, přidávej složená puzzle s fotkami a měj celou sbírku na jednom místě. Statistiky ti ukážou, jak se s každým puzzle zlepšuješ."
+      "link": "Jak funguje puzzle tracker"
+    "leaderboards":
+      "title": "Podívej se, kde stojíš"
+      "text": "<a href=\"%ladder_link%\">Světový žebříček</a> řadí časy podle počtu dílků pro sólo, dvojice i týmy a <a href=\"%rating_link%\">MSP Rating</a> ukazuje tvoji celkovou úroveň. Ať honíš rekordy, nebo jsi jen zvědavý, najdeš tu žebříček pro sebe."
+      "link": "Otevřít žebříčky"
+    "events":
+      "title": "Soutěže a akce"
+      "text": "Od místních setkání po mistrovství světa World Jigsaw Puzzle Championship, naživo i online. Najdi akce ve svém okolí v <a href=\"%events_link%\">kalendáři akcí</a>, sleduj výsledky a poznej další puzzlery."
+      "link": "Procházet akce"
+  "database":
+    "title": "Najdi své další puzzle"
+    "text": "%puzzles% puzzlí od <a href=\"%ravensburger_link%\">Ravensburgeru</a>, <a href=\"%schmidt_link%\">Schmidtu</a>, <a href=\"%trefl_link%\">Treflu</a> a mnoha dalších značek, se skutečnými časy skládání od komunity. Zjisti, jak dlouho puzzle opravdu trvá, ještě než si ho koupíš."
+    "search_label": "Hledat puzzle"
+    "search_placeholder": "Název, značka nebo EAN kód"
+    "search_button": "Hledat"
+    "popular": "Oblíbené značky"
+    "all_brands": "Všech %count% značek"
+  "what_is":
+    "title": "Co je speed puzzling?"
+    "text": "Speed puzzling je sport, ve kterém jde o skládání puzzle na čas — sólo, ve dvojicích nebo v týmech. Z pohodového koníčku se stal celosvětový soutěžní fenomén s vlastními šampionáty a skvělou komunitou. Jste ve speed puzzlingu nováčkem? Přečtěte si našeho <a href=\"%guide_link%\">kompletního průvodce speed puzzlingem</a> (v angličtině) a zjistěte, jak to celé funguje a jak začít. A pokud skládáte jen pro radost a odpočinek, jste tu stejně vítáni."
+    "guide": "Přečti si průvodce speed puzzlingem"
   "closing":
-    "title": "Tvoje příští puzzle můžou být tvoje nejrychlejší."
+    "guest_title": "Začni si zapisovat svá puzzle ještě dnes"
+    "guest_text": "Registrace je zdarma. Přidej puzzle, které jsi právě složil, s časem i bez něj."
+    "browse": "Procházet puzzle"
+    "signed_title": "Složil jsi dnes puzzle?"
+    "signed_text": "Přidej ho s časem i bez něj a sleduj, jak ti rostou statistiky."
   "locale_banner":
     "continue": "Pokračovat v češtině"
     "dismiss": "Zavřít"
-  "seo_sections":
-    "what_is":
-      "title": "Co je speed puzzling?"
-      "text": "Speed puzzling je sport, ve kterém jde o skládání puzzle na čas — sólo, ve dvojicích nebo v týmech. Z pohodového koníčku se stal celosvětový soutěžní fenomén s vlastními šampionáty a skvělou komunitou. Jste ve speed puzzlingu nováčkem? Přečtěte si našeho <a href=\"%guide_link%\">kompletního průvodce speed puzzlingem</a> (v angličtině) a zjistěte, jak to celé funguje a jak začít."
-    "track":
-      "title": "Sledujte své časy skládání puzzle"
-      "text": "MySpeedPuzzling je bezplatná <a href=\"%tracker_link%\">puzzle tracker aplikace</a> pro každého milovníka puzzlí. Měřte svá skládání vestavěnými <a href=\"%stopwatch_link%\">stopkami</a>, zaznamenávejte složené puzzle i s fotkami a mějte celou svou sbírku přehledně na jednom místě. Každý zaznamenaný čas se promítne do vašich osobních statistik, takže uvidíte, jak se puzzle od puzzle zrychlujete."
-    "leaderboards":
-      "title": "Soutěžte ve světových žebříčcích"
-      "text": "Podívejte se, jak si vaše časy stojí v porovnání se speed puzzlery z celého světa. <a href=\"%ladder_link%\">Světový žebříček</a> řadí nejrychlejší časy skládání puzzle podle počtu dílků pro sólo, dvojice i týmy a <a href=\"%rating_link%\">MSP Rating žebříček</a> měří vaši celkovou úroveň. Ať už lovíte rekordy, nebo jste jen zvědaví, žebříček tu máme i pro vás."
-    "competitions":
-      "title": "Speed puzzling závody a eventy"
-      "text": "Od místních setkání po mistrovství světa World Jigsaw Puzzle Championship — závody ve skládání puzzle na čas se konají po celém světě, naživo i online. Projděte si <a href=\"%events_link%\">kalendář eventů</a>, najděte nadcházející závody ve svém okolí, sledujte výsledky a poznejte puzzlery, které skládání na čas baví stejně jako vás."
-    "database":
-      "title": "Prozkoumejte databázi puzzlí"
-      "text": "Prozkoumejte tisíce puzzlí se skutečnými časy skládání zaznamenanými komunitou. Porovnejte mediánové a nejrychlejší časy puzzlí značek <a href=\"%ravensburger_link%\">Ravensburger</a>, <a href=\"%schmidt_link%\">Schmidt</a> nebo <a href=\"%trefl_link%\">Trefl</a>, zjistěte, jak je puzzle ve skutečnosti obtížné, ještě než ho koupíte, a vyberte si další výzvu v kompletní <a href=\"%puzzles_link%\">databázi puzzlí</a>."
 "ladder":
   "title": "Žebříčky"
   "country": "Země"
@@ -18412,3 +18413,4 @@ community_today:
     solved: "{1}%number% složené puzzle|[2,4]%number% složená puzzle|[0,Inf[%number% složených puzzle"
     puzzlers: "{1}od %number% puzzlera|[0,Inf[od %number% puzzlerů"
     more: "Podívej se, co se právě skládá"
+    empty: "Dnes tu zatím nic není. Nejnovější složená puzzle se ukážou tady."

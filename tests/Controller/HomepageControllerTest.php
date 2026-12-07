@@ -23,10 +23,66 @@ final class HomepageControllerTest extends WebTestCase
         // The domain root is a real 200 marketing page (not a redirect):
         // required for Google's site-name system and the hreflang x-default anchor.
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h1', 'Speed Puzzling');
-        // Live counters must be server-rendered for SEO / no-JS visitors.
-        $this->assertSelectorExists('[data-controller="count-up"]');
-        $this->assertSelectorExists('[data-count-up-key="pieces"]');
+        $this->assertSelectorTextContains('h1', 'Your puzzles, all in one place');
+        // The page title keeps the keyword (Jan 2026-12-07: keep the title), and so does the "What is" section
+        $this->assertSelectorTextContains('title', 'Speed Puzzling');
+        $this->assertSelectorTextContains('.home-about h2', 'What Is Speed Puzzling?');
+        // Today in the community is server-rendered right under the hero, with the all-time numbers
+        $this->assertSelectorExists('.home-today [data-testid="community-today"] .community-today-alltime');
+        // A guest: create an account first, sign in second, browse without an account under them
+        $this->assertSelectorExists('a[data-testid="homepage-register"][href="/register"]');
+        $this->assertSelectorExists('a[data-testid="homepage-sign-in"][href="/login"]');
+        $this->assertSelectorExists('a[data-testid="homepage-browse"][href="/en/puzzle"]');
+        $this->assertSelectorNotExists('[data-testid="homepage-add-puzzle"]');
+    }
+
+    /**
+     * Every internal link the old SEO sections carried stays on the page (docs/features/homepage.md)
+     */
+    public function testTheHomepageKeepsItsInternalLinks(): void
+    {
+        $browser = self::createClient();
+
+        $crawler = $browser->request('GET', '/');
+
+        $this->assertResponseIsSuccessful();
+        $router = $browser->getContainer()->get('router');
+        $expected = [
+            $router->generate('stopwatch'),
+            $router->generate('puzzle_tracker_app'),
+            $router->generate('ladder'),
+            $router->generate('msp_rating_ladder'),
+            $router->generate('events'),
+            $router->generate('puzzles'),
+            $router->generate('brand_puzzles', ['slug' => 'ravensburger']),
+            $router->generate('brand_puzzles', ['slug' => 'schmidt']),
+            $router->generate('brand_puzzles', ['slug' => 'trefl']),
+            $router->generate('guide_what_is_speed_puzzling'),
+            $router->generate('recent_activity'),
+        ];
+        $hrefs = $crawler->filter('main a')->each(static fn (Crawler $link): string => (string) $link->attr('href'));
+
+        foreach ($expected as $href) {
+            self::assertContains($href, $hrefs, $href);
+        }
+
+        // The search field sends the visitor to the puzzle list's own search
+        self::assertSame('/en/puzzle', $crawler->filter('form[role="search"]')->attr('action'));
+        self::assertCount(1, $crawler->filter('form[role="search"] input[name="search"]'));
+    }
+
+    public function testASignedInVisitorOnALocalePathGetsTheirOwnButtons(): void
+    {
+        $browser = self::createClient();
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $browser->request('GET', '/de');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-testid="homepage-add-puzzle"]');
+        $this->assertSelectorNotExists('[data-testid="homepage-register"]');
+        $this->assertSelectorNotExists('[data-testid="homepage-browse"]');
     }
 
     public function testLoggedInUserIsRedirectedFromDomainRootToHub(): void
@@ -51,7 +107,7 @@ final class HomepageControllerTest extends WebTestCase
         $browser->request('GET', '/cs');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h1', 'speed puzzling');
+        $this->assertSelectorTextContains('h1', 'Tvoje puzzle na jednom místě');
     }
 
     public function testAnonymousUserCanAccessGermanHomepage(): void
@@ -61,7 +117,7 @@ final class HomepageControllerTest extends WebTestCase
         $browser->request('GET', '/de');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h1', 'Speed Puzzling');
+        $this->assertSelectorTextContains('h1', 'Deine Puzzles an einem Ort');
     }
 
     public function testLoggedInUserCanAccessLocalizedHomepage(): void
@@ -82,10 +138,10 @@ final class HomepageControllerTest extends WebTestCase
         $cache = $browser->getContainer()->get(CacheInterface::class);
         $cache->delete(CatalogueNumbersProvider::CACHE_KEY);
         $cache->get(CatalogueNumbersProvider::CACHE_KEY, static fn (): CatalogueNumbers => new CatalogueNumbers(
-            puzzles: 40622,
-            brands: 2060,
-            puzzlesWithEan: 23554,
-            solveTimes: 510602,
+            puzzles: 49364,
+            brands: 2475,
+            puzzlesWithEan: 30905,
+            solveTimes: 625048,
         ));
 
         try {
@@ -93,20 +149,14 @@ final class HomepageControllerTest extends WebTestCase
 
             $this->assertResponseIsSuccessful();
 
-            // Server-rendered in the "Browse the Jigsaw Puzzle Database" section, next to its link to the database
-            $section = $crawler->filter('.homepage-feature')->reduce(
-                static fn (Crawler $feature): bool => $feature->filter('.catalogue-numbers')->count() > 0,
-            );
-            self::assertCount(1, $section);
-            self::assertStringContainsString('Browse the Jigsaw Puzzle Database', $section->filter('h2')->text());
-            self::assertCount(1, $section->filter('a[href="/en/puzzle"]'));
+            // "Find your next puzzle": the exact count in the text, the brands in the "All brands" chip, no EAN count
+            $section = $crawler->filter('[data-testid="homepage-database"]');
+            self::assertStringContainsString('49,364 jigsaw puzzles', $section->text());
+            self::assertStringNotContainsString('EAN barcode', $section->filter('p')->text());
+            self::assertStringNotContainsString('30,905', $section->text());
 
-            $numbers = $section->filter('.catalogue-numbers li');
-            self::assertCount(4, $numbers);
-            self::assertSame('40622 puzzles', $numbers->eq(0)->text());
-            self::assertSame('2060 brands', $numbers->eq(1)->text());
-            self::assertSame('23554 puzzles with an EAN barcode', $numbers->eq(2)->text());
-            self::assertSame("510\u{00A0}602 recorded solve times", $numbers->eq(3)->text());
+            // The hero rounds down like the store listings: "Browse 49,000+ puzzles"
+            self::assertStringContainsString('49,000+', $crawler->filter('[data-testid="homepage-browse"]')->text());
         } finally {
             $cache->delete(CatalogueNumbersProvider::CACHE_KEY);
         }

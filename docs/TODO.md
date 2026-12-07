@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Homepage redesign (`docs/features/homepage.md`, 2026-12-07)
+
+- [ ] Search Console a few weeks after the release: the query "speed puzzling" (670 clicks, position 2.5 before) - the
+  H1 no longer carries it, the page title and the "What Is Speed Puzzling?" section do
+- [ ] Remove the old scoreboard's leftovers once the release is out: `HomepageStatsController` (`/homepage-stats`, its
+  security pattern and `AnonymousCacheHeadersSubscriberTest` case) and `assets/controllers/count_up_controller.js` -
+  nothing renders them any more (kept for one release: pages already open still poll the endpoint)
+- [ ] The footer is 1,433 px on a phone - its own round (proposal page "Phone, 390 px")
+
 ## Missed scans (`docs/features/barcode-scanner/scan-misses.md`, 2026-12-07)
 
 - [ ] After ~4 weeks of data: answer the question it was built for - how many misses are boxes we do not have vs

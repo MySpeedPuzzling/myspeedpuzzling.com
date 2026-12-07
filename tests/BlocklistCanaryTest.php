@@ -314,6 +314,20 @@ final class BlocklistCanaryTest extends WebTestCase
         $today = $crawler->filter('[data-testid="community-today"]')->text();
         self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $today, 'No canary: the guest Home names nobody.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $today, 'The guest Home names a player somebody blocked.');
+
+        // The web homepage's "Today in the community" is the same snapshot (docs/features/homepage.md) - for a guest at
+        // the domain root, and for the signed-in on a locale path (the root sends them to their hub)
+        foreach ([[null, '/'], [self::BYSTANDER, '/cs'], [self::BLOCKER, '/cs']] as [$viewer, $url]) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $today = $crawler->filter('[data-testid="community-today"]')->text();
+            self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $today, 'No canary: the homepage names nobody.');
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $today, 'The homepage names a player somebody blocked.');
+        }
     }
 
     /**

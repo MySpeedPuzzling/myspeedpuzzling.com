@@ -194,54 +194,56 @@
   "meta":
     "title": "Speed Puzzling – Registra tiempos y compite"
     "description": "Únete a la mayor comunidad de speed puzzling del mundo. Registra tus tiempos de puzzle, escala los rankings mundiales y encuentra campeonatos y concursos de puzzles cerca de ti."
-  "global_statistics": "Nos tomó a todos este tiempo resolver <strong>%puzzles%</strong> rompecabezas.<br>Eso es un increíble total de <strong>%pieces%</strong> piezas."
-  "title": "¡Bienvenido Puzzlero, al Mundo del Speed Puzzling!"
-  "intro_text": "El Speed Puzzling es un deporte emocionante donde el objetivo es armar rompecabezas lo más rápido posible. Cada pieza cuenta, cada segundo importa. ¡Imagina resolver rompecabezas tradicionales pero con la adrenalina de una pista de carreras! Nuestra plataforma es la primera de su tipo: un lugar donde puedes probar tus habilidades de resolución de rompecabezas no solo contra el tiempo, sino también contra otros entusiastas de los rompecabezas."
-  "why_block": "<h2 class=\"h3\">¿Por qué debería unirme?</h2>\n<ul>\n    <li><strong>Compite con otros:</strong> Comparte tus tiempos y compáralos con otros puzzleros</li>\n    <li><strong>Clasificaciones y estadísticas:</strong> Descubre las clasificaciones de los puzzleros más rápidos, los rompecabezas más armados y los usuarios más activos</li>\n    <li><strong>Cronómetro:</strong> Usa nuestro cronómetro integrado para cronometrar fácilmente el armado de tu rompecabezas</li>\n    <li><strong>Añade tus rompecabezas:</strong> ¿Tienes un rompecabezas que falta en nuestro sitio? Añádelo y comparte tus tiempos con la comunidad.</li>\n    <li><strong>Construye tu comunidad de rompecabezas:</strong> Únete a nuestra creciente comunidad y comparte consejos, trucos y rivalidad amistosa</li>\n    <li><strong>Expande tus horizontes:</strong> Planeamos organizar competencias, tanto en línea como en el futuro fuera de línea, para que puedas mostrar tus habilidades en vivo</li>\n</ul>\n"
-  "help_us_grow_block": "<h2 class=\"h3\">Ayúdanos a Crecer</h2>\n<p>Nuestra aplicación está comenzando, y tus ideas, comentarios y ayuda para encontrar errores son invaluables. Únete a nosotros en esta etapa temprana y ten un impacto directo en el futuro del speed puzzling.</p>\n"
-  "start_today_block": "<h2 class=\"h3\">Comienza Hoy</h2>\n<p>Ya seas principiante o un puzzlero experimentado, nuestra plataforma ofrece el lugar perfecto para desarrollar tus habilidades y medirte contra otros. ¡Únete a nosotros y conviértete en parte del futuro del speed puzzling!</p>\n"
-  "cta_sign_in": "Iniciar sesión"
-  "cta_my_profile": "Mi perfil"
-  "cta_recent": "Tiempos recientes"
   "hero":
-    "title": "El hogar del %speed_puzzling%"
-    "title_highlight": "speed puzzling"
-    "subline": "Registra tus tiempos de puzzle, compite en rankings mundiales y compárate con aficionados a los puzzles contrarreloj de todo el mundo."
-    "cta_start": "Empieza a registrar gratis"
-    "cta_puzzles": "Explora la base de datos de puzzles"
-    "cta_add_time": "Añadir tiempo"
-    "cta_recent_activity": "Actividad reciente"
-    "trust_line": "Gratis · %count% puzzlers de todo el mundo ya registran sus tiempos"
+    "title": "Tus puzzles, todos en un lugar"
+    "subline": "Guarda cada puzzle que terminas, con calma o contra el reloj, y mira qué están armando puzzleros de todo el mundo."
+    "create_account": "Crear una cuenta gratis"
+    "sign_in": "Iniciar sesión"
+    "browse": "Ver %count% puzzles sin cuenta"
+    "add_puzzle": "Añadir un puzzle"
+    "hub": "Ir al Centro"
+    "numbers": "%puzzles% puzzles · %puzzlers% puzzleros"
   "counters":
-    "title": "Marcador en vivo de la comunidad"
     "pieces": "piezas colocadas"
     "puzzles": "puzzles montados"
     "players": "puzzlers en el mundo"
     "hours": "horas montando puzzles"
-  "community":
-    "title": "En vivo desde la comunidad"
-    "cta": "Ver todos los tiempos recientes"
+  "features":
+    "title": "Todo para tus puzzles"
+    "subline": "Empieza con un puzzle. Tus tiempos, estadísticas y colección crecen con cada uno que añades."
+    "track":
+      "title": "Registra tus tiempos de puzzles"
+      "text": "Cronometra tus puzzles con el <a href=\"%stopwatch_link%\">cronómetro</a> integrado, añade los puzzles terminados con fotos y ten toda tu colección en un solo lugar. Tus estadísticas muestran cómo mejoras, puzzle tras puzzle."
+      "link": "Cómo funciona el registro de puzzles"
+    "leaderboards":
+      "title": "Mira dónde estás"
+      "text": "La <a href=\"%ladder_link%\">clasificación mundial</a> ordena los tiempos por número de piezas en solitario, parejas y equipos, y el <a href=\"%rating_link%\">MSP Rating</a> muestra tu nivel general. Tanto si buscas récords como si solo tienes curiosidad, hay una clasificación para ti."
+      "link": "Ver las clasificaciones"
+    "events":
+      "title": "Competiciones y eventos"
+      "text": "Desde quedadas locales hasta el World Jigsaw Puzzle Championship, en persona y online. Encuentra eventos cerca de ti en el <a href=\"%events_link%\">calendario de eventos</a>, sigue los resultados y conoce a otros puzzleros."
+      "link": "Ver eventos"
+  "database":
+    "title": "Encuentra tu próximo puzzle"
+    "text": "%puzzles% puzzles de <a href=\"%ravensburger_link%\">Ravensburger</a>, <a href=\"%schmidt_link%\">Schmidt</a>, <a href=\"%trefl_link%\">Trefl</a> y muchas otras marcas, con tiempos reales de la comunidad. Descubre cuánto tarda de verdad un puzzle antes de comprarlo."
+    "search_label": "Buscar puzzles"
+    "search_placeholder": "Nombre, marca o código EAN"
+    "search_button": "Buscar"
+    "popular": "Marcas populares"
+    "all_brands": "Las %count% marcas"
+  "what_is":
+    "title": "¿Qué es el speed puzzling?"
+    "text": "El speed puzzling es el deporte de armar puzzles contrarreloj — en solitario, en parejas o en equipos. Lo que empezó como un pasatiempo tranquilo se ha convertido en una escena competitiva mundial con sus propios campeonatos y una comunidad muy acogedora. ¿Eres nuevo en esto? Lee nuestra <a href=\"%guide_link%\">guía completa de speed puzzling</a> (en inglés) para descubrir cómo funciona y cómo empezar. Y si haces puzzles solo para relajarte, aquí eres igual de bienvenido."
+    "guide": "Lee la guía del speed puzzling"
   "closing":
-    "title": "Tu próximo puzzle podría ser el más rápido."
+    "guest_title": "Empieza hoy a guardar tus puzzles"
+    "guest_text": "Es gratis. Añade el puzzle que acabas de terminar, con o sin tiempo."
+    "browse": "Ver puzzles"
+    "signed_title": "¿Has terminado un puzzle hoy?"
+    "signed_text": "Añádelo con o sin tiempo y mira cómo crecen tus estadísticas."
   "locale_banner":
     "continue": "Continuar en español"
     "dismiss": "Cerrar"
-  "seo_sections":
-    "what_is":
-      "title": "¿Qué es el speed puzzling?"
-      "text": "El speed puzzling es el deporte de armar puzzles contrarreloj — en solitario, en parejas o en equipos. Lo que empezó como un pasatiempo tranquilo se ha convertido en una escena competitiva mundial con sus propios campeonatos y una comunidad muy acogedora. ¿Eres nuevo en esto? Lee nuestra <a href=\"%guide_link%\">guía completa de speed puzzling</a> (en inglés) para descubrir cómo funciona y cómo empezar."
-    "track":
-      "title": "Registra tus tiempos de puzzle"
-      "text": "MySpeedPuzzling es una <a href=\"%tracker_link%\">aplicación puzzle tracker</a> gratuita para todo amante de los puzzles. Cronometra tus armados con el <a href=\"%stopwatch_link%\">cronómetro</a> integrado, registra tus puzzles terminados con fotos y mantén toda tu colección organizada en un solo lugar. Cada tiempo registrado alimenta tus estadísticas personales, así verás cómo mejoras puzzle a puzzle."
-    "leaderboards":
-      "title": "Compite en rankings mundiales"
-      "text": "Descubre cómo se comparan tus tiempos con los de speed puzzleros de todo el mundo. El <a href=\"%ladder_link%\">ranking mundial</a> ordena los tiempos más rápidos por número de piezas en solitario, parejas y equipos, mientras que el <a href=\"%rating_link%\">ranking MSP Rating</a> mide tu nivel general. Tanto si persigues récords como si solo tienes curiosidad, hay un ranking para ti."
-    "competitions":
-      "title": "Campeonatos y concursos de speed puzzling"
-      "text": "Desde encuentros locales hasta el World Jigsaw Puzzle Championship, los campeonatos de puzzles contrarreloj se celebran en todo el mundo — presenciales y en línea. Explora el <a href=\"%events_link%\">calendario de eventos</a> para encontrar próximos campeonatos y concursos cerca de ti, seguir los resultados y conocer a puzzleros que disfrutan armar contrarreloj tanto como tú."
-    "database":
-      "title": "Explora la base de datos de puzzles"
-      "text": "Explora miles de puzzles con tiempos reales registrados por la comunidad. Compara los tiempos medianos y más rápidos de puzzles de <a href=\"%ravensburger_link%\">Ravensburger</a>, <a href=\"%schmidt_link%\">Schmidt</a> o <a href=\"%trefl_link%\">Trefl</a>, comprueba la dificultad real de un puzzle antes de comprarlo y elige tu próximo desafío en la <a href=\"%puzzles_link%\">base de datos de puzzles</a> completa."
 "ladder":
   "title": "Clasificaciones"
   "country": "País"
@@ -18416,3 +18418,4 @@ community_today:
     solved: "{1}%number% puzzle terminado|[0,Inf[%number% puzzles terminados"
     puzzlers: "{1}por %number% puzzlero|[0,Inf[por %number% puzzleros"
     more: "Mira qué está armando todo el mundo"
+    empty: "Todavía no hay nada hoy. Los últimos puzzles terminados aparecerán aquí."

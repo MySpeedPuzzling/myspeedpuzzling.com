@@ -71,9 +71,20 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   variables stays off). Read only through the decision classes `Services\Gallery\GalleriesFeature::isEnabled()` and
   `Services\EventPhotos\EventPhotosFeature::isEnabled()` / `areCommunityUploadsEnabled()` (`#[Autowire(param: …)]`).
   `.env.test` sets all three to `1`; dev turns them on in its own `.env.local`.
-- **Gated files:** none yet - G0 (2026-12-07) built the schema, the read model and the card infrastructure, which no
-  route uses. Twig globals `galleries` / `event_photos` come with the first page that needs them (G1 / E1), and then
-  this list names every gated controller and template.
+- **Gated files:** G0 (2026-12-07) built the schema, the read model and the card infrastructure, which no route uses.
+  Twig globals `galleries` / `event_photos` come with the first page that needs them (G1 / E1), and each phase lists
+  its gated controllers and templates below.
+- **Gated by `GALLERIES` (G1, "Share my photos"):** the Twig global `galleries` (`config/packages/twig.php`, the
+  parameter). Controllers answer 404 while it is off: `PhotoWall\PhotoWallController`, `SharePhotoWallController`,
+  `StopSharingPhotoWallController`, `ResetPhotoWallLinkController`, `Gallery\GalleryLinkController` (`/g/`),
+  `GalleryController`, `GalleryCardController`, `MyGalleriesController` (`GalleriesFlagOffTest`; a link shared while it
+  was on is a 404 too). Entry points behind `{% if galleries %}`: "My galleries" in `_account_menu_items.html.twig`
+  (web menu and the apps' You page), "Share my photos" on the own photo row (`player_profile.html.twig` →
+  `result_photos/_strip.html.twig`) and on the own `result_photos/grid.html.twig`, `photo_sharing` in the free-for-
+  everyone list of `membership.html.twig`, `membership/native.html.twig`, `membership/native_store.html.twig`;
+  `EditProfileController` reads no gallery and the notice stays out while it is off. Each addition sits inline at the
+  start of an existing line, so the flag-off HTML is byte-identical (walked against the base commit: hub, profile,
+  photos, Edit profile, guest and signed in; the membership pages 500 in a dev without Stripe keys on both sides). Dev: `GALLERIES=1` in `.env.local`.
 - **Default:** off. Jan switches them on in production (lily), **never between an iOS/Android submission and its
   approval** (D14, `docs/features/mobile-apps/README.md` submission day). The Notes for Review of the first submission
   after `GALLERIES` is on mention the 3-gallery cap.

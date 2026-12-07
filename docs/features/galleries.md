@@ -1250,3 +1250,93 @@ besides `GalleriesFeature` / `EventPhotosFeature`.
 - The `queries.md` row names `GalleryAccessTest` until `GalleryAccessCanaryTest` arrives with the first page (G1).
 - One existing pinned number changed: `StopwatchRevealRemovalTest` counts 18 statements for deleting an event (was 17) -
   the read of the event's photo paths before the rows cascade (4.6), with a dated comment.
+
+## As built (G1, 2026-12-07)
+
+"Share my photos" (A) behind `GALLERIES`: with the flag off, every route answers 404 and every page is byte-identical to
+before (walked, see Verified).
+
+**Built:**
+- Write side: `SharePhotoWall` (`privateOwnerConfirmed`, `reuseOldLink`), `StopSharingPhotoWall`, `ResetPhotoWallLink`
+  and their handlers (`SerializedByLock`, key `gallery-owner-<id>`). The first share creates the one `photo_wall` row
+  (`link`); a double tap changes nothing; a private owner gets `PrivateOwnerMustConfirmLink` until they confirm; a stop
+  keeps the row and token (`only_me` + `link_stopped_at`); sharing again = a new token unless `reuseOldLink`; a reset = a
+  new token (no wall → `GalleryNotFound`, a 404 through `UnwrapHttpExceptionMiddleware`); a stop without a wall is nothing.
+- Read side: `GetGallery` (`byTokenForGuests()`, `photoWallOf()` - one row, the owner's columns and locale, no
+  statement in `GalleryAccess`); `GetSharedResultPhotos::pageOfGallery()` (a page of photos + their count) and
+  `cardFactsOfGallery()` (`GalleryCardFacts`: up to 4 cover paths, photos, puzzles, pieces - the everyone fragment);
+  `GalleryView::photoWallNotSharedYet()` + `linkWorks()` / `linkPaused()` / `linkStopped()`;
+  `GalleryAccess::isOpenToGuests()` (the card's rule, nothing of the viewer).
+- Pages (`src/Controller/Gallery/`, `src/Controller/PhotoWall/`, `templates/gallery/`, `templates/photo_wall/`):
+  `gallery_link` `/g/{token}` → 302 to `gallery` (`/en/gallery/{token}`, 6 locales); `gallery_card`
+  `/g/{token}/card-{version}.jpg`; `photo_wall` (`/en/share-my-photos`: state, link field, Share / Copy / Open / Stop /
+  Reset, the public note or the private text, the preview = the guest view); `photo_wall_share` / `_stop` /
+  `_reset_link` (POST, CSRF, flash, back to `photo_wall`); `my_galleries` (the wall card with its state badge); the one
+  404 page `gallery/link_gone.html.twig` for every token that does not open.
+- Headers (3.4, `GalleryLinkHeaders`): token pages and their 404s send `no-store, private`, `Referrer-Policy:
+  strict-origin`, `X-Robots-Tag: noindex, nofollow`; the page has `<meta name="robots" content="noindex, nofollow">`, no
+  canonical and no Google Analytics (`{% set no_analytics = true %}`, a new opt-out in `base.html.twig`). The card on its
+  current version: `private, max-age=3600` + ETag (304); an old version still answers once with `no-cache, private`;
+  rate limiter `gallery_card` (600/min per address).
+- Card: `GetGalleryCard` draws `PhotoCollageCard` in the owner's language - title `gallery.card.photo_wall_title`
+  ("Puzzle photos"), then three lines: "by <name>", "N photos · M puzzles", "P pieces". CJK text is drawn in runs: its
+  Chinese / Japanese / Korean letters in Droid Sans Fallback (`fonts-droid-fallback` in the base image), the rest in
+  Rubik, every run on Rubik's baseline (`PhotoCollageCard::runs()` / `width()`, `ResultImageText::drawRun()`).
+- Entry points: "Share my photos" on the owner's own profile photo row and own `player_photos` grid; "My galleries" in
+  the account menu (web dropdown and the You page list, one partial); a notice on Edit profile when a shared link is
+  paused or would pause ("1 link you share is paused until you confirm it." / "If your profile turns private, …").
+- `free_forever.items.photo_sharing` on the three membership templates; translations (`gallery.*`, `photo_wall.*`) in
+  all 6 locales.
+- Native: `my_galleries` and `photo_wall` are never kept (`NativeSnapshotPolicy`); `player_photos` stays class B with a
+  plain link (`NativeSnapshotPolicyTest`); `photo_wall` is one tap further (`NativeTitlesTest`).
+- Tests: `PhotoWallSharingHandlersTest`, `PhotoWallFlowTest`, `GalleryCardControllerTest`, `GalleryAccessCanaryTest`
+  (reset / stopped / hidden by moderators / paused → the one 404 with `no-store` on `/g/`, the page and the card; a
+  secret puzzle and results needing verification or imported are not in the wall, the card counts nothing of them),
+  `GalleryPagesQueryBudgetTest`, `GalleriesFlagOffTest`, and new cases in `BlocklistCanaryTest`,
+  `PrivateProfileCanaryTest`, `CopyPhotosPrivacyCanaryTest`.
+
+**Verified (web walk on a clone of the dev data; the screenshots are listed in the PR):**
+- Chrome desktop: Share on `photo_wall` and on the gallery page falls back to copying the link ("Link copied", the
+  clipboard holds the `/g/` URL); headless macOS Chrome has `navigator.share` but it fails there, so the fallback ran.
+- Bot UA (`facebookexternalhit`): `/g/` = 302 with the three headers; the page has noindex meta, `og:image` = the card
+  with its size, `twitter:card` `summary_large_image`, no canonical, no analytics; the card = 200 `image/jpeg` 1200×630,
+  `private, max-age=3600`, ETag, `strict-origin`, noindex.
+- Cards with a long Japanese name, a mixed "Anna 田中" and a long German name: digits, Latin and Japanese all drawn, the
+  name cut with an ellipsis (not dropped).
+- A private player: My galleries → Share my photos → the warning with the count (2 photos) → Share by link → the link.
+  Turning private with a live link: Paused on My galleries and the page, the Edit profile notice, `/g/` and the page 404
+  with `no-store`; Confirm keeps the same token; Reset link gives a new one and the old answers 404 `no-store`.
+- Flag off: the same database served by the base commit (`ea73b8fb4`) and by this branch with `GALLERIES=0`, guest and
+  signed in (hub, own profile, own photos, edit profile, a paused link of a private owner), compared after normalising
+  per-request values (CSRF, nonces, render time, Live component ids and checksums) - identical; every gallery route
+  404s on both.
+- 3.4's `strict-origin` + the CSRF check (G0) holds: the share / stop / reset forms post from the token-free owner page.
+
+**Deviations from this doc (the code wins):**
+- `GetSharedResultPhotos::cardFactsOfGallery()` / `pageOfGallery()` instead of a separate `GetGalleryCardFacts` and
+  `ofGallery()` for the page: the page needs a page of photos with their count in one statement.
+- The card's texts are not part of `CardVersion` (token, title, owner name, locale, paths, counts, `DRAWING` are): a
+  changed translation shows on the next version of the facts. The title no longer carries the name - "Puzzle photos" +
+  "by <name>" on its own line (the 470 px column did not fit "N photos · M puzzles · P pieces" on one line either, so it
+  is two).
+- The private warning is a static Bootstrap modal inside `photo_wall`, not a `modal-frame` page (Android Back on it is
+  in the native walk list); the Paused "Confirm" opens the same modal and keeps the token.
+- The viewer's native title is "Photos" (`gallery.page.photo_wall_native_title`), the web title "Puzzle photos by
+  <name>".
+- The owner's bar on the gallery page has no readiness count (G3).
+- A private owner's wall seen by somebody their profile is masked for: the viewer offers neither "Open the result" nor
+  "Report photo" (`open_results: false` in `result_photos/_tiles.html.twig`) - a result page would 404 for them.
+- The Edit profile notice sits under the profile visibility section for a private player or a member (the only ones
+  who can be or turn private), not inside the privacy form (members only).
+- The owner opens their own stopped or hidden page (`GalleryAccess` lets the owner see everything); their own card
+  still 404s (the guests' rule). A reset token is nobody's, the owner's included.
+- `/g/{token}` carries the token headers on its 302 too.
+- French plurals use the interval form (`{1}…|[0,Inf[…`): French counts 0 as singular.
+- `og:url` is the localized page (`/en/gallery/{token}`), not `/g/`.
+- `free_forever.items.photo_sharing` names only sharing photos by link (no event galleries before E1-E3).
+- Walk on port 18093 (18091 was taken by another project).
+
+**Not walked here (native, for the orchestrator):** iOS Simulator and Android `msp_pixel` share sheet with the `/g/`
+link and the card when pasted into Messages / WhatsApp; Safari iOS `navigator.share` (two taps on the first share, one
+on an existing link); an older shell without `top-bar` (the in-page Share is there); the private flow from the You
+page; the warning modal and Android Back; My galleries on the You page and the native titles.

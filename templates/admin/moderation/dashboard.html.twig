@@ -49,8 +49,8 @@
                             <tr>
                                 <td>
                                     {% if report.reporterCode is not null %}
-                                        <div>{{ report.reporterName }}</div>
-                                        <small class="text-muted">#{{ report.reporterCode }}</small>
+                                        <div>{{ player_display_name(report.reporterName, report.reporterCode) }}</div>
+                                        {% if report.reporterName|default('')|trim is not empty %}<small class="text-muted">#{{ report.reporterCode }}</small>{% endif %}
                                     {% else %}
                                         <div class="text-muted">Deleted account</div>
                                     {% endif %}
@@ -66,8 +66,8 @@
                                 </td>
                                 <td>
                                     {% if report.reportedPlayerId is not null %}
-                                        <div>{{ report.reportedPlayerName }}</div>
-                                        <small class="text-muted">#{{ report.reportedPlayerCode }}</small>
+                                        <div>{{ player_display_name(report.reportedPlayerName, report.reportedPlayerCode) }}</div>
+                                        {% if report.reportedPlayerName|default('')|trim is not empty %}<small class="text-muted">#{{ report.reportedPlayerCode }}</small>{% endif %}
                                     {% else %}
                                         {% if report.reportedPlayerName is not null %}<div>{{ report.reportedPlayerName }}</div>{% endif %}
                                         <small class="text-muted">deleted account</small>

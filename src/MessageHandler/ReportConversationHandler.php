@@ -28,12 +28,19 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * "Report conversation" in a chat (docs/features/content-reports.md): stores the report and e-mails the moderation
  * address the same way as a report of a profile, result or listing (ReportContentHandler). The e-mail carries the
  * reporter's own words and who / what the chat is about - never the messages: they stay on the admin conversation log.
- * Every report is stored; the e-mail goes only for the first pending report of a reporter + chat and within the daily
+ * Every report is stored; the e-mail is held back while the same reporter has a recent pending report of the same chat
+ * (resolving a report closes the reporter's other pending ones of that chat - ResolveReportHandler) and past the daily
  * limit of ReportContentHandler.
  */
 #[AsMessageHandler]
 readonly final class ReportConversationHandler
 {
+    // The form's textarea says 500 too - a hand-made POST is cut here
+    public const int MAX_REASON_LENGTH = 500;
+
+    // An older report still waiting does not hold the e-mail back - the team hears again, at most once a day
+    private const string PENDING_HOLDS_EMAIL_FOR = '-1 day';
+
     public function __construct(
         private ConversationRepository $conversationRepository,
         private PlayerRepository $playerRepository,
@@ -64,9 +71,10 @@ readonly final class ReportConversationHandler
         }
 
         $now = $this->clock->now();
+        $dayAgo = $now->modify(self::PENDING_HOLDS_EMAIL_FOR);
 
         // Read before this report is stored: it must not count itself
-        $alreadyWaiting = $this->conversationReportRepository->hasPendingFrom($message->reporterId, $message->conversationId);
+        $alreadyWaiting = $this->conversationReportRepository->hasPendingFromSince($message->reporterId, $message->conversationId, $dayAgo);
         $overDailyLimit = $this->conversationReportRepository->countFromSince($message->reporterId, $now->modify('-1 day'))
             >= ReportContentHandler::MAX_REPORTS_PER_DAY;
 
@@ -75,15 +83,15 @@ readonly final class ReportConversationHandler
             id: Uuid::uuid7(),
             conversation: $conversation,
             reporter: $reporter,
-            reason: $message->reason,
+            reason: mb_substr(trim($message->reason), 0, self::MAX_REASON_LENGTH),
             status: ReportStatus::Pending,
             reportedAt: $now,
         );
 
         $this->conversationReportRepository->save($report);
 
-        // ...but the team gets one e-mail per chat while a report from this player waits, and none past the daily
-        // limit of the other reports - re-reporting must not flood the support inbox
+        // ...but the team gets one e-mail while a recent report of this chat from this player waits, and none past the
+        // daily limit of the other reports - re-reporting must not flood the support inbox
         if ($alreadyWaiting) {
             return;
         }
@@ -100,7 +108,7 @@ readonly final class ReportConversationHandler
         $reportedPlayer = $isInitiator ? $conversation->recipient : $conversation->initiator;
         $reportedName = $reportedPlayer !== null
             ? PlayerDisplayName::of($reportedPlayer->name, $reportedPlayer->code)
-            : (($isInitiator ? $conversation->recipientName : $conversation->initiatorName) ?? '(deleted account)');
+            : self::deletedAccount($isInitiator ? $conversation->recipientName : $conversation->initiatorName);
 
         // The reporter's free text goes into the body only (escaped there), never into the subject
         $email = (new TemplatedEmail())
@@ -110,9 +118,10 @@ readonly final class ReportConversationHandler
             ->context([
                 'type' => 'chat',
                 'reason' => null,
-                'details' => $message->reason,
+                'details' => $report->reason,
+                'snapshotHeading' => 'The chat (no messages - read them on the admin conversation log)',
                 'snapshot' => self::context($conversation, $reportedPlayer, $reportedName),
-                'reporterName' => PlayerDisplayName::of($reporter->name, $reporter->code),
+                'reporterName' => $reporter->name,
                 'reporterCode' => $reporter->code,
                 'reportedName' => $reportedName,
                 'adminUrl' => $this->urlGenerator->generate(
@@ -120,10 +129,30 @@ readonly final class ReportConversationHandler
                     ['reportId' => $report->id->toString()],
                     UrlGeneratorInterface::ABSOLUTE_URL,
                 ),
+                'linkText' => 'Open the report',
             ]);
         $email->getHeaders()->addTextHeader('X-Transport', 'transactional');
 
         $this->mailer->send($email);
+    }
+
+    private static function deletedAccount(null|string $storedName): string
+    {
+        return $storedName !== null && trim($storedName) !== ''
+            ? $storedName . ' (deleted account)'
+            : '(deleted account)';
+    }
+
+    /**
+     * "Name (#CODE, id)", or "#CODE (id)" for a player without a name - the code once
+     */
+    private static function playerLabel(Player $player): string
+    {
+        $code = PlayerDisplayName::code($player->code);
+
+        return $player->name !== null && trim($player->name) !== ''
+            ? sprintf('%s (%s, %s)', $player->name, $code, $player->id->toString())
+            : sprintf('%s (%s)', $code, $player->id->toString());
     }
 
     /**
@@ -132,9 +161,7 @@ readonly final class ReportConversationHandler
     private static function context(Conversation $conversation, null|Player $reportedPlayer, string $reportedName): string
     {
         $lines = [
-            'Chat with: ' . ($reportedPlayer !== null
-                ? sprintf('%s (#%s, %s)', $reportedPlayer->name ?? '-', $reportedPlayer->code, $reportedPlayer->id->toString())
-                : $reportedName),
+            'Chat with: ' . ($reportedPlayer !== null ? self::playerLabel($reportedPlayer) : $reportedName),
             'Conversation: ' . $conversation->id->toString(),
             'Started: ' . $conversation->createdAt->format('Y-m-d'),
         ];

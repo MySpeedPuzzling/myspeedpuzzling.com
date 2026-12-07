@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\ContentReportRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
+use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\ReportedContentType;
 use SpeedPuzzling\Web\Value\ReportStatus;
 use SpeedPuzzling\Web\Value\SupportContact;
@@ -100,9 +101,9 @@ readonly final class ReportContentHandler
                 'reason' => $message->reason->value,
                 'details' => $report->details,
                 'snapshot' => $snapshot,
-                'reporterName' => $reporter->name ?? $reporter->code,
+                'reporterName' => $reporter->name,
                 'reporterCode' => $reporter->code,
-                'reportedName' => $reportedPlayer !== null ? ($reportedPlayer->name ?? $reportedPlayer->code) : null,
+                'reportedName' => $reportedPlayer !== null ? PlayerDisplayName::of($reportedPlayer->name, $reportedPlayer->code) : null,
                 'adminUrl' => $this->urlGenerator->generate('admin_moderation_dashboard', [], UrlGeneratorInterface::ABSOLUTE_URL),
             ]);
         $email->getHeaders()->addTextHeader('X-Transport', 'transactional');

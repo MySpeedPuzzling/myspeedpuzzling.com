@@ -16,7 +16,7 @@
                         <div class="col-sm-6">
                             <strong>Reporter:</strong>
                             {% if report.reporterCode is not null %}
-                                <div>{{ report.reporterName }} <small class="text-muted">#{{ report.reporterCode }}</small></div>
+                                <div>{{ player_display_name(report.reporterName, report.reporterCode) }}{% if report.reporterName|default('')|trim is not empty %} <small class="text-muted">#{{ report.reporterCode }}</small>{% endif %}</div>
                             {% else %}
                                 <div class="text-muted">Deleted account</div>
                             {% endif %}
@@ -25,7 +25,7 @@
                             <strong>Reported User:</strong>
                             <div>
                                 {% if report.reportedPlayerId is not null %}
-                                    {{ report.reportedPlayerName }} <small class="text-muted">#{{ report.reportedPlayerCode }}</small>
+                                    {{ player_display_name(report.reportedPlayerName, report.reportedPlayerCode) }}{% if report.reportedPlayerName|default('')|trim is not empty %} <small class="text-muted">#{{ report.reportedPlayerCode }}</small>{% endif %}
                                     <a href="{{ path('admin_moderation_history', {playerId: report.reportedPlayerId}) }}"
                                        class="btn btn-sm btn-outline-secondary ms-2">History</a>
                                 {% else %}

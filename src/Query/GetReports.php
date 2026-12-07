@@ -9,14 +9,14 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Exceptions\ConversationReportNotFound;
 use SpeedPuzzling\Web\Results\ReportDetail;
 use SpeedPuzzling\Web\Results\ReportOverview;
-use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\ReportStatus;
 
 /**
  * Chat reports ("Report conversation") for the admin moderation pages. A report stays listed when either side of the
  * chat deleted the account (DeletePlayerHandler keeps the report and the conversation, nulls the player links and
  * stores the deleted side's name on the conversation): the reporter is then null, the reported player has no id and
- * at most the stored name.
+ * at most the stored name. Names are raw (null = a player without one) - the pages show them through
+ * player_display_name(name, code).
  */
 readonly final class GetReports
 {
@@ -129,10 +129,10 @@ SQL;
 
         return new ReportDetail(
             reportId: $row['report_id'],
-            reporterName: PlayerDisplayName::orNull($row['reporter_name'], $row['reporter_code']),
+            reporterName: $row['reporter_name'],
             reporterCode: $row['reporter_code'],
             reporterId: $row['reporter_id'],
-            reportedPlayerName: self::reportedName($row['reported_player_name'], $row['reported_player_code'], $row['reported_stored_name']),
+            reportedPlayerName: $row['reported_player_name'] ?? $row['reported_stored_name'],
             reportedPlayerCode: $row['reported_player_code'],
             reportedPlayerId: $row['reported_player_id'],
             conversationId: $row['conversation_id'],
@@ -183,9 +183,9 @@ SQL;
 
         return new ReportOverview(
             reportId: $row['report_id'],
-            reporterName: PlayerDisplayName::orNull($row['reporter_name'], $row['reporter_code']),
+            reporterName: $row['reporter_name'],
             reporterCode: $row['reporter_code'],
-            reportedPlayerName: self::reportedName($row['reported_player_name'], $row['reported_player_code'], $row['reported_stored_name']),
+            reportedPlayerName: $row['reported_player_name'] ?? $row['reported_stored_name'],
             reportedPlayerCode: $row['reported_player_code'],
             reportedPlayerId: $row['reported_player_id'],
             conversationId: $row['conversation_id'],
@@ -239,13 +239,5 @@ SQL;
          * } $row
          */
         return $row;
-    }
-
-    /**
-     * The reported player's display name, or for a deleted account the name stored on the conversation (null = unknown)
-     */
-    private static function reportedName(null|string $name, null|string $code, null|string $storedName): null|string
-    {
-        return PlayerDisplayName::orNull($name, $code) ?? $storedName;
     }
 }

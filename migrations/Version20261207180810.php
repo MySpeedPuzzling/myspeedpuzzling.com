@@ -9,8 +9,8 @@ use Doctrine\Migrations\AbstractMigration;
 
 /**
  * Galleries G0 (docs/features/galleries.md §2.2): player galleries (albums and the photo wall), their items and chosen
- * people, photos uploaded to events and the finishes an organiser hid from an event's Community photos. New tables only
- * - nothing here waits on a lock of a busy table.
+ * people, photos uploaded to events and the finishes an organiser hid from an event's Community photos. New tables only;
+ * their foreign keys take a brief lock on player / puzzle_solving_time / competition.
  *
  * Hand-written: `custom_gallery_one_photo_wall`, at most one photo wall per player (docs/database-indexes.md) - the
  * handlers that create the wall hold a per-owner lock, the index stops anything that goes around it.

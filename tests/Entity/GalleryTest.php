@@ -51,6 +51,21 @@ final class GalleryTest extends TestCase
         $gallery->changeVisibility(GalleryVisibility::Link, false, null, TestClock::now());
     }
 
+    public function testStayingStoppedKeepsTheOldLink(): void
+    {
+        $gallery = $this->album(GalleryVisibility::Link);
+        $link = $gallery->shareToken;
+        $gallery->changeVisibility(GalleryVisibility::OnlyMe, false, null, TestClock::now());
+        $stoppedAt = $gallery->linkStoppedAt;
+
+        // A second "Stop sharing" (or the same form sent twice) changes nothing
+        $gallery->changeVisibility(GalleryVisibility::OnlyMe, false, null, TestClock::now()->modify('+1 hour'));
+        self::assertSame($stoppedAt, $gallery->linkStoppedAt);
+
+        $gallery->changeVisibility(GalleryVisibility::Link, false, null, TestClock::now());
+        self::assertSame($link, $gallery->shareToken, 'Use the old link again');
+    }
+
     public function testAResetForgetsTheStopAndTheOldToken(): void
     {
         $gallery = $this->album(GalleryVisibility::Link);

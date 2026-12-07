@@ -110,6 +110,71 @@ final class GetSharedResultPhotosGalleriesTest extends KernelTestCase
         self::assertSame([], self::paths($query->ofGallery($guest, GalleryResolvedBy::Token, 50)), 'Needs verification');
     }
 
+    public function testTheOwnersOwnBlocksDoNotChangeWhatTheirLinkShows(): void
+    {
+        $query = $this->query();
+        // Jane blocks John, the tracker of her pair: her view of her own link stays what a guest with it sees
+        $this->block(self::JANE, self::JOHN);
+        TestingViewer::signIn(self::getContainer(), self::JANE);
+        self::assertSame(['jane-cover', 'pair-cover'], self::paths($query->ofGallery($this->view(self::JANE_ALBUM, self::JANE, self::JANE), GalleryResolvedBy::Token, 50)));
+        self::assertSame(['jane-cover', 'pair-cover'], self::paths($query->ofGallery($this->view(self::JANE_ALBUM, self::JANE, self::JANE), GalleryResolvedBy::Id, 50)));
+        self::assertSame(2, $query->summaryOfGallery($this->view(self::JANE_ALBUM, self::JANE, self::JANE), GalleryResolvedBy::Token)->count);
+    }
+
+    public function testAnotherViewersBlocksStillApplyInsideAGallery(): void
+    {
+        $query = $this->query();
+        // Michael is on Jane's allow list (PrivateProfileViewerFixture): her album shows him both
+        TestingViewer::signIn(self::getContainer(), self::MICHAEL);
+        self::assertSame(['jane-cover', 'pair-cover'], self::paths($query->ofGallery($this->view(self::JANE_ALBUM, self::JANE, self::MICHAEL), GalleryResolvedBy::Token, 50)));
+
+        // ...until he blocks John, the tracker of her pair: the pair goes, by token and by id
+        $this->block(self::MICHAEL, self::JOHN);
+        TestingViewer::signIn(self::getContainer(), self::MICHAEL);
+        self::assertSame(['jane-cover'], self::paths($query->ofGallery($this->view(self::JANE_ALBUM, self::JANE, self::MICHAEL), GalleryResolvedBy::Token, 50)));
+        self::assertSame(['jane-cover'], self::paths($query->ofGallery($this->view(self::JANE_ALBUM, self::JANE, self::MICHAEL), GalleryResolvedBy::Id, 50)));
+        self::assertSame(1, $query->summaryOfGallery($this->view(self::JANE_ALBUM, self::JANE, self::MICHAEL), GalleryResolvedBy::Token)->count);
+    }
+
+    public function testAnItemOfAHiddenPuzzleIsNotListedUntilItsDate(): void
+    {
+        $connection = $this->connection();
+
+        // TIME_37 is of PUZZLE_500_02, the pair (TIME_12) of PUZZLE_1000_01
+        foreach (['hide_until', 'hide_image_until'] as $column) {
+            $connection->executeStatement("UPDATE puzzle SET {$column} = '2099-12-31 00:00:00' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_500_02]);
+            self::assertSame(['pair-cover'], $this->janesAlbumAndWall(), $column . ' in the future');
+
+            $connection->executeStatement("UPDATE puzzle SET {$column} = '2000-01-01 00:00:00' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_500_02]);
+            self::assertSame(['jane-cover', 'pair-cover'], $this->janesAlbumAndWall(), $column . ' passed');
+        }
+    }
+
+    public function testAnImportedResultIsNotListed(): void
+    {
+        $connection = $this->connection();
+        $createdVia = $connection->fetchOne('SELECT created_via FROM puzzle_solving_time WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_37]);
+
+        // Jane stays its tracker: only "imported" decides
+        $connection->executeStatement("UPDATE puzzle_solving_time SET created_via = 'event_import' WHERE id = :id", ['id' => PuzzleSolvingTimeFixture::TIME_37]);
+        self::assertSame(['pair-cover'], $this->janesAlbumAndWall());
+
+        $connection->executeStatement('UPDATE puzzle_solving_time SET created_via = :via WHERE id = :id', ['via' => $createdVia, 'id' => PuzzleSolvingTimeFixture::TIME_37]);
+        self::assertSame(['jane-cover', 'pair-cover'], $this->janesAlbumAndWall());
+    }
+
+    public function testATeamResultIsListedOnlyWhileItsTrackerShowsItsPhotos(): void
+    {
+        $connection = $this->connection();
+
+        // The pair is John's to switch (he tracked it), not Jane's - her album and wall follow his switch
+        $connection->executeStatement('UPDATE result_media SET photos_public = false WHERE puzzle_solving_time_id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_12]);
+        self::assertSame(['jane-cover'], $this->janesAlbumAndWall());
+
+        $connection->executeStatement('UPDATE result_media SET photos_public = true WHERE puzzle_solving_time_id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_12]);
+        self::assertSame(['jane-cover', 'pair-cover'], $this->janesAlbumAndWall());
+    }
+
     public function testAnItemOfAResultTheOwnerWasEditedOutOfIsGone(): void
     {
         $query = $this->query();
@@ -175,6 +240,29 @@ final class GetSharedResultPhotosGalleriesTest extends KernelTestCase
         $connection->executeStatement('UPDATE competition SET is_draft = true WHERE id = :event', ['event' => $event]);
         self::assertSame([], $query->communityOfCompetition($event, 50));
         self::assertSame([], $query->communityOfCompetition('not-a-uuid', 50));
+    }
+
+    /**
+     * What a guest with the link sees of Jane's album - asserted equal to her photo wall's
+     *
+     * @return list<string>
+     */
+    private function janesAlbumAndWall(): array
+    {
+        $query = $this->query();
+        $album = self::paths($query->ofGallery($this->view(self::JANE_ALBUM, self::JANE, null), GalleryResolvedBy::Token, 50));
+        self::assertSame($album, self::paths($query->ofGallery($this->wall(self::JANE, null), GalleryResolvedBy::Token, 50)), 'The wall lists the same');
+        self::assertSame(count($album), $query->summaryOfGallery($this->view(self::JANE_ALBUM, self::JANE, null), GalleryResolvedBy::Token)->count);
+
+        return $album;
+    }
+
+    private function block(string $blockerId, string $blockedId): void
+    {
+        $this->connection()->executeStatement(
+            'INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at) VALUES (:id, :blocker, :blocked, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => $blockerId, 'blocked' => $blockedId],
+        );
     }
 
     /**

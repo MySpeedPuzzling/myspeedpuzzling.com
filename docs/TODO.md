@@ -2506,3 +2506,7 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] App Links / Universal Links for `/g/{token}` (`NativeAppLinks::TOKEN_PARAMETERS` takes lower-case hex only)
 - [ ] A finish of a round-only secret puzzle shows outside its event on the existing grids (`player_photos`, puzzle pages)
       and so in albums and the wall - a pre-existing gap of those grids
+- [ ] Five foreign-key indexes of `Version20261207180810` are redundant (their column leads another index of the same table,
+      `.claude/rules/database.md`): `gallery (owner_id)`, `event_photo (competition_id)`, `gallery_item (gallery_id)`,
+      `gallery_viewer (gallery_id)`, `event_hidden_result (competition_id)` - drop them (and mirror in `tests/bootstrap.php`)
+      once the tables grow; harmless while they are small

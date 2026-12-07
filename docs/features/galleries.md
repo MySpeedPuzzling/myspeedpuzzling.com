@@ -1,6 +1,6 @@
 # Galleries: shareable photo walls, albums and event photos
 
-Status: **plan, not built** (2026-12-07), Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
+Status: **G0 built** (2026-12-07, "As built (G0)" at the end); G1 and later phases planned, Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
 
 The feature extends result photos (`docs/features/result-photos.md`, phases 1-3 built) and changes none of its rules. A result's photos are still shown to others only while the result's "Show to others" switch is on.
 
@@ -74,7 +74,7 @@ All ids are `Uuid::uuid7()`. Every entity is plain Doctrine with `#[Immutable]` 
 | `description` | varchar(500) null | plain text, rendered escaped with `nl2br` |
 | `visibility` | varchar(20), enum `Value\GalleryVisibility` (`only_me`, `chosen`, `link`, `profile`) | `photo_wall` is only ever `link` or `only_me` (stopped) |
 | `share_token` | varchar(22), unique | `OnlineToken::generate()` at creation; `Immutable::PRIVATE_WRITE_SCOPE`, changed only through `resetLink()` / `changeVisibility()` |
-| `link_stopped_at` | datetime null | set when the gallery goes from `link` to `only_me`; cleared by any other change and by a reset. Only while it is set may the owner "Use the old link again" (D15) |
+| `link_stopped_at` | datetime null | set when the gallery goes from `link` to `only_me`; kept while it stays `only_me` (a second "Stop sharing"), cleared by any other change and by a reset. Only while it is set may the owner "Use the old link again" (D15) |
 | `cover_solving_time_id` | uuid FK `puzzle_solving_time` null | `ON DELETE SET NULL`; null = the first item |
 | `link_shared_while_private` | bool, default false | set when a private owner confirms the warning; cleared when visibility leaves `link` |
 | `hidden_by_moderators_at` | datetime null | admin "Hide gallery" |

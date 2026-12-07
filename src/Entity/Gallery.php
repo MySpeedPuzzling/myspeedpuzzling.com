@@ -113,7 +113,8 @@ class Gallery
     /**
      * Entering `link` from any other state takes `$newToken` - unless it is null and the owner reuses the old token
      * while `link_stopped_at` is set (D15). Leaving `link` drops the private owner's confirmation; leaving it for
-     * `only_me` remembers the stop. Any other change forgets the stop.
+     * `only_me` remembers the stop, and staying on `only_me` (a second "Stop sharing", the same form sent twice) keeps it.
+     * Any other change forgets the stop.
      */
     public function changeVisibility(GalleryVisibility $visibility, bool $privateOwnerConfirmed, null|string $newToken, DateTimeImmutable $now): void
     {
@@ -129,7 +130,11 @@ class Gallery
             }
         }
 
-        $this->linkStoppedAt = $wasLink && $visibility === GalleryVisibility::OnlyMe ? $now : null;
+        $this->linkStoppedAt = match (true) {
+            $wasLink && $visibility === GalleryVisibility::OnlyMe => $now,
+            $this->visibility === GalleryVisibility::OnlyMe && $visibility === GalleryVisibility::OnlyMe => $this->linkStoppedAt,
+            default => null,
+        };
         $this->linkSharedWhilePrivate = $visibility === GalleryVisibility::Link
             && ($privateOwnerConfirmed || ($wasLink && $this->linkSharedWhilePrivate));
         $this->visibility = $visibility;

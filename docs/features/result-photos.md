@@ -146,7 +146,15 @@ JavaScript (or with the switch off) the form is the single photo field it was.
   "Platforms as walked"); tiles 64 px on touch screens, 96 px + a dropzone + drag to reorder on pointer
   devices (`(pointer: fine)`); tap a tile = make it the cover, × removes, a failed tile with a retry taps to resume. Each
   photo uploads in the background like the cover always did (`assets/photo_upload.js`, field `resultPhotos` for the
-  telemetry); more than 5 picked = the first ones that fit + a line saying how many were left out.
+  telemetry); more than 5 picked = the first ones that fit + a line saying how many were left out. Photos are shrunk
+  **one at a time** (a promise queue in the controller; each is decoded whole into a canvas, and five 24 MP photos at
+  once can make a phone's web view kill the page and the typed form with it) - the later tiles show "Preparing" and
+  Save waits for them. A photo picked here can be **cropped / turned** (a crop button in the tile's corner, the page's
+  `image_editor_controller.js` through its `image-editor:edit` event - file in, edited file out, uploaded instead; the
+  cropped photo keeps what its original's EXIF said) - where the single photo field had it: the add and edit pages, not
+  the edit modal (no modal on a modal), and not for photos already stored or kept from a refused submit (no file in the
+  browser). The tile body is a `div role="button"` (Enter/Space work), not a `<button>`: Firefox starts no drag on a
+  button.
 - **Wire format** (plain inputs next to the Symfony form, written by the controller right before the request -
   `ResultPhotoRef`): `result_photos_present=1`, `result_photos[]` in order = `form` (only first: the photo of the form's
   own field), `upload:<token>`, `stored:<path>`; `result_photos_left_out=N` (photos that could not be uploaded). On the
@@ -165,6 +173,12 @@ JavaScript (or with the switch off) the form is the single photo field it was.
 - **422**: `forForm()` rebuilds the row from the refs - the cover from `FormPhotoStash`, photos 2-5 from their stash
   tokens (preview made on the spot); a photo whose token expired is counted and said.
 - **Stash cap** `PhotoStash::MAX_PER_PLAYER` 20 → 50.
+- **Time budget** of the save step (`StoreResultPhotos::TIME_BUDGET_SECONDS` = 20): it runs inside the Save request, so
+  once 20 s are spent (slow object storage) no further new photo is started - the rest is counted as not saved (the
+  same flash) and a warning is logged; the first new photo is always tried, and the automatic resend stores the rest.
+- **A kept cover without the script**: the refused (422) add *and* edit form carry the kept first photo in the form's
+  own `photo_stash[finishedPuzzlesPhoto]`, so a browser without JavaScript still saves it; with the script the row's
+  commit replaces it (`upload:<token>` on the edit form).
 - **Read side** (still owner-only): `ResultPhotoPaths::sqlColumn()` (photos 2-5 as JSON, only for a row with a cover)
   in `GetPlayerSolvedPuzzles` (profile rows: "+N" on the cover, all photos in the lightGallery, under the same
   `is_owner` as the cover) and `GetPuzzleResultDetail` (gated in SQL to the viewer who may edit the result: tracker or
@@ -207,3 +221,30 @@ Walked against an isolated copy of the dev data (`php -S` on the branch, a `_tes
   both answered with the saved result, still cover + 2, no other result.
 - A puzzle picked by hand stays chosen after a 422; puzzles set by script (`tomselect.setValue()` before the brand's
   puzzles had loaded) came back empty - an artifact of the scripted walk, the same with `RESULT_PHOTOS=0`.
+
+### Review round walk (2026-12-07)
+
+After the review fixes (one photo shrunk at a time, crop / turn in the row, `div` tile body, the kept cover on the edit
+form, the time budget), against the isolated copy again:
+
+- **iOS app in the Simulator** (iPhone 17, iOS 27.2, the branch's Debug build pointed at the walk server, driven by a
+  local XCUITest - not committed, site-gated walks like `SignOutWalkTests`): the Add tile opens the system menu
+  **Photo Library / Take Photo / Choose Files** (`multiple` + `accept="image/*"`); three **HEIC** photos picked at once in
+  the system photo picker came in as JPEG tiles, uploaded in the background, crop buttons on each, touch layout ("Tap a
+  photo to make it the cover"); tap = cover; Save with a brand and a puzzle but no time = the server's 422 ("Please
+  enter the time") with all three photos kept in order. The last step (typing the time and saving in the app) was not
+  finished: the Mac was under heavy load from other work (load average ~80, the walk server answering in 5-13 s) and the
+  scripted typing into the number field misfired; saving itself was walked in Chrome and on Android before. Not
+  verified: Take Photo (the Simulator has no camera) and a real iPhone's memory limits (the Simulator does not enforce
+  them) - TODO.
+- **Web in Chrome** (pointer layout): 6 large photos (4000×3000, 3.9 MB) dropped on the picker at once - 5 tiles, "Only
+  5 photos fit - 1 was left out", at most **one** photo decoded at a time (instrumented); crop + turn of photo 2 in the
+  image editor replaced and re-uploaded it; drag to reorder, tap = cover, Enter on a focused tile = cover; a 422 kept
+  all four in order and Save stored cover + 3; the edit page: a new photo made the cover, a 422, then Save - the new
+  cover stored, the old cover and the other three kept as photos 2-5; **Save right after picking 5 photos** (three still
+  waiting to be shrunk): the button showed "Uploading photos…", waited for all of them and stored cover + 4.
+- Without the script, the edit form's 422 + resubmit is covered by
+  `ResultPhotosFormTest::testAnEditWithoutTheRowKeepsTheNewCoverOfARefusedSubmit`, the time budget by
+  `testThePhotosStepStopsStartingNewPhotosOnceItsTimeIsSpent`.
+- Not re-walked this round: the Android emulator (the review changes are platform-agnostic JS; the host was overloaded)
+  and Firefox (not installed - the drag from a `div` tile body is the documented way for Firefox).

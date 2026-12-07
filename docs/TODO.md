@@ -11,8 +11,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Duplicate merge (`takeOverFrom()`) takes over the cover only - photos 2-5 of the removed copy go with it
 - [ ] Objects of photos 2-5 of a deleted result stay in the bucket (rows go by the cascade) - add them to the
   deletion path's file cleanup
-- [ ] No crop / rotate for photos 2-5 in the row (the single field's image editor is not wired to it)
-- [ ] Real iPhone: Take Photo from the Add tile with `multiple` (the Simulator has no camera; walked headless only)
+- [ ] Real iPhone: Take Photo from the Add tile with `multiple`, and 5 fresh 24 MP photos picked at once on an older
+  iPhone (the Simulator has no camera and no memory limits; the row shrinks one photo at a time since the review round)
+- [ ] Firefox: drag to reorder in the row (the tile body is a `div` so Firefox can start the drag - not walked, no Firefox)
+- [ ] Crop / turn is offered only for photos picked in this visit, not for stored or kept ones, and not in the edit modal
+  (as the single photo field before) - decide whether stored photos should be editable
 - [ ] Android shell: a working camera in the photo picker - ask for the `CAMERA` permission before
   `ACTION_IMAGE_CAPTURE` (Android refuses it today while not granted - the chooser closes, nothing happens); then give
   the Android app `accept="image/*"` like iOS (`result_photos/_form_row.html.twig`;

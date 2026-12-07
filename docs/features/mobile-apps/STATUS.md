@@ -36,8 +36,7 @@ features**. The store screenshots are captured **after** the visual fixes (they 
 - [ ] App Store: re-run Apple's **Production test notification** after the release (it answered 401 before the app was live) and lift the reconcile pause
 
 **2. Jan's review round** - **done 2026-12-04 → 12-07** (feedback F1-F26 in many rounds, all merged and live;
-builds iOS 1204 / Android 1221, Jan 2026-12-07: "so far I love it"). App Store readiness audit 2026-12-07: README "Pre-submission checklist" (with the
-submission-day order) - its fixes need a new iOS build from main. Still open from it: the 4th tab (Jan considers a
+builds iOS 1204 / Android 1221, Jan 2026-12-07: "so far I love it"). Still open from it: the 4th tab (Jan considers a
 new "Challenges" section, usage data delivered) and the desktop stopwatch button order. Last fixes in progress
 (2026-12-07): open known issues #8 / #9 / #11 + the iOS recap after Save, the full Times boards as page-cache class B.
 
@@ -50,8 +49,10 @@ Data" to confirm for the year of birth - privacy-answers.md); refresh numbers.
 testers for **14 days** before production access). iOS: TestFlight external testers optional (Beta App Review).
 
 **5. Store submissions** - **iOS: submit as soon as the store assets are done, ideally before Christmas** (Jan
-2026-12-07; was ~Jan 4-5): review notes + demo accounts `app-review@…` member, `app-review-expired@…` for the
-purchase test. Play: apply for production access once the 14 days are met (~Dec 16-24), Google review up to ~7 days.
+2026-12-07; was ~Jan 4-5). App Store readiness audit 2026-12-07 (PR #642): README "Pre-submission checklist" with the
+submission-day order - its plist / privacy-manifest fixes need a new iOS build from main. Demo accounts:
+`app-review-expired@…` in Sign-In Information (the paywall and the purchase test), `app-review@…` (member) with its
+password typed at the end of the Notes. Play: apply for production access once the 14 days are met (~Dec 16-24), Google review up to ~7 days.
 **Play account: the merchant payment method must be verified (test deposit) and approved before 2027-01-01**, or
 Google removes the developer profile and all apps (red banner in the Play Console, seen 2026-12-07). Launch Tue
 2027-01-12 (or earlier if both stores are approved).
@@ -198,8 +199,8 @@ Membership) opening in the browser is by design.
 
 - [x] Help and support page `/en/contact` (+ 5 locales; was a Czech prototype): FAQ, **one address**
   `support@myspeedpuzzling.com` (`Value\SupportContact::EMAIL`, Jan 2026-12-02 - also the legal texts, e-mails, store
-  listings and the report e-mails' recipient; no personal address in public, `ContactControllerTest` guards it), report/block, account deletion, ideas, legal links. Deployed;
-  every `support_url.txt` points to the localized contact page (checked 2026-12-07)
+  listings and the report e-mails' recipient; no personal address in public, `ContactControllerTest` guards it), report/block, account deletion, ideas, legal links. Deployed
+  (reviewer URLs 200 on production 2026-12-02, below); every `support_url.txt` points to the localized contact page
 - [x] Privacy / Terms / Data deletion / Support reachable in the apps: end of the app menu + Edit profile
   (`_legal_links.html.twig`)
 - [x] Google Analytics off in the apps (`is_web()`; Jan can veto) - privacy-answers.md updated (Tracking: No)

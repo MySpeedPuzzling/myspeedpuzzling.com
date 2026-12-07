@@ -58,8 +58,8 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>MySpeedPuzzling lets you attach a photo of your finished puzzle.</string>
 	<!-- Saving a picture to Photos: "Save Image" in the share sheet (ShareComponent: the result card, a puzzle's QR code)
-	     and WebKit's "Save to Photos" on a long press of a photo. Apple requires this key for any write to Photos; an app
-	     that writes without it is terminated by the system (App Store audit 2026-12-07) -->
+	     and WebKit's "Save to Photos" on a long press of a photo. Apple documents this key as required for any write to
+	     Photos (added by the App Store audit 2026-12-07; the crash without it was not reproduced on a device) -->
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>MySpeedPuzzling saves a picture to your photo library when you choose to save it, such as your result card or a puzzle's QR code.</string>
 	<key>UIApplicationSceneManifest</key>

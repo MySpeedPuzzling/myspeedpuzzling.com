@@ -1,23 +1,23 @@
 MySpeedPuzzling (myspeedpuzzling.com) is a community for jigsaw speed puzzling: players time how long they take to assemble physical puzzles (built-in stopwatch), keep their puzzle collection, see community times on 45,000+ puzzles, follow competitions and message each other. Pages come from our server; the app around them is native iOS:
 - tab bar (Home, Puzzles, Add, Community, Me), navigation stack, sheets; top bar buttons (search, messages, notifications, ☰ menu) with live unread badges
 - native search screen (magnifier)
-- push notifications (asked only after the player taps "Turn on notifications"; categories: Me > Edit profile > Push notifications)
+- push notifications (asked only after a tap on "Turn on notifications" / "Allow notifications"; categories: Me > Edit profile > Push notifications)
 - Home Screen widget and quick actions
-- Sign in with Apple, Google, Microsoft or Facebook in the system sign-in sheet; e-mail + password with Password AutoFill
+- Sign in with Apple and the other social sign-ins in the system sign-in sheet; e-mail + password with Password AutoFill
 - StoreKit 2 subscription with Restore purchases and Manage subscription
 - share sheet, haptics, Dynamic Type, camera for finish photos and box barcodes, offline screen with Try again
 
 Home, Puzzles and Community work without an account; the Add and Me tabs need one.
 
-DEMO ACCOUNTS (private, hidden from public lists)
+DEMO ACCOUNTS (private profiles)
 - Sign-In Information: app-review-expired@myspeedpuzzling.com, whose membership has ended, so it is offered the subscription.
 - With a lifetime membership: app-review@myspeedpuzzling.com, password on the last line of these notes.
 
 IN-APP PURCHASE
-Me tab > Membership = the paywall: group "Membership", monthly and yearly auto-renewable subscriptions, StoreKit prices, what members get, renewal and cancellation terms, Terms of Use, Privacy Policy, Restore purchases. Members-only locks elsewhere lead there too. After a sandbox purchase the membership is active at once and the page shows its status with Manage subscription; member features unlock (e.g. detailed statistics, progress charts, comparing up to 10 players). The 1-week free introductory offer is shown only to accounts that never had a membership (our server decides), so the demo account sees the paid plans. Prices appear only on the paywall; no link to buy elsewhere. A membership bought earlier on our website also works here (3.1.3(b)); such members see a status page with nothing to buy.
+Me tab > Membership = the paywall: group "Membership", monthly and yearly auto-renewable subscriptions, StoreKit prices, what members get, renewal and cancellation terms, Terms of Use, Privacy Policy, Restore purchases. Members-only locks elsewhere lead there too. After a sandbox purchase the membership is active at once and the page shows its status with Manage subscription; member features unlock (e.g. detailed statistics, progress charts, comparing up to 10 players). The 1-week free introductory offer is shown only to accounts our server marks eligible (never to one that had a membership), so the demo account sees the paid plans. Prices appear only on the paywall; no link to buy elsewhere. A membership bought earlier on our website also works here (3.1.3(b)); such members see a status page with nothing to buy.
 
 ACCOUNT DELETION (5.1.1(v))
-Me tab > Edit profile > "Danger zone" (bottom) > "E-mail me the confirmation link"; also ☰ > "Delete account" (links at the bottom). Against accidental or unauthorised deletion we e-mail a confirmation link to the account's address; its page shows what goes and asks once more, then the account is deleted immediately and permanently. The demo mailbox is ours: to try it end to end, please create your own account (Me tab > "Create an account", or Sign in with Apple) and delete that one. Deletion also revokes the Sign in with Apple token.
+Me tab > Edit profile > "Danger zone" (bottom) > "E-mail me the confirmation link"; also ☰ > "Delete account" (links at the bottom). Against accidental or unauthorised deletion we e-mail a confirmation link to the account's address; its page shows what goes and asks once more, then the account is deleted immediately and permanently. The demo mailbox is ours: to try it end to end, please create your own account with an e-mail address you can read (Me tab > "Create an account") and delete that one. Deletion also revokes the Sign in with Apple token.
 
 USER-GENERATED CONTENT (1.2)
 - Terms of Use with zero tolerance for objectionable content and abusive users are accepted at sign-up.
@@ -28,4 +28,4 @@ USER-GENERATED CONTENT (1.2)
 
 Marketplace: players offer their own used physical puzzles; payment and shipping happen between them, outside the app.
 
-Permissions: camera only to scan a barcode, take a photo or for an online competition's live camera; microphone only in its live studio. Nothing at launch.
+Permissions: camera only to scan a barcode, take a photo or for an online competition's live camera; microphone only in its live studio.

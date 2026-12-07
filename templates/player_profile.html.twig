@@ -175,8 +175,7 @@
                 {{ include('result_photos/_strip.html.twig', {
                     strip: result_photos,
                     title: 'result_photos.strip.player_title'|trans,
-                    see_all_url: path('player_photos', {playerId: player.playerId}),
-                    share_url: galleries and is_own_profile ? path('photo_wall') : null,
+                    see_all_url: path('player_photos', {playerId: player.playerId}), share_url: galleries and is_own_profile ? path('photo_wall') : null,
                 }, with_context = false) }}
             </div>
         {% endif %}

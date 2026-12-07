@@ -1308,8 +1308,9 @@ before (walked, see Verified).
   with `no-store`; Confirm keeps the same token; Reset link gives a new one and the old answers 404 `no-store`.
 - Flag off: the same database served by the base commit (`ea73b8fb4`) and by this branch with `GALLERIES=0`, guest and
   signed in (hub, own profile, own photos, edit profile, a paused link of a private owner), compared after normalising
-  per-request values (CSRF, nonces, render time, Live component ids and checksums) - identical; every gallery route
-  404s on both.
+  per-request values (CSRF, nonces, render time) - identical, Live component ids and checksums included (they hash the
+  template line, so `share_url` shares the `see_all_url` line in `player_profile.html.twig`); every gallery route 404s
+  on both. The membership pages answer 500 on both in this dev (no Stripe key), so they were not compared.
 - 3.4's `strict-origin` + the CSRF check (G0) holds: the share / stop / reset forms post from the token-free owner page.
 
 **Deviations from this doc (the code wins):**
@@ -1334,7 +1335,10 @@ before (walked, see Verified).
 - French plurals use the interval form (`{1}…|[0,Inf[…`): French counts 0 as singular.
 - `og:url` is the localized page (`/en/gallery/{token}`), not `/g/`.
 - `free_forever.items.photo_sharing` names only sharing photos by link (no event galleries before E1-E3).
-- Walk on port 18093 (18091 was taken by another project).
+- `PhotoCollageCard::fit()` (shared with E1): the last allowed line now runs on with the text that did not fit and is
+  cut letter by letter before the ellipsis - "by" + a name without spaces kept no name at all; a long title now ends
+  mid-word too.
+- Walk on port 18093 (18091 was taken by another project); the private player walked in a second Chrome profile.
 
 **Not walked here (native, for the orchestrator):** iOS Simulator and Android `msp_pixel` share sheet with the `/g/`
 link and the card when pasted into Messages / WhatsApp; Safari iOS `navigator.share` (two taps on the first share, one

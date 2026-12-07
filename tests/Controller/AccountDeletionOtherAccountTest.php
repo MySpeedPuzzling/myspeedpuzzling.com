@@ -245,7 +245,7 @@ final class AccountDeletionOtherAccountTest extends WebTestCase
         self::assertIsInt($consent['expires_at']);
         $givenAt = $consent['expires_at'] - 600;
 
-        foreach (['ten minutes and a second ago' => $givenAt - 1, 'expired just now' => $givenAt, 'not a number' => 'tomorrow', 'a numeric string' => (string) ($givenAt + 3600)] as $case => $expiresAt) {
+        foreach (['ten minutes and a second ago' => $givenAt - 1, 'expired just now' => $givenAt, 'not a number' => 'never', 'a numeric string' => (string) ($givenAt + 3600)] as $case => $expiresAt) {
             $this->putIntoSession($browser, ConfirmAccountDeletionController::SWITCH_SESSION_KEY, ['expires_at' => $expiresAt] + $consent);
 
             $crawler = $browser->request('GET', $path);

@@ -15,14 +15,22 @@
                     <div class="row mb-3">
                         <div class="col-sm-6">
                             <strong>Reporter:</strong>
-                            <div>{{ report.reporterName }} <small class="text-muted">#{{ report.reporterCode }}</small></div>
+                            {% if report.reporterCode is not null %}
+                                <div>{{ player_display_name(report.reporterName, report.reporterCode) }}{% if report.reporterName|default('')|trim is not empty %} <small class="text-muted">#{{ report.reporterCode }}</small>{% endif %}</div>
+                            {% else %}
+                                <div class="text-muted">Deleted account</div>
+                            {% endif %}
                         </div>
                         <div class="col-sm-6">
                             <strong>Reported User:</strong>
                             <div>
-                                {{ report.reportedPlayerName }} <small class="text-muted">#{{ report.reportedPlayerCode }}</small>
-                                <a href="{{ path('admin_moderation_history', {playerId: report.reportedPlayerId}) }}"
-                                   class="btn btn-sm btn-outline-secondary ms-2">History</a>
+                                {% if report.reportedPlayerId is not null %}
+                                    {{ player_display_name(report.reportedPlayerName, report.reportedPlayerCode) }}{% if report.reportedPlayerName|default('')|trim is not empty %} <small class="text-muted">#{{ report.reportedPlayerCode }}</small>{% endif %}
+                                    <a href="{{ path('admin_moderation_history', {playerId: report.reportedPlayerId}) }}"
+                                       class="btn btn-sm btn-outline-secondary ms-2">History</a>
+                                {% else %}
+                                    {% if report.reportedPlayerName is not null %}{{ report.reportedPlayerName }} {% endif %}<span class="text-muted">(deleted account)</span>
+                                {% endif %}
                             </div>
                         </div>
                     </div>
@@ -100,6 +108,8 @@
                                 </form>
                             </div>
 
+                            {# A deleted account cannot be warned, muted or banned - the report is only resolved or dismissed #}
+                            {% if report.reportedPlayerId is not null %}
                             <div class="col-12">
                                 <hr>
                             </div>
@@ -144,6 +154,7 @@
                                     <button type="submit" class="btn btn-danger btn-sm">Ban from Marketplace</button>
                                 </form>
                             </div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>

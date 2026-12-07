@@ -11,11 +11,11 @@ readonly final class ReportOverview
 {
     public function __construct(
         public string $reportId,
-        public string $reporterName,
-        public string $reporterCode,
-        public string $reportedPlayerName,
-        public string $reportedPlayerCode,
-        public string $reportedPlayerId,
+        public null|string $reporterName,
+        public null|string $reporterCode,
+        public null|string $reportedPlayerName,
+        public null|string $reportedPlayerCode,
+        public null|string $reportedPlayerId,
         public string $conversationId,
         public string $reason,
         public ReportStatus $status,

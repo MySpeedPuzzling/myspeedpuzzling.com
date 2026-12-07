@@ -31,11 +31,18 @@ readonly final class ResolveReportHandler
     {
         $report = $this->conversationReportRepository->get($message->reportId);
         $admin = $this->playerRepository->get($message->adminId);
+        $now = $this->clock->now();
 
-        if ($message->status === ReportStatus::Dismissed) {
-            $report->dismiss($admin, $message->adminNote, $this->clock->now());
-        } else {
-            $report->resolve($admin, $message->status, $message->adminNote, $this->clock->now());
+        // The same player's other reports of this chat that still wait are the same case: closed with it, so the queue
+        // stays clean and no leftover holds back the e-mail of a later report (ReportConversationHandler)
+        $sameCase = [$report, ...$this->conversationReportRepository->otherPendingOfSameReporterAndChat($report)];
+
+        foreach ($sameCase as $toClose) {
+            if ($message->status === ReportStatus::Dismissed) {
+                $toClose->dismiss($admin, $message->adminNote, $now);
+            } else {
+                $toClose->resolve($admin, $message->status, $message->adminNote, $now);
+            }
         }
     }
 }

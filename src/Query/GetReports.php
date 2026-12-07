@@ -11,8 +11,58 @@ use SpeedPuzzling\Web\Results\ReportDetail;
 use SpeedPuzzling\Web\Results\ReportOverview;
 use SpeedPuzzling\Web\Value\ReportStatus;
 
+/**
+ * Chat reports ("Report conversation") for the admin moderation pages. A report stays listed when either side of the
+ * chat deleted the account (DeletePlayerHandler keeps the report and the conversation, nulls the player links and
+ * stores the deleted side's name on the conversation): the reporter is then null, the reported player has no id and
+ * at most the stored name. Names are raw (null = a player without one) - the pages show them through
+ * player_display_name(name, code).
+ */
 readonly final class GetReports
 {
+    /**
+     * Which side of the chat the reporter was. With the reporter's account deleted their side of the conversation is
+     * null too, so the reporter was the side without a player (both gone = unknown, treated as the recipient side)
+     */
+    private const string REPORTER_IS_INITIATOR = <<<SQL
+CASE
+    WHEN cr.reporter_id IS NOT NULL THEN c.initiator_id IS NOT DISTINCT FROM cr.reporter_id
+    ELSE c.initiator_id IS NULL AND c.recipient_id IS NOT NULL
+END
+SQL;
+
+    private const string COLUMNS_AND_JOINS = <<<SQL
+SELECT
+    cr.id AS report_id,
+    reporter.name AS reporter_name,
+    reporter.code AS reporter_code,
+    cr.reporter_id,
+    reported.id AS reported_player_id,
+    reported.name AS reported_player_name,
+    reported.code AS reported_player_code,
+    CASE
+        WHEN reported.id IS NOT NULL THEN NULL
+        WHEN c.initiator_id IS NULL AND c.recipient_id IS NULL AND cr.reporter_id IS NULL THEN NULL
+        WHEN side.reporter_is_initiator THEN c.recipient_name
+        ELSE c.initiator_name
+    END AS reported_stored_name,
+    cr.conversation_id,
+    cr.reason,
+    cr.status,
+    cr.reported_at,
+    cr.resolved_at,
+    resolved_by.name AS resolved_by_name,
+    cr.admin_note,
+    p.name AS puzzle_name
+FROM conversation_report cr
+JOIN conversation c ON cr.conversation_id = c.id
+CROSS JOIN LATERAL (SELECT %s AS reporter_is_initiator) side
+LEFT JOIN player reporter ON cr.reporter_id = reporter.id
+LEFT JOIN player reported ON reported.id = CASE WHEN side.reporter_is_initiator THEN c.recipient_id ELSE c.initiator_id END
+LEFT JOIN player resolved_by ON cr.resolved_by_id = resolved_by.id
+LEFT JOIN puzzle p ON c.puzzle_id = p.id
+SQL;
+
     public function __construct(
         private Connection $database,
     ) {
@@ -23,34 +73,8 @@ readonly final class GetReports
      */
     public function pending(): array
     {
-        $query = <<<SQL
-SELECT
-    cr.id AS report_id,
-    reporter.name AS reporter_name,
-    reporter.code AS reporter_code,
-    CASE
-        WHEN c.initiator_id = cr.reporter_id THEN rp.name
-        ELSE ip.name
-    END AS reported_player_name,
-    CASE
-        WHEN c.initiator_id = cr.reporter_id THEN rp.code
-        ELSE ip.code
-    END AS reported_player_code,
-    CASE
-        WHEN c.initiator_id = cr.reporter_id THEN c.recipient_id
-        ELSE c.initiator_id
-    END AS reported_player_id,
-    cr.conversation_id,
-    cr.reason,
-    cr.status,
-    cr.reported_at,
-    p.name AS puzzle_name
-FROM conversation_report cr
-JOIN player reporter ON cr.reporter_id = reporter.id
-JOIN conversation c ON cr.conversation_id = c.id
-JOIN player ip ON c.initiator_id = ip.id
-JOIN player rp ON c.recipient_id = rp.id
-LEFT JOIN puzzle p ON c.puzzle_id = p.id
+        $query = self::select() . <<<SQL
+
 WHERE cr.status = :status
 ORDER BY cr.reported_at ASC
 SQL;
@@ -67,34 +91,8 @@ SQL;
      */
     public function all(int $limit = 50, int $offset = 0): array
     {
-        $query = <<<SQL
-SELECT
-    cr.id AS report_id,
-    reporter.name AS reporter_name,
-    reporter.code AS reporter_code,
-    CASE
-        WHEN c.initiator_id = cr.reporter_id THEN rp.name
-        ELSE ip.name
-    END AS reported_player_name,
-    CASE
-        WHEN c.initiator_id = cr.reporter_id THEN rp.code
-        ELSE ip.code
-    END AS reported_player_code,
-    CASE
-        WHEN c.initiator_id = cr.reporter_id THEN c.recipient_id
-        ELSE c.initiator_id
-    END AS reported_player_id,
-    cr.conversation_id,
-    cr.reason,
-    cr.status,
-    cr.reported_at,
-    p.name AS puzzle_name
-FROM conversation_report cr
-JOIN player reporter ON cr.reporter_id = reporter.id
-JOIN conversation c ON cr.conversation_id = c.id
-JOIN player ip ON c.initiator_id = ip.id
-JOIN player rp ON c.recipient_id = rp.id
-LEFT JOIN puzzle p ON c.puzzle_id = p.id
+        $query = self::select() . <<<SQL
+
 ORDER BY cr.reported_at DESC
 LIMIT :limit OFFSET :offset
 SQL;
@@ -114,39 +112,8 @@ SQL;
      */
     public function byId(string $reportId): ReportDetail
     {
-        $query = <<<SQL
-SELECT
-    cr.id AS report_id,
-    reporter.name AS reporter_name,
-    reporter.code AS reporter_code,
-    cr.reporter_id,
-    CASE
-        WHEN c.initiator_id = cr.reporter_id THEN rp.name
-        ELSE ip.name
-    END AS reported_player_name,
-    CASE
-        WHEN c.initiator_id = cr.reporter_id THEN rp.code
-        ELSE ip.code
-    END AS reported_player_code,
-    CASE
-        WHEN c.initiator_id = cr.reporter_id THEN c.recipient_id
-        ELSE c.initiator_id
-    END AS reported_player_id,
-    cr.conversation_id,
-    cr.reason,
-    cr.status,
-    cr.reported_at,
-    cr.resolved_at,
-    resolved_by.name AS resolved_by_name,
-    cr.admin_note,
-    p.name AS puzzle_name
-FROM conversation_report cr
-JOIN player reporter ON cr.reporter_id = reporter.id
-JOIN conversation c ON cr.conversation_id = c.id
-JOIN player ip ON c.initiator_id = ip.id
-JOIN player rp ON c.recipient_id = rp.id
-LEFT JOIN player resolved_by ON cr.resolved_by_id = resolved_by.id
-LEFT JOIN puzzle p ON c.puzzle_id = p.id
+        $query = self::select() . <<<SQL
+
 WHERE cr.id = :reportId
 SQL;
 
@@ -158,31 +125,14 @@ SQL;
             throw new ConversationReportNotFound();
         }
 
-        /** @var array{
-         *     report_id: string,
-         *     reporter_name: null|string,
-         *     reporter_code: string,
-         *     reporter_id: string,
-         *     reported_player_name: null|string,
-         *     reported_player_code: string,
-         *     reported_player_id: string,
-         *     conversation_id: string,
-         *     reason: string,
-         *     status: string,
-         *     reported_at: string,
-         *     resolved_at: null|string,
-         *     resolved_by_name: null|string,
-         *     admin_note: null|string,
-         *     puzzle_name: null|string,
-         * } $row
-         */
+        $row = self::typed($row);
 
         return new ReportDetail(
             reportId: $row['report_id'],
-            reporterName: $row['reporter_name'] ?? $row['reporter_code'],
+            reporterName: $row['reporter_name'],
             reporterCode: $row['reporter_code'],
             reporterId: $row['reporter_id'],
-            reportedPlayerName: $row['reported_player_name'] ?? $row['reported_player_code'],
+            reportedPlayerName: $row['reported_player_name'] ?? $row['reported_stored_name'],
             reportedPlayerCode: $row['reported_player_code'],
             reportedPlayerId: $row['reported_player_id'],
             conversationId: $row['conversation_id'],
@@ -219,31 +169,23 @@ SQL;
         ];
     }
 
+    private static function select(): string
+    {
+        return sprintf(self::COLUMNS_AND_JOINS, self::REPORTER_IS_INITIATOR);
+    }
+
     /**
      * @param array<string, mixed> $row
      */
     private static function mapToOverview(array $row): ReportOverview
     {
-        /** @var array{
-         *     report_id: string,
-         *     reporter_name: null|string,
-         *     reporter_code: string,
-         *     reported_player_name: null|string,
-         *     reported_player_code: string,
-         *     reported_player_id: string,
-         *     conversation_id: string,
-         *     reason: string,
-         *     status: string,
-         *     reported_at: string,
-         *     puzzle_name: null|string,
-         * } $row
-         */
+        $row = self::typed($row);
 
         return new ReportOverview(
             reportId: $row['report_id'],
-            reporterName: $row['reporter_name'] ?? $row['reporter_code'],
+            reporterName: $row['reporter_name'],
             reporterCode: $row['reporter_code'],
-            reportedPlayerName: $row['reported_player_name'] ?? $row['reported_player_code'],
+            reportedPlayerName: $row['reported_player_name'] ?? $row['reported_stored_name'],
             reportedPlayerCode: $row['reported_player_code'],
             reportedPlayerId: $row['reported_player_id'],
             conversationId: $row['conversation_id'],
@@ -252,5 +194,50 @@ SQL;
             reportedAt: new DateTimeImmutable($row['reported_at']),
             puzzleName: $row['puzzle_name'],
         );
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array{
+     *     report_id: string,
+     *     reporter_name: null|string,
+     *     reporter_code: null|string,
+     *     reporter_id: null|string,
+     *     reported_player_id: null|string,
+     *     reported_player_name: null|string,
+     *     reported_player_code: null|string,
+     *     reported_stored_name: null|string,
+     *     conversation_id: string,
+     *     reason: string,
+     *     status: string,
+     *     reported_at: string,
+     *     resolved_at: null|string,
+     *     resolved_by_name: null|string,
+     *     admin_note: null|string,
+     *     puzzle_name: null|string,
+     * }
+     */
+    private static function typed(array $row): array
+    {
+        /** @var array{
+         *     report_id: string,
+         *     reporter_name: null|string,
+         *     reporter_code: null|string,
+         *     reporter_id: null|string,
+         *     reported_player_id: null|string,
+         *     reported_player_name: null|string,
+         *     reported_player_code: null|string,
+         *     reported_stored_name: null|string,
+         *     conversation_id: string,
+         *     reason: string,
+         *     status: string,
+         *     reported_at: string,
+         *     resolved_at: null|string,
+         *     resolved_by_name: null|string,
+         *     admin_note: null|string,
+         *     puzzle_name: null|string,
+         * } $row
+         */
+        return $row;
     }
 }

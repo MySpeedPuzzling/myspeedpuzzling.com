@@ -1,4 +1,4 @@
-# Reporting profiles, results and listings ("Report")
+# Reporting profiles, results, listings and chats ("Report")
 
 Built 2026-12-02 for the app store reviews (Apple 1.2 user-generated content, Google Play UGC policy): people can report
 offensive content, block abusive players, and we act on reports. Together with the player blocklist
@@ -12,7 +12,7 @@ another.
 | A player's profile (name, avatar, bio, links) | the ⋯ menu of the player header (`player/_header_actions_menu.html.twig`), next to "Block this player" | the player |
 | A result's comment | under the comment in the result detail (`puzzle_result/_body.html.twig`), only for somebody else's result | whoever tracked it (null for an imported event result) |
 | A marketplace listing | the flag on the marketplace card (`marketplace/_listing_card.html.twig`) and on the seller's list (`sell-swap/_item_card.html.twig`) | the seller |
-| A chat | unchanged: `ConversationReport` ("Report conversation") | |
+| A chat | "Report conversation" in the chat (`report_conversation`, its own `ConversationReport` row, unchanged) - e-mailed since 2026-12-07, see "Chat reports" | the other participant |
 | A feature-request comment | unchanged: `FeatureRequestCommentReport` (no admin queue yet - see Open) | |
 
 Finish photos are **not** a surface: they are shown only to whoever may edit the time (`_player_solvings.html.twig`
@@ -44,6 +44,42 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
   (Jan 2026-12-02: safety and repeat offenders - a reported player must not wipe the record by leaving; legitimate
   interest, stated in the privacy policy draft section 18) with their reason, details and content snapshot - only
   `reported_player_id` becomes null. On every other report the deleted player's reporter / resolver link becomes null.
+  Chat reports the same way: the `conversation_report` rows and the conversation stay, the conversation's player link
+  becomes null with the name kept on it (`initiator_name` / `recipient_name`), the report's `reporter_id` /
+  `resolved_by_id` become null; moderation actions keep the record without `target_player_id` / `admin_id`. No
+  foreign key cascades a report away (none has `ON DELETE CASCADE`) - nothing about a deleted player is deleted.
+
+## Chat reports
+
+"Report conversation" (`ReportConversationController` → `ReportConversation` → `ReportConversationHandler`) keeps its
+own table and admin pages from the marketplace work (`conversation_report`, `docs/features/marketplace/07-admin-moderation.md`):
+the free-text reason (trimmed, cut to `ReportConversationHandler::MAX_REASON_LENGTH` = 500 characters like the
+form's `maxlength`), listed in the first section of `/admin/moderation` (`GetReports`, pending / all) with a detail
+page `admin_report_detail` that links to the conversation log (`admin_conversation_log`) and the warn / mute /
+marketplace ban tools. Since 2026-12-07 a chat report **also e-mails `SupportContact::EMAIL`** from the handler,
+with the same template as the other reports (`emails/content_report.html.twig`, Reported: chat, subject
+`MySpeedPuzzling report: chat`): the reporter's words under "What they wrote" (autoescaped + `nl2br`; never in the
+subject - it is free text), who reported, the other participant (name, #code, id - a player without a name by the
+code once; a deleted account by the stored name + "(deleted account)"), under "The chat (no messages ...)" the
+conversation id, when it started, the puzzle and listing id of a marketplace chat, and "Open the report" = the
+report's admin page. **No message text** - the chat is private between two people; a moderator reads it on the admin
+conversation log behind admin access.
+
+Every chat report is stored and listed, as before; the **e-mail** is held back while the same reporter has a pending
+report of the same chat from the last 24 h (stored, no e-mail - an older one waiting does not hold it back, so the
+team hears again at most once a day) and when the reporter has `ReportContentHandler::MAX_REPORTS_PER_DAY` (20) or more
+**stored** chat reports in the last 24 h (stored, info log, no e-mail) - re-reporting cannot flood the support inbox.
+**Resolving or dismissing a chat report closes the same reporter's other pending reports of that chat** with the same
+status and note (`ResolveReportHandler`) - one case, a clean queue, and no leftover duplicate silences a later
+report's e-mail.
+
+A deleted account on either side keeps the report on both admin pages (`GetReports` LEFT JOINs both players): the
+reported side shows the name stored on the conversation + "(deleted account)", without warn / mute / marketplace ban
+(nobody left to act on) - only Resolve / Dismiss; a deleted reporter shows as "Deleted account", and the reported player
+is still found (the reporter was the side of the chat without a player). So the e-mail's link never 404s.
+`ReportConversationHandlerTest` pins the e-mail, the escaping, that the messages stay out, the hold-back while a
+recent report waits, resolve-then-report-again, the daily limit, the length cut, the nameless and deleted-account
+cases; `ModerationDashboardControllerTest` renders both pages for them.
 
 ## Open
 
@@ -52,6 +88,8 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
 - `FeatureRequestCommentReport` rows are written but no page lists them - fold them into this queue
   (`subjectType` `feature_request_comment`) or give them a section.
 - No key-menu badge for pending reports (`GetAdminQueueCounts`) - the e-mail is the signal for now.
+- Two chat reports sent at the same moment by the same player (a double submit) can both pass the "nothing waiting"
+  check and send two e-mails - accepted (no lock for it).
 - Other surfaces with one player's text that have no Report yet: ratings, partner-finder listings, pair/team names,
   organisation page sections.
 - (Decided 2026-12-02) Reports about a deleted account are kept without the link; no retention limit is set yet - a

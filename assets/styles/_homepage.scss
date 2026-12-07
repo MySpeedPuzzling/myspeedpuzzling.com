@@ -65,6 +65,10 @@ $home-subline: #1f2430;
     right: 3rem;
     bottom: 8.5rem;
     display: flex;
+    // Its own width: placed from the middle on a phone, an absolute box would otherwise get only the right half of the
+    // screen and the second figure would run past its edge (Jan 2026-12-07, iPhone)
+    width: max-content;
+    max-width: calc(100vw - 2rem);
     align-items: center;
     gap: .625rem;
     padding: .5rem 1.125rem .5rem .5625rem;
@@ -388,8 +392,12 @@ main:has(.home-closing) ~ .site-footer {
         }
     }
 
+    // On a narrow phone (360 px) and in the longer languages the link takes two lines: balanced, the arrow on the
+    // second one with its last word (Jan 2026-12-07)
     .home-hero-browse {
         margin-top: .9375rem;
+        padding: 0 .5rem;
+        text-wrap: balance;
     }
 
     .home-hero-pill {

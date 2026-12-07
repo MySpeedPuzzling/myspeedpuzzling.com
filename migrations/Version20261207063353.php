@@ -10,11 +10,11 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20261207003023 extends AbstractMigration
+final class Version20261207063353 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return '';
+        return 'Missed barcode scans (ean_scan_miss) - docs/features/barcode-scanner/scan-misses.md';
     }
 
     public function up(Schema $schema): void

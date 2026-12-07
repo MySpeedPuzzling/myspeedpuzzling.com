@@ -334,10 +334,13 @@ a.popular-event-name:hover {
     color: $primary;
 }
 
+// Up to 4 pictures inside the card's 15rem: 4 x 48 px + 3 gaps = 210 px of the ~214 px it holds (60 px spilled over
+// its right edge); clipped so a future change can never push a picture out of the card again
 .popular-event-puzzles {
     display: flex;
     gap: .375rem;
-    height: 60px;
+    height: 48px;
+    overflow: hidden;
 }
 
 .popular-event-puzzle {
@@ -345,8 +348,12 @@ a.popular-event-name:hover {
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 60px;
-    height: 60px;
+    width: 48px;
+    height: 48px;
+
+    .lazy-img-wrapper {
+        background-color: transparent;
+    }
 }
 
 .popular-event-figure {

@@ -100,6 +100,8 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Services/PuzzleIntelligence/PuzzleIntelligenceRecalculator.php' => 'Background: picks the players and puzzles to recompute - the calculators leave suspicious results out.',
         'Services/PuzzlingTeamMemberConversion.php' => self::WRITE,
         'Services/SeriesEditions/SeriesEditionReconciler.php' => self::WRITE,
+        'Entity/GalleryItem.php' => self::WRITE . ' A result put into an album by its id (docs/features/galleries.md) - the album shows it only while it is shown to others (ResultPhotosVisibility leaves a suspicious one out).',
+        'Entity/EventHiddenResult.php' => self::WRITE . ' An event team hides one result from the event\'s Community photos, by its id - no figure.',
     ];
 
     public function testEveryReadOfSolvingResultsIsADecision(): void

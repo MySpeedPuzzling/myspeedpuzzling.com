@@ -48,6 +48,12 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         // Standings (competition toolkit A6) sum the event's rounds - an event with rounds is refused
         // (SeriesConversionBlocker::Rounds), so only an empty standing of a round-less event goes with it
         'competition_standing.competition_id' => self::CASCADES,
+        // Photos uploaded to the event (docs/features/galleries.md §4.6) and the finishes its team hid from Community:
+        // they belong to the event. With keepAsEdition the row stays (an edition now), so they stay with it; without
+        // it they would go with the row - E2 makes the conversion refuse while event photos exist (a blocker of its
+        // own) and turns this into REFUSED; until then no upload route exists, so there are none to lose
+        'event_photo.competition_id' => self::CASCADES,
+        'event_hidden_result.competition_id' => self::CASCADES,
         // An organizer's results sheet tab (docs/features/event-results-import): its event has a round, so the conversion
         // refuses it (SeriesConversionBlocker::Rounds); were it gone, the tab is "detached" and never imports it again
         'event_results_sheet_tab.competition_id' => self::DETACHED,

@@ -202,6 +202,8 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Services/RoundResults/RoundResultsReconciler.php' => self::NEUTRAL,
         'Services/SeriesEditions/SeriesEditionReconciler.php' => self::NEUTRAL,
         'Services/TimesLeaderboardSql.php' => 'performance: checks a Times board snapshot\'s stored best time by its id (equal seconds, not waiting for verification) - a timed row the board took, an unfinished result is never one.',
+        'Entity/GalleryItem.php' => self::NEUTRAL,
+        'Entity/EventHiddenResult.php' => self::NEUTRAL,
     ];
 
     public function testEveryReaderOfSolvingTimesDecidesAboutAnUnfinishedResult(): void

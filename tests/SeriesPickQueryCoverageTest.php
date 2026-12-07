@@ -44,6 +44,7 @@ final class SeriesPickQueryCoverageTest extends TestCase
         'Query/SearchPuzzle.php' => self::NOT_A_TIMES_EVENT,
         'Services/Badges/AchievementFirstMetDates.php' => self::RULES_ELSEWHERE,
         'Services/ParticipantImport/SiteSnapshotReader.php' => self::ROUND_LEVEL,
+        'Entity/EventHiddenResult.php' => self::NOT_A_TIMES_EVENT . ' event_hidden_result names the event a hidden result is hidden on (docs/features/galleries.md) - the Community photos read pst.competition_id of its one event.',
     ];
 
     public function testEveryReadOfATimesEventDecidesSeriesPicks(): void

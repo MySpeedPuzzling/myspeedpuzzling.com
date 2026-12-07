@@ -216,7 +216,7 @@ final class UnlistedPuzzlesTest extends KernelTestCase
         $similar = $this->resultRow($import, $sheet, 'Zq Pair My Harbour Copy', 750, 'Zqpair', '2024-01-12', 2600);
         // A result without any date has nothing to be written with: it stays unlisted
         $month = $this->undatedRow($import, $sheet, 'Zq Pair My Harbour Copy', 750, 'Zqpair', 2300);
-        $owned = $this->ownedRow($import, $sheet, 'Zq Pair My Harbour Copy', 750, 'Zqpair', ['comment' => 'Box a bit torn']);
+        $owned = $this->ownedRow($import, $sheet, 'Zq Pair My Harbour Copy', 750, 'Zqpair', ['comment' => 'Box a bit torn', 'copies' => 3]);
         $wish = $this->wishRow($import, $sheet, 'Zq Pair My Dream Copy', 1000, 'Zqpair');
         $this->pair($import);
         $this->keepUnlisted($import, $player, 'Zq Pair My Harbour Copy', 'Zq Pair My Dream Copy');
@@ -263,10 +263,10 @@ final class UnlistedPuzzlesTest extends KernelTestCase
         self::assertSame($byRow[$new]['converted_solving_time_id'], $this->rowNow($new)['solving_time_id']);
         self::assertSame(['profile', $typedEqual], [$this->rowNow($equal)['already_yours_how'], $this->rowNow($equal)['already_yours_solving_time_id']]);
 
-        // What the player owns is in their collection, with the row's comment
+        // What the player owns is in their collection, with the row's comment and number of copies
         self::assertSame(
-            [['puzzle_id' => $catalogue, 'comment' => 'Box a bit torn']],
-            $this->pairingDatabase()->fetchAllAssociative('SELECT puzzle_id, comment FROM collection_item WHERE player_id = :id AND collection_id IS NULL', ['id' => $player->id->toString()]),
+            [['puzzle_id' => $catalogue, 'comment' => 'Box a bit torn', 'copies' => 3]],
+            $this->pairingDatabase()->fetchAllAssociative('SELECT puzzle_id, comment, copies FROM collection_item WHERE player_id = :id AND collection_id IS NULL', ['id' => $player->id->toString()]),
         );
 
         $pairing = $this->pairingNow($outcome->pairingId);

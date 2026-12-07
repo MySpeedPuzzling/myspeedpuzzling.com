@@ -68,7 +68,7 @@ unlisted_result     id, unlisted_puzzle_id, player_id, seconds_to_solve (null = 
                     said_already_on_profile, counted_on_its_own ("these are two"),
                     pairing_id, converted_solving_time_id, converted_at, converted_created, made jsonb, kept_reason
 unlisted_ownership  id, unlisted_puzzle_id, player_id, kind (owned | wish_list), comment, collection_label,
-                    import_row_id, created_at, pairing_id, converted_item_id, converted_at, converted_created,
+                    copies (1 unless an owned row said more), import_row_id, created_at, pairing_id, converted_item_id, converted_at, converted_created,
                     made jsonb, kept_reason                                 unique (unlisted_puzzle_id, kind)
 unlisted_pairing    id, request_id (unique), player_id, unlisted_puzzle_id (SET NULL - the record outlives the
                     puzzle), unlisted_puzzle_key (copied), puzzle_id, state
@@ -302,7 +302,8 @@ add-result form (controllers, form types, messages, handlers) is touched, and th
      through on the unlisted page - whatever would be a question to the player publishes nothing.
    `ImportResultQuestionsParityTest` runs the same cases through an "Add" and through a pairing and compares what
    came of them.
-4. **A mark** (`convertOwnership()`): owned → an item of the system collection unless one is there (never touched),
+4. **A mark** (`convertOwnership()`): owned → an item of the system collection with the row's comment and number of
+   copies (`unlisted_ownership.copies`, from a Copies column - since 2026-12-07) unless one is there (never touched),
    honouring the wish list's "remove when added to my collection" (written down for Undo); wish → a wish list item
    unless the puzzle is on the list, owned or solved.
 5. **The end** (`finish()`): what is owed for the results the pairing made - `ImportedResultsFollowUp`, as a batch
@@ -399,9 +400,8 @@ Cron (lily): `17 5 * * * … php bin/console myspeedpuzzling:pair-unlisted-puzzl
 - **Answers to the pairing's questions**: a result kept for `similar_result_exists`, `somebody_elses_result`,
   `unusual_time`, `first_try_taken` has no "add it anyway" on the unlisted page yet.
 - **The player's own fields and notes** of an unlisted row are not stored with the unlisted result and are not
-  written when it is paired (they are still on the import's row while its content is kept). **Nor is its number of
-  copies** (a Copies column, `value-readers.md` "Copies"): `unlisted_ownership` has no column for it, so an item made
-  by a pairing has 1 (docs/TODO.md "Home collection").
+  written when it is paired (they are still on the import's row while its content is kept). Its number of copies
+  is kept (`unlisted_ownership.copies`, 2026-12-07).
 - **Export**: no sections `unlisted_puzzles` / `unlisted_results` / `unlisted_collection_items` in the library export.
 - **Admins**: no page for pairings and no admin Undo; a pairing is on `unlisted_pairing`, what it made by
   `unlisted_result.pairing_id` / `converted_solving_time_id`, a deleted result whole in `solving_time_graveyard`.

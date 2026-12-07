@@ -60,9 +60,6 @@ that would otherwise be forgotten. Newest section on top.
 
 - [x] The Panther suite (not run by CI) had drifted red on `main` (found 2026-12-07, fixed the same day, test drift only): the preselected default collection's × sat where WebDriver clicks (`openTomSelect()`/`chooseInTomSelect()`), the brand list now loads after the page, and the co-puzzler picker counts days on the browser's real clock (`browserClockAtTestClock()`).
 
-- [ ] A puzzle of an import kept as unlisted loses the row's number of copies (a Copies column): `unlisted_ownership`
-  has no column for it, so the item a pairing makes has 1 (`docs/features/data-import/unlisted-puzzles.md` "Left for
-  later") - needs a column + carrying it in `UnlistedRowWriter` / `UnlistedPairer`.
 - [ ] The sort's idle DOM catch-up waits while the focus stays inside the list (a keyboard user tabbing through cards
   keeps the CSS `order` until they leave it) - fine for now, revisit if it shows
 

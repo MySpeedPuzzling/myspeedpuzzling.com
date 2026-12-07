@@ -32,7 +32,14 @@
 
         <a class="popular-row-name" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>
 
-        <span class="popular-row-meta">{{ puzzle.manufacturerName }} · {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}</span>
+        {# The brand links its hub (the catalogue's cross-links, docs/features/seo) - quiet, like the text around it #}
+        <span class="popular-row-meta">
+            {%- if puzzle.manufacturerSlug is not null -%}
+                <a class="popular-row-brand" data-turbo-frame="_top" href="{{ path('brand_puzzles', {slug: puzzle.manufacturerSlug}) }}">{{ puzzle.manufacturerName }}</a>
+            {%- else -%}
+                {{ puzzle.manufacturerName }}
+            {%- endif %} · {{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw -}}
+        </span>
 
         <span class="popular-row-figures puzzle-times-info">
             {% if entry is not null %}

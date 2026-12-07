@@ -65,6 +65,49 @@ Search, filters and their results behave exactly as today. Only the starting vie
   `?period=month` shows the same Trending cards as a switch to it. One read-time guard covers the week, the picked window
   and the strips (still 2 statements). 32 Trending cards are stored so 12 remain after the skip and the guard.
 
+### Visual direction A · Chart (Jan 2026-12-07)
+
+**Jan 2026-12-07: visual direction A, ladder-style movement, pictures in their own shape like recent times, all three
+data extras, advent days not collapsed.** Clean, compact, minimal (on a phone at least). Design of record: the canvas
+"A · Chart" (web 375, desktop 1280, iOS, Android artboards).
+
+- **Rows** (`puzzle/_popular_row.html.twig`, week, month **and** All time on the starting view; search and filter
+  results keep `_puzzle_item.html.twig`): place (13 px, grey, tabular) + the movement under it, the cover at its own
+  shape, the name (2 lines; 1 on a desktop), "Brand · N pieces" (muted; the brand links its hub, quietly), "N puzzlers"
+  (bold; All time: the completed count) + the one chip (+ "Used at N competitions" when the chip names no event, cut with
+  …), the viewer's best time, the statuses (`puzzle-badges-<id>`, only when some), and a quiet ⋯ menu (Android ⋮ 48 dp)
+  with the card's actions. The whole row opens the puzzle (the name's link stretched over it; the brand, the chip and
+  the menu above). Top 3 not styled apart. Desktop: two columns, "N puzzlers" in its own right column.
+- **Rank movement** (the extra 1): against the previous window of the same length - the week against the 7 days before
+  it, the month against the 30 days before - ranked in the 10-minute refresh by the same statement
+  (`GetPopularPuzzles::ranking()` with `:now` = the window's start, counted as it was then) **under today's visibility
+  rule** (`visibleAt` = now: a puzzle secret now ranks for nobody there either), top 100. Stored as
+  `PopularRankingPayload::$previousRanks` (only the ranking's own puzzles), turned into `PopularMove` per row
+  (`PopularPuzzle::$rank` = the place shown after the read-time guard). Ladder look (`puzzle/_popular_move.html.twig`
+  reusing `.lb-move-up|down|new`): ▲ N green, ▼ N quiet grey, "New" violet (not in the previous top 100), nothing for the
+  same place; a sentence for screen readers (`popular_puzzles.move.week|month.*`). **All time: no movement** (no
+  earlier list is kept; the most-solved order barely moves in a week).
+- **Pictures at their own shape everywhere on this view** (rows, Trending, event covers): `lazy_puzzle_image(...,
+  shaped: true)` sizes the wrapper - and its grey placeholder - to the picture's computed box (`lazy-img-shaped`, the
+  picture fills it, rounded corners clip it); without a ratio it stays the square. Row covers through
+  `_puzzle_row_image.html.twig` `shaped: true` (80 px, scaled ×0.9 = 72 px below 380 px with `zoom`, never squeezed
+  into the square). No shadows, no gradient washes.
+- **Section heads**: h2 19 px / 600 (22 px from `lg`); a muted subtitle beside Trending ("Taking off compared with a
+  usual week") and the events ("Where puzzlers met") on a desktop only.
+- **Trending tiles** (the extra 2): picture bottom-aligned in a row as tall as the tile is wide (names line up), name (2
+  lines), brand, the green reason - "N puzzlers · new" (nobody in the 4 weeks before) or "N · usually M a week", M =
+  the 4 weeks before / 4 rounded, "usually under 1 a week" below 4 in those weeks (`PopularStripPuzzle::usualWeek()`,
+  `before` in `popular_strips_v3`). Tile width: web 112, iOS 120, Android 124 (M3 carousel corners 28 dp). Advent days
+  stay separate tiles.
+- **Event cards** (the extra 3): the logo (`logo|thumbnail('puzzle_small')`, 40 px rounded square) or the name's
+  initials on a soft coral square (`PopularEvent::initials()`), the name (2 lines), one meta line - Online / Online
+  series / Series / "City · 5 Dec" of a one-time event (`events_date('MMMd')`) - up to 3 covers at their own shape
+  (64 px, 72 on a desktop), "N puzzlers this week ›"; the whole card opens the event. Logo, location, first day and
+  online ride in `popular_strips_v3` (the secret and draft rules unchanged). iOS: filled cards (#f2f2f7, 16 px corners);
+  Android: outlined, 12 dp corners, round logo.
+- **Heights at 375 px** (preview data): "Popular" at 787 px (was 717 - the strips grew by the reason line and the
+  event card's meta + covers), the 10th row ends at 1,723 px (was 2,185). CLS 0.0004 (375) / 0.0003 (1280).
+
 ## Ranking rules (one definition, `PopularPuzzles`)
 
 A result counts when it is: finished (`CountsAsSolve`), not suspicious, **entered** in the window (`tracked_at >= since`)
@@ -142,8 +185,9 @@ set `hide_until` ahead, render again → absent. Register new routes taking a pu
 
 ## Caching and performance
 
-- One shared app-cache entry per payload (Redis `cache.app`, keys versioned: `popular_puzzles_v2_week`,
-  `popular_puzzles_v2_month`, `popular_strips_v2`, All time's first page `initial_puzzles_v7`, the starting view's count
+- One shared app-cache entry per payload (Redis `cache.app`, keys versioned: `popular_puzzles_v3_week`,
+  `popular_puzzles_v3_month` (v3: the previous window's places), `popular_strips_v3` (v3: Trending's baseline, the
+  events' logo, place, day, online), All time's first page `initial_puzzles_v7`, the starting view's count
   `puzzle_starting_count_v1`), **fully hydrated** (rows, tags, offer
   counts, difficulty data, chip data) so the warm page costs the same statements as today plus the read-time visibility
   guard (1-2 PK statements). Expiry 30 minutes.
@@ -171,7 +215,9 @@ set `hide_until` ahead, render again → absent. Register new routes taking a pu
 
 ## UI (as built, PR 1)
 
-Plan first, then what the build did where it differs.
+Plan first, then what the build did where it differs. **The look of the rows, the strips and the heads changed with
+direction A** ("Visual direction A · Chart" above) - where a bullet below says otherwise about rows, cards or
+thumbnails, that section wins.
 
 - Reuse the existing puzzle row/card markup of the list (`PuzzleSearch` templates) - same look as today; the row's count
   shows "N players" for week/month (existing "solved" count for All time). The chip sits on the row's meta line.

@@ -212,7 +212,8 @@ final class CatalogueCrossLinksTest extends WebTestCase
      */
     private static function cardBrandLinks(Crawler $crawler): array
     {
-        return $crawler->filter('.puzzle-list-item .manufacturer-name a')->each(
+        // The cards, and the chart rows of the puzzle database's starting view
+        return $crawler->filter('.puzzle-list-item .manufacturer-name a, .popular-row-meta a.popular-row-brand')->each(
             static fn (Crawler $link): string => (string) $link->attr('href'),
         );
     }

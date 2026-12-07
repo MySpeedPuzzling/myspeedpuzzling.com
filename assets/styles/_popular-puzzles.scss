@@ -331,14 +331,16 @@ $popular-hairline: #eef1f5;
     text-overflow: ellipsis;
 }
 
-// Why it is here: "18 puzzlers · new" / "12 · usually 3 a week"
+// Why it is here: "18 puzzlers · new" / "12 · usually 3 a week" - two lines at most (a tile is 112 px narrow)
 .popular-card-reason {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
     color: #1d7a4f;
     font-size: .75rem;
     font-weight: $font-weight-medium;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    line-height: 1.25;
 }
 
 // Android: the Material 3 carousel's 28 dp corners
@@ -578,6 +580,18 @@ a.popular-event-link:hover .popular-event-name {
 
     &:hover,
     &:focus {
+        color: $gray-900;
+        text-decoration: underline;
+    }
+}
+
+.popular-row-brand {
+    position: relative;
+    z-index: 2;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
         color: $gray-900;
         text-decoration: underline;
     }

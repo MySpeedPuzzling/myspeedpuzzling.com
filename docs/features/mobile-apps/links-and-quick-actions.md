@@ -209,22 +209,33 @@ opened the browser, so the player left the app to finish. Now `confirm_account_d
 is on `NativeAppLinks::ROUTES` (tab Me): AASA, Android filter, `tab` rule, `IncomingLinks.carriesSecret` in both shells
 (a Debug build never forwards it to another host). In the app:
 - the link opens the last-chance page as a pushed page in the Me tab; the GET deletes nothing (a repeated GET -
-  Hotwire iOS #274 - is harmless), the deletion is the page's CSRF + checkbox POST (`data-turbo="false"`, a plain
-  WebView form POST; inferred from the sign-in link's plain POST, not walked: Android turns its redirect into a visit
-  itself, iOS loads it in the WebView), landing on `/account-deleted`. Deleting the account the app is signed in to
-  is a sign-out reported by the Me tab: on **iOS** the goodbye page stays in front and every other tab starts over
-  (`TabStartOver.tabsToStartOver`); on **Android** a sign-out reported by another tab than Home lands at Home
-  (`TabStartOver.plan`, `landAtHome`) - the welcome page replaces the goodbye page after a moment and Me starts over.
-  Read from the shells' code, not walked;
+  Hotwire iOS #274 - is harmless). **In the apps the deletion form goes through Turbo** (`data-turbo-action="replace"`;
+  the web keeps its plain `data-turbo="false"` form): the walk of 2026-12-07 showed that a plain WebView POST answered
+  with a page (the unticked re-render, a dead link) loads it without Hotwire's bridge - Android logged `turboNative is
+  not defined` and the tab's next link never loaded. So every answer to the POST is a redirect or a 422 (the unticked
+  re-render, an expired / used link, a failure), and the goodbye page replaces the last-chance page (Back never
+  returns to a used link). Continue (the other-account question) was a Turbo form already (303 to the link);
+- after deleting **the account the app is signed in to** (a sign-out reported by the Me tab): on **iOS** the goodbye
+  page stays in front, the other tabs start over, Back shows the Me tab's sign-in gate (`TabStartOver.tabsToStartOver`);
+  on **Android** a sign-out reported by another tab than Home lands at Home (`TabStartOver.plan`, `landAtHome`) - the
+  welcome page is in front within 2 s, the goodbye page is hardly seen (decision for Jan, docs/TODO.md);
+- after deleting **another account**: "The account A has been deleted. You're still signed in as B." + Back to my
+  profile (`AccountDeletedController`, a one-time session marker); Back shows B's You page;
 - **signed in to another account** than the link's, the page asks first ("This link deletes another account" -
   Continue / Delete nothing), web and apps; only the recorded Continue lets the deletion POST through
   (`docs/features/account-deletion.md` "In the apps, and a link of another account", `AccountDeletionOtherAccountTest`);
 - signed out or signed in to the link's own account: as on the web (the own account is signed out before the delete).
 
 Rollout: iOS needs no build (AASA from the server through Apple's CDN, routing from the path configuration); Android
-compiles the filter - the next build. Not run in either shell yet (simulator / emulator walk skipped, 2026-12-07):
-the page in the Me tab, the plain POST and its landing, the unticked re-render (200), the other-account question.
-Real phone only: the link from Mail / Gmail into the app through the verified association.
+compiles the filter - the next build.
+
+**Walked 2026-12-07** against a local server (dev, throwaway database), iOS 26.1 simulator (XCUITest, the link handed
+to the app as at a cold start by a scratch-only hook - the same `IncomingLinks.appURL` + `openIncoming` path) and the
+Android emulator (`am start` with the link, `-Pmsp.linkHost=localhost`): the question in the Me tab, Continue, the
+last-chance page with "You stay signed in as B", the unticked submit (422, "Please tick the box"), the deletion of the
+other account and its goodbye page, Back; the own account's link, deletion, goodbye page, signed out, Back. Before the
+Turbo change Android stuck after the plain POST (above). Real phone only: the link from Mail / Gmail into the app
+through the verified association.
 
 ## Changing the list
 

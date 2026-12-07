@@ -172,7 +172,7 @@ final class AccountDeletionOtherAccountTest extends WebTestCase
 
         // Without the box ticked it still deletes nothing
         $this->confirm($browser, $path, ticked: false);
-        self::assertResponseIsSuccessful();
+        self::assertResponseStatusCodeSame(422);
         self::assertNotNull($this->reloadAccount($browser, $leaving));
 
         $this->confirm($browser, $path);
@@ -201,6 +201,30 @@ final class AccountDeletionOtherAccountTest extends WebTestCase
 
         $browser->request('GET', '/en/edit-profile');
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * The deletion form: a plain form on the web (as always), through Turbo in the apps - a plain WebView POST answered
+     * with a page loads it without Hotwire's bridge and the tab's next visit fails (Android walk 2026-12-07). The
+     * goodbye page replaces the last-chance page, so Back never returns to a used link.
+     */
+    #[DataProvider('clients')]
+    public function testTheDeletionFormGoesThroughTurboOnlyInTheApps(null|string $userAgent): void
+    {
+        $browser = $this->client($userAgent);
+        [$leaving] = $this->seedAccountWithPlayer($browser);
+        $path = $this->deletionPath($browser, $leaving);
+
+        $form = $browser->request('GET', $path)->filter('form[action="' . $path . '"]');
+        self::assertCount(1, $form);
+
+        if ($userAgent === null) {
+            self::assertSame('false', $form->attr('data-turbo'));
+            self::assertNull($form->attr('data-turbo-action'));
+        } else {
+            self::assertNull($form->attr('data-turbo'));
+            self::assertSame('replace', $form->attr('data-turbo-action'));
+        }
     }
 
     /**

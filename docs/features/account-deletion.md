@@ -75,9 +75,11 @@ App Store guideline 5.1.1(v): a player must be able to delete the account inside
 app (Me → Edit profile → Delete my account); the e-mailed link now opens the app too (`NativeAppLinks::ROUTES`
 `confirm_account_deletion` → tab Me, the AASA, the Android App Links filter, both shells' `carriesSecret` -
 `docs/features/mobile-apps/links-and-quick-actions.md` "E-mailed account links"), so the confirmation stays in the app
-when the mail is read on the phone. Same page, same POST as on the web; the goodbye page reports the sign-out to the
-app's tabs (`auth-state`): on iOS it stays in front and the other tabs start over, on Android the sign-out lands at
-Home (the welcome page replaces the goodbye page after a moment) - read from the shells, not walked yet.
+when the mail is read on the phone. Same page; in the apps its deletion form goes through Turbo (the web keeps the
+plain form), so every answer to the POST is a redirect or a 422 - a plain WebView POST answered with a page broke the
+tab's Hotwire session (walk 2026-12-07, mobile-apps/links-and-quick-actions.md "Account deletion link"). The goodbye
+page reports the sign-out to the app's tabs (`auth-state`): on iOS it stays in front and the other tabs start over, on
+Android the sign-out lands at Home within 2 s (walked; decision for Jan in docs/TODO.md).
 
 **A link of another account** (`ConfirmAccountDeletionController`, web and apps): the link deletes only the account it
 was issued for, but in the app there is no address bar, so a player signed in to account B who opens A's link (a shared
@@ -89,7 +91,10 @@ consent in the session (token hash + the account signed in now, 10 minutes) and 
 the last-chance page with "Only A will be deleted. You stay signed in as B." The deletion POST (CSRF + checkbox, as
 before) without that recorded consent goes back to the question (303) and deletes nothing; a crafted query, a Continue
 token of another link, or a consent given while signed in as another account do not count. After the deletion B stays
-signed in and the consent is removed. Signed out or signed in to the link's own account nothing changed (no session
+signed in and the consent is removed; the goodbye page then says "The account A has been deleted. You're still
+signed in as B." with Back to my profile (`AccountDeletedController`, a one-time marker the deletion puts in the session
+right before the redirect - read once, only for the account that left it; the own-account and signed-out goodbye page
+is unchanged). Signed out or signed in to the link's own account nothing changed (no session
 touched for an anonymous visitor). The one web change: a browser signed in to another account used to delete in one
 step. Tests: `AccountDeletionOtherAccountTest` (web + iOS + Android user agents), `EmailedAccountLinksTest`.
 

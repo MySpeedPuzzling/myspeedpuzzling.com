@@ -145,7 +145,8 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
 
         $crawler = $this->confirm($browser, $token, ticked: false);
 
-        self::assertResponseIsSuccessful();
+        // 422: in the apps the form goes through Turbo, which shows a form's answer only as a redirect or an error status
+        self::assertResponseStatusCodeSame(422);
         self::assertStringContainsString('tick the box', $crawler->filter('main')->text());
         self::assertNotNull($this->reloadAccount($browser, $userAccount));
         self::assertNotNull($this->reloadPlayer($browser, $player));
@@ -266,9 +267,10 @@ final class ConfirmAccountDeletionControllerTest extends WebTestCase
         self::assertStringContainsString('Nothing has been deleted', $crawler->filter('main')->text());
         self::assertCount(0, $crawler->filter('form input[name="confirm"]'), 'No delete button on a dead link');
 
-        // Even a POST against it must be a no-op
+        // Even a POST against it must be a no-op (422, the dead-link page)
         $this->confirm($browser, $token, ticked: true);
-        self::assertResponseIsSuccessful();
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Nothing has been deleted', (string) $browser->getResponse()->getContent());
         self::assertNotNull($this->reloadAccount($browser, $userAccount));
     }
 

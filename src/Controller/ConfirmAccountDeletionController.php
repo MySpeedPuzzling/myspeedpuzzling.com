@@ -96,9 +96,9 @@ final class ConfirmAccountDeletionController extends AbstractController
         try {
             $userAccount = $this->validateAccountDeletionToken->validate($token);
         } catch (AccountDeletionTokenExpired) {
-            return $this->renderDeadLink('expired');
+            return $this->renderDeadLink($request, 'expired');
         } catch (InvalidAccountDeletionToken) {
-            return $this->renderDeadLink('invalid');
+            return $this->renderDeadLink($request, 'invalid');
         }
 
         $signedIn = $this->getUser();
@@ -181,11 +181,11 @@ final class ConfirmAccountDeletionController extends AbstractController
             $reason = $exception->getPrevious();
 
             if ($reason instanceof AccountDeletionTokenExpired) {
-                return $this->renderDeadLink('expired');
+                return $this->renderDeadLink($request, 'expired');
             }
 
             if ($reason instanceof InvalidAccountDeletionToken) {
-                return $this->renderDeadLink('invalid');
+                return $this->renderDeadLink($request, 'invalid');
             }
 
             $this->logger->error('Account deletion failed', [
@@ -193,7 +193,7 @@ final class ConfirmAccountDeletionController extends AbstractController
                 'user_id' => $userAccount->userId,
             ]);
 
-            return $this->renderDeadLink('failed');
+            return $this->renderDeadLink($request, 'failed');
         }
 
         if ($deletedOtherAccount !== null) {
@@ -266,16 +266,20 @@ final class ConfirmAccountDeletionController extends AbstractController
             'signed_in_as' => $signedInAs,
             // Apple keeps billing a deleted account's subscription, Google's is cancelled with it (H §17)
             'living_store_subscription' => $player === null ? null : $this->getLivingStoreSubscription->storeOfPlayer($player->id->toString()),
-        ]));
+        ], new Response(status: $confirmationMissing ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK)));
     }
 
-    private function renderDeadLink(string $outcome): Response
+    /**
+     * Answering the deletion POST it is a 422: in the apps the form goes through Turbo, which shows only a redirect or an
+     * error status (a 200 would be discarded); on the web the plain form shows it all the same
+     */
+    private function renderDeadLink(Request $request, string $outcome): Response
     {
         return $this->keepReferrerOnSite($this->render('account_deletion_dead_link.html.twig', [
             'outcome' => $outcome,
             'headline' => $this->translator->trans('account_deletion.' . $outcome . '.headline'),
             'message' => $this->translator->trans('account_deletion.' . $outcome . '.message'),
-        ]));
+        ], new Response(status: $request->isMethodSafe() ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY)));
     }
 
     private function keepReferrerOnSite(Response $response): Response

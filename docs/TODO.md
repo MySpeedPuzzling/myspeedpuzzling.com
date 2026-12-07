@@ -1392,6 +1392,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       stored name. Promised to Sarah (MSP #544, follow-up F257).
 - [ ] Events page: visible 'Organizers' entry to the organizations directory, organizations as first results in the
       events search, organizer name on one-time event rows. Promised to Sarah (MSP #544, follow-up F258).
+- [ ] Filter results and collection puzzles by the player's own fields and tags (My fields), e.g. to count puzzles
+      bought vs. traded for in a year. Promised to Riley (MSP #548, follow-up F266).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 
@@ -2490,3 +2492,23 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Look at "Passed to the team" after a few weeks: do moderators use it, do they miss a notification when the team decides (no notifications by default - Jan's call pending)?
 - [ ] Internal API work lists (change / merge requests): say when an item is with the team (`GetModerationEscalations::latestFor()`), so a script does not decide it unknowingly
 - [ ] A moderator's direct edit can close an escalated change request as "Already done" - accepted for now, see the doc's "Known ways around the lock"
+
+## Galleries and event photos (`docs/features/galleries.md`, "As built (G0)")
+- [ ] The card's fonts: Rubik has no CJK glyphs (`assets/fonts` holds Rubik, Courier Prime, Lazy Dog only), so a Japanese
+      card or a CJK title draws boxes - pick and bundle a CJK fallback (e.g. Noto Sans JP) for `PhotoCollageCard` before G1 ships the card
+- [ ] `ConvertCompetitionForeignKeyCoverageTest`: `event_photo.competition_id` / `event_hidden_result.competition_id` turn from
+      "cascades" to REFUSED with E2 (`ConvertCompetitionToSeries` `keepAsEdition: false` refused while photos exist)
+- [ ] `DeleteCompetitionSeriesHandler` (editions deleted by one statement) must queue `DeleteEventPhotoFiles` for its
+      editions' photos with E2 - until then only `DeleteCompetitionHandler` does (and the daily prune catches the rest)
+- [ ] `PruneEventPhotoFilesHandler`: a console command and the daily lily cron with E2 (handler only in G0)
+- [ ] Gallery items and event hides of a result removed by `AutoRemoveCertainDuplicateHandler` (or brought back by its Undo
+      or the graveyard restore) do not come back - only "Keep this one" moves them (accepted, §4.7)
+- [ ] Purge by URL on removal for result and event photos (Q 8: cache expiry accepted for v1; `ImageCachePurgeList`)
+- [ ] App share sheets: link and card together need a new binary (iOS `[url, file]`, Android `EXTRA_TEXT` + `EXTRA_STREAM`)
+- [ ] App Links / Universal Links for `/g/{token}` (`NativeAppLinks::TOKEN_PARAMETERS` takes lower-case hex only)
+- [ ] A finish of a round-only secret puzzle shows outside its event on the existing grids (`player_photos`, puzzle pages)
+      and so in albums and the wall - a pre-existing gap of those grids
+- [ ] Five foreign-key indexes of `Version20261207180810` are redundant (their column leads another index of the same table,
+      `.claude/rules/database.md`): `gallery (owner_id)`, `event_photo (competition_id)`, `gallery_item (gallery_id)`,
+      `gallery_viewer (gallery_id)`, `event_hidden_result (competition_id)` - drop them (and mirror in `tests/bootstrap.php`)
+      once the tables grow; harmless while they are small

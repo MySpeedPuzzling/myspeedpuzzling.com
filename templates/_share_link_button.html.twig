@@ -1,0 +1,20 @@
+{#
+    Shares a link: the system share sheet where there is one, otherwise copies the link and says so
+    (share_link_controller.js; in the apps the native share sheet). The generic form of
+    player/_share_profile_button.html.twig (docs/features/galleries.md §6.7): it sends the link and its title only,
+    never an image - both apps' share components share either an image or a link.
+
+    Required variables: url (absolute), title, label, class
+    Optional: copied_label (default "Link copied"), icon (a Bootstrap icon name, default box-arrow-up)
+#}
+<button type="button" class="{{ class }}"
+    {{ stimulus_controller('share-link', {
+        url: url,
+        title: title,
+        copiedLabel: copied_label|default('player_header.link_copied'|trans),
+    }) }}
+    {{ stimulus_action('share-link', 'share') }}
+>
+    <i class="bi bi-{{ icon|default('box-arrow-up') }} me-1" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
+    <span aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
+</button>

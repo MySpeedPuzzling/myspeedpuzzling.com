@@ -31,6 +31,9 @@ final class SolvingTimeDeletionCoverageTest extends TestCase
         'src/Repository/ResultPhotoRepository.php' => 'removes a photo the player took off a result (docs/features/result-photos.md) - never the result',
         'src/Repository/SolvingTimeCustomValuesRepository.php' => 'removes a player\'s own custom values row of a result (docs/features/custom-fields.md) - never the result',
         'src/Repository/RelayResultRepository.php' => 'removes a relay team\'s total (docs/features/event-results-import/solo-and-relays.md §2) after its results went through PuzzleSolvingTimeRepository::delete() - never a result',
+        'src/Repository/GalleryRepository.php' => 'removes a player\'s gallery (docs/features/galleries.md) - its items cascade, the results and their photos stay; it reads which galleries a result covers, never removes one',
+        'src/Repository/GalleryItemRepository.php' => 'removes a finish from an album (docs/features/galleries.md §2.3) - never the result',
+        'src/Repository/EventHiddenResultRepository.php' => 'removes an organiser\'s hide of a finish from the event\'s Community photos (docs/features/galleries.md §2.2) - never the result',
         'src/Repository/WaitingEventLinkRepository.php' => 'removes a waiting event link once it is applied or dropped (docs/features/competitions-management/creation-wizard.md "Backfill") - never the result',
     ];
 

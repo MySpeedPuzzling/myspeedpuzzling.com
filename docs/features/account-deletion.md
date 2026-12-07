@@ -222,6 +222,9 @@ via the test-only `Tests\TestDouble\DeletePlayerThenFail`). The message is route
   2026-10-18 (`players/<id>/results/…`, a cache regenerated on demand);
 - deletes the player's result share images kept on local disk (`ResultImageCache`,
   48 hours, the same `players/<id>/` directory there);
+- deletes the photos they uploaded to events' Community tabs (`competitions/<event>/community/…`,
+  docs/features/galleries.md §4.7): `DeletePlayerHandler` reads their paths and deletes the rows
+  before the player row, the paths travel in `DeletePlayerStoredFiles::$paths`;
 - goes through `FailoverS3Adapter`, so a file still waiting in the upload spool
   (S3 was down when it was uploaded) is dropped from the spool too and the drain
   cron never uploads it later; a delete S3 refuses is queued in the spool for retry;
@@ -236,6 +239,7 @@ via the test-only `Tests\TestDouble\DeletePlayerThenFail`). The message is route
 | Puzzle box photos the player uploaded when adding a puzzle (`puzzle.image`) | Catalogue data, like the puzzle itself (which stays, with `added_by_user_id` nulled). |
 | Change-request images (`proposal-…`) | Moderation/catalogue history, not personal data; an approved one is the puzzle's image. |
 | Competition/series logos | Belong to the event, which stays. |
+| Official photos the player uploaded for an event's team (`competitions/<event>/photos/…`) | The event's photos, like its logo: they stay, `event_photo.official_uploader_id` becomes null (docs/features/galleries.md §4.7). Their galleries go (rows only - the photos in them are the results'). |
 
 Nothing else is stored per player: sell/swap and marketplace listings, chat
 messages and conversations have no uploads.

@@ -20,9 +20,12 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * - every e-mailed account link's token: the account deletion `/delete-account/<token>` and the password reset
  *   `/password-reset/<token>` (64 hex, each a one-hour power over an account; `send_default_pii` sends the URL and the
  *   Referer) - by the routes' loose shape, so a truncated token or one with junk appended goes too;
+ * - every gallery link's token (docs/features/galleries.md §3.4: whoever has it sees the gallery): the short link
+ *   `/g/<token>` and the card `/g/<token>/card-<version>.jpg`, the page at every localised path (`/galerie/`,
+ *   `/<locale>/galerie/`, `/en/gallery/`, `/es/galeria/`, `/ja/ギャラリー/` - the Japanese one also percent-encoded);
  * - the current request's own token wherever it appears (route parameters, query parameters of a logged statement),
- *   when the request is one of the `compete_*` or `participant_claim*` routes, or the account deletion / password
- *   reset page.
+ *   when the request is one of the `compete_*` or `participant_claim*` routes, a gallery link's route (`gallery_link`,
+ *   `gallery`, `gallery_card`), or the account deletion / password reset page.
  * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
  * is read from the request stack each time.
  */
@@ -42,6 +45,12 @@ final readonly class OnlineTokenRedactor
     private const array ACCOUNT_LINK_ROUTES = ['confirm_account_deletion', 'password_reset'];
     private const string ACCOUNT_TOKEN_SHAPE = '[0-9a-zA-Z]{16,}';
     private const string ACCOUNT_TOKEN = '/^' . self::ACCOUNT_TOKEN_SHAPE . '$/';
+
+    /** The routes whose `token` is a gallery link's (docs/features/galleries.md §5.3, §5.4) - `gallery` is localised */
+    private const array GALLERY_ROUTES = ['gallery_link', 'gallery', 'gallery_card'];
+
+    /** The gallery page's path in each language, `/g` the short link (and its card) - the Japanese one also percent-encoded */
+    private const string GALLERY_SEGMENT = '(?:g|galerie|gallery|galeria|ギャラリー|%E3%82%AE%E3%83%A3%E3%83%A9%E3%83%AA%E3%83%BC)';
 
     /** A slash, JSON-escaped or URL-encoded - also encoded twice (a `return=` inside a `return=`) */
     private const string ACCOUNT_SLASH = '(?:\\\\?/|%(?:25)?2F)';
@@ -70,6 +79,10 @@ final readonly class OnlineTokenRedactor
 
         if (self::mayHoldAnAccountLinkPath($text)) {
             $text = (string) preg_replace(self::accountLinkPattern(), '$1' . self::REDACTED, $text);
+        }
+
+        if (self::mayHoldAGalleryPath($text)) {
+            $text = (string) preg_replace(self::galleryPattern(), '$1' . self::REDACTED, $text);
         }
 
         if (self::mayHoldALinkPath($text) === false) {
@@ -148,6 +161,10 @@ final readonly class OnlineTokenRedactor
                 $tokens = [...$tokens, ...array_filter($matches[2], OnlineToken::looksValid(...))];
             }
 
+            if (self::mayHoldAGalleryPath($value) && preg_match_all(self::galleryPattern(), $value, $galleryMatches) !== false) {
+                $tokens = [...$tokens, ...array_filter($galleryMatches[2], OnlineToken::looksValid(...))];
+            }
+
             return array_values(array_unique($tokens));
         }
 
@@ -184,7 +201,7 @@ final readonly class OnlineTokenRedactor
             return $token;
         }
 
-        if (!is_string($route) || !(str_starts_with($route, 'compete_') || str_starts_with($route, 'participant_claim')) || !is_string($token) || OnlineToken::looksValid($token) === false) {
+        if (!is_string($route) || !(str_starts_with($route, 'compete_') || str_starts_with($route, 'participant_claim') || self::isAGalleryRoute($route)) || !is_string($token) || OnlineToken::looksValid($token) === false) {
             return null;
         }
 
@@ -213,6 +230,28 @@ final readonly class OnlineTokenRedactor
         return stripos($text, 'compete') !== false || stripos($text, 'soutezit') !== false || stripos($text, 'claim') !== false;
     }
 
+    /**
+     * A localised route is registered once per locale (`gallery.en`)
+     */
+    private static function isAGalleryRoute(string $route): bool
+    {
+        return in_array(explode('.', $route, 2)[0], self::GALLERY_ROUTES, true);
+    }
+
+    /**
+     * A cheap test before the gallery pattern: a `g` segment (with any slash) or one of the page's localised names
+     */
+    private static function mayHoldAGalleryPath(string $text): bool
+    {
+        return stripos($text, '/g/') !== false
+            || stripos($text, '\\/g\\/') !== false
+            || stripos($text, '%2Fg%2F') !== false
+            || stripos($text, 'galer') !== false
+            || stripos($text, 'galle') !== false
+            || str_contains($text, 'ギャラリー')
+            || stripos($text, '%E3%82%AE') !== false;
+    }
+
     private static function mayHoldAnAccountLinkPath(string $text): bool
     {
         return stripos($text, 'delete-account') !== false || stripos($text, 'password-reset') !== false;
@@ -226,6 +265,17 @@ final readonly class OnlineTokenRedactor
         $slash = self::ACCOUNT_SLASH;
 
         return '~(' . $slash . '(?:delete-account|password-reset)' . $slash . ')(' . self::ACCOUNT_TOKEN_SHAPE . ')(?![0-9a-zA-Z])~i';
+    }
+
+    /**
+     * `/g/<token>`, `/galerie/<token>`, `/<locale>/gallery/<token>`… - also with JSON-escaped or URL-encoded slashes
+     */
+    private static function galleryPattern(): string
+    {
+        $slash = self::SLASH;
+        $character = self::TOKEN_CHARACTER;
+
+        return '~((?:' . $slash . '(?:cs|de|en|es|fr|ja))?' . $slash . self::GALLERY_SEGMENT . $slash . ')(' . $character . '{' . OnlineToken::LENGTH . '})(?!' . $character . ')~i';
     }
 
     private static function pattern(): string

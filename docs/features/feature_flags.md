@@ -59,6 +59,26 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   box to switch it on for that platform.
 - **Removal:** never - it is the permanent switch for old versions (no native code needed).
 
+## Galleries and event photos (`GALLERIES`, `EVENT_PHOTOS`, `EVENT_COMMUNITY_UPLOADS`)
+
+- **Feature:** `docs/features/galleries.md` (§8). `GALLERIES` = player galleries: albums, sharing the photo wall, the
+  `/g/` links and their preview card - and the 3-album cap of free players, which has no flag of its own (Jan, Q 7:
+  the cap is on wherever galleries are). `EVENT_PHOTOS` = an event's Photos card and pages with Official uploads.
+  `EVENT_COMMUNITY_UPLOADS` = Community uploads by any signed-in player, only together with `EVENT_PHOTOS` - a brake on
+  what players upload that keeps the shared finishes and the Official photos.
+- **Flag:** env vars → parameters `galleries`, `eventPhotos`, `eventCommunityUploads` (`config/services.php`, default
+  `0` as the parameter `env(...)` - **no `.env` line**, the `LEGAL_TEXTS_V2` precedent, so production without the
+  variables stays off). Read only through the decision classes `Services\Gallery\GalleriesFeature::isEnabled()` and
+  `Services\EventPhotos\EventPhotosFeature::isEnabled()` / `areCommunityUploadsEnabled()` (`#[Autowire(param: …)]`).
+  `.env.test` sets all three to `1`; dev turns them on in its own `.env.local`.
+- **Gated files:** none yet - G0 (2026-12-07) built the schema, the read model and the card infrastructure, which no
+  route uses. Twig globals `galleries` / `event_photos` come with the first page that needs them (G1 / E1), and then
+  this list names every gated controller and template.
+- **Default:** off. Jan switches them on in production (lily), **never between an iOS/Android submission and its
+  approval** (D14, `docs/features/mobile-apps/README.md` submission day). The Notes for Review of the first submission
+  after `GALLERIES` is on mention the 3-gallery cap.
+- **Removal:** three months after each is on in production with no incident.
+
 ## Privacy policy + Terms drafts of the mobile apps (`LEGAL_TEXTS_V2`)
 
 - **Feature:** the privacy policy and Terms of Service drafts written for the store submissions

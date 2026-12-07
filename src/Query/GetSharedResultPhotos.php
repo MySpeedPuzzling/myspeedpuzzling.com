@@ -10,14 +10,18 @@ use Doctrine\DBAL\ParameterType;
 use Nette\Utils\Json;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Results\GalleryView;
 use SpeedPuzzling\Web\Results\SharedResultPhoto;
 use SpeedPuzzling\Web\Results\SharedResultPhotosStrip;
 use SpeedPuzzling\Web\Results\SharedResultPhotosSummary;
+use SpeedPuzzling\Web\Services\Gallery\GalleryPhotoSources;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\GalleryResolvedBy;
 use SpeedPuzzling\Web\Value\ResultPhotoPaths;
+use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
  * The "See all" photo grids of a puzzle ("Photos from players") and of a player ("Photos") and the count on the links
@@ -34,14 +38,28 @@ use SpeedPuzzling\Web\Value\ResultPhotoPaths;
  *
  * Each list has a summary (how many photos) and its rows (a page of the list); a profile's photo row takes its first
  * photos and the count in one statement (stripOfPlayer()).
+ *
+ * The one photo read model of galleries too (docs/features/galleries.md §2.1, §5.1): every list runs through the same
+ * listedPhotos(), parameterised by its candidates, its visibility fragment and its order, so the grids, the galleries
+ * and an event's Community tab cannot drift apart:
+ * - a gallery (ofGallery()): its source's candidates (GalleryPhotoSource - an album's items, the photo wall's results)
+ *   under ResultPhotosVisibility::sqlShownInOwnersGallery() - the owner's own privacy was the gallery's gate
+ *   (GalleryAccess); the owner gets exactly what a guest with the link gets (sqlShownInOwnersGalleryToEveryone(), no
+ *   HiddenPlayers of theirs);
+ * - an event's Community finishes (communityOfCompetition()): the event's results while it is publicly visible, minus
+ *   the puzzles a round of the event still keeps back and the finishes its team hid.
  */
 readonly final class GetSharedResultPhotos
 {
+    /** Newest result first, each result's cover first - the grids', the photo wall's and the Community tab's order */
+    private const string NEWEST_FIRST = 'photo.solved_at DESC, photo.tracked_at DESC, photo.id DESC, photo.position';
+
     public function __construct(
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
         private ResultPhotosVisibility $resultPhotosVisibility,
         private ClockInterface $clock,
+        private GalleryPhotoSources $galleryPhotoSources,
     ) {
     }
 
@@ -51,7 +69,7 @@ readonly final class GetSharedResultPhotos
             return SharedResultPhotosSummary::none();
         }
 
-        return $this->summary($this->puzzleResults(), ['puzzleId' => $puzzleId]);
+        return $this->summary($this->listedPhotos($this->puzzleResults()), ['puzzleId' => $puzzleId]);
     }
 
     /**
@@ -63,7 +81,7 @@ readonly final class GetSharedResultPhotos
             return [];
         }
 
-        return $this->photos($this->puzzleResults(), ['puzzleId' => $puzzleId], $limit, $offset)[0];
+        return $this->photos($this->listedPhotos($this->puzzleResults()), ['puzzleId' => $puzzleId], $limit, $offset)[0];
     }
 
     public function summaryOfPlayer(string $playerId): SharedResultPhotosSummary
@@ -72,7 +90,7 @@ readonly final class GetSharedResultPhotos
             return SharedResultPhotosSummary::none();
         }
 
-        return $this->summary($this->playerResults(), self::playerParameters($playerId));
+        return $this->summary($this->listedPhotos(self::sqlPlayerResults()), self::playerParameters($playerId));
     }
 
     /**
@@ -84,7 +102,7 @@ readonly final class GetSharedResultPhotos
             return [];
         }
 
-        return $this->photos($this->playerResults(), self::playerParameters($playerId), $limit, $offset)[0];
+        return $this->photos($this->listedPhotos(self::sqlPlayerResults()), self::playerParameters($playerId), $limit, $offset)[0];
     }
 
     /**
@@ -97,30 +115,65 @@ readonly final class GetSharedResultPhotos
             return SharedResultPhotosStrip::none();
         }
 
-        [$photos, $count] = $this->photos($this->playerResults(), self::playerParameters($playerId), $limit, 0);
+        [$photos, $count] = $this->photos($this->listedPhotos(self::sqlPlayerResults()), self::playerParameters($playerId), $limit, 0);
 
         return new SharedResultPhotosStrip($photos, $count);
     }
 
     /**
-     * The results of one puzzle whose photos are listed - driven by the puzzle's results (its foreign key index), only
-     * those with a cover are asked anything more
+     * How many photos of a gallery this viewer is shown - the private owner's warning names it ("these N photos")
      */
-    private function puzzleResults(): string
+    public function summaryOfGallery(GalleryView $gallery, GalleryResolvedBy $resolvedBy): SharedResultPhotosSummary
     {
-        return <<<SQL
-SELECT pst.id
-FROM puzzle_solving_time pst
-WHERE pst.puzzle_id = :puzzleId
-    AND pst.finished_puzzle_photo IS NOT NULL
-SQL;
+        [$listed, $parameters] = $this->galleryListing($gallery, $resolvedBy);
+
+        return $this->summary($listed, $parameters);
+    }
+
+    /**
+     * A page of a gallery's photos for the viewer its GalleryView was read for - whether they may see the gallery at all
+     * is GalleryAccess's question, asked before. The owner gets exactly what a guest with the link gets (the token page),
+     * and so does a viewer who reached it by id (an admin on a report);
+     * the owner's page of every item with the reason one is not shown (`my_gallery`, by id) comes with G2.
+     *
+     * @return list<SharedResultPhoto>
+     */
+    public function ofGallery(GalleryView $gallery, GalleryResolvedBy $resolvedBy, int $limit, int $offset = 0): array
+    {
+        [$listed, $parameters, $order] = $this->galleryListing($gallery, $resolvedBy);
+
+        return $this->photos($listed, $parameters, $limit, $offset, $order)[0];
+    }
+
+    public function summaryOfCompetition(string $competitionId): SharedResultPhotosSummary
+    {
+        if (Uuid::isValid($competitionId) === false) {
+            return SharedResultPhotosSummary::none();
+        }
+
+        return $this->summary($this->communityListing(), ['competitionId' => strtolower($competitionId)]);
+    }
+
+    /**
+     * The shared finish photos of an event - its Community tab (docs/features/galleries.md §3.3) - newest result first
+     *
+     * @return list<SharedResultPhoto>
+     */
+    public function communityOfCompetition(string $competitionId, int $limit, int $offset = 0): array
+    {
+        if (Uuid::isValid($competitionId) === false) {
+            return [];
+        }
+
+        return $this->photos($this->communityListing(), ['competitionId' => strtolower($competitionId)], $limit, $offset)[0];
     }
 
     /**
      * The results one player took part in: tracked by them (custom_pst_player_tracked_at) or a pair/team they are a
-     * member of (custom_pst_team_puzzlers_gin - only its containment form uses it, docs/database-indexes.md)
+     * member of (custom_pst_team_puzzlers_gin - only its containment form uses it, docs/database-indexes.md). Bind
+     * playerParameters(). Public for PhotoWallSource: the photo wall is exactly these results.
      */
-    private function playerResults(): string
+    public static function sqlPlayerResults(): string
     {
         return <<<SQL
 SELECT pst.id
@@ -139,7 +192,7 @@ SQL;
     /**
      * @return array{playerId: string, member: string}
      */
-    private static function playerParameters(string $playerId): array
+    public static function playerParameters(string $playerId): array
     {
         return [
             'playerId' => $playerId,
@@ -148,12 +201,99 @@ SQL;
     }
 
     /**
-     * Every listed photo, one row each, in the list's order: `shown` = the listed results, `photo` = their photos
+     * The results of one puzzle whose photos are listed - driven by the puzzle's results (its foreign key index), only
+     * those with a cover are asked anything more
      */
-    private function listedPhotos(string $candidates): string
+    private function puzzleResults(): string
     {
-        $shown = $this->resultPhotosVisibility->sqlShownToOthers('pst', 'puzzle');
-        $notHidden = $this->hiddenPlayers->sqlExclude('pst.player_id') . $this->hiddenPlayers->sqlExcludeTeam('pst.team');
+        return <<<SQL
+SELECT pst.id
+FROM puzzle_solving_time pst
+WHERE pst.puzzle_id = :puzzleId
+    AND pst.finished_puzzle_photo IS NOT NULL
+SQL;
+    }
+
+    /**
+     * @return array{string, array<string, string>, string} the listing, its parameters and its order
+     */
+    private function galleryListing(GalleryView $gallery, GalleryResolvedBy $resolvedBy): array
+    {
+        $source = $this->galleryPhotoSources->of($gallery->source);
+        // The owner's view is a guest's with the link, whichever way it was reached (G0): nothing that depends on who
+        // looks, nobody hidden by the owner's own blocks
+        $ownersView = $gallery->isOwnersView();
+        // Reached by id (an admin on a report, 3.2) = what the gallery shows to everybody, never what this viewer's own
+        // allow lists add; the viewer's blocks still apply to anyone but the owner
+        $everybodysView = $ownersView || $resolvedBy === GalleryResolvedBy::Id;
+
+        $listed = $this->listedPhotos(
+            $source->candidates(),
+            shown: $everybodysView
+                ? ResultPhotosVisibility::sqlShownInOwnersGalleryToEveryone('pst', 'puzzle', ':ownerId')
+                : $this->resultPhotosVisibility->sqlShownInOwnersGallery('pst', 'puzzle', ':ownerId'),
+            notHidden: $ownersView ? '' : null,
+            columns: ",\n        candidate.item_sort",
+        );
+
+        return [
+            $listed,
+            ['ownerId' => strtolower($gallery->ownerId), ...$source->parameters($gallery)],
+            $source->order(),
+        ];
+    }
+
+    /**
+     * An event's results with a cover, while the event is publicly visible: not those its team hid from Community, not
+     * those of a puzzle a round of the event still keeps back (secret before the reveal, unboxed before the first publish
+     * - RoundPuzzleReveal). Series-level picks (no competition_id) are no edition's. Bind :competitionId.
+     */
+    private function communityListing(): string
+    {
+        $publiclyVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        $candidates = <<<SQL
+SELECT pst.id
+FROM puzzle_solving_time pst
+WHERE pst.competition_id = :competitionId
+    AND pst.finished_puzzle_photo IS NOT NULL
+    AND NOT EXISTS (
+        SELECT 1 FROM event_hidden_result
+        WHERE event_hidden_result.competition_id = pst.competition_id
+            AND event_hidden_result.puzzle_solving_time_id = pst.id
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM competition c
+        LEFT JOIN competition_series cs ON cs.id = c.series_id
+        WHERE c.id = :competitionId
+            AND {$publiclyVisible}
+    )
+SQL;
+
+        return $this->listedPhotos(
+            $candidates,
+            joins: "\n    " . RoundPuzzleReveal::sqlCompetitionKeepsPictureJoin('puzzle', 'CAST(:competitionId AS UUID)', 'event_picture'),
+            where: "\n        AND event_picture.kept IS NOT TRUE",
+        );
+    }
+
+    /**
+     * Every listed photo, one row each, in the list's order: `shown` = the listed results, `photo` = their photos.
+     * By default (the grids) a result is shown when ResultPhotosVisibility::sqlShownToOthers() says so and nobody of it
+     * is hidden from the viewer (HiddenPlayers); a gallery passes its own fragment, the owner's view no HiddenPlayers.
+     * `$joins` / `$where` narrow `shown` further (puzzle_solving_time `pst`, puzzle `puzzle`), `$columns` carries
+     * candidate columns through (`candidate.item_sort`).
+     */
+    private function listedPhotos(
+        string $candidates,
+        null|string $shown = null,
+        null|string $notHidden = null,
+        string $joins = '',
+        string $where = '',
+        string $columns = '',
+    ): string {
+        $shown ??= $this->resultPhotosVisibility->sqlShownToOthers('pst', 'puzzle');
+        $notHidden ??= $this->hiddenPlayers->sqlExclude('pst.player_id') . $this->hiddenPlayers->sqlExcludeTeam('pst.team');
         $extraPhotos = ResultPhotoPaths::sqlColumn('pst');
 
         return <<<SQL
@@ -169,13 +309,13 @@ shown AS MATERIALIZED (
         {$extraPhotos},
         COALESCE(pst.finished_at, pst.tracked_at) AS solved_at,
         CASE WHEN pst.finished_at IS NOT NULL THEN pst.finished_at_precision END AS solved_at_precision,
-        pst.tracked_at
+        pst.tracked_at{$columns}
     FROM candidate
     JOIN puzzle_solving_time pst ON pst.id = candidate.id
-    JOIN puzzle ON puzzle.id = pst.puzzle_id
+    JOIN puzzle ON puzzle.id = pst.puzzle_id{$joins}
     WHERE pst.suspicious = false
         AND pst.player_id IS NOT NULL
-        AND {$shown}
+        AND {$shown}{$where}
         {$notHidden}
 ),
 photo AS (
@@ -193,9 +333,9 @@ SQL;
     /**
      * @param array<string, string> $parameters
      */
-    private function summary(string $candidates, array $parameters): SharedResultPhotosSummary
+    private function summary(string $listed, array $parameters): SharedResultPhotosSummary
     {
-        $query = $this->listedPhotos($candidates) . <<<SQL
+        $query = $listed . <<<SQL
 SELECT COUNT(*) FROM photo
 SQL;
 
@@ -214,9 +354,9 @@ SQL;
      * @param array<string, string> $parameters
      * @return array{list<SharedResultPhoto>, int}
      */
-    private function photos(string $candidates, array $parameters, int $limit, int $offset): array
+    private function photos(string $listed, array $parameters, int $limit, int $offset, string $order = self::NEWEST_FIRST): array
     {
-        $query = $this->listedPhotos($candidates) . <<<SQL
+        $query = $listed . <<<SQL
 SELECT
     photo.id AS time_id,
     photo.path,
@@ -236,7 +376,7 @@ SELECT
 FROM photo
 JOIN player tracker ON tracker.id = photo.player_id
 JOIN puzzle ON puzzle.id = photo.puzzle_id
-ORDER BY photo.solved_at DESC, photo.tracked_at DESC, photo.id DESC, photo.position
+ORDER BY {$order}
 LIMIT :limit OFFSET :offset
 SQL;
 

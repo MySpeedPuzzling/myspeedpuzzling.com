@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Services\CustomFields\CustomValuesOfRemovedCopy;
 use SpeedPuzzling\Web\Services\DuplicateResults\DuplicateCaseSetResolver;
 use SpeedPuzzling\Web\Services\DuplicateResults\ResultReviewReactions;
 use SpeedPuzzling\Web\Services\FirstTry\FirstTryAssessor;
+use SpeedPuzzling\Web\Services\Gallery\GalleryEntriesOfRemovedCopy;
 use SpeedPuzzling\Web\Services\RoundResults\SolvingTimeRoundResolver;
 use SpeedPuzzling\Web\Value\FirstTryEntry;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -55,6 +56,7 @@ readonly final class KeepDuplicateCopyHandler
         private MessageBusInterface $messageBus,
         private CustomValuesOfRemovedCopy $customValuesOfRemovedCopy,
         private ResultMediaRepository $resultMediaRepository,
+        private GalleryEntriesOfRemovedCopy $galleryEntriesOfRemovedCopy,
     ) {
     }
 
@@ -111,6 +113,8 @@ readonly final class KeepDuplicateCopyHandler
         // What the players wrote into their own fields on the copies stays - on the kept result
         // (docs/features/custom-fields.md "When a copy of a result is removed")
         $this->customValuesOfRemovedCopy->moveTo($deleted, $kept);
+        // The albums and event hides that named a copy name the kept result (docs/features/galleries.md §4.7)
+        $this->galleryEntriesOfRemovedCopy->moveTo($deleted, $kept);
 
         $badgePlayerIds = [];
 

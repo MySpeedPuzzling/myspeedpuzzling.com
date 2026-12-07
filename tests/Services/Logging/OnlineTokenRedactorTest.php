@@ -210,4 +210,69 @@ final class OnlineTokenRedactorTest extends TestCase
             self::assertSame('WHERE selector = [redacted]', (new OnlineTokenRedactor($requestStack))->redact('WHERE selector = ' . $token), $route);
         }
     }
+
+    /**
+     * A gallery link's token (docs/features/galleries.md §3.4): whoever has it sees the gallery
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function galleryTexts(): iterable
+    {
+        yield 'the short link' => ['https://myspeedpuzzling.com/g/' . self::TOKEN, 'https://myspeedpuzzling.com/g/[redacted]'];
+        yield 'the card' => ['GET /g/' . self::TOKEN . '/card-0123456789abcdef.jpg', 'GET /g/[redacted]/card-0123456789abcdef.jpg'];
+        yield 'the Czech page' => ['https://myspeedpuzzling.com/galerie/' . self::TOKEN, 'https://myspeedpuzzling.com/galerie/[redacted]'];
+        yield 'the English page' => ['/en/gallery/' . self::TOKEN . '?page=2', '/en/gallery/[redacted]?page=2'];
+        yield 'the Spanish page' => ['/es/galeria/' . self::TOKEN, '/es/galeria/[redacted]'];
+        yield 'the French page' => ['/fr/galerie/' . self::TOKEN, '/fr/galerie/[redacted]'];
+        yield 'the German page' => ['/de/galerie/' . self::TOKEN, '/de/galerie/[redacted]'];
+        yield 'the Japanese page' => ['/ja/ギャラリー/' . self::TOKEN, '/ja/ギャラリー/[redacted]'];
+        yield 'the Japanese page percent-encoded' => ['https://myspeedpuzzling.com/ja/%E3%82%AE%E3%83%A3%E3%83%A9%E3%83%AA%E3%83%BC/' . self::TOKEN, 'https://myspeedpuzzling.com/ja/%E3%82%AE%E3%83%A3%E3%83%A9%E3%83%AA%E3%83%BC/[redacted]'];
+        yield 'the Japanese page percent-encoded in lower case' => ['/ja/%e3%82%ae%e3%83%a3%e3%83%a9%e3%83%aa%e3%83%bc/' . self::TOKEN, '/ja/%e3%82%ae%e3%83%a3%e3%83%a9%e3%83%aa%e3%83%bc/[redacted]'];
+        yield 'the short link as a sign-in return' => ['/en/login?return=%2Fg%2F' . self::TOKEN, '/en/login?return=%2Fg%2F[redacted]'];
+        yield 'the page JSON-escaped' => ['{"url":"https:\/\/x\/en\/gallery\/' . self::TOKEN . '"}', '{"url":"https:\/\/x\/en\/gallery\/[redacted]"}'];
+        yield 'a router message' => ['No route found for "GET http://localhost/g/' . self::TOKEN . '/nothing"', 'No route found for "GET http://localhost/g/[redacted]/nothing"'];
+        yield 'not a token' => ['/en/gallery/not-a-token', '/en/gallery/not-a-token'];
+        yield 'longer than a token' => ['/g/' . self::TOKEN . 'x', '/g/' . self::TOKEN . 'x'];
+        yield 'the owner\'s pages carry an id, no token' => ['/en/my-galleries/018d000a-0000-0000-0000-000000000001', '/en/my-galleries/018d000a-0000-0000-0000-000000000001'];
+    }
+
+    #[DataProvider('galleryTexts')]
+    public function testGalleryTokensInPathsAreRedacted(string $text, string $redacted): void
+    {
+        self::assertSame($redacted, (new OnlineTokenRedactor(new RequestStack()))->redact($text));
+    }
+
+    public function testGalleryTokensFoundInPathsAreKnownEverywhere(): void
+    {
+        $redactor = new OnlineTokenRedactor(new RequestStack());
+        $known = $redactor->tokensIn(['url' => 'https://x/g/' . self::TOKEN, 'other' => ['/ja/%E3%82%AE%E3%83%A3%E3%83%A9%E3%83%AA%E3%83%BC/AnonymousTestCupToken2']]);
+
+        self::assertSame([self::TOKEN, 'AnonymousTestCupToken2'], $known);
+        self::assertSame('WHERE share_token = [redacted]', $redactor->redact('WHERE share_token = ' . self::TOKEN, $known));
+    }
+
+    /**
+     * On a gallery link's own request (the short link, the localised page - `gallery.en` - and the card) its token is
+     * redacted wherever it stands
+     */
+    public function testTheCurrentGalleryLinksTokenIsRedactedAnywhere(): void
+    {
+        foreach (['gallery_link' => '/g/', 'gallery.en' => '/en/gallery/', 'gallery_card' => '/g/'] as $route => $path) {
+            $requestStack = new RequestStack();
+            $request = Request::create($path . self::TOKEN);
+            $request->attributes->set('_route', $route);
+            $request->attributes->set('token', self::TOKEN);
+            $requestStack->push($request);
+
+            self::assertSame('WHERE share_token = [redacted]', (new OnlineTokenRedactor($requestStack))->redact('WHERE share_token = ' . self::TOKEN), $route);
+        }
+
+        // A route that merely starts alike is not one of them
+        $requestStack = new RequestStack();
+        $request = Request::create('/en/gallery-something');
+        $request->attributes->set('_route', 'gallery_something');
+        $request->attributes->set('token', self::TOKEN);
+        $requestStack->push($request);
+        self::assertSame('code ' . self::TOKEN, (new OnlineTokenRedactor($requestStack))->redact('code ' . self::TOKEN));
+    }
 }

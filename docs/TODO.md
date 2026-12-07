@@ -1392,6 +1392,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       stored name. Promised to Sarah (MSP #544, follow-up F257).
 - [ ] Events page: visible 'Organizers' entry to the organizations directory, organizations as first results in the
       events search, organizer name on one-time event rows. Promised to Sarah (MSP #544, follow-up F258).
+- [ ] Filter results and collection puzzles by the player's own fields and tags (My fields), e.g. to count puzzles
+      bought vs. traded for in a year. Promised to Riley (MSP #548, follow-up F266).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

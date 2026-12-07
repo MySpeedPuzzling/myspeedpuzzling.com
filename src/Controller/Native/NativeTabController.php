@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UserLocaleListener;
+use SpeedPuzzling\Web\Value\AccountDeletedNoticeCookie;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -78,6 +79,12 @@ final class NativeTabController extends AbstractController
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');
         $response->headers->set('X-Robots-Tag', 'noindex');
+
+        // Signed in again after deleting an account (a sign-in starts every tab over from here): a later sign-out landing
+        // on the guest Home must not claim a deletion (AccountDeletedNoticeCookie; apps only, the web never has it)
+        if ($profile !== null && AccountDeletedNoticeCookie::isPresent($request) && PlatformDetector::fromRequest($request)->isNativeApp()) {
+            AccountDeletedNoticeCookie::clear($request, $response);
+        }
 
         return $response;
     }

@@ -17,11 +17,13 @@ that would otherwise be forgotten. Newest section on top.
 ## Account deletion inside the apps (`docs/features/account-deletion.md` "In the apps, and a link of another account", 2026-12-07)
 
 - [ ] Real phone: the deletion link from Mail / Gmail opens the app (iOS after the AASA refresh; Android from the next build)
-- [ ] Jan: on Android deleting the signed-in account lands at Home within 2 s (a sign-out reported by the Me tab -
-  `TabStartOver.plan` `landAtHome`, walked 2026-12-07), so the goodbye page is hardly seen; iOS keeps it in front. Keep,
-  or make `account_deleted` an exception? Not small: the shell has to tell that page from a sign-out (the auth-state
-  report carries no page kind - a path check or a new contract field), Back from it must not show the deleted
-  account's You page, a new Android build and walk
+- [x] Android lands at Home within 2 s of the goodbye page (`TabStartOver.plan` `landAtHome`) - Jan 2026-12-07 "the
+  recommended way": the shell stays as it is, the guest Home says "Your account has been deleted"
+  (`AccountDeletedNoticeCookie`, a 10 s grace after the first show, account-deletion.md "In the apps"); server side, so
+  every build with `auth-state` gets it with no new binary
+- [ ] Walk it on the Android emulator: delete the signed-in account in the app → Home shows the notice, a reload after
+  10 s does not, Back never shows the deleted account's You page; note how many `native_welcome` GETs one landing makes
+  in the server log
 - [ ] Only if the review asks or players read mail on another device: confirm with the e-mail's 6-digit code in the app
   (needs columns on `account_deletion_request` + a migration - account-deletion.md "Not built")
 

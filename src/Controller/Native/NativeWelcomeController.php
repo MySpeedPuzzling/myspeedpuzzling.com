@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Native;
 
 use SpeedPuzzling\Web\Services\HomepageStatistics;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\AccountDeletedNoticeCookie;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -18,6 +21,11 @@ use Symfony\Component\Routing\Attribute\Route;
  * `native_signed_out` is the same page where signing out lands in the apps (NativeSignOutSubscriber): the path
  * configuration shows it with `replace_root`, so the tab starts over from it instead of keeping the signed-in pages
  * under a back button.
+ *
+ * Right after the app's own account was deleted (ConfirmAccountDeletionController), the Android shell (with `auth-state`)
+ * lands here within 2 s of the goodbye page (`TabStartOver.plan`, `landAtHome`), so the page says "Your account has been
+ * deleted": AccountDeletedNoticeCookie, shown while it lasts (a short grace after the first show) - apps only, the web
+ * never reads nor touches it. A signed-in player's redirect clears it (also NativeTabController).
  */
 final class NativeWelcomeController extends AbstractController
 {
@@ -51,16 +59,34 @@ final class NativeWelcomeController extends AbstractController
         name: 'native_signed_out',
         methods: ['GET'],
     )]
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
+        $accountDeletedNotice = AccountDeletedNoticeCookie::isPresent($request)
+            && PlatformDetector::fromRequest($request)->isNativeApp();
+
         if ($this->retrieveLoggedUserProfile->getProfile() !== null) {
-            return $this->redirectToRoute('hub');
+            $response = $this->redirectToRoute('hub');
+
+            // Signed in again meanwhile: a later sign-out landing here must not claim a deletion
+            if ($accountDeletedNotice) {
+                AccountDeletedNoticeCookie::clear($request, $response);
+            }
+
+            return $response;
         }
 
         $response = $this->render('native/welcome.html.twig', [
             'statistics' => $this->homepageStatistics->all(),
+            'account_deleted_notice' => $accountDeletedNotice,
         ]);
         $response->headers->set('X-Robots-Tag', 'noindex');
+
+        if ($accountDeletedNotice) {
+            // Not cleared: a repeated request of the same landing still shows it, for a few seconds (no state change on GET)
+            AccountDeletedNoticeCookie::markShown($request, $response);
+            $response->setPrivate();
+            $response->headers->addCacheControlDirective('no-store');
+        }
 
         return $response;
     }

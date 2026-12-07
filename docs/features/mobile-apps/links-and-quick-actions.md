@@ -220,7 +220,13 @@ is on `NativeAppLinks::ROUTES` (tab Me): AASA, Android filter, `tab` rule, `Inco
 - after deleting **the account the app is signed in to** (a sign-out reported by the Me tab): on **iOS** the goodbye
   page stays in front, the other tabs start over, Back shows the Me tab's sign-in gate (`TabStartOver.tabsToStartOver`);
   on **Android** a sign-out reported by another tab than Home lands at Home (`TabStartOver.plan`, `landAtHome`) - the
-  welcome page is in front within 2 s, the goodbye page is hardly seen (decision for Jan, docs/TODO.md);
+  welcome page is in front within 2 s, the goodbye page is hardly seen. So that welcome page says "Your account has
+  been deleted" (Jan 2026-12-07, "the recommended way" - the shell contract unchanged): the deletion's redirect sets
+  `AccountDeletedNoticeCookie` (a 2-minute flag, nothing about the account, `Path=/native/`, apps only) and
+  `native_welcome` shows the notice, re-setting it as `shown` for 10 s (no state change on GET - a repeated request of
+  the landing still says it); a signed-in tab start clears it (`docs/features/account-deletion.md` "In the apps",
+  `AccountDeletedNoticeTest`). Server side only: every build with `auth-state` (all current internal builds) gets it
+  with no new binary - a shell without it never lands on the guest Home by itself;
 - after deleting **another account**: "The account A has been deleted. You're still signed in as B." + Back to my
   profile (`AccountDeletedController`, a one-time session marker); Back shows B's You page;
 - **signed in to another account** than the link's, the page asks first ("This link deletes another account" -

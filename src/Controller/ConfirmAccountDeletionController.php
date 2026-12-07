@@ -14,9 +14,11 @@ use SpeedPuzzling\Web\Message\ConfirmAccountDeletion;
 use SpeedPuzzling\Web\Query\GetAccountDeletionSummary;
 use SpeedPuzzling\Web\Query\GetLivingStoreSubscription;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UserLocaleListener;
 use SpeedPuzzling\Web\Services\ValidateAccountDeletionToken;
+use SpeedPuzzling\Web\Value\AccountDeletedNoticeCookie;
 use SpeedPuzzling\Web\Value\NativeAuthPendingConfirmation;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -157,8 +159,9 @@ final class ConfirmAccountDeletionController extends AbstractController
         // audit row is written while the account exists and cascades away with it.
         // (After the deletion it would linger as an orphan carrying an IP address.)
         $currentUser = $this->security->getUser();
+        $signedOutOwnAccount = $currentUser instanceof UserAccount && $currentUser->userId === $userAccount->userId;
 
-        if ($currentUser instanceof UserAccount && $currentUser->userId === $userAccount->userId) {
+        if ($signedOutOwnAccount) {
             $this->security->logout(validateCsrfToken: false);
         }
 
@@ -204,7 +207,15 @@ final class ConfirmAccountDeletionController extends AbstractController
             $session->set(AccountDeletedController::OTHER_ACCOUNT_SESSION_KEY, $deletedOtherAccount);
         }
 
-        return $this->redirectToRoute('account_deleted');
+        $response = $this->redirectToRoute('account_deleted');
+
+        // The app signed in to the account that went is signed out now, and the Android shell lands at Home within 2 s:
+        // the guest Home says "Your account has been deleted" once (a flag only - the session went with the account)
+        if ($signedOutOwnAccount && PlatformDetector::fromRequest($request)->isNativeApp()) {
+            $response->headers->setCookie(AccountDeletedNoticeCookie::create($request));
+        }
+
+        return $response;
     }
 
     public static function switchCsrfId(string $tokenHash): string

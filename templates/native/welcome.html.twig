@@ -14,6 +14,16 @@
 {% block content %}
     <div class="row justify-content-center py-4" data-testid="native-welcome" data-controller="native-auth-gate">
         <div class="col-md-8 col-lg-6 text-center">
+            {# Right after the app's own account was deleted (AccountDeletedNoticeCookie, a few seconds after its first show): calm, nothing about the account #}
+            {% if account_deleted_notice|default(false) and is_native_app() %}
+                <div class="alert alert-success d-flex align-items-start text-start mb-4" role="status" data-testid="native-welcome-account-deleted">
+                    <i class="ci-check-circle me-2 mt-1" aria-hidden="true"></i>
+                    <div>
+                        <strong class="d-block">{{ 'account_deletion.deleted.headline'|trans }}</strong>
+                        <span class="small">{{ 'account_deletion.deleted.done'|trans }}</span>
+                    </div>
+                </div>
+            {% endif %}
             <img src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949" class="img-fluid mb-3" style="max-width: 9rem;">
 
             <h1 class="h2 mb-3">{{ 'native_app.welcome.title'|trans }}</h1>

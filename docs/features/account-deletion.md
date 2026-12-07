@@ -79,7 +79,27 @@ when the mail is read on the phone. Same page; in the apps its deletion form goe
 plain form), so every answer to the POST is a redirect or a 422 - a plain WebView POST answered with a page broke the
 tab's Hotwire session (walk 2026-12-07, mobile-apps/links-and-quick-actions.md "Account deletion link"). The goodbye
 page reports the sign-out to the app's tabs (`auth-state`): on iOS it stays in front and the other tabs start over, on
-Android the sign-out lands at Home within 2 s (walked; decision for Jan in docs/TODO.md).
+Android the sign-out lands at Home within 2 s (walked), so the goodbye page is hardly seen there.
+
+**"Your account has been deleted" on the guest Home (2026-12-07, Jan: "the recommended way").** The shell contract
+stays as it is; the place Android lands on says it instead. When the account an app is signed in to deletes itself
+(`ConfirmAccountDeletionController`: the own account signed out before the delete, an app user agent), the deletion's
+303 carries `AccountDeletedNoticeCookie` - `msp_account_deleted=1`, a flag only (no id, e-mail, name or code),
+`Max-Age` 120 s, HttpOnly, SameSite=Lax, `Path=/native/`, Secure on https. The session cannot carry it: the deletion
+signs out and the session goes with the account. The guest Home (`NativeWelcomeController`, `native_welcome` and
+`native_signed_out`) shows a calm `role="status"` notice at the top - the goodbye page's own texts
+(`account_deletion.deleted.headline` + `.done`, all 6 locales) in its green alert - and clears the cookie in the same
+answer (`private, no-store`); the next Home is the plain one. Only for app user agents: the web never gets the cookie,
+and a web request carrying one neither shows nor clears it (no `Set-Cookie`, so its cache headers stay). Signed in
+again before Home was opened: the redirect to the hub clears it, so a later sign-out never claims a deletion. Not set
+when the link was opened signed out (no landing, still no cookie - #164) nor for another account (B stays signed in).
+`native_welcome` is never kept as a page copy (`NativeSnapshotPolicy::NEVER_KEPT_ROUTES`), so Back or a tab switch
+cannot bring the notice back from a copy, and the "shown again" refresh replaces only `#msp-account-notices`, which
+the notice is not part of. Server-side only: the Android builds already out get it with no new binary, old shells
+(`bridge-components: []`) as well as current ones. On iOS the goodbye page stays in front; the Home tab started over
+in the background reads the cookie there, so the player sees the notice once when they open Home - fine. Back is
+unchanged: the shells start the tabs over as before (the Me tab on its sign-in gate), nothing leads back to the
+deleted account's You page. Tests: `tests/Controller/Native/AccountDeletedNoticeTest.php`.
 
 **A link of another account** (`ConfirmAccountDeletionController`, web and apps): the link deletes only the account it
 was issued for, but in the app there is no address bar, so a player signed in to account B who opens A's link (a shared
@@ -272,13 +292,13 @@ given (non-interactive runs need `--force`).
 ## Files
 
 - Entity/repo: `Entity/AccountDeletionRequest`, `Repository/AccountDeletionRequestRepository`
-- Value/exceptions/service: `Value/AccountDeletionToken`, `Exceptions/{InvalidAccountDeletionToken,AccountDeletionTokenExpired}`, `Services/ValidateAccountDeletionToken`
+- Value/exceptions/service: `Value/AccountDeletionToken`, `Exceptions/{InvalidAccountDeletionToken,AccountDeletionTokenExpired}`, `Services/ValidateAccountDeletionToken`, `Value/AccountDeletedNoticeCookie` (the apps' guest Home notice)
 - Query/result: `Query/GetAccountDeletionSummary`, `Results/AccountDeletionSummary`
-- Controllers: `RequestAccountDeletionController`, `ConfirmAccountDeletionController`, `AccountDeletedController`
+- Controllers: `RequestAccountDeletionController`, `ConfirmAccountDeletionController`, `AccountDeletedController`, `Native/NativeWelcomeController` (the notice)
 - In-app store subscription (H §17, 2026-12-02): the danger zone and the last-chance page warn a player whose membership a store bills (`GetLivingStoreSubscription`, `account/_store_subscription_deletion_notice.html.twig`) - Apple keeps billing until cancelled (cancel first; the App Store sheet through the bridge in the iOS app, else its web page), Google's subscription is cancelled by the deletion without a refund; in the iOS app the other store is never named
 - Sign in with Apple (V1-PLAN WP15, 2026-12-02): every Apple sign-in stores Apple's refresh token on the identity (`oauth_identity.apple_refresh_token`, `OauthIdentity::rememberAppleRefreshToken()`); `DeletePlayerHandler` hands it to `RevokeAppleSignInTokens`, handled after the deletion committed (never queued) by `AppleSignInTokenRevoker` (`appleid.apple.com/auth/revoke`) - best effort, a failure is a warning and never blocks the deletion; identities whose last Apple sign-in predates the column have nothing to revoke (`AppleSignInTokenRevocationTest`)
-- Templates: `edit-profile.html.twig` (danger zone), `account_deletion_confirm.html.twig`, `account_deletion_other_account.html.twig` (the other-account question), `account_deletion_dead_link.html.twig`, `account_deleted.html.twig`, `emails/account_deletion.html.twig`
+- Templates: `edit-profile.html.twig` (danger zone), `account_deletion_confirm.html.twig`, `account_deletion_other_account.html.twig` (the other-account question), `account_deletion_dead_link.html.twig`, `account_deleted.html.twig`, `native/welcome.html.twig` (the notice), `emails/account_deletion.html.twig`
 - Translations: `messages.*.yml` (`edit_profile.danger_zone.*`, `account_deletion.*`, `account_activity.event.account_deletion_requested`), `emails.*.yml` (`account_deletion.*`) — all six locales
 - Config: `rate_limiter.php` (`account_deletion_request`)
 - Stored files: `Message/DeletePlayerStoredFiles` + handler, `Message/DeleteOrphanedAvatar` + handler, `Query/GetStoredFileReferences`, `Services/Storage/OrphanedAvatarFinder`, `ConsoleCommands/DeleteOrphanedAvatarsConsoleCommand`; tests `tests/MessageHandler/DeletePlayerStoredFilesHandlerTest`, `tests/Services/Storage/OrphanedAvatarFinderTest`
-- Tests: `tests/Value/AccountDeletionTokenTest`, `tests/MessageHandler/{Request,Send…Link,Confirm}AccountDeletion…HandlerTest`, `tests/Controller/{Request,Confirm}AccountDeletionControllerTest`, `tests/Services/ResolvePlayerByIdentifierTest`, `tests/Query/GetAccountDeletionSummaryTest`
+- Tests: `tests/Value/AccountDeletionTokenTest`, `tests/MessageHandler/{Request,Send…Link,Confirm}AccountDeletion…HandlerTest`, `tests/Controller/{Request,Confirm}AccountDeletionControllerTest`, `tests/Controller/AccountDeletionOtherAccountTest`, `tests/Controller/Native/AccountDeletedNoticeTest`, `tests/Services/ResolvePlayerByIdentifierTest`, `tests/Query/GetAccountDeletionSummaryTest`

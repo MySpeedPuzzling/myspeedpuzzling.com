@@ -2186,6 +2186,17 @@ badges:
     "not_found": "Puzzle con EAN %ean% no encontrado. Intente buscar por nombre o añádalo como nuevo puzzle."
     "multiple_brands": "Se encontraron varias marcas para el EAN %ean%. Por favor, seleccione una de la lista."
     "multiple_puzzles": "Se encontraron varios puzzles para el EAN %ean%. Por favor, seleccione uno de la lista."
+  "suggestions":
+    "title": "¿Es este?"
+    "brand_code_matches": "El código de marca coincide"
+    "same_product": "Mismo producto"
+    "this_one": "Este"
+    "chosen": "Elegido. Al guardar, el código de barras escaneado también se añade a este puzzle."
+    "looking_up": "Buscando…"
+    "looks_like": "Parece:"
+    "add_it": "Añadirlo"
+    "credit": "Datos del producto: Icecat"
+    "pieces": "%count% piezas"
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"

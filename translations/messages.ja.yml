@@ -2441,6 +2441,17 @@ badges:
     "not_found": "EAN %ean% のパズルが見つかりません。名前で検索するか、新しいパズルとして追加してください。"
     "multiple_brands": "EAN %ean% に複数のブランドが見つかりました。ドロップダウンから選択してください。"
     "multiple_puzzles": "EAN %ean% に複数のパズルが見つかりました。ドロップダウンから選択してください。"
+  "suggestions":
+    "title": "このパズルですか？"
+    "brand_code_matches": "ブランドコードが一致"
+    "same_product": "同じ商品"
+    "this_one": "これ"
+    "chosen": "選択しました。保存すると、スキャンしたバーコードがこのパズルにも追加されます。"
+    "looking_up": "調べています…"
+    "looks_like": "この商品のようです："
+    "add_it": "追加する"
+    "credit": "商品データ：Icecat"
+    "pieces": "%count%ピース"
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"

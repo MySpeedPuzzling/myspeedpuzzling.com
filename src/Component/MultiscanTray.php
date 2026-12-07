@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Message\CreateCollection;
 use SpeedPuzzling\Web\Message\LendPuzzlesToPlayer;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Message\ReturnLentPuzzles;
+use SpeedPuzzling\Web\Query\FindPuzzlesByBrandCodeInEan;
 use SpeedPuzzling\Web\Query\FindPuzzlesByExactEan;
 use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Query\GetFavoritePlayers;
@@ -256,6 +257,7 @@ final class MultiscanTray
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private GetCurrentPuzzleIds $getCurrentPuzzleIds,
         readonly private PhotoStash $photoStash,
+        readonly private FindPuzzlesByBrandCodeInEan $findPuzzlesByBrandCodeInEan,
     ) {
     }
 
@@ -1536,6 +1538,21 @@ final class MultiscanTray
         } catch (ManufacturerNotFound) {
             return [];
         }
+    }
+
+    /**
+     * "Is it this one?" (docs/features/barcode-scanner/missed-scan-suggestions.md): puzzles of the code's brand without
+     * an EAN whose brand code the scanned code carries - linked with the same `link` action as a search result.
+     *
+     * @return list<PuzzleOverview>
+     */
+    public function resolveSuggestions(): array
+    {
+        if ($this->resolvingEan === null) {
+            return [];
+        }
+
+        return $this->findPuzzlesByBrandCodeInEan->byScannedCode($this->resolvingEan);
     }
 
     public function likelyWrongBarcode(): bool

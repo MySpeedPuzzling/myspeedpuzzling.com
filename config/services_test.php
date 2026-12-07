@@ -121,6 +121,16 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvClient::class)
         ->arg('$httpClient', service('online_cv.test_http_client'));
 
+    // Open Icecat (docs/features/barcode-scanner/missed-scan-suggestions.md): switched on, answering from a static
+    // MockHttpClient that records every request ("not known" unless a test queued an answer), its cache kept per kernel
+    $services->set('icecat.test_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
+        ->factory([\SpeedPuzzling\Web\Tests\TestDouble\IcecatHttpMock::class, 'client']);
+    $services->set('icecat.test_cache', \Symfony\Component\Cache\Adapter\ArrayAdapter::class);
+    $services->set(\SpeedPuzzling\Web\Services\Icecat\IcecatLookup::class)
+        ->arg('$httpClient', service('icecat.test_http_client'))
+        ->arg('$icecatLookupCache', service('icecat.test_cache'))
+        ->arg('$username', 'openIcecat-test');
+
     // Push notifications (docs/features/mobile-apps/push-notifications.md): APNs, FCM and Google's token endpoint answer
     // from a static MockHttpClient that records every request, with keys made for the test run - no test pushes for real
     // (the clients keep their production wiring to push.http_client - only that client is swapped)

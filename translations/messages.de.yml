@@ -2176,6 +2176,17 @@ badges:
     "multiple_brands": "Mehrere Marken für EAN %ean% gefunden. Bitte wählen Sie eine aus der Liste."
     "multiple_puzzles": "Mehrere Puzzles für EAN %ean% gefunden. Bitte wählen Sie eines aus der Liste."
     "not_found": "Puzzle mit EAN %ean% nicht gefunden. Versuchen Sie, nach Namen zu suchen, oder fügen Sie es als neues Puzzle hinzu."
+  "suggestions":
+    "title": "Ist es dieses?"
+    "brand_code_matches": "Markencode passt"
+    "same_product": "Gleiches Produkt"
+    "this_one": "Dieses"
+    "chosen": "Ausgewählt. Beim Speichern kommt der gescannte Barcode auch zu diesem Puzzle."
+    "looking_up": "Wird nachgeschlagen…"
+    "looks_like": "Sieht aus wie:"
+    "add_it": "Hinzufügen"
+    "credit": "Produktdaten: Icecat"
+    "pieces": "%count% Teile"
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"

@@ -134,6 +134,24 @@
              data-time-form-autocomplete-add-new-brand-message-value="{{ 'forms.add_new_brand'|trans }}"
              data-time-form-autocomplete-add-new-puzzle-message-value="{{ 'forms.add_new_puzzle'|trans }}"
              data-time-form-autocomplete-puzzle-required-message-value="{{ 'forms.required_field'|trans }}"
+             {% if active_puzzle is null %}
+             {# A missed scan's "Is it this one?" + Open Icecat (docs/features/barcode-scanner/missed-scan-suggestions.md) #}
+             data-time-form-autocomplete-suggestion-link-url-value="{{ path('link_suggested_puzzle_ean', {puzzleId: '__PUZZLE__'}) }}"
+             data-time-form-autocomplete-suggestion-link-token-value="{{ csrf_token('scan_suggestion_link') }}"
+             {% if icecat_lookup_enabled() %}data-time-form-autocomplete-icecat-url-value="{{ path('puzzle_by_ean_icecat', {ean: '00000000'})|replace({'00000000': '__EAN__'}) }}"{% endif %}
+             data-time-form-autocomplete-suggestion-texts-value="{{ {
+                 title: 'scan.suggestions.title'|trans,
+                 brandCodeMatches: 'scan.suggestions.brand_code_matches'|trans,
+                 sameProduct: 'scan.suggestions.same_product'|trans,
+                 thisOne: 'scan.suggestions.this_one'|trans,
+                 chosen: 'scan.suggestions.chosen'|trans,
+                 lookingUp: 'scan.suggestions.looking_up'|trans,
+                 looksLike: 'scan.suggestions.looks_like'|trans,
+                 addIt: 'scan.suggestions.add_it'|trans,
+                 credit: 'scan.suggestions.credit'|trans,
+                 pieces: 'scan.suggestions.pieces'|trans({'%count%': '__COUNT__'}),
+             }|json_encode }}"
+             {% endif %}
              {% endif %}>
             <div class="col-lg-6 order-lg-1" {% if puzzle_change %}data-controller="toggle"{% endif %}>
 

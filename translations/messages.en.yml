@@ -2706,6 +2706,17 @@ scan:
         not_found: "Puzzle with EAN %ean% not found. Try searching by name, or add it as a new puzzle."
         multiple_brands: "Multiple brands found for EAN %ean%. Please select one from the dropdown."
         multiple_puzzles: "Multiple puzzles found for EAN %ean%. Please select one from the dropdown."
+    suggestions:
+        title: "Is it this one?"
+        brand_code_matches: "Brand code matches"
+        same_product: "Same product"
+        this_one: "This one"
+        chosen: "Picked. When you save, the scanned barcode goes on this puzzle too."
+        looking_up: "Looking it up…"
+        looks_like: "Looks like:"
+        add_it: "Add it"
+        credit: "Product data: Icecat"
+        pieces: "%count% pieces"
 
 wjpc2024:
     meta:

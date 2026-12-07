@@ -3,7 +3,8 @@
 **Status:** research and proposal 2026-10-05. Step 0 shipped 2026-10-06. The camera fixes of Step 2, the resolution,
 cropped decoding and acceptance of Step 3 and the debug overlay of Step 1 shipped together on 2026-10-13 (§5.6).
 The beacon and the server net shipped on 2026-10-18 (§5.1), both readers side by side on Android on 2026-10-19 (§5.7).
-Step 4 is not built.
+Step 4 is not built. What a scan the catalogue does not know suggests (the brand code in the barcode, Open Icecat):
+[missed-scan-suggestions.md](missed-scan-suggestions.md) (2026-12).
 **Scope:** `barcode_scanner_controller.js` and everything that reads its output: multiscan, the add-time form, the global
 search, plus the server-side EAN lookup (`SearchPuzzle::allByEan()`).
 

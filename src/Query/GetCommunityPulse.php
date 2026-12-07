@@ -16,8 +16,9 @@ use SpeedPuzzling\Web\Value\SuspiciousTimeCaseStatus;
 use SpeedPuzzling\Web\Value\SolvingTimeSource;
 
 /**
- * The community's last 24 hours for the apps' home-screen widget (docs/features/mobile-apps/widget.md): how many
- * puzzles were solved, by how many puzzlers, how many pieces, the fastest 500-piece solo solve and the latest solves.
+ * The community's last 24 hours for the apps' home-screen widget (docs/features/mobile-apps/widget.md) and "Today in the
+ * community" on the web homepage and the apps' guest Home (CommunityShowcase): how many puzzles were solved, by how many
+ * puzzlers, how many pieces, the fastest 500-piece solo solve and the latest solves.
  *
  * Nobody is looking: the answer is one snapshot shared by every app (and every cache between), so it never depends on
  * a viewer - no HiddenPlayers, no PrivateProfileAccess (a signed-in viewer's allow list must never reach a shared
@@ -278,13 +279,23 @@ SQL;
         );
     }
 
+    /**
+     * The columns of a named row. Its image (only "Today in the community" shows it, the widget's JSON carries none) is
+     * NULL while it is held back (`hide_image_until`) and for a puzzle not approved yet: a player's upload nobody has
+     * moderated never shows on the public homepage or the apps' first screen - the solve itself stays, with the
+     * placeholder cover.
+     */
     private static function namedColumns(): string
     {
         return <<<SQL
 pst.seconds_to_solve,
     pst.tracked_at,
     puzzle.id AS puzzle_id,
-    CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS timestamp) THEN NULL ELSE puzzle.image END AS puzzle_image,
+    CASE
+        WHEN puzzle.approved = false THEN NULL
+        WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > CAST(:now AS timestamp) THEN NULL
+        ELSE puzzle.image
+    END AS puzzle_image,
     puzzle.name AS puzzle_name,
     puzzle.pieces_count,
     manufacturer.name AS brand_name,

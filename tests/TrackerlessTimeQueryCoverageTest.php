@@ -151,7 +151,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetSolvingTimePrediction.php' => 'A given time\'s tracker - none on an imported result nobody has claimed, then no prediction (resultForTime()).',
         'Query/GetSolvingTimesLookup.php' => self::OWN,
         'Query/GetStatistics.php' => self::COUNTS,
-        'Query/GetCommunityPulse.php' => 'The apps\' home-screen widget (docs/features/mobile-apps/widget.md): the numbers count every result of the last 24 hours except imports (`created_via`), the named rows inner-join the tracker and read solo results only - a result nobody has claimed is never named.',
+        'Query/GetCommunityPulse.php' => 'The apps\' home-screen widget (docs/features/mobile-apps/widget.md) and "Today in the community" on the web homepage and the apps\' guest Home (CommunityShowcase): the numbers count every result of the last 24 hours except imports (`created_via`), the named rows inner-join the tracker and read solo results only - a result nobody has claimed is never named.',
         'Query/GetStopwatchMilestones.php' => self::PER_PLAYER,
         'Query/GetStoredFileReferences.php' => self::WRITE,
         'Query/GetResultPhotoCounts.php' => 'The leaderboard\'s camera (docs/features/result-photos.md phase 3): photos of rows the leaderboard statements already chose (they decided about suspicious, unfinished and imported results), asked by id - no figure, no other row; an imported result shows no photo (`created_via`).',

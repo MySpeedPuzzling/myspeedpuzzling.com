@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\CommunityShowcase;
+use SpeedPuzzling\Web\Tests\CommunityShowcaseScenario;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -21,16 +22,14 @@ final class NativeGuestHomeTest extends WebTestCase
 {
     private const string URL = '/native/en/welcome';
     private const string HELD_BACK_IMAGE = 'puzzles/held-back-cover.jpg';
+    private const string SECRET_IMAGE = 'puzzles/secret-cover.jpg';
 
     public function testTheWallShowsLandscapeCoversOfSolvedPuzzlesAndNeverAHeldBackOne(): void
     {
         $browser = self::createClient();
         $connection = self::getContainer()->get(Connection::class);
         // Every solved puzzle gets a landscape cover, but one is still held back and one is a portrait
-        $connection->executeStatement(
-            "UPDATE puzzle SET image = 'puzzles/cover-' || puzzle.id || '.jpg', image_ratio = 1.36
-             WHERE puzzle.id IN (SELECT puzzle_id FROM puzzle_statistics WHERE solved_times_count > 0)",
-        );
+        CommunityShowcaseScenario::coversOnSolvedPuzzles($connection);
         $connection->executeStatement(
             "UPDATE puzzle SET image = :image, hide_image_until = " . TestClock::SQL_NOW . " + INTERVAL '3 days' WHERE id = :id",
             ['image' => self::HELD_BACK_IMAGE, 'id' => PuzzleFixture::PUZZLE_500_01],
@@ -88,6 +87,68 @@ final class NativeGuestHomeTest extends WebTestCase
         }
         self::assertSame(['a', 'b', 'c', 'd', 'e', 'f'], $rows[0]);
         self::assertSame(['g', 'h', 'i', 'j', 'a', 'b'], $rows[1]);
+    }
+
+    public function testAFullCatalogueGivesTheHomepagesFiveRowsDifferentCoversAndTheAppsFourStayTheSame(): void
+    {
+        $covers = array_map(static fn (int $number): string => 'cover-' . $number, range(1, CommunityShowcase::WALL_COVERS));
+
+        $web = CommunityShowcase::rows($covers, CommunityShowcase::WALL_ROWS_WEB);
+        self::assertCount(5, $web);
+        self::assertCount(30, array_unique(array_merge(...$web)), 'A cover repeats on the homepage wall although there are enough.');
+
+        // The apps' four rows are the first 24 covers, as before the homepage got its fifth row
+        $app = CommunityShowcase::rows($covers);
+        self::assertCount(4, $app);
+        self::assertSame(array_slice($web, 0, 4), $app);
+        self::assertSame(array_slice($covers, 0, 24), array_merge(...$app));
+
+        // Fewer covers repeat by modulo, as always
+        $fewer = CommunityShowcase::rows(array_slice($covers, 0, 24), CommunityShowcase::WALL_ROWS_WEB);
+        self::assertSame($fewer[0], $fewer[4]);
+    }
+
+    public function testTheWallLeavesOutASecretPuzzle(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        CommunityShowcaseScenario::coversOnSolvedPuzzles($connection);
+        // The most solved puzzle becomes a competition's secret puzzle before its reveal
+        $connection->executeStatement(
+            "UPDATE puzzle SET image = :image, hide_until = " . TestClock::SQL_NOW . " + INTERVAL '3 days' WHERE id = :id",
+            ['image' => self::SECRET_IMAGE, 'id' => PuzzleFixture::PUZZLE_500_01],
+        );
+
+        $crawler = $browser->request('GET', self::URL, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
+
+        self::assertResponseIsSuccessful();
+        $wall = $crawler->filter('[data-testid="cover-wall"]');
+        self::assertCount(1, $wall, 'No canary: the wall is left out.');
+        self::assertStringContainsString('/preset:puzzle_small/plain/puzzles/cover-', $wall->html());
+        self::assertStringNotContainsString(self::SECRET_IMAGE, $wall->html(), 'A secret puzzle is on the wall before its reveal.');
+    }
+
+    public function testTodaysCommunityHidesASecretPuzzleAHeldBackImageAndAnUnapprovedUpload(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        CommunityShowcaseScenario::todaysSolves($connection);
+
+        $crawler = $browser->request('GET', self::URL, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']]);
+
+        self::assertResponseIsSuccessful();
+        CommunityShowcaseScenario::assertTodayShowsOnlyPublicCovers($crawler->filter('[data-testid="community-today"]'));
+
+        // The home-screen widget reads the same rows: the unapproved puzzle's solve stays there too, and its JSON (a
+        // pinned native contract) carries no image at all - nothing to change in it
+        $browser->request('GET', '/native/widget/community_v1.json');
+        self::assertResponseIsSuccessful();
+        /** @var array{latest: list<array<string, mixed>>} $widget */
+        $widget = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertCount(3, $widget['latest']);
+        self::assertSame(['seconds', 'pieces', 'puzzle', 'brand', 'player', 'country', 'at'], array_keys($widget['latest'][0]));
+        self::assertSame('Puzzle 20', $widget['latest'][0]['puzzle']);
+        self::assertStringNotContainsString(CommunityShowcaseScenario::TODAY_SECRET_NAME, (string) $browser->getResponse()->getContent());
     }
 
     public function testTodaysCommunityNamesTheLatestSolvesWithTheirTimeOrNoneForARelaxSolve(): void

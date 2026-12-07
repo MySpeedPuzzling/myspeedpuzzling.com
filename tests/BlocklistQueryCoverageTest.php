@@ -143,7 +143,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetSeatingSeedTimes' => self::ORGANISER . ' Returns no identity either: only orders the organiser\'s entrants.',
         'GetSoldSwappedHistory' => self::BILATERAL,
         'GetStatistics' => self::AGGREGATE,
-        'GetCommunityPulse' => 'The apps\' home-screen widget (docs/features/mobile-apps/widget.md): one anonymous snapshot shared by everybody, so no viewer\'s blocks can apply - it leaves out every player anybody blocked (user_block.blocked_id, self and admin), for everyone. BlocklistCanaryTest pins it.',
+        'GetCommunityPulse' => 'The apps\' home-screen widget (docs/features/mobile-apps/widget.md) and "Today in the community" on the web homepage and the apps\' guest Home (CommunityShowcase, docs/features/homepage.md, docs/features/mobile-apps/guest-home.md): one anonymous snapshot shared by everybody, so no viewer\'s blocks can apply - it leaves out every player anybody blocked (user_block.blocked_id, self and admin), for everyone. BlocklistCanaryTest pins it.',
         'GetStoredFileReferences' => 'Storage housekeeping - reads which file keys rows point at, never who.',
         'GetSubscribedPlayers' => self::BACKGROUND,
         'GetSuspiciousTimeCaseDetail' => self::ADMIN,

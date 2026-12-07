@@ -1200,10 +1200,15 @@ button[data-submit-prevention-target] {
 }
 
 .btn-outline-primary {
+    $soft-lift: 0 .375rem .875rem -.5rem rgba($primary, .55);
+    // The theme has no focus ring ($input-btn-focus-width: 0) and Bootstrap's `.btn:focus-visible` would drop the soft
+    // lift silently: keyboard focus gets a ring of its own, on this button only - a mouse never shows it
+    $focus-ring: 0 0 0 .2rem rgba($primary, .35);
+
     background: #fff;
     // A soft lift so the second button stands out from the page a little (Jan, 2026-12-07); none where buttons
-    // are joined into a group, none when disabled
-    box-shadow: 0 .375rem .875rem -.5rem rgba($primary, .55);
+    // are joined into a group or onto an input, none when disabled
+    box-shadow: $soft-lift;
 
     &:hover {
         background: $primary;
@@ -1211,9 +1216,24 @@ button[data-submit-prevention-target] {
 
     .btn-group > &,
     .btn-group-vertical > &,
+    .input-group > &,
     &:disabled,
     &.disabled {
         box-shadow: none;
+    }
+
+    &:focus-visible,
+    .btn-check:focus-visible + & {
+        box-shadow: $focus-ring, $soft-lift;
+    }
+
+    // Joined ones have no lift, so the ring alone
+    .btn-group > &:focus-visible,
+    .btn-group-vertical > &:focus-visible,
+    .input-group > &:focus-visible,
+    .btn-group > .btn-check:focus-visible + &,
+    .btn-group-vertical > .btn-check:focus-visible + & {
+        box-shadow: $focus-ring;
     }
 }
 

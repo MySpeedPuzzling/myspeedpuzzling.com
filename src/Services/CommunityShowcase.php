@@ -24,12 +24,17 @@ use Symfony\Contracts\Cache\ItemInterface;
 final readonly class CommunityShowcase
 {
     public const int CACHE_SECONDS = 600;
-    // Rows of 6 on the wall (WALL_ROWS; the homepage repeats the first as a fifth); fewer covers repeat, fewer than WALL_MINIMUM leave the wall out (a young catalogue, dev)
-    public const int WALL_COVERS = 24;
+    // Rows of COVERS_PER_ROW on the wall: the apps' guest Home shows WALL_ROWS, the homepage WALL_ROWS_WEB, every cover
+    // once while there are WALL_COVERS of them; fewer covers repeat, fewer than WALL_MINIMUM leave the wall out (a young
+    // catalogue, dev)
+    public const int WALL_COVERS = 30;
     public const int WALL_MINIMUM = 8;
     public const int WALL_ROWS = 4;
+    public const int WALL_ROWS_WEB = 5;
+    public const int COVERS_PER_ROW = 6;
     private const string TODAY_CACHE_KEY = 'community_showcase_today_v1';
-    private const string WALL_CACHE_KEY = 'community_showcase_wall_v1';
+    // v2 keeps the covers themselves (v1 kept four rows): an old v1 entry is never read, it just expires
+    private const string WALL_CACHE_KEY = 'community_showcase_wall_v2';
 
     public function __construct(
         private GetCommunityPulse $getCommunityPulse,
@@ -68,26 +73,29 @@ final readonly class CommunityShowcase
     }
 
     /**
-     * The wall: four rows of six cover paths (empty when the catalogue has too few landscape covers). Ten minutes like
-     * the rest: a cover held back or a puzzle made secret leaves the wall soon.
+     * The wall: `$rows` rows of six cover paths (empty when the catalogue has too few landscape covers) - WALL_ROWS for
+     * the apps' guest Home, WALL_ROWS_WEB for the homepage. Ten minutes like the rest: a cover held back or a puzzle
+     * made secret leaves the wall soon. The cache keeps the covers, the rows are cut on every read.
      *
      * @return list<list<string>>
      */
-    public function wall(): array
+    public function wall(int $rows = self::WALL_ROWS): array
     {
-        /** @var list<list<string>> */
-        return $this->cache->get(self::WALL_CACHE_KEY, function (ItemInterface $item): array {
+        /** @var list<string> $covers */
+        $covers = $this->cache->get(self::WALL_CACHE_KEY, function (ItemInterface $item): array {
             $item->expiresAfter(self::CACHE_SECONDS);
 
-            return self::rows($this->getShowcaseCovers->mostSolved(self::WALL_COVERS));
+            return $this->getShowcaseCovers->mostSolved(self::WALL_COVERS);
         });
+
+        return self::rows($covers, $rows);
     }
 
     /**
      * @param list<string> $covers
      * @return list<list<string>>
      */
-    public static function rows(array $covers): array
+    public static function rows(array $covers, int $rows = self::WALL_ROWS): array
     {
         $count = count($covers);
 
@@ -95,19 +103,18 @@ final readonly class CommunityShowcase
             return [];
         }
 
-        $perRow = intdiv(self::WALL_COVERS, self::WALL_ROWS);
-        $rows = [];
+        $wall = [];
 
-        for ($row = 0; $row < self::WALL_ROWS; $row++) {
+        for ($row = 0; $row < $rows; $row++) {
             $tiles = [];
 
-            for ($tile = 0; $tile < $perRow; $tile++) {
-                $tiles[] = $covers[($row * $perRow + $tile) % $count];
+            for ($tile = 0; $tile < self::COVERS_PER_ROW; $tile++) {
+                $tiles[] = $covers[($row * self::COVERS_PER_ROW + $tile) % $count];
             }
 
-            $rows[] = $tiles;
+            $wall[] = $tiles;
         }
 
-        return $rows;
+        return $wall;
     }
 }

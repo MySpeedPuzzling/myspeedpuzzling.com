@@ -40,7 +40,11 @@ the separate scoreboard and its count-up animation, the old "Your next puzzle co
   suspicious). The signed-in variant uses the same snapshot on purpose: a viewer's own view never enters a shared
   cache, and the strictest rule already hides every blocked and private player. Pinned by `BlocklistCanaryTest` and
   `PrivateProfileCanaryTest` (guest at `/`, signed-in on `/cs`).
-- The wall leaves out licensed-character art (`GetShowcaseCovers`), hidden puzzles and hidden images.
+- The wall leaves out licensed-character art (`GetShowcaseCovers`), unapproved and hidden puzzles and hidden images.
+  Five rows of six different covers (`CommunityShowcase::wall(WALL_ROWS_WEB)`, the apps' guest Home four), repeated
+  only when the catalogue has fewer than 30 covers.
+- "Today in the community" shows a puzzle's cover only once it is approved and its image not held back - else the
+  placeholder; the solve itself stays.
 - SEO: the page `<title>` and meta description are unchanged (Jan, 2026-12-07). The H1 no longer says "speed puzzling";
   the title tag and the "What Is Speed Puzzling?" H2 still do. Every internal link the old SEO sections carried stays
   (`HomepageControllerTest::testTheHomepageKeepsItsInternalLinks`). Check the query "speed puzzling" (670 clicks,

@@ -93,6 +93,7 @@
 "my_time": "Můj čas:"
 "puzzle_solved_count": "Počet složení:"
 "puzzle_solved_times": "skládáno %count%&times;"
+"puzzle_used_at_competitions": "Použito na %count% soutěži|Použito na %count% soutěžích|Použito na %count% soutěžích"
 "puzzle.relax_solvings_count": "%count%x složeno v relax módu"
 "never_solved_puzzles": "Tyto puzzle ještě nikdo neskládal, buď první!"
 "show_more_solving_times": "Více (%count%x)"

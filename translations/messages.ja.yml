@@ -95,6 +95,7 @@
 "my_time": "マイタイム:"
 "puzzle_solved_count": "完了回数:"
 "puzzle_solved_times": "%count%回完了"
+"puzzle_used_at_competitions": "%count%大会で使用"
 "puzzle.relax_solvings_count": "リラックスモードで%count%回完成"
 "never_solved_puzzles": "まだ誰もこれらのパズルを解いていません。最初の挑戦者になりましょう！"
 "show_more_solving_times": "もっと見る (%count%回)"

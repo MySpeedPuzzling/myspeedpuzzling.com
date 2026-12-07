@@ -92,6 +92,7 @@
 "my_time": "Meine Zeit:"
 "puzzle_solved_count": "Anzahl der Lösungen:"
 "puzzle_solved_times": "%count%x gelöst"
+"puzzle_used_at_competitions": "Eingesetzt bei %count% Wettbewerb|Eingesetzt bei %count% Wettbewerben"
 "puzzle.relax_solvings_count": "%count%x im Relax-Modus gelöst"
 "never_solved_puzzles": "Diese Puzzles hat noch niemand gelöst - sei der Erste!"
 "show_more_solving_times": "Mehr (%count%x)"

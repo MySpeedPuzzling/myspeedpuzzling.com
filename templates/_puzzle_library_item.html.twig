@@ -161,9 +161,9 @@
                 </a>
             </div>
 
-            <div class="ps-2 flex-grow-1">
+            <div class="ps-2 flex-grow-1 min-w-0">
                 <div class="d-flex justify-content-between">
-                    <div class="pe-2{{ estimates|default(null) is not null and estimates.of(item.puzzleId) is not null ? ' est-host' }}">
+                    <div class="pe-2 min-w-0{{ estimates|default(null) is not null and estimates.of(item.puzzleId) is not null ? ' est-host' }}">
                         {# Puzzle name link - the column takes the row's width while the estimate line is in it (its
                            width comes from the column: docs/features/insights/estimates.md) #}
                         <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}"
@@ -174,7 +174,7 @@
                         {{ include('puzzle/_name.html.twig', {
                             name: item.puzzleName,
                             alternative_names: item.puzzleAlternativeNames,
-                            class: 'mb-1',
+                            class: 'mb-1 text-truncate',
                         }, with_context = false) }}
                         {% if show_insights %}
                             {% from '_difficulty_icon.html.twig' import icon as difficulty_icon %}

@@ -64,3 +64,30 @@ have their own components and share only `_pieces_filter_live.html.twig` - uncha
   355 (was 296 vs 355).
 
 Tests: `tests/Component/PuzzleSearchTest.php` (chips, count, remove/clear, scanner gate, web vs app sheet).
+
+## The card (2026-12-07)
+
+The card of a puzzle in the database (`_puzzle_item.html.twig`, also the brand, pieces and artist pages and an event's
+"More puzzles") was made quieter. Proposal with production figures and the 360 px mock-ups:
+https://claude.ai/artifact/7MyHP6nAMnW2EcbMgq7XnB. Jan picked the recommended option in each of the three decisions.
+
+- **Competitions: one counted line.** "◆ Used at 3 competitions" (`puzzle_used_at_competitions`, plural in all six
+  locales) replaces the coral badge per competition. On production 19 of the first 20 "Most solved" cards carried
+  badges (43 in total, one name per row on a phone), although only 1.4 % of puzzles have any. The count is the length of
+  the card's list from `GetTags::allGroupedPerPuzzle()`, which already leaves out tags only of drafts, so it gives no
+  draft away. `title` holds the names (desktop hover). One line, `text-truncate`, never wrapped: the widest locale
+  takes about 85 % of the 214 px a 360 px screen leaves. The names stay on the puzzle page (Details, linked), the
+  event pages and the Competition filter.
+- **Codes on the card: only the one the search found it by.** While browsing, no brand code or EAN. When the typed
+  search matched a code, `puzzle_matched_code(ean, identification_number, search)` (`Value\SearchMatchedCode`,
+  mirroring `PuzzleSearchQuery`: a whole barcode without leading zeros, a whole brand code, a brand code with the EAN's
+  check digit, a part from 5 letters/digits; whole before part, brand code before EAN) returns that code, shown marked:
+  a brand code next to the brand, an EAN on its own line with the barcode icon. A secret picture's codes are never on
+  the card (`PuzzleOverview` drops them, and the search does not match them). A "twin" exception (keep the codes when
+  another puzzle has the same brand, name and pieces) was measured and dropped: the codes tell the twins apart in only
+  131 of 666 such groups.
+- **Second name: one line.** The name in the viewer's language stays (puzzle-names decision 1) but is cut with an
+  ellipsis (`text-truncate`) instead of wrapping, here and on the library cards (`_puzzle_library_item.html.twig`,
+  whose column holds `min-w-0` so the cut works).
+
+Guarded by `PuzzleListCardTest` (the line, no badges, codes only on a match) and `SearchMatchedCodeTest`.

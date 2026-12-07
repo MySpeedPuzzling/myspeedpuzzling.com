@@ -23,7 +23,7 @@
                 </a>
             </div>
 
-            <div class="ps-2 flex-grow-1">
+            <div class="ps-2 flex-grow-1 min-w-0">
                 <div class="d-md-flex">
                     <div class="puzzle-name">
                         <a class="text-decoration-underline fs-sm low-line-height d-inline-block mb-1" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
@@ -34,7 +34,7 @@
                             name: puzzle.puzzleName,
                             alternative_names: puzzle.puzzleAlternativeNames,
                             query: search,
-                            class: 'mb-1',
+                            class: 'mb-1 text-truncate',
                         }, with_context = false) }}
                         <span class="d-inline-flex align-items-center gap-1">
                             {% from '_difficulty_icon.html.twig' import icon as difficulty_icon %}
@@ -54,19 +54,35 @@
                         {% else %}
                             {{ puzzle.manufacturerName }}
                         {% endif %}
-                        {% if puzzle.puzzleIdentificationNumber is not null %}
-                            <br class="d-none d-md-block"><small class="text-muted">{{ puzzle_brand_codes(puzzle.puzzleIdentificationNumber)|join(', ') }}</small>
+                        {# A code only when the search found the puzzle by it (docs/features/puzzle-search-filters.md "Codes on the card") #}
+                        {% set matched_code = puzzle_matched_code(puzzle.puzzleEan, puzzle.puzzleIdentificationNumber, search|default(null)) %}
+                        {% if matched_code is not null and not matched_code.isEan %}
+                            <br class="d-none d-md-block"><small class="text-muted" data-matched-code>{{ highlight(matched_code.code, matched_code.marked) }}</small>
+                        {% elseif matched_code is not null %}
+                            <small class="d-block text-muted" data-matched-code><i class="bi-upc-scan" aria-hidden="true"></i> {{ highlight(matched_code.code, matched_code.marked) }}</small>
                         {% endif %}
                     </div>
                 </div>
 
                 <div class="d-md-flex justify-content-between">
-                    <div class="d-flex justify-content-between text-nowrap puzzle-times-info">
-                        <small class="pe-0 pe-md-2">{{ 'puzzle_solved_times'|trans({'%count%': puzzle.solvedTimes})|capitalize|raw }}</small>
+                    <div class="flex-md-grow-1 min-w-0">
+                        <div class="d-flex justify-content-between text-nowrap puzzle-times-info">
+                            <small class="pe-0 pe-md-2">{{ 'puzzle_solved_times'|trans({'%count%': puzzle.solvedTimes})|capitalize|raw }}</small>
 
-                        <br class="d-none d-md-block">
-                        {% if my_times[puzzle.puzzleId] is defined %}
-                            <small><i class="ci-user"></i> {{ my_times[puzzle.puzzleId]|puzzlingTime }}</small>
+                            <br class="d-none d-md-block">
+                            {% if my_times[puzzle.puzzleId] is defined %}
+                                <small><i class="ci-user"></i> {{ my_times[puzzle.puzzleId]|puzzlingTime }}</small>
+                            {% endif %}
+                        </div>
+
+                        {# The competitions it was used at as one quiet line - their names are on the puzzle page (Details)
+                           and in the Competition filter. The tags never hold one only of drafts (GetTags), so the count
+                           cannot give a draft away. One line at 360 px in every locale, cut rather than wrapped. #}
+                        {% set puzzle_tags = tags[puzzle.puzzleId] ?? [] %}
+                        {% if puzzle_tags is not empty %}
+                            <small class="d-block text-truncate text-muted mt-1" title="{{ puzzle_tags|map(tag => tag.name)|join(', ') }}" data-puzzle-used-at-count="{{ puzzle_tags|length }}">
+                                <i class="ci-diamond text-primary" aria-hidden="true"></i> {{ 'puzzle_used_at_competitions'|trans({'%count%': puzzle_tags|length}) }}
+                            </small>
                         {% endif %}
                     </div>
 
@@ -78,9 +94,6 @@
                             }) }}
                         </span>
 
-                        {% for tag in tags[puzzle.puzzleId] ?? [] %}
-                            <span class="badge text-wrap bg-primary rounded-pill mt-1"><i class="ci-diamond"></i> {{ tag.name }}</span>
-                        {% endfor %}
                     </div>
                 </div>
             </div>

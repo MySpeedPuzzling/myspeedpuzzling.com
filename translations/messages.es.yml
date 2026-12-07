@@ -95,6 +95,7 @@
 "my_time": "Mi tiempo:"
 "puzzle_solved_count": "Número de completados:"
 "puzzle_solved_times": "completado %count%x"
+"puzzle_used_at_competitions": "Usado en %count% competición|Usado en %count% competiciones"
 "puzzle.relax_solvings_count": "%count%x resuelto en modo relax"
 "never_solved_puzzles": "Nadie ha resuelto estos puzzles aún, ¡sé el primero!"
 "show_more_solving_times": "Más (%count%x)"

@@ -179,6 +179,8 @@ Barcode exact 0.3 ms, brand code 0.16 ms, partial EAN 3.8 ms.
   search, multiscan rows, pickers, the add recap, the puzzle page header. Everything else (≈50 queries, 83 templates)
   shows the main title, which is correct under decision 1.
 - Search results add "Matched: …" when the match came from a name that is not shown (`PuzzleNames::matching()`).
+- On the list cards (puzzle database, library lists) the second line is one line cut with an ellipsis (2026-12-07,
+  `docs/features/puzzle-search-filters.md` "The card").
 - Puzzle page: "Also known as" (every name, language named by Symfony Intl in the page language) in the **Details block
   that signed-in players see** and in the guests' "About this puzzle". Players add names through the names editor of "Suggest a change".
 - E-mails, share images, data export: main title only (e-mails render async without a page language; the share image

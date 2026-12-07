@@ -106,6 +106,32 @@ final class AddFormListsScriptTest extends TestCase
     }
 
     /**
+     * A refused save (422) comes back with the brand and the puzzle picked from the list. A big brand's list is longer
+     * than what Tom Select draws (50 rows): a puzzle further down stays chosen once the brand's puzzles are fetched
+     */
+    public function testAPickedPuzzleFarDownABigBrandsListSurvivesARefusedSave(): void
+    {
+        $puzzles = [];
+
+        for ($i = 1; $i <= 120; $i++) {
+            $id = sprintf('018d0003-0000-0000-0000-%012d', $i);
+            $puzzles[] = ['value' => $id, 'text' => sprintf('<div>Puzzle %03d</div>', $i), 'name' => sprintf('Puzzle %03d', $i), 'piecesCount' => 1000];
+        }
+
+        $picked = $puzzles[99]['value'];
+        $facts = $this->scenario([
+            'name' => 'refused-big-brand',
+            'page' => ['brand' => self::RAVENSBURGER, 'puzzle' => $picked],
+            'puzzleResults' => $puzzles,
+            'waitForListsMs' => 300,
+        ]);
+
+        self::assertSame(1, $facts['puzzleFetches']);
+        self::assertSame(['brand' => self::RAVENSBURGER, 'puzzle' => $picked, 'competition' => ''], $facts['sent']);
+        self::assertFalse($facts['newPuzzleShown']);
+    }
+
+    /**
      * A brand typed before the list, kept because a puzzle was typed meanwhile: "Did you mean Ravensburger?" is offered
      * under the field (the same exact-or-only-prefix rule as `create`). Nothing changes until it is tapped - saved
      * without a tap, the typed brand goes as typed

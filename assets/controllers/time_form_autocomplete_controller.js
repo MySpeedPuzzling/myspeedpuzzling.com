@@ -789,7 +789,9 @@ export default class extends Controller {
 
                         this.updatePuzzleSelectValues(this.withOwnPuzzle(data, brandValue), openDropdown);
 
-                        if (existingValue && this.puzzleTarget.tomselect.getOption(existingValue)) {
+                        // In the data, never getOption(): that finds only the rows drawn (50 at most), so a puzzle further
+                        // down a big brand's list - picked before a refused save - was dropped
+                        if (existingValue && this.puzzleTarget.tomselect.options[existingValue]) {
                             this.puzzleTarget.tomselect.setValue(existingValue);
                         } else if (existingValue && !this.uuidRegex.test(existingValue)) {
                             // User typed a new puzzle name while the options were being
@@ -797,7 +799,7 @@ export default class extends Controller {
                             this.puzzleTarget.tomselect.createItem(existingValue);
                         }
 
-                        if (this.initialPuzzleValue && !this.puzzleTarget.tomselect.getOption(this.initialPuzzleValue) && !this.uuidRegex.test(this.initialPuzzleValue)) {
+                        if (this.initialPuzzleValue && !this.puzzleTarget.tomselect.options[this.initialPuzzleValue] && !this.uuidRegex.test(this.initialPuzzleValue)) {
                             this.puzzleTarget.tomselect.createItem(this.initialPuzzleValue);
                         }
 

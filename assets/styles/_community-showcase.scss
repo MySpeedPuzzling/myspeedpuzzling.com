@@ -1,7 +1,7 @@
 // The community showcase of a first screen (docs/features/mobile-apps/guest-home.md): the drifting wall of puzzle
 // covers (`_cover_wall.html.twig`) and "Today in the community" (`_community_today.html.twig`), each looked by a
 // modifier - `--app` = the apps' guest Home (templates/native/welcome.html.twig, whose own layout is the
-// `.guest-home*` part below, apps only). The web homepage gets its own modifier in a later round.
+// `.guest-home*` part below). The web homepage gets its own modifier in a later round.
 
 @keyframes cover-wall-drift {
     from { transform: translateX(0); }
@@ -185,98 +185,99 @@
     }
 }
 
-// ---- The apps' guest Home page around them (apps only) ----
-html.native-app {
-    .guest-home {
-        position: relative;
-        overflow: hidden;
-        padding-bottom: 1.5rem;
+// ---- The apps' guest Home page around them ----
+// Not under html.native-app: the page is apps-only (`/native/…`), but a browser can open it, and the wall's `--app`
+// look must never cover unstyled text there - the classes are the page's own.
+.guest-home {
+    position: relative;
+    overflow: hidden;
+    padding-bottom: 1.5rem;
+}
+
+.guest-home-body {
+    position: relative;
+    z-index: 1;
+    padding-top: 6.5rem;
+}
+
+.guest-home--plain .guest-home-body {
+    padding-top: 1.5rem;
+}
+
+
+// Floats over the wall for its few seconds, so nothing below moves when it goes
+.guest-home-notice {
+    position: absolute;
+    top: .75rem;
+    left: 1rem;
+    right: 1rem;
+    z-index: 3;
+    box-shadow: 0 10px 24px -12px rgba($gray-900, .45);
+}
+
+// Without the wall there is nothing to float over: the notice takes its own place above the pill
+.guest-home--plain .guest-home-notice {
+    position: static;
+    margin: 1rem 1rem 0;
+}
+
+.guest-home-pill {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto .375rem;
+    padding: .4375rem .875rem .4375rem .5rem;
+    border-radius: 999px;
+    background: $white;
+    box-shadow: 0 8px 22px -8px rgba($gray-900, .35);
+    font-size: .8125rem;
+    line-height: 1.3;
+    color: $gray-700;
+
+    img {
+        flex: 0 0 auto;
+        width: 1.875rem;
+        height: auto;
     }
 
-    // Floats over the wall for its few seconds, so nothing below moves when it goes
-    .guest-home-notice {
-        position: absolute;
-        top: .75rem;
-        left: 1rem;
-        right: 1rem;
-        z-index: 3;
-        box-shadow: 0 10px 24px -12px rgba($gray-900, .45);
-    }
-
-    .guest-home-body {
-        position: relative;
-        z-index: 1;
-        padding-top: 6.5rem;
-    }
-
-    .guest-home--plain .guest-home-body {
-        padding-top: 1.5rem;
-    }
-
-    // Without the wall there is nothing to float over: the notice takes its own place above the pill
-    .guest-home--plain .guest-home-notice {
-        position: static;
-        margin: 1rem 1rem 0;
-    }
-
-    .guest-home-pill {
-        display: flex;
-        align-items: center;
-        gap: .625rem;
-        width: max-content;
-        max-width: 100%;
-        margin: 0 auto .375rem;
-        padding: .4375rem .875rem .4375rem .5rem;
-        border-radius: 999px;
-        background: $white;
-        box-shadow: 0 8px 22px -8px rgba($gray-900, .35);
-        font-size: .8125rem;
-        line-height: 1.3;
-        color: $gray-700;
-
-        img {
-            flex: 0 0 auto;
-            width: 1.875rem;
-            height: auto;
-        }
-
-        b {
-            color: $gray-900;
-            font-weight: $font-weight-medium;
-            font-variant-numeric: tabular-nums;
-        }
-    }
-
-    .guest-home-title {
-        margin: 0;
-        font-size: 1.625rem;
-        line-height: 1.18;
+    b {
+        color: $gray-900;
         font-weight: $font-weight-medium;
-        letter-spacing: -.015em;
-        text-align: center;
-        text-wrap: balance;
-        // Near-black over the quiet covers: more contrast than $gray-900, less harsh than #000 (Jan 2026-12-07)
-        color: #111;
+        font-variant-numeric: tabular-nums;
     }
+}
 
-    .guest-home-subline {
-        margin: .5rem 0 1.125rem;
-        font-size: .9375rem;
-        line-height: 1.5;
-        text-align: center;
-        text-wrap: pretty;
-        // A hair lighter than the title, clearly darker than the usual $gray-700 (Jan 2026-12-07)
-        color: #1f2430;
-    }
+.guest-home-title {
+    margin: 0;
+    font-size: 1.625rem;
+    line-height: 1.18;
+    font-weight: $font-weight-medium;
+    letter-spacing: -.015em;
+    text-align: center;
+    text-wrap: balance;
+    // Near-black over the quiet covers: more contrast than $gray-900, less harsh than #000 (Jan 2026-12-07)
+    color: #111;
+}
 
-    // Air around the link: under the buttons and before today's card (Jan 2026-12-07, two rounds of +8 px)
-    .guest-home-browse {
-        margin: .9375rem 0 1.875rem;
-        text-align: center;
+.guest-home-subline {
+    margin: .5rem 0 1.125rem;
+    font-size: .9375rem;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: pretty;
+    // A hair lighter than the title, clearly darker than the usual $gray-700 (Jan 2026-12-07)
+    color: #1f2430;
+}
 
-        a {
-            font-weight: $font-weight-medium;
-            text-decoration: none;
-        }
+// Air around the link: under the buttons and before today's card (Jan 2026-12-07, two rounds of +8 px)
+.guest-home-browse {
+    margin: .9375rem 0 1.875rem;
+    text-align: center;
+
+    a {
+        font-weight: $font-weight-medium;
+        text-decoration: none;
     }
 }

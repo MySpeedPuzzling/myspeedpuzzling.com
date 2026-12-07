@@ -21,13 +21,19 @@ readonly final class GetShowcaseCovers
     /**
      * Licensed-character art never goes on the wall (decided 2026-12-07): a marketing collage of Disney / Marvel / … art
      * on the apps' first screen is an IP risk in App Review (guideline 5.2), and on the public homepage hero later too.
-     * Matched on the puzzle's name and on its image's file name, which carries the licence where the name does not
-     * ("Puzzling Emotions - Inside Out 2" = ravensburger-disney-pixar-…; `ILIKE`, `_` = any one letter, Pokémon / Pokemon;
-     * a space also matches a dash or an underscore in the file name). Only the wall - the real solves in "Today in the
-     * community" stay as they are.
+     * Best effort: matched on the puzzle's name and its image's file name, which often carries the licence where the
+     * name does not (`ILIKE`; `%` between two words also matches a dash or no space, `_` any one letter - Pokémon).
+     * A title named and filed without its licence still slips through - a moderator's "licensed art" flag would be the
+     * real fix (docs/TODO.md). Only the wall: the real solves in "Today in the community" stay as they are. Too generic
+     * to list: "cars".
      */
-    // "Inside Out" = a Pixar film among the most solved covers, named and filed without the licence
-    public const array LICENSED_NAME_PATTERNS = ['%disney%', '%pixar%', '%marvel%', '%star_wars%', '%harry_potter%', '%pok_mon%', '%inside_out%'];
+    public const array LICENSED_NAME_PATTERNS = [
+        // Disney and its studios
+        '%disney%', '%pixar%', '%marvel%', '%star%wars%', '%spider%man%', '%toy%story%', '%frozen%', '%lilo%',
+        '%stitch%', '%inside%out%',
+        // Other franchises
+        '%harry%potter%', '%pok_mon%', '%peanuts%', '%snoopy%', '%minions%', '%barbie%', '%looney%tunes%', '%asterix%',
+    ];
 
     public function __construct(
         private Connection $database,

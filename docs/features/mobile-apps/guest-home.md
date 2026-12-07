@@ -27,7 +27,8 @@ seconds.
    player · pieces, the time small on the right - "38:12" under an hour, `|shortTime` - with "x min ago"; a relax
    solve has no time), each a link to the
    puzzle; "See what everyone is puzzling" → the live feed `recent_activity` (public; the page the home-screen widget
-   opens too). Left out when nobody can be named from the last 24 hours. Its counts are written like the pill's
+   opens too). Left out when nobody can be named from the last 24 hours. It refreshes on every Home tap (the page is
+   never kept), not when the app comes back to the foreground - accepted for now (docs/TODO.md). Its counts are written like the pill's
    (`|locale_number`). A soft shadow lifts the card off the white page.
 
 The account-deleted notice (`AccountDeletedNoticeCookie`, account.md) floats over the wall, so nothing moves when it
@@ -57,11 +58,13 @@ and the page's own `.guest-home*` (under `html.native-app`).
 Canaries: `BlocklistCanaryTest` and `PrivateProfileCanaryTest` (the widget's tests request the guest Home too).
 Tests: `NativeGuestHomeTest`, `NativeEndpointsTest`, `AccountDeletedNoticeTest`.
 
-**No licensed-character art on the wall** (decided 2026-12-07): a puzzle whose name or image file name matches
-`GetShowcaseCovers::LICENSED_NAME_PATTERNS` (Disney, Pixar, Marvel, Star Wars, Harry Potter, Pokémon - about 1,700 on
-production) and "Inside Out" (Pixar, among the most solved covers, named without the licence) never becomes a wall tile - a marketing collage of such art on the apps' first screen is an IP risk in App
-Review (guideline 5.2), and on the public homepage hero later. A licensed title named and filed without its licence
-("Inside Out 2" by a brand whose file name omits Disney/Pixar) can still slip through - add a pattern when one shows up. "Today in the community" shows real solves unfiltered.
+**No licensed-character art on the wall** (decided 2026-12-07, best effort): a puzzle whose name or image file name
+matches `GetShowcaseCovers::LICENSED_NAME_PATTERNS` (Disney, Pixar, Marvel, Star Wars, Spider-Man, Toy Story, Frozen,
+Lilo & Stitch, Inside Out, Harry Potter, Pokémon, Peanuts / Snoopy, Minions, Barbie, Looney Tunes, Asterix - about
+1,700 on production) never becomes a wall tile: a marketing collage of such art on the apps' first screen is an IP
+risk in App Review (guideline 5.2), and on the public homepage hero later. A licensed title named and filed without
+its licence can still slip through - add a pattern when one shows up; a moderator's "licensed art" flag on the puzzle
+would be the real fix (docs/TODO.md). "Today in the community" shows real solves unfiltered.
 
 ## Motion
 

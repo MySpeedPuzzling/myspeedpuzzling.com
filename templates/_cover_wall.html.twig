@@ -1,10 +1,11 @@
 {#
     The drifting wall of puzzle covers (CommunityShowcase::wall(), docs/features/mobile-apps/guest-home.md): rows of
-    covers, each twice for a seamless loop, the last row the quiet one. Decorative.
+    covers, each repeated `passes` times for a seamless loop, the last row the quiet one. Decorative.
     Params: rows (list of lists of image paths, not empty), modifier (the look: 'app' = the apps' guest Home, 'web' = the
-    homepage), passes (how many times a row holds its covers: 4, the homepage 6 for wide screens - the keyframes in
-    _community-showcase.scss move a row by exactly one pass). Low fetch priority: the page's largest paint (LCP) stays its text.
-    The page is rendered fresh each time: the rows' delay comes from the clock, so the drift goes on instead of starting over.
+    homepage), passes (how many times a row holds its covers: 4, the homepage 6 for wide screens - set inline as `--passes`,
+    the one keyframe in _community-showcase.scss moves a row by exactly one pass, any count). Low fetch priority: the page's largest paint (LCP) stays its text.
+    The rows' delay comes from the clock, so the drift goes on instead of starting over (the apps' guest Home is never
+    cached; the guest homepage up to its 60 s shared cache - a jump nobody notices).
 #}
 {% set wall_clock = now()|date('U') %}
 {% set passes = passes|default(4) %}
@@ -12,7 +13,7 @@
     <div class="cover-wall-tilt">
         {% for row in rows %}
             {% set duration = 60 + loop.index0 * 10 %}
-            <div class="cover-wall-row{{ loop.last ? ' cover-wall-row--last' }}" style="animation-duration: {{ duration }}s; animation-delay: -{{ wall_clock % duration }}s">
+            <div class="cover-wall-row{{ loop.last ? ' cover-wall-row--last' }}" style="--passes: {{ passes }}; animation-duration: {{ duration }}s; animation-delay: -{{ wall_clock % duration }}s">
                 {% for pass in 1..passes %}
                     {% for image in row %}
                         <img src="{{ image|puzzle_image('puzzle_small') }}" alt="" width="200" height="147" decoding="async" fetchpriority="low">

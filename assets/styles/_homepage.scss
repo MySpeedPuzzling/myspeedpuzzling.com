@@ -413,6 +413,19 @@ main:has(.home-closing) ~ .site-footer {
         img {
             width: 1.5rem;
         }
+
+        // Below 360 px (an SE or mini with Display Zoom) the two figures do not fit next to the mascot: the mascot
+        // steps aside, and should a language still be too long, the second figure takes its own centred line - never
+        // past the label's edge
+        @media (max-width: 359.98px) {
+            flex-wrap: wrap;
+            justify-content: center;
+            row-gap: 0;
+            white-space: normal;
+
+            img { display: none; }
+            span { white-space: nowrap; }
+        }
     }
 
     .home-today {

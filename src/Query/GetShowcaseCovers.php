@@ -10,7 +10,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The covers of the drifting puzzle wall (CommunityShowcase, docs/features/mobile-apps/guest-home.md - the apps' guest
- * Home now, the web homepage next). Puzzles only - nobody is named, no viewer matters.
+ * Home and the web homepage). Puzzles only - nobody is named, no viewer matters.
  */
 readonly final class GetShowcaseCovers
 {

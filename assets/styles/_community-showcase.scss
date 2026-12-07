@@ -4,18 +4,13 @@
 // `.guest-home*` part below); `--web` = the homepage (templates/homepage.html.twig, docs/features/homepage.md, whose
 // own layout is _homepage.scss).
 
-// A row holds its covers several times over (`passes` in `_cover_wall.html.twig`) and moves by exactly one pass, starting
-// one pass to the left: wherever it is in the loop, covers reach past both edges of the screen, so neither end of the
-// row ever comes into view (Jan 2026-12-07: a "blip" on the right when a two-pass row's end slid in on a wide screen)
+// A row holds its covers several times over (`passes` in `_cover_wall.html.twig`, set inline as `--passes`) and moves by
+// exactly one pass, starting one pass to the left: wherever it is in the loop, covers reach past both edges of the screen,
+// so neither end of the row ever comes into view (Jan 2026-12-07: a "blip" on the right when a two-pass row's end slid in
+// on a wide screen). One keyframe for any number of passes - a pass is 1/passes of the row.
 @keyframes cover-wall-drift {
-    from { transform: translateX(-25%); }
-    to { transform: translateX(-50%); }
-}
-
-// The homepage's six-pass rows: one pass is a sixth of the row
-@keyframes cover-wall-drift-wide {
-    from { transform: translateX(calc(-100% / 6)); }
-    to { transform: translateX(calc(-200% / 6)); }
+    from { transform: translateX(calc(-100% / var(--passes, 4))); }
+    to { transform: translateX(calc(-200% / var(--passes, 4))); }
 }
 
 // ---- The cover wall, the apps' look: behind the top of the page, the text starts on its fade ----
@@ -44,7 +39,7 @@
         transform: rotate(-7deg);
     }
 
-    // Each row holds its covers four times and moves by one pass (the keyframes above): the loop has no seam. The covers
+    // Each row holds its covers `--passes` times (4 here) and moves by one pass (the keyframe above): the loop has no seam. The covers
     // carry their right margin themselves (a flex gap would leave half a gap at the seam). Duration and the clock's
     // delay come inline.
     .cover-wall-row {
@@ -253,9 +248,22 @@
         height: auto;
     }
 
-    // The two figures stand apart by spacing alone, no separator (Jan 2026-12-07)
+    // The two figures stand apart by spacing alone, no separator (Jan 2026-12-07); a figure never breaks inside
+    span {
+        white-space: nowrap;
+    }
+
     span + span {
         margin-left: .375rem;
+    }
+
+    // Below 360 px the two figures do not fit next to the mascot: the mascot steps aside, and should a language still
+    // be too long, the second figure takes its own centred line
+    @media (max-width: 359.98px) {
+        flex-wrap: wrap;
+        justify-content: center;
+
+        img { display: none; }
     }
 
     b {
@@ -290,7 +298,10 @@
 // Air around the link: under the buttons and before today's card (Jan 2026-12-07, two rounds of +8 px)
 .guest-home-browse {
     margin: .9375rem 0 1.875rem;
+    padding: 0 .5rem;
     text-align: center;
+    // On a narrow phone (320 px) and in the longer languages: two balanced lines, the arrow kept with its last word
+    text-wrap: balance;
 
     a {
         font-weight: $font-weight-medium;
@@ -329,11 +340,11 @@
         transform-origin: 50% 50%;
     }
 
-    // As on the apps' wall, with six passes (wide screens); the covers carry their own right margin
+    // As on the apps' wall, with six passes (wide screens, `--passes` inline); the covers carry their own right margin
     .cover-wall-row {
         display: flex;
         width: max-content;
-        animation: cover-wall-drift-wide 80s linear infinite;
+        animation: cover-wall-drift 80s linear infinite;
 
         &:nth-child(2) { animation-direction: reverse; margin-left: -5.625rem; }
         // The lower rows are the quiet ones, like the apps' (Jan 2026-12-07: .65)

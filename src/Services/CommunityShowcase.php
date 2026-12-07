@@ -13,8 +13,8 @@ use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
 /**
- * What a first screen shows of the community (docs/features/mobile-apps/guest-home.md - the apps' guest Home now, the
- * web homepage next): the drifting wall's covers and "Today in the community". One snapshot for everybody - nothing in
+ * What a first screen shows of the community (docs/features/mobile-apps/guest-home.md - the apps' guest Home and the
+ * web homepage, docs/features/homepage.md): the drifting wall's covers and "Today in the community". One snapshot for everybody - nothing in
  * it depends on a viewer (GetCommunityPulse names public players nobody blocked, the covers name nobody).
  *
  * Its own cache pool (`community_showcase_cache`), never the home-screen widget's entry: the widget's JSON is a pinned
@@ -24,7 +24,7 @@ use Symfony\Contracts\Cache\ItemInterface;
 final readonly class CommunityShowcase
 {
     public const int CACHE_SECONDS = 600;
-    // 4 rows of 6 on the wall; fewer covers repeat, fewer than WALL_MINIMUM leave the wall out (a young catalogue, dev)
+    // Rows of 6 on the wall (WALL_ROWS; the homepage repeats the first as a fifth); fewer covers repeat, fewer than WALL_MINIMUM leave the wall out (a young catalogue, dev)
     public const int WALL_COVERS = 24;
     public const int WALL_MINIMUM = 8;
     public const int WALL_ROWS = 4;

@@ -24,7 +24,7 @@ verified. `STATUS.md` records what happened.
 - **Texts:** English in `translations/messages.en.yml` under the stream's own namespace (listed below), never a key
   named `yes`/`no`/`on`/`off`. The other 5 locales are written at the end by translator agents - leave them.
 - **Gates** (one container at a time): `run.sh <worktree> <db>_test …` from
-  `.claude/worktrees/home-collection-lab/` - phpstan, `composer run cs-fix`, the tests you touched and wrote, the
+  the build's lab folder (`.claude/worktrees/home-collection-lab/`, removed after the merge) - phpstan, `composer run cs-fix`, the tests you touched and wrote, the
   coverage + canary tests. Never `doctrine:migrations:migrate` on the dev DB; never write a migration by hand except a
   `custom_*` index or check (generate with `doctrine:migrations:diff` against a scratch DB built from the committed
   migrations).

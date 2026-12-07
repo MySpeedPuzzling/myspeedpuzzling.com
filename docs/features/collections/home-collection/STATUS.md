@@ -13,8 +13,8 @@ Living record (newest first). Design: `README.md`, plan: `implementation-plan.md
 
 **Result: presigned GET works; S2 can use it.** No streaming-controller fallback needed.
 
-What was run (dev, `APP_ENV=dev`, a one-off PHP container on the compose network; scripts kept in the lab folder
-`.claude/worktrees/home-collection-lab/spike-private-storage.php` + `spike-probe-images.sh`):
+What was run (dev, `APP_ENV=dev`, a one-off PHP container on the compose network; scripts kept in
+[`spike/spike-private-storage.php`](spike/spike-private-storage.php) + [`spike/spike-probe-images.sh`](spike/spike-probe-images.sh)):
 
 - Wrote `private/copies/0000spike-<hex>/photo.jpg` (a 324-byte JPEG) through the `object_storage` Flysystem
   (`League\Flysystem\Filesystem` = `FailoverS3Adapter` → `AsyncAwsS3Adapter`, bucket `S3_BUCKET` = `puzzle`). Not

@@ -385,8 +385,10 @@ Against an isolated copy of the dev data (`php -S` on the branch, a `_test` clon
   Web, 1280 px: the viewer's chunk made unreachable → a tap on the photo opened the picture itself; a row's viewer
   whose photos and result changed in place after it had been opened (the Live morph, re-created by changing the
   element's attributes) showed the new photo and reported the new result, one viewer container, one menu, Esc once.
-  Not redone: the iOS Simulator (the iOS parts - round buttons, swipe down - are untouched; the iOS share sheet
-  downloads the card the same cookie-less way as Android's).
+  iOS: the Simulator walk was not redone (its driver, a local XCUITest of the first walk, is not in the repo); instead,
+  with the iOS app's user agent, the owner's signed-in profile rendered the Share link with `?e=` and the viewer as
+  `ios`, and a cookie-less GET of that link (what `ShareComponent.swift` does) returned the cover card, byte-identical
+  to the owner's. The iOS-only parts of the viewer (round buttons, swipe down) did not change.
 - Fixed during the walk: the iOS round buttons lost to lightGallery's own CSS (loaded later; now `.lg-toolbar` in the
   selectors); the Edit profile switch jumped to the top of the long page after each toggle (now a Turbo Stream toast);
   Esc over the viewer above the result detail modal closed the modal too (the dynamic modal's own document Esc

@@ -221,7 +221,8 @@ live_refresh:
     "browse": "Procházet %count% puzzle bez účtu"
     "add_puzzle": "Přidat puzzle"
     "hub": "Přejít do Hubu"
-    "numbers": "%puzzles% puzzle · %puzzlers% puzzlerů"
+    "numbers_puzzles": "%puzzles% puzzle"
+    "numbers_puzzlers": "%puzzlers% puzzlerů"
   "counters":
     "pieces": "složených dílků"
     "puzzles": "poskládaných puzzlí"
@@ -17260,7 +17261,8 @@ native_app:
         # The apps' guest Home (night 2026-12-04, redesign 2026-12-07 guest-home.md): every puzzler, relaxed or timed - never "compete" first, never times alone
         subline: "Zapisuj si každé složené puzzle, v klidu i na čas, a sleduj, co skládají puzzleři z celého světa."
         # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
-        numbers: "%puzzles% puzzle · %puzzlers% puzzlerů"
+        numbers_puzzles: "%puzzles% puzzle"
+        numbers_puzzlers: "%puzzlers% puzzlerů"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Domů"

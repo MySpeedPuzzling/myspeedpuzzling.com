@@ -229,7 +229,7 @@
     width: max-content;
     max-width: 100%;
     margin: 0 auto .375rem;
-    padding: .4375rem .875rem .4375rem .5rem;
+    padding: .5rem .9375rem .5rem .625rem;
     border-radius: 999px;
     background: $white;
     box-shadow: 0 8px 22px -8px rgba($gray-900, .35);
@@ -239,8 +239,13 @@
 
     img {
         flex: 0 0 auto;
-        width: 1.875rem;
+        width: 1.5rem;
         height: auto;
+    }
+
+    // The two figures stand apart by spacing alone, no separator (Jan 2026-12-07)
+    span + span {
+        margin-left: .375rem;
     }
 
     b {
@@ -339,6 +344,16 @@
 
     @media (prefers-reduced-motion: reduce) {
         .cover-wall-row { animation: none; }
+    }
+
+    // A wide screen: the tilted rows rise to the right and leave the lower right corner bare, so the wall fades out
+    // into white towards the right edge (Jan 2026-12-07)
+    @include media-breakpoint-up(xxl) {
+        &::after {
+            background: linear-gradient(270deg, $white 0%, rgba($white, .85) 6%, rgba($white, 0) 22%),
+                linear-gradient(90deg, $white 0%, $white 36%, rgba($white, .78) 50%, rgba($white, 0) 66%),
+                linear-gradient(180deg, rgba($white, 0) 62%, $white 100%);
+        }
     }
 
     // A phone: the wall on top, the text starts on its fade (the apps' guest Home layout)

@@ -200,7 +200,8 @@
     "browse": "%count% Puzzles ohne Konto ansehen"
     "add_puzzle": "Puzzle hinzufügen"
     "hub": "Zum Hub"
-    "numbers": "%puzzles% Puzzles · %puzzlers% Puzzler"
+    "numbers_puzzles": "%puzzles% Puzzles"
+    "numbers_puzzlers": "%puzzlers% Puzzler"
   "counters":
     "pieces": "gelegte Teile"
     "puzzles": "gelöste Puzzles"
@@ -17262,7 +17263,8 @@ native_app:
         # The apps' guest Home (night 2026-12-04, redesign 2026-12-07 guest-home.md): every puzzler, relaxed or timed - never "compete" first, never times alone
         subline: "Halte jedes fertige Puzzle fest, ganz entspannt oder auf Zeit, und sieh, was Puzzler auf der ganzen Welt gerade legen."
         # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
-        numbers: "%puzzles% Puzzles · %puzzlers% Puzzler"
+        numbers_puzzles: "%puzzles% Puzzles"
+        numbers_puzzlers: "%puzzlers% Puzzler"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Start"

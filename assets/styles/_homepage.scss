@@ -80,6 +80,12 @@ $home-subline: #1f2430;
         flex: 0 0 auto;
         width: 2.25rem;
         height: auto;
+        margin-right: .125rem;
+    }
+
+    // The two figures stand apart by spacing alone, no separator (Jan 2026-12-07)
+    span + span {
+        margin-left: .5rem;
     }
 
     b {
@@ -139,7 +145,8 @@ $home-subline: #1f2430;
     overflow: hidden;
     border-radius: 1.125rem;
     background: $white;
-    box-shadow: 0 0 0 1px $border-color;
+    // A soft lift off the white page (Jan 2026-12-07), quieter than the today panel's
+    box-shadow: 0 0 0 1px rgba($gray-900, .07), 0 2px 6px -2px rgba($gray-900, .08), 0 18px 36px -20px rgba($gray-900, .3);
 
     picture {
         display: block;
@@ -391,11 +398,12 @@ main:has(.home-closing) ~ .site-footer {
         bottom: auto;
         left: 50%;
         transform: translateX(-50%);
-        padding: .4375rem .9375rem .4375rem .5rem;
+        padding: .5rem 1rem .5rem .625rem;
         font-size: .84375rem;
 
+        // Smaller than the pill's height on a phone, so the mascot sits inside its edge
         img {
-            width: 1.875rem;
+            width: 1.5rem;
         }
     }
 
@@ -422,7 +430,8 @@ main:has(.home-closing) ~ .site-footer {
         display: flex;
         gap: .75rem;
         margin: 1.375rem calc(-.5 * var(--#{$prefix}gutter-x, 1.5rem)) 0;
-        padding: 0 calc(.5 * var(--#{$prefix}gutter-x, 1.5rem)) .375rem;
+        // Room above and below for the cards' shadow, which the sideways scroller would clip
+        padding: .25rem calc(.5 * var(--#{$prefix}gutter-x, 1.5rem)) 1.5rem;
         overflow-x: auto;
         scroll-snap-type: x mandatory;
         scroll-padding-inline: calc(.5 * var(--#{$prefix}gutter-x, 1.5rem));

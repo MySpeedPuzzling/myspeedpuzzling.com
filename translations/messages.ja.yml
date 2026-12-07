@@ -202,7 +202,8 @@
     "browse": "アカウントなしで%count%件のパズルを見る"
     "add_puzzle": "パズルを追加"
     "hub": "ハブへ"
-    "numbers": "パズル%puzzles%件 · パズラー%puzzlers%人"
+    "numbers_puzzles": "パズル%puzzles%件"
+    "numbers_puzzlers": "パズラー%puzzlers%人"
   "counters":
     "pieces": "はめられたピース"
     "puzzles": "完成したパズル"
@@ -17226,7 +17227,8 @@ native_app:
         # The apps' guest Home (night 2026-12-04, redesign 2026-12-07 guest-home.md): every puzzler, relaxed or timed - never "compete" first, never times alone
         subline: "完成したパズルをすべて記録。のんびりでも、タイムを計っても。世界中のパズラーがいま何をしているかもチェックできます。"
         # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
-        numbers: "パズル%puzzles%件 · パズラー%puzzlers%人"
+        numbers_puzzles: "パズル%puzzles%件"
+        numbers_puzzlers: "パズラー%puzzlers%人"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "ホーム"

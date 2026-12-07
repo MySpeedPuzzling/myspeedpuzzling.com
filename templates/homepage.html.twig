@@ -72,10 +72,8 @@
             {% if wall_rows is not empty %}
                 <div class="home-hero-pill" data-testid="homepage-numbers">
                     <img src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949" fetchpriority="low" decoding="async">
-                    <span>{{ 'homepage.hero.numbers'|trans({
-                        '%puzzles%': '<b>' ~ catalogue_floor ~ '</b>',
-                        '%puzzlers%': '<b>' ~ homepage_statistics.players|rounded_down ~ '+</b>',
-                    })|raw }}</span>
+                    <span>{{ 'homepage.hero.numbers_puzzles'|trans({'%puzzles%': '<b>' ~ catalogue_floor ~ '</b>'})|raw }}</span>
+                    <span>{{ 'homepage.hero.numbers_puzzlers'|trans({'%puzzlers%': '<b>' ~ homepage_statistics.players|rounded_down ~ '+</b>'})|raw }}</span>
                 </div>
             {% endif %}
         </div>

@@ -219,7 +219,8 @@
     "browse": "Parcourir %count% puzzles sans compte"
     "add_puzzle": "Ajouter un puzzle"
     "hub": "Aller au Centre"
-    "numbers": "%puzzles% puzzles · %puzzlers% puzzleurs"
+    "numbers_puzzles": "%puzzles% puzzles"
+    "numbers_puzzlers": "%puzzlers% puzzleurs"
   "counters":
     "pieces": "pièces posées"
     "puzzles": "puzzles assemblés"
@@ -17258,7 +17259,8 @@ native_app:
         # The apps' guest Home (night 2026-12-04, redesign 2026-12-07 guest-home.md): every puzzler, relaxed or timed - never "compete" first, never times alone
         subline: "Gardez une trace de chaque puzzle terminé, tranquillement ou chrono en main, et découvrez ce que font les puzzleurs du monde entier."
         # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
-        numbers: "%puzzles% puzzles · %puzzlers% puzzleurs"
+        numbers_puzzles: "%puzzles% puzzles"
+        numbers_puzzlers: "%puzzlers% puzzleurs"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Accueil"

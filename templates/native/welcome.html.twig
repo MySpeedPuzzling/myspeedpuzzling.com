@@ -33,10 +33,8 @@
         <div class="guest-home-body container">
             <div class="guest-home-pill" data-testid="native-welcome-numbers">
                 <img src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
-                <span>{{ 'native_app.welcome.numbers'|trans({
-                    '%puzzles%': '<b>' ~ catalogue_puzzles|rounded_down ~ '+</b>',
-                    '%puzzlers%': '<b>' ~ puzzlers|rounded_down ~ '+</b>',
-                })|raw }}</span>
+                <span>{{ 'native_app.welcome.numbers_puzzles'|trans({'%puzzles%': '<b>' ~ catalogue_puzzles|rounded_down ~ '+</b>'})|raw }}</span>
+                <span>{{ 'native_app.welcome.numbers_puzzlers'|trans({'%puzzlers%': '<b>' ~ puzzlers|rounded_down ~ '+</b>'})|raw }}</span>
             </div>
 
             <h1 class="guest-home-title">{{ 'native_app.welcome.title'|trans }}</h1>

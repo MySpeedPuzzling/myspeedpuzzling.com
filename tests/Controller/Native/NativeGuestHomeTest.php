@@ -126,6 +126,6 @@ final class NativeGuestHomeTest extends WebTestCase
         $crawler = $browser->request('GET', self::URL, server: ['HTTP_USER_AGENT' => NativeAppPurchaseCanaryTest::APP_USER_AGENTS['iOS']]);
 
         self::assertResponseIsSuccessful();
-        self::assertMatchesRegularExpression('/^[\d,]+\+ puzzles · [\d,]+\+ puzzlers$/', trim($crawler->filter('[data-testid="native-welcome-numbers"]')->text()));
+        self::assertMatchesRegularExpression('/^[\d,]+\+ puzzles\s+[\d,]+\+ puzzlers$/', trim($crawler->filter('[data-testid="native-welcome-numbers"]')->text()));
     }
 }

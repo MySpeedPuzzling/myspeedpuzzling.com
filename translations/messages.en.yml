@@ -227,7 +227,8 @@ homepage:
         browse: "Browse %count% puzzles without an account"
         add_puzzle: "Add a puzzle"
         hub: "Go to your hub"
-        numbers: "%puzzles% puzzles · %puzzlers% puzzlers"
+        numbers_puzzles: "%puzzles% puzzles"
+        numbers_puzzlers: "%puzzlers% puzzlers"
     counters:
         pieces: "pieces placed"
         puzzles: "puzzles solved"
@@ -17516,7 +17517,8 @@ native_app:
         # The apps' guest Home (night 2026-12-04, redesign 2026-12-07 guest-home.md): every puzzler, relaxed or timed - never "compete" first, never times alone
         subline: "Keep every puzzle you finish, at your own pace or against the clock, and see what puzzlers around the world are doing."
         # "49 000+ puzzles · 12 800+ puzzlers" - the numbers come in bold with their "+"
-        numbers: "%puzzles% puzzles · %puzzlers% puzzlers"
+        numbers_puzzles: "%puzzles% puzzles"
+        numbers_puzzlers: "%puzzlers% puzzlers"
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Home"

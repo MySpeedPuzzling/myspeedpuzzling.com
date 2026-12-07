@@ -3475,7 +3475,6 @@ badges:
     "button": "Eliminar de Lista de Venta/Intercambio"
     "success": "El puzzle fue eliminado de tu lista de venta/intercambio."
   "already_in_list": "Este puzzle ya está en tu lista de venta/intercambio."
-  "login_required": "Debes iniciar sesión para gestionar tu lista de venta/intercambio."
   "membership_required":
     "title": "Función Exclusiva para Miembros"
     "message": "La lista de venta/intercambio está disponible exclusivamente para miembros."
@@ -3483,11 +3482,9 @@ badges:
     "title": "Marcar como Vendido/Intercambiado"
     "button": "Marcar como Vendido/Intercambiado"
     "confirm": "Confirmar"
-    "warning": "Esto eliminará el puzzle de tu lista de venta/intercambio y todas tus colecciones."
     "buyer_input": "Comprador"
     "buyer_input_help": "Ingresa el código de jugador del comprador (ej. #ABC123) o nombre. Deja vacío si es desconocido."
     "buyer_input_placeholder": "#ABC123 o nombre..."
-    "success": "El puzzle fue marcado como vendido/intercambiado y eliminado de tus colecciones."
   "back_to_list": "Volver a Lista de Venta/Intercambio"
   "flash":
     "updated": "La configuración de la lista de venta/intercambio se actualizó correctamente."

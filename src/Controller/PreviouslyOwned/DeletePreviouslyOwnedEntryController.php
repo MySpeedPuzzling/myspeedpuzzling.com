@@ -52,8 +52,20 @@ final class DeletePreviouslyOwnedEntryController extends AbstractController
         $player = $this->retrieveLoggedUserProfile->getProfile();
         assert($player !== null);
 
+        $inModal = $request->headers->get('Turbo-Frame') === 'modal-frame'
+            && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat();
+
         if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
-            $this->addFlash('warning', $this->translator->trans('previously_owned.delete.expired'));
+            $expired = $this->translator->trans('previously_owned.delete.expired');
+
+            // A redirect answered into the modal frame would blank the modal and lose the flash
+            if ($inModal) {
+                $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+                return $this->render('previously_owned/_delete_expired_stream.html.twig', ['message' => $expired]);
+            }
+
+            $this->addFlash('warning', $expired);
 
             return $this->redirectToRoute('my_data_previously_owned', [], Response::HTTP_SEE_OTHER);
         }
@@ -62,7 +74,7 @@ final class DeletePreviouslyOwnedEntryController extends AbstractController
 
         $message = $this->translator->trans('previously_owned.delete.done');
 
-        if ($request->headers->get('Turbo-Frame') === 'modal-frame' && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+        if ($inModal) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
             return $this->render('previously_owned/_deleted_stream.html.twig', [

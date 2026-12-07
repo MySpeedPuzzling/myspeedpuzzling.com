@@ -400,6 +400,55 @@ const scenarios = {
         return { menuClosed, editing, cancelled, opened, next, closed: { open: dialog.open, focused: focused() }, escapesSeenByThePage: world.escapesSeenByThePage };
     },
 
+    // Touch: a swipe left / right walks the photos (nothing past the ends), a swipe down closes; a pinch (two fingers),
+    // a short or mostly vertical move and a mouse drag are nothing; the click a swipe ends with does not close it
+    async swipe() {
+        reset();
+        const element = mount('swipe', 3);
+        await settle();
+        const dialog = element.querySelector('dialog');
+        const count = () => element.querySelector('[data-copy-photos-target="lightboxCount"]').textContent;
+        const pointer = (type, id, x, y, pointerType = 'touch') => {
+            const event = new (window.PointerEvent || window.MouseEvent)(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+            Object.defineProperty(event, 'pointerId', { value: id });
+            Object.defineProperty(event, 'pointerType', { value: pointerType });
+            dialog.dispatchEvent(event);
+        };
+        const drag = (fromX, fromY, toX, toY, pointerType = 'touch') => {
+            pointer('pointerdown', 1, fromX, fromY, pointerType);
+            pointer('pointerup', 1, toX, toY, pointerType);
+        };
+
+        element.querySelector('.copy-photo-open').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+        await settle();
+        const seen = [count()];
+        drag(300, 400, 120, 410);
+        seen.push(count());
+        // The click the swipe ended with lands on the backdrop: the lightbox stays
+        dialog.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+        const openAfterItsClick = dialog.open;
+        drag(300, 400, 120, 420);
+        seen.push(count());
+        drag(300, 400, 120, 400);
+        seen.push(count());
+        drag(120, 400, 300, 400);
+        seen.push(count());
+        drag(300, 400, 270, 400);
+        seen.push(count());
+        drag(300, 400, 120, 400, 'mouse');
+        seen.push(count());
+        pointer('pointerdown', 1, 300, 400);
+        pointer('pointerdown', 2, 340, 400);
+        pointer('pointerup', 2, 500, 400);
+        pointer('pointerup', 1, 100, 400);
+        seen.push(count());
+        drag(200, 300, 210, 340);
+        const openAfterShortDown = dialog.open;
+        drag(200, 300, 210, 450);
+
+        return { seen, openAfterItsClick, openAfterShortDown, closed: dialog.open === false };
+    },
+
     // The URLs are about to expire: the section is read again before the full photo opens - with the new URL
     async staleUrls() {
         reset();

@@ -3473,7 +3473,6 @@ badges:
     "button": "Von der Verkauf/Tausch-Liste entfernen"
     "success": "Puzzle wurde von deiner Verkauf/Tausch-Liste entfernt."
   "already_in_list": "Dieses Puzzle ist bereits auf deiner Verkauf/Tausch-Liste."
-  "login_required": "Du musst angemeldet sein, um deine Verkauf/Tausch-Liste zu verwalten."
   "not_in_collection": "Zuerst zur Sammlung hinzufügen"
   "membership_required":
     "title": "Nur für Mitglieder"
@@ -3482,11 +3481,9 @@ badges:
     "title": "Als verkauft/getauscht markieren"
     "button": "Als verkauft/getauscht markieren"
     "confirm": "Bestätigen"
-    "warning": "Dies entfernt das Puzzle von deiner Verkauf/Tausch-Liste und allen deinen Sammlungen."
     "buyer_input": "Käufer"
     "buyer_input_help": "Gib den Spielercode des Käufers ein (z.B. #ABC123) oder den Namen. Leer lassen, falls unbekannt."
     "buyer_input_placeholder": "#ABC123 oder Name..."
-    "success": "Puzzle wurde als verkauft/getauscht markiert und aus deinen Sammlungen entfernt."
   "back_to_list": "Zurück zur Verkauf/Tausch-Liste"
   "flash":
     "updated": "Verkauf/Tausch-Listen-Einstellungen wurden erfolgreich aktualisiert."

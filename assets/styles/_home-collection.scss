@@ -483,6 +483,9 @@
     border: 0;
     background: rgba(0, 0, 0, 0.94);
     color: #fff;
+    // The swipes are ours (copy_photos_controller.js): no page pan under the photo, a pinch still zooms
+    touch-action: pinch-zoom;
+    overscroll-behavior: contain;
 
     &::backdrop {
         background: rgba(0, 0, 0, 0.94);

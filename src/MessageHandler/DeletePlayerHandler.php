@@ -21,6 +21,9 @@ use SpeedPuzzling\Web\Entity\Conversation;
 use SpeedPuzzling\Web\Entity\ContentReport;
 use SpeedPuzzling\Web\Entity\ConversationReport;
 use SpeedPuzzling\Web\Entity\CustomField;
+use SpeedPuzzling\Web\Entity\EventPhoto;
+use SpeedPuzzling\Web\Entity\Gallery;
+use SpeedPuzzling\Web\Entity\GalleryViewer;
 use SpeedPuzzling\Web\Entity\DigestEmailLog;
 use SpeedPuzzling\Web\Entity\DismissedHint;
 use SpeedPuzzling\Web\Entity\FeatureRequest;
@@ -49,6 +52,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DeletePlayerStoredFiles;
 use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
+use SpeedPuzzling\Web\Repository\EventPhotoRepository;
 use SpeedPuzzling\Web\Repository\NewsletterSubscriberRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\SolvingTimeGraveyardRepository;
@@ -101,6 +105,7 @@ final class DeletePlayerHandler
         private readonly ClockInterface $clock,
         private readonly GooglePlayDeveloperApi $googlePlayDeveloperApi,
         private readonly OauthIdentityRepository $oauthIdentityRepository,
+        private readonly EventPhotoRepository $eventPhotoRepository,
     ) {
     }
 
@@ -160,6 +165,8 @@ final class DeletePlayerHandler
         $this->deleteUserBlocks($playerId);
         $this->deletePrivateProfileViewers($playerId);
         $this->deleteCollectionViewers($playerId);
+        $this->deleteGalleries($playerId);
+        $storedFiles = [...$storedFiles, ...$this->deleteCommunityEventPhotos($playerId)];
         $this->deleteComparisonSubjects($playerId);
         $this->anonymizeConversations($player, $playerName);
         $this->anonymizeChatMessages($player, $playerName);
@@ -489,6 +496,40 @@ final class DeletePlayerHandler
         $this->entityManager->createQuery(
             'DELETE FROM ' . CollectionViewer::class . ' cv WHERE cv.owner = :p OR cv.viewer = :p',
         )->setParameter('p', $playerId)->execute();
+    }
+
+    /**
+     * Their galleries with their items, the people they chose for them, and the player as somebody else's chosen
+     * viewer (docs/features/galleries.md §4.7). Deleted here although every foreign key cascades, like the collection
+     * viewers above. The photos are the results', which have their own rules (handlePuzzleSolvingTimes()).
+     */
+    private function deleteGalleries(string $playerId): void
+    {
+        $this->entityManager->createQuery(
+            'DELETE FROM ' . GalleryViewer::class . ' gv WHERE gv.owner = :p OR gv.viewer = :p',
+        )->setParameter('p', $playerId)->execute();
+
+        $this->entityManager->createQuery(
+            'DELETE FROM ' . Gallery::class . ' g WHERE g.owner = :p',
+        )->setParameter('p', $playerId)->execute();
+    }
+
+    /**
+     * Their Community uploads to events go with them; their paths are read first, so the objects go after the commit
+     * (DeletePlayerStoredFiles - its own sweep covers only players/<id>/). The Official photos they uploaded for an
+     * event's team stay the event's, without them (the foreign key sets null), and so do the hides they made.
+     *
+     * @return list<string>
+     */
+    private function deleteCommunityEventPhotos(string $playerId): array
+    {
+        $paths = $this->eventPhotoRepository->communityPathsOf($playerId);
+
+        $this->entityManager->createQuery(
+            'DELETE FROM ' . EventPhoto::class . ' ep WHERE ep.communityUploader = :p',
+        )->setParameter('p', $playerId)->execute();
+
+        return $paths;
     }
 
     private function deletePrivateProfileViewers(string $playerId): void

@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineStoreBreaker;
 use SpeedPuzzling\Web\Services\OnlineRounds\RedisOnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\S3OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\RateLimiting\RedisSlidingWindowLimiterFactory;
+use SpeedPuzzling\Web\Services\Card\CardCache;
 use SpeedPuzzling\Web\Services\ResultImageCache;
 use SpeedPuzzling\Web\Services\Sentry\SentryBeforeSend;
 use SpeedPuzzling\Web\Services\Mailer\MailStreamRouting;
@@ -598,6 +599,10 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([service('app.storage.result_images_adapter')]);
 
     $services->set(ResultImageCache::class)
+        ->arg('$filesystem', service('app.storage.result_images'));
+
+    // Preview cards of galleries and event photos (docs/features/galleries.md §5.3) - the same local disk, under cards/
+    $services->set(CardCache::class)
         ->arg('$filesystem', service('app.storage.result_images'));
 
     $services->set(UploadSpool::class)

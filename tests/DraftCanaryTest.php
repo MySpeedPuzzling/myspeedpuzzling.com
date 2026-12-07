@@ -576,7 +576,21 @@ final class DraftCanaryTest extends WebTestCase
                 $browser->request('GET', $card);
                 self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $card);
             }
+
+            // By id (the ⋯ menu, the page editor): no redirect naming a draft's address - nor an unapproved event's
+            // (PLAYER_REGULAR maintains that one: it is his to preview)
+            $byId = [OrganizationFixture::COMPETITION_DRAFT_NIGHT, OrganizationFixture::EDITION_QUIET_PINES_1, ...($viewer === null ? [CompetitionFixture::COMPETITION_UNAPPROVED] : [])];
+            foreach ($byId as $eventId) {
+                $browser->request('GET', '/en/event-photos/' . $eventId);
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $eventId);
+                self::assertNull($browser->getResponse()->headers->get('Location'));
+            }
         }
+
+        // Its team is led there
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', '/en/event-photos/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT);
+        self::assertResponseRedirects('/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '/photos', Response::HTTP_FOUND);
     }
 
     private static function inThePast(string $competitionId): string

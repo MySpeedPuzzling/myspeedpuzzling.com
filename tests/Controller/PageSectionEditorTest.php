@@ -201,6 +201,8 @@ final class PageSectionEditorTest extends WebTestCase
         }
         $url = '/en/add-page-section?competition=' . self::OWN_EVENT . '&type=gallery';
         $crawler = $this->browser->request('GET', $url);
+        // For photos from the event, the event's Photos page (galleries E1, EVENT_PHOTOS)
+        self::assertSame('/en/event-photos/' . self::OWN_EVENT, $crawler->filter('[data-event-photos-hint] a')->attr('href'));
         $token = $crawler->filter('input[name="_token"]')->attr('value');
         $this->browser->request('POST', $url, ['_token' => $token, 'title' => 'Photos', 'images' => $photos]);
         $this->assertResponseStatusCodeSame(422);

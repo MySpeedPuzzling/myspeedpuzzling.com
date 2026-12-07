@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Tests\Query;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
 use SpeedPuzzling\Web\Results\SharedResultPhoto;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -83,6 +85,56 @@ final class GetEventPhotosTest extends KernelTestCase
 
         $this->connection()->executeStatement('UPDATE puzzle_solving_time SET competition_id = :edition WHERE id = :id', ['edition' => $edition, 'id' => PuzzleSolvingTimeFixture::TIME_09]);
         self::assertSame(['wjpc-john-cover'], self::paths($query->community($edition, false, 50, 0)), 'Picked for the edition: listed - or the test proves nothing');
+    }
+
+    /**
+     * The event page's Photos card (`hasPhotos`, GetCompetitionEvents::sqlHasPhotos()) is a hand-written copy of the
+     * listing's rules: it must answer what the card's (everybody's) listing answers - an old event whose only finish
+     * is not listed shows no card
+     */
+    public function testTheEventPagesHasPhotosAgreesWithTheListing(): void
+    {
+        $connection = $this->connection();
+        $events = self::getContainer()->get(GetCompetitionEvents::class);
+        $hasPhotos = fn (): bool => $events->byId(self::EVENT, withPhotos: true)->hasPhotos;
+        $listed = fn (): bool => ($this->query()->cardFacts(self::EVENT)->count ?? 0) > 0;
+
+        // John's finish is the only one left
+        $connection->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = NULL WHERE id IN (:jane, :admin)', ['jane' => PuzzleSolvingTimeFixture::TIME_10, 'admin' => PuzzleSolvingTimeFixture::TIME_11]);
+        self::assertTrue($hasPhotos());
+        self::assertTrue($listed());
+
+        $round = CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION;
+        $cases = [
+            'hidden by the team' => [
+                "INSERT INTO event_hidden_result (id, competition_id, puzzle_solving_time_id, hidden_by_id, hidden_at) VALUES ('" . Uuid::uuid7()->toString() . "', '" . self::EVENT . "', '" . PuzzleSolvingTimeFixture::TIME_09 . "', NULL, " . TestClock::SQL_NOW . ')',
+                "DELETE FROM event_hidden_result WHERE puzzle_solving_time_id = '" . PuzzleSolvingTimeFixture::TIME_09 . "'",
+            ],
+            'switched off' => [
+                "UPDATE result_media SET photos_public = false WHERE puzzle_solving_time_id = '" . PuzzleSolvingTimeFixture::TIME_09 . "'",
+                "UPDATE result_media SET photos_public = true WHERE puzzle_solving_time_id = '" . PuzzleSolvingTimeFixture::TIME_09 . "'",
+            ],
+            'a private player' => [
+                "UPDATE player SET is_private = true WHERE id = '" . PlayerFixture::PLAYER_REGULAR . "'",
+                "UPDATE player SET is_private = false WHERE id = '" . PlayerFixture::PLAYER_REGULAR . "'",
+            ],
+            'needs verification' => [
+                "UPDATE puzzle_solving_time SET suspicious = true WHERE id = '" . PuzzleSolvingTimeFixture::TIME_09 . "'",
+                "UPDATE puzzle_solving_time SET suspicious = false WHERE id = '" . PuzzleSolvingTimeFixture::TIME_09 . "'",
+            ],
+            'a puzzle a round keeps back' => [
+                "UPDATE competition_round SET unboxed = true, results_first_published_at = NULL WHERE id = '{$round}'; INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, unboxed, hide_until_round_starts, reveal_mode, hides_everywhere) SELECT '" . Uuid::uuid7()->toString() . "', '{$round}', pst.puzzle_id, false, false, 'automatic', false FROM puzzle_solving_time pst WHERE pst.id = '" . PuzzleSolvingTimeFixture::TIME_09 . "' AND NOT EXISTS (SELECT 1 FROM competition_round_puzzle crp WHERE crp.round_id = '{$round}' AND crp.puzzle_id = pst.puzzle_id)",
+                "UPDATE competition_round SET results_first_published_at = " . TestClock::SQL_NOW . " WHERE id = '{$round}'",
+            ],
+        ];
+
+        foreach ($cases as $case => [$apply, $revert]) {
+            $connection->executeStatement($apply);
+            self::assertFalse($listed(), "{$case}: listed - the case proves nothing");
+            self::assertFalse($hasPhotos(), "{$case}: the event page still shows its Photos card");
+            $connection->executeStatement($revert);
+            self::assertTrue($hasPhotos(), "{$case}: reverted");
+        }
     }
 
     /**

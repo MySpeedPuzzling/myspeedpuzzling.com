@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\EventPhotos;
 
 use Doctrine\DBAL\Connection;
+use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
@@ -302,6 +303,28 @@ final class EventPhotosControllerTest extends WebTestCase
         $this->connection()->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => self::EVENT]);
         $browser->request('GET', $card);
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * The card draws the covers it can decode and leaves out one it cannot (a HEIC, a broken file) - never a 500
+     */
+    public function testTheCardDrawsARealPhotoAndSkipsOneItCannotDecode(): void
+    {
+        $browser = $this->browser();
+        $this->seedPhotos();
+        $filesystem = self::getContainer()->get(Filesystem::class);
+        $filesystem->write('players/p/wjpc-john-cover.jpg', (string) file_get_contents(__DIR__ . '/../../fixtures/result-image/photo.jpg'));
+        $filesystem->write('players/p/wjpc-admin-cover.jpg', 'not an image');
+
+        $crawler = $browser->request('GET', self::PAGE);
+        $card = (string) parse_url((string) $crawler->filter('meta[property="og:image"]')->attr('content'), PHP_URL_PATH);
+        $browser->request('GET', $card);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('image/jpeg', $browser->getResponse()->headers->get('Content-Type'));
+        $size = getimagesizefromstring((string) $browser->getResponse()->getContent());
+        self::assertNotFalse($size);
+        self::assertSame([1200, 630], [$size[0], $size[1]]);
     }
 
     private function browser(): KernelBrowser

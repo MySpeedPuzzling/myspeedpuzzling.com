@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\EventPhotos;
 
+use SpeedPuzzling\Web\Exceptions\DraftNotVisible;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -13,14 +17,17 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * An event's Photos page by the event's id (docs/features/galleries.md §6.3): where an organiser's tool knows the id
- * only - the ⋯ menu, the page editor's hint - leads to the page at its address (302, `?view=` kept). The page itself
- * decides who may open it.
+ * only - the ⋯ menu, the page editor's hint - leads to the page at its address (302, `?view=` kept). An event that is
+ * not publicly visible leads there for its team only: anybody else gets DraftNotVisible, before its address (a draft's
+ * slug) is named in a redirect.
  */
 final class EventPhotosByIdController extends AbstractController
 {
     public function __construct(
         readonly private GetCompetitionEvents $getCompetitionEvents,
         readonly private EventPhotosFeature $eventPhotosFeature,
+        readonly private CompetitionRepository $competitionRepository,
+        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -40,6 +47,18 @@ final class EventPhotosByIdController extends AbstractController
     {
         if ($this->eventPhotosFeature->isEnabled() === false) {
             throw $this->createNotFoundException();
+        }
+
+        $competition = $this->competitionRepository->get($competitionId);
+
+        if (
+            $competition->isPubliclyVisible() === false
+            && (
+                $this->retrieveLoggedUserProfile->getProfile() === null
+                || $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competition->id->toString()) === false
+            )
+        ) {
+            throw new DraftNotVisible();
         }
 
         $reference = $this->getCompetitionEvents->referenceById($competitionId);

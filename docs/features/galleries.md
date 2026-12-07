@@ -1403,7 +1403,9 @@ E1 alone is a page of shared finishes with an Official tab nobody can fill yet.
   path configuration regenerated (`BundledPathConfigurationTest`).
 - Templates `templates/event_photos/` (`page`, `_tabs`, `_pagination`, `_team_tiles`), `assets/styles/_event-photos.scss`,
   translations `event_photos.*` in 6 locales.
-- Tests: `EventPhotosControllerTest`, `EventPhotosVisibilityHandlersTest`, `GetEventPhotosTest`, plus
+- Tests: `EventPhotosControllerTest` (incl. a card drawn from a real JPEG beside an undecodable cover),
+  `EventPhotosVisibilityHandlersTest`, `GetEventPhotosTest` (incl. `hasPhotos` agreeing with the listing for a hidden,
+  switched-off, private, needs-verification and kept-back finish), `PageSectionEditorTest` (the hint), plus
   `DraftCanaryTest` (draft page + card, secret / hidden-image puzzle), `BlocklistCanaryTest`, `PrivateProfileCanaryTest`,
   `TrackerlessTimeCanaryTest`, `EventUrlRedirectSubscriberTest`, `NativeTitlesTest` (`event_photos`).
 
@@ -1446,6 +1448,12 @@ E1 alone is a page of shared finishes with an Official tab nobody can fill yet.
 - The photos pages use the full `Competition::isPubliclyVisible()` (draft, approval, series, organization), stricter than
   `EventDetailController`'s draft-only check - the read side's `SQL_CONDITION` would show nothing anyway.
 - The card limiter is named `event_photos_card` (G1 adds `gallery_card`).
+- 3.3 says the finishes exclude blocked players "both ways". The read model (`GetSharedResultPhotos::listedPhotos()`,
+  `HiddenPlayers`, as on every result-photo grid) hides only the players the **viewer** blocked: a player John blocked
+  still sees John's finish. E1 follows the grids; the other direction would need `HiddenPlayers` to read
+  `blocked_id = viewer` too (a change for every grid) - for Jan / a later phase to decide.
+- `event_photos_by_id` checks the event's visibility before it redirects (a draft's or an unapproved event's address is
+  never named in a `Location` to anybody but its team).
 - The card's dates are the event's own `date_from` / `date_to` (one statement, no rounds read); the event page's header
   shows its rounds' timeline, which can start a day later when the rounds do (seen on a real-shaped event in the walk).
 

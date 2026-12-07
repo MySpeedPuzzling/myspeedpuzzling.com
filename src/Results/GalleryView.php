@@ -38,7 +38,77 @@ readonly final class GalleryView
         public bool $blockedEitherWay,
         public bool $viewerOnAllowList,
         public bool $viewerChosen,
+        /** The owner's language (`player.locale`) - the card is drawn in it (§5.3); null = English */
+        public null|string $ownerLocale = null,
     ) {
+    }
+
+    /**
+     * The photo wall of an owner who never shared it - no row yet (the first "Share my photos" creates it). Only for the
+     * owner's own page (`photo_wall`): what the link would show and how many photos go out by it are the guest's view,
+     * which needs nothing of the row but its owner. Never linked: it has no token.
+     */
+    public static function photoWallNotSharedYet(string $ownerId, null|string $ownerName, string $ownerCode, null|string $ownerAvatar, bool $ownerIsPrivate, null|string $ownerLocale, DateTimeImmutable $now): self
+    {
+        return new self(
+            galleryId: '',
+            source: GallerySource::PhotoWall,
+            visibility: GalleryVisibility::OnlyMe,
+            title: null,
+            description: null,
+            shareToken: '',
+            linkStoppedAt: null,
+            coverSolvingTimeId: null,
+            linkSharedWhilePrivate: false,
+            hiddenByModerators: false,
+            updatedAt: $now,
+            ownerId: $ownerId,
+            ownerName: $ownerName,
+            ownerCode: $ownerCode,
+            ownerAvatar: $ownerAvatar,
+            ownerIsPrivate: $ownerIsPrivate,
+            viewerId: $ownerId,
+            blockedEitherWay: false,
+            viewerOnAllowList: false,
+            viewerChosen: false,
+            ownerLocale: $ownerLocale,
+        );
+    }
+
+    public function exists(): bool
+    {
+        return $this->galleryId !== '';
+    }
+
+    /**
+     * Anyone with the link opens it right now: shared by link and - for a private owner - confirmed by them (§3.2). A
+     * private owner's link they shared before turning private is "Paused" until they confirm or stop.
+     */
+    public function linkWorks(): bool
+    {
+        return $this->exists()
+            && $this->visibility === GalleryVisibility::Link
+            && $this->hiddenByModerators === false
+            && ($this->ownerIsPrivate === false || $this->linkSharedWhilePrivate);
+    }
+
+    /**
+     * Shared by link, but the owner turned private after sharing: the link answers 404 until they confirm or stop (§3.2)
+     */
+    public function linkPaused(): bool
+    {
+        return $this->exists()
+            && $this->visibility === GalleryVisibility::Link
+            && $this->ownerIsPrivate
+            && $this->linkSharedWhilePrivate === false;
+    }
+
+    /**
+     * Stopped with "Stop sharing" - the owner may "Use the old link again" (D15)
+     */
+    public function linkStopped(): bool
+    {
+        return $this->exists() && $this->visibility === GalleryVisibility::OnlyMe && $this->linkStoppedAt !== null;
     }
 
     public function isOwnedBy(null|string $playerId): bool

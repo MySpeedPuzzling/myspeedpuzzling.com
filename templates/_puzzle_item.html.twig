@@ -67,13 +67,23 @@
                 <div class="d-md-flex justify-content-between">
                     <div class="flex-md-grow-1 min-w-0">
                         <div class="d-flex justify-content-between text-nowrap puzzle-times-info">
-                            <small class="pe-0 pe-md-2">{{ 'puzzle_solved_times'|trans({'%count%': puzzle.solvedTimes})|capitalize|raw }}</small>
+                            {% if popular_entry|default(null) is not null %}
+                                {# A popular window's row: its puzzlers in the window (popular-puzzles.md), the chip below #}
+                                <small class="pe-0 pe-md-2" data-popular-puzzlers="{{ popular_entry.players }}">{{ 'popular_puzzles.figure.puzzlers'|trans({'%count%': popular_entry.players}) }}</small>
+                            {% else %}
+                                <small class="pe-0 pe-md-2">{{ 'puzzle_solved_times'|trans({'%count%': puzzle.solvedTimes})|capitalize|raw }}</small>
+                            {% endif %}
 
                             <br class="d-none d-md-block">
                             {% if my_times[puzzle.puzzleId] is defined %}
                                 <small><i class="ci-user"></i> {{ my_times[puzzle.puzzleId]|puzzlingTime }}</small>
                             {% endif %}
                         </div>
+
+                        {% if popular_entry|default(null) is not null and popular_entry.chip is not null %}
+                            {# The one "why" chip of a popular row: its own line, the row's full width (cut with … beyond it) #}
+                            <div class="popular-row-chip">{{ include('puzzle/_popular_chip.html.twig', {chip: popular_entry.chip}, with_context = false) }}</div>
+                        {% endif %}
 
                         {# The competitions it was used at as one quiet line - their names are on the puzzle page (Details)
                            and in the Competition filter. The tags never hold one only of drafts (GetTags), so the count

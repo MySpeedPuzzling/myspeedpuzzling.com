@@ -23,6 +23,11 @@ registerHooks({
             return { url: 'data:text/javascript,export const session = { restorationIdentifier: "r1" };', format: 'module', shortCircuit: true };
         }
 
+        // The live component library: getComponent() answers a fake whose hooks the scenario can run (globalThis.liveHooks)
+        if (specifier === '@symfony/ux-live-component') {
+            return { url: 'data:text/javascript,export const getComponent = async () => ({ on: (name, callback) => { (globalThis.liveHooks[name] ??= []).push(callback); }, off: () => {} });', format: 'module', shortCircuit: true };
+        }
+
         return nextResolve(specifier, context);
     },
 });
@@ -47,10 +52,16 @@ window.isNativeApp = input.app !== false;
 window.scrollTo = () => {};
 
 const fetched = [];
-// The controller reads `ok` and `json()` of the puzzle_search_items answer
+globalThis.liveHooks = {};
+// The controller reads `ok` and `json()` of the puzzle_search_items answer; `lastPage`: a popular window's last page -
+// no more, the footer's "Browse all puzzles" in `endHtml`
 globalThis.fetch = async (url) => {
     fetched.push(String(url));
     const page = Number(new URL(String(url), 'https://msp.test').searchParams.get('page'));
+
+    if (input.lastPage === true) {
+        return { ok: true, json: async () => ({ html: items(page * 2 - 1, 2), hasMore: false, nextUrl: null, remainingLabel: '', endHtml: '<a data-testid="popular-browse-all" href="/en/puzzle?period=all-time">Browse all puzzles</a>' }) };
+    }
 
     return { ok: true, json: async () => ({ html: items(page * 2 - 1, 2), hasMore: true, nextUrl: `/en/puzzle-search-items?page=${page + 1}`, remainingLabel: 'more' }) };
 };
@@ -118,7 +129,20 @@ if (input.quiet || input.busy) {
 if (input.thenLoad) {
     window.document.querySelector('button').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     await settle();
-    out.afterLoad = { items: items_(), hold: hold_(), fetched: [...fetched], hidden: grid().querySelector('[data-msp-refresh-hold]')?.hidden ?? null };
+    out.afterLoad = {
+        items: items_(),
+        hold: hold_(),
+        fetched: [...fetched],
+        hidden: grid().querySelector('[data-msp-refresh-hold]')?.hidden ?? null,
+        appended: grid().querySelectorAll('.item[data-msp-appended]').length,
+        footer: window.document.querySelector('[data-puzzle-load-more-target="footer"]').innerHTML,
+    };
+}
+
+// The component re-renders (a window switch, a filter): the library's `render:started` - the appended rows go first
+if (input.thenRender) {
+    (globalThis.liveHooks['render:started'] ?? []).forEach((callback) => callback());
+    out.afterRender = { items: items_(), appended: grid().querySelectorAll('[data-msp-appended]').length };
 }
 
 if (input.thenFilter) {

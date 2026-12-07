@@ -18416,3 +18416,30 @@ community_today:
     puzzlers: "{1}od %number% puzzlera|[0,Inf[od %number% puzzlerů"
     more: "Podívej se, co se právě skládá"
     empty: "Dnes tu zatím nic není. Nejnovější složená puzzle se ukážou tady."
+
+"popular_puzzles":
+  "title": "Populární"
+  "period":
+    "label": "Období"
+    "week": "Tento týden"
+    "month": "Tento měsíc"
+    "all_time": "Celkově"
+  "figure":
+    "puzzlers": "1 puzzler|%count% puzzleři|%count% puzzlerů"
+    "wishlists": "Na 1 seznamu přání|Na %count% seznamech přání|Na %count% seznamech přání"
+  "chip":
+    "new_this_week": "Nové tento týden"
+    "rising": "Stoupá"
+    "new": "Nové"
+  "strip":
+    "events": "Na akcích tento týden"
+    "rising": "Stoupá tento týden"
+    "new": "Nové v katalogu"
+    "wanted": "Nejžádanější"
+  "show_more": "Zobrazit další"
+  "browse_all": "Procházet všechna puzzle"
+  "empty":
+    "week": "Tento týden zatím nic populárního."
+    "month": "Tento měsíc zatím nic populárního."
+    "show_month": "Zobrazit tento měsíc"
+    "show_all_time": "Zobrazit celkově"

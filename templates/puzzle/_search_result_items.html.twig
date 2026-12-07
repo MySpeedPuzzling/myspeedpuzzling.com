@@ -3,7 +3,10 @@
    pages) so the rendered items can never drift apart.
 
    position_offset: 0 on the initial page render makes the first items
-   eager-loaded (LCP); appended pages omit it (default 999 keeps them lazy). #}
+   eager-loaded (LCP); appended pages omit it (default 999 keeps them lazy).
+
+   popular: the rows of a popular window by puzzle id (PopularPuzzle) - "N puzzlers" and the chip instead of the solved
+   count (docs/features/puzzle-overview/popular-puzzles.md); absent everywhere else. #}
 {% for puzzle in puzzles %}
     {{ include('_puzzle_item.html.twig', {
         'puzzle': puzzle,
@@ -14,5 +17,6 @@
         'difficulty_data': difficulty_data,
         'offer_counts': offer_counts,
         'position': loop.index + position_offset|default(999),
+        'popular_entry': (popular|default({}))[puzzle.puzzleId] ?? null,
     }) }}
 {% endfor %}

@@ -18672,3 +18672,32 @@ community_today:
     puzzlers: "{1}by %number% puzzler|[0,Inf[by %number% puzzlers"
     more: "See what everyone is puzzling"
     empty: "Nothing to show yet today. The latest finished puzzles appear here."
+
+# The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md): "Popular" + the window switch,
+# the row chip, the strips. The switch's labels stay on one line at 360 px in every locale (web button group)
+popular_puzzles:
+    title: "Popular"
+    period:
+        label: "Time period"
+        week: "This week"
+        month: "This month"
+        all_time: "All time"
+    figure:
+        puzzlers: "1 puzzler|%count% puzzlers"
+        wishlists: "On 1 wishlist|On %count% wishlists"
+    chip:
+        new_this_week: "New this week"
+        rising: "Rising"
+        new: "New"
+    strip:
+        events: "At events this week"
+        rising: "Rising this week"
+        new: "New in the catalogue"
+        wanted: "Most wanted"
+    show_more: "Show more"
+    browse_all: "Browse all puzzles"
+    empty:
+        week: "Nothing popular this week yet."
+        month: "Nothing popular this month yet."
+        show_month: "Show this month"
+        show_all_time: "Show all time"

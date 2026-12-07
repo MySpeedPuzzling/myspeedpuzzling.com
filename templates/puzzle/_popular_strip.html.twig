@@ -1,0 +1,36 @@
+{# One strip of the puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md "Strips"): a native
+   horizontal scroller of small cards (picture, name, brand, one figure). Previous / next only for a fine pointer
+   (popular_strip_controller.js; the CSS hides them elsewhere), never moving by itself. The picture boxes are reserved
+   (lazy_puzzle_image's sized wrapper) - nothing shifts while they load.
+   `data-live-ignore`: the strips are the same in every window, a switch never re-renders them (the pictures stay).
+   Params: key (id + translation keys), cards (list<PopularStripPuzzle>), figure (translation key with %count%) #}
+<section class="popular-strip" id="popular-strip-{{ key }}" aria-labelledby="popular-strip-{{ key }}-title" data-live-ignore data-controller="popular-strip" data-testid="popular-strip-{{ key }}">
+    <div class="popular-strip-head">
+        <h2 class="popular-strip-title" id="popular-strip-{{ key }}-title">{{ ('popular_puzzles.strip.' ~ key)|trans }}</h2>
+        {{ include('puzzle/_popular_strip_nav.html.twig') }}
+    </div>
+    <ul class="popular-strip-track" data-popular-strip-target="track">
+        {% for card in cards %}
+            {% set puzzle = card.puzzle %}
+            <li class="popular-card" id="popular-{{ key }}-{{ puzzle.puzzleId }}">
+                <a class="popular-card-link" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
+                    <span class="popular-card-picture">
+                        {{ lazy_puzzle_image(
+                            puzzle.puzzleImage,
+                            'puzzle_small',
+                            'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}),
+                            999,
+                            100,
+                            'rounded-2',
+                            100,
+                            puzzle.puzzleImageRatio
+                        ) }}
+                    </span>
+                    <span class="popular-card-name">{{ puzzle.puzzleName }}</span>
+                </a>
+                <span class="popular-card-brand">{{ puzzle.manufacturerName }}</span>
+                <span class="popular-card-figure">{{ figure|trans({'%count%': card.figure}) }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+</section>

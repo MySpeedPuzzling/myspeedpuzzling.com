@@ -10,8 +10,10 @@ use SpeedPuzzling\Web\Results\PopularPuzzle;
 use SpeedPuzzling\Web\Results\PopularPuzzlesView;
 use SpeedPuzzling\Web\Results\PopularStripPuzzle;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\PopularChipKind;
 use SpeedPuzzling\Web\Value\PopularWindow;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -25,8 +27,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * none - by id and by name, over the whole serialized answer. And the late case: the entries built while it was
  * visible, then it turns secret - the next read (no refresh) leaves it out.
  *
- * Read through the provider; the UI extends this to the rendered /en/puzzle HTML (anonymous and signed in) and the
- * load-more answer.
+ * Read through the provider and through what a visitor gets: the rendered /en/puzzle in every window (anonymous and
+ * signed in) and every "Show more" answer of the week and the month (docs/features/puzzle-overview/popular-puzzles.md
+ * "Secret puzzles").
  */
 final class PopularPuzzlesSecretTest extends WebTestCase
 {
@@ -35,6 +38,7 @@ final class PopularPuzzlesSecretTest extends WebTestCase
     private const string SECRET_NAME = 'Midnight Lantern Embargo';
     private const string CONTROL_NAME = 'Quiet Harbour Morning';
 
+    private KernelBrowser $client;
     private PopularPuzzles $popular;
     private Connection $database;
     private string $eventId;
@@ -44,7 +48,7 @@ final class PopularPuzzlesSecretTest extends WebTestCase
 
     protected function setUp(): void
     {
-        self::createClient();
+        $this->client = self::createClient();
         $this->popular = self::getContainer()->get(PopularPuzzles::class);
         $this->database = self::getContainer()->get(Connection::class);
 
@@ -130,6 +134,59 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         self::assertContains($puzzleId, $this->idsOf($strips->mostWanted), 'Not in Most wanted.');
         self::assertCount(1, $strips->eventsThisWeek);
         self::assertContains($puzzleId, $this->idsOf($strips->eventsThisWeek[0]->puzzles), 'Not at its event.');
+
+        // The pages: a row of the week and of the month (first render or a "Show more" page), every strip, its event
+        $pages = $this->renderedSurfaces();
+        self::assertStringContainsString('id="puzzle-list-item-' . $puzzleId . '"', $pages['anonymous: /en/puzzle'] . $pages['anonymous: week, show more'], 'Not a row of the rendered week.');
+        self::assertStringContainsString('id="puzzle-list-item-' . $puzzleId . '"', $pages['anonymous: /en/puzzle?period=month'] . $pages['anonymous: month, show more'], 'Not a row of the rendered month.');
+
+        foreach (['rising', 'new', 'wanted'] as $strip) {
+            self::assertStringContainsString('id="popular-' . $strip . '-' . $puzzleId . '"', $pages['signed in: /en/puzzle'], "Not in the rendered strip {$strip}.");
+        }
+    }
+
+    /**
+     * Every page and answer of the feature a visitor can get, by label - anonymous and signed in
+     *
+     * @return array<string, string>
+     */
+    private function renderedSurfaces(): array
+    {
+        $pages = [];
+        $this->client->getCookieJar()->clear();
+
+        foreach (['anonymous', 'signed in'] as $viewer) {
+            if ($viewer === 'signed in') {
+                TestingLogin::asPlayer($this->client, PlayerFixture::PLAYER_REGULAR);
+            }
+
+            foreach (['/en/puzzle', '/en/puzzle?period=month', '/en/puzzle?period=all-time', '/en/puzzle?period=week'] as $url) {
+                $this->client->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                $pages["{$viewer}: {$url}"] = (string) $this->client->getResponse()->getContent();
+            }
+
+            // Every "Show more" page of both windows, to the end
+            foreach (['week', 'month'] as $window) {
+                $html = '';
+                $url = "/en/puzzle-search-items?period={$window}&offset=10";
+
+                while ($url !== null) {
+                    $this->client->request('GET', $url);
+                    self::assertResponseIsSuccessful($url);
+                    /** @var array{html: string, nextUrl: null|string, endHtml?: null|string} $answer */
+                    $answer = json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+                    $html .= $answer['html'] . ($answer['endHtml'] ?? '');
+                    $url = $answer['nextUrl'];
+                }
+
+                $pages["{$viewer}: {$window}, show more"] = $html;
+            }
+        }
+
+        $this->client->getCookieJar()->clear();
+
+        return $pages;
     }
 
     private function assertAbsentEverywhere(string $puzzleId, string $name): void
@@ -151,6 +208,11 @@ final class PopularPuzzlesSecretTest extends WebTestCase
         $strips = serialize($this->popular->strips());
         self::assertStringNotContainsString($puzzleId, $strips);
         self::assertStringNotContainsString($name, $strips);
+
+        foreach ($this->renderedSurfaces() as $label => $html) {
+            self::assertStringNotContainsString($puzzleId, $html, "A secret puzzle's id is on the page ({$label}).");
+            self::assertStringNotContainsString($name, $html, "A secret puzzle's name is on the page ({$label}).");
+        }
 
         // The visible ones are still there - the view itself did not just go empty
         $view = $this->popular->view();

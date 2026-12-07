@@ -18418,3 +18418,30 @@ community_today:
     puzzlers: "{1}von %number% Puzzler|[0,Inf[von %number% Puzzlern"
     more: "Sieh, was alle gerade puzzeln"
     empty: "Heute gibt es hier noch nichts. Die neuesten fertigen Puzzles erscheinen hier."
+
+"popular_puzzles":
+  "title": "Beliebt"
+  "period":
+    "label": "Zeitraum"
+    "week": "Diese Woche"
+    "month": "Dieser Monat"
+    "all_time": "Insgesamt"
+  "figure":
+    "puzzlers": "1 Puzzler|%count% Puzzler"
+    "wishlists": "Auf 1 Wunschliste|Auf %count% Wunschlisten"
+  "chip":
+    "new_this_week": "Neu diese Woche"
+    "rising": "Im Kommen"
+    "new": "Neu"
+  "strip":
+    "events": "Diese Woche bei Events"
+    "rising": "Diese Woche im Kommen"
+    "new": "Neu im Katalog"
+    "wanted": "Am meisten gewünscht"
+  "show_more": "Mehr anzeigen"
+  "browse_all": "Alle Puzzles durchsuchen"
+  "empty":
+    "week": "Diese Woche noch nichts Beliebtes."
+    "month": "Diesen Monat noch nichts Beliebtes."
+    "show_month": "Diesen Monat anzeigen"
+    "show_all_time": "Insgesamt anzeigen"

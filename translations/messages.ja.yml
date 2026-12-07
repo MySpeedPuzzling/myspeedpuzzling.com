@@ -18382,3 +18382,30 @@ community_today:
     puzzlers: "（パズラー%number%人）"
     more: "みんながいま組んでいるパズルを見る"
     empty: "今日はまだ表示できるものがありません。最新の完成パズルがここに表示されます。"
+
+"popular_puzzles":
+  "title": "人気"
+  "period":
+    "label": "期間"
+    "week": "今週"
+    "month": "今月"
+    "all_time": "全期間"
+  "figure":
+    "puzzlers": "%count%人のパズラー"
+    "wishlists": "%count%人がほしい"
+  "chip":
+    "new_this_week": "今週の新登場"
+    "rising": "上昇中"
+    "new": "新着"
+  "strip":
+    "events": "今週のイベントで"
+    "rising": "今週上昇中"
+    "new": "カタログの新着"
+    "wanted": "みんなの欲しいもの"
+  "show_more": "もっと見る"
+  "browse_all": "すべてのパズルを見る"
+  "empty":
+    "week": "今週の人気パズルはまだありません。"
+    "month": "今月の人気パズルはまだありません。"
+    "show_month": "今月を見る"
+    "show_all_time": "全期間を見る"

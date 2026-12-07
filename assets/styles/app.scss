@@ -74,6 +74,8 @@
 @import 'site-search';
 // The puzzle database's search bar, filter sheet (Bootstrap offcanvas, only what it needs) and chips
 @import 'puzzle-search';
+// The puzzle database's starting view: "Popular" + the window switch, the row chip, the strips
+@import 'popular-puzzles';
 @import 'players';
 
 // The player's own Insights (docs/features/insights/page.md)

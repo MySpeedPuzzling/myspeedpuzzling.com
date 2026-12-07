@@ -208,4 +208,32 @@ trait PopularPuzzlesSeeding
 
         return $roundPuzzleId;
     }
+
+    /**
+     * A busy week for the rendered starting view: $count puzzles approved 3 days ago, puzzle $i solved this week by
+     * 10 + $count - $i players (all through one public event, so each has its event chip; the first ranks first), the
+     * first 4 wished by 3 players - every strip has its 4 cards and the week its 10 rows.
+     *
+     * @return array{puzzles: list<string>, eventId: string, eventName: string}
+     */
+    protected static function seedPopularWeek(int $count = 12, string $namePrefix = 'Popular Week Puzzle'): array
+    {
+        $eventName = 'Popular Week Open';
+        $eventId = self::seedPopularEvent($eventName);
+        $players = self::seedPopularPlayers(10 + $count);
+        $puzzles = [];
+
+        for ($i = 1; $i <= $count; $i++) {
+            $puzzleId = self::seedPopularPuzzle(sprintf('%s %02d', $namePrefix, $i), approvedAgo: '-3 days');
+            self::seedPopularResults($puzzleId, array_slice($players, 0, 10 + $count - $i), competitionId: $eventId);
+
+            if ($i <= 4) {
+                self::seedPopularWishes($puzzleId, array_slice($players, 0, 3));
+            }
+
+            $puzzles[] = $puzzleId;
+        }
+
+        return ['puzzles' => $puzzles, 'eventId' => $eventId, 'eventName' => $eventName];
+    }
 }

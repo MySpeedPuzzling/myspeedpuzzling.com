@@ -265,7 +265,30 @@
         {% endif %}
     </div>
 
-    <div class="d-flex align-items-center my-1">
+    {# The starting view - no term, no filter (docs/features/puzzle-overview/popular-puzzles.md): "At events this week",
+       "Popular" with the window switch, the week / month ranking (10 rows + "Show more") or All time's most-solved list,
+       then the strips. A term or a filter shows the search exactly as before. #}
+    {% set ps_popular = this.popularView %}
+    {% set ps_popular_list = ps_popular is not null ? ps_popular.list : null %}
+    {% if ps_popular is not null %}
+        {% if ps_popular.strips.eventsThisWeek is not empty %}
+            {{ include('puzzle/_popular_events_strip.html.twig', {events: ps_popular.strips.eventsThisWeek}, with_context = false) }}
+        {% endif %}
+
+        <div class="popular-head" id="puzzle-search-popular-head">
+            <h2 class="popular-title">{{ 'popular_puzzles.title'|trans }}</h2>
+            {{ include('puzzle/_popular_switch.html.twig', {options: this.periodOptions, shown: ps_popular.window}, with_context = false) }}
+            {% if ps_popular_list is not null %}
+                <span class="popular-head-loading" style="display: none;" data-loading="show">
+                    <span class="spinner-border text-primary spinner-border-sm" role="status"></span>
+                    <small class="ps-1 text-primary">{{ 'searching'|trans }}</small>
+                </span>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if ps_popular_list is null %}
+    <div class="d-flex align-items-center my-1" id="puzzle-search-count">
         <div class="me-2 mb-1">
             <small class="text-muted">{{ 'total_found'|trans({'%count%': this.totalCount }) }}</small>
         </div>
@@ -275,14 +298,62 @@
             <small class="ps-1 text-primary">{{ 'searching'|trans }}</small>
         </div>
     </div>
+    {% endif %}
 
-    {% if this.totalCount == 0 %}
+    {% if ps_popular_list is not null %}
+        {% if ps_popular_list.count == 0 %}
+            {# A picked window with nothing ranked in it: one line and the next wider window #}
+            {% set ps_wider = ps_popular.window.wider() %}
+            <div class="popular-empty" id="puzzle-search-popular-empty" data-testid="popular-empty">
+                <p class="mb-2 text-muted">{{ ('popular_puzzles.empty.' ~ ps_popular.window.value)|trans }}</p>
+                {% if ps_wider is not null %}
+                    <a class="btn btn-sm btn-outline-primary" href="{{ path('puzzles', {period: ps_wider.value}) }}" data-period="{{ ps_wider.value }}" data-controller="popular-period" data-action="popular-period#select">{{ ('popular_puzzles.empty.show_' ~ ps_wider.value|replace({'-': '_'}))|trans }}</a>
+                {% endif %}
+            </div>
+        {% else %}
+            {# The rows are the list's own cards ("N puzzlers" + the chip instead of the solved count), keyed by puzzle id #}
+            <div id="puzzle-search-results" data-controller="puzzle-load-more">
+                <div class="row g-2 g-md-3" data-skip-morph data-puzzle-load-more-target="grid" data-popular-window="{{ ps_popular.window.value }}">
+                    {{ include('puzzle/_search_result_items.html.twig', {
+                        'puzzles': this.puzzles,
+                        'search': null,
+                        'puzzle_statuses': this.puzzleStatuses,
+                        'my_times': this.myTimes,
+                        'tags': this.tags,
+                        'difficulty_data': this.difficultyData,
+                        'offer_counts': this.offerCounts,
+                        'position_offset': 0,
+                        'popular': this.popularEntries,
+                    }) }}
+                </div>
+
+                <p class="text-center mt-3" data-skip-morph data-puzzle-load-more-target="footer">
+                    {% if this.popularRemainingCount > 0 %}
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-primary"
+                            data-action="puzzle-load-more#load"
+                            data-puzzle-load-more-target="button"
+                            data-next-url="{{ path('puzzle_search_items', this.popularLoadMoreUrlParameters) }}"
+                        >
+                            <span class="d-none" data-puzzle-load-more-target="spinner">
+                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>{{ 'loading'|trans }}
+                            </span>
+                            <span data-puzzle-load-more-target="label">{{ 'popular_puzzles.show_more'|trans }}</span>
+                        </button>
+                    {% else %}
+                        {{ include('puzzle/_popular_browse_all.html.twig', with_context = false) }}
+                    {% endif %}
+                </p>
+            </div>
+        {% endif %}
+    {% elseif this.totalCount == 0 %}
         <p class="mt-2 mb-3 text-muted small">{{ 'puzzle_overview.missing_puzzle_info'|trans }}</p>
         <div class="alert alert-warning mt-2">
             {{ 'filters.no_puzzle_matches_filters'|trans }}
         </div>
     {% else %}
-        <div data-controller="puzzle-load-more">
+        <div id="puzzle-search-results" data-controller="puzzle-load-more">
             <div class="row g-2 g-md-3" data-skip-morph data-puzzle-load-more-target="grid">
                 {{ include('puzzle/_search_result_items.html.twig', {
                     'puzzles': this.puzzles,
@@ -319,6 +390,19 @@
                 </p>
             {% endif %}
         </div>
+    {% endif %}
+
+    {% if ps_popular is not null %}
+        {% set ps_strips = ps_popular.strips %}
+        {% if ps_strips.rising is not empty %}
+            {{ include('puzzle/_popular_strip.html.twig', {key: 'rising', cards: ps_strips.rising, figure: 'popular_puzzles.figure.puzzlers'}, with_context = false) }}
+        {% endif %}
+        {% if ps_strips.newInCatalogue is not empty %}
+            {{ include('puzzle/_popular_strip.html.twig', {key: 'new', cards: ps_strips.newInCatalogue, figure: 'popular_puzzles.figure.puzzlers'}, with_context = false) }}
+        {% endif %}
+        {% if ps_strips.mostWanted is not empty %}
+            {{ include('puzzle/_popular_strip.html.twig', {key: 'wanted', cards: ps_strips.mostWanted, figure: 'popular_puzzles.figure.wishlists'}, with_context = false) }}
+        {% endif %}
     {% endif %}
 </div>
 

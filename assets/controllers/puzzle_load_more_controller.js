@@ -3,6 +3,8 @@ import { session } from '@hotwired/turbo';
 
 // native_page_refresh.js REFRESH_HOLD (not imported: that module is the apps' own bundle part)
 const HOLD = 'data-msp-refresh-hold';
+// The rows a "Show more" appended - taken out right before the component re-renders
+const APPENDED = 'data-msp-appended';
 
 /**
  * Appends further puzzle-search result pages from the puzzle_search_items
@@ -14,7 +16,8 @@ const HOLD = 'data-msp-refresh-hold';
  * To keep that self-healing, this controller must only ever mutate INSIDE
  * those containers (LiveComponents re-applies external attribute changes on
  * elements it morphs): the next-page URL therefore lives on the button, and
- * reaching the end of the list empties the footer instead of hiding it.
+ * reaching the end of the list empties the footer instead of hiding it (a popular window's list puts the answer's
+ * `endHtml` - "Browse all puzzles" - there instead; docs/features/puzzle-overview/popular-puzzles.md).
  *
  * In the apps, Back is a Turbo restore visit that fetches the page fresh (no snapshot cache:
  * turbo-cache-control no-cache, kept while Hotwire iOS is pinned to 1.3.1 - #276): the pages
@@ -35,6 +38,11 @@ const HOLD = 'data-msp-refresh-hold';
  * kept anyway shows the button ready again. A tap while PuzzleSearch re-renders (the library's `aria-busy` on its root, or
  * the background refresh's `data-msp-quiet-render` set just before) waits for that render: it would replace the grid with
  * page one under the appended page.
+ *
+ * The appended rows carry `data-msp-appended` and leave the grid right before any re-render of the component (its
+ * `render:started`): the library keeps an element a script added when the new HTML has one with the same id, unmorphed -
+ * a puzzle appended by "Show more" that is also on the new page one (the popular window switched to All time, a brand
+ * filter) stayed with its old row ("N puzzlers" under All time).
  */
 export default class extends Controller {
     static targets = ['grid', 'footer', 'button', 'spinner', 'label', 'remaining'];
@@ -42,6 +50,8 @@ export default class extends Controller {
     loading = false;
 
     connect() {
+        this.watchRenders();
+
         if (!window.isNativeApp) {
             return;
         }
@@ -75,6 +85,11 @@ export default class extends Controller {
     }
 
     disconnect() {
+        if (this.component) {
+            this.component.off('render:started', this.dropAppended);
+            this.component = null;
+        }
+
         if (this.onScroll) {
             window.removeEventListener('scroll', this.onScroll);
         }
@@ -82,6 +97,31 @@ export default class extends Controller {
         clearTimeout(this.scrollTimer);
         this.scrollTimer = undefined;
         this.watching = false;
+    }
+
+    // The component's re-renders: the appended rows go first (see the class comment). The library is imported lazily - it is
+    // in the page already; a page without the component (or a test harness without the library) appends as before
+    watchRenders() {
+        const root = this.element.closest('[data-controller~="live"]');
+        if (root === null) {
+            return;
+        }
+
+        this.dropAppended = () => {
+            if (this.hasGridTarget) {
+                this.gridTarget.querySelectorAll(`:scope > [${APPENDED}]`).forEach((row) => row.remove());
+            }
+        };
+
+        import('@symfony/ux-live-component')
+            .then(({ getComponent }) => getComponent(root))
+            .then((component) => {
+                if (this.element.isConnected && !this.component) {
+                    this.component = component;
+                    component.on('render:started', this.dropAppended);
+                }
+            })
+            .catch(() => {});
     }
 
     // A live re-render (filter, sort, search) replaced the footer with page one's button: the appended pages are gone
@@ -225,7 +265,10 @@ export default class extends Controller {
 
             const data = await response.json();
 
-            this.gridTarget.insertAdjacentHTML('beforeend', data.html);
+            const page = document.createElement('template');
+            page.innerHTML = data.html;
+            [...page.content.children].forEach((row) => row.setAttribute(APPENDED, ''));
+            this.gridTarget.append(page.content);
             this.pages = (this.pages ?? 0) + 1;
             if (window.isNativeApp) {
                 this.holdMark().setAttribute(HOLD, String(this.pages));
@@ -237,7 +280,12 @@ export default class extends Controller {
 
             if (data.hasMore) {
                 this.buttonTarget.dataset.nextUrl = data.nextUrl;
-                this.remainingTarget.textContent = data.remainingLabel;
+                if (this.hasRemainingTarget) {
+                    this.remainingTarget.textContent = data.remainingLabel;
+                }
+            } else if (data.endHtml) {
+                // A popular window's last page: the footer turns into "Browse all puzzles" (inside the footer only)
+                this.footerTarget.innerHTML = data.endHtml;
             } else {
                 this.footerTarget.replaceChildren();
             }

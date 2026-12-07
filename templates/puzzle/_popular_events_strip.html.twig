@@ -1,0 +1,38 @@
+{# "At events this week" (docs/features/puzzle-overview/popular-puzzles.md "Strips"): the public events and series most
+   puzzlers came through this week - each card its name (linked when it has a page), up to 4 of its puzzles and its
+   puzzlers. Same scroller as the other strips (_popular_strip.html.twig). Params: events (list<PopularEventStrip>) #}
+<section class="popular-strip popular-events" id="popular-strip-events" aria-labelledby="popular-strip-events-title" data-live-ignore data-controller="popular-strip" data-testid="popular-strip-events">
+    <div class="popular-strip-head">
+        <h2 class="popular-strip-title" id="popular-strip-events-title">{{ 'popular_puzzles.strip.events'|trans }}</h2>
+        {{ include('puzzle/_popular_strip_nav.html.twig') }}
+    </div>
+    <ul class="popular-strip-track" data-popular-strip-target="track">
+        {% for item in events %}
+            {% set event = item.event %}
+            <li class="popular-event-card" id="popular-event-{{ event.kind.value }}-{{ event.id }}">
+                {% if event.slug is not null %}
+                    <a class="popular-event-name" data-turbo-frame="_top" href="{{ event.kind.value == 'series' ? path('competition_series_detail', {slug: event.slug}) : path('event_detail', {slug: event.slug}) }}">{{ event.name }}</a>
+                {% else %}
+                    <span class="popular-event-name">{{ event.name }}</span>
+                {% endif %}
+                <span class="popular-event-puzzles">
+                    {% for card in item.puzzles %}
+                        <a class="popular-event-puzzle" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: card.puzzle.puzzleId}) }}" title="{{ card.puzzle.manufacturerName }} {{ card.puzzle.puzzleName }}">
+                            {{ lazy_puzzle_image(
+                                card.puzzle.puzzleImage,
+                                'puzzle_small',
+                                'puzzle_img_alt'|trans({'%puzzle%': card.puzzle.manufacturerName ~ ' ' ~ card.puzzle.puzzleName}),
+                                999,
+                                60,
+                                'rounded-1',
+                                60,
+                                card.puzzle.puzzleImageRatio
+                            ) }}
+                        </a>
+                    {% endfor %}
+                </span>
+                <span class="popular-event-figure">{{ 'popular_puzzles.figure.puzzlers'|trans({'%count%': item.players}) }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+</section>

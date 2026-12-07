@@ -1,0 +1,278 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller;
+
+use SpeedPuzzling\Web\Component\PuzzleSearch;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\PopularPuzzlesSeeding;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
+use Symfony\UX\LiveComponent\Test\TestLiveComponent;
+
+/**
+ * The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md "UI"): the window switch, 10 rows
+ * of the week + "Show more" through puzzle_search_items, the strips, the thin-window fallback - and a search or a filter
+ * behaving exactly as before (`period` ignored).
+ */
+final class PuzzlesPopularViewTest extends WebTestCase
+{
+    use InteractsWithLiveComponents;
+    use PopularPuzzlesSeeding;
+
+    private const string ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 MySpeedPuzzling Android/1.0.0; build/1200; Hotwire Native Android; bridge-components: []';
+    private const string IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; build/1200; Hotwire Native iOS; bridge-components: []';
+
+    private KernelBrowser $browser;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        self::quietFixtures();
+        self::clearPopularCache();
+    }
+
+    protected function tearDown(): void
+    {
+        self::clearPopularCache();
+        parent::tearDown();
+    }
+
+    public function testTheStartingViewIsThisWeeksTenRowsWithTheirChipsAndTheStrips(): void
+    {
+        $week = self::seedPopularWeek();
+
+        $crawler = $this->browser->request('GET', '/en/puzzle');
+        self::assertResponseIsSuccessful();
+
+        // Rendered with the page (crawlable), not deferred
+        self::assertSame('week', $this->markedPeriod($crawler));
+        self::assertSame('/en/puzzle', $crawler->filter('[data-testid="popular-switch"] [data-period="week"]')->attr('href'), 'The default week links the plain page');
+        self::assertSame('/en/puzzle?period=month', $crawler->filter('[data-testid="popular-switch"] [data-period="month"]')->attr('href'));
+
+        $rows = $crawler->filter('[data-popular-window="week"] [id^="puzzle-list-item-"]');
+        self::assertCount(PuzzleSearch::POPULAR_FIRST_PAGE, $rows);
+        self::assertSame('puzzle-list-item-' . $week['puzzles'][0], $rows->first()->attr('id'), 'Most puzzlers first; rows keyed by the puzzle id');
+        self::assertSame('21 puzzlers', trim($crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' [data-popular-puzzlers]')->text()));
+
+        // The event chip: the event's name, linked to its page
+        $chip = $crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' .popular-chip-event');
+        self::assertSame($week['eventName'], trim($chip->text()));
+        self::assertStringStartsWith('/en/events/popular-', (string) $chip->attr('href'));
+
+        // "Show more" asks for the week's next rows; no "Total found" in a popular window
+        self::assertStringContainsString('period=week', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'));
+        self::assertStringContainsString('offset=10', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'));
+        self::assertStringNotContainsString('Total found', $crawler->filter('[data-controller~="live"]')->text());
+
+        // The strips, server-rendered, keyed rows
+        foreach (['events', 'rising', 'new', 'wanted'] as $strip) {
+            self::assertCount(1, $crawler->filter('[data-testid="popular-strip-' . $strip . '"]'), $strip);
+        }
+        self::assertCount(1, $crawler->filter('#popular-event-competition-' . $week['eventId']));
+        self::assertCount(4, $crawler->filter('#popular-strip-wanted .popular-card'));
+        self::assertCount(1, $crawler->filter('#popular-rising-' . $week['puzzles'][0]));
+    }
+
+    public function testAPickedWindowRendersWithThePageAndAllTimeIsTheMostSolvedList(): void
+    {
+        self::seedPopularWeek();
+
+        $crawler = $this->browser->request('GET', '/en/puzzle?period=month');
+        self::assertResponseIsSuccessful();
+        self::assertSame('month', $this->markedPeriod($crawler));
+        self::assertCount(PuzzleSearch::POPULAR_FIRST_PAGE, $crawler->filter('[data-popular-window="month"] [id^="puzzle-list-item-"]'), '`period` alone keeps the first render (no loading="defer")');
+        self::assertStringContainsString('period=month', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'));
+
+        $crawler = $this->browser->request('GET', '/en/puzzle?period=all-time');
+        self::assertResponseIsSuccessful();
+        self::assertSame('all-time', $this->markedPeriod($crawler));
+        self::assertGreaterThan(0, $crawler->filter('[id^="puzzle-list-item-"]')->count());
+        self::assertCount(0, $crawler->filter('[data-popular-puzzlers]'), 'All time keeps the solved count');
+        self::assertStringContainsString('Total found', $crawler->filter('[data-controller~="live"]')->text());
+        self::assertStringNotContainsString('period=', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'), 'All time appends the most-solved pages as always');
+        self::assertCount(1, $crawler->filter('[data-testid="popular-strip-rising"]'), 'The strips stay in every window');
+
+        // A term or a filter: deferred as before, the window ignored
+        $crawler = $this->browser->request('GET', '/en/puzzle?period=month&search=Popular');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[id^="puzzle-list-item-"]'), 'A search deep link stays deferred');
+    }
+
+    public function testPickingTheDefaultWeekLeavesNoPeriodInTheUrl(): void
+    {
+        self::seedPopularWeek();
+        $component = $this->component(['period' => 'month']);
+        $component->render();
+        self::assertSame('month', $this->props($component)->period);
+
+        // The library builds the URL from the props (http_build_query drops null): a week pick is no `period`
+        $this->browser->setServerParameter('HTTP_X_LIVE_URL', '/en/puzzle?period=month');
+        $component->call('changePeriod', ['period' => 'week']);
+        self::assertNull($this->props($component)->period);
+        self::assertSame('/en/puzzle', $component->response()->headers->get('X-Live-Url'));
+        self::assertSame('week', $this->markedPeriod(new Crawler($component->render()->toString())));
+
+        $component->call('changePeriod', ['period' => 'all-time']);
+        self::assertSame('all-time', $this->props($component)->period);
+        self::assertSame('/en/puzzle?period=all-time', $component->response()->headers->get('X-Live-Url'));
+
+        // An unknown window is no pick
+        $component->call('changePeriod', ['period' => 'yesterday']);
+        self::assertNull($this->props($component)->period);
+    }
+
+    public function testASearchOrAFilterIgnoresTheWindow(): void
+    {
+        self::seedPopularWeek();
+
+        foreach ([['search' => 'Popular Week'], ['pieces' => '1000'], ['brandId' => '018d0009-5d9f-7e70-9d8b-7f4a6a4f0d8f']] as $filter) {
+            $component = $this->component($filter + ['period' => 'month']);
+            $crawler = new Crawler($component->refresh()->render()->toString());
+
+            self::assertNull($this->props($component)->period, 'The window means nothing under ' . array_key_first($filter));
+            self::assertCount(0, $crawler->filter('[data-testid="popular-switch"]'));
+            self::assertCount(0, $crawler->filter('[data-popular-puzzlers]'));
+            self::assertCount(0, $crawler->filter('.popular-strip'));
+        }
+
+        // The filtered list as before: the catalogue's count and its own paging (SQL-seeded puzzles carry no search keys -
+        // a pieces filter instead of a term)
+        $crawler = new Crawler($this->component(['pieces' => '1000', 'period' => 'week'])->refresh()->render()->toString());
+        self::assertGreaterThan(0, $crawler->filter('[id^="puzzle-list-item-"]')->count());
+        self::assertStringContainsString('Total found:', $crawler->text());
+        self::assertStringNotContainsString('period=', (string) $crawler->filter('[data-puzzle-load-more-target="button"]')->attr('data-next-url'));
+    }
+
+    public function testShowMoreAppendsTheWindowsNextRowsThenOffersTheWholeCatalogue(): void
+    {
+        $week = self::seedPopularWeek(35);
+
+        $first = $this->items('/en/puzzle-search-items?period=week&offset=10');
+        self::assertTrue($first['hasMore']);
+        self::assertSame('/en/puzzle-search-items?period=week&offset=30', $first['nextUrl']);
+        self::assertNull($first['endHtml'] ?? null);
+        $rows = new Crawler($first['html'])->filter('[id^="puzzle-list-item-"]');
+        self::assertCount(20, $rows->filter('[data-popular-puzzlers]'));
+        self::assertSame('puzzle-list-item-' . $week['puzzles'][10], $rows->first()->attr('id'));
+
+        $last = $this->items((string) $first['nextUrl']);
+        self::assertFalse($last['hasMore']);
+        self::assertNull($last['nextUrl']);
+        self::assertCount(5, new Crawler($last['html'])->filter('[id^="puzzle-list-item-"]'));
+        self::assertSame('/en/puzzle?period=all-time', new Crawler((string) ($last['endHtml'] ?? ''))->filter('[data-testid="popular-browse-all"]')->attr('href'));
+
+        // A term or a filter: the search's own next page, the window ignored
+        $filtered = $this->items('/en/puzzle-search-items?period=week&offset=20&pieces=1000');
+        self::assertArrayNotHasKey('endHtml', $filtered);
+        self::assertGreaterThan(0, new Crawler($filtered['html'])->filter('[id^="puzzle-list-item-"]')->count());
+        self::assertCount(0, new Crawler($filtered['html'])->filter('[data-popular-puzzlers]'));
+        self::assertStringNotContainsString('period=', (string) $filtered['nextUrl']);
+    }
+
+    public function testAWeekShorterThanTenRowsShowsAllOfItInOnePage(): void
+    {
+        // 10 rows exactly: no "Show more", the end link at once
+        self::seedPopularWeek(10);
+
+        $crawler = $this->browser->request('GET', '/en/puzzle');
+        self::assertSame('week', $this->markedPeriod($crawler));
+        self::assertCount(0, $crawler->filter('[data-puzzle-load-more-target="button"]'));
+        self::assertCount(1, $crawler->filter('[data-puzzle-load-more-target="footer"] [data-testid="popular-browse-all"]'));
+    }
+
+    public function testAThinWeekFallsBackToTheMonthAndAPickedEmptyWeekSaysSo(): void
+    {
+        // 12 puzzles solved 10 days ago: nothing this week, the month has them all
+        $players = self::seedPopularPlayers(5);
+
+        for ($i = 1; $i <= 12; $i++) {
+            $puzzleId = self::seedPopularPuzzle(sprintf('Last Month Puzzle %02d', $i));
+            self::seedPopularResults($puzzleId, $players, trackedAgo: '-10 days', finishedAgo: '-10 days');
+        }
+
+        $crawler = $this->browser->request('GET', '/en/puzzle');
+        self::assertSame('month', $this->markedPeriod($crawler), 'The switch marks the window shown');
+        self::assertCount(10, $crawler->filter('[data-popular-window="month"] [id^="puzzle-list-item-"]'));
+
+        // The week picked: one line and the offer of the month; kept in the URL (it is not what the default shows)
+        $component = $this->component(['period' => 'week']);
+        $crawler = new Crawler($component->render()->toString());
+        self::assertSame('week', $this->props($component)->period);
+        self::assertSame('week', $this->markedPeriod($crawler));
+        self::assertStringContainsString('Nothing popular this week yet.', $crawler->filter('[data-testid="popular-empty"]')->text());
+        self::assertSame('month', $crawler->filter('[data-testid="popular-empty"] [data-period]')->attr('data-period'));
+        self::assertCount(0, $crawler->filter('[id^="puzzle-list-item-"]'));
+        self::assertCount(0, $crawler->filter('.alert-warning'), 'Not the search\'s "no puzzle matches"');
+    }
+
+    public function testTheViewersOwnTimesAndStatusesStayOnThePopularRows(): void
+    {
+        $week = self::seedPopularWeek();
+        self::seedPopularResults($week['puzzles'][0], [PlayerFixture::PLAYER_REGULAR]);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/puzzle');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('#puzzle-list-item-' . $week['puzzles'][0] . ' .puzzle-times-info .ci-user'), 'His best time on the row');
+    }
+
+    public function testEachPlatformGetsItsOwnSwitch(): void
+    {
+        self::seedPopularWeek();
+
+        $crawler = $this->browser->request('GET', '/en/puzzle');
+        self::assertCount(1, $crawler->filter('.popular-switch-web.btn-group .btn.active[aria-current="true"][data-period="week"]'));
+
+        $crawler = $this->browser->request('GET', '/en/puzzle', server: ['HTTP_USER_AGENT' => self::IOS]);
+        self::assertCount(1, $crawler->filter('.popular-switch-ios .popular-switch-option.active[data-period="week"]'));
+        self::assertCount(0, $crawler->filter('.popular-switch .btn'));
+
+        $crawler = $this->browser->request('GET', '/en/puzzle', server: ['HTTP_USER_AGENT' => self::ANDROID]);
+        self::assertCount(1, $crawler->filter('.popular-switch-android .popular-switch-option.active[data-period="week"] .popular-switch-check'));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function component(array $data): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('PuzzleSearch', $data, $this->browser);
+        $component->setRouteLocale('en');
+
+        return $component;
+    }
+
+    private function props(TestLiveComponent $component): PuzzleSearch
+    {
+        $puzzleSearch = $component->component();
+        self::assertInstanceOf(PuzzleSearch::class, $puzzleSearch);
+
+        return $puzzleSearch;
+    }
+
+    private function markedPeriod(Crawler $crawler): null|string
+    {
+        $marked = $crawler->filter('[data-testid="popular-switch"] [aria-current="true"]');
+
+        return $marked->count() === 1 ? $marked->attr('data-period') : null;
+    }
+
+    /**
+     * @return array{html: string, hasMore: bool, nextUrl: null|string, remainingLabel: string, endHtml?: null|string}
+     */
+    private function items(string $url): array
+    {
+        $this->browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+
+        /** @var array{html: string, hasMore: bool, nextUrl: null|string, remainingLabel: string, endHtml?: null|string} $data */
+        $data = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        return $data;
+    }
+}

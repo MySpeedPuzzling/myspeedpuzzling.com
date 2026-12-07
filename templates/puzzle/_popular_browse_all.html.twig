@@ -1,0 +1,4 @@
+{# The end of a popular window's list (docs/features/puzzle-overview/popular-puzzles.md "UI"): on to the whole catalogue -
+   switches to All time (a link that works before the scripts too). Rendered with the page when the window has no more
+   rows, else by puzzle_search_items with its last page (puzzle_load_more_controller.js puts it into the footer). #}
+<a class="btn btn-sm btn-outline-primary" href="{{ path('puzzles', {period: 'all-time'}) }}" data-period="all-time" data-controller="popular-period" data-action="popular-period#select" data-testid="popular-browse-all">{{ 'popular_puzzles.browse_all'|trans }}</a>

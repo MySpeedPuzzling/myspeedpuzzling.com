@@ -86,6 +86,38 @@ final class PuzzleLoadMoreScriptTest extends TestCase
     }
 
     /**
+     * A popular window's last page (docs/features/puzzle-overview/popular-puzzles.md): the footer becomes the answer's
+     * "Browse all puzzles" instead of going empty
+     */
+    public function testAPopularWindowsLastPageLeavesBrowseAllInTheFooter(): void
+    {
+        $result = $this->harness(['app' => false, 'thenLoad' => true, 'lastPage' => true]);
+
+        /** @var array{items: int, footer: string} $afterLoad */
+        $afterLoad = $result['afterLoad'];
+        self::assertSame(4, $afterLoad['items']);
+        self::assertStringContainsString('data-testid="popular-browse-all"', $afterLoad['footer']);
+    }
+
+    /**
+     * The library keeps a row a script added when the re-rendered page one has one with its id - unmorphed (a puzzle of
+     * the popular week's "Show more" page also on All time's page one kept "N puzzlers"). The appended rows are marked
+     * and leave right before the re-render; page one's rows stay to be morphed
+     */
+    public function testTheAppendedRowsLeaveBeforeTheComponentReRenders(): void
+    {
+        foreach ([true, false] as $app) {
+            $result = $this->harness(['app' => $app, 'thenLoad' => true, 'thenRender' => true]);
+
+            /** @var array{items: int, appended: int} $afterLoad */
+            $afterLoad = $result['afterLoad'];
+            self::assertSame(4, $afterLoad['items']);
+            self::assertSame(2, $afterLoad['appended']);
+            self::assertSame(['items' => 2, 'appended' => 0], $result['afterRender']);
+        }
+    }
+
+    /**
      * @param array<string, mixed> $input
      * @return array<string, mixed>
      */

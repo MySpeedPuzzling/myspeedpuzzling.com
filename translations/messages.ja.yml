@@ -18347,7 +18347,10 @@ result_photos:
         photos: "写真%count%枚"
     link:
         puzzle: "プレイヤーの写真%count%枚"
-        player: "写真%count%枚"
+    strip:
+        player_title: "写真"
+        see_all: "すべて見る"
+        more: "他%count%枚 - すべて見る"
     grid:
         alt: "%player%さんが完成させた%puzzle%"
         puzzle_title: "%puzzle%の写真"

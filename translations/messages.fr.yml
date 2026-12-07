@@ -18380,7 +18380,10 @@ result_photos:
         photos: "1 photo|%count% photos"
     link:
         puzzle: "1 photo de joueurs|%count% photos de joueurs"
-        player: "1 photo|%count% photos"
+    strip:
+        player_title: "Photos"
+        see_all: "Tout voir"
+        more: "1 photo de plus - tout voir|%count% photos de plus - tout voir"
     grid:
         alt: "%puzzle% terminé par %player%"
         puzzle_title: "Photos de %puzzle%"

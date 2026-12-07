@@ -280,6 +280,7 @@ final class DraftCanaryTest extends WebTestCase
         $photoSurfaces = [
             'puzzle photos grid' => ['/en/puzzle/' . $puzzleId . '/photos', []],
             'player photos grid' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/photos', []],
+            'player profile photo row' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, []],
         ];
 
         foreach ([null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
@@ -292,7 +293,7 @@ final class DraftCanaryTest extends WebTestCase
             $browser->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertStringContainsString('secret-cover.jpg', (string) $browser->getResponse()->getContent(), 'No canary: the revealed puzzle shows no photo.');
-            // Phase 3: the "See all" grids of the puzzle and of the player
+            // Phase 3: the "See all" grids of the puzzle and of the player, the player's profile row
             foreach ($photoSurfaces as $surface => [$surfaceUrl, $server]) {
                 $browser->request('GET', $surfaceUrl, server: $server);
                 self::assertResponseIsSuccessful($surface);

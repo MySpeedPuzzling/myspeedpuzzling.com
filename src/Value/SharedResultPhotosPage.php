@@ -11,7 +11,10 @@ namespace SpeedPuzzling\Web\Value;
  */
 readonly final class SharedResultPhotosPage
 {
-    /** Divisible by the grid's 2, 3, 5 and 6 columns */
+    /** Photos in a profile's row: 5 on a wide screen (the last one "+N"), the rest scrolls sideways on a phone */
+    public const int STRIP_LIMIT = 12;
+
+        /** Divisible by the grid's 2, 3, 5 and 6 columns */
     public const int PAGE_SIZE = 30;
 
     public function __construct(

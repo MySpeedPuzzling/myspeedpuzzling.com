@@ -9,8 +9,9 @@ use SpeedPuzzling\Web\Query\GetGettingStartedProgress;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerReviewCounts;
 use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
-use SpeedPuzzling\Web\Results\SharedResultPhotosSummary;
+use SpeedPuzzling\Web\Results\SharedResultPhotosStrip;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\SharedResultPhotosPage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -67,13 +68,14 @@ final class PlayerProfileController extends AbstractController
             }
         }
 
-        // The "N photos" link of the profile (docs/features/result-photos.md "As built: phase 3"), no statement spent
-        // where it can count nothing: a profile shown masked has no results to show, and the grid is what others are
-        // shown - a private player's photos are shown to their allow list only, so their own view of the profile has none
+        // The profile's photo row (docs/features/result-photos.md "As built: phase 3"): its first photos and the count in
+        // one statement, none spent where it can show nothing: a profile shown masked has no results to show, and the row
+        // is what others are shown - a private player's photos are shown to their allow list only, so their own view of
+        // the profile has none
         $isOwnProfile = $loggedProfile !== null && $loggedProfile->playerId === $player->playerId;
         $resultPhotos = ($player->isPrivate && !$isOwnProfile) || ($isOwnProfile && $player->isPrivateProfile)
-            ? SharedResultPhotosSummary::none()
-            : $this->getSharedResultPhotos->summaryOfPlayer($player->playerId);
+            ? SharedResultPhotosStrip::none()
+            : $this->getSharedResultPhotos->stripOfPlayer($player->playerId, SharedResultPhotosPage::STRIP_LIMIT);
 
         return $this->render('player_profile.html.twig', [
             'result_photos' => $resultPhotos,

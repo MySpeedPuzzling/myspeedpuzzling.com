@@ -244,6 +244,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 // Phase 3: the puzzle's and the partner's "See all" grids
                 'puzzle photos grid' => $this->get($browser, '/en/puzzle/' . PuzzleFixture::PUZZLE_1000_01 . '/photos'),
                 'partner photos grid' => $this->get($browser, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/photos'),
+                // ... and the partner's profile with its photo row
+                'partner profile' => $this->get($browser, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR),
             ];
         };
 

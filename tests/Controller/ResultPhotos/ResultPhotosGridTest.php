@@ -17,8 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * docs/features/result-photos.md, phase 3 - the "N player photos" link under the puzzle's box, the profile's "N photos"
- * link, their "See all" grids and the leaderboard's camera.
+ * docs/features/result-photos.md, phase 3 - the "N player photos" link on the puzzle page, the profile's photo row,
+ * their "See all" grids and the leaderboard's camera.
  *
  * Seeded on PUZZLE_500_02 (newest first):
  * - TIME_45_UNBOXED (Sarah, 10-12): shown, but needs verification - never in a grid
@@ -44,12 +44,16 @@ final class ResultPhotosGridTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
         self::assertResponseIsSuccessful();
-        // A quiet link under the box, never a gallery on the page itself
+        // A quiet link, never a gallery on the page itself: under the box on a wide screen, under the name on a phone
         $link = $crawler->filter('[data-testid="result-photos-link"]');
-        self::assertCount(1, $link);
-        self::assertCount(1, $crawler->filter('.puzzle-head-image [data-testid="result-photos-link"]'));
-        self::assertSame('4 player photos', trim($link->text()));
-        self::assertSame('/en/puzzle/' . self::PUZZLE . '/photos', $link->attr('href'));
+        self::assertCount(2, $link);
+        self::assertCount(1, $crawler->filter('.puzzle-head-image .rp-photos-link-aside'));
+        self::assertCount(1, $crawler->filter('.puzzle-head-info .rp-photos-link-info'));
+
+        foreach ($link as $each) {
+            self::assertSame('4 player photos', trim(new Crawler($each)->text()));
+            self::assertSame('/en/puzzle/' . self::PUZZLE . '/photos', new Crawler($each)->attr('href'));
+        }
         self::assertCount(0, $crawler->filter('.rp-tile'));
 
         $row = $this->grid($browser, '/en/puzzle/' . self::PUZZLE . '/photos');
@@ -168,7 +172,7 @@ final class ResultPhotosGridTest extends WebTestCase
         self::assertSame('Photos', $crawler->filter('title')->text());
     }
 
-    public function testTheProfileLinksTheirResultsAndTheirPairsResults(): void
+    public function testTheProfileShowsARowOfTheirResultsAndTheirPairsResults(): void
     {
         $browser = $this->browser();
         $this->seed();
@@ -177,9 +181,22 @@ final class ResultPhotosGridTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/player-profile/' . self::MICHAEL);
         self::assertResponseIsSuccessful();
-        $link = $crawler->filter('[data-testid="result-photos-link"]');
-        self::assertSame('1 photo', trim($link->text()));
-        self::assertSame('/en/player-profile/' . self::MICHAEL . '/photos', $link->attr('href'));
+        $strip = $crawler->filter('[data-testid="result-photos"]');
+        self::assertCount(1, $strip);
+        self::assertSame('Photos 1', preg_replace('~\s+~', ' ', trim($strip->filter('h2')->text())));
+        self::assertSame('/en/player-profile/' . self::MICHAEL . '/photos', $strip->filter('.rp-strip-all')->attr('href'));
+        self::assertSame(['michael-cover'], $this->tiles($strip));
+        self::assertCount(0, $strip->filter('.rp-tile-player, .rp-tile-more, .rp-tile-all, figcaption'), 'One photo: no "+N", no end tile, no captions');
+        self::assertCount(1, $strip->filter('[data-controller="photo-viewer"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="result-photos-link"]'), 'A row on the profile, no link');
+
+        // Her friend sees the pair's photo in John's row; a stranger does not
+        TestingLogin::asPlayer($browser, self::MICHAEL);
+        self::assertSame(['john-cover', 'john-second', 'john-third', 'pair-cover'], $this->tiles($this->grid($browser, '/en/player-profile/' . self::JOHN)->filter('[data-testid="result-photos"]')));
+        TestingLogin::asPlayer($browser, self::ADMIN);
+        self::assertSame(['john-cover', 'john-second', 'john-third'], $this->tiles($this->grid($browser, '/en/player-profile/' . self::JOHN)->filter('[data-testid="result-photos"]')));
+        $browser->getCookieJar()->clear();
+
         $row = $this->grid($browser, '/en/player-profile/' . self::MICHAEL . '/photos');
         self::assertSame(['michael-cover'], $this->tiles($row));
         self::assertCount(0, $row->filter('.rp-tile-player'), 'Their own page: no avatars');
@@ -205,6 +222,36 @@ final class ResultPhotosGridTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertCount(3, $crawler->filter('.rp-grid-caption a[href="/en/puzzle/' . self::PUZZLE . '"]'));
+    }
+
+    /**
+     * The row takes the first 12 photos (SharedResultPhotosPage::STRIP_LIMIT) with the count of all of them, one
+     * statement: a wide screen shows five squares, the fifth "+N" to the grid; a phone scrolls on and the row ends with
+     * "See all N"
+     */
+    public function testTheProfilesRowShowsTheFirstTwelveAndTheWayToAll(): void
+    {
+        $browser = $this->browser();
+        $this->seed();
+        // John: TIME_08 (3) + three more of his solo results with 5 each = 18 photos
+        $others = $this->connection()->fetchFirstColumn(
+            'SELECT id FROM puzzle_solving_time WHERE player_id = :john AND team IS NULL AND suspicious = false AND id <> :shown ORDER BY id LIMIT 3',
+            ['john' => self::JOHN, 'shown' => PuzzleSolvingTimeFixture::TIME_08],
+        );
+        self::assertCount(3, $others);
+
+        foreach ($others as $index => $timeId) {
+            assert(is_string($timeId));
+            $this->photos($timeId, 'more' . $index, 5, true);
+        }
+
+        $strip = $this->grid($browser, '/en/player-profile/' . self::JOHN)->filter('[data-testid="result-photos"]');
+        self::assertSame('Photos 18', preg_replace('~\s+~', ' ', trim($strip->filter('h2')->text())));
+        self::assertCount(12, $this->tiles($strip));
+        self::assertSame('+14', trim($strip->filter('.rp-tile-more')->text()));
+        self::assertSame('/en/player-profile/' . self::JOHN . '/photos', $strip->filter('.rp-tile-more')->attr('href'));
+        self::assertCount(7, $strip->filter('.rp-tile-beyond'), 'Tiles 6-12 are for a phone only');
+        self::assertSame('See all 18', preg_replace('~\s+~', ' ', trim($strip->filter('.rp-tile-all')->text())));
     }
 
     public function testUnknownPuzzlesAndPlayersAreNotFound(): void

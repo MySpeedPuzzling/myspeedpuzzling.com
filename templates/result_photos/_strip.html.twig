@@ -1,0 +1,33 @@
+{#
+    A profile's photo row (docs/features/result-photos.md "As built: phase 3"): "Photos · N · See all" and the first photos
+    of the player's results shown to the viewer, drawn with the page - one statement with the count, no lazy frame, so the
+    apps' refresh of a kept profile morphs it like the rest of the page. A phone's row is one line of fixed squares that
+    scrolls sideways and ends with "See all N"; a wide screen shows five squares, the fifth "+N" when there are more.
+
+    Variables:
+      - strip: SharedResultPhotosStrip (hasAny())
+      - title: the heading
+      - see_all_url: the grid page
+#}
+<section class="rp-strip" aria-labelledby="result-photos-strip-title" data-testid="result-photos">
+    <div class="rp-strip-head">
+        <h2 class="rp-strip-title" id="result-photos-strip-title">{{ title }} <span class="rp-strip-count">{{ strip.count }}</span></h2>
+        <a class="rp-strip-all" href="{{ see_all_url }}">{{ 'result_photos.strip.see_all'|trans }}</a>
+    </div>
+    <div class="rp-strip-row" data-testid="result-photos-strip">
+        {{- include('result_photos/_tiles.html.twig', {
+            groups: strip.groups(),
+            variant: 'strip',
+            show_player: false,
+            total: strip.count,
+            see_all_url: see_all_url,
+        }) -}}
+        {#- A phone scrolls the row: at its end the way to every photo -#}
+        {%- if strip.count > strip.photos|length -%}
+            <a class="rp-tile rp-tile-all" href="{{ see_all_url }}">
+                <span>{{ 'result_photos.strip.see_all'|trans }}</span>
+                <span class="rp-tile-all-count">{{ strip.count }}</span>
+            </a>
+        {%- endif -%}
+    </div>
+</section>

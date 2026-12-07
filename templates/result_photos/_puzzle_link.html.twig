@@ -1,0 +1,11 @@
+{#
+    "N player photos" on the puzzle page (docs/features/result-photos.md "As built: phase 3"), the way to the puzzle's
+    photo grid. Drawn twice, one shown per width: under the box on a wide screen (`aside`), a line under the name and brand
+    on phones and tablets (`info` - the box is a small thumbnail there, too narrow for the words).
+
+    Variables: puzzle_id, count, place ('aside' | 'info')
+#}
+<a class="rp-photos-link rp-photos-link-{{ place }}" href="{{ path('puzzle_photos', {puzzleId: puzzle_id}) }}" data-testid="result-photos-link">
+    <i class="bi bi-camera" aria-hidden="true"></i>
+    <span>{{ 'result_photos.link.puzzle'|trans({'%count%': count}) }}</span>
+</a>

@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 /**
  * How many photos of a puzzle's / a player's results are shown to the viewer (docs/features/result-photos.md "As built:
- * phase 3"): the "N player photos" link under the puzzle's box, "N photos" on a profile and the grids' count.
+ * phase 3"): the "N player photos" link on the puzzle page and the grids' count (a profile's row: SharedResultPhotosStrip).
  */
 readonly final class SharedResultPhotosSummary
 {

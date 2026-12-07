@@ -21,7 +21,7 @@ and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_own
 | Older photos (~69k, uploaded owner-only) | stay private; Edit profile offers one opt-in button "Show all N older photos to others" |
 | Switch look | web: the site's Bootstrap switch (coral); **iOS app**: the iOS switch shape (51 x 31) right of its label, brand coral; **Android app**: Material 3 switch (52 x 32, check in the thumb), brand colour - `is_ios()` / `is_android()` |
 | Puzzle page | a small camera with the count on leaderboard rows (opens that result with its photos) **plus** a quiet "📷 N player photos" link under the puzzle's box to the "See all" grid, only when public photos exist. **Changed 2026-12-07 (Jan)**: the first build's row of miniatures at the top of the leaderboard column was "too disturbing - it should not be the first thing users see"; the puzzle comes first, the photos are one tap away |
-| Profile | a visitor sees the cover on each result row (+N count when more) and a quiet "📷 N photos" link to the "See all" grid page (no row of photos - Jan 2026-12-07, as on the puzzle page) |
+| Profile | a visitor sees the cover on each result row (+N count when more) and the row "Photos · N · See all" (Jan 2026-12-07: the profile keeps its row, only the puzzle page has a link) |
 | Viewer | the site's lightGallery (zoom); iOS app: swipe down / round × closes; Android app: system Back closes it first (existing `overlay` bridge component); a "⋯" / "⋮" menu with **Open the result** and **Report photo** (no Share) |
 | Video | **YouTube only, one per result**; any YouTube address (watch, youtu.be, Shorts, start time) - we keep only the 11-character video id; an extra tile in the same row (not one of the 5 photos), play badge; collapsed behind "Add a YouTube video" |
 | Video playback | web: youtube-nocookie player in the viewer, loaded **only on tap**; **both apps: a tap opens YouTube outside our WebView** (no Google player inside the app - the store privacy answers stay as they are). Note: with today's binaries an off-site link opens Hotwire's in-app browser (iOS SFSafariViewController, Android Custom Tab), not necessarily the YouTube app itself - confirm what the shells do before building it and ask Jan if a true app hand-off needs a new binary |
@@ -104,7 +104,7 @@ and only whoever may edit the time sees it (`_player_solvings.html.twig` `is_own
   by the link on 2026-12-07, Jan: the gallery must not be the first thing people see.)
 - In the apps the puzzle page and the profile are class B (`NativeSnapshotPolicy::REFRESH_ROUTES`): the link is plain
   page markup, so the refresh's morph keeps its count current (no frame to reload). Never stale data (Jan's rule).
-- Profile: cover on each result row (+N), a quiet "N photos" link, "See all" grid.
+- Profile: cover on each result row (+N), the photo row "Photos · N · See all", "See all" grid.
 - Result detail: all photos + the video.
 - Time verification case card: photos + video for moderators.
 
@@ -415,16 +415,24 @@ camera. No new table, no migration; nothing of the add form, `puzzle_solving_tim
   `tracked_at`), each result's cover first, then photos 2-5. One tile = one photo; N = photos.
   - The grids are what others are shown, also for whoever may edit a result: a photo they keep private is not "from
     players" (they see it on their result). So a **private player's** photos are listed for their allow list only -
-    their own view of their profile has no link (no statement is spent on it), they find them on their results.
-- **The links** (Jan 2026-12-07: the first build's row of miniatures at the top of the leaderboard column was "too
-  disturbing" - the puzzle comes first, the photos are one tap away): rendered only when the count is above 0 (one
-  statement on each page - `PuzzleDetailQueryBudgetTest` / `PlayerProfileQueryBudgetTest` + 1, masked profiles 0).
-  - Puzzle page: under the puzzle's box in `.puzzle-head-image` (the box and the link stack in a column - centred in the
-    phone's 112 px / tablet's 160 px column, left-aligned on desktop): `bi-camera` + "N player photos"
-    (`result_photos.link.puzzle`), 13 px grey text, `.rp-photos-link`, to `puzzle_photos`.
-  - Profile (unmasked, under the achievements card): the same link "N photos" (`result_photos.link.player`) to
-    `player_photos`.
-  - The same markup in the apps: plain page content, so the class B refresh's morph updates the count (no frame).
+    their own view of their profile has no row (no statement is spent on it), they find them on their results.
+- **Puzzle page: a link** (Jan 2026-12-07: the first build's row of miniatures at the top of the leaderboard column was
+  "too disturbing" - the puzzle comes first, the photos are one tap away): rendered only when the count is above 0 (one
+  statement, `PuzzleDetailQueryBudgetTest` + 1). `bi-camera` + "N player photos" (`result_photos.link.puzzle`), 13 px
+  grey underlined text (a link that looks like one - never a button competing with the chips under it),
+  `result_photos/_puzzle_link.html.twig` drawn twice, one shown per width: under the box on desktop (`-aside`, lg+);
+  on phones and tablets a line under the name and brand (`-info`), left-aligned with the text - the box is a 112 px
+  thumbnail there and "372 player photos" wrapped centred under it (Jan 2026-12-07, "looks weird").
+- **Profile: the photo row** (unmasked, under the achievements card; Jan 2026-12-07: the profile keeps its row) -
+  `result_photos/_strip.html.twig`: "Photos · N" + "See all", then the tiles: a phone's row is one line of 96 px squares
+  scrolling sideways (snapping) and ending with "See all N"; from md five squares of a fifth of the width, the fifth
+  "+N" to the grid. Drawn **with the page**, no lazy frame: `GetSharedResultPhotos::stripOfPlayer()` takes the first 12
+  (`SharedResultPhotosPage::STRIP_LIMIT`) and the count (`COUNT(*) OVER ()`, before the limit) in one statement, in
+  place of the count alone - `PlayerProfileQueryBudgetTest` + 1 as before, masked profiles 0. Images are lazy.
+  - Why no frame: the profile is class B in the apps; the refresh morphs `<main>` and never reloads a loaded frame (the
+    first build needed a stamped frame URL + a `native_page_refresh.js` change for that). Page content morphs like the
+    rest of the page.
+- The same markup in the apps for both: plain page content, so the class B refresh's morph updates them.
 - **Tiles** (`result_photos/_tiles.html.twig`): square miniatures of stripped renditions (`puzzle_small` 200 w /
   `puzzle_medium` 400 w by `srcset`, cropped by CSS `object-fit` - never the original), lazy images; on the puzzle's
   tiles the tracker's avatar (`_player_avatar.html.twig`: picture, else the flag / initials - the name through

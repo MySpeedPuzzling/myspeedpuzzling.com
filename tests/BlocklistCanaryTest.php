@@ -529,6 +529,8 @@ final class BlocklistCanaryTest extends WebTestCase
         $seen = $photoSurfaces($browser);
         self::assertStringContainsString('data-testid="result-photos-link"', $seen['puzzle page'], 'No canary: the bystander gets no photos link.');
         self::assertStringContainsString('shown-cover.jpg', $seen['photos grid'], 'No canary: the grid shows no photo.');
+        $browser->request('GET', '/en/player-profile/' . self::BLOCKED);
+        self::assertStringContainsString('shown-cover.jpg', (string) $browser->getResponse()->getContent(), 'No canary: the profile\'s photo row shows no photo.');
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', '/en/result/' . $timeId);

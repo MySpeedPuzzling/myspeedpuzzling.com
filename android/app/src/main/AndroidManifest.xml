@@ -58,8 +58,9 @@
             </intent-filter>
             <!-- Links that open the app (App Links, docs/features/mobile-apps/links-and-quick-actions.md): exactly the
                  shapes of NativeAppLinks::ROUTES on the server - a puzzle, a result, a player profile (each id = a UUID,
-                 nothing below it) and the e-mailed sign-in, address confirmation and password reset links (the reset
-                 token = 64 hex characters, so /password-reset/sent stays in the browser). Pinned to the server's list by NativeAppLinksTest:
+                 nothing below it) and the e-mailed sign-in, address confirmation, password reset and account deletion
+                 links (the reset and deletion tokens = 64 hex characters, so /password-reset/sent stays in the browser).
+                 Pinned to the server's list by NativeAppLinksTest:
                  regenerate the pathPattern lines from NativeAppLinks::androidPathPatterns() after a deliberate change.
                  Verified against https://<linkHost>/.well-known/assetlinks.json. Never a purchase page (D5). -->
             <intent-filter android:autoVerify="true">
@@ -89,6 +90,7 @@
                 <data android:path="/login-link/check" />
                 <data android:path="/verify-email" />
                 <data android:pathPattern="/password-reset/................................................................" />
+                <data android:pathPattern="/delete-account/................................................................" />
             </intent-filter>
             <!-- Social sign-in: the Custom Tab fallback returns through the app's custom scheme (NativeSignIn);
                  the Auth Tab needs no filter. Ignored unless a sign-in is pending. -->

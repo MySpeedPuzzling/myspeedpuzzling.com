@@ -116,4 +116,98 @@ final class OnlineTokenRedactorTest extends TestCase
 
         self::assertSame('code ' . self::TOKEN, (new OnlineTokenRedactor($requestStack))->redact('code ' . self::TOKEN));
     }
+
+    /**
+     * The e-mailed account links (account deletion, password reset): their path's 64-hex token is a one-hour power over
+     * an account - in a URL, a JSON-escaped or URL-encoded one (a Referer's `?return=`), and known everywhere else
+     */
+    public function testAnAccountLinksTokenIsRedacted(): void
+    {
+        $token = str_repeat('ab12', 16);
+        $redactor = new OnlineTokenRedactor(new RequestStack());
+
+        self::assertSame('https://myspeedpuzzling.com/delete-account/[redacted]', $redactor->redact('https://myspeedpuzzling.com/delete-account/' . $token));
+        self::assertSame('POST /password-reset/[redacted]', $redactor->redact('POST /password-reset/' . $token));
+        self::assertSame('{"url":"\/delete-account\/[redacted]"}', $redactor->redact('{"url":"\/delete-account\/' . $token . '"}'));
+        self::assertSame('/en/login?return=%2Fdelete-account%2F[redacted]', $redactor->redact('/en/login?return=%2Fdelete-account%2F' . $token));
+        // Not a token: the page after a reset request, a shorter value
+        self::assertSame('/password-reset/sent', $redactor->redact('/password-reset/sent'));
+        self::assertSame('/delete-account/abc', $redactor->redact('/delete-account/abc'));
+
+        $known = $redactor->tokensIn(['url' => 'https://x/delete-account/' . $token]);
+        self::assertSame([$token], $known);
+        self::assertSame('validate([redacted])', $redactor->redact('validate(' . $token . ')', $known));
+    }
+
+    /**
+     * The routes take any `[0-9a-zA-Z]{1,128}` (a wrapped or truncated link still reaches them): what reaches them is
+     * redacted by that shape - junk appended, a token cut short, a twice-encoded slash - while unrelated paths stay
+     */
+    public function testAnAccountLinksTokenIsRedactedInEveryShapeTheRouteTakes(): void
+    {
+        $token = str_repeat('ab12', 16);
+        $redactor = new OnlineTokenRedactor(new RequestStack());
+
+        self::assertSame('/delete-account/[redacted]', $redactor->redact('/delete-account/' . $token . 'xyz'), 'junk appended');
+        self::assertSame('/delete-account/[redacted]?x=1', $redactor->redact('/delete-account/' . substr($token, 0, 60) . '?x=1'), 'truncated');
+        self::assertSame('/password-reset/[redacted]', $redactor->redact('/password-reset/' . strtoupper($token)), 'upper case');
+        self::assertSame(
+            '/en/login?return=%252Fdelete-account%252F[redacted]',
+            $redactor->redact('/en/login?return=%252Fdelete-account%252F' . $token),
+            'twice encoded',
+        );
+        self::assertSame(
+            'No route found for "GET /password-reset/[redacted]-x"',
+            $redactor->redact('No route found for "GET /password-reset/' . $token . '-x"'),
+        );
+
+        // Not an account link's token: unrelated paths and short segments stay
+        foreach (['/password-reset/sent', '/password-reset', '/delete-account/abc', '/en/puzzle/' . $token, '/account-deleted', '/request-account-deletion'] as $path) {
+            self::assertSame($path, $redactor->redact($path), $path);
+        }
+    }
+
+    /**
+     * On the account links' own requests the route's token is redacted wherever it stands, also in a shape the token
+     * itself would not have (the router's "Matched route" context carries it)
+     */
+    public function testTheCurrentAccountLinksLooseTokenIsRedactedAnywhere(): void
+    {
+        foreach (['truncated' => str_repeat('cd34', 15), 'junk appended' => str_repeat('cd34', 16) . 'xyz', 'upper case' => str_repeat('CD34', 16)] as $case => $token) {
+            $requestStack = new RequestStack();
+            $request = Request::create('/delete-account/' . $token);
+            $request->attributes->set('_route', 'confirm_account_deletion');
+            $request->attributes->set('token', $token);
+            $requestStack->push($request);
+
+            self::assertSame(
+                ['route' => 'confirm_account_deletion', 'route_parameters' => ['token' => '[redacted]']],
+                (new OnlineTokenRedactor($requestStack))->redactValue(['route' => 'confirm_account_deletion', 'route_parameters' => ['token' => $token]]),
+                $case,
+            );
+        }
+
+        // A short value on those routes is no secret worth a blanket replacement
+        $requestStack = new RequestStack();
+        $request = Request::create('/delete-account/abc');
+        $request->attributes->set('_route', 'confirm_account_deletion');
+        $request->attributes->set('token', 'abc');
+        $requestStack->push($request);
+        self::assertSame('abc', (new OnlineTokenRedactor($requestStack))->redact('abc'));
+    }
+
+    public function testTheCurrentAccountLinksTokenIsRedactedAnywhere(): void
+    {
+        $token = str_repeat('cd34', 16);
+
+        foreach (['confirm_account_deletion' => '/delete-account/', 'password_reset' => '/password-reset/'] as $route => $path) {
+            $requestStack = new RequestStack();
+            $request = Request::create($path . $token, 'POST');
+            $request->attributes->set('_route', $route);
+            $request->attributes->set('token', $token);
+            $requestStack->push($request);
+
+            self::assertSame('WHERE selector = [redacted]', (new OnlineTokenRedactor($requestStack))->redact('WHERE selector = ' . $token), $route);
+        }
+    }
 }

@@ -18,6 +18,14 @@
                 }) }}
             </div>
 
+            {% if signed_in_as|default(null) %}
+                {# Signed in to another account, Continue given (ConfirmAccountDeletionController): that one stays #}
+                <div class="alert alert-info" role="alert" data-testid="account-deletion-other-account-notice">
+                    <i class="bi bi-info-circle me-2"></i>
+                    {{ 'account_deletion.confirm.switch_notice'|trans({'%current%': signed_in_as, '%target%': account_email}) }}
+                </div>
+            {% endif %}
+
             {{ include('account/_store_subscription_deletion_notice.html.twig', {living_store_subscription: living_store_subscription|default(null)}) }}
 
             {% if summary is not null and not summary.isEmpty %}
@@ -69,7 +77,10 @@
                 </div>
             {% endif %}
 
-            <form method="post" action="{{ path('confirm_account_deletion', {token: token}) }}" data-turbo="false">
+            {# Web: a plain form, as always. Apps: through Turbo - a plain WebView POST loads a page without Hotwire's bridge
+               (the session's next visit then fails: Android walk 2026-12-07); the answer is a redirect or a 422, and the
+               goodbye page replaces this one, so Back never returns to a used link #}
+            <form method="post" action="{{ path('confirm_account_deletion', {token: token}) }}" {% if is_web() %}data-turbo="false"{% else %}data-turbo-action="replace"{% endif %}>
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\ConfirmAccountDeletionController::CSRF_TOKEN_ID')) }}" />
 
                 <div class="form-check mb-3">

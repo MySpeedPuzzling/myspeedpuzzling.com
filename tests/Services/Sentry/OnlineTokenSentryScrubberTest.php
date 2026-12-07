@@ -87,6 +87,40 @@ final class OnlineTokenSentryScrubberTest extends TestCase
         self::assertSame('GET /claim/[redacted]', $scrubbed->getTransaction());
     }
 
+    /**
+     * The e-mailed account deletion and password reset links: `send_default_pii` sends their URL (the token is the path)
+     * and a Referer pointing at them
+     */
+    public function testAnAccountLinksEventIsScrubbedEverywhere(): void
+    {
+        foreach (['/delete-account/', '/password-reset/'] as $path) {
+            $token = bin2hex(random_bytes(32));
+            $event = Event::createEvent();
+            $event->setRequest([
+                'url' => 'https://myspeedpuzzling.com' . $path . $token,
+                'method' => 'POST',
+                'headers' => ['Referer' => ['https://myspeedpuzzling.com' . $path . $token]],
+                'data' => ['_token' => 'csrf-token', 'confirm' => '1'],
+            ]);
+            $event->setTransaction('POST ' . $path . $token);
+            $event->setExceptions([new ExceptionDataBag(new \RuntimeException('Failed for ' . $path . $token))]);
+            $event->setBreadcrumb([new Breadcrumb(Breadcrumb::LEVEL_INFO, Breadcrumb::TYPE_HTTP, 'http', 'GET ' . $path . $token)]);
+
+            $scrubbed = (new OnlineTokenSentryScrubber(new OnlineTokenRedactor(new RequestStack())))->beforeSend()($event, null);
+
+            $everything = (string) json_encode([
+                $scrubbed->getRequest(),
+                $scrubbed->getTransaction(),
+                array_map(static fn (ExceptionDataBag $exception): string => $exception->getValue(), $scrubbed->getExceptions()),
+                array_map(static fn (Breadcrumb $breadcrumb): null|string => $breadcrumb->getMessage(), $scrubbed->getBreadcrumbs()),
+            ], JSON_UNESCAPED_SLASHES);
+
+            self::assertStringNotContainsString($token, $everything, $path);
+            self::assertStringContainsString($path . '[redacted]', $everything, $path);
+            self::assertSame('POST ' . $path . '[redacted]', $scrubbed->getTransaction(), $path);
+        }
+    }
+
     public function testATransactionsSpansAreScrubbed(): void
     {
         $span = (new Hub())->startTransaction(TransactionContext::make())->startChild(

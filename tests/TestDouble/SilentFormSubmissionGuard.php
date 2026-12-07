@@ -26,7 +26,6 @@ final readonly class SilentFormSubmissionGuard implements EventSubscriberInterfa
      * @var array<string, string> route => why
      */
     private const array NATIVE_FORM_ROUTES = [
-        'confirm_account_deletion' => 'data-turbo="false": the deletion POST must be a full, native navigation',
         'newsletter_subscribe' => 'the footer form targets modal-frame; a page answers only a native post without JavaScript',
         'collection_labels' => 'shelf labels: the selection bar posts the ticked ids with data-turbo="false" into a new tab, and the print page (no Turbo on it) re-posts them for its next page - a page to print, never a Turbo form',
         'admin_presence_change_request' => 'the presence heartbeat of a review page - a fetch() of moderation_presence_controller.js that puts the answer in the page, never a Turbo form',

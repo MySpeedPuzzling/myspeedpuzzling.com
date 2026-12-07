@@ -7341,6 +7341,11 @@ account_deletion:
         summary_pieces: "pieces solved"
         summary_time: "spent puzzling"
         summary_collections: "puzzles in collections"
+        switch_title: "This link deletes another account"
+        switch_intro: "You're signed in as %current%. This link permanently deletes the account %target% (%player%) – not the one you're signed in to."
+        switch_continue: "Continue to delete %target%"
+        switch_stay: "Delete nothing, stay signed in as %current%"
+        switch_notice: "Only the account %target% will be deleted. You stay signed in as %current%."
     dead_link:
         nothing_deleted: "Nothing has been deleted — your account is exactly as it was."
         to_settings: "Request a new link in your profile settings"
@@ -7360,6 +7365,10 @@ account_deletion:
         farewell: "Sorry to see you go, and thank you for the time you spent with MySpeedPuzzling. We hope you enjoyed it."
         come_back: "Should you ever feel like tracking your times again, you're always welcome to come back — just create a new account. Happy puzzling!"
         to_homepage: "Back to the homepage"
+        other_headline: "The account has been deleted"
+        other_done: "The account %target% (%player%) and all its data are gone for good."
+        other_still_signed_in: "You're still signed in as %current%."
+        other_to_profile: "Back to my profile"
 
 wjpf:
     connect:

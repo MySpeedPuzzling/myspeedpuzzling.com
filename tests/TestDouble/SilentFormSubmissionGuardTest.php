@@ -36,7 +36,7 @@ final class SilentFormSubmissionGuardTest extends TestCase
         $json = Request::create('/api/v1/me/solving-times', 'POST', server: ['CONTENT_TYPE' => 'application/json']);
         self::assertSame(200, $this->respond($json, new Response('<html></html>'))->getStatusCode());
 
-        self::assertSame(200, $this->respond($this->formPost('confirm_account_deletion'), new Response('<html></html>'))->getStatusCode());
+        self::assertSame(200, $this->respond($this->formPost('newsletter_subscribe'), new Response('<html></html>'))->getStatusCode());
     }
 
     private function formPost(string $route): Request

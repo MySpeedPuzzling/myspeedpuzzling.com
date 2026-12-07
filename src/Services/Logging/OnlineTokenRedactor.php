@@ -17,8 +17,12 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * - every personal claim link's token (docs/features/competitions-management/participant-linking.md §6.5, R4): the
  *   claim page `/<locale>/claim/<token>` and the link without a language `/claim/<token>` - a claim token links whoever
  *   opens it signed in;
+ * - every e-mailed account link's token: the account deletion `/delete-account/<token>` and the password reset
+ *   `/password-reset/<token>` (64 hex, each a one-hour power over an account; `send_default_pii` sends the URL and the
+ *   Referer) - by the routes' loose shape, so a truncated token or one with junk appended goes too;
  * - the current request's own token wherever it appears (route parameters, query parameters of a logged statement),
- *   when the request is one of the `compete_*` or `participant_claim*` routes.
+ *   when the request is one of the `compete_*` or `participant_claim*` routes, or the account deletion / password
+ *   reset page.
  * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
  * is read from the request stack each time.
  */
@@ -29,6 +33,18 @@ final readonly class OnlineTokenRedactor
     private const string SLASH = '(?:\\\\?/|%2F)';
     private const string TOKEN_CHARACTER = '[1-9A-HJ-NP-Za-km-z]';
     private const int MAX_DEPTH = 8;
+
+    /**
+     * The e-mailed account links whose path carries a token (AccountDeletionToken, PasswordResetToken: 64 hex). Matched by
+     * the routes' own loose shape (`[0-9a-zA-Z]{1,128}`, so a wrapped or truncated link still reaches them) from 16
+     * characters on - a token cut short or with junk appended is still most of a secret; shorter paths (`sent`) are not.
+     */
+    private const array ACCOUNT_LINK_ROUTES = ['confirm_account_deletion', 'password_reset'];
+    private const string ACCOUNT_TOKEN_SHAPE = '[0-9a-zA-Z]{16,}';
+    private const string ACCOUNT_TOKEN = '/^' . self::ACCOUNT_TOKEN_SHAPE . '$/';
+
+    /** A slash, JSON-escaped or URL-encoded - also encoded twice (a `return=` inside a `return=`) */
+    private const string ACCOUNT_SLASH = '(?:\\\\?/|%(?:25)?2F)';
 
     public function __construct(
         private RequestStack $requestStack,
@@ -50,6 +66,10 @@ final readonly class OnlineTokenRedactor
             if (str_contains($text, $literal)) {
                 $text = str_replace($literal, self::REDACTED, $text);
             }
+        }
+
+        if (self::mayHoldAnAccountLinkPath($text)) {
+            $text = (string) preg_replace(self::accountLinkPattern(), '$1' . self::REDACTED, $text);
         }
 
         if (self::mayHoldALinkPath($text) === false) {
@@ -118,11 +138,17 @@ final readonly class OnlineTokenRedactor
         }
 
         if (is_string($value)) {
-            if (self::mayHoldALinkPath($value) === false || preg_match_all(self::pattern(), $value, $matches) === false) {
-                return [];
+            $tokens = [];
+
+            if (self::mayHoldAnAccountLinkPath($value) && preg_match_all(self::accountLinkPattern(), $value, $accountMatches) !== false) {
+                $tokens = $accountMatches[2];
             }
 
-            return array_values(array_unique(array_filter($matches[2], OnlineToken::looksValid(...))));
+            if (self::mayHoldALinkPath($value) && preg_match_all(self::pattern(), $value, $matches) !== false) {
+                $tokens = [...$tokens, ...array_filter($matches[2], OnlineToken::looksValid(...))];
+            }
+
+            return array_values(array_unique($tokens));
         }
 
         if (!is_array($value) || $depth >= self::MAX_DEPTH) {
@@ -154,6 +180,10 @@ final readonly class OnlineTokenRedactor
         $route = $request->attributes->get('_route');
         $token = $request->attributes->get('token');
 
+        if (in_array($route, self::ACCOUNT_LINK_ROUTES, true) && is_string($token) && preg_match(self::ACCOUNT_TOKEN, $token) === 1) {
+            return $token;
+        }
+
         if (!is_string($route) || !(str_starts_with($route, 'compete_') || str_starts_with($route, 'participant_claim')) || !is_string($token) || OnlineToken::looksValid($token) === false) {
             return null;
         }
@@ -181,6 +211,21 @@ final readonly class OnlineTokenRedactor
     private static function mayHoldALinkPath(string $text): bool
     {
         return stripos($text, 'compete') !== false || stripos($text, 'soutezit') !== false || stripos($text, 'claim') !== false;
+    }
+
+    private static function mayHoldAnAccountLinkPath(string $text): bool
+    {
+        return stripos($text, 'delete-account') !== false || stripos($text, 'password-reset') !== false;
+    }
+
+    /**
+     * `/delete-account/<token>`, `/password-reset/<token>` - also with JSON-escaped, URL-encoded or twice-encoded slashes
+     */
+    private static function accountLinkPattern(): string
+    {
+        $slash = self::ACCOUNT_SLASH;
+
+        return '~(' . $slash . '(?:delete-account|password-reset)' . $slash . ')(' . self::ACCOUNT_TOKEN_SHAPE . ')(?![0-9a-zA-Z])~i';
     }
 
     private static function pattern(): string

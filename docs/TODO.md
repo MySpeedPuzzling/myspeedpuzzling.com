@@ -4,6 +4,17 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Account deletion inside the apps (`docs/features/account-deletion.md` "In the apps, and a link of another account", 2026-12-07)
+
+- [ ] Real phone: the deletion link from Mail / Gmail opens the app (iOS after the AASA refresh; Android from the next build)
+- [ ] Jan: on Android deleting the signed-in account lands at Home within 2 s (a sign-out reported by the Me tab -
+  `TabStartOver.plan` `landAtHome`, walked 2026-12-07), so the goodbye page is hardly seen; iOS keeps it in front. Keep,
+  or make `account_deleted` an exception? Not small: the shell has to tell that page from a sign-out (the auth-state
+  report carries no page kind - a path check or a new contract field), Back from it must not show the deleted
+  account's You page, a new Android build and walk
+- [ ] Only if the review asks or players read mail on another device: confirm with the e-mail's 6-digit code in the app
+  (needs columns on `account_deletion_request` + a migration - account-deletion.md "Not built")
+
 ## Result photos - after phase 1 (`docs/features/result-photos.md` "As built: phase 1", 2026-12-06)
 
 - [ ] Phases 2-4 (show to others, puzzle page, video) - the doc's §8

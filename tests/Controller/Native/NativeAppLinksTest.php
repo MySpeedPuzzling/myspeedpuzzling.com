@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Controller\Native\AndroidAssetLinksController;
 use SpeedPuzzling\Web\Controller\Native\AppleAppSiteAssociationController;
 use SpeedPuzzling\Web\Services\Native\NativeAppLinks;
+use SpeedPuzzling\Web\Value\AccountDeletionToken;
 use SpeedPuzzling\Web\Value\PasswordResetToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -47,6 +48,8 @@ final class NativeAppLinksTest extends WebTestCase
         // token exactly, so /password-reset/sent and the request form stay in the browser
         self::assertContains(['/' => '/verify-email', 'comment' => 'verify_email'], $components);
         self::assertContains(['/' => '/password-reset/' . str_repeat('?', PasswordResetToken::LENGTH), 'comment' => 'password_reset'], $components);
+        // The account deletion link (App Store 5.1.1(v): deleting the account without leaving the app)
+        self::assertContains(['/' => '/delete-account/' . str_repeat('?', AccountDeletionToken::LENGTH), 'comment' => 'confirm_account_deletion'], $components);
         // The Japanese paths both as text and percent-encoded
         self::assertContains(['/' => '/ja/パズル/????????-????-????-????-????????????', 'comment' => 'puzzle_detail'], $components);
         self::assertContains(['/' => '/ja/' . rawurlencode('パズル') . '/????????-????-????-????-????????????', 'comment' => 'puzzle_detail'], $components);
@@ -218,6 +221,9 @@ final class NativeAppLinksTest extends WebTestCase
         self::assertNull($tabOf('/password-reset/sent'));
         self::assertNull($tabOf('/password-reset'));
         self::assertNull($tabOf('/password-reset/' . self::SAMPLE_ID));
+        self::assertSame('profile', $tabOf('/delete-account/' . self::SAMPLE_TOKEN));
+        self::assertNull($tabOf('/delete-account/' . self::SAMPLE_ID));
+        self::assertNull($tabOf('/account-deleted'));
         self::assertSame('add', $tabOf('/native/shortcut/add'));
         self::assertSame('add', $tabOf('/native/shortcut/stopwatch'));
         self::assertSame('puzzles', $tabOf('/native/shortcut/scan'));

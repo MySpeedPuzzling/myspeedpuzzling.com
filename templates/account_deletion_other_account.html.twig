@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'account_deletion.confirm.switch_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{# The deletion link of another account than the one signed in (ConfirmAccountDeletionController): asked first, so
+   nobody deletes an account believing it is their own - in the apps the page has no address bar #}
+{% block content %}
+    <div class="row gy-3 pb-4">
+        <div class="col-lg-7 col-md-8">
+            <h1 class="h2" data-testid="account-deletion-other-account">{{ 'account_deletion.confirm.switch_title'|trans }}</h1>
+
+            <div class="alert alert-warning" role="alert">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                {{ 'account_deletion.confirm.switch_intro'|trans({
+                    '%current%': signed_in_as,
+                    '%target%': account_email,
+                    '%player%': player_display_name(player_name, player_code) ?? account_email,
+                }) }}
+            </div>
+
+            {# A POST with a CSRF token: the consent is recorded in the session, nothing in the link can skip this question #}
+            <form method="post" action="{{ path('confirm_account_deletion', {token: token}) }}" class="mb-3">
+                <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Controller\\ConfirmAccountDeletionController::SWITCH_FIELD') }}" value="{{ csrf_token(switch_csrf_id) }}">
+                <button type="submit" class="btn btn-outline-danger" data-testid="account-deletion-other-account-continue">
+                    {{- 'account_deletion.confirm.switch_continue'|trans({'%target%': account_email}) -}}
+                </button>
+            </form>
+
+            <p class="mb-0">
+                <a class="btn btn-primary" href="{{ path('my_profile') }}" data-testid="account-deletion-other-account-stay">
+                    {{- 'account_deletion.confirm.switch_stay'|trans({'%current%': signed_in_as}) -}}
+                </a>
+            </p>
+        </div>
+
+        <div class="col-lg-4 offset-lg-1 col-md-4 text-center d-none d-md-block">
+            <img class="img-fluid" src="{{ asset('img/puzzlie-1.png') }}" alt="" width="1000" height="949">
+        </div>
+    </div>
+{% endblock %}

@@ -6876,6 +6876,11 @@ account_deletion:
         summary_pieces: "pièces assemblées"
         summary_time: "passé à puzzler"
         summary_collections: "puzzles dans les collections"
+        switch_title: "Ce lien supprime un autre compte"
+        switch_intro: "Vous êtes connecté en tant que %current%. Ce lien supprime définitivement le compte %target% (%player%) — pas celui auquel vous êtes connecté."
+        switch_continue: "Continuer pour supprimer %target%"
+        switch_stay: "Ne rien supprimer, rester connecté en tant que %current%"
+        switch_notice: "Seul le compte %target% sera supprimé. Vous restez connecté en tant que %current%."
     dead_link:
         nothing_deleted: "Rien n'a été supprimé — votre compte est exactement tel qu'il était."
         to_settings: "Demander un nouveau lien dans les paramètres du profil"
@@ -6895,6 +6900,10 @@ account_deletion:
         farewell: "Désolés de vous voir partir, et merci pour le temps que vous avez passé sur MySpeedPuzzling. Nous espérons que vous l'avez apprécié."
         come_back: "Si un jour l'envie de suivre vos temps vous reprend, vous serez toujours le bienvenu — il suffit de créer un nouveau compte. Bon puzzle !"
         to_homepage: "Retour à la page d'accueil"
+        other_headline: "Le compte a été supprimé"
+        other_done: "Le compte %target% (%player%) et toutes ses données ont été définitivement supprimés."
+        other_still_signed_in: "Vous êtes toujours connecté en tant que %current%."
+        other_to_profile: "Retour à mon profil"
 
 wjpf:
     connect:

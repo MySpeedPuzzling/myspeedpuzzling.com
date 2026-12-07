@@ -6884,6 +6884,11 @@ account_deletion:
         summary_pieces: "složených dílků"
         summary_time: "stráveno skládáním"
         summary_collections: "puzzlí ve sbírkách"
+        switch_title: "Tento odkaz maže jiný účet"
+        switch_intro: "Jste přihlášeni jako %current%. Tento odkaz natrvalo smaže účet %target% (%player%) – ne ten, ke kterému jste přihlášeni."
+        switch_continue: "Pokračovat ke smazání účtu %target%"
+        switch_stay: "Nic nemazat, zůstat přihlášen jako %current%"
+        switch_notice: "Smaže se jen účet %target%. Jako %current% zůstanete přihlášeni."
     dead_link:
         nothing_deleted: "Nic nebylo smazáno — váš účet je přesně tak, jak byl."
         to_settings: "Požádat o nový odkaz v nastavení profilu"
@@ -6903,6 +6908,10 @@ account_deletion:
         farewell: "Mrzí nás, že odcházíte, a děkujeme za čas, který jste s MySpeedPuzzling strávili. Doufáme, že jste si ho užili."
         come_back: "Kdybyste někdy zase dostali chuť sledovat své časy, budete tu vždycky vítáni — stačí si založit nový účet. Šťastné skládání!"
         to_homepage: "Zpět na hlavní stránku"
+        other_headline: "Účet byl smazán"
+        other_done: "Účet %target% (%player%) i všechna jeho data jsou nenávratně pryč."
+        other_still_signed_in: "Jste stále přihlášeni jako %current%."
+        other_to_profile: "Zpět na můj profil"
 
 wjpf:
     connect:

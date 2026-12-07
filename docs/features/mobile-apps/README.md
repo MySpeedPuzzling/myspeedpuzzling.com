@@ -134,7 +134,7 @@ Guideline numbers in brackets.
 **Review information** [2.1, 2.3.1]
 - [x] done - `ios/fastlane/metadata/review_information/notes.txt` (2026-12-07): native parts, demo accounts, paywall,
   deletion, UGC - under 4,000 characters with room for one line typed by hand; never a password in the file.
-- [ ] **Jan** - (decided 2026-12-07, secrets not set yet) `APP_REVIEW_DEMO_USER` / `_PASSWORD` = **`app-review-expired@`** (the paywall and a sandbox purchase are
+- [x] done 2026-12-07 (secrets set by Jan) - `APP_REVIEW_DEMO_USER` / `_PASSWORD` = **`app-review-expired@`** (the paywall and a sandbox purchase are
   what App Review must test); after the last metadata upload add the line `Lifetime account password: …` at the end of
   the Notes in App Store Connect by hand (a later upload with the demo secrets overwrites the Notes - add it again).
 - [ ] **Jan** - final 6.9" screenshots in 6 locales (store/updating-listings.md) [2.3.3].

@@ -32,7 +32,7 @@ is made a flex box, its line box would push the disc below the corner). "Unknown
 | Where | Template | Tiers from |
 |---|---|---|
 | Profile results (solo, pairs, teams) | `_player_solvings.html.twig` | `PlayerSolvedPuzzles` - the whole history |
-| Recent activity (Hub all + favorites, profile, `/recent-activity`, homepage) | `components/RecentActivity` | `RecentActivity::getDifficultyTiers()` |
+| Recent activity (Hub all + favorites, profile, `/recent-activity`) | `components/RecentActivity` | `RecentActivity::getDifficultyTiers()` |
 | Ladders (`/ladder`, per-pieces ladder) | `components/LadderTable` | `LadderTable::getDifficultyTiers()` |
 | Most solved puzzles (Hub) | `components/MostSolvedPuzzles` | `MostSolvedPuzzles::getDifficultyTiers()` |
 | Marketplace cards | `marketplace/_listing_card` | `MarketplaceListing::getDifficultyTiers()` |

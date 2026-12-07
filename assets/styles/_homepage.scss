@@ -285,6 +285,9 @@ $home-subline: #1f2430;
 
     .btn {
         margin-top: 1.375rem;
+        // "Přečti si průvodce speed puzzlingem" on a 320 px phone
+        white-space: normal;
+        text-wrap: balance;
     }
 }
 
@@ -366,12 +369,15 @@ main:has(.home-closing) ~ .site-footer {
         font-size: 1.03125rem;
     }
 
+    // Long labels (es, fr, cs) wrap inside the full-width buttons instead of running past them
     .home-hero-actions {
         flex-direction: column;
         margin-top: 1.375rem;
 
         .btn {
             width: 100%;
+            white-space: normal;
+            text-wrap: balance;
         }
     }
 
@@ -511,6 +517,8 @@ main:has(.home-closing) ~ .site-footer {
 
         .btn {
             width: 100%;
+            white-space: normal;
+            text-wrap: balance;
         }
     }
 }

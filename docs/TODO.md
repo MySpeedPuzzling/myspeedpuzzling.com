@@ -10,7 +10,8 @@ that would otherwise be forgotten. Newest section on top.
   H1 no longer carries it, the page title and the "What Is Speed Puzzling?" section do
 - [ ] Remove the old scoreboard's leftovers once the release is out: `HomepageStatsController` (`/homepage-stats`, its
   security pattern and `AnonymousCacheHeadersSubscriberTest` case) and `assets/controllers/count_up_controller.js` -
-  nothing renders them any more (kept for one release: pages already open still poll the endpoint)
+  nothing renders them any more (kept for one release: pages already open still poll the endpoint); the old hero art
+  `public/img/homepage/hero-illustration.*` too (unused now; external links or caches may still ask for it)
 - [ ] The footer is 1,433 px on a phone - its own round (proposal page "Phone, 390 px")
 
 ## Missed scans (`docs/features/barcode-scanner/scan-misses.md`, 2026-12-07)

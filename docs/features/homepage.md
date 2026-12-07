@@ -45,6 +45,6 @@ the separate scoreboard and its count-up animation, the old "Your next puzzle co
   the title tag and the "What Is Speed Puzzling?" H2 still do. Every internal link the old SEO sections carried stays
   (`HomepageControllerTest::testTheHomepageKeepsItsInternalLinks`). Check the query "speed puzzling" (670 clicks,
   position 2.5 in the three months before) in Search Console a few weeks after the release.
-- Performance: the H1 text stays the largest paint; the covers are 200 px images with `fetchpriority="low"` and fixed
+- Performance: the largest paint stays text - the H1, or on a phone possibly the subline (both come in the same paint); the covers are 200 px images with `fetchpriority="low"` and fixed
   sizes, the illustrations below are lazy. The drift continues from the clock across reloads and stops with
   `prefers-reduced-motion`.

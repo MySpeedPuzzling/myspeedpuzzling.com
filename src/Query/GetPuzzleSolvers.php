@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Nette\Utils\Json;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Component\PlayerHeader;
@@ -15,6 +16,7 @@ use SpeedPuzzling\Web\Results\RelaxPuzzleSolve;
 use SpeedPuzzling\Web\Results\UnfinishedPuzzleResult;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
 use SpeedPuzzling\Web\Value\EventResultsImport\UnclaimedSolo;
 use SpeedPuzzling\Web\Value\EventResultsImport\EventTeamName;
 use SpeedPuzzling\Web\Value\SkillTier;
@@ -49,7 +51,21 @@ SQL;
         private Connection $database,
         private PrivateProfileAccess $privateProfileAccess,
         private HiddenPlayers $hiddenPlayers,
+        private ResultPhotosVisibility $resultPhotosVisibility,
+        private ClockInterface $clock,
     ) {
+    }
+
+    /**
+     * The camera on a leaderboard row (docs/features/result-photos.md "As built: phase 3"): how many photos of the
+     * row's result the viewer would see on its result detail - whoever may edit it all of them, everybody else those
+     * shown to others (ResultPhotosVisibility); 0 for nearly every row, decided by its cover column alone
+     */
+    private function sqlPhotosCount(string $pstAlias, string $puzzleAlias): string
+    {
+        $visible = $this->resultPhotosVisibility->sqlVisibleToViewer($pstAlias, $puzzleAlias);
+
+        return "CASE WHEN {$visible} THEN 1 + (SELECT COUNT(*) FROM result_photo photo_count WHERE photo_count.puzzle_solving_time_id = {$pstAlias}.id) ELSE 0 END";
     }
 
     /**
@@ -68,6 +84,7 @@ SQL;
 
         $notHidden = $this->hiddenPlayers->sqlExclude('player.id');
         $unclaimedName = UnclaimedSolo::sqlName('puzzle_solving_time');
+        $photosCount = $this->sqlPhotosCount('puzzle_solving_time', 'photo_puzzle');
 
         $query = <<<SQL
 SELECT
@@ -95,8 +112,10 @@ SELECT
     ps.skill_tier,
     player.ranking_opted_out,
     (puzzle_solving_time.created_via = 'event_import') AS imported_from_event,
-    {$unclaimedName} AS unclaimed_name
+    {$unclaimedName} AS unclaimed_name,
+    {$photosCount} AS photos_count
 FROM puzzle_solving_time
+JOIN puzzle photo_puzzle ON photo_puzzle.id = puzzle_solving_time.puzzle_id
 -- No player on an imported single person nobody has claimed (solo-and-relays.md §1) - kept, every other solo row has one
 LEFT JOIN player ON puzzle_solving_time.player_id = player.id
 LEFT JOIN competition ON competition.id = puzzle_solving_time.competition_id
@@ -114,6 +133,7 @@ SQL;
         $data = $this->database
             ->executeQuery($query, [
                 'puzzleId' => $puzzleId,
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             ])
             ->fetchAllAssociative();
 
@@ -148,6 +168,7 @@ SQL;
              *     competition_series_slug: null|string,
              *     skill_tier: null|int,
              *     ranking_opted_out: bool,
+             *     photos_count: int,
              * } $row
              */
 
@@ -209,6 +230,7 @@ SQL;
         $notHidden = $this->hiddenPlayers->sqlExcludeTeam('pst.team');
         $groupMembers = self::GROUP_MEMBERS;
         $eventTeamName = EventTeamName::sql('pst');
+        $photosCount = $this->sqlPhotosCount('pst', 'photo_puzzle');
 
         $query = <<<SQL
 SELECT
@@ -232,6 +254,7 @@ SELECT
     cs.name AS competition_series_name,
     cs.shortcut AS competition_series_shortcut,
     cs.slug AS competition_series_slug,
+    {$photosCount} AS photos_count,
     JSON_AGG(
         JSON_BUILD_OBJECT(
             'player_id', player_elem.player ->> 'player_id',
@@ -247,6 +270,7 @@ SELECT
     ) AS players
 FROM
     puzzle_solving_time pst
+    JOIN puzzle photo_puzzle ON photo_puzzle.id = pst.puzzle_id
     LEFT JOIN competition ON competition.id = pst.competition_id
     LEFT JOIN competition_series cs ON cs.id = COALESCE(competition.series_id, pst.competition_series_id),
     {$groupMembers}
@@ -259,13 +283,14 @@ WHERE
     AND pst.suspicious = false
     {$notHidden}
 GROUP BY
-    pst.id, time, competition.id, cs.id
+    pst.id, time, competition.id, cs.id, photo_puzzle.id
 ORDER BY time ASC
 SQL;
 
         $data = $this->database
             ->executeQuery($query, [
                 'puzzleId' => $puzzleId,
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             ])
             ->fetchAllAssociative();
 
@@ -291,6 +316,7 @@ SQL;
              *     competition_series_name: null|string,
              *     competition_series_shortcut: null|string,
              *     competition_series_slug: null|string,
+             *     photos_count: int,
              * } $row
              */
 
@@ -311,6 +337,7 @@ SQL;
         $notHidden = $this->hiddenPlayers->sqlExcludeTeam('pst.team');
         $groupMembers = self::GROUP_MEMBERS;
         $eventTeamName = EventTeamName::sql('pst');
+        $photosCount = $this->sqlPhotosCount('pst', 'photo_puzzle');
 
         $query = <<<SQL
 SELECT
@@ -334,6 +361,7 @@ SELECT
     cs.name AS competition_series_name,
     cs.shortcut AS competition_series_shortcut,
     cs.slug AS competition_series_slug,
+    {$photosCount} AS photos_count,
     JSON_AGG(
         JSON_BUILD_OBJECT(
             'player_id', player_elem.player ->> 'player_id',
@@ -349,6 +377,7 @@ SELECT
     ) AS players
 FROM
     puzzle_solving_time pst
+    JOIN puzzle photo_puzzle ON photo_puzzle.id = pst.puzzle_id
     LEFT JOIN competition ON competition.id = pst.competition_id
     LEFT JOIN competition_series cs ON cs.id = COALESCE(competition.series_id, pst.competition_series_id),
     {$groupMembers}
@@ -361,13 +390,14 @@ WHERE
     AND pst.suspicious = false
     {$notHidden}
 GROUP BY
-    pst.id, time, competition.id, cs.id
+    pst.id, time, competition.id, cs.id, photo_puzzle.id
 ORDER BY time ASC
 SQL;
 
         $data = $this->database
             ->executeQuery($query, [
                 'puzzleId' => $puzzleId,
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             ])
             ->fetchAllAssociative();
 
@@ -393,6 +423,7 @@ SQL;
              *     competition_series_name: null|string,
              *     competition_series_shortcut: null|string,
              *     competition_series_slug: null|string,
+             *     photos_count: int,
              * } $row
              */
 

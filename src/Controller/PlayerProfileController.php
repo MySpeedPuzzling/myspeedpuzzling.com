@@ -8,6 +8,8 @@ use SpeedPuzzling\Web\Query\GetAffiliateSupporters;
 use SpeedPuzzling\Web\Query\GetGettingStartedProgress;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerReviewCounts;
+use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
+use SpeedPuzzling\Web\Results\SharedResultPhotosSummary;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +25,7 @@ final class PlayerProfileController extends AbstractController
         readonly private GetAffiliateSupporters $getAffiliateSupporters,
         readonly private GetGettingStartedProgress $getGettingStartedProgress,
         readonly private GetPlayerReviewCounts $getPlayerReviewCounts,
+        readonly private GetSharedResultPhotos $getSharedResultPhotos,
     ) {
     }
 
@@ -64,7 +67,16 @@ final class PlayerProfileController extends AbstractController
             }
         }
 
+        // "Photos" at the top of the profile (docs/features/result-photos.md "As built: phase 3"), no statement spent where
+        // it can list nothing: a profile shown masked has no results to show, and the row is what others are shown - a
+        // private player's photos are shown to her allow list only, so her own view of her profile lists none
+        $isOwnProfile = $loggedProfile !== null && $loggedProfile->playerId === $player->playerId;
+        $resultPhotos = ($player->isPrivate && !$isOwnProfile) || ($isOwnProfile && $player->isPrivateProfile)
+            ? SharedResultPhotosSummary::none()
+            : $this->getSharedResultPhotos->summaryOfPlayer($player->playerId);
+
         return $this->render('player_profile.html.twig', [
+            'result_photos' => $resultPhotos,
             'getting_started' => $gettingStarted,
             'review_counts' => $reviewCounts,
             'player' => $player,

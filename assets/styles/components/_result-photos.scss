@@ -1,0 +1,209 @@
+//
+// Result photos shown to others: the photo rows ("Photos from players" on the puzzle page, "Photos" on a profile) and
+// their "See all" grids - docs/features/result-photos.md "As built: phase 3", templates/result_photos/_strip.html.twig
+// --------------------------------------------------
+
+$rp-tile-phone: 96px;
+$rp-tile-radius: 8px;
+$rp-tile-ground: #eef0f4;
+
+.rp-strip {
+    margin-bottom: 1rem;
+}
+
+.rp-strip-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: .5rem;
+}
+
+.rp-strip-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.rp-strip-count {
+    margin-left: .25rem;
+    color: $gray-600;
+    font-weight: 400;
+}
+
+.rp-strip-all {
+    flex-shrink: 0;
+    font-size: .875rem;
+    text-decoration: none;
+}
+
+// The frame is the slot: drawn at the row's final size before the miniatures arrive (no layout shift)
+.rp-strip-frame {
+    display: block;
+}
+
+// One result's tiles with its viewer: the tiles are the row's / grid's own items
+.rp-group {
+    display: contents;
+}
+
+.rp-tile {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: $rp-tile-radius;
+    background: $rp-tile-ground;
+}
+
+.rp-tile-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+// The tracker's avatar on the corner, ringed so it stands out on any photo
+.rp-tile-player {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    pointer-events: none;
+
+    .lb-avatar-img {
+        box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0, 0, 0, .25);
+    }
+
+    .lb-flag {
+        display: none;
+    }
+}
+
+// Wide screens: "+N" over the fifth tile, to "See all"
+.rp-tile-more {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 24, 32, .55);
+    color: #fff;
+    font-size: 1.125rem;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        color: #fff;
+        background: rgba(20, 24, 32, .65);
+    }
+}
+
+// The end of a phone's row: "See all N"
+.rp-tile-all {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: .8125rem;
+    font-weight: 500;
+    text-align: center;
+    text-decoration: none;
+}
+
+.rp-tile-all-count {
+    color: $gray-600;
+    font-weight: 400;
+}
+
+// Phones (and narrow windows): one line of fixed squares that scrolls sideways, snapping to a tile
+.rp-strip-row {
+    display: flex;
+    gap: 8px;
+    height: $rp-tile-phone;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    .rp-tile {
+        flex: 0 0 $rp-tile-phone;
+        width: $rp-tile-phone;
+        height: $rp-tile-phone;
+        scroll-snap-align: start;
+    }
+}
+
+// Wide screens: one row of five squares - the slot is a fifth of the width high, whatever the count
+@include media-breakpoint-up(md) {
+    .rp-strip-row {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        height: auto;
+        overflow: visible;
+
+        .rp-tile {
+            width: auto;
+            height: auto;
+            aspect-ratio: 1;
+        }
+    }
+
+    .rp-tile-beyond,
+    .rp-strip-row .rp-tile-all {
+        display: none;
+    }
+
+    .rp-tile-more {
+        display: flex;
+    }
+}
+
+// "See all": a grid of squares, a caption under each
+.rp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 6px;
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px 10px;
+    }
+
+    @include media-breakpoint-up(xl) {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .rp-tile {
+        aspect-ratio: 1;
+    }
+}
+
+.rp-grid-item {
+    min-width: 0;
+}
+
+.rp-grid-caption {
+    margin-top: 4px;
+    overflow: hidden;
+    font-size: .75rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    a {
+        text-decoration: none;
+    }
+}

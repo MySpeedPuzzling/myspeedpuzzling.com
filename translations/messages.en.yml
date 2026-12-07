@@ -18647,3 +18647,20 @@ result_photos:
         report: "Report photo"
         previous: "Previous photo"
         next: "Next photo"
+    leaderboard:
+        photos: "1 photo|%count% photos"
+    strip:
+        puzzle_title: "Photos from players"
+        player_title: "Photos"
+        see_all: "See all"
+        more: "1 more photo - see all|%count% more photos - see all"
+        alt: "%puzzle% finished by %player%"
+    grid:
+        puzzle_title: "Photos of %puzzle%"
+        player_title: "Photos of %player%"
+        native_title: "Photos"
+        count: "1 photo|%count% photos"
+        empty: "No photos to show yet."
+        pagination: "Pages of photos"
+        previous: "Previous page"
+        next: "Next page"

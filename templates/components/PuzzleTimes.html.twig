@@ -481,6 +481,7 @@
                                 time: best,
                                 attempts: aggregated_solver|length,
                                 skip_first_try: true,
+                                photos: best.photosCount,
                             }|merge(nobody_claimed ? {} : {team_page_label: (this.category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans})) }}
                         </td>
 

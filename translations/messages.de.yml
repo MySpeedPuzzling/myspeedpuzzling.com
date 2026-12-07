@@ -18380,3 +18380,20 @@ result_photos:
         report: "Foto melden"
         previous: "Vorheriges Foto"
         next: "Nächstes Foto"
+    leaderboard:
+        photos: "1 Foto|%count% Fotos"
+    strip:
+        puzzle_title: "Fotos von Puzzlern"
+        player_title: "Fotos"
+        see_all: "Alle ansehen"
+        more: "1 weiteres Foto - alle ansehen|%count% weitere Fotos - alle ansehen"
+        alt: "%puzzle%, gelegt von %player%"
+    grid:
+        puzzle_title: "Fotos von %puzzle%"
+        player_title: "Fotos von %player%"
+        native_title: "Fotos"
+        count: "1 Foto|%count% Fotos"
+        empty: "Noch keine Fotos."
+        pagination: "Seiten mit Fotos"
+        previous: "Vorherige Seite"
+        next: "Nächste Seite"

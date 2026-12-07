@@ -18377,3 +18377,20 @@ result_photos:
         report: "Signaler la photo"
         previous: "Photo précédente"
         next: "Photo suivante"
+    leaderboard:
+        photos: "1 photo|%count% photos"
+    strip:
+        puzzle_title: "Photos des joueurs"
+        player_title: "Photos"
+        see_all: "Tout voir"
+        more: "1 photo de plus - tout voir|%count% photos de plus - tout voir"
+        alt: "%puzzle% terminé par %player%"
+    grid:
+        puzzle_title: "Photos de %puzzle%"
+        player_title: "Photos de %player%"
+        native_title: "Photos"
+        count: "1 photo|%count% photos"
+        empty: "Pas encore de photos."
+        pagination: "Pages de photos"
+        previous: "Page précédente"
+        next: "Page suivante"

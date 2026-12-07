@@ -1,0 +1,28 @@
+{#
+    A photo row on a page (docs/features/result-photos.md "As built: phase 3"): "Photos from players · N · See all" on the
+    puzzle page, "Photos · N · See all" on a profile. Rendered only when the summary counts a photo for this viewer
+    (GetSharedResultPhotos - one cheap statement); the miniatures come in a lazy frame whose slot is drawn here at its
+    final size (no layout shift): a phone's row is one line of fixed squares, a wide screen's five squares of a fifth of
+    the width each, whatever the count.
+
+    The frame's URL carries the summary's stamp (`v`): a row that changed is another URL, so the apps' refresh of a kept
+    page (native_page_refresh.js) loads the new row into a frame it would otherwise keep as it was.
+
+    Variables:
+      - summary: SharedResultPhotosSummary (hasAny())
+      - title: the heading
+      - see_all_url: the grid page; frame_src: the same route with `v`
+#}
+<section class="rp-strip" aria-labelledby="result-photos-strip-title" data-testid="result-photos">
+    <div class="rp-strip-head">
+        <h2 class="rp-strip-title" id="result-photos-strip-title">{{ title }} <span class="rp-strip-count">{{ summary.count }}</span></h2>
+        <a class="rp-strip-all" href="{{ see_all_url }}">{{ 'result_photos.strip.see_all'|trans }}</a>
+    </div>
+    <turbo-frame id="{{ constant('SpeedPuzzling\\Web\\Value\\SharedResultPhotosPage::STRIP_FRAME_ID') }}" class="rp-strip-frame" src="{{ frame_src }}" loading="lazy">
+        <div class="rp-strip-row" aria-hidden="true">
+            {%- for i in 1..min(summary.count, 5) -%}
+                <span class="rp-tile rp-tile-placeholder"></span>
+            {%- endfor -%}
+        </div>
+    </turbo-frame>
+</section>

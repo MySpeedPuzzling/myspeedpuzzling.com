@@ -1,0 +1,25 @@
+{#
+    The answer to a photo row's lazy frame (PuzzlePhotosController, PlayerPhotosController): its miniatures. The heading
+    and the slot are the page's (_strip.html.twig) - this fills the slot at the height it already has.
+
+    Variables: groups (list<SharedResultPhotoGroup>), summary (SharedResultPhotosSummary), see_all_url, show_player
+#}
+{%- set shown = groups|reduce((count, group) => count + group.tiles|length, 0) -%}
+<turbo-frame id="{{ constant('SpeedPuzzling\\Web\\Value\\SharedResultPhotosPage::STRIP_FRAME_ID') }}">
+    <div class="rp-strip-row" data-testid="result-photos-strip">
+        {{- include('result_photos/_tiles.html.twig', {
+            groups: groups,
+            variant: 'strip',
+            show_player: show_player,
+            total: summary.count,
+            see_all_url: see_all_url,
+        }) -}}
+        {#- A phone scrolls the row: at its end the way to every photo -#}
+        {%- if summary.count > shown -%}
+            <a class="rp-tile rp-tile-all" href="{{ see_all_url }}" data-turbo-frame="_top">
+                <span>{{ 'result_photos.strip.see_all'|trans }}</span>
+                <span class="rp-tile-all-count">{{ summary.count }}</span>
+            </a>
+        {%- endif -%}
+    </div>
+</turbo-frame>

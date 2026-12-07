@@ -7,13 +7,20 @@
       - attempts (int, optional): how many times the player/pair/team solved the puzzle - a pill from 2 on
       - team_page_label (string, optional): links a pair/team time to its team page - the team's name when it has one
       - skip_first_try (bool, optional): the caller shows "1st try" elsewhere (recent activity: next to the time)
+      - photos (int, optional): the camera of a puzzle page leaderboard row - how many photos of the result the viewer
+        would see on its result detail (docs/features/result-photos.md "As built: phase 3"); a plain pill, the row
+        itself opens the result detail
 #}
 {%- set attempts = attempts|default(1) -%}
 {%- set team_link = team_page_label is defined and time.teamId is defined and time.teamId is not null -%}
 {%- set show_first_try = time.firstAttempt and not (skip_first_try is defined and skip_first_try) -%}
 {%- set suspicious = time.suspicious is defined and time.suspicious -%}
-{%- if show_first_try or time.unboxed or attempts > 1 or team_link or suspicious -%}
+{%- set photos = photos|default(0) -%}
+{%- if show_first_try or time.unboxed or attempts > 1 or team_link or suspicious or photos > 0 -%}
     <div class="lb-badges">
+        {%- if photos > 0 -%}
+            <span class="badge rounded-pill lb-photos-badge" data-testid="result-photos-count" title="{{ 'result_photos.leaderboard.photos'|trans({'%count%': photos}) }}"><i class="bi bi-camera" aria-hidden="true"></i><span class="visually-hidden">{{ 'result_photos.leaderboard.photos'|trans({'%count%': photos}) }}</span><span aria-hidden="true">{{ photos }}</span></span>
+        {%- endif -%}
         {%- if team_link -%}
             <a href="{{ path('puzzling_team_detail', {teamId: time.teamId}) }}" data-testid="team-link">
                 <span class="badge rounded-pill lb-team-badge"><i class="bi bi-people-fill"></i> {{ time.teamName ?? team_page_label }}</span>

@@ -17,7 +17,8 @@
 //   collapsed states and `aria-expanded` / `aria-selected`, what a Stimulus controller set on its own element (classes,
 //   `hidden`, `inert`, style, tabindex), `hidden` / `inert` / tabindex of tabs, tab panels and controller targets, a
 //   form with a field the player touched or the field in focus, TomSelect / flatpickr widgets, loaded
-//   `<turbo-frame src>`s and `data-live-ignore` parts the fresh page still has.
+//   `<turbo-frame src>`s and `data-live-ignore` parts the fresh page still has - a loaded frame the fresh page points at
+//   another URL (the photo row's `?v=` stamp) keeps its content until it has loaded that URL (reloadChangedFrame).
 // - Live Components are never morphed from outside (their own morph would then keep the foreign nodes - doubled rows).
 //   Once the fresh page is in, each loaded one re-renders itself (no action: nothing changes on the server) - from its
 //   own markup in the fresh page when that has the same props and is no lazy placeholder (no second request), else
@@ -124,6 +125,45 @@ const TAB_ROLES = ['tab', 'tabpanel'];
 // Statuses that mean the copy shows what is no more (gone, not allowed any more): Turbo's own visit shows the answer
 const FALL_BACK_STATUSES = [401, 403, 404, 410];
 const EDITABLE = 'input, textarea, select, [contenteditable="true"]';
+
+/**
+ * A `<turbo-frame src>` of the copy whose fresh counterpart points elsewhere (the photo row's frame carries a stamp of
+ * what it shows, `?v=`, docs/features/result-photos.md "As built: phase 3"): it is never morphed - its content stays
+ * on the screen until the new answer replaces it (no blank, no placeholder in between) - but loads its new URL. Turbo
+ * writes the absolute URL it loaded into `src`, the fresh page has the path: compared as URLs. A frame restored from a
+ * copy is a new element that never loaded anything itself, so a lazy one would wait for an appearance that already
+ * happened: one that has loaded (`complete`) loads at once (`loading="eager"`); one not loaded yet loads its new URL
+ * when it appears.
+ */
+export function reloadChangedFrame(frame, fresh, win = window) {
+    if (!frame.matches('turbo-frame[src]') || !fresh || typeof fresh.getAttribute !== 'function') {
+        return false;
+    }
+
+    const freshSrc = fresh.getAttribute('src');
+
+    if (freshSrc === null || freshSrc === '') {
+        return false;
+    }
+
+    let same;
+    try {
+        same = new win.URL(frame.getAttribute('src'), win.location.href).href === new win.URL(freshSrc, win.location.href).href;
+    } catch {
+        same = frame.getAttribute('src') === freshSrc;
+    }
+
+    if (same) {
+        return false;
+    }
+
+    if (frame.hasAttribute('complete')) {
+        frame.setAttribute('loading', 'eager');
+    }
+    frame.setAttribute('src', freshSrc);
+
+    return true;
+}
 
 /** Whether this page is class B: a restored copy of it is refreshed in place */
 export function refreshesInPlace(doc = document) {
@@ -592,9 +632,11 @@ export function installNativePageRefresh(Turbo, win = window, liveComponentOf = 
             const removed = !event.detail || !event.detail.newElement;
 
             if (element.matches(LIVE_ROOT) || element.matches(LOADED_PARTS)) {
-                // Gone from the fresh page: it goes; else it keeps its own nodes (a component re-renders itself)
+                // Gone from the fresh page: it goes; else it keeps its own nodes (a component re-renders itself) - and a
+                // frame the fresh page points elsewhere loads from there (reloadChangedFrame)
                 if (!removed) {
                     event.preventDefault();
+                    reloadChangedFrame(element, event.detail.newElement, win);
                 }
 
                 return;

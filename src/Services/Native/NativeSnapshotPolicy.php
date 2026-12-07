@@ -83,6 +83,8 @@ final readonly class NativeSnapshotPolicy
         'brand_puzzles_page' => 'a further page of a brand\'s puzzles',
         'brand_pieces_puzzles' => 'a brand\'s puzzles of one piece count',
         'puzzle_brands' => 'the brand directory: brand and puzzle counts grow with catalogue approvals',
+        'puzzle_photos' => 'a puzzle\'s "See all" photos (docs/features/result-photos.md): a paged grid of miniatures, links and photo viewers only (built on a tap, taken down before the copy is made; a page with the viewer open is never kept) - no form, no Live Component',
+        'player_photos' => 'a player\'s "See all" photos - as `puzzle_photos`',
         'players' => 'the Puzzlers page: precomputed every 15 minutes, plus the viewer\'s suggestions',
         'conversations_list' => 'Messages: the GET marks nothing read (opening a thread does); a tapped conversation shows as read before the visit starts (conversation_list_controller.js readOnTap - the copy and the screenshot have it read), the refresh brings the rest a round trip later; the request cards\' forms are untouched hidden fields',
         'puzzles' => 'the puzzle list (the Puzzles tab root): PuzzleSearch re-rendered from the fresh page (its grid\'s pictures keep `loaded`); with pages appended by "Show more" the copy keeps them and nothing re-renders the list (puzzle_load_more_controller.js `data-msp-refresh-hold`); the filters are its model, TomSelect taken back in the copy',

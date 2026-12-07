@@ -1593,7 +1593,12 @@ live page stay C (`NEVER_KEPT_ROUTES`, `NativeSnapshotPolicyTest`). The "You" pa
   controller targets `hidden`, `inert`, `tabindex` (the Puzzlers tabs); a form with a field the player touched or the
   field in focus; TomSelect / flatpickr widgets; a loaded `<turbo-frame src>` and a `data-live-ignore` part while the
   fresh page still has them (the MSP rating card keeps the copy's content, at most 10 minutes old; it goes when the
-  fresh page has no card - a profile turned private). Every list row of a B page carries a stable id ("Page cache,
+  fresh page has no card - a profile turned private). A loaded frame whose `src` the fresh page changed (the photo
+  row's `?v=` stamp, `docs/features/result-photos.md` "As built: phase 3") is not morphed either, but loads its new
+  URL (`reloadChangedFrame()`: URLs compared resolved - Turbo writes the absolute one it loaded; a restored copy's frame
+  that had loaded gets `loading="eager"` first, a lazy one would wait for an appearance that already happened; one that
+  had not loaded takes the new `src` and loads it when it appears) - its old content stays until the new one is in, no
+  blank in between. Every list row of a B page carries a stable id ("Page cache,
   after stage B" below) - a row without one would be morphed by position.
 - **Live Components are never morphed from outside**: their own morph would then keep the foreign nodes as "external"
   changes (rows doubled at the next 60 s refresh). A component the fresh page no longer has goes; a new one comes fresh.

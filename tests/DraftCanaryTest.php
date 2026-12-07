@@ -276,6 +276,14 @@ final class DraftCanaryTest extends WebTestCase
         $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => $timeId]);
         $puzzleId = $connection->fetchOne('SELECT puzzle_id FROM puzzle_solving_time WHERE id = :id', ['id' => $timeId]);
         $url = '/en/result/' . $timeId;
+        self::assertIsString($puzzleId);
+        $frame = ['HTTP_TURBO_FRAME' => 'result-photos-strip'];
+        $photoSurfaces = [
+            'puzzle photo row' => ['/en/puzzle/' . $puzzleId . '/photos', $frame],
+            'puzzle photos grid' => ['/en/puzzle/' . $puzzleId . '/photos', []],
+            'player photo row' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/photos', $frame],
+            'player photos grid' => ['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/photos', []],
+        ];
 
         foreach ([null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
             $browser->getCookieJar()->clear();
@@ -287,11 +295,21 @@ final class DraftCanaryTest extends WebTestCase
             $browser->request('GET', $url);
             self::assertResponseIsSuccessful();
             self::assertStringContainsString('secret-cover.jpg', (string) $browser->getResponse()->getContent(), 'No canary: the revealed puzzle shows no photo.');
+            // Phase 3: the photo rows (their frames) and "See all" grids of the puzzle and of the player
+            foreach ($photoSurfaces as $surface => [$surfaceUrl, $server]) {
+                $browser->request('GET', $surfaceUrl, server: $server);
+                self::assertResponseIsSuccessful($surface);
+                self::assertStringContainsString('secret-cover.jpg', (string) $browser->getResponse()->getContent(), "No canary: the revealed puzzle's {$surface} shows no photo.");
+            }
 
             foreach (['hide_until', 'hide_image_until'] as $column) {
                 $connection->executeStatement("UPDATE puzzle SET {$column} = " . TestClock::SQL_NOW . " + INTERVAL '1 day' WHERE id = :id", ['id' => $puzzleId]);
                 $browser->request('GET', $url);
                 self::assertStringNotContainsString('secret-cover.jpg', (string) $browser->getResponse()->getContent(), "{$column} for " . ($viewer ?? 'a guest'));
+                foreach ($photoSurfaces as $surface => [$surfaceUrl, $server]) {
+                    $browser->request('GET', $surfaceUrl, server: $server);
+                    self::assertStringNotContainsString('secret-cover.jpg', (string) $browser->getResponse()->getContent(), "{$surface}, {$column} for " . ($viewer ?? 'a guest'));
+                }
                 $connection->executeStatement("UPDATE puzzle SET {$column} = NULL WHERE id = :id", ['id' => $puzzleId]);
             }
         }

@@ -66,15 +66,15 @@
             </p>
 
             {# The last 24 hours of the community, the widget's rules (GetCommunityPulse): public players nobody blocked, solo solves, nothing suspicious #}
-            {% if community.solved > 0 %}
+            {% if community.latest is not empty %}
                 <div class="guest-home-today" data-testid="native-welcome-today">
                     <div class="guest-home-today-head">
                         <h2>{{ 'native_app.welcome.today.title'|trans }}</h2>
                         <span class="guest-home-today-dot" aria-hidden="true"></span>
                     </div>
                     <p class="guest-home-today-sum">
-                        {{ 'native_app.welcome.today.solved'|trans({'%count%': community.solved, '%number%': '<b>' ~ community.solved|plain_number ~ '</b>'})|raw }}
-                        {{ 'native_app.welcome.today.puzzlers'|trans({'%count%': community.puzzlers, '%number%': '<b>' ~ community.puzzlers|plain_number ~ '</b>'})|raw }}
+                        {{ 'native_app.welcome.today.solved'|trans({'%count%': community.solved, '%number%': '<b>' ~ community.solved|locale_number ~ '</b>'})|raw }}
+                        {{ 'native_app.welcome.today.puzzlers'|trans({'%count%': community.puzzlers, '%number%': '<b>' ~ community.puzzlers|locale_number ~ '</b>'})|raw }}
                     </p>
                     {% for solve in community.latest %}
                         <a class="guest-home-solve" href="{{ path('puzzle_detail', {puzzleId: solve.puzzleId}) }}">

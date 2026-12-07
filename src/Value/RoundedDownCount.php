@@ -27,9 +27,16 @@ final class RoundedDownCount
 
     public static function format(int $count, null|string $locale = null): string
     {
-        $floor = self::of($count);
-        $formatted = new NumberFormatter($locale ?? \Locale::getDefault(), NumberFormatter::DECIMAL)->format($floor);
+        return self::inLocale(self::of($count), $locale);
+    }
 
-        return is_string($formatted) ? $formatted : (string) $floor;
+    /**
+     * An exact count in the same writing as the floors, for numbers shown next to them ("1,271 puzzles finished")
+     */
+    public static function inLocale(int $count, null|string $locale = null): string
+    {
+        $formatted = new NumberFormatter($locale ?? \Locale::getDefault(), NumberFormatter::DECIMAL)->format($count);
+
+        return is_string($formatted) ? $formatted : (string) $count;
     }
 }

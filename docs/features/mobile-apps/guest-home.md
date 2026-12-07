@@ -27,7 +27,8 @@ seconds.
    player · pieces, the time small on the right - "38:12" under an hour, `|shortTime` - with "x min ago"; a relax
    solve has no time), each a link to the
    puzzle; "See what everyone is puzzling" → the live feed `recent_activity` (public; the page the home-screen widget
-   opens too). Left out when nothing was solved in the last 24 hours. A soft shadow lifts the card off the white page.
+   opens too). Left out when nobody can be named from the last 24 hours. Its counts are written like the pill's
+   (`|locale_number`). A soft shadow lifts the card off the white page.
 
 The account-deleted notice (`AccountDeletedNoticeCookie`, account.md) floats over the wall, so nothing moves when it
 goes.
@@ -40,7 +41,7 @@ goes.
 - `community()` - 10 minutes: `GetCommunityPulse::lastDay()`, the widget's rules for who is named (public players
   nobody blocked, solo results with a tracker, not imported, not suspicious, no secret puzzle). The solves carry the
   puzzle id and its image (`hide_image_until` respected) since 2026-12-07; the widget's JSON does not.
-- `wall()` - 6 hours: `GetGuestHomeShowcase::wallCovers(24)` = the most solved approved puzzles with a landscape
+- `wall()` - 10 minutes (a cover held back or a puzzle made secret leaves the wall soon): `GetGuestHomeShowcase::wallCovers(24)` = the most solved approved puzzles with a landscape
   cover (`image_ratio` 1.15-1.9; held-back covers and secret puzzles never). Fewer than 8 covers (a young catalogue,
   dev) leave the wall out (`guest-home--plain`); fewer than 24 repeat.
 - `cataloguePuzzles()` - a minute, like `HomepageStatistics` (the puzzlers' count comes from there).

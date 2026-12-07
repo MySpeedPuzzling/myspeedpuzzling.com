@@ -50,4 +50,11 @@ final class RoundedDownCountTest extends TestCase
     {
         self::assertSame($expected, RoundedDownCount::format(12888, $locale));
     }
+
+    public function testAnExactCountInTheSameWriting(): void
+    {
+        self::assertSame('1,271', RoundedDownCount::inLocale(1271, 'en'));
+        self::assertSame('1.271', RoundedDownCount::inLocale(1271, 'de'));
+        self::assertSame('640', RoundedDownCount::inLocale(640, 'en'));
+    }
 }

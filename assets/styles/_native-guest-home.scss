@@ -95,6 +95,12 @@ html.native-app {
         padding-top: 1.5rem;
     }
 
+    // Without the wall there is nothing to float over: the notice takes its own place above the pill
+    .guest-home--plain .guest-home-notice {
+        position: static;
+        margin: 1rem 1rem 0;
+    }
+
     .guest-home-pill {
         display: flex;
         align-items: center;

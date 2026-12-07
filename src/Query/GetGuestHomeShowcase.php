@@ -57,7 +57,8 @@ SQL;
     }
 
     /**
-     * The puzzles of the catalogue - all of them but a secret one before its reveal (`hide_until`)
+     * The puzzles of the catalogue - all of them but a secret one before its reveal (`hide_until`), the ones waiting
+     * for approval too: the number Jan quotes (2026-12-07, 49,364 then); the wall shows approved covers only
      */
     public function cataloguePuzzles(): int
     {

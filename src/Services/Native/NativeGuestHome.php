@@ -24,7 +24,8 @@ use Symfony\Contracts\Cache\ItemInterface;
 final readonly class NativeGuestHome
 {
     public const int COMMUNITY_CACHE_SECONDS = 600;
-    public const int SHOWCASE_CACHE_SECONDS = 21600;
+    // Like the community: a cover held back or a puzzle made secret leaves the wall within 10 minutes
+    public const int SHOWCASE_CACHE_SECONDS = 600;
     // Like HomepageStatistics: a minute
     public const int CATALOGUE_CACHE_SECONDS = 60;
     // 4 rows of 6 on the wall; fewer covers repeat, fewer than WALL_MINIMUM leave the wall out (a young catalogue, dev)

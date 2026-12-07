@@ -301,7 +301,9 @@ form, the time budget), against the isolated copy again:
   first - `native_overlay_controller.js` counts `html.lg-on` as an open overlay (watching the root's class) and sends
   `msp:close-viewer` to the open viewer; `pwa_lifecycle_controller.js` starts no pull-to-refresh over it and
   `native_page_cache.js` keeps no page copy while it is open. Over the result detail's Bootstrap modal it stands above
-  it (z-index 1070/1075) and pauses the modal's focus trap.
+  it (z-index 1070/1075) and pauses the modal's focus trap; Esc closes the viewer only (`dynamic_modal_controller.js`
+  leaves Esc alone while `html.lg-on`, the viewer's capturing `escape()` takes it wherever the focus is) and the focus
+  goes back to the modal.
 - **Report photo** (`docs/features/content-reports.md`): the report form of the result with the reason
   "Inappropriate picture" (now offered for results too, preselected), title "Report this photo"; `ReportContentHandler`
   resolves the place to the stored path (`content_report.photo_path`) and writes "Reported photo: #N of M" + every
@@ -358,8 +360,17 @@ Against an isolated copy of the dev data (`php -S` on the branch, a `_test` clon
   menu (Open the result, Report photo), **swipe down closed it**, × closed it; Edit profile: the iOS switch (coral,
   right of its label) toggled in place. The iOS look of the form's own "Show to others" switch is the same component
   (`.result-photos-public-ios`) and was not opened in the Simulator.
+- **Web in Chrome, 1280 px**: the profile row's cover + "+1", the viewer and its menu, Esc; the result detail opened as
+  the modal from the row, a photo there opened the viewer above it, **Esc closed only the viewer** (focus back in the
+  modal), a second Esc closed the modal; the Edit profile card.
 - Fixed during the walk: the iOS round buttons lost to lightGallery's own CSS (loaded later; now `.lg-toolbar` in the
-  selectors), and the Edit profile switch jumped to the top of the long page after each toggle (now a Turbo Stream
-  toast).
-- Seen, not changed here: after the 422 the puzzle picked by a click came back empty (brand kept) - the add form's
-  puzzle picker, not this feature (phase 1 saw the same with a scripted pick).
+  selectors); the Edit profile switch jumped to the top of the long page after each toggle (now a Turbo Stream toast);
+  Esc over the viewer above the result detail modal closed the modal too (the dynamic modal's own document Esc
+  listener).
+- Not walked: the Turbo confirms of "Show all N older photos" and admin "Remove photo" (both submitted by script to
+  avoid the browser dialog), "Report photo" tapped through inside the apps (the menu was seen in both), the form's own
+  switch in the iOS app and on a new result in the Android app (the edit-time form was walked there). The app shells
+  were debug builds of the shells as they are on `main` (no shell change in this PR).
+- Seen, not changed here: after a 422 the puzzle picked by a click came back empty (brand kept) - the same with
+  `RESULT_PHOTOS=0` on the same server, so it is the add form's puzzle picker on this data, not this feature (phase 1
+  recorded that a hand-picked puzzle stays; worth a look - `docs/TODO.md`).

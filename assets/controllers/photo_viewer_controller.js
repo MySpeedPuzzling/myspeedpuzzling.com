@@ -11,7 +11,7 @@ import { Controller } from '@hotwired/stimulus';
  * - iOS app: swipe down or the round × closes it; Android app: system Back closes it first (the `overlay` bridge
  *   component, native_overlay_controller.js, sees `html.lg-on` and sends `msp:close-viewer` to the open viewer);
  * - over the result detail's Bootstrap modal it stands above it and borrows the focus (the modal's focus trap is paused
- *   while it is open), so Esc closes the viewer only.
+ *   while it is open); Esc closes the viewer only, wherever the focus is (`escape()`, a capturing listener while open).
  */
 export default class extends Controller {
     static targets = ['item'];
@@ -28,6 +28,7 @@ export default class extends Controller {
         this.loading = null;
         this.onBeforeCache = () => this.destroy();
         this.onCloseRequest = () => this.close();
+        this.onEscape = (event) => this.escape(event);
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
     }
 
@@ -231,10 +232,32 @@ export default class extends Controller {
         this.menuButton.setAttribute('aria-expanded', 'false');
     }
 
+    // Esc while the focus is still on the page under the viewer (the result detail's modal above all): the viewer
+    // closes, nothing else - Bootstrap's modal would close on the same key, and lightGallery listens on the window only
+    escape(event) {
+        if (event.key !== 'Escape' || !this.gallery || !this.gallery.lgOpened) {
+            return;
+        }
+
+        if (this.viewerContainer && this.viewerContainer.contains(event.target)) {
+            return; // the viewer's own handlers (the menu first, then lightGallery)
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (this.menu && !this.menu.hidden) {
+            this.hideMenu();
+        } else {
+            this.close();
+        }
+    }
+
     // The result detail's Bootstrap modal keeps the focus inside itself: paused while the viewer is open
     opening() {
         const modal = this.element.closest('.modal.show');
         this.pausedFocusTrap = null;
+        document.addEventListener('keydown', this.onEscape, true);
 
         if (modal) {
             import('bootstrap').then((bootstrap) => {
@@ -249,6 +272,7 @@ export default class extends Controller {
     }
 
     closed() {
+        document.removeEventListener('keydown', this.onEscape, true);
         this.hideMenu();
 
         if (this.pausedFocusTrap && this.element.closest('.modal.show')) {
@@ -259,6 +283,8 @@ export default class extends Controller {
     }
 
     destroy() {
+        document.removeEventListener('keydown', this.onEscape, true);
+
         if (this.viewerContainer) {
             this.viewerContainer.removeEventListener('msp:close-viewer', this.onCloseRequest);
             this.viewerContainer = null;

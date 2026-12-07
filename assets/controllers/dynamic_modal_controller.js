@@ -314,7 +314,8 @@ export default class extends Controller {
     };
 
     handleKeydown = (event) => {
-        if (event.key === 'Escape' && this.isOpen()) {
+        // A photo viewer open above the modal (`html.lg-on`, photo_viewer_controller.js) takes Esc for itself
+        if (event.key === 'Escape' && this.isOpen() && !document.documentElement.classList.contains('lg-on')) {
             this.close();
         }
     };

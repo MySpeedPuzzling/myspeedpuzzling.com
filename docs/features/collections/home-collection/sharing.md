@@ -72,7 +72,10 @@ stray value fails closed. (No CHECK constraint on those columns: that would be a
 - **"Who can see <collection>"** - `collection_sharing` (`/en/who-can-see-collection/{collectionId|main}`): status line
   (shared / public / private with a "Change visibility" link), private-profile warning, the player-search picker,
   favourites as one-tap chips (`collection_sharing_add`, CSRF `collection-sharing`), the list with avatars and Remove
-  (`collection_sharing_remove`), an empty state, the cap message. Adding to a custom collection needs an active
+  (`collection_sharing_remove`), an empty state, the cap message. A chosen person private to the owner (found by
+  their exact code) is a masked row - "Hidden Puzzler" + code, no name, picture, country or profile link
+  (`GetCollectionViewers` selects `PrivateProfileAccess::sqlIsPrivate()`, galleries G3 review 2026-12-08,
+  `PrivateProfileCanaryTest`). Adding to a custom collection needs an active
   membership (like the collection itself); the main collection is everybody's; removing never needs one.
 - Reached from the visibility field ("Choose people…" under the select on the edit pages and modals), the "Shared with
   N" pill on the owner's collection page, and the owner's library card. Saving "Only people I choose" with nobody

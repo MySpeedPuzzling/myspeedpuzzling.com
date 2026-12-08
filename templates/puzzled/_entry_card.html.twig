@@ -1,0 +1,18 @@
+{# Puzzled 2026 entry card (docs/features/feature_flags.md "PUZZLED_2026"): on the Hub - the signed-in Home of the web
+   and of the apps - and on the player's OWN profile. The caller renders it only behind puzzled_visible(): whoever the
+   gate keeps out gets nothing, not even the URL. `placement` (hub | profile) names it for the tests.
+
+   One calm row in the site's card style: the brand's coral → indigo disc, the name (the brand - never translated),
+   one line, a chevron; the whole card is the link. On the web a plain navigation (the story is a standalone page with
+   its own assets: a Turbo visit would fetch it, see other tracked assets and load it a second time); in the apps a
+   Turbo visit, which the path configuration opens as the full-screen story modal. #}
+<a href="{{ path('puzzled_story') }}" class="card shadow-sm text-decoration-none mb-3" data-testid="puzzled-entry-{{ placement }}"{% if is_web() %} data-turbo="false"{% endif %}>
+    <span class="card-body d-flex align-items-center gap-3 py-2 px-3">
+        <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-white flex-shrink-0 fs-5" style="width: 2.5rem; height: 2.5rem; background: linear-gradient(135deg, #fe696a, #4e54c8);" aria-hidden="true"><i class="bi bi-stars"></i></span>
+        <span class="flex-grow-1 lh-sm" style="min-width: 0;">
+            <span class="d-block fw-medium text-dark">Puzzled 2026</span>
+            <span class="d-block fs-sm text-muted mt-1">{{ 'puzzled.entry.card'|trans }}</span>
+        </span>
+        <i class="bi bi-chevron-right text-muted flex-shrink-0" aria-hidden="true"></i>
+    </span>
+</a>

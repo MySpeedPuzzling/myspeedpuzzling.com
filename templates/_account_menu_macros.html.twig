@@ -9,21 +9,22 @@
       the item has one. Items of the group `learn` (pages to read) are left out there…
     - `chips` - …and drawn as chips in the sheet's "Learn and take part" instead.
 
-    Item: {href, icon, label (translated), active (bool), group ('account' default | 'learn'), short (key), testid,
-    rel (bool), rel_first (bool), nested (bool), spacer (bool)}
+    Item: {href, icon, label (translated), active (bool), group ('account' default | 'learn'), short (key), short_label
+    (a short label that is no translation key - a brand name), testid, rel (bool), rel_first (bool), nested (bool),
+    spacer (bool), no_turbo (bool: `data-turbo="false"` in the dropdown - a standalone page with its own assets)}
 #}
 {% macro item(mode, i) -%}
     {%- if mode == 'dropdown' -%}
         {%- set pad = i.nested|default(false) ? '                                        ' : '                                    ' -%}
 <li>
-{{ pad }}    <a class="dropdown-item {{ i.active|default(false) ? 'active' }}"{{ i.rel_first|default(false) ? ' rel="nofollow"' }} href="{{ i.href }}"{{ i.rel|default(false) ? ' rel="nofollow"' }}{{ i.testid|default(null) ? (' data-testid="' ~ i.testid ~ '"')|raw }}>
+{{ pad }}    <a class="dropdown-item {{ i.active|default(false) ? 'active' }}"{{ i.rel_first|default(false) ? ' rel="nofollow"' }} href="{{ i.href }}"{{ i.rel|default(false) ? ' rel="nofollow"' }}{{ i.testid|default(null) ? (' data-testid="' ~ i.testid ~ '"')|raw }}{{ i.no_turbo|default(false) ? ' data-turbo="false"' }}>
 {{ pad }}        <i class="bi {{ i.icon }} me-1"></i> {{ i.label }}
 {{ i.spacer|default(false) ? pad ~ '       ' ~ '
 ' }}{{ pad }}    </a>
 {{ pad }}</li>
         {%- elseif mode == (i.group|default('account') == 'learn' ? 'chips' : 'tiles') -%}
             {%- import _self as account_menu -%}
-            {%- set label = i.short|default(null) ? i.short|trans : i.label -%}
+            {%- set label = i.short_label|default(null) ?: (i.short|default(null) ? i.short|trans : i.label) -%}
             {%- if mode == 'chips' -%}
                 {{- account_menu.chip(i.href, i.icon, label, {'data-account-menu-item': ''}) -}}
             {%- else -%}

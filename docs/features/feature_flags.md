@@ -310,12 +310,46 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
   - `src/Services/Puzzled/PuzzledFeature.php` - the decision
   - `src/Twig/PuzzledTwigExtension.php` - `puzzled_visible()`
   - `src/Controller/Puzzled/PuzzledStoryController.php` - `puzzled_story` (`/{_locale}/puzzled/2026`), 404 while hidden
+  - Entry points, each behind `puzzled_visible()` - whoever the gate keeps out gets nothing, not even the URL:
+    - `templates/_account_menu_items.html.twig` - the menu row "Puzzled 2026 - your year in puzzles" (`bi-stars`): the
+      web avatar dropdown, the apps' "You" page and an older shell's More page (tile label "Puzzled 2026")
+    - `templates/hub.html.twig` - the card on the Hub, the signed-in Home of the web (the domain root sends a signed-in
+      player there) and of the apps (`templates/puzzled/_entry_card.html.twig`). The marketing homepage has none
+    - `templates/player_profile.html.twig` - the same card on the player's OWN profile only
+    - On the web the links carry `data-turbo="false"` (the story is a standalone page with its own assets - a Turbo
+      visit would load it twice); in the apps they are Turbo visits, opened as the full-screen story modal by the path
+      configuration (`NativePathConfiguration::FULL_SCREEN_STORY_ROUTES`)
+  - The announcement modal - its own switch, next section
 - **Tests:** `tests/Controller/Puzzled/PuzzledGateTest.php` reads every `puzzled_*` route from the router and asks each
   as a guest, a player and an admin with the flag off and on (`overrideFeatureFlagEnv('PUZZLED_2026', …)`); a new
-  route fails it until it has its entry in `ROUTES`. Never switch the flag on anywhere but inside a test
+  route fails it until it has its entry in `ROUTES`. `tests/Controller/Puzzled/PuzzledEntryPointsTest.php`: every entry
+  point per flag state and viewer, no `/puzzled/` URL nor the name in the HTML of a viewer kept out (homepage, Hub, own
+  profile, menu), the banner never on someone else's profile. Never switch the flag on anywhere but inside a test
 - **Switch on:** Jan, at the launch (Fri 18 Dec 2026)
 - **Remove when:** after January, when the story becomes a permanent part of the profile: the flag check goes (the
   parameter, the binding, this section to "Retired"), `PuzzledFeature` stays as the place that says who gets the page
+
+## Puzzled 2026 announcement (`PUZZLED_2026_ANNOUNCEMENT`)
+
+- **Feature:** the one-time announcement modal "Your Puzzled 2026 is ready" (docs/features/announcement-modals.md),
+  web only like every announcement modal - never in the apps
+- **Flag:** env var `PUZZLED_2026_ANNOUNCEMENT` → parameter `puzzled2026Announcement` (`config/services.php`, default `0`
+  as an `env(...)` parameter - **no `.env` line**), bound as `$puzzled2026Announcement` →
+  `Puzzled2026AnnouncementRule` (`src/Services/AnnouncementModals/`): eligible only when the switch is on **and**
+  `PuzzledFeature::isVisibleTo()` lets the viewer in (the flag `PUZZLED_2026` above; an admin always). Independent of
+  the flag on purpose: the story can go live without the modal
+- **Default:** off. While off nothing is claimed - no player uses up the impression
+- **Gated files:**
+  - `src/Value/AnnouncementModal.php` - case `Puzzled2026` (`puzzled_2026`), before the free trial offer (the window is a
+    few weeks; the offer has no end). The 14-day pause between two modals holds it back like any other: a player shown
+    the free trial offer in the 14 days before the switch goes on gets it only after that pause
+  - `src/Services/AnnouncementModals/Puzzled2026AnnouncementRule.php` - the rule
+  - `templates/modals/announcements/_puzzled_2026.html.twig` - the modal
+- **Tests:** `tests/Controller/Puzzled/PuzzledEntryPointsTest.php::testTheAnnouncementModal` (switch off / on × flag off /
+  on, an admin, both app user agents) - the only place the switch is ever on
+- **Switch on:** Jan, at the launch, together with `PUZZLED_2026` (with the flag off it would reach admins only)
+- **Remove when:** the switch goes when the recap window ends (off again on 1 Jan or when the flag goes); the enum case
+  and template stay, like every announcement modal's
 
 ## Insights (`INSIGHTS_PUBLIC`)
 

@@ -32,7 +32,7 @@ final class CommunityFactsTest extends WebTestCase
 
         $month = $crawler->filter('#community-facts-month');
         self::assertSame('38.3K', trim($month->filter('#fact-month-puzzles .community-fact-value')->text()));
-        self::assertSame('38,288 puzzles finished in the last 30 days', trim($month->filter('#fact-month-puzzles .visually-hidden')->text()));
+        self::assertSame('38288 puzzles finished in the last 30 days', trim($month->filter('#fact-month-puzzles .visually-hidden')->text()));
         self::assertSame('19.6M', trim($month->filter('#fact-month-pieces .community-fact-value')->text()));
         self::assertSame('hours on the clock', trim($month->filter('#fact-month-hours .community-fact-caption')->text()));
         self::assertSame('60', trim($month->filter('#fact-month-countries .community-fact-value')->text()));

@@ -125,7 +125,6 @@ paths:
   - "src/**/*PlayersDirectory*"
   - "src/**/*Spotlight*"
   - "src/**/*SuggestedPlayers*"
-  - "src/**/*OnARoll*"
   - "src/**/*MostActive*"
   - "src/**/*PlayersPerCountry*"
   - "src/**/*PlayerConnections*"

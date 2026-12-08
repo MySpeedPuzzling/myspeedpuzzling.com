@@ -36,6 +36,11 @@ final class PuzzledCardFonts
         "\u{2009}" => "\u{00A0}",
     ];
 
+    /** Kinsoku: never at the start of a line (small kana, the long-vowel mark, closing and other trailing punctuation) */
+    private const string NO_LINE_START = 'ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿーｰ、。，．,.・：；？！:;?!）〕］｝〉》」』】〙〗〟’”)]}｝ゝゞヽヾ々〻…‥';
+    /** Kinsoku: never at the end of a line (opening punctuation) */
+    private const string NO_LINE_END = '（〔［｛〈《「『【〘〖〝‘“([{｛';
+
     /** @var array<string, array<int, true>> */
     private static array $coverage = [];
 
@@ -194,7 +199,9 @@ final class PuzzledCardFonts
     }
 
     /**
-     * The longest start of the text that fits $maxWidth with an ellipsis after it (the whole text when it fits)
+     * The longest start of the text that fits $maxWidth with an ellipsis after it (the whole text when it fits). Cuts
+     * at a word boundary (a space or a hyphen) - a person's name is never cut mid-word; only a text with no boundary
+     * that fits (one very long word, Japanese without spaces) is cut between letters.
      */
     public static function ellipsize(string $text, string $weight, float $size, float $maxWidth, float $letterSpacing = 0.0): string
     {
@@ -204,13 +211,27 @@ final class PuzzledCardFonts
             return $text;
         }
 
+        $fits = static fn (string $candidate): bool => self::width($candidate, $weight, $size, $letterSpacing) <= $maxWidth;
+
+        // Words, each with the space or hyphen that ends it
+        $words = preg_split('/(?<=[ \-‐])/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [$text];
+
+        while (count($words) > 1) {
+            array_pop($words);
+            $candidate = rtrim(implode('', $words), " ,;:·") . '…';
+
+            if ($fits($candidate)) {
+                return $candidate;
+            }
+        }
+
         $letters = mb_str_split($text);
 
         while ($letters !== []) {
             array_pop($letters);
             $candidate = rtrim(implode('', $letters)) . '…';
 
-            if (self::width($candidate, $weight, $size, $letterSpacing) <= $maxWidth) {
+            if ($fits($candidate)) {
                 return $candidate;
             }
         }
@@ -220,55 +241,15 @@ final class PuzzledCardFonts
 
     /**
      * The text broken into lines no wider than $maxWidth, at most $maxLines - the last one then ends with an ellipsis.
-     * Breaks between words; a text without spaces (Japanese) between letters.
+     * Breaks at spaces (and after a hyphen); Japanese and Chinese between characters, following kinsoku: no line starts
+     * with small kana, ー or closing punctuation, none ends with opening punctuation. Two lines are balanced - the break
+     * that makes them most even, so no word is left alone on the second line.
      *
      * @return list<string>
      */
     public static function wrap(string $text, string $weight, float $size, float $maxWidth, int $maxLines): array
     {
-        $text = self::normalize($text);
-
-        if ($text === '') {
-            return [];
-        }
-
-        $fits = static fn (string $line): bool => self::width($line, $weight, $size) <= $maxWidth;
-        $lines = [];
-        $line = '';
-
-        foreach (explode(' ', $text) as $word) {
-            $candidate = $line === '' ? $word : $line . ' ' . $word;
-
-            if ($fits($candidate)) {
-                $line = $candidate;
-
-                continue;
-            }
-
-            if ($line !== '') {
-                $lines[] = $line;
-                $line = '';
-            }
-
-            if ($fits($word)) {
-                $line = $word;
-
-                continue;
-            }
-
-            foreach (mb_str_split($word) as $letter) {
-                if ($line !== '' && $fits($line . $letter) === false) {
-                    $lines[] = $line;
-                    $line = '';
-                }
-
-                $line .= $letter;
-            }
-        }
-
-        if ($line !== '') {
-            $lines[] = $line;
-        }
+        $lines = self::lines($text, $weight, $size, $maxWidth);
 
         if (count($lines) <= $maxLines) {
             return $lines;
@@ -278,6 +259,166 @@ final class PuzzledCardFonts
         $kept[] = self::ellipsize(implode(' ', array_slice($lines, $maxLines - 1)), $weight, $size, $maxWidth);
 
         return $kept;
+    }
+
+    /**
+     * The largest size from $size down to $minSize at which the text fits in $maxLines lines of $maxWidth, and those
+     * lines - wrap() at $minSize (its last line ellipsized) when even that is too long
+     *
+     * @return array{float, list<string>}
+     */
+    public static function fit(string $text, string $weight, float $size, float $minSize, float $maxWidth, int $maxLines): array
+    {
+        for ($try = $size; $try > $minSize; $try -= 2) {
+            $lines = self::lines($text, $weight, $try, $maxWidth);
+
+            if (count($lines) <= $maxLines) {
+                return [$try, $lines];
+            }
+        }
+
+        return [$minSize, self::wrap($text, $weight, $minSize, $maxWidth, $maxLines)];
+    }
+
+    /**
+     * All the lines the text takes (no limit), the break of two lines balanced
+     *
+     * @return list<string>
+     */
+    public static function lines(string $text, string $weight, float $size, float $maxWidth): array
+    {
+        $text = trim(self::normalize($text));
+
+        if ($text === '') {
+            return [];
+        }
+
+        $fits = static fn (string $line): bool => self::width($line, $weight, $size) <= $maxWidth;
+        $characters = mb_str_split($text);
+        $count = count($characters);
+        // Where a line may end: before $characters[$i]
+        $breaks = [];
+
+        for ($i = 1; $i < $count; $i++) {
+            if (self::canBreakBefore($characters, $i)) {
+                $breaks[] = $i;
+            }
+        }
+
+        $slice = static fn (int $from, int $to): string => trim(implode('', array_slice($characters, $from, $to - $from)));
+
+        // Greedy: the longest start that fits, at an allowed break; a part with no break that fits is cut anywhere
+        // kinsoku allows, then anywhere at all
+        $lines = [];
+        $from = 0;
+
+        while ($from < $count) {
+            if ($fits($slice($from, $count))) {
+                $lines[] = $slice($from, $count);
+
+                break;
+            }
+
+            $to = null;
+
+            foreach ($breaks as $break) {
+                if ($break > $from && $fits($slice($from, $break))) {
+                    $to = $break;
+                }
+            }
+
+            if ($to === null) {
+                $to = $from + 1;
+
+                for ($i = $from + 1; $i < $count && $fits($slice($from, $i + 1)); $i++) {
+                    $to = $i + 1;
+                }
+
+                for ($i = $to; $i > $from + 1; $i--) {
+                    if (self::kinsokuAllows($characters, $i)) {
+                        $to = $i;
+
+                        break;
+                    }
+                }
+            }
+
+            $line = $slice($from, $to);
+
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+
+            $from = $to;
+        }
+
+        if (count($lines) !== 2) {
+            return $lines;
+        }
+
+        // Balance two lines: the allowed break where the longer line is shortest
+        $best = $lines;
+        $bestWidth = max(self::width($lines[0], $weight, $size), self::width($lines[1], $weight, $size));
+
+        foreach ($breaks as $break) {
+            $first = $slice(0, $break);
+            $second = $slice($break, $count);
+
+            if ($first === '' || $second === '' || $fits($first) === false || $fits($second) === false) {
+                continue;
+            }
+
+            $width = max(self::width($first, $weight, $size), self::width($second, $weight, $size));
+
+            if ($width < $bestWidth - 0.5) {
+                $best = [$first, $second];
+                $bestWidth = $width;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * @param list<string> $characters
+     */
+    private static function canBreakBefore(array $characters, int $i): bool
+    {
+        $previous = $characters[$i - 1];
+        $next = $characters[$i];
+
+        if ($next === ' ') {
+            return false;
+        }
+
+        if ($previous === ' ') {
+            return true;
+        }
+
+        // After a hyphen inside a word (Hohenzollern-|Sigmaringen)
+        if (($previous === '-' || $previous === '‐') && preg_match('/\pL/u', $next) === 1) {
+            return true;
+        }
+
+        if (self::isCjk($previous) || self::isCjk($next)) {
+            return self::kinsokuAllows($characters, $i);
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<string> $characters
+     */
+    private static function kinsokuAllows(array $characters, int $i): bool
+    {
+        return mb_strpos(self::NO_LINE_START, $characters[$i]) === false
+            && mb_strpos(self::NO_LINE_END, $characters[$i - 1]) === false;
+    }
+
+    private static function isCjk(string $character): bool
+    {
+        return preg_match('/[\x{3000}-\x{30FF}\x{3400}-\x{9FFF}\x{F900}-\x{FAFF}\x{FF00}-\x{FFEF}]/u', $character) === 1;
     }
 
     private static function draw(string $file, float $size, string $color, float $letterSpacing = 0.0): ImagickDraw

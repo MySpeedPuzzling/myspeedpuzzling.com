@@ -59,13 +59,18 @@
 {% else %}
     <div class="list-group">
         {% for viewer in viewers %}
-            <div class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2">
+            <div data-testid="private-profile-viewer" class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2">
                 <div class="d-flex align-items-center min-width-0">
                     <div class="me-2 me-sm-3 flex-shrink-0">
                         {{ include('messaging/_avatar.html.twig', {avatar: viewer.playerAvatar, size: 48}) }}
                     </div>
                     <div class="min-width-0">
-                        <a class="fw-bold" href="{{ path('player_profile', {playerId: viewer.playerId}) }}">{{ player_display_name(viewer.playerName, viewer.playerCode) }}</a>
+                        {# A player private to the owner (added by their code) is a masked row: no name, picture, country or profile link #}
+                        {% if viewer.isPrivate %}
+                            <span class="fw-bold" data-testid="private-profile-viewer-masked">{{ 'secret_puzzler_name'|trans }}</span>
+                        {% else %}
+                            <a class="fw-bold" href="{{ path('player_profile', {playerId: viewer.playerId}) }}">{{ player_display_name(viewer.playerName, viewer.playerCode) }}</a>
+                        {% endif %}
                         <code class="ms-1">#{{ viewer.playerCode|upper }}</code>
                         {% if viewer.playerCountry is not null %}
                             <span class="fi fi-{{ viewer.playerCountry.name }} shadow-custom ms-1" style="font-size: 0.75rem;"></span>

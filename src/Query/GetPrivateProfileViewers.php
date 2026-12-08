@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\PlayerIdentification;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 
 /**
  * The allow list of a private profile, as its owner manages it - see
@@ -17,12 +18,14 @@ readonly final class GetPrivateProfileViewers
 {
     public function __construct(
         private Connection $database,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
     /**
      * For the owner's own settings, newest first. An admin-imposed block is invisible to the owner
-     * everywhere else, so it does not thin out this list either.
+     * everywhere else, so it does not thin out this list either. A player on the list who is private to
+     * the owner (added by their code) is a masked row: no name, country or picture (PrivateProfileAccess).
      *
      * @return list<PlayerIdentification>
      */
@@ -32,13 +35,16 @@ readonly final class GetPrivateProfileViewers
             return [];
         }
 
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('viewer');
+
         $query = <<<SQL
 SELECT
     viewer.id AS player_id,
     viewer.code AS player_code,
-    viewer.name AS player_name,
-    viewer.country AS player_country,
-    viewer.avatar AS player_avatar
+    CASE WHEN {$isPrivate} THEN NULL ELSE viewer.name END AS player_name,
+    CASE WHEN {$isPrivate} THEN NULL ELSE viewer.country END AS player_country,
+    CASE WHEN {$isPrivate} THEN NULL ELSE viewer.avatar END AS player_avatar,
+    {$isPrivate} AS is_private
 FROM private_profile_viewer
 INNER JOIN player viewer ON viewer.id = private_profile_viewer.viewer_id
 WHERE private_profile_viewer.owner_id = :ownerId
@@ -55,6 +61,7 @@ SQL;
              *     player_name: null|string,
              *     player_country: null|string,
              *     player_avatar: null|string,
+             *     is_private: bool,
              * } $row
              */
 

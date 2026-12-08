@@ -462,6 +462,8 @@ function createCustomIndexes(): void
     // solving_time_prediction (time_id)
     $pdo->exec('DROP INDEX IF EXISTS idx_ab6a238999e6f5df');
     $pdo->exec('DROP INDEX IF EXISTS idx_b40d9d315eeadd3b');
+    // player_year_recap (player_id) - a prefix of its unique (player_id, year) index, never created (Version20261208180517)
+    $pdo->exec('DROP INDEX IF EXISTS idx_d371b7ca99e6f5df');
     // puzzle_artist (puzzle_id) and (artist_id) - prefixes of the primary key and of (artist_id, puzzle_id), never
     // created (Version20261201002804)
     $pdo->exec('DROP INDEX IF EXISTS idx_b3d5a1d1d9816812');

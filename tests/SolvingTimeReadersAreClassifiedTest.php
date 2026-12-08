@@ -149,6 +149,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetSolvingTimePrediction.php' => self::NEUTRAL,
         'Query/GetSolvingTimesLookup.php' => self::NEUTRAL,
         'Query/GetStopwatchMilestones.php' => self::PERFORMANCE,
+        'Query/GetYearRecapFacts.php' => 'Puzzled (docs/features/puzzled-2026.md): its counts and sums come from YearRecapPersonResults (CountsAsSolve: `is_solve`, pieces / seconds puzzled); its own statement is the speed fact - timed rows only (`seconds_to_solve IS NOT NULL`).',
         'Query/GetStoredFileReferences.php' => self::NEUTRAL,
         'Query/GetResultPhotoCounts.php' => 'The leaderboard\'s camera (docs/features/result-photos.md phase 3): photos of rows the leaderboard statements already chose (they decided about suspicious, unfinished and imported results), asked by id - no figure, no other row; an imported result shows no photo (`created_via`).',
         'Value/ResultPhotoPaths.php' => 'A result\'s photos 2-5 of a row the calling query already chose (docs/features/result-photos.md) - no figure, no other row.',

@@ -673,6 +673,12 @@ final class DraftCanaryTest extends WebTestCase
             [self::COMPETITION, OrganizationFixture::COMPETITION_DRAFT_NIGHT, '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '/photos'],
             [self::SERIES, OrganizationFixture::SERIES_QUIET_PINES_DRAFT, '/en/series/' . OrganizationFixture::SERIES_QUIET_PINES_DRAFT_SLUG . '/' . OrganizationFixture::EDITION_QUIET_PINES_1_SLUG . '/photos'],
         ];
+        // Their team's Official photos (E2): on the page once published, nowhere while a draft
+        $connection = self::getContainer()->get(Connection::class);
+        $officialPaths = [
+            OrganizationFixture::COMPETITION_DRAFT_NIGHT => EventPhotoSeeding::pathOf($connection, EventPhotoSeeding::official($connection, OrganizationFixture::COMPETITION_DRAFT_NIGHT, PlayerFixture::PLAYER_WITH_STRIPE, 1)),
+            OrganizationFixture::SERIES_QUIET_PINES_DRAFT => EventPhotoSeeding::pathOf($connection, EventPhotoSeeding::official($connection, OrganizationFixture::EDITION_QUIET_PINES_1, PlayerFixture::PLAYER_WITH_STRIPE, 1)),
+        ];
 
         foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
             if ($viewer !== null) {
@@ -683,12 +689,14 @@ final class DraftCanaryTest extends WebTestCase
                 $this->setDraft($table, $id, false);
                 $browser->request('GET', $url);
                 self::assertResponseIsSuccessful('published - or the test proves nothing: ' . $url);
+                self::assertStringContainsString($officialPaths[$id], (string) $browser->getResponse()->getContent(), 'published: its Official photo');
                 $card = (string) parse_url((string) $browser->getCrawler()->filter('meta[property="og:image"]')->attr('content'), PHP_URL_PATH);
                 self::assertStringStartsWith('/event-photos-card/', $card);
 
                 $this->setDraft($table, $id, true);
                 $browser->request('GET', $url);
                 self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $url);
+                self::assertStringNotContainsString($officialPaths[$id], (string) $browser->getResponse()->getContent());
                 $browser->request('GET', $card);
                 self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $card);
             }

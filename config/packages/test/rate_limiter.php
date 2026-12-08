@@ -183,6 +183,12 @@ return App::config([
                 'interval' => '1 minute',
                 'lock_factory' => null,
             ],
+            // Fixture organisers attach event photos in many tests and runs - a test of the 429 uses up a key of its own
+            'event_photo_upload_official' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 hour',
+            ],
             // Fixture players start photo uploads in many tests and runs
             'photo_upload' => [
                 'policy' => 'sliding_window',

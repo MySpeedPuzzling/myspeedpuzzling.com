@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Services\CompetitionToolkit\DisplayImages;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\EventPhotoSeeding;
 use SpeedPuzzling\Web\Value\DisplayFollowMode;
 use SpeedPuzzling\Web\Value\DisplayKind;
 use SpeedPuzzling\Web\Value\PageSectionType;
@@ -81,6 +82,23 @@ final class DuplicateCompetitionHandlerTest extends KernelTestCase
         // The source keeps everything
         self::assertSame(4, $this->countRows('SELECT COUNT(*) FROM competition_round_puzzle crp JOIN competition_round cr ON cr.id = crp.round_id WHERE cr.competition_id = :id', $source));
         self::assertSame(9, $this->countRows('SELECT COUNT(*) FROM competition_participant WHERE competition_id = :id', $source));
+    }
+
+    /**
+     * docs/features/galleries.md §4.6: a copy has no photos - the Official ones and the finishes the team hid stay with
+     * the original
+     */
+    public function testACopyHasNoEventPhotos(): void
+    {
+        $source = OfficialResultsFixture::COMPETITION_RESULTS_CUP;
+        EventPhotoSeeding::official($this->database, $source, PlayerFixture::PLAYER_WITH_STRIPE, 1);
+        EventPhotoSeeding::official($this->database, $source, PlayerFixture::PLAYER_WITH_STRIPE, 2);
+
+        $copy = $this->duplicate($source, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        self::assertSame(0, $this->countRows('SELECT COUNT(*) FROM event_photo WHERE competition_id = :id', $copy));
+        self::assertSame(0, $this->countRows('SELECT COUNT(*) FROM event_hidden_result WHERE competition_id = :id', $copy));
+        self::assertSame(2, $this->countRows('SELECT COUNT(*) FROM event_photo WHERE competition_id = :id', $source));
     }
 
     /**

@@ -15,8 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Service\Attribute\Required;
 
 /**
- * Hide / Show again of a shared finish on an event's Community tab (docs/features/galleries.md §4.2): a POST of the
- * event's team with the page's token, back to the page it came from (`return`, ReturnUrl). Anybody else - and every
+ * The team's actions on an event's Photos page (docs/features/galleries.md §4.2) - Hide / Show again of a shared finish
+ * on the Community tab, Delete of an Official photo: a POST of the event's team with the page's token, back to the page it came from (`return`, ReturnUrl). Anybody else - and every
  * request with event photos off - gets "not found"; the handler checks the team and the result's event again.
  */
 abstract class AbstractEventResultPhotosVisibilityController extends AbstractController
@@ -37,6 +37,16 @@ abstract class AbstractEventResultPhotosVisibilityController extends AbstractCon
     public static function csrfTokenId(string $competitionId): string
     {
         return 'event_photos_manage_' . strtolower($competitionId);
+    }
+
+    /**
+     * Event photos off: not found, before anything is read
+     */
+    protected function assertEnabled(): void
+    {
+        if ($this->eventPhotosFeature->isEnabled() === false) {
+            throw $this->createNotFoundException();
+        }
     }
 
     /**
@@ -61,12 +71,12 @@ abstract class AbstractEventResultPhotosVisibilityController extends AbstractCon
         return $profile->playerId;
     }
 
-    protected function back(string $competitionId, Request $request): RedirectResponse
+    protected function back(string $competitionId, Request $request, string $view = 'community'): RedirectResponse
     {
         $return = ReturnUrl::tryFrom($request->request->getString('return'));
 
         return $return !== null
             ? $this->redirect((string) $return, Response::HTTP_SEE_OTHER)
-            : $this->redirectToRoute('event_photos_by_id', ['competitionId' => $competitionId, 'view' => 'community'], Response::HTTP_SEE_OTHER);
+            : $this->redirectToRoute('event_photos_by_id', ['competitionId' => $competitionId, 'view' => $view], Response::HTTP_SEE_OTHER);
     }
 }

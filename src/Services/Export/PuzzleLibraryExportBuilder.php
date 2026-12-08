@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Query\GetExportableCollectionItems;
 use SpeedPuzzling\Web\Query\GetExportableCollections;
 use SpeedPuzzling\Web\Query\GetExportableLendBorrowHistory;
 use SpeedPuzzling\Web\Query\GetExportableLentOut;
+use SpeedPuzzling\Web\Query\GetExportableEventPhotos;
 use SpeedPuzzling\Web\Query\GetExportablePreviouslyOwned;
 use SpeedPuzzling\Web\Query\GetExportablePuzzleSolveSummary;
 use SpeedPuzzling\Web\Query\GetExportableSellSwap;
@@ -23,6 +24,8 @@ use SpeedPuzzling\Web\Results\Export\ExportableCollection;
 use SpeedPuzzling\Web\Results\Export\ExportableCollectionItem;
 use SpeedPuzzling\Web\Results\Export\ExportableLendBorrowTransfer;
 use SpeedPuzzling\Web\Results\Export\ExportableLentPuzzle;
+use SpeedPuzzling\Web\Results\Export\ExportableEventPhoto;
+use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Results\Export\ExportablePreviouslyOwned;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzle;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzleSolveSummary;
@@ -86,6 +89,8 @@ readonly final class PuzzleLibraryExportBuilder
         private GetExportableSellSwapEvents $getExportableSellSwapEvents,
         private GetExportableSoldSwapped $getExportableSoldSwapped,
         private GetExportablePreviouslyOwned $getExportablePreviouslyOwned,
+        private GetExportableEventPhotos $getExportableEventPhotos,
+        private EventPhotosFeature $eventPhotosFeature,
         private GetExportablePuzzleSolveSummary $getExportablePuzzleSolveSummary,
         private GetCollectionDisplayMode $getCollectionDisplayMode,
         private ResolvePuzzleListInsights $resolvePuzzleListInsights,
@@ -122,6 +127,7 @@ readonly final class PuzzleLibraryExportBuilder
         $sellSwapEvents = $this->getExportableSellSwapEvents->byPlayerId($playerId);
         $soldSwapped = $this->getExportableSoldSwapped->byPlayerId($playerId);
         $previouslyOwned = $this->getExportablePreviouslyOwned->byPlayerId($playerId);
+        $eventPhotos = $this->getExportableEventPhotos->byPlayerId($playerId);
 
         $puzzleIds = [];
         foreach ([$collectionItems, $wishList, $lentOut, $borrowed, $history, $sellSwap, $soldSwapped, $previouslyOwned] as $items) {
@@ -233,6 +239,16 @@ readonly final class PuzzleLibraryExportBuilder
                     $previouslyOwned,
                 ),
             ),
+            // Only while event photos are on - or the player has some (galleries.md §8: off = the export unchanged)
+            ...($this->eventPhotosFeature->isEnabled() || $eventPhotos !== [] ? [new ExportSection(
+                name: 'event_photos',
+                description: 'Photos you uploaded to events\' Community photos, with the link to each file. hidden_by_event is true when the event\'s team hid it from the event.',
+                columns: ExportableEventPhoto::COLUMNS,
+                rows: array_map(
+                    static fn (ExportableEventPhoto $photo): array => $photo->toColumns(),
+                    $eventPhotos,
+                ),
+            )] : []),
         ];
 
         return new ExportDocument(self::ROOT_NAME, $this->about($player, $currency), $sections);

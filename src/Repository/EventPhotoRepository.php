@@ -81,6 +81,106 @@ readonly final class EventPhotoRepository
         return $paths;
     }
 
+    /**
+     * How many photos of this kind the event has - every row, also one held for a reveal (the cap counts what is
+     * stored). Called under the event's lock (RecordEventPhoto) and as a cheap check before an upload is processed.
+     */
+    public function countOfKind(string $competitionId, EventPhotoKind $kind): int
+    {
+        if (Uuid::isValid($competitionId) === false) {
+            return 0;
+        }
+
+        $count = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(photo.id)')
+            ->from(EventPhoto::class, 'photo')
+            ->where('photo.competition = :competition')
+            ->andWhere('photo.kind = :kind')
+            ->setParameter('competition', $competitionId)
+            ->setParameter('kind', $kind)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $count;
+    }
+
+    /**
+     * The event's official photos in the team's order (no place yet = last, then by upload)
+     *
+     * @return list<EventPhoto>
+     */
+    public function officialOf(string $competitionId): array
+    {
+        if (Uuid::isValid($competitionId) === false) {
+            return [];
+        }
+
+        /** @var list<EventPhoto> $photos */
+        $photos = $this->entityManager->createQueryBuilder()
+            ->select('photo')
+            ->from(EventPhoto::class, 'photo')
+            ->where('photo.competition = :competition')
+            ->andWhere('photo.kind = :kind')
+            ->setParameter('competition', $competitionId)
+            ->setParameter('kind', EventPhotoKind::Official)
+            ->addOrderBy('CASE WHEN photo.sort IS NULL THEN 1 ELSE 0 END')
+            ->addOrderBy('photo.sort')
+            ->addOrderBy('photo.createdAt')
+            ->addOrderBy('photo.id')
+            ->getQuery()
+            ->getResult();
+
+        return $photos;
+    }
+
+    /**
+     * The stored paths of every photo of a series' editions - read before the editions go (their rows cascade)
+     *
+     * @return list<string>
+     */
+    public function pathsOfSeries(string $seriesId): array
+    {
+        if (Uuid::isValid($seriesId) === false) {
+            return [];
+        }
+
+        /** @var list<string> $paths */
+        $paths = $this->entityManager->createQueryBuilder()
+            ->select('photo.path')
+            ->from(EventPhoto::class, 'photo')
+            ->join('photo.competition', 'competition')
+            ->where('competition.series = :series')
+            ->setParameter('series', $seriesId)
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return $paths;
+    }
+
+    /**
+     * Whether the player added an official photo to the event before - they confirmed "I may publish these photos"
+     * then, and are not asked again (docs/features/galleries.md §4.4)
+     */
+    public function hasOfficialFrom(string $competitionId, string $playerId): bool
+    {
+        if (Uuid::isValid($competitionId) === false || Uuid::isValid($playerId) === false) {
+            return false;
+        }
+
+        $found = $this->entityManager->createQueryBuilder()
+            ->select('photo.id')
+            ->from(EventPhoto::class, 'photo')
+            ->where('photo.competition = :competition')
+            ->andWhere('photo.officialUploader = :player')
+            ->setParameter('competition', $competitionId)
+            ->setParameter('player', $playerId)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $found !== null;
+    }
+
     public function save(EventPhoto $photo): void
     {
         $this->entityManager->persist($photo);

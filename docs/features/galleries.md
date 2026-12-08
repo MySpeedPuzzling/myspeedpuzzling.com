@@ -243,7 +243,7 @@ Further rules:
   - a blocked uploader, either way, is excluded, except in the organiser team's manage mode, where the upload is listed credited "A puzzler" with no id so the organiser can still hide it;
   - the organiser team is not an admin: private uploaders are masked for them by the same rule.
 - **Official photos** carry no player credit, only the event's name.
-- **The hold before a reveal (D16, Q 11).** `Services\EventPhotos\EventPhotosHold` answers one question: does any round of this event still keep a puzzle's picture back (`RoundPuzzleReveal::sqlImageHidden()` true for any of its round puzzles, one EXISTS; secret before the reveal, `Manual`/`Stopwatch` reveal not yet pressed, unboxed before the first publish)? An upload made while it does is stored with `held_for_reveal = true` and is read only for the organiser team and its own uploader **while the hold is still on** (`held_for_reveal AND <hold EXISTS>`), so it appears to everybody the moment nothing is kept back. An upload made with no hold on is never pulled back later, even if a secret round is added afterwards (photos vanishing would itself be a hint). Counts, `hasPhotos`, the card and the tab summary for everybody else leave held uploads out. The uploader sees their own held photo as normal, with no mark. The team sees the mark "Shown to everybody once every puzzle is revealed", and the organiser tools line names the round that holds them, with links to Reveal now / Publish results (an event that never reveals would otherwise hold them for ever).
+- **The hold before a reveal (D16, Q 11).** `Services\EventPhotos\EventPhotosHold` answers one question: does any round of this event still keep a puzzle's picture back (`RoundPuzzleReveal::sqlImageHidden()` true for any of its round puzzles, one EXISTS; secret before the reveal, `Manual`/`Stopwatch` reveal not yet pressed, unboxed before the first publish)? An upload made while it does is stored with `held_for_reveal = true` and is read only for the organiser team and its own uploader **while the hold is still on** (`held_for_reveal AND <hold EXISTS>`), so it appears to everybody the moment nothing is kept back. An upload made with no hold on is never pulled back later, even if a secret round is added afterwards (photos vanishing would itself be a hint). (A held upload that was released, however, is held again when the hold comes back after the reveal - open for Jan, "As built (E2)", review fixes.) Counts, `hasPhotos`, the card and the tab summary for everybody else leave held uploads out. The uploader sees their own held photo as normal, with no mark. The team sees the mark "Shown to everybody once every puzzle is revealed", and the organiser tools line names the round that holds them, with links to Reveal now / Publish results (an event that never reveals would otherwise hold them for ever).
 - **Draft rule:** event photo pages throw `DraftNotVisible` before any redirect. The partner-finder precedent orders this check before the edition 301. The team sees a preview, but nothing an organiser uploads is published before the event is approved (`public-page.md` A-F7).
 - **Unpublishing** hides the photos automatically, through the same rule. Photos never block Unpublish (`UnpublishBlockers` unchanged).
 
@@ -1487,3 +1487,164 @@ bare page comes back to it (303 to the same URL, the form `replace`); the team's
 against the guest's 54; a crafted `?seriesSlug=` / `?_locale=` on an edition's event address 301s to the right page;
 a made-up card version answers the kept card's bytes with `no-cache`. Native to walk: Hide from the event page card's
 bare `/photos` address (the screen stack, what Back shows), and the team grid in German on an iPhone-width screen.
+
+## As built (E2, 2026-12-08)
+
+Official uploads, behind `EVENT_PHOTOS`. **Keep `EVENT_PHOTOS` off in production until the event-photo lines are in the
+legal texts in force** (§7, §10.3): the E2 session wrote the proposal for Jan (English, where each line goes) - the PR
+names it; this PR changes no legal text.
+
+**Built:**
+- Write side: `AddEventPhoto` (`HandledOutsideTransaction`) → `RecordEventPhoto` (`SerializedByLock` on
+  `event-photos-<id>`, the E1 key), `DeleteEventPhoto`, `ReorderOfficialEventPhotos` + handlers. `AddEventPhotoHandler`
+  validates first (Official only - Community is refused until E3; the team via `EventPhotosManagement`; the rights;
+  the cap as a cheap count), restores the stash for this player, checks the file (`FinishedPuzzlePhoto::constraint()`),
+  **always** converts it (`ImageOptimizer::toJpeg()`, 2000 px, q85, first frame, upright), re-reads the bytes it will
+  store (one frame, JPEG, `ImageMetadata::isCarriedBy() === false`) or throws `EventPhotoRejected`, writes
+  `competitions/<event>/photos/<uuid7>.jpg`, dispatches `RecordEventPhoto` (deleting the object if that throws) and
+  lets the stash token go. The summary of what the file carried (`UploadedImageSummariser`, the browser's reading when
+  the shrunk file has none) goes on the row. `RecordEventPhoto` checks the cap again under the lock, takes `sort` = last
+  + 1 and decides `held_for_reveal` with `EventPhotosHold::isOn()`.
+- The hold (§3.3, D16): `Services\EventPhotos\EventPhotosHold` - `sqlIsOn(competition)` (one EXISTS over the event's
+  round puzzles with `RoundPuzzleReveal::sqlImageHidden()`), `sqlShownToEverybody(alias)` (not hidden, not removed,
+  not held while the hold is on), `isOn()`, `holdingRounds()` (the rounds keeping a picture back, `unboxed` when only the
+  first publish lets them out). Released by the reveal itself (nothing is written then); never pulled back later.
+- Read side: `GetEventPhotos::summary()` folds the Official counts into the Community statement (one statement: the
+  viewer's Official count - for anybody but the team only what everybody sees -, the held count, what everybody sees
+  and its first 4 paths for the card); `GetEventPhotos::official()` (a page in the team's order; the team gets every
+  photo, a held one marked). `GetCompetitionEvents` `has_photos` gains "or an Official photo everybody sees" (+0).
+  `GetEventPhotos::cardFacts()` + `cardCovers()`: the card shows the first Official photos everybody sees, else the
+  newest Community covers; its count is both tabs.
+- Pages: the Official tab - the team's `_organiser_tools.html.twig` (only while photos wait: "N photos wait until the
+  puzzles of <rounds> are out", a link per round to its puzzles page - "Reveal now" is there - or, for an unboxed
+  round, its results desk), `_upload.html.twig` (the rights box once per player and event, the file input with
+  `multiple`, a drop zone on the web, summary / Retry / Show the new photos; without `DIRECT_PHOTO_UPLOADS` one line
+  instead), `_official_team_tiles.html.twig` (drag to arrange, Delete with a confirm, `replace`, the held mark),
+  `_official_tiles.html.twig` for everybody else (one viewer over the page, no player credit, no player id). The bare
+  page opens on Official once it has photos for this viewer; the og:image card is linked from page 1 of either tab
+  once Official has photos (Community page 1 otherwise, as in E1).
+- Routes (all 404 with the flag off, before any read): `event_photo_attach` (`/en/event-photos/{competitionId}/attach`,
+  JSON, `X-CSRF-Token` = the page's session token `event_photos_manage_<id>`), `event_photo_delete`
+  (`/en/event-photos/photo/{photoId}/delete`, form POST), `event_photos_order` (`/en/event-photos/{competitionId}/order`,
+  JSON). Rate limiter `event_photo_upload_official` (300/h per player).
+- `assets/controllers/event_photos_upload_controller.js` (lazy): a queue of 3 where a place is held from the start of a
+  photo until its attach is answered - so the stash never holds more than 3 of these tokens -, per-tile state, one
+  summary line, Retry (an attach not saved sends the same token again; an upload that gave up starts anew), the cap /
+  an old page / 429 stop the queue (what waited is set aside for Retry), `beforeunload` + `turbo:before-visit` ask
+  while it runs, all added = the page read again in place (`Turbo.visit(…, replace)`).
+  `event_photos_order_controller.js` (lazy): SortableJS, a long press on touch (`delay: 250`, touch only), rolls back
+  and says so when the order is not saved.
+- Loose ends of G0: `DeleteCompetitionSeriesHandler` queues `DeleteEventPhotoFiles` for its editions' photos
+  (`EventPhotoRepository::pathsOfSeries()`, read before the editions go); `ConvertCompetitionToSeries`
+  `keepAsEdition: false` is refused while the event has an Official photo or a hide (`SeriesConversionBlocker::EventPhotos`;
+  `ConvertCompetitionForeignKeyCoverageTest`: both REFUSED); `myspeedpuzzling:prune-event-photo-files`
+  (`PruneEventPhotoFilesCommand`, dispatches `PruneEventPhotoFiles`).
+- Data export: the library's `event_photos` section (the player's own Community uploads - empty until E3;
+  `GetExportableEventPhotos`, `docs/features/data-export.md` #11). The ⋯ menu's "Photos" opens the Official tab.
+- Japanese card: `GetEventPhotosCard::locale()` keeps `ja` - `PhotoCollageCard` draws CJK runs since G1.
+- The library export's `event_photos` section is emitted only while `EVENT_PHOTOS` is on or the player has rows (off =
+  the export as before, `PuzzleLibraryExportBuilderTest`).
+- Tests: `OfficialEventPhotoHandlersTest` (the team / not, rights, another player's token, Community refused, six inputs
+  stored as one frame of JPEG without metadata - JPEG with GPS + camera + comment, an MPO-like pair of EXIF JPEGs, PNG
+  with eXIf, WebP with EXIF, HEIC, animated WebP -, a file that is no picture, the cap at 500 and a failed record that
+  deletes its object, 120 photos through the real stash never holding more than 3 entries, the hold before and after
+  the reveal and never pulled back, delete queues the object, arranging a page), `OfficialEventPhotosControllerTest`
+  (attach + rights once, 403 / 422 answers, non-team 404 with the upload let go, flag off, no background uploads, the
+  guest's tab credited to nobody and its statement count, the guest page's og:image = the current card on either tab
+  while Official has photos (a held one on no card), delete + arrange + nobody else, the held photo on the page for
+  a guest, a stranger, a participant and the team, a draft's Official tab), `EventPhotosUploadScriptTest` +
+  `tests/event-photos-upload-harness.mjs`, `DraftCanaryTest` (a draft's Official photos), cases in
+  `ConvertCompetitionToSeriesHandlerTest`, `DeleteCompetitionSeriesHandlerTest`, `DuplicateCompetitionHandlerTest`
+  (a copy has no photos), `PuzzleLibraryExportBuilderTest`; `DraftVisibilityCoverageTest` lists the export query.
+
+**Cron (the orchestrator adds it on lily after the merge; 04:48 is free):**
+
+```
+48 4 * * * root lily-cron-run myspeedpuzzling prune-event-photo-files -- docker compose --file /srv/myspeedpuzzling/compose.yaml run --rm --no-deps messenger-consumer sentry-cli monitors run --schedule "48 4 * * *" --timezone "Europe/Prague" prune-event-photo-files -- php bin/console myspeedpuzzling:prune-event-photo-files >> /var/log/lily/myspeedpuzzling-cron.log 2>&1
+```
+
+**Verified:**
+- Statements: a guest's Photos page is still the event + 2, now with the Official count in the summary
+  (`OfficialEventPhotosControllerTest`, E1's pin unchanged); `DetailPagesQueryBudgetTest` unchanged (`has_photos` +0).
+- `ConvertCompetitionToSeries` has `keepAsEdition` / `dropParticipants` as 4.6 says (verified in G0, again here); its
+  blockers are read in one statement - the new blocker is one more column of it.
+- §4.2's "the handler restores the stash" holds: the attach controller only checks the team, the token and the limiter;
+  `PhotoStash::discard()` frees the stash row synchronously (`ForgetStashedPhoto`), so attach-then-discard keeps the
+  stash at the running uploads (120-photo test through the real stash).
+
+**Browser walk (web, 2026-12-08, a clone of the dev database, migrations run on the clone only; a made-up organiser and
+stranger seeded in the clone; Riverside Puzzle Open, the fixture-made event of the dev data):**
+- Organiser, desktop: the empty Official tab with the upload; a photo picked before the rights box is ticked starts
+  nothing and the box says so; 12 photos (1600×1200 JPEGs carrying camera + GPS EXIF) on a throttled connection
+  (120 kB/s up, 150 ms) - three at a time, the rest Waiting; one attach failed on purpose (the connection reset) →
+  "11 of 12 uploaded, 1 failed" + Retry → the same token attached again → the page read again in place with 12
+  photos. A stored file fetched back: JPEG 1600×1200, no `Exif`/GPS in it; the row's summary says the original had
+  camera EXIF (`make: Apple`).
+- §10.3 acceptance "120 photos in one go with no stash eviction": 120 photos picked at once through the real controller
+  and the real start endpoint - all 120 added (the tab then 133), the organiser's `photo_stash_entry` rows sampled
+  every ~0.5 s during the run: never more than 3.
+- Arranged by dragging the 12th photo to the first place (kept after a reload), deleted one (the confirm, back to the
+  same address).
+- With a round puzzle kept secret (a manual reveal, in the clone): 2 more uploads (the rights box not asked again) are
+  held - marked "Shown to everybody once every puzzle is revealed", the line "2 photos wait until the puzzles of Pairs
+  are out …" with "Reveal the puzzles of Pairs"; a guest and a signed-in stranger see 11 photos, no mark, no upload, no
+  Delete; the event page's Photos card says "Photos from this event: from its team and the finish photos players
+  shared" (the review made it neutral since: "Photos from this event."); after the reveal the guest sees all 13 (nothing written).
+- The card in English and Japanese (`/event-photos-card/<id>-ja-<version>.jpg`): the first Official photos in the team's
+  order, "2026年12月5日", "写真 11 枚" drawn in Japanese.
+- Phone width (390 px): the team's tab in English and German (Delete labels under each tile); "or drop them here"
+  shows from `md` up only (fixed in the walk).
+- **Not like production:** the dev Garage bucket's CORS allows the origin `http://localhost:8080` only, so the walk's
+  Chrome ran with `--disable-web-security` for the presigned PUT (the app's own requests are unchanged). Production's
+  bucket CORS was not verified here (the add-time form's background uploads use the same presigned PUT there) - the
+  native walk checks the real thing.
+- Left in the dev storage: the walk's objects under `competitions/0de70000-0000-7000-8000-000000000001/photos/` and the
+  stash's `tmp-uploads/<walk organiser>/` (no consumer of the clone's async queue ran; the stash prune takes its part).
+
+**Deviations from this doc (the code wins):**
+- `ReorderOfficialEventPhotos` gets one page's photos (the tab pages by 30): they swap among the places they held, the
+  others keep theirs, then the tab is numbered 1..n (4.2: "the full order"). A photo cannot be dragged to another page
+  (TODO).
+- The card's photos are the first Official photos **in the team's order** (13 says "newest Official photo"): the team
+  arranges what a shared link shows by dragging (the arrange note says so).
+- The exceptions of the upload flow (`EventPhotoLimitReached`, `EventPhotoRejected`, new `EventPhotoRightsNotConfirmed`,
+  `EventPhotoUploadNotFound`) extend `UnprocessableEntityHttpException`, so the bus hands them to the controller as
+  themselves (`UnwrapHttpExceptionMiddleware`).
+- `DeleteEventPhoto` takes Official photos only; the uploader's delete of a Community photo and the evidence kept while
+  a report names it come with E3 (a Community id is "not found" until then).
+- The organiser tools line sits on the team's Official tab (6.2 `_organiser_tools.html.twig`); it links to the round's
+  puzzles page ("Reveal now" is a POST there) or results desk (Publish is a JSON POST there), not to the actions.
+- The rights box text for organisers is the organiser variant only ("… the participants were told that photos are taken
+  at the event"); E3 adds the player variant. "Asked once" = the player has an Official photo of the event
+  (`EventPhotoRepository::hasOfficialFrom()`, one statement on the team's Official tab); every row stores its own
+  `rights_confirmed_at`.
+- The library export's `event_photos` section lists Community uploads only (§4.7) - empty until E3; Official photos
+  are the event's.
+- No "Add photos from the event" checklist item (E1's finding stands: no after-the-event checklist); the ⋯ menu's
+  "Photos" now opens the Official tab, where the upload is (TODO kept).
+- `event_photos.event_card.text_photos` (6 locales) is neutral now - "Photos from this event." (E1 said "Finish photos
+  players shared"; naming the team would claim Official photos most events never have, and a "has Official" flag would
+  have to leave held photos out or the card itself hints at the hold - review fix).
+
+**Review fixes (2026-12-08):**
+- **The attach is idempotent.** The script makes each photo's id once when it is picked (a UUIDv7, `assets/uuid_v7.js`)
+  and sends it as `photo_id` with every attach of that photo - also after the photo was uploaded anew. The controller
+  takes it when it is a UUIDv7 (else it makes one); `AddEventPhotoHandler` asks first - right after the team check,
+  before the rights and the cap - whether a row with that id is already this event's photo of this kind by this player:
+  then it lets the upload go and answers "added" (201 again), so an attach that was stored but whose answer got lost
+  (a dropped connection) is never added twice on Retry, not even when it was the photo that filled the event. A row
+  with that id that is anything else (only a forged request) is refused as `gone`, nothing written. Pinned by
+  `OfficialEventPhotoHandlersTest::testAnAttachSentAgainIsTheSamePhoto`, the attach in
+  `OfficialEventPhotosControllerTest` and the harness scenarios `lostAnswer` / `goneReupload`.
+- The hold is tested with each kind of `RoundPuzzleReveal::sqlImageHidden()`: a manual reveal not made, a scheduled
+  secret ahead, an unboxed round before its first publish (released by the publish; the team's line then links the
+  round's results desk - `OfficialEventPhotosControllerTest::testAnUnboxedRoundsHeldPhotoWaitsForItsFirstPublish`).
+- The event page card's text is neutral ("Photos from this event."), above.
+- **Open for Jan - a released photo can be held again.** `held_for_reveal` is never cleared, so "held AND the hold is on"
+  becomes true again when the hold comes back after a reveal (a secret or unboxed round added later, a reveal set back
+  to manual): photos everybody saw vanish again until that round is out too - the very hint §3.3 avoids for photos
+  uploaded with no hold on. Rare (the rounds of an event are usually all set up before it starts, and then the hold is
+  on without a gap until the last reveal), so E2 keeps §3.3's formula. A fix needs a design choice: record the release
+  (e.g. `released_at`, written by whatever ends the hold - the reveal, Reveal now, the first publish - or lazily), or
+  store at upload the rounds that held the photo and hold it only while one of those still does (a schema change
+  either way). It applies to E3's Community uploads too. `docs/TODO.md`.

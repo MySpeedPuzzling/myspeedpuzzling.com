@@ -19,12 +19,13 @@ use SpeedPuzzling\Web\Value\CardKind;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * An event's Photos preview card (docs/features/galleries.md §5.3): the collage of its newest Community finishes, the
- * event's name, its dates and "N photos" - what a chat app shows for a shared Photos link (og:image). Drawn from
+ * An event's Photos preview card (docs/features/galleries.md §5.3): the collage of its first Official photos (the team's
+ * order), else of its newest Community finishes, the event's name, its dates and "N photos" (both tabs) - what a chat
+ * app shows for a shared Photos link (og:image). Drawn from
  * EventPhotosCardFacts, which never depend on who looks, so a kept card (CardCache) is the same for everybody.
  *
  * The language is the page's that linked it - whoever shares the page shares it in theirs; the locale is part of the
- * card's URL and version. Japanese draws English until the cards have a CJK font (Rubik has none - docs/TODO.md).
+ * card's URL and version. Japanese draws its own language: PhotoCollageCard draws CJK letters in Droid Sans Fallback (runs).
  */
 readonly final class GetEventPhotosCard
 {
@@ -46,7 +47,7 @@ readonly final class GetEventPhotosCard
      */
     public static function locale(string $pageLocale): string
     {
-        return in_array($pageLocale, self::LOCALES, true) && $pageLocale !== 'ja' ? $pageLocale : 'en';
+        return in_array($pageLocale, self::LOCALES, true) ? $pageLocale : 'en';
     }
 
     public function version(EventPhotosCardFacts $facts, string $locale): string

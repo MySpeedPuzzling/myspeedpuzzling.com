@@ -1,0 +1,47 @@
+{#
+    The event team's Official tab (docs/features/galleries.md §3.3, §4.2, E2): every official photo of the page in the
+    team's order - drag one to another place (event_photos_order_controller.js: SortableJS, a long press on a touch screen;
+    the photos of the page swap places, ReorderOfficialEventPhotos), Delete under each (a POST back to this address,
+    `replace`). A photo held for a reveal is marked "Shown to everybody once every puzzle is revealed" - nobody else sees it
+    while the hold is on (EventPhotosHold).
+
+    Variables: official_photos (list<OfficialEventPhoto>), competition_id, event_name, route, route_parameters, view, page
+#}
+{%- set alt = 'event_photos.official.alt'|trans({'%event%': event_name}) -%}
+{%- set token = csrf_token('event_photos_manage_' ~ competition_id|lower) -%}
+{#- Back to this very address (the Community tab's Hide does the same): never a second copy of the page -#}
+{%- set back = path(route, route_parameters|merge({view: 'official'})|merge(page.number > 1 ? {page: page.number} : {})) -%}
+<p class="ep-team-note small text-muted" data-testid="event-photos-official-team-note"><i class="bi bi-arrows-move me-1" aria-hidden="true"></i>{{ 'event_photos.official.arrange_note'|trans }}</p>
+<div class="rp-grid ep-official-grid" data-testid="event-photos-official-grid"
+     data-controller="photo-viewer event-photos-order"
+     data-photo-viewer-platform-value="{{ is_ios() ? 'ios' : (is_android() ? 'android' : 'web') }}"
+     data-photo-viewer-texts-value="{{ {
+         more: 'result_photos.viewer.more'|trans,
+         close: 'forms.close'|trans,
+         previous: 'result_photos.viewer.previous'|trans,
+         next: 'result_photos.viewer.next'|trans,
+     }|json_encode }}"
+     data-event-photos-order-url-value="{{ path('event_photos_order', {competitionId: competition_id}) }}"
+     data-event-photos-order-token-value="{{ token }}"
+     data-event-photos-order-failed-value="{{ 'event_photos.official.arrange_failed'|trans }}"
+>
+    {%- for photo in official_photos -%}
+        <figure class="rp-grid-item ep-team-item mb-0{{ photo.held ? ' ep-official-held' }}" data-testid="event-photos-official-item" data-event-photos-order-target="photo" data-photo-id="{{ photo.id }}"{% if photo.held %} data-held-for-reveal{% endif %}>
+            <div class="rp-tile">
+                <a class="rp-tile-link" href="{{ photo.path|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ photo.path|thumbnail('puzzle_small') }}" data-alt="{{ alt }}" draggable="false">
+                    <img alt="{{ alt }}" src="{{ photo.path|thumbnail('puzzle_small') }}" srcset="{{ photo.path|thumbnail('puzzle_small') }} 200w, {{ photo.path|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 128px" loading="lazy" decoding="async" draggable="false">
+                </a>
+                {%- if photo.held -%}
+                    <span class="ep-team-badge ep-held-badge" data-testid="event-photos-held-badge">{{ 'event_photos.official.held_badge'|trans }}</span>
+                {%- endif -%}
+            </div>
+            <form method="post" action="{{ path('event_photo_delete', {photoId: photo.id}) }}" class="ep-team-action" data-turbo-action="replace" data-turbo-confirm="{{ 'event_photos.official.delete_confirm'|trans }}">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="return" value="{{ back }}">
+                <button type="submit" class="btn btn-link btn-sm p-0 text-danger" data-testid="event-photos-delete">
+                    <i class="bi bi-trash3 me-1" aria-hidden="true"></i>{{ 'event_photos.official.delete'|trans }}
+                </button>
+            </form>
+        </figure>
+    {%- endfor -%}
+</div>

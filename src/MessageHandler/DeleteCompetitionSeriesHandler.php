@@ -9,9 +9,11 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionSeriesHasLeagues;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeleteCompetitionSeries;
+use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
 use SpeedPuzzling\Web\Query\GetCompetitionDisplayImagePaths;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
+use SpeedPuzzling\Web\Repository\EventPhotoRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Services\RoundStopwatchReveal;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
@@ -32,6 +34,7 @@ readonly final class DeleteCompetitionSeriesHandler
         private GetCompetitionDisplayImagePaths $getCompetitionDisplayImagePaths,
         private MessageBusInterface $messageBus,
         private LeagueRepository $leagueRepository,
+        private EventPhotoRepository $eventPhotoRepository,
     ) {
     }
 
@@ -138,6 +141,8 @@ readonly final class DeleteCompetitionSeriesHandler
         );
         // The editions' displays cascade with them - their uploaded pictures are deleted once the deletion committed
         $displayImages = $this->getCompetitionDisplayImagePaths->ofSeries($seriesId);
+        // So do the editions' photos (docs/features/galleries.md §4.6) - their objects go the same way
+        $eventPhotos = $this->eventPhotoRepository->pathsOfSeries($seriesId);
 
         $this->database->executeStatement(
             'DELETE FROM competition WHERE series_id = :id',
@@ -151,6 +156,10 @@ readonly final class DeleteCompetitionSeriesHandler
 
         if ($displayImages !== []) {
             $this->messageBus->dispatch(new DeleteCompetitionDisplayImages($displayImages), [new DispatchAfterCurrentBusStamp()]);
+        }
+
+        if ($eventPhotos !== []) {
+            $this->messageBus->dispatch(new DeleteEventPhotoFiles($eventPhotos), [new DispatchAfterCurrentBusStamp()]);
         }
     }
 }

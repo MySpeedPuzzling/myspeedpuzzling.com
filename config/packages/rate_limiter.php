@@ -287,6 +287,13 @@ return App::config([
                 'interval' => '1 minute',
                 'lock_factory' => null,
             ],
+            // Official event photos (AttachEventPhotoController, docs/features/galleries.md §4.3), per player: an organiser
+            // uploads a whole event's photos in one go (the cap is 500 an event); photo_upload stays the outer ceiling
+            'event_photo_upload_official' => [
+                'policy' => 'sliding_window',
+                'limit' => 300,
+                'interval' => '1 hour',
+            ],
             // Spreadsheet imports (docs/features/data-import/upload.md): every new upload - direct or with the fallback
             // form - is up to 25 MB in our bucket. 10 an hour per player (the design's number, README "Security and
             // privacy"); signing a still running upload again does not count.

@@ -1,0 +1,67 @@
+{#
+    The team's upload of Official photos (docs/features/galleries.md §4.4, E2): many at once - picked (`multiple`: the
+    Photo Library's multi-select on iOS, the file chooser on Android) or dropped on the zone - each uploaded in the
+    background and attached right after (event_photos_upload_controller.js: three at a time, Retry, asks before leaving
+    while it runs). "I may publish these photos…" is asked once per player and event (`rights_confirmed`); no warning
+    about secret puzzles (Q 3): a photo uploaded while a round keeps a puzzle's picture back simply waits for the team
+    alone (EventPhotosHold). Background uploads only - with DIRECT_PHOTO_UPLOADS off a note stands in its place.
+
+    Variables: competition_id, rights_confirmed
+#}
+<section class="ep-upload" data-testid="event-photos-upload" aria-labelledby="ep-upload-title">
+    <h2 class="ep-upload-title" id="ep-upload-title">{{ 'event_photos.upload.title'|trans }}</h2>
+    {% if direct_photo_uploads %}
+        <div data-controller="event-photos-upload"
+             data-event-photos-upload-attach-url-value="{{ path('event_photo_attach', {competitionId: competition_id}) }}"
+             data-event-photos-upload-token-value="{{ csrf_token('event_photos_manage_' ~ competition_id|lower) }}"
+             data-event-photos-upload-start-url-value="{{ path('photo_upload_start') }}"
+             data-event-photos-upload-start-csrf-token-value="{{ csrf_token('photo_upload') }}"
+             data-event-photos-upload-report-url-value="{{ path('photo_upload_report') }}"
+             data-event-photos-upload-rights-confirmed-value="{{ rights_confirmed ? 'true' : 'false' }}"
+             data-event-photos-upload-texts-value="{{ {
+                 waiting: 'event_photos.upload.waiting'|trans,
+                 uploading: 'event_photos.upload.uploading'|trans,
+                 progress_one: 'event_photos.upload.progress_one'|trans,
+                 added: 'event_photos.upload.added'|trans,
+                 failed: 'event_photos.upload.failed'|trans,
+                 summary: 'event_photos.upload.summary'|trans,
+                 summary_failed: 'event_photos.upload.summary_failed'|trans,
+                 error_unreadable: 'event_photos.upload.error_unreadable'|trans,
+                 error_upload: 'event_photos.upload.error_upload'|trans,
+                 error_network: 'event_photos.upload.error_not_saved'|trans,
+                 error_not_saved: 'event_photos.upload.error_not_saved'|trans,
+                 error_gone: 'event_photos.upload.error_gone'|trans,
+                 error_limit: 'event_photos.upload.error_limit'|trans({'%count%': constant('SpeedPuzzling\\Web\\Value\\EventPhotoLimits::OFFICIAL_PER_EVENT')}),
+                 error_too_many: 'event_photos.upload.error_too_many'|trans,
+                 error_expired: 'event_photos.upload.error_expired'|trans,
+                 error_rights: 'event_photos.upload.rights_needed'|trans,
+                 stopped_limit: 'event_photos.upload.error_limit'|trans({'%count%': constant('SpeedPuzzling\\Web\\Value\\EventPhotoLimits::OFFICIAL_PER_EVENT')}),
+                 stopped_too_many: 'event_photos.upload.error_too_many'|trans,
+                 stopped_expired: 'event_photos.upload.error_expired'|trans,
+                 leave: 'event_photos.upload.leave'|trans,
+             }|json_encode }}"
+        >
+            {% if not rights_confirmed %}
+                <div class="form-check ep-upload-rights">
+                    <input class="form-check-input" type="checkbox" id="ep-upload-rights-{{ competition_id }}" data-event-photos-upload-target="rights" data-action="change->event-photos-upload#rightsChanged" data-testid="event-photos-rights">
+                    <label class="form-check-label small" for="ep-upload-rights-{{ competition_id }}">{{ 'event_photos.upload.rights'|trans }}</label>
+                    <p class="ep-upload-rights-error small text-danger mb-0" data-event-photos-upload-target="rightsError" hidden>{{ 'event_photos.upload.rights_needed'|trans }}</p>
+                </div>
+            {% endif %}
+            <label class="ep-dropzone" data-event-photos-upload-target="dropzone" data-action="dragover->event-photos-upload#dragOver dragleave->event-photos-upload#dragLeave drop->event-photos-upload#drop">
+                <input type="file" class="visually-hidden" accept="image/*" multiple data-event-photos-upload-target="input" data-action="change->event-photos-upload#pick" data-testid="event-photos-file-input">
+                <i class="bi bi-cloud-arrow-up ep-dropzone-icon" aria-hidden="true"></i>
+                <span class="btn btn-primary btn-sm">{{ 'event_photos.upload.choose'|trans }}</span>
+                {% if is_web() %}<span class="ep-dropzone-hint small text-muted d-none d-md-inline">{{ 'event_photos.upload.drop'|trans }}</span>{% endif %}
+            </label>
+            <div class="ep-upload-status">
+                <p class="ep-upload-summary small mb-0" data-event-photos-upload-target="summary" aria-live="polite" hidden></p>
+                <button type="button" class="btn btn-outline-primary btn-sm" data-event-photos-upload-target="retry" data-action="event-photos-upload#retry" hidden>{{ 'event_photos.upload.retry'|trans }}</button>
+                <a class="btn btn-link btn-sm" href="{{ app.request.requestUri }}" data-turbo-action="replace" data-event-photos-upload-target="show" hidden>{{ 'event_photos.upload.show'|trans }}</a>
+            </div>
+            <ul class="ep-upload-queue list-unstyled" data-event-photos-upload-target="queue"></ul>
+        </div>
+    {% else %}
+        <p class="small text-muted mb-0" data-testid="event-photos-upload-off">{{ 'event_photos.upload.unavailable'|trans }}</p>
+    {% endif %}
+</section>

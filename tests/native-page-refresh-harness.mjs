@@ -42,7 +42,7 @@ const bPage = (version, { viewer = 'p1', meta = true, rows = 1, extraMain = '', 
     + `<div id="bar" class="compact-bar" data-controller="compact-bar" inert>bar ${version}</div>`
     + `<div class="collapse" id="answer">answer ${version}</div>`
     + `<div id="times" data-controller="live" data-live-name-value="PuzzleTimes"><p id="times-text">times ${version}</p>${hold ? '<div data-msp-refresh-hold="2">2 pages appended</div>' : ''}</div>`
-    + `<div id="lazy" data-controller="live" data-live-name-value="MostSolvedPuzzles" data-action="live:appear->live#$render" loading="lazy">placeholder</div>`
+    + `<div id="lazy" data-controller="live" data-live-name-value="RecentActivity" data-action="live:appear->live#$render" loading="lazy">placeholder</div>`
     + `<div id="search" data-controller="live" data-live-name-value="GlobalSearch"><input id="search-q" name="q" value=""></div>`
     + `<form id="note"><input id="note-q" name="q" value=""></form>`
     + `<div class="field"><select id="pick" class="form-select"><option value="">Any</option><option value="a">A</option></select></div>`

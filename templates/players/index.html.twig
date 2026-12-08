@@ -1,8 +1,11 @@
 {% extends 'base.html.twig' %}
 
 {#
-    The Players page (docs/features/players-page/README.md). Order: find someone -> the spotlight on the world or one
-    country -> this week -> people for you -> the countries. Each section is a component that loads its own data.
+    The Community page (docs/features/home-feed/phase-1-community.md; people discovery docs/features/players-page/README.md).
+    Order: the one-line header (title + World/country) and search -> "Add your country" -> the period switch, facts and
+    Most active (one period wrapper: players_tabs_controller.js shows the picked period's panels, no request) -> People
+    -> Suggested for you -> the countries and the Country Cup (their own windows, named in their captions). Each section
+    is a component that loads its own data.
 #}
 
 {% block title %}{{ 'puzzlers.meta.title'|trans }}{% endblock %}
@@ -10,7 +13,7 @@
 {% block native_title %}{{ 'native_app.titles.community'|trans }}{% endblock %}
 {% block meta_description %}{{ 'puzzlers.meta.description'|trans }}{% endblock %}
 {% block robots %}
-    {# Only the clean page is indexable - a scope or a search is a variant of it (canonical from base.html.twig) #}
+    {# Only the clean page is indexable - a scope, a period or a search is a variant of it (canonical from base.html.twig) #}
     {% if app.request.query.count > 0 %}
         <meta name="robots" content="noindex, follow">
     {% else %}
@@ -19,18 +22,20 @@
 {% endblock %}
 
 {% block content %}
-    <div class="players-page" data-controller="players-card">
-        <div class="players-header">
-            <h1 class="players-title">{{ 'puzzlers.title'|trans }}</h1>
-            {{ include('players/_search.html.twig') }}
-            {{ include('players/_scope_switch.html.twig') }}
-        </div>
+    <div class="players-page community-page" data-controller="players-card">
+        {{ include('players/_header.html.twig') }}
 
         <twig:Players:CountryNudge />
 
-        <twig:Players:Spotlight :scope="scope" />
+        <div class="community-period-wrapper" data-controller="players-tabs">
+            <twig:Players:Facts :scope="scope" :period="period" />
 
-        <twig:Players:ThisWeek :scope="scope" />
+            <div class="community-lists">
+                <twig:Players:MostActive :scope="scope" :period="period" />
+
+                <twig:Players:People :scope="scope" />
+            </div>
+        </div>
 
         <twig:Players:Suggestions />
 

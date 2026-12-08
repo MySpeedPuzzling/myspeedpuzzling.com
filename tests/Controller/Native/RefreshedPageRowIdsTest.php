@@ -35,13 +35,9 @@ final class RefreshedPageRowIdsTest extends WebTestCase
     {
         $browser = $this->signedIn();
         $page = $this->page($browser, '/en/hub');
-        $mostActive = $this->createLiveComponent('MostActiveSoloPlayers', ['showLimit' => 4, 'timespan' => 'all_time'], $browser)->render()->toString();
-        $mostSolved = $this->createLiveComponent('MostSolvedPuzzles', ['showLimit' => 4, 'timespan' => 'all_time'], $browser)->render()->toString();
 
-        self::assertGreaterThan(0, new Crawler($mostActive)->filter('tr[id^="most-active-"]')->count());
-        self::assertGreaterThan(0, new Crawler($mostSolved)->filter('tr[id^="most-solved-"]')->count());
         $this->assertRowLinksHaveIds($page);
-        $this->assertUniqueIds($page . $mostActive . $mostSolved, 'hub');
+        $this->assertUniqueIds($page, 'hub');
     }
 
     public function testTheProfilesResultsKeyTheirRows(): void
@@ -77,10 +73,12 @@ final class RefreshedPageRowIdsTest extends WebTestCase
 
         // The Puzzlers page lists only what the 15-minute recalculation wrote (docs/features/players-page/README.md)
         $this->recalculateCommunityStats();
-        $this->setSpotlightNumbers(PlayerFixture::PLAYER_REGULAR, ['solves_this_month' => 5, 'pieces_this_month' => 2500, 'favorites_count' => 3, 'solved_total' => 9]);
+        $this->setSpotlightNumbers(PlayerFixture::PLAYER_REGULAR, ['solves7d' => 5, 'solves30d' => 5, 'solves_last_month' => 5, 'favorites_count' => 3, 'solved_total' => 9]);
         $players = $this->page($browser, '/en/puzzlers');
-        self::assertGreaterThan(0, new Crawler($players)->filter('.players-spotlight-list > li')->count(), 'the spotlight lists');
-        foreach (new Crawler($players)->filter('.players-spotlight-list > li, .players-week-list > li, .players-suggestions-list > li, .players-tiles > li, .players-countries-table tbody tr, .players-cup-table tbody tr') as $row) {
+        self::assertGreaterThan(0, new Crawler($players)->filter('.community-most-active-list > li')->count(), 'Most active');
+        self::assertGreaterThan(0, new Crawler($players)->filter('.community-people-list > li')->count(), 'People');
+        self::assertGreaterThan(0, new Crawler($players)->filter('.community-fact')->count(), 'the facts');
+        foreach (new Crawler($players)->filter('.community-most-active-list > li, .community-people-list > li, .community-fact, .players-suggestions-list > li, .players-tiles > li, .players-countries-table tbody tr, .players-cup-table tbody tr') as $row) {
             self::assertInstanceOf(\DOMElement::class, $row);
             self::assertNotSame('', $row->getAttribute('id'), 'a row of the Puzzlers page without an id');
         }

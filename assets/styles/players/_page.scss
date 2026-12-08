@@ -1,4 +1,4 @@
-// Page frame and the scope switch (foundation)
+// Page frame and the person rows (foundation); the Community header, period switch and sections: _community.scss
 .players-page {
     display: flex;
     flex-direction: column;
@@ -19,73 +19,6 @@
 .players-section-title {
     font-size: 1.375rem;
     margin-bottom: .75rem;
-}
-
-.players-scope {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .5rem .75rem;
-}
-
-.players-scope-switch {
-    display: inline-flex;
-    flex-wrap: wrap;
-    max-width: 100%;
-    min-width: 0;
-    gap: 2px;
-    padding: 3px;
-    border-radius: .625rem;
-    background: $gray-200;
-}
-
-.players-scope-option {
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    padding: .4375rem .875rem;
-    border-radius: .5rem;
-    color: $gray-700;
-    font-size: .9375rem;
-    white-space: nowrap;
-    max-width: 100%;
-    min-width: 0;
-
-    &:hover {
-        color: $gray-900;
-    }
-
-    &.is-active {
-        background: $white;
-        color: $gray-900;
-        font-weight: 500;
-        box-shadow: 0 1px 2px rgba($black, .1);
-    }
-
-    &[hidden] {
-        display: none;
-    }
-}
-
-// The chips name a country the short way ("United Kingdom", CountryCode::localizedName()); the rare longer name still
-// shortens instead of widening the page (its title has it whole) - two chips still share a row on a phone
-.players-scope-option-name {
-    min-width: 0;
-    max-width: 12rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    @include media-breakpoint-up(md) {
-        max-width: 16rem;
-    }
-}
-
-.players-scope-other {
-    display: flex;
-    gap: .5rem;
-    flex: 1 1 15rem;
-    min-width: 0;
-    max-width: 22rem;
 }
 
 // One person in a list (templates/players/_person.html.twig), shared by every section

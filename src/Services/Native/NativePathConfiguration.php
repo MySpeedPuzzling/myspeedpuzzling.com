@@ -57,6 +57,15 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * The Community page's scope sheet (docs/features/home-feed/phase-1-community.md): World, your country, every country
+     * - a sheet like the menu's (iOS half height with a grabber, dragged to full; Android a modal, Back closes it). A tap
+     * is a default-context visit: the sheet closes and the scope opens on the screen below.
+     */
+    public const array SCOPE_SHEET_ROUTES = [
+        'players_scope',
+    ];
+
+    /**
      * The apps' native search screen (docs/features/site-search.md, bridge component `search`): the shell's own screen -
      * a native search field and scan button above this page - presented full screen. Its own URL, linked only for
      * shells advertising `search`, so older builds never meet it.
@@ -375,10 +384,10 @@ final readonly class NativePathConfiguration
                 ['patterns' => $this->patternsFor(self::NO_PULL_TO_REFRESH_ROUTES), 'properties' => ['pull_to_refresh_enabled' => false]],
                 ['patterns' => $this->exactPatternsFor(self::NO_PULL_TO_REFRESH_EXACT_ROUTES), 'properties' => ['pull_to_refresh_enabled' => false]],
                 ['patterns' => $this->patternsFor([...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES]), 'properties' => $modal],
-                // The menu sheet's whole path only - its static prefix is /native, every app page. iOS opens it at half
-                // height, dragged up to full (Hotwire's `modal_style: medium` = detents medium + large, applied when the
-                // sheet is presented); Android's bottom sheet has no such property
-                ['patterns' => $this->exactPatternsFor(self::MENU_SHEET_ROUTES), 'properties' => $android ? $modal : [...$modal, 'modal_style' => 'medium']],
+                // The menu sheet's and the Community scope sheet's whole paths only - their static prefix is /native,
+                // every app page. iOS opens them at half height, dragged up to full (Hotwire's `modal_style: medium` =
+                // detents medium + large, applied when the sheet is presented); Android's bottom sheet has no such property
+                ['patterns' => $this->exactPatternsFor([...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES]), 'properties' => $android ? $modal : [...$modal, 'modal_style' => 'medium']],
                 // The native search screen: full screen over the tab (no backdrop, no sheet), a tapped result is a
                 // default-context visit - Hotwire closes the screen and pushes the page on the tab it was opened from
                 [

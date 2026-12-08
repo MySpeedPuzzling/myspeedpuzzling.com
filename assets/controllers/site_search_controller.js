@@ -53,6 +53,8 @@ export default class extends Controller {
         removeLabel: String,
         resultsLabel: String,
         suggestionsLoaded: Boolean,
+        // The kind a search starts on (the apps' native search opened from the Community page: `players`), else All
+        type: String,
     };
 
     connect() {
@@ -61,8 +63,10 @@ export default class extends Controller {
         this.request = null;
         this.shownQuery = normalizeQuery(this.inputTarget.value);
         this.typedQuery = this.shownQuery;
-        // The type the page was rendered with (the search page's ?type=), else All
-        this.type = this.hasFiltersTarget ? (this.filtersTarget.dataset.type || 'all') : 'all';
+        // The type the page was rendered with (the search page's ?type=, the filters row only renders with two kinds
+        // of results), else the kind the screen was opened on, else All
+        const renderedType = this.hasFiltersTarget ? this.filtersTarget.dataset.type : '';
+        this.type = renderedType && renderedType !== 'all' ? renderedType : this.startType();
         this.shownType = this.type;
         this.onClick = (event) => this.clicked(event);
         this.element.addEventListener('click', this.onClick);
@@ -98,9 +102,9 @@ export default class extends Controller {
             this.request?.abort();
             this.request = null;
             this.shownQuery = '';
-            // A new search starts from All
-            this.type = 'all';
-            this.shownType = 'all';
+            // A new search starts from All (or the kind the screen was opened on)
+            this.type = this.startType();
+            this.shownType = this.type;
             this.resultsTarget.replaceChildren();
             this.clearFilters();
             this.statusTarget.textContent = '';
@@ -190,6 +194,10 @@ export default class extends Controller {
         if (chip.offsetLeft < row.scrollLeft || end > row.scrollLeft + row.clientWidth) {
             row.scrollLeft = Math.max(0, end - row.clientWidth + 16);
         }
+    }
+
+    startType() {
+        return this.typeValue || 'all';
     }
 
     clearFilters() {

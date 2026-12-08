@@ -10,8 +10,17 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
+/**
+ * The Community page (docs/features/home-feed/phase-1-community.md): the one-line header per platform, the period panels,
+ * search per platform.
+ */
 final class PlayersControllerTest extends WebTestCase
 {
+    private const string IOS = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; build/1300; Hotwire Native iOS; bridge-components: [button tab-links share haptic search overlay link-menu top-bar]';
+    private const string ANDROID = 'Mozilla/5.0 (Linux; Android 15) MySpeedPuzzling Android/1.0.0; build/1300; Hotwire Native Android; bridge-components: [button tab-links share haptic search overlay link-menu top-bar]';
+    private const string ANDROID_WITHOUT_TOP_BAR = 'Mozilla/5.0 (Linux; Android 15) MySpeedPuzzling Android/1.0.0; build/1200; Hotwire Native Android; bridge-components: [button tab-links share haptic search overlay]';
+    private const string IOS_WITHOUT_SEARCH = 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; build/1000; Hotwire Native iOS; bridge-components: [button tab-links share]';
+
     public function testAnonymousUserCanAccessPage(): void
     {
         $browser = self::createClient();
@@ -38,7 +47,8 @@ final class PlayersControllerTest extends WebTestCase
         $browser->request('GET', '/en/puzzlers');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.players-scope-option.is-active', 'World');
+        self::assertSelectorTextSame('h1', 'Community');
+        self::assertSelectorTextSame('.community-scope-button-name', 'World');
         self::assertSelectorExists('meta[name="robots"][content="index, follow"]');
     }
 
@@ -48,7 +58,7 @@ final class PlayersControllerTest extends WebTestCase
         $browser->request('GET', '/en/puzzlers?scope=cz');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.players-scope-option.is-active', 'Czechia');
+        self::assertSelectorTextSame('.community-scope-button-name', 'Czechia');
         self::assertSelectorExists('meta[name="robots"][content="noindex, follow"]');
     }
 
@@ -58,7 +68,7 @@ final class PlayersControllerTest extends WebTestCase
         $browser->request('GET', '/en/puzzlers?scope=xx');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.players-scope-option.is-active', 'World');
+        self::assertSelectorTextSame('.community-scope-button-name', 'World');
     }
 
     public function testASignedInPlayerGetsTheirCountryOneTapAway(): void
@@ -69,7 +79,7 @@ final class PlayersControllerTest extends WebTestCase
         $browser->request('GET', '/en/puzzlers');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('.players-scope-switch a[href="/en/puzzlers?scope=cz"]');
+        self::assertSelectorExists('.community-scope-menu a[href="/en/puzzlers?scope=cz"]');
     }
 
     public function testTheCountryTypeaheadListsWorldFirstThenTheCountriesWithTheMostPuzzlers(): void
@@ -112,15 +122,15 @@ final class PlayersControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/puzzlers');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#players-scope-select option[selected][value="world"]'));
-        self::assertSame(['World'], $crawler->filter('.players-scope-switch .players-scope-option:not([hidden])')->each(static fn ($chip): string => trim($chip->text())));
+        self::assertSame(['World'], $crawler->filter('.community-scope-menu .community-scope-item:not([hidden])')->each(static fn ($item): string => trim($item->text())));
 
         $crawler = $browser->request('GET', '/en/puzzlers?scope=gb');
         self::assertResponseIsSuccessful();
-        self::assertSame('United Kingdom', trim($crawler->filter('.players-scope-option.is-active .players-scope-option-name')->text()));
+        self::assertSame('United Kingdom', trim($crawler->filter('.community-scope-button-name')->text()));
 
         $crawler = $browser->request('GET', '/puzzleri?scope=gb');
         self::assertResponseIsSuccessful();
-        self::assertSame('Spojené království', trim($crawler->filter('.players-scope-option.is-active .players-scope-option-name')->text()));
+        self::assertSame('Spojené království', trim($crawler->filter('.community-scope-button-name')->text()));
 
         // The picker shows the Czech name and still finds the English one and the code (Players page and Directory)
         foreach (['/puzzleri', '/puzzleri/vsichni'] as $page) {
@@ -142,5 +152,119 @@ final class PlayersControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('.players-favorites');
+    }
+
+    public function testEveryPeriodIsInThePageMonthShownFirst(): void
+    {
+        $browser = self::createClient();
+        (self::getContainer()->get(RecalculateCommunityStatsHandler::class))(new RecalculateCommunityStats());
+
+        $crawler = $browser->request('GET', '/en/puzzlers');
+        self::assertResponseIsSuccessful();
+
+        $tabs = $crawler->filter('[data-testid="community-period"] [role="tab"]');
+        self::assertSame(['week', 'month', 'last_month', 'all_time'], $tabs->each(static fn ($tab): string => (string) $tab->attr('data-players-tabs-value-param')));
+        self::assertSame(['Week', 'Month', 'Sep', 'All time'], $tabs->each(static fn ($tab): string => trim($tab->text())), 'last month named from the stored row (TestClock: October)');
+        self::assertSame('true', $crawler->filter('#community-period-tab-month')->attr('aria-selected'));
+
+        foreach (['week', 'month', 'last_month', 'all_time'] as $period) {
+            self::assertCount(1, $crawler->filter('.community-facts-panel[data-tab-period="' . $period . '"]'), $period);
+            self::assertCount(1, $crawler->filter('.community-most-active-panel[data-tab-period="' . $period . '"]'), $period);
+        }
+
+        self::assertNull($crawler->filter('#community-facts-month')->attr('hidden'));
+        self::assertNotNull($crawler->filter('#community-facts-week')->attr('hidden'));
+
+        // The world's facts: puzzles, pieces, hours, countries, new puzzlers (+ busiest day, favourite pieces)
+        $keys = $crawler->filter('#community-facts-all_time .community-fact')->each(static fn ($card): string => (string) $card->attr('id'));
+        self::assertSame(['fact-all_time-puzzles', 'fact-all_time-pieces', 'fact-all_time-hours', 'fact-all_time-countries', 'fact-all_time-new'], array_slice($keys, 0, 5));
+        self::assertNotContains('fact-all_time-busiest', $keys, 'All time has no busiest day');
+    }
+
+    public function testThePeriodQueryOpensAnotherPanel(): void
+    {
+        $browser = self::createClient();
+        (self::getContainer()->get(RecalculateCommunityStatsHandler::class))(new RecalculateCommunityStats());
+
+        $crawler = $browser->request('GET', '/en/puzzlers?period=all_time');
+        self::assertResponseIsSuccessful();
+        self::assertSame('true', $crawler->filter('#community-period-tab-all_time')->attr('aria-selected'));
+        self::assertNull($crawler->filter('#community-facts-all_time')->attr('hidden'));
+        self::assertNotNull($crawler->filter('#community-facts-month')->attr('hidden'));
+        self::assertSelectorExists('meta[name="robots"][content="noindex, follow"]');
+    }
+
+    public function testSeeAllOpensTheFullListOfThatPeriod(): void
+    {
+        $browser = self::createClient();
+        (self::getContainer()->get(RecalculateCommunityStatsHandler::class))(new RecalculateCommunityStats());
+
+        $crawler = $browser->request('GET', '/en/puzzlers');
+        self::assertResponseIsSuccessful();
+
+        self::assertSame('/en/puzzlers/all', $crawler->filter('#community-most-active-month .community-see-all')->attr('href'));
+        self::assertSame('/en/puzzlers/all?period=all_time', $crawler->filter('#community-most-active-all_time .community-see-all')->attr('href'));
+
+        $crawler = $browser->request('GET', '/en/puzzlers?scope=cz');
+        self::assertSame('/en/puzzlers/all?scope=cz&period=all_time', $crawler->filter('#community-most-active-all_time .community-see-all')->attr('href'));
+    }
+
+    public function testOnIosTheSearchOpensTheNativeScreenAndTheScopeTheSheet(): void
+    {
+        $browser = self::createClient(server: ['HTTP_USER_AGENT' => self::IOS]);
+        $crawler = $browser->request('GET', '/en/puzzlers');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('/native/en/search?type=players', $crawler->filter('[data-testid="community-search-row"]')->attr('href'));
+        self::assertSelectorNotExists('.players-search-input');
+        self::assertSame('/native/en/community/scope', $crawler->filter('a[data-testid="community-scope-button"]')->attr('href'));
+        self::assertSelectorExists('.community-period-ios[role="tablist"]');
+
+        // A pushed country screen tells the sheet, so another country replaces it
+        $crawler = $browser->request('GET', '/en/puzzlers?scope=cz');
+        self::assertSame('/native/en/community/scope?from=cz', $crawler->filter('a[data-testid="community-scope-button"]')->attr('href'));
+    }
+
+    public function testOnAndroidTheAppBarSearchsAndTheScopeIsAChipRow(): void
+    {
+        $browser = self::createClient(server: ['HTTP_USER_AGENT' => self::ANDROID]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/puzzlers');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="community-search-row"]');
+        self::assertSelectorNotExists('.players-search-input');
+        self::assertSame(
+            ['/en/puzzlers', '/en/puzzlers?scope=cz', '/native/en/community/scope'],
+            $crawler->filter('.community-scope-chips a')->each(static fn ($chip): string => (string) $chip->attr('href')),
+        );
+        self::assertSelectorExists('.community-period-android[role="tablist"]');
+
+        // From a pushed country screen another country replaces it; World is the root (a pop back)
+        $crawler = $browser->request('GET', '/en/puzzlers?scope=de');
+        self::assertSame('replace', $crawler->filter('.community-scope-chips a[href="/en/puzzlers?scope=cz"]')->attr('data-turbo-action'));
+        self::assertNull($crawler->filter('.community-scope-chips a[href="/en/puzzlers"]')->attr('data-turbo-action'));
+    }
+
+    public function testAppShellsWithoutTheTopBarOrTheNativeSearchKeepAWayToSearch(): void
+    {
+        $browser = self::createClient(server: ['HTTP_USER_AGENT' => self::ANDROID_WITHOUT_TOP_BAR]);
+        $browser->request('GET', '/en/puzzlers');
+        self::assertSelectorExists('[data-testid="community-search-row"]');
+
+        $browser->setServerParameter('HTTP_USER_AGENT', self::IOS_WITHOUT_SEARCH);
+        $browser->request('GET', '/en/puzzlers');
+        self::assertSelectorExists('.players-search-input');
+        self::assertSelectorNotExists('[data-testid="community-search-row"]');
+    }
+
+    public function testASearchLinkListsItsResultsInTheAppsToo(): void
+    {
+        $browser = self::createClient(server: ['HTTP_USER_AGENT' => self::IOS]);
+        $browser->request('GET', '/en/puzzlers?search=John');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.players-search-results', 'John Doe');
+        self::assertSelectorExists('.community-search-clear[href="/en/puzzlers"]');
     }
 }

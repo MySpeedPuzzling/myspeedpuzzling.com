@@ -13,5 +13,5 @@
 
 {% block content %}
     <h1 class="visually-hidden">{{ 'menu.search'|trans }}</h1>
-    {{ include('site_search/_panel.html.twig', {mode: 'native', query: query, results: results, favorites: favorites}) }}
+    {{ include('site_search/_panel.html.twig', {mode: 'native', query: query, results: results, favorites: favorites, start_type: type}) }}
 {% endblock %}

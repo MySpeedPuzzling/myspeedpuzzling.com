@@ -2577,9 +2577,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] The blocklist page's unblock form of a masked private player still carries their id in its action (the same id is
       in the shared gallery's image paths, §3.5) - an unblock by the block's own id would drop it
 - [x] `NativeTitlesTest` opens `gallery_sharing` (an album of the signed-in member, review 2026-12-08)
-- [ ] The private allow list page (`private_profile_viewers`, `GetPrivateProfileViewers`) still names a private player
-      added by their code (members only, before galleries) - mask it like `GetGalleryViewers` / `GetCollectionViewers`
-      ("As built (G3)", review 2026-12-08)
+- [x] The private allow list page (`private_profile_viewers`, `GetPrivateProfileViewers`) masks a private player added
+      by their code, like `GetGalleryViewers` / `GetCollectionViewers` (`PrivateProfileCanaryTest`, 2026-12-08)
 - [ ] `photos_select` / `gallery_pick` keep a selection per page (60 finishes): picks on another page are not carried
       over - a selection across pages needs the ids kept client-side ("As built (G2)")
 - [ ] Android: long-press to start the selection on `photos_select` (G2 shows the checks at once, on every platform)

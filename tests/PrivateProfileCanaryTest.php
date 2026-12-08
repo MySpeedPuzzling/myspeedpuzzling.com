@@ -2041,6 +2041,42 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * A member may add anybody to their own private profile's allow list by code - also a private player. "Who can see
+     * my profile" lists her as a masked row then: "Hidden Puzzler" and her code, never her name, picture or country, nor
+     * a profile link. Once she lets that member see her, the row names her.
+     */
+    public function testTheAllowListShowsHerMaskedToAMemberWhoAddedHer(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $connection->executeStatement("UPDATE player SET avatar = 'avatars/jane-avatar.jpg', country = 'is' WHERE id = :id", ['id' => self::OWNER]);
+
+        foreach (self::STRANGERS as $member) {
+            $bus->dispatch(new \SpeedPuzzling\Web\Message\AllowPrivateProfileViewer($member, self::OWNER));
+            $browser->getCookieJar()->clear();
+            TestingLogin::asPlayer($browser, $member);
+
+            $page = $this->get($browser, '/en/who-can-see-my-profile');
+            $row = (new Crawler($page))->filter('[data-testid="private-profile-viewer"]');
+            self::assertCount(1, $row, "The allow list of {$member}");
+            $html = $row->html();
+
+            self::assertCount(1, $row->filter('[data-testid="private-profile-viewer-masked"]'), $member);
+            self::assertStringContainsString('Hidden Puzzler', $html);
+            self::assertStringContainsString('#PLAYER2', $html);
+            self::assertStringNotContainsString(self::OWNER_NAME, $page, "The allow list names her for {$member}");
+            self::assertStringNotContainsString('jane-avatar', $html);
+            self::assertStringNotContainsString('fi-is', $html);
+            self::assertStringNotContainsString('/player-profile/' . self::OWNER, $html, 'A profile link');
+
+            // Control: once she lets the member see her, the same row names her
+            $bus->dispatch(new \SpeedPuzzling\Web\Message\AllowPrivateProfileViewer(self::OWNER, $member));
+            self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/who-can-see-my-profile'), "No canary: {$member} on her list");
+        }
+    }
+
+    /**
      * @param string $folder the path's folder - production stores `players/<the player who added it>/…`
      */
     private function galleryPhotos(Connection $connection, string $timeId, string $prefix, string $folder = 'p'): void

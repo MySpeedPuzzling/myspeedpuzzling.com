@@ -295,14 +295,17 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
 
 ## Puzzled 2026 (`PUZZLED_2026`)
 
-- **Feature:** Puzzled 2026, the year-in-review story of a player's 2026: the story page, its share card images and the
-  opt-in public pages (`/puzzled/2026/{code}` and their cards). Ships dark; the entry points (menu row, profile banner,
-  homepage card) come with it
+- **Feature:** Puzzled 2026, the year-in-review story of a player's 2026 (docs/features/puzzled-2026.md): the story
+  page and its share images (Story + og cards). Ships dark; the entry points (menu row, Hub card, own-profile card)
+  come with it. The opt-in public pages (`/puzzled/2026/{code}` and their cards) are **not built** - no route exists
 - **Flag:** env var `PUZZLED_2026` → parameter `puzzled2026` (`config/services.php`, default `0` as an `env(...)`
   parameter - **no `.env` line**), bound as `$puzzled2026` → `PuzzledFeature` (`src/Services/Puzzled/`), the single
   decision point: `isVisibleTo(?PlayerProfile)` = `ADMIN_ACCESS`, or the flag on and signed in;
-  `isPublicPageVisible()` = the flag on, or an admin. Twig function `puzzled_visible()` (`PuzzledTwigExtension`) for
-  every link. Every controller, menu row, banner and card URL asks `PuzzledFeature` - nothing else decides
+  `isOwnCardServed(PlayerProfile $owner)` = the flag on, or the card's OWNER is an admin (decided by the owner, never
+  the session - the apps' share bridge downloads cards without cookies); `isOn()`. `isPublicPageVisible()` (the flag
+  on, or an admin) was written for the public page and has no caller. Twig function `puzzled_visible()`
+  (`PuzzledTwigExtension`) for every link. Every controller, menu row, card and card URL asks `PuzzledFeature` -
+  nothing else decides
 - **Default:** off. Admins always see everything (and may preview any player's story read-only: `?as={code}`);
   everybody else, signed in or not, gets a **404** on every surface (`NotFoundHttpException` - never a 403, never a
   sign-in redirect). With the flag on, a guest opening the story is sent through the sign-in and back
@@ -310,6 +313,10 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
   - `src/Services/Puzzled/PuzzledFeature.php` - the decision
   - `src/Twig/PuzzledTwigExtension.php` - `puzzled_visible()`
   - `src/Controller/Puzzled/PuzzledStoryController.php` - `puzzled_story` (`/{_locale}/puzzled/2026`), 404 while hidden
+  - `src/Controller/Puzzled/PuzzledCardController.php` - `puzzled_card`
+    (`/{_locale}/puzzled/2026/card/{variant}/{version}.{ext}`, signed URLs, `PuzzledCardSignature`): while the flag
+    is off only an admin's own card is served (a non-admin's card is a 404 even with a valid signature), with
+    `private, no-store`; with the flag on every owner's card, `public, max-age=3600`
   - Entry points, each behind `puzzled_visible()` - whoever the gate keeps out gets nothing, not even the URL:
     - `templates/_account_menu_items.html.twig` - the menu row "Puzzled 2026 - your year in puzzles" (`bi-stars`): the
       web avatar dropdown, the apps' "You" page and an older shell's More page (tile label "Puzzled 2026")
@@ -324,8 +331,10 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
   as a guest, a player and an admin with the flag off and on (`overrideFeatureFlagEnv('PUZZLED_2026', …)`); a new
   route fails it until it has its entry in `ROUTES`. `tests/Controller/Puzzled/PuzzledEntryPointsTest.php`: every entry
   point per flag state and viewer, no `/puzzled/` URL nor the name in the HTML of a viewer kept out (homepage, Hub, own
-  profile, menu), the banner never on someone else's profile. Never switch the flag on anywhere but inside a test
-- **Switch on:** Jan, at the launch (Fri 18 Dec 2026)
+  profile, menu), the banner never on someone else's profile. `tests/Services/Puzzled/PuzzledCardsTest.php`: only a
+  URL this server signed opens a card. Never switch the flag on anywhere but inside a test
+- **Switch on:** Jan, at the launch (Fri 18 Dec 2026): `PUZZLED_2026=1` on production - nothing else is needed (no
+  migration, no cron, no app build)
 - **Remove when:** after January, when the story becomes a permanent part of the profile: the flag check goes (the
   parameter, the binding, this section to "Retired"), `PuzzledFeature` stays as the place that says who gets the page
 
@@ -337,7 +346,8 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
   as an `env(...)` parameter - **no `.env` line**), bound as `$puzzled2026Announcement` →
   `Puzzled2026AnnouncementRule` (`src/Services/AnnouncementModals/`): eligible only when the switch is on **and**
   `PuzzledFeature::isVisibleTo()` lets the viewer in (the flag `PUZZLED_2026` above; an admin always). Independent of
-  the flag on purpose: the story can go live without the modal
+  the flag on purpose: the story can go live without the modal. It does not check whether the player has 2026
+  results - a player without any gets the modal too (the story then tells the community's year)
 - **Default:** off. While off nothing is claimed - no player uses up the impression
 - **Gated files:**
   - `src/Value/AnnouncementModal.php` - case `Puzzled2026` (`puzzled_2026`), before the free trial offer (the window is a

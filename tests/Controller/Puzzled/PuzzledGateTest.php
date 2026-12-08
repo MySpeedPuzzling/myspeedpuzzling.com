@@ -126,7 +126,7 @@ final class PuzzledGateTest extends WebTestCase
     #[DataProvider('gateCases')]
     public function testTheGate(string $route, string $case, bool $flag, string $viewer): void
     {
-        $request = self::ROUTES[$route][$case];
+        $request = self::request($route, $case);
         $expected = $request[$flag ? 'on' : 'off'][$viewer];
 
         $this->overrideFeatureFlagEnv('PUZZLED_2026', $flag);
@@ -169,6 +169,16 @@ final class PuzzledGateTest extends WebTestCase
             self::assertTrue($response->headers->hasCacheControlDirective('private'), $url);
             self::assertTrue($response->headers->hasCacheControlDirective('no-store'), $url);
         }
+    }
+
+    /**
+     * One request of ROUTES, typed as the map allows (the constant's literal type has no optional keys)
+     *
+     * @return array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, off: array<string, int|string>, on: array<string, int|string>}
+     */
+    private static function request(string $route, string $case): array
+    {
+        return self::ROUTES[$route][$case];
     }
 
     public function testTheAdminPreviewNamesThePlayerAndOwnStoryHasNoBar(): void

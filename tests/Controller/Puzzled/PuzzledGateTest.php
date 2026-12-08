@@ -37,11 +37,13 @@ final class PuzzledGateTest extends WebTestCase
 
     /**
      * Every `puzzled_*` route (canonical name) => its requests, each: the HTTP method, the route's parameters and the
-     * query (both fixed - name the fixture player whose page or card it asks for), and the expected answer per flag
-     * state (`off` / `on`) and viewer: an HTTP status or SIGN_IN. While dark (`off`) only an admin passes: 200, or 303
-     * for a POST. The card routes (M3) and the public page + its toggle (M4) are added here with their controllers.
+     * query (name the fixture player whose page or card it asks for), optionally `by_viewer` - per viewer, parameters,
+     * query and POST body merged over the shared ones (a viewer's own card version, a form's fields) - and the expected
+     * answer per flag state (`off` / `on`) and viewer: an HTTP status or SIGN_IN. While dark (`off`) only an admin
+     * passes: 200, or 303 for a POST. The card routes (M3) and the public page + its toggle (M4) are added here with
+     * their controllers.
      *
-     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, off: array<string, int|string>, on: array<string, int|string>}>>
+     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, off: array<string, int|string>, on: array<string, int|string>}>>
      */
     private const array ROUTES = [
         'puzzled_story' => [
@@ -136,8 +138,12 @@ final class PuzzledGateTest extends WebTestCase
             TestingLogin::asPlayer($browser, $player);
         }
 
-        $url = $browser->getContainer()->get(RouterInterface::class)->generate($route, $request['parameters'] + $request['query']);
-        $browser->request($request['method'], $url);
+        $own = $request['by_viewer'][$viewer] ?? [];
+        $parameters = ($own['parameters'] ?? []) + $request['parameters'];
+        $query = ($own['query'] ?? []) + $request['query'];
+
+        $url = $browser->getContainer()->get(RouterInterface::class)->generate($route, $parameters + $query);
+        $browser->request($request['method'], $url, $own['body'] ?? []);
         $response = $browser->getResponse();
         $body = (string) $response->getContent();
 

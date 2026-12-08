@@ -406,11 +406,12 @@ readonly final class PuzzledCardRenderer
         $this->drawIcon($canvas, $emblem, $left + ($textWidth - $iconSize) / 2, 124, $iconSize);
         $y = 124 + $iconSize + 18.0;
 
-        // Under the emblem the tier's line: the personality's name, else the kind line - and on the community card a
-        // caption that says the covers and the year are the community's
+        // Under the emblem the tier's line: the personality's name, else the kind line - on the community card the
+        // caption that says the covers and the year are the community's ("Our community in 2026"), the kind line under it
         $tierLine = match (true) {
             $facts->tier === PuzzledTier::Full && $facts->personality !== null => $this->translator->trans('puzzled.personality.' . $facts->personality->value . '.name', locale: $locale),
             $facts->tier === PuzzledTier::Full => null,
+            $facts->tier === PuzzledTier::Community => $this->translator->trans('puzzled.card.community_numbers', ['%year%' => $facts->year], locale: $locale),
             default => $this->translator->trans($this->tierLineKey($facts->tier), locale: $locale),
         };
 
@@ -427,11 +428,16 @@ readonly final class PuzzledCardRenderer
         }
 
         if ($facts->tier === PuzzledTier::Community) {
-            $caption = $this->translator->trans('puzzled.card.community_numbers', ['%year%' => $facts->year], locale: $locale);
-            [$size, $lines] = PuzzledCardFonts::fit($caption, PuzzledCardFonts::REGULAR, 28.0, 22.0, $textWidth, 1);
+            $kindLine = $this->translator->trans('puzzled.card.community', locale: $locale);
+            [$size, $lines] = PuzzledCardFonts::fit($kindLine, PuzzledCardFonts::REGULAR, 28.0, 22.0, $textWidth, 2);
             [$ascent, $descent] = PuzzledCardFonts::lineMetrics(PuzzledCardFonts::REGULAR, $size);
-            $texts[] = $this->line($canvas, $lines[0] ?? $caption, PuzzledCardFonts::REGULAR, $size, $left, $y, $textWidth, 'center', $background);
-            $y += $ascent + $descent + 4;
+
+            foreach ($lines as $line) {
+                $texts[] = $this->line($canvas, $line, PuzzledCardFonts::REGULAR, $size, $left, $y, $textWidth, 'center', $background);
+                $y += $ascent + $descent;
+            }
+
+            $y += 4;
         }
 
         $y += 14;

@@ -53,6 +53,9 @@ final class PuzzledCardFonts
         'del', 'los', 'las', 'una', 'unos', 'unas', 'con', 'por', 'sin', 'para', 'como', 'tus', 'sus',
         'der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines', 'und', 'mit', 'für', 'zum', 'zur', 'vom', 'von', 'van',
         'pro', 'při', 'nad', 'pod', 'před', 'mezi',
+        // Possessives go with their noun too: mein Puzzlejahr, můj rok, notre année
+        'our', 'your', 'their', 'mein', 'meine', 'dein', 'deine', 'unser', 'unsere', 'můj', 'moje', 'tvůj', 'tvoje', 'náš', 'naše',
+        'notre', 'votre', 'nos', 'vos', 'nuestra', 'nuestro', 'nuestras', 'nuestros',
     ];
 
     /** @var array<string, array<int, true>> */

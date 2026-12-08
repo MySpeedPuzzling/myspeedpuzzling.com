@@ -1,0 +1,43 @@
+{# People and places. Co-puzzlers come resolved for the viewer (GetYearRecap): people the viewer hides are not there,
+   a private player is masked - shown as "a puzzler" with a plain piece: no id, no code, no name, no link, no avatar
+   anywhere in the markup. Events are the publicly visible ones only, as tickets (month only - the day of a result is not
+   always known). #}
+{%- set people = recap.coPuzzlers -%}
+{%- set names = people|map(person => person.isMasked ? 'puzzled.story.together.someone'|trans : player_display_name(person.name, person.code)) -%}
+{%- set colours = ['#ffffff', '#fe696a', '#42d697', '#a3a7ff', '#ff8a5b'] -%}
+<p class="pz-k pz-pop">{{ (people is not empty ? 'puzzled.story.together.kicker' : 'puzzled.story.together.kicker_places')|trans }}</p>
+{%- if people is not empty -%}
+    <p class="pz-mid pz-mid--small pz-pop" style="--d:.1s">{{ 'puzzled.story.together.title'|trans({'%count%': people|length}) }}</p>
+    <div class="pz-avs" aria-hidden="true">
+        {%- for person in people -%}
+            {%- if person.isMasked -%}
+                <span style="background:{{ colours[loop.index0 % colours|length] }};--i:{{ loop.index0 }}"><svg viewBox="0 0 100 100"><use href="#pz-pc" fill="#1b2033"/></svg></span>
+            {%- else -%}
+                <span style="background:{{ colours[loop.index0 % colours|length] }};--i:{{ loop.index0 }}">{{ names[loop.index0]|trim('#')|first|upper }}</span>
+            {%- endif -%}
+        {%- endfor -%}
+    </div>
+    <p class="pz-t pz-pop" style="--d:.6s">
+        {%- if names|length == 1 -%}
+            {{ 'puzzled.story.together.most_often_one'|trans({'%first%': names[0]}) }}
+        {%- else -%}
+            {{ 'puzzled.story.together.most_often'|trans({'%first%': names[0], '%others%': names|slice(1)|join(', ')}) }}
+        {%- endif -%}
+    </p>
+{%- else -%}
+    <p class="pz-mid pz-mid--small pz-pop" style="--d:.1s">{{ 'puzzled.story.together.events'|trans({'%count%': recap.events|length}) }}</p>
+{%- endif -%}
+{%- if recap.events is not empty -%}
+    {%- set tilt = [{r: '-2.5deg', x: '0cqw'}, {r: '1.5deg', x: '5cqw'}, {r: '-1.5deg', x: '1cqw'}] -%}
+    <div class="pz-tix">
+        {%- for event in recap.events|slice(0, 3) -%}
+            <div style="--r:{{ tilt[loop.index0].r }};--x:{{ tilt[loop.index0].x }};--i:{{ loop.index0 }}">
+                <b>{{ event.name }}</b>
+                {{ event.date|events_date('LLLL') }} · {{ 'puzzled.story.together.event_puzzles'|trans({'%count%': event.solves}) }}
+            </div>
+        {%- endfor -%}
+    </div>
+    {%- if recap.events|length > 3 -%}
+        <p class="pz-s">{{ 'puzzled.story.together.more_events'|trans({'%count%': recap.events|length - 3}) }}</p>
+    {%- endif -%}
+{%- endif -%}

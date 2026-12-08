@@ -1,0 +1,21 @@
+{# The year month by month: solves per month as a strip (the busiest month in sun yellow), the days with a puzzle, the
+   longest run of days in a row - only when the player did not turn streaks off (GetYearRecap leaves it out then). #}
+{%- set most = max(recap.months) -%}
+<p class="pz-k pz-pop">{{ 'puzzled.story.calendar.kicker'|trans({'%year%': year}) }}</p>
+<p class="pz-mid pz-pop" style="--d:.1s">{{ 'puzzled.story.calendar.days'|trans({'%count%': recap.activeDays}) }}</p>
+<div class="pz-months" role="list" aria-label="{{ 'puzzled.story.calendar.months'|trans }}">
+    {%- for count in recap.months -%}
+        {%- set month = date(year ~ '-' ~ '%02d'|format(loop.index) ~ '-01') -%}
+        <div role="listitem" aria-label="{{ month|events_date('LLLL') }}: {{ 'puzzled.story.calendar.month_puzzles'|trans({'%count%': count}) }}">
+            {%- if count > 0 %}<small style="--i:{{ loop.index0 }}" aria-hidden="true">{{ count }}</small>{% endif -%}
+            <i class="{{ count == 0 ? 'pz-zero' : (recap.bestMonth == loop.index ? 'pz-best') }}" style="--i:{{ loop.index0 }};--h:{{ most > 0 ? (count / most * 78)|round(1) : 0 }}%"></i>
+            <b aria-hidden="true">{{ month|events_date('LLLLL') }}</b>
+        </div>
+    {%- endfor -%}
+</div>
+{%- if recap.streak is not null -%}
+    <p class="pz-t pz-pop" style="--d:1.8s">{{ 'puzzled.story.calendar.streak'|trans({'%count%': recap.streak.days, '%dates%': events_date_range(recap.streak.from, recap.streak.to, 'MMMMd')}) }}</p>
+{%- endif -%}
+{%- if recap.bestMonth is not null -%}
+    <p class="pz-s">{{ 'puzzled.story.calendar.best_month'|trans({'%month%': date(year ~ '-' ~ '%02d'|format(recap.bestMonth) ~ '-01')|events_date('LLLL')}) }}</p>
+{%- endif -%}

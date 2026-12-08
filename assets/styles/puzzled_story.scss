@@ -1,0 +1,1368 @@
+// Puzzled 2026, the year-in-review story (templates/puzzled/story.html.twig, docs/features/puzzled-2026.md "The story
+// page"). Its own stylesheet in its own Encore entry `puzzled_story` - nothing of the site's `app.css`.
+//
+// Sizes are container query units of the story frame (`cqw`), so the story scales as one picture: a phone fills the
+// screen with it, a desktop shows it in a phone-sized frame on the current slide's colours. Only transform and
+// opacity animate; `prefers-reduced-motion` shows every slide finished and still.
+
+@property --pz-g1 {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #fe696a;
+}
+
+@property --pz-g2 {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #4e54c8;
+}
+
+$sun: #ffc857;
+$coral: #fe696a;
+$indigo: #4e54c8;
+$navy: #1b2033;
+$mint: #42d697;
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    height: 100%;
+    background: #0c0e15;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+body {
+    color: #fff;
+    font: 16px/1.4 Rubik, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pz-visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+}
+
+// ---------------------------------------------------------------- the stage (page) and the frame (story)
+
+.pz-stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+    background:
+        radial-gradient(60% 70% at 30% 35%, color-mix(in srgb, var(--pz-g1) 55%, transparent), transparent 70%),
+        radial-gradient(55% 65% at 72% 70%, color-mix(in srgb, var(--pz-g2) 55%, transparent), transparent 70%),
+        #0c0e15;
+    transition: --pz-g1 .9s, --pz-g2 .9s;
+}
+
+.pz-admin {
+    flex: none;
+    margin: 0;
+    padding: 6px 12px;
+    background: $sun;
+    color: $navy;
+    font-size: 13px;
+    line-height: 1.3;
+    text-align: center;
+}
+
+// Desktop only: a minimal bar with the way out
+.pz-topbar {
+    display: none;
+}
+
+.pz-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    container-type: size;
+}
+
+// Phones: the story fills the screen (inside the safe areas); a wide screen gets a 9:16 column in the middle
+.pz-frame {
+    position: relative;
+    width: min(100cqw, 100cqh * 9 / 16);
+    height: min(100cqh, 100cqw * 21 / 9);
+    overflow: hidden;
+    container-type: inline-size;
+    background: #000;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.pz-arrow,
+.pz-qr {
+    display: none;
+}
+
+@media (min-width: 768px) and (min-height: 560px) {
+    .pz-topbar {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 24px 0;
+        font-size: 15px;
+
+        a {
+            color: #fff;
+            text-decoration: none;
+            opacity: .85;
+            padding: 8px 4px;
+            border-radius: 8px;
+
+            &:hover {
+                opacity: 1;
+            }
+
+            &:focus-visible {
+                outline: 3px solid $sun;
+                outline-offset: 2px;
+            }
+        }
+
+        b {
+            font-weight: 700;
+        }
+    }
+
+    .pz-wrap {
+        padding: 20px 24px 28px;
+    }
+
+    .pz-frame {
+        width: min(100cqh * 9 / 19.5, 420px);
+        height: auto;
+        aspect-ratio: 9 / 19.5;
+        border-radius: 32px;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 30px 60px -20px rgba(0, 0, 0, .7);
+    }
+
+    .pz-close-in-frame {
+        display: none !important;
+    }
+
+    .pz-arrow {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, .22);
+        background: rgba(255, 255, 255, .08);
+        color: #fff;
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(255, 255, 255, .18);
+        }
+
+        &:disabled {
+            opacity: .3;
+            cursor: default;
+        }
+
+        &:focus-visible {
+            outline: 3px solid $sun;
+            outline-offset: 2px;
+        }
+
+        svg {
+            width: 22px;
+            height: 22px;
+        }
+    }
+
+    // "Continue on your phone" beside the story, while the share slide is open
+    .pz-qr {
+        display: block;
+        position: absolute;
+        left: calc(50% + min(100cqh * 9 / 19.5, 420px) / 2 + 100px);
+        top: 50%;
+        width: 180px;
+        margin: 0;
+        padding: 14px 14px 12px;
+        border-radius: 18px;
+        background: #fff;
+        color: $navy;
+        font-size: 14px;
+        line-height: 1.3;
+        text-align: center;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-50%) scale(.96);
+        transition: opacity .4s, transform .4s, visibility 0s .4s;
+
+        svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+    }
+
+    .pz-stage[data-current="share"] .pz-qr {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(-50%);
+        transition: opacity .4s .3s, transform .4s .3s;
+    }
+}
+
+@media (min-width: 768px) and (min-height: 560px) and (max-width: 1100px) {
+    .pz-stage .pz-qr {
+        display: none;
+    }
+}
+
+// ---------------------------------------------------------------- story chrome: bars, top row
+
+.pz-bars {
+    position: absolute;
+    top: 3.5cqw;
+    left: 4cqw;
+    right: 4cqw;
+    display: flex;
+    gap: 1cqw;
+    z-index: 6;
+    pointer-events: none;
+
+    i {
+        flex: 1;
+        height: .9cqw;
+        min-height: 2px;
+        border-radius: 1cqw;
+        background: rgba(255, 255, 255, .32);
+        overflow: hidden;
+    }
+
+    b {
+        display: block;
+        height: 100%;
+        width: 100%;
+        background: #fff;
+        transform: scaleX(0);
+        transform-origin: left;
+    }
+
+    .pz-done b {
+        transform: scaleX(1);
+    }
+
+    .pz-run b {
+        animation: pz-fill var(--dur, 6.5s) linear forwards;
+    }
+}
+
+.pz-paused .pz-bars .pz-run b {
+    animation-play-state: paused;
+}
+
+@keyframes pz-fill {
+    to {
+        transform: scaleX(1);
+    }
+}
+
+.pz-top {
+    position: absolute;
+    top: 6.5cqw;
+    left: 4cqw;
+    right: 2cqw;
+    display: flex;
+    align-items: center;
+    gap: 2.2cqw;
+    z-index: 6;
+    color: #fff;
+    font-size: 3.6cqw;
+    line-height: 1.2;
+    pointer-events: none;
+
+    .pz-av {
+        flex: none;
+        width: 8cqw;
+        height: 8cqw;
+        border-radius: 50%;
+        background: #fff;
+        display: grid;
+        place-items: center;
+
+        svg {
+            width: 6cqw;
+            height: 6cqw;
+        }
+    }
+
+    .pz-who {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        span {
+            opacity: .8;
+        }
+    }
+
+    .pz-tools {
+        margin-left: auto;
+        display: flex;
+        flex: none;
+    }
+}
+
+.pz-tool {
+    pointer-events: auto;
+    display: grid;
+    place-items: center;
+    width: 11cqw;
+    height: 11cqw;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    text-decoration: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35));
+
+    svg {
+        width: 5.6cqw;
+        height: 5.6cqw;
+        min-width: 20px;
+        min-height: 20px;
+    }
+
+    &:focus-visible {
+        outline: 3px solid $sun;
+        outline-offset: -2px;
+    }
+
+    .pz-icon-on {
+        display: none;
+    }
+
+    &[aria-pressed="true"] {
+        .pz-icon-on {
+            display: block;
+        }
+
+        .pz-icon-off {
+            display: none;
+        }
+    }
+}
+
+// A light slide (`pz-ink`): the bars and the top row turn navy
+.pz-ink-on {
+    .pz-bars i {
+        background: rgba(27, 32, 51, .22);
+    }
+
+    .pz-bars b {
+        background: $navy;
+    }
+
+    .pz-top,
+    .pz-tool {
+        color: $navy;
+        filter: none;
+    }
+}
+
+// ---------------------------------------------------------------- slides
+
+.pz-slides {
+    position: absolute;
+    inset: 0;
+}
+
+.pz-sl {
+    position: absolute;
+    inset: 0;
+    padding: 21cqw 7cqw 8cqw;
+    display: flex;
+    flex-direction: column;
+    color: #fff;
+    background: linear-gradient(160deg, var(--a), var(--b));
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .35s, visibility 0s .35s;
+    overflow: hidden;
+
+    &.pz-on {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity .35s;
+    }
+
+    &.pz-ink {
+        color: $navy;
+    }
+
+    a,
+    button {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+        outline: 3px solid $sun;
+        outline-offset: 2px;
+    }
+}
+
+.pz-k {
+    font-size: 5cqw;
+    font-weight: 500;
+    line-height: 1.25;
+    margin: 0 0 2cqw;
+}
+
+.pz-big {
+    font-size: 20cqw;
+    font-weight: 900;
+    line-height: .9;
+    letter-spacing: -.045em;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    &.pz-big--long {
+        font-size: 15cqw;
+    }
+}
+
+.pz-mid {
+    font-size: 10cqw;
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -.03em;
+    margin: 0;
+    text-wrap: balance;
+
+    &.pz-mid--small {
+        font-size: 7.5cqw;
+    }
+}
+
+.pz-t {
+    font-size: 4.4cqw;
+    line-height: 1.35;
+    margin: 3cqw 0 0;
+    text-wrap: pretty;
+}
+
+.pz-s {
+    font-size: 3.5cqw;
+    line-height: 1.35;
+    opacity: .85;
+    margin: auto 0 0;
+    padding-top: 3cqw;
+}
+
+.pz-pop {
+    opacity: 0;
+    transform: translateY(5cqw) scale(.96);
+}
+
+.pz-on .pz-pop {
+    animation: pz-pop .6s cubic-bezier(.2, 1.4, .4, 1) forwards;
+    animation-delay: var(--d, 0s);
+}
+
+@keyframes pz-pop {
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes pz-fadein {
+    to {
+        opacity: 1;
+    }
+}
+
+.pz-btn {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 3.4cqw;
+    border: 0;
+    border-radius: 6cqw;
+    background: #fff;
+    color: #e8455f;
+    font: 700 4.2cqw/1.2 Rubik, system-ui, sans-serif;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+
+    &.pz-btn--ghost {
+        background: rgba(255, 255, 255, .18);
+        color: #fff;
+    }
+}
+
+// A cover that is missing (no picture, or a secret one): a soft tile with a piece
+.pz-nocover {
+    display: grid;
+    place-items: center;
+    background: linear-gradient(150deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .08));
+
+    svg {
+        width: 40%;
+        height: 40%;
+        opacity: .6;
+    }
+}
+
+// 1 - intro: covers fly into a jigsaw, the title drops in
+.pz-word {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 4cqw;
+    margin: 0;
+    font-size: 17cqw;
+    font-weight: 900;
+    letter-spacing: -.04em;
+    line-height: .95;
+
+    .pz-w {
+        display: inline-flex;
+        white-space: nowrap;
+    }
+
+    .pz-w span {
+        display: inline-block;
+        opacity: 0;
+        transform: translateY(-14cqw) rotate(-12deg);
+    }
+}
+
+.pz-on .pz-word .pz-w span {
+    animation: pz-drop .7s cubic-bezier(.2, 1.5, .4, 1) forwards;
+    animation-delay: calc(var(--i) * 60ms + 1.2s);
+}
+
+@keyframes pz-drop {
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.pz-mos {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 6cqw;
+
+    > .pz-tile {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        opacity: 0;
+    }
+
+    > svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+    }
+}
+
+.pz-on .pz-mos > .pz-tile {
+    animation: pz-fly .9s cubic-bezier(.2, 1.25, .35, 1) forwards;
+    animation-delay: calc(var(--i) * 70ms + .2s);
+}
+
+.pz-on .pz-mos > svg {
+    animation: pz-fadein .5s 1.4s forwards;
+}
+
+@keyframes pz-fly {
+    from {
+        opacity: 0;
+        transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(.7);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+// 2 - pieces: guess first
+.pz-opts {
+    display: grid;
+    gap: 2.4cqw;
+    margin-top: 5cqw;
+
+    button {
+        font: 700 5.4cqw/1.2 Rubik, system-ui, sans-serif;
+        color: #fff;
+        background: rgba(255, 255, 255, .16);
+        border: .5cqw solid rgba(255, 255, 255, .35);
+        border-radius: 4cqw;
+        padding: 3.4cqw;
+        text-align: left;
+        cursor: pointer;
+        transition: transform .2s, background .2s, opacity .2s;
+
+        &:hover {
+            background: rgba(255, 255, 255, .26);
+        }
+
+        &.pz-right {
+            background: #fff;
+            color: $indigo;
+            transform: scale(1.03);
+        }
+
+        &.pz-wrong {
+            opacity: .45;
+        }
+    }
+}
+
+.pz-reveal {
+    display: none;
+}
+
+.pz-answered {
+    .pz-reveal {
+        display: block;
+    }
+
+    .pz-ask {
+        display: none;
+    }
+}
+
+.pz-rain {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 60cqw;
+    pointer-events: none;
+
+    svg {
+        position: absolute;
+        width: 9cqw;
+        height: 9cqw;
+    }
+}
+
+// Hours: the sky wheel
+.pz-sky {
+    position: relative;
+    flex: none;
+    height: 56cqw;
+    margin-top: 4cqw;
+    border-radius: 4cqw;
+    overflow: hidden;
+    background: linear-gradient(#26305a, #3d2f6e);
+}
+
+.pz-wheel {
+    position: absolute;
+    left: 50%;
+    top: 54cqw;
+    width: 80cqw;
+    height: 80cqw;
+    margin-left: -40cqw;
+    margin-top: -40cqw;
+}
+
+.pz-on .pz-wheel {
+    animation: pz-spin 3.2s cubic-bezier(.3, .1, .2, 1) forwards;
+}
+
+@keyframes pz-spin {
+    to {
+        transform: rotate(calc(var(--turns, 4) * 360deg));
+    }
+}
+
+.pz-sun,
+.pz-moon {
+    position: absolute;
+    width: 13cqw;
+    height: 13cqw;
+    border-radius: 50%;
+    left: 33.5cqw;
+}
+
+.pz-sun {
+    top: -6cqw;
+    background: $sun;
+    box-shadow: 0 0 6cqw $sun;
+}
+
+.pz-moon {
+    bottom: -6cqw;
+    background: #eef0f6;
+    box-shadow: inset -3cqw -2cqw 0 #c9cde0;
+}
+
+.pz-hill {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: -12cqw;
+    height: 26cqw;
+    border-radius: 50%;
+    background: #171c33;
+}
+
+// Calendar: the months strip
+.pz-months {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.4cqw;
+    align-items: end;
+    height: 62cqw;
+    margin-top: 6cqw;
+
+    > div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        height: 100%;
+        gap: 1.2cqw;
+    }
+
+    small {
+        font-size: 2.8cqw;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        opacity: 0;
+    }
+
+    i {
+        display: block;
+        width: 100%;
+        height: var(--h);
+        min-height: 1cqw;
+        border-radius: 1.4cqw 1.4cqw .6cqw .6cqw;
+        background: rgba(255, 255, 255, .9);
+        transform: scaleY(0);
+        transform-origin: bottom;
+
+        &.pz-zero {
+            background: rgba(255, 255, 255, .22);
+        }
+
+        &.pz-best {
+            background: $sun;
+        }
+    }
+
+    b {
+        font-size: 3cqw;
+        font-weight: 500;
+        opacity: .85;
+    }
+}
+
+.pz-on .pz-months {
+    i {
+        animation: pz-bar .5s cubic-bezier(.2, 1.2, .4, 1) forwards;
+        animation-delay: calc(var(--i) * 110ms + .3s);
+    }
+
+    small {
+        animation: pz-fadein .4s forwards;
+        animation-delay: calc(var(--i) * 110ms + .7s);
+    }
+}
+
+@keyframes pz-bar {
+    to {
+        transform: none;
+    }
+}
+
+// Colours: the barcode of the year
+.pz-code {
+    flex: none;
+    display: flex;
+    height: 62cqw;
+    margin-top: 5cqw;
+    border-radius: 3cqw;
+    overflow: hidden;
+
+    i {
+        flex: 1;
+        transform: scaleY(0);
+        transform-origin: bottom;
+    }
+}
+
+.pz-on .pz-code i {
+    animation: pz-bar .5s cubic-bezier(.2, 1.2, .4, 1) forwards;
+    animation-delay: calc(var(--i) / var(--n) * 1.5s + .3s);
+}
+
+.pz-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2cqw;
+    margin-top: 4cqw;
+
+    span {
+        display: flex;
+        align-items: center;
+        gap: 1.6cqw;
+        background: rgba(255, 255, 255, .12);
+        border-radius: 6cqw;
+        padding: 1.6cqw 3.2cqw 1.6cqw 1.6cqw;
+        font-size: 3.8cqw;
+        font-weight: 500;
+    }
+
+    i {
+        width: 5cqw;
+        height: 5cqw;
+        border-radius: 50%;
+        box-shadow: 0 0 0 .4cqw rgba(255, 255, 255, .5);
+    }
+}
+
+// First and last: bookends dealt from the sides
+.pz-ends {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4cqw;
+    margin-top: 7cqw;
+
+    figure {
+        margin: 0;
+    }
+
+    .pz-cover {
+        display: block;
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        object-fit: cover;
+        border-radius: 3cqw;
+        box-shadow: 0 3cqw 6cqw rgba(0, 0, 0, .35);
+    }
+
+    figcaption {
+        font-size: 3.4cqw;
+        margin-top: 2cqw;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    b {
+        display: block;
+        font-size: 4.6cqw;
+    }
+
+    figure:first-child {
+        transform: translateX(-60cqw) rotate(-10deg);
+    }
+
+    figure:last-child {
+        transform: translateX(60cqw) rotate(10deg);
+    }
+}
+
+.pz-on .pz-ends figure {
+    animation: pz-home .9s cubic-bezier(.2, 1.2, .4, 1) forwards;
+}
+
+.pz-on .pz-ends figure:last-child {
+    animation-delay: .35s;
+}
+
+@keyframes pz-home {
+    to {
+        transform: rotate(var(--r, 0deg));
+    }
+}
+
+// Biggest: a ghost number and the cover zooming in
+.pz-ghost {
+    position: absolute;
+    top: 30cqw;
+    left: -4cqw;
+    font-size: 42cqw;
+    font-weight: 900;
+    letter-spacing: -.06em;
+    opacity: .12;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.pz-on .pz-ghost {
+    animation: pz-ghost 1.4s cubic-bezier(.2, 1, .3, 1) both;
+}
+
+@keyframes pz-ghost {
+    from {
+        transform: scale(2.2);
+        opacity: 0;
+    }
+}
+
+.pz-zoom {
+    display: block;
+    flex: none;
+    width: 66cqw;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 3cqw;
+    margin: 6cqw auto 0;
+    box-shadow: 0 4cqw 8cqw rgba(0, 0, 0, .45);
+    transform: scale(.4) rotate(-8deg);
+    opacity: 0;
+}
+
+.pz-on .pz-zoom {
+    animation: pz-zoom 1s .3s cubic-bezier(.2, 1.3, .4, 1) forwards;
+}
+
+@keyframes pz-zoom {
+    to {
+        transform: rotate(-3deg);
+        opacity: 1;
+    }
+}
+
+// Speed: the stopwatch
+.pz-dial {
+    flex: none;
+    width: 62cqw;
+    height: 62cqw;
+    margin: 5cqw auto 0;
+
+    svg {
+        width: 100%;
+        height: 100%;
+    }
+}
+
+.pz-hand {
+    transform-origin: 50px 50px;
+    transform: rotate(var(--deg, 0deg));
+}
+
+.pz-on .pz-hand {
+    animation: pz-hand 2s .3s cubic-bezier(.3, .1, .2, 1) both;
+}
+
+@keyframes pz-hand {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(calc(var(--deg, 0deg) + 1440deg));
+    }
+}
+
+// Together: friends and tickets
+.pz-avs {
+    display: flex;
+    margin-top: 5cqw;
+
+    span {
+        flex: none;
+        width: 18cqw;
+        height: 18cqw;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-weight: 900;
+        font-size: 7cqw;
+        color: $navy;
+        border: 1.2cqw solid $sun;
+        margin-right: -3.5cqw;
+        transform: scale(0);
+
+        svg {
+            width: 55%;
+            height: 55%;
+        }
+    }
+}
+
+.pz-on .pz-avs span {
+    animation: pz-boing .6s cubic-bezier(.2, 1.8, .4, 1) forwards;
+    animation-delay: calc(var(--i) * 120ms + .3s);
+}
+
+@keyframes pz-boing {
+    to {
+        transform: none;
+    }
+}
+
+.pz-tix {
+    display: grid;
+    gap: 2.4cqw;
+    margin-top: 6cqw;
+
+    div {
+        width: 74cqw;
+        border-radius: 2.4cqw;
+        background: #fff;
+        color: $navy;
+        padding: 2.6cqw 6cqw;
+        font-size: 3.4cqw;
+        line-height: 1.3;
+        opacity: 0;
+        transform: translateX(70cqw);
+        box-shadow: 0 2cqw 4cqw rgba(0, 0, 0, .2);
+        mask:
+            radial-gradient(circle at 0 50%, transparent 3cqw, #000 3.1cqw) left / 51% 100% no-repeat,
+            radial-gradient(circle at 100% 50%, transparent 3cqw, #000 3.1cqw) right / 51% 100% no-repeat;
+    }
+
+    b {
+        display: block;
+        font-size: 4.6cqw;
+        font-weight: 900;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.pz-on .pz-tix div {
+    animation: pz-fan .7s cubic-bezier(.2, 1.3, .4, 1) forwards;
+    animation-delay: calc(var(--i) * 150ms + .9s);
+}
+
+@keyframes pz-fan {
+    to {
+        opacity: 1;
+        transform: translateX(var(--x)) rotate(var(--r));
+    }
+}
+
+// The last piece: a board with a hole, the piece to place, then the personality
+.pz-board {
+    position: relative;
+    flex: none;
+    margin-top: 6cqw;
+
+    svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 3cqw;
+        overflow: hidden;
+    }
+}
+
+.pz-piece {
+    position: absolute;
+    width: 36.5cqw;
+    height: 36.5cqw;
+    left: 31.75cqw;
+    bottom: 16cqw;
+    z-index: 4;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: grab;
+    touch-action: none;
+    filter: drop-shadow(0 2cqw 2cqw rgba(0, 0, 0, .45));
+
+    svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    &:focus-visible {
+        outline: 3px solid $sun;
+        outline-offset: 4px;
+        border-radius: 4cqw;
+    }
+
+    &.pz-drag {
+        animation: none;
+        cursor: grabbing;
+    }
+
+    &.pz-snap {
+        transition: transform .32s cubic-bezier(.2, 1.3, .4, 1);
+        animation: none;
+    }
+}
+
+.pz-on .pz-piece:not(.pz-drag, .pz-snap) {
+    animation: pz-wig 1.4s ease-in-out .8s infinite;
+}
+
+@keyframes pz-wig {
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+
+    50% {
+        transform: rotate(7deg) translateY(-1cqw);
+    }
+}
+
+.pz-ask2 {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.pz-personality {
+    position: absolute;
+    inset: 0;
+    padding: 21cqw 7cqw 8cqw;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .5s .4s, visibility 0s .9s;
+
+    .pz-emblem {
+        display: block;
+        width: 52cqw;
+        height: 52cqw;
+        margin: 3cqw 0 4cqw;
+        object-fit: contain;
+    }
+}
+
+.pz-solved {
+    .pz-personality {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity .5s .4s;
+    }
+
+    .pz-ask2 {
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity .4s, visibility 0s .4s;
+    }
+
+    .pz-piece {
+        opacity: 0;
+        transition: opacity .3s;
+        pointer-events: none;
+    }
+}
+
+.pz-conf {
+    position: absolute;
+    width: 5cqw;
+    height: 5cqw;
+    pointer-events: none;
+    z-index: 7;
+}
+
+// Community: the odometer and the podium
+.pz-odo {
+    font-size: 12.5cqw;
+    font-weight: 900;
+    letter-spacing: -.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    margin: 1cqw 0 0;
+    white-space: nowrap;
+}
+
+.pz-podium {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.4cqw;
+    align-items: end;
+    margin-top: auto;
+    padding-top: 3cqw;
+
+    > div {
+        text-align: center;
+        font-size: 3cqw;
+        line-height: 1.2;
+        min-width: 0;
+    }
+
+    .pz-cover {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        border-radius: 2.4cqw;
+        margin-bottom: 1.5cqw;
+    }
+
+    b {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+    }
+
+    i {
+        display: block;
+        background: rgba(255, 255, 255, .2);
+        border-radius: 2cqw 2cqw 0 0;
+        margin-top: 1.5cqw;
+        font-style: normal;
+        font-weight: 900;
+        font-size: 6cqw;
+        padding-top: 2cqw;
+        height: var(--h);
+        transform: scaleY(0);
+        transform-origin: bottom;
+    }
+}
+
+.pz-on .pz-podium i {
+    animation: pz-bar .7s cubic-bezier(.2, 1.2, .4, 1) forwards;
+    animation-delay: calc(var(--i) * 200ms + 1.6s);
+}
+
+// See you, single, invite: a few pieces tumbling
+.pz-pieces {
+    position: relative;
+    flex: none;
+    height: 60cqw;
+    margin-top: 4cqw;
+
+    svg {
+        position: absolute;
+        width: var(--s);
+        height: var(--s);
+        left: var(--x);
+        top: var(--y);
+        transform: rotate(var(--r));
+        opacity: 0;
+    }
+}
+
+.pz-on .pz-pieces svg {
+    animation: pz-tumble .8s cubic-bezier(.2, 1.4, .4, 1) forwards;
+    animation-delay: calc(var(--i) * 120ms + .3s);
+}
+
+@keyframes pz-tumble {
+    from {
+        opacity: 0;
+        transform: translateY(-40cqw) rotate(calc(var(--r) - 90deg));
+    }
+
+    to {
+        opacity: 1;
+        transform: rotate(var(--r));
+    }
+}
+
+.pz-single-cover {
+    display: block;
+    flex: none;
+    width: 58cqw;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 3cqw;
+    margin: 6cqw auto 0;
+    box-shadow: 0 4cqw 8cqw rgba(0, 0, 0, .3);
+    transform: scale(.4) rotate(-8deg);
+    opacity: 0;
+}
+
+.pz-on .pz-single-cover {
+    animation: pz-zoom 1s .3s cubic-bezier(.2, 1.3, .4, 1) forwards;
+}
+
+// Share
+.pz-actions {
+    margin-top: auto;
+    display: grid;
+    gap: 2.4cqw;
+    padding-top: 4cqw;
+}
+
+// ---------------------------------------------------------------- reduced motion: every slide finished and still
+
+@media (prefers-reduced-motion: reduce) {
+    .pz-stage {
+        transition: none;
+    }
+
+    .pz-sl,
+    .pz-sl * {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .pz-pop,
+    .pz-word .pz-w span,
+    .pz-mos > .pz-tile,
+    .pz-mos > svg,
+    .pz-months i,
+    .pz-months small,
+    .pz-code i,
+    .pz-ends figure,
+    .pz-zoom,
+    .pz-single-cover,
+    .pz-avs span,
+    .pz-tix div,
+    .pz-podium i,
+    .pz-pieces svg {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+
+    .pz-wheel {
+        transform: none;
+    }
+
+    .pz-tix div {
+        transform: translateX(var(--x)) rotate(var(--r)) !important;
+    }
+
+    .pz-ends figure {
+        transform: rotate(var(--r, 0deg)) !important;
+    }
+
+    .pz-ghost {
+        opacity: .12;
+    }
+
+    .pz-pieces svg {
+        transform: rotate(var(--r)) !important;
+    }
+}

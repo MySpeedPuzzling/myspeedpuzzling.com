@@ -1,0 +1,17 @@
+{# The end: "That was your year", watch it again, close. The share buttons come with the share images (M3) - in the
+   marked block below, never in an admin's preview. #}
+{%- import 'puzzled/_macros.html.twig' as pz -%}
+{%- set own = recap is not null and recap.solves > 0 -%}
+<p class="pz-k pz-pop">{{ (own ? 'puzzled.story.share.kicker' : 'puzzled.story.share.kicker_guest')|trans({'%year%': year}) }}</p>
+<p class="pz-mid pz-pop" style="--d:.1s">{{ 'puzzled.story.share.title'|trans }}</p>
+{{ pz.tumble(['#ffffff', '#ffc857', '#4e54c8', '#ffe1e1', '#1b2033']) }}
+<div class="pz-actions">
+    {%- if not isAdminPreview -%}
+        {# ===== M3: SHARE BUTTONS GO HERE (the share images: Story 9:16 + og; Web Share / native `share` bridge) ===== #}
+        <div data-testid="puzzled-share-slot" hidden></div>
+    {%- endif -%}
+    <button type="button" class="pz-btn" data-action="puzzled-story#replay">{{ 'puzzled.story.share.replay'|trans }}</button>
+    {%- if is_web() -%}
+        <a class="pz-btn pz-btn--ghost" href="{{ closeUrl }}">{{ 'puzzled.story.close'|trans }}</a>
+    {%- endif -%}
+</div>

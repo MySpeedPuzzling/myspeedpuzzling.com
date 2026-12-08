@@ -1,22 +1,159 @@
-{% extends 'base.html.twig' %}
+<!DOCTYPE html>
+{# Puzzled 2026, the year-in-review story (PuzzledStoryController, docs/features/puzzled-2026.md "The story page"): the
+   viewer's own year, or an admin's read-only preview of another player's (`isAdminPreview` - no share, no public-page
+   toggle). Standalone on purpose - a story, not a page of the site: no header or footer (a desktop gets a minimal bar
+   with the way out), its own small Encore entry `puzzled_story` (assets/puzzled_story.js). In the native apps (a
+   full-screen modal, NativePathConfiguration::FULL_SCREEN_STORY_ROUTES) the page adds Turbo (`live_entry_native`): their
+   WebView finishes a visit only on a page that runs it; the shell's own close / Android's system Back ends the story.
 
-{# Puzzled 2026 (PuzzledStoryController): the viewer's own year, or an admin's read-only preview of another player's
-   (`isAdminPreview` - no share, no public-page toggle). A placeholder until the story itself lands (M2).
-   "Puzzled 2026" is the brand name in every locale - never a translation key. #}
-{% block title %}Puzzled 2026{% endblock %}
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+   The slides and their order come from StoryPlan (a slide without its facts is not rendered at all); each slide is a
+   partial `slides/_<name>.html.twig`. The background colour is set before first paint (inline style) - no white flash,
+   in the apps neither. "Puzzled 2026" is the brand name in every locale - never a translation key.
 
-{% block content %}
+   Variables: owner (PlayerProfile), isAdminPreview, recap (null|YearRecap), plan (StoryPlan), year, phoneQr (null|svg). #}
+{%- set name = player_display_name(owner.playerName, owner.code) -%}
+{%- set looks = {
+    intro: {a: '#fe696a', b: '#4e54c8', g1: '#fe696a', g2: '#4e54c8'},
+    pieces: {a: '#5b61d6', b: '#2f3492', g1: '#4e54c8', g2: '#8f6bff'},
+    single: {a: '#ffd36e', b: '#ff9f5a', g1: '#ffc857', g2: '#ff9f5a', ink: true},
+    hours: {a: '#1b2033', b: '#3a2f6b', g1: '#3a2f6b', g2: '#ffc857'},
+    calendar: {a: '#fe696a', b: '#c63a63', g1: '#fe696a', g2: '#ffc857'},
+    colours: {a: '#17171f', b: '#26232f', g1: recap.colours.chips[0].hex ?? '#d5814c', g2: recap.colours.chips[1].hex ?? '#478cc2'},
+    first_last: {a: '#4e54c8', b: '#2b2f7a', g1: '#4e54c8', g2: '#e8455f'},
+    biggest: {a: '#2b1d4f', b: '#120d26', g1: '#2b1d4f', g2: '#ffc857'},
+    speed: {a: '#ff8a5b', b: '#fe696a', g1: '#ff8a5b', g2: '#4e54c8'},
+    together: {a: '#ffc857', b: '#f5a524', g1: '#ffc857', g2: '#fe696a', ink: true},
+    last_piece: {a: '#1b2033', b: '#0d1020', g1: '#4e54c8', g2: '#fe696a'},
+    see_you: {a: '#1f9e6b', b: '#0f6e4c', g1: '#1f9e6b', g2: '#ffc857'},
+    community: {a: '#4e54c8', b: '#2b2f7a', g1: '#4e54c8', g2: '#42d697'},
+    invite: {a: '#1f9e6b', b: '#0f6e4c', g1: '#1f9e6b', g2: '#4e54c8'},
+    share: {a: '#fe696a', b: '#e8455f', g1: '#fe696a', g2: '#ffc857'},
+} -%}
+{#- The way out on the web: the player's profile (the apps close the modal natively) -#}
+{%- set closeUrl = path('player_profile', {playerId: owner.playerId}) -%}
+<html lang="{{ app.request.locale }}" style="background:#0c0e15">
+<head>
+    <meta charset="UTF-8">
+    <title>Puzzled 2026 · {{ name }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="theme-color" content="#0c0e15">
+    <meta name="color-scheme" content="dark">
+    {# Every layout the apps visit carries it (NativeSnapshotCacheTest): Back never shows an old copy of a story #}
+    <meta name="turbo-cache-control" content="no-cache">
+
+    {{ include('_asset_self_heal.html.twig') }}
+
+    {{ include('_stale_document_check.html.twig') }}
+
+    <link rel="preload" href="{{ asset('fonts/rubik/rubik-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}?v=2">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}?v=2">
+
+    {# The background before anything else paints (no white flash); Rubik as the site declares it, with the heavy
+       weights the story's figures use (the variable font reaches 900) #}
+    <style>html,body{background:#0c0e15;margin:0;color:#fff}@font-face{font-family:Rubik;font-style:normal;font-weight:300 900;font-display:swap;src:url({{ asset('fonts/rubik/rubik-latin-ext.woff2') }}) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Rubik;font-style:normal;font-weight:300 900;font-display:swap;src:url({{ asset('fonts/rubik/rubik-latin.woff2') }}) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
+    {{ encore_entry_link_tags('puzzled_story') }}
+    {{ encore_entry_script_tags('puzzled_story') }}
+    {% if is_native_app() %}
+        {# The native apps (Hotwire Native) finish a visit only on a page that runs Turbo - assets/live_entry_native.js (drive off) #}
+        {{ encore_entry_script_tags('live_entry_native') }}
+    {% endif %}
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><path id="pz-pc" d="{{ puzzled_piece_path() }}"/></defs></svg>
+
+<div class="pz-stage"
+     style="--pz-g1:{{ looks[plan.slides|first].g1 }};--pz-g2:{{ looks[plan.slides|first].g2 }}"
+     data-current="{{ plan.slides|first }}"
+     data-controller="puzzled-story"
+     data-puzzled-story-status-text-value="{{ 'puzzled.story.status'|trans({'%current%': '%current%', '%total%': '%total%'}) }}"
+     data-puzzled-story-pause-label-value="{{ 'puzzled.story.pause'|trans }}"
+     data-puzzled-story-play-label-value="{{ 'puzzled.story.play'|trans }}"
+     data-action="puzzled:resolved->puzzled-story#resolved">
+
     {% if isAdminPreview %}
-        <div class="alert alert-warning mb-3" role="status" data-testid="puzzled-admin-preview">
-            <i class="ci-eye me-1" aria-hidden="true"></i>
-            {{ 'puzzled.admin_preview'|trans({'%player%': player_display_name(owner.playerName, owner.code)}) }}
-        </div>
+        <p class="pz-admin" role="status" data-testid="puzzled-admin-preview">{{ 'puzzled.admin_preview'|trans({'%player%': name}) }}</p>
     {% endif %}
 
-    <section class="py-4" data-testid="puzzled-story">
-        <h1 class="h2 mb-1">Puzzled 2026</h1>
-        <p class="lead mb-3">{{ player_display_name(owner.playerName, owner.code) }}</p>
-        <p class="text-body-secondary mb-0">{{ 'puzzled.placeholder'|trans }}</p>
-    </section>
-{% endblock %}
+    {% if is_web() %}
+        <header class="pz-topbar">
+            <a href="{{ path('homepage') }}"><b>MySpeedPuzzling</b></a>
+            <a href="{{ closeUrl }}">{{ 'puzzled.story.close'|trans }} ✕</a>
+        </header>
+    {% endif %}
+
+    <div class="pz-wrap">
+        <button type="button" class="pz-arrow" data-puzzled-story-target="prev" data-action="puzzled-story#prev" aria-label="{{ 'puzzled.story.previous'|trans }}" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+
+        <div class="pz-frame"
+             data-puzzled-story-target="frame"
+             data-testid="puzzled-story"
+             role="region"
+             aria-roledescription="{{ 'puzzled.story.roledescription'|trans }}"
+             aria-label="Puzzled 2026"
+             data-action="pointerdown->puzzled-story#pointerDown pointerup->puzzled-story#pointerUp pointercancel->puzzled-story#pointerCancel">
+
+            <div class="pz-bars" aria-hidden="true">
+                {%- for slide in plan.slides -%}
+                    <i data-puzzled-story-target="bar" data-action="animationend->puzzled-story#barEnded"><b></b></i>
+                {%- endfor -%}
+            </div>
+
+            <div class="pz-top">
+                <span class="pz-av" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#pz-pc" fill="#fe696a"/></svg></span>
+                <span class="pz-who"><b>Puzzled 2026</b> <span>· {{ name }}</span></span>
+                <span class="pz-tools">
+                    <button type="button" class="pz-tool" data-puzzled-story-target="pause" data-action="puzzled-story#togglePause" aria-pressed="false" aria-label="{{ 'puzzled.story.pause'|trans }}">
+                        <svg class="pz-icon-off" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>
+                        <svg class="pz-icon-on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8v14.4c0 .8.9 1.3 1.6.9l11.2-7.2c.6-.4.6-1.3 0-1.7L8.6 3.9C7.9 3.5 7 4 7 4.8z"/></svg>
+                    </button>
+                    {% if is_web() %}
+                        <a class="pz-tool pz-close-in-frame" href="{{ closeUrl }}" aria-label="{{ 'puzzled.story.close'|trans }}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </a>
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="pz-slides">
+                {%- for slide in plan.slides -%}
+                    {%- set look = looks[slide] -%}
+                    {%- set waiting = slide in constant('SpeedPuzzling\\Web\\Value\\Puzzled\\StoryPlan::WAITING') and (slide != 'pieces' or plan.guess is not null) -%}
+                    <section class="pz-sl{{ look.ink ?? false ? ' pz-ink' }}{{ loop.first ? ' pz-on' }}"
+                             style="--a:{{ look.a }};--b:{{ look.b }}"
+                             data-puzzled-story-target="slide"
+                             data-slide="{{ slide }}"
+                             data-testid="puzzled-slide-{{ slide }}"
+                             data-g1="{{ look.g1 }}"
+                             data-g2="{{ look.g2 }}"
+                             {% if waiting %}data-wait{% endif %}
+                             {% if slide == 'pieces' and plan.guess is not null %}data-controller="puzzled-guess" data-puzzled-guess-right-text-value="{{ 'puzzled.story.pieces.right'|trans }}" data-puzzled-guess-close-text-value="{{ 'puzzled.story.pieces.close'|trans }}"{% endif %}
+                             {% if slide == 'last_piece' %}data-controller="puzzled-last-piece" data-puzzled-last-piece-cols-value="4" data-puzzled-last-piece-col-value="2" data-puzzled-last-piece-row-value="1"{% endif %}
+                             aria-label="{{ 'puzzled.story.status'|trans({'%current%': loop.index, '%total%': loop.length}) }}"
+                             {% if not loop.first %}inert aria-hidden="true"{% endif %}>
+                        {{ include('puzzled/slides/_' ~ slide ~ '.html.twig', {eager: loop.index0 < 2}) }}
+                    </section>
+                {%- endfor -%}
+            </div>
+
+            <p class="pz-visually-hidden" aria-live="polite" data-puzzled-story-target="status"></p>
+        </div>
+
+        <button type="button" class="pz-arrow" data-puzzled-story-target="next" data-action="puzzled-story#next" aria-label="{{ 'puzzled.story.next'|trans }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+
+        {% if phoneQr is not null and is_web() %}
+            <figure class="pz-qr" aria-hidden="true">
+                {{ phoneQr|raw }}
+                <figcaption>{{ 'puzzled.story.share.phone'|trans }}</figcaption>
+            </figure>
+        {% endif %}
+    </div>
+</div>
+</body>
+</html>

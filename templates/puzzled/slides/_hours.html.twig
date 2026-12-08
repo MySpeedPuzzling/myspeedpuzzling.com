@@ -1,0 +1,12 @@
+{# Hours on the clock: known times only ("about"); the sky turns once per day it adds up to (1-6 turns) #}
+<p class="pz-k pz-pop">{{ 'puzzled.story.hours.kicker'|trans }}</p>
+<p class="pz-big" data-count="{{ plan.hours }}">{{ plan.hours|format_number }}</p>
+<p class="pz-mid pz-pop" style="--d:.2s">{{ 'puzzled.story.hours.unit'|trans({'%count%': plan.hours}) }}</p>
+<div class="pz-sky" aria-hidden="true">
+    <div class="pz-wheel" style="--turns:{{ max(1, min(6, plan.hoursDays)) }}"><span class="pz-sun"></span><span class="pz-moon"></span></div>
+    <div class="pz-hill"></div>
+</div>
+{%- if plan.hoursDays >= 1 -%}
+    <p class="pz-t pz-pop" style="--d:2.4s">{{ 'puzzled.story.hours.days'|trans({'%days%': plan.hoursDays, '%hours%': plan.hoursRest}) }}</p>
+{%- endif -%}
+<p class="pz-s">{{ 'puzzled.story.hours.untimed'|trans }}</p>

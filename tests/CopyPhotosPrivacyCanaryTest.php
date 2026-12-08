@@ -15,6 +15,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\CopyPhotoLimits;
+use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -27,6 +29,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class CopyPhotosPrivacyCanaryTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     private const string OWNER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string OTHER = PlayerFixture::PLAYER_REGULAR;
 
@@ -292,6 +296,33 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
     {
         foreach ([...$secrets, 'private/copies', 'private%2Fcopies', 'private\/copies', 'X-Amz-Signature', 'X-Amz-Credential', '-thumb.jpg'] as $secret) {
             self::assertStringNotContainsString($secret, $content, $where . ' carries ' . $secret);
+        }
+    }
+
+    /**
+     * Puzzled 2026, the story page (docs/features/puzzled-2026.md): the owner solved the puzzles of the photographed
+     * copies this year - the story shows the puzzles' own pictures, never a photo of the copy: to the owner, to an
+     * admin's preview of it, to anybody else's own story
+     */
+    public function testThePuzzledStoryCarriesNothingOfThem(): void
+    {
+        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+
+        try {
+            $browser = self::createClient();
+            $secrets = $this->ownerWithPhotos();
+            $connection = self::getContainer()->get(Connection::class);
+            YearRecapSeeding::result($connection, self::OWNER, PuzzleFixture::PUZZLE_500_01, '2026-02-02 10:00:00');
+            YearRecapSeeding::result($connection, self::OWNER, PuzzleFixture::PUZZLE_500_03, '2026-03-03 10:00:00');
+
+            foreach ([self::OWNER => '/en/puzzled/2026', PlayerFixture::PLAYER_ADMIN => '/en/puzzled/2026?as=player4', self::OTHER => '/en/puzzled/2026'] as $viewer => $url) {
+                TestingLogin::asPlayer($browser, $viewer);
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                $this->assertCarriesNoPhoto((string) $browser->getResponse()->getContent(), $secrets, $url);
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
         }
     }
 }

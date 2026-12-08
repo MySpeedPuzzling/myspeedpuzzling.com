@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Puzzled;
+
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+
+/**
+ * The Puzzled 2026 story page (docs/features/puzzled-2026.md "The story page"): which slides each tier tells, a slide
+ * whose fact is missing is not there at all, and an admin's preview offers nothing to share.
+ */
+final class PuzzledStoryControllerTest extends WebTestCase
+{
+    use OverridesFeatureFlagEnv;
+
+    private KernelBrowser $browser;
+    private Connection $database;
+
+    protected function setUp(): void
+    {
+        $this->overrideFeatureFlagEnv('PUZZLED_2026', false);
+        $this->browser = self::createClient();
+        $this->database = self::getContainer()->get(Connection::class);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+
+        parent::tearDown();
+    }
+
+    public function testAFullYear(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'storyfull', name: 'Fiona Full');
+        $friendId = YearRecapSeeding::player($this->database, 'storyfriend', name: 'Fred Friend');
+
+        foreach ([PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02, PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::PUZZLE_1000_02, PuzzleFixture::PUZZLE_1500_01] as $k => $puzzleId) {
+            YearRecapSeeding::result($this->database, $playerId, $puzzleId, sprintf('2026-0%d-1%d 10:00:00', $k + 1, $k), seconds: 2000 + $k * 300);
+        }
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_03, '2026-07-01 10:00:00', team: [$friendId]);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_03, '2026-08-01 10:00:00', competitionId: CompetitionFixture::COMPETITION_WJPC_2024);
+        YearRecapSeeding::colours($this->database, PuzzleFixture::PUZZLE_500_01, [['hex' => '#3366cc', 'share' => 0.5, 'family' => 'blue']], ['blue' => 0.5]);
+
+        $crawler = $this->adminPreviewOf('storyfull');
+
+        self::assertSame(
+            ['intro', 'pieces', 'hours', 'calendar', 'colours', 'first_last', 'biggest', 'speed', 'together', 'last_piece', 'community', 'share'],
+            self::slides($crawler),
+        );
+        // One progress bar per slide
+        self::assertCount(12, $crawler->filter('.pz-bars i'));
+        self::assertStringContainsString('Fred Friend', $crawler->filter('[data-testid="puzzled-slide-together"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="puzzled-slide-last_piece"] img.pz-emblem'));
+        // The guess: three "about" answers, one right
+        self::assertCount(3, $crawler->filter('[data-testid="puzzled-slide-pieces"] [data-correct]'));
+        self::assertCount(1, $crawler->filter('[data-testid="puzzled-slide-pieces"] [data-correct="1"]'));
+    }
+
+    public function testAMissingFactSkipsItsSlide(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'storyplain');
+
+        // Five solos, nobody else, no colour analysis, no time at all (unfinished results carry no time either)
+        foreach ([PuzzleFixture::PUZZLE_1000_01, PuzzleFixture::PUZZLE_1000_02, PuzzleFixture::PUZZLE_1000_03, PuzzleFixture::PUZZLE_1000_04, PuzzleFixture::PUZZLE_1000_05] as $k => $puzzleId) {
+            YearRecapSeeding::result($this->database, $playerId, $puzzleId, sprintf('2026-0%d-05 10:00:00', $k + 1), seconds: null);
+        }
+
+        $slides = self::slides($this->adminPreviewOf('storyplain'));
+
+        foreach (['colours', 'together', 'hours', 'speed'] as $missing) {
+            self::assertNotContains($missing, $slides, "{$missing} has no facts");
+        }
+        self::assertContains('pieces', $slides);
+        self::assertContains('calendar', $slides);
+    }
+
+    public function testAShortYear(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'storyshort');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2026-02-02 10:00:00');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2026-03-03 10:00:00');
+
+        $slides = self::slides($this->adminPreviewOf('storyshort'));
+
+        self::assertSame('intro', $slides[0]);
+        self::assertContains('pieces', $slides);
+        self::assertContains('see_you', $slides);
+        self::assertNotContains('last_piece', $slides);
+        self::assertSame('share', $slides[count($slides) - 1]);
+    }
+
+    public function testASingleYear(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'storysingle');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-05-05 10:00:00', seconds: 5400);
+
+        self::assertSame(['intro', 'single', 'hours', 'see_you', 'community', 'share'], self::slides($this->adminPreviewOf('storysingle')));
+    }
+
+    public function testACommunityYear(): void
+    {
+        YearRecapSeeding::player($this->database, 'storynone');
+
+        $crawler = $this->adminPreviewOf('storynone');
+
+        self::assertSame(['intro', 'community', 'invite', 'share'], self::slides($crawler));
+        // The preview never invites anybody to add a puzzle on their behalf
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-slide-invite"] a'));
+    }
+
+    public function testTheAdminPreviewHasNothingToShare(): void
+    {
+        YearRecapSeeding::player($this->database, 'storypreview');
+
+        $crawler = $this->adminPreviewOf('storypreview');
+
+        self::assertCount(1, $crawler->filter('[data-testid="puzzled-admin-preview"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-share-slot"]'));
+        self::assertCount(0, $crawler->filter('.pz-qr'));
+    }
+
+    public function testTheOwnStoryHasTheShareSlotAndThePhoneCode(): void
+    {
+        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+        self::ensureKernelShutdown();
+        $this->browser = self::createClient();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/puzzled/2026');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-admin-preview"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="puzzled-share-slot"]'));
+        self::assertCount(1, $crawler->filter('.pz-qr svg'));
+        self::assertSame('share', self::slides($crawler)[count(self::slides($crawler)) - 1]);
+        // No white flash: the background is there before any stylesheet
+        self::assertStringContainsString('<html lang="en" style="background:#0c0e15">', (string) $this->browser->getResponse()->getContent());
+    }
+
+    private function adminPreviewOf(string $code): Crawler
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $this->browser->request('GET', '/en/puzzled/2026?as=' . $code);
+        self::assertResponseIsSuccessful();
+
+        return $crawler;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function slides(Crawler $crawler): array
+    {
+        return $crawler->filter('[data-slide]')->each(static fn (Crawler $slide): string => (string) $slide->attr('data-slide'));
+    }
+}

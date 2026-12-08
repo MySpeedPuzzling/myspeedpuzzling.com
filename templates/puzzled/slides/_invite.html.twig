@@ -1,0 +1,11 @@
+{# A year without a solve yet: an invitation to log one (the story fills itself in from the first puzzle) #}
+{%- import 'puzzled/_macros.html.twig' as pz -%}
+<p class="pz-k pz-pop">{{ 'puzzled.story.invite.kicker'|trans({'%year%': year}) }}</p>
+<p class="pz-mid pz-pop" style="--d:.1s">{{ 'puzzled.story.invite.title'|trans }}</p>
+{{ pz.tumble(['#ffc857', '#ffffff', '#a3a7ff', '#fe696a', '#42d697']) }}
+<p class="pz-t pz-pop" style="--d:.9s">{{ 'puzzled.story.invite.text'|trans }}</p>
+{%- if not isAdminPreview -%}
+    <div class="pz-actions">
+        <a class="pz-btn" href="{{ path('puzzle_add') }}" data-turbo="false">{{ 'puzzled.story.invite.add'|trans }}</a>
+    </div>
+{%- endif -%}

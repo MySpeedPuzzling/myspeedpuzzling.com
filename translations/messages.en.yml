@@ -19052,4 +19052,140 @@ popular_puzzles:
         show_all_time: "Show all time"
 puzzled:
     admin_preview: "Admin preview: the year of %player%. Read-only - nothing here can be shared or switched."
-    placeholder: "The story of the year is coming soon."
+    story:
+        status: "Slide %current% of %total%"
+        roledescription: "story"
+        pause: "Pause"
+        play: "Play"
+        close: "Close"
+        previous: "Previous slide"
+        next: "Next slide"
+        puzzle_by: "%puzzle%, %brand%"
+        intro:
+            kicker: "%name%, this was your"
+            kicker_community: "%name%, this was the community's"
+            start: "Tap to start"
+        pieces:
+            quiz: "Quick guess"
+            question: "How many pieces did you place in %year%?"
+            about: "About %pieces%"
+            tap: "Tap an answer"
+            right: "Spot on. You placed"
+            close: "Close! You placed"
+            placed: "You placed"
+            unit: "piece|pieces"
+            area:
+                flat: "Laid side by side, about %area% m² of finished pictures: the floor of a small flat."
+                table_tennis: "Laid side by side, about %area% m² of finished pictures: more than a table tennis table."
+                table: "Laid side by side, about %area% m² of finished pictures: more than a coffee table."
+        hours:
+            kicker: "On the clock, about"
+            unit: "hour|hours"
+            days: "That is %days% days and %hours% hours, if you had done it all in one go."
+            untimed: "Puzzles without a time count too. They just keep their secret."
+        calendar:
+            kicker: "Your %year%, month by month"
+            days: "1 puzzling day|%count% puzzling days"
+            months: "Puzzles per month"
+            month_puzzles: "1 puzzle|%count% puzzles"
+            streak: "Longest run: %count% days in a row, %dates%."
+            best_month: "%month% was your busiest month."
+        colours:
+            kicker: "Your year in colour"
+            three: "%first%, %second% and %third%"
+            two: "%first% and %second%"
+            chip: "%colour% %share%%"
+            note: "One stripe per puzzle, January on the left."
+            family:
+                red: "red"
+                orange: "orange"
+                yellow: "yellow"
+                green: "green"
+                teal: "teal"
+                blue: "blue"
+                purple: "purple"
+                pink: "pink"
+                brown: "brown"
+        first_last:
+            kicker: "How it started, how it ended"
+            title: "Your first and last puzzle of the year"
+            still_time: "There's still time to change the last one."
+        biggest:
+            kicker: "Your biggest one"
+        speed:
+            kicker: "Your fastest %pieces%-piece puzzle"
+            new_best: "A new personal best. Your best before was %before%."
+            first_best: "Your first %pieces%-piece time, and already your personal best."
+            waiting: "Your best ever, %best%, is still waiting to be beaten."
+        together:
+            kicker: "Better together"
+            kicker_places: "People and places"
+            title: "You puzzled with friends this year"
+            someone: "a puzzler"
+            most_often_one: "Most often with %first%."
+            most_often: "Most often with %first%, then %others%."
+            events: "1 event|%count% events"
+            event_puzzles: "1 puzzle|%count% puzzles"
+            more_events: "And 1 more event.|And %count% more events."
+        last_piece:
+            kicker: "One piece is missing"
+            title: "Place it to find your puzzle personality"
+            hint: "Drag the piece into the gap, or tap it"
+            place: "Place the last piece"
+            personality: "Your puzzle personality"
+            one_in: "About 1 in %count% puzzlers share it."
+        see_you:
+            kicker: "That's a wrap on %year%"
+            title: "See you in %next%"
+            text: "Every puzzle you add over the next year puts another piece into your %next% story."
+        single:
+            kicker: "In %year% you finished"
+            title: "One puzzle, and it counts"
+            pieces: "1 piece.|%pieces% pieces."
+            day: "Finished on %date%."
+        community:
+            kicker: "You and %puzzlers% puzzlers placed"
+            kicker_guest: "Together, %puzzlers% puzzlers placed"
+            pieces: "pieces in %year%"
+            percentile: "You finished more puzzles than about %percent%% of them."
+            podium: "Puzzles of the year"
+            puzzlers: "1 puzzler|%puzzlers% puzzlers"
+        invite:
+            kicker: "Your %year% story is waiting"
+            title: "It starts with your first puzzle"
+            text: "Add a puzzle you finished and your year begins to fill in, piece by piece."
+            add: "Add a puzzle"
+        share:
+            kicker: "That was your %year%"
+            kicker_guest: "That was %year%"
+            title: "Thank you for puzzling with us"
+            replay: "Watch again"
+            phone: "Continue on your phone"
+    personality:
+        perfectionist:
+            name: "The Polisher"
+            line: "You come back to a puzzle to make it even smoother."
+        weekender:
+            name: "The Weekend Puzzler"
+            line: "Saturdays and Sundays belong to puzzles."
+        explorer:
+            name: "The Explorer"
+            line: "You try brand after brand."
+        event_regular:
+            name: "The Event Regular"
+            line: "You turn up where puzzlers meet."
+        no_peeking:
+            name: "The No-Peeker"
+            line: "You puzzle without looking at the box."
+        team_player:
+            name: "The Team Player"
+            line: "Puzzles are better together, and you prove it."
+        zen:
+            name: "The Zen Puzzler"
+            line: "You often puzzle just for the joy of it, no clock needed."
+        steady:
+            name: "The Metronome"
+            line: "Month after month, you keep the rhythm."
+        marathoner:
+            name: "The Marathoner"
+            line: "You go for the big ones."

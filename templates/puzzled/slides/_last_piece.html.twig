@@ -1,0 +1,42 @@
+{# The last piece: one piece of a cover is missing - the player drags it in (or taps it, or presses Enter), it snaps,
+   pieces burst out and the personality is revealed (puzzled_last_piece_controller.js). The board is the same jigsaw as
+   everywhere (puzzled_grid_lines 4 × 3), the hole is its cell (2, 1), so the piece fits exactly. A waiting slide. #}
+{%- set picture = recap.biggest ?? (recap.covers|first ?: null) -%}
+{%- set picture = picture is not null and picture.image is not null ? picture : (recap.covers|filter(c => c.image is not null)|first ?: null) -%}
+{%- set image = picture is not null ? picture.image|thumbnail('puzzle_medium') : null -%}
+{%- set hole = puzzled_cell(2, 1, 4, 3, 23) -%}
+{%- set personality = recap.personality.value -%}
+<div class="pz-ask2">
+    <p class="pz-k">{{ 'puzzled.story.last_piece.kicker'|trans }}</p>
+    <p class="pz-mid pz-mid--small">{{ 'puzzled.story.last_piece.title'|trans }}</p>
+    <div class="pz-board" data-puzzled-last-piece-target="board">
+        <svg viewBox="0 0 400 300" aria-hidden="true">
+            <defs><linearGradient id="pz-board-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fe696a"/><stop offset="1" stop-color="#4e54c8"/></linearGradient></defs>
+            <rect width="400" height="300" fill="url(#pz-board-fill)"/>
+            {%- if image -%}<image {{ eager ? 'href' : 'data-href' }}="{{ image }}" width="400" height="300" preserveAspectRatio="xMidYMid slice"/>{%- endif -%}
+            <path data-puzzled-last-piece-target="hole" d="{{ hole }}" fill="#0f1324"/>
+            <path d="{{ puzzled_grid_lines(4, 3, 23) }}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.4" vector-effect="non-scaling-stroke"/>
+        </svg>
+    </div>
+    <p class="pz-s">{{ 'puzzled.story.last_piece.hint'|trans }}</p>
+</div>
+<button class="pz-piece" type="button" data-puzzled-last-piece-target="piece" aria-label="{{ 'puzzled.story.last_piece.place'|trans }}"
+        data-action="pointerdown->puzzled-last-piece#grab pointermove->puzzled-last-piece#move pointerup->puzzled-last-piece#drop pointercancel->puzzled-last-piece#cancel click->puzzled-last-piece#tap">
+    <svg viewBox="165 65 170 170" aria-hidden="true">
+        <defs><clipPath id="pz-hole-clip"><path d="{{ hole }}"/></clipPath></defs>
+        <g clip-path="url(#pz-hole-clip)">
+            <rect width="400" height="300" fill="url(#pz-board-fill)"/>
+            {%- if image -%}<image {{ eager ? 'href' : 'data-href' }}="{{ image }}" width="400" height="300" preserveAspectRatio="xMidYMid slice"/>{%- endif -%}
+        </g>
+        <path d="{{ hole }}" fill="none" stroke="#fff" stroke-width="3"/>
+    </svg>
+</button>
+<div class="pz-personality" aria-live="polite">
+    <p class="pz-k">{{ 'puzzled.story.last_piece.personality'|trans }}</p>
+    <img class="pz-emblem" {{ eager ? 'src' : 'data-src' }}="{{ asset('img/puzzled/emblems/' ~ personality ~ '.svg') }}" alt="" width="208" height="208">
+    <p class="pz-mid">{{ ('puzzled.personality.' ~ personality ~ '.name')|trans }}</p>
+    <p class="pz-t">{{ ('puzzled.personality.' ~ personality ~ '.line')|trans }}</p>
+    {%- if recap.personalityOneIn is not null -%}
+        <p class="pz-s">{{ 'puzzled.story.last_piece.one_in'|trans({'%count%': recap.personalityOneIn}) }}</p>
+    {%- endif -%}
+</div>

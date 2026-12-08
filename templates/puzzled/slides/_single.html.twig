@@ -1,0 +1,13 @@
+{# A year of one puzzle: gently, that one puzzle - its picture, its pieces, its day when known #}
+{%- import 'puzzled/_macros.html.twig' as pz -%}
+{%- set puzzle = recap.covers|first ?: (recap.first.puzzle ?? recap.biggest) -%}
+<p class="pz-k pz-pop">{{ 'puzzled.story.single.kicker'|trans({'%year%': year}) }}</p>
+<p class="pz-mid pz-pop" style="--d:.1s">{{ 'puzzled.story.single.title'|trans }}</p>
+{{ pz.cover(puzzle, 'puzzle_medium', 'pz-single-cover', eager, puzzle.name ?? '') }}
+{%- if puzzle is not null -%}
+    <p class="pz-t pz-pop" style="--d:1s">{{ puzzle.brandName ? 'puzzled.story.puzzle_by'|trans({'%puzzle%': puzzle.name, '%brand%': puzzle.brandName}) : puzzle.name }}</p>
+{%- endif -%}
+<p class="pz-s">
+    {%- if recap.pieces > 0 -%}{{ 'puzzled.story.single.pieces'|trans({'%count%': recap.pieces, '%pieces%': recap.pieces|format_number}) }} {% endif -%}
+    {%- if recap.first is not null -%}{{ 'puzzled.story.single.day'|trans({'%date%': recap.first.date|events_date('MMMMd')}) }}{%- endif -%}
+</p>

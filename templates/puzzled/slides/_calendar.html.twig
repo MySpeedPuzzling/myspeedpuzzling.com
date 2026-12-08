@@ -9,7 +9,7 @@
         <div role="listitem" aria-label="{{ month|events_date('LLLL') }}: {{ 'puzzled.story.calendar.month_puzzles'|trans({'%count%': count}) }}">
             {%- if count > 0 %}<small style="--i:{{ loop.index0 }}" aria-hidden="true">{{ count }}</small>{% endif -%}
             <i class="{{ count == 0 ? 'pz-zero' : (recap.bestMonth == loop.index ? 'pz-best') }}" style="--i:{{ loop.index0 }};--h:{{ most > 0 ? (count / most * 78)|round(1) : 0 }}%"></i>
-            <b aria-hidden="true">{{ month|events_date('LLLLL') }}</b>
+            <b aria-hidden="true">{{ app.request.locale == 'ja' ? loop.index : month|events_date('LLLLL') }}</b>{# ja's narrow month is "10月" - too wide for a column, the number alone reads as the month #}
         </div>
     {%- endfor -%}
 </div>

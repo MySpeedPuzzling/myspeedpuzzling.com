@@ -472,6 +472,12 @@ body {
     }
 }
 
+// Japanese has no spaces: break between phrases, never inside a word (Chrome/Android WebView; Safari ignores it and
+// keeps its own line breaking) - "楽 / しんで" was the browser's default
+:lang(ja) :is(.pz-k, .pz-mid, .pz-t, .pz-s, .pz-big) {
+    word-break: auto-phrase;
+}
+
 .pz-t {
     font-size: 4.4cqw;
     line-height: 1.35;

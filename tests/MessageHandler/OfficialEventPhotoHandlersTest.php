@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\EventPhotoSeeding;
 use SpeedPuzzling\Web\Tests\ExifPhotos;
 use SpeedPuzzling\Web\Tests\ImagesWithMetadata;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\EventPhotoKind;
 use SpeedPuzzling\Web\Value\EventPhotoLimits;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -156,7 +157,7 @@ final class OfficialEventPhotoHandlersTest extends KernelTestCase
         self::bootKernel();
         $this->connection()->executeStatement(
             "INSERT INTO event_photo (id, competition_id, kind, official_uploader_id, path, sort, rights_confirmed_at, created_at, held_for_reveal)
-             SELECT gen_uuid_v7(), :event, 'official', :team, 'competitions/' || :event || '/photos/' || gen_uuid_v7() || '.jpg', n, NOW(), NOW(), false
+             SELECT gen_uuid_v7(), :event, 'official', :team, 'competitions/' || :event || '/photos/' || gen_uuid_v7() || '.jpg', n, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ", false
              FROM generate_series(1, :count) n",
             ['event' => self::EVENT, 'team' => self::TEAM, 'count' => EventPhotoLimits::OFFICIAL_PER_EVENT - 1],
         );

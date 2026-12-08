@@ -4,8 +4,9 @@ Part of the Home feed + Community project ([README](README.md), proposal https:/
 Worktree `.claude/worktrees/home-feed-p1`, branch `home-feed-p1-community`, test databases `sp_hf1_test*`.
 
 Status: **decided, ready to build** (2026-12-08). The plan was reviewed for business and design; every open question
-and review point is settled in [Decisions](#decisions) at the end and folded into the body below. Two decisions are
-listed for Jan in the PR (marked **for Jan**); the build goes ahead with the safe default.
+and review point is settled in [Decisions](#decisions) at the end and folded into the body below. One decision (the
+privacy floor, questions 3 and 18) is listed for Jan in the PR (marked **for Jan**); the build goes ahead with the safe
+default.
 
 ## Goal
 
@@ -170,7 +171,7 @@ route; web: dropdown at every width).
   puzzles, first result) only on Week and Month, from moments inside the window.
 - **Small communities - privacy floor** (**for Jan**, built with this default): for a country with **fewer than 5 people
   active in that period**, the period shows **no fact cards at all**, only one calm line ("Fewer than 5 puzzlers from
-  Iceland were active this week."). A tiny country's weekly number is effectively one person's activity, which a
+  Iceland were active this week.") - the same line for 0-4 active people, so it never tells whether anyone was active. A tiny country's weekly number is effectively one person's activity, which a
   private profile otherwise hides. It applies to every period, All time included; the World is never small. The
   existing "small and growing" note (under 15 active in 30 days, an encouragement) stays; the two thresholds do
   different jobs (privacy floor vs tone).
@@ -203,8 +204,10 @@ Always: **Puzzles finished** · **Pieces placed** · **Hours on the clock**. The
   passes on white (not `$primary` #fe696a at 12 px - use the theme's darker link colour or ≥ 14 px bold darker coral);
   a highlighted card's number passes on its tint; Android chip outlines ≥ 3:1. New SCSS uses SCSS variables or
   `--cz-*`, never `--bs-*`.
-- **Empty and small states**: one calm line per panel instead of "0" cards ("No puzzles finished in Iceland this week
-  yet."), with the panel's min-height kept so a switch doesn't jolt the page. Most active's empty line is its own key.
+- **Empty and small states**: one calm line per panel instead of "0" cards - for a country the privacy-floor line
+  covers 0-4 active people (`players.facts.below_floor`); the World's `players.facts.empty` ("No puzzles finished this
+  week yet.") is for a World period with nothing in it. The panel's min-height is kept so a switch doesn't jolt the
+  page. Most active's empty line is its own key.
 
 ## Data
 
@@ -217,7 +220,7 @@ One row per (scope, period), rebuilt by the existing 15-minute cron (`myspeedpuz
 |--------|------|---------|
 | `scope` | varchar, PK | `world` or the lowercase country code (as `community_scope_stats.scope`) |
 | `period` | varchar, PK | `week`, `month`, `last_month`, `all_time` |
-| `period_start` | timestamp null | window start (null for All time; its caption year comes from the first result) |
+| `period_start` | timestamp | window start (for All time: the first counted result's solved-at, so "since %year%" comes from the row) |
 | `period_end` | timestamp | window end (the run's `now`, or the month's end) |
 | `puzzles` | int | puzzles finished (definition above) |
 | `pieces` | bigint | pieces placed |
@@ -305,6 +308,8 @@ included). Budget: **+1.5 s at most**, measured as the real command on a product
   small Solo/All segmented toggle; Android a period chip row and a Solo/All chip row; web `.players-tabs` for both. The
   bare, indexable `/en/puzzlers/all` and its `active=1` filter rank by **Month** (rolling 30 days, `solves30d` /
   `pieces30d`) instead of `solves_this_month`, so "See all" from the default panel shows the same list as the page.
+  Each row's count and its label follow the chosen period and kind ("12 puzzles in the last 30 days", "3 solo in
+  November"), never `solves_this_month`, so the list never looks mis-sorted.
 - `templates/hub.html.twig` - remove the three components; the feed column becomes `col-lg-8 offset-lg-2`.
 - Rename (new key, so other uses keep their word): `menu.community` "Community" in `templates/base.html.twig` (web
   nav), `templates/_footer.html.twig` and `error404.html.twig`. `menu.players` stays "Players" for
@@ -504,7 +509,7 @@ New keys (en drafts; translated in one pass at the end, `.claude/rules/translati
   blue-green switch. `active30d` stays (Countries, Cup).
 - No app build: everything is web markup and server-served path configuration; the native search screen already
   exists (shells advertising `search`); older shells keep the in-page field.
-- The PR lists for Jan: the two **for Jan** decisions, the Cup/Countries numbers moving with the member fix, numbers
+- The PR lists for Jan: the **for Jan** decision (privacy floor), the Cup/Countries numbers moving with the member fix, numbers
   differing from Home's old Statistics, the `<title>` change (check Search Console queries per locale before merge),
   and the optional deploy-step recalculation.
 

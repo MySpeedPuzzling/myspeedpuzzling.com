@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Controller\EventPhotos;
 
 use SpeedPuzzling\Web\Message\ReorderOfficialEventPhotos;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -20,14 +19,13 @@ use Symfony\Component\Routing\Requirement\Requirement;
  * The team drops an Official photo at another place (assets/controllers/event_photos_order_controller.js,
  * docs/features/galleries.md §4.2): JSON `{"order": [photo ids of the page, in their new order]}` with the page's token
  * as the `X-CSRF-Token` header. 204 when arranged - the script then keeps what the player sees; anything else and the
- * script puts the photos back. Anybody but the team (and every request with event photos off): not found.
+ * script puts the photos back. Anybody but the team: not found.
  */
 final class ReorderOfficialPhotosController extends AbstractController
 {
     public const int MAX_IDS = 100;
 
     public function __construct(
-        readonly private EventPhotosFeature $eventPhotosFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
     ) {
@@ -48,7 +46,7 @@ final class ReorderOfficialPhotosController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId): Response
     {
-        $profile = $this->eventPhotosFeature->isEnabled() ? $this->retrieveLoggedUserProfile->getProfile() : null;
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($profile === null || $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId) === false) {
             throw $this->createNotFoundException();

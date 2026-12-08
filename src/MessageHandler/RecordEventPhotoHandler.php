@@ -16,7 +16,6 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\EventPhotoRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\EventPhotos\EventPhotoNotifications;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosHold;
 use SpeedPuzzling\Web\Value\EventPhotoKind;
 use SpeedPuzzling\Web\Value\EventPhotoLimits;
@@ -29,7 +28,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * puzzle's picture back at this moment (EventPhotosHold::isOn()) - decided once, never changed later; the same for
  * both kinds.
  *
- * A Community photo (E3): checked again that Community uploads are on and the event publicly visible, and the
+ * A Community photo (E3): checked again that the event is publicly visible, and the
  * uploader's cap per event; the organisers are told (EventPhotoNotifications - one unread per event, no uploader named).
  */
 #[AsMessageHandler]
@@ -40,7 +39,6 @@ readonly final class RecordEventPhotoHandler
         private PlayerRepository $playerRepository,
         private EventPhotoRepository $eventPhotoRepository,
         private EventPhotosHold $eventPhotosHold,
-        private EventPhotosFeature $eventPhotosFeature,
         private EventPhotoNotifications $eventPhotoNotifications,
         private ClockInterface $clock,
     ) {
@@ -91,7 +89,7 @@ readonly final class RecordEventPhotoHandler
      */
     private function recordCommunity(RecordEventPhoto $message, Competition $competition, Player $uploader): void
     {
-        if ($this->eventPhotosFeature->areCommunityUploadsEnabled() === false || $competition->isPubliclyVisible() === false) {
+        if ($competition->isPubliclyVisible() === false) {
             throw new EventCommunityUploadsClosed();
         }
 

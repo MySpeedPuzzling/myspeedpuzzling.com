@@ -8,7 +8,6 @@ use SpeedPuzzling\Web\Exceptions\DraftNotVisible;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +24,6 @@ final class EventPhotosByIdController extends AbstractController
 {
     public function __construct(
         readonly private GetCompetitionEvents $getCompetitionEvents,
-        readonly private EventPhotosFeature $eventPhotosFeature,
         readonly private CompetitionRepository $competitionRepository,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
@@ -45,10 +43,6 @@ final class EventPhotosByIdController extends AbstractController
     )]
     public function __invoke(string $competitionId, Request $request): Response
     {
-        if ($this->eventPhotosFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $competition = $this->competitionRepository->get($competitionId);
 
         if (

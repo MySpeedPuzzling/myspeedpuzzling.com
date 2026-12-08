@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\Gallery;
 use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Query\GetPlayerGalleries;
 use SpeedPuzzling\Web\Services\Gallery\GalleryMembershipCap;
-use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,7 +25,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class MyGalleriesController extends AbstractController
 {
     public function __construct(
-        readonly private GalleriesFeature $galleriesFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetGallery $getGallery,
         readonly private GetPlayerGalleries $getPlayerGalleries,
@@ -48,10 +46,6 @@ final class MyGalleriesController extends AbstractController
     )]
     public function __invoke(): Response
     {
-        if ($this->galleriesFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
         $owner = $this->retrieveLoggedUserProfile->getProfile();
 

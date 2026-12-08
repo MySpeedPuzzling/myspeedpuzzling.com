@@ -36,8 +36,6 @@ final class EventPhotosController extends AbstractEventPhotosPageController
     )]
     public function __invoke(string $slug, Request $request): Response
     {
-        $this->assertEnabled();
-
         $competition = $this->competitionRepository->getBySlug($slug);
         $isTeam = $this->isTeam($competition);
         $this->assertVisible($competition, $isTeam);

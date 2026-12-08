@@ -8,7 +8,6 @@
       player_id  - the viewer's player id (links to their own pages)
       show_links - true while the viewer can use them (member, trial): each line links to its feature
     rel: nofollow on player statistics, like every link to it (a crawl trap, see public/robots.txt)
-    galleries: the 3-gallery cap (docs/features/galleries.md §8) - listed only while GALLERIES is on (Twig global)
 #}
 {% set insights_on = insights_visible() %}
 {% set xp_on = xp_system_visible() %}
@@ -43,7 +42,7 @@
         {key: 'private_profile', url: path('edit_profile')},
         {key: 'member_badge'},
         {key: 'feature_requests', url: path('feature_requests')},
-        {key: 'galleries', url: path('my_galleries'), visible: galleries, new: true},
+        {key: 'galleries', url: path('my_galleries'), new: true},
     ]},
 ] %}
 

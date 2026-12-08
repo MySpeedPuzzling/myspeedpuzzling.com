@@ -35,7 +35,6 @@ final class StopSharingGalleryWithController extends AbstractController
     )]
     public function __invoke(Request $request, string $galleryId, string $playerId): Response
     {
-        $this->galleryOwnerRequest->ensureEnabled();
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
         $owner = $this->galleryOwnerRequest->owner();
 

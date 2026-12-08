@@ -34,7 +34,6 @@ final class PickGalleryCoverController extends AbstractController
     )]
     public function __invoke(Request $request, string $galleryId, string $resultId): Response
     {
-        $this->galleryOwnerRequest->ensureEnabled();
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
         $owner = $this->galleryOwnerRequest->owner();
 

@@ -10,15 +10,13 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
- * What every owner route of galleries asks first (docs/features/galleries.md §6.1): the flag (off = 404 before anything
- * is read), the signed-in player's profile, and for a change the CSRF token and the `gallery_write` limiter (300 an hour
+ * What every owner route of galleries asks first (docs/features/galleries.md §6.1): the signed-in player's profile, and for a change the CSRF token and the `gallery_write` limiter (300 an hour
  * per player - add / visibility spam, §4.3; the album's order has its own `gallery_reorder`, 120 a minute: every drag or
  * arrow tap saves it). The caller has run denyAccessUnlessGranted() already.
  */
@@ -27,22 +25,11 @@ readonly final class GalleryOwnerRequest
     public const string CSRF_TOKEN_ID = 'gallery-manage';
 
     public function __construct(
-        private GalleriesFeature $galleriesFeature,
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private CsrfTokenManagerInterface $csrfTokenManager,
         private RateLimiterFactoryInterface $galleryWriteLimiter,
         private RateLimiterFactoryInterface $galleryReorderLimiter,
     ) {
-    }
-
-    /**
-     * @throws NotFoundHttpException while galleries are off
-     */
-    public function ensureEnabled(): void
-    {
-        if ($this->galleriesFeature->isEnabled() === false) {
-            throw new NotFoundHttpException();
-        }
     }
 
     public function owner(): null|PlayerProfile

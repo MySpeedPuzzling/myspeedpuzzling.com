@@ -32,7 +32,6 @@ use SpeedPuzzling\Web\Query\GetOlderPrivateResultPhotos;
 use SpeedPuzzling\Web\Query\GetOAuth2ClientRequests;
 use SpeedPuzzling\Web\Query\GetPlayerOAuth2Consents;
 use SpeedPuzzling\Web\Query\GetPlayerPersonalAccessTokens;
-use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Xp\XpFeatureGate;
 use SpeedPuzzling\Web\Value\OauthProvider;
@@ -66,7 +65,6 @@ final class EditProfileController extends AbstractController
         readonly private XpFeatureGate $xpFeatureGate,
         readonly private GetLivingStoreSubscription $getLivingStoreSubscription,
         readonly private GetOlderPrivateResultPhotos $getOlderPrivateResultPhotos,
-        readonly private GalleriesFeature $galleriesFeature,
         readonly private GetGallery $getGallery,
     ) {
     }
@@ -260,7 +258,7 @@ final class EditProfileController extends AbstractController
             // "Photos of your results" (docs/features/result-photos.md §1): the opt-in for the photos from before the switch
             'older_private_result_photos' => $this->getOlderPrivateResultPhotos->countFor($player->playerId),
             // The private switch's one added line (docs/features/galleries.md §3.2): links that stop working / are Paused
-            'unconfirmed_gallery_links' => $this->galleriesFeature->isEnabled() ? $this->getGallery->linksWithoutPrivateConfirmationOf($player->playerId) : 0,
+            'unconfirmed_gallery_links' => $this->getGallery->linksWithoutPrivateConfirmationOf($player->playerId),
         ]);
     }
 

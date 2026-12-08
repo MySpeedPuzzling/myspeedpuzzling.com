@@ -21,11 +21,9 @@ use SpeedPuzzling\Web\Message\RemoveEventPhotoByModerators;
 use SpeedPuzzling\Web\Message\ReportContent;
 use SpeedPuzzling\Web\Message\ResolveContentReport;
 use SpeedPuzzling\Web\Message\ShowEventPhotoAgain;
-use SpeedPuzzling\Web\MessageHandler\AddEventPhotoHandler;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
 use SpeedPuzzling\Web\Results\CommunityEventPhoto;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
@@ -105,37 +103,6 @@ final class CommunityEventPhotoHandlersTest extends KernelTestCase
         // Another player still can
         $this->dispatch($this->add(self::EVENT, self::STRANGER));
         self::assertSame(EventPhotoLimits::COMMUNITY_PER_PLAYER_PER_EVENT + 1, $this->rows(self::EVENT));
-    }
-
-    public function testTheKillSwitchRefusesEveryCommunityUpload(): void
-    {
-        self::bootKernel();
-        $container = self::getContainer();
-        $token = EventPhotoSeeding::stashed($container, self::UPLOADER, ExifPhotos::jpeg(64, 48, null));
-        $handler = new AddEventPhotoHandler(
-            $container->get(\SpeedPuzzling\Web\Repository\CompetitionRepository::class),
-            $container->get(\SpeedPuzzling\Web\Repository\PlayerRepository::class),
-            $container->get(\SpeedPuzzling\Web\Repository\EventPhotoRepository::class),
-            $container->get(\SpeedPuzzling\Web\Services\EventPhotos\EventPhotosManagement::class),
-            new EventPhotosFeature(enabled: true, communityUploadsEnabled: false),
-            $container->get(PhotoStash::class),
-            $container->get(\Symfony\Component\Validator\Validator\ValidatorInterface::class),
-            $container->get(\SpeedPuzzling\Web\Services\ImageOptimizer::class),
-            $container->get(\SpeedPuzzling\Web\Services\UploadedImageSummariser::class),
-            $container->get(Filesystem::class),
-            $container->get(MessageBusInterface::class),
-            $container->get(\Psr\Clock\ClockInterface::class),
-            $container->get(\Psr\Log\LoggerInterface::class),
-        );
-
-        try {
-            $handler(new AddEventPhoto(Uuid::uuid7()->toString(), self::EVENT, self::UPLOADER, EventPhotoKind::Community, $token, rightsConfirmed: true));
-            self::fail('Community uploads are off');
-        } catch (EventCommunityUploadsClosed) {
-        }
-
-        self::assertSame(0, $this->rows(self::EVENT));
-        self::assertNull($container->get(PhotoStash::class)->restore($token, self::UPLOADER), 'Nothing it can become - let go');
     }
 
     /**

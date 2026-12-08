@@ -13,8 +13,8 @@ another.
 | A result's comment | under the comment in the result detail (`puzzle_result/_body.html.twig`), only for somebody else's result | whoever tracked it (null for an imported event result) |
 | A result's photo (since 2026-12-07) | "Report photo" in the photo viewer's ⋯ / ⋮ menu (`result_photos/_viewer.html.twig`; the same viewer on the puzzle's and the player's "See all" photo grids - result-photos.md "As built: phase 3"), only for somebody else's result shown to others | whoever tracked it |
 | A marketplace listing | the flag on the marketplace card (`marketplace/_listing_card.html.twig`) and on the seller's list (`sell-swap/_item_card.html.twig`) | the seller |
-| A gallery's words - title, description (since 2026-12-08, `GALLERIES`, docs/features/galleries.md "As built (G3)") | "Report gallery" in the footer of the gallery page (`gallery/page.html.twig`), next to "Block this player"; its photos are reported as their results ("Report photo") | the gallery's owner |
-| A photo uploaded to an event - Community or Official (since 2026-12-08, `EVENT_PHOTOS`, docs/features/galleries.md "As built (E3)") | "Report photo" in the ⋯ menu under each Community upload and in the photo viewer's ⋯ / ⋮ menu (Community and Official tabs of `event_photos/page.html.twig`), only for a photo the player sees that is not their own; a guest's leads to sign in, and the page's footer names the support e-mail for people in a photo without an account | the Community uploader (nobody for an Official photo - it is the event's) |
+| A gallery's words - title, description (since 2026-12-08, docs/features/galleries.md "As built (G3)") | "Report gallery" in the footer of the gallery page (`gallery/page.html.twig`), next to "Block this player"; its photos are reported as their results ("Report photo") | the gallery's owner |
+| A photo uploaded to an event - Community or Official (since 2026-12-08, docs/features/galleries.md "As built (E3)") | "Report photo" in the ⋯ menu under each Community upload and in the photo viewer's ⋯ / ⋮ menu (Community and Official tabs of `event_photos/page.html.twig`), only for a photo the player sees that is not their own; a guest's leads to sign in, and the page's footer names the support e-mail for people in a photo without an account | the Community uploader (nobody for an Official photo - it is the event's) |
 | A chat | "Report conversation" in the chat (`report_conversation`, its own `ConversationReport` row, unchanged) - e-mailed since 2026-12-07, see "Chat reports" | the other participant |
 | A feature-request comment | unchanged: `FeatureRequestCommentReport` (no admin queue yet - see Open) | |
 
@@ -61,15 +61,15 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
   address until it expires (`docs/TODO.md` "Purge by URL on removal"). **The uploader's delete keeps the evidence**: while
   a report about the photo waits, Delete hides it for everybody (`removed_by_uploader_at`) and keeps the row and object;
   resolving or dismissing the last pending report deletes both (`ResolveContentReportHandler`).
-- **"Shows me without my consent"** (`ContentReportReason::Privacy`) is offered on every report form while
-  `EVENT_PHOTOS` is on (off = the form as before); admins handle it with the same 24 h promise.
+- **"Shows me without my consent"** (`ContentReportReason::Privacy`) is offered on every report form (since
+  2026-12-08, with event photos); admins handle it with the same 24 h promise.
 - **Block this player from a gallery** (`block_by_content`, `POST /{_locale}/block/gallery/{id}` + the proof): the
   server finds the owner and blocks them (`BlockUser`) - also a private owner with no profile to block from (App Store
   1.2); only from a gallery the player may see (the report's rule), so a bare uuid never names an owner on the
   blocklist page, which shows a private owner masked for the blocker as "Hidden Puzzler" (no code, name, picture or
   country; "Unblock" goes by the block's own id - E3). **From a Community upload** (`/{_locale}/block/event_photo/{id}`, E3): the uploader - also one credited "A
   puzzler" - by the report's rule (`seenBy()`), back to the page it came from; an Official photo has nobody to block
-  (404). The blocklist's masked row shows with `GALLERIES` or `EVENT_PHOTOS` on.
+  (404).
 - `ReportContentHandler`: loads the reported thing (404 `ReportedContentNotFound` when it is gone **or the reporter's
   own**), stores a `content_report` row with a **plain-text copy of what was reported** (`contentSnapshot`: name/bio/
   links, puzzle + time + comment + photo path, listing type/price/comment) - no foreign key to the subject, so a sold or

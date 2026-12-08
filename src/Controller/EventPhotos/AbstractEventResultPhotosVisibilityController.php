@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\EventPhotos;
 
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -16,21 +15,17 @@ use Symfony\Contracts\Service\Attribute\Required;
 
 /**
  * The team's actions on an event's Photos page (docs/features/galleries.md §4.2) - Hide / Show again of a shared finish
- * on the Community tab, Delete of an Official photo: a POST of the event's team with the page's token, back to the page it came from (`return`, ReturnUrl). Anybody else - and every
- * request with event photos off - gets "not found"; the handler checks the team and the result's event again.
+ * on the Community tab, Delete of an Official photo: a POST of the event's team with the page's token, back to the page it came from (`return`, ReturnUrl). Anybody else
+ * gets "not found"; the handler checks the team and the result's event again.
  */
 abstract class AbstractEventResultPhotosVisibilityController extends AbstractController
 {
-    private EventPhotosFeature $eventPhotosFeature;
-
     private RetrieveLoggedUserProfile $retrieveLoggedUserProfile;
 
     #[Required]
     public function setEventResultPhotosVisibilityServices(
-        EventPhotosFeature $eventPhotosFeature,
         RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ): void {
-        $this->eventPhotosFeature = $eventPhotosFeature;
         $this->retrieveLoggedUserProfile = $retrieveLoggedUserProfile;
     }
 
@@ -58,7 +53,7 @@ abstract class AbstractEventResultPhotosVisibilityController extends AbstractCon
     {
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($this->eventPhotosFeature->isEnabled() === false || $profile === null) {
+        if ($profile === null) {
             throw $this->createNotFoundException();
         }
 
@@ -70,16 +65,6 @@ abstract class AbstractEventResultPhotosVisibilityController extends AbstractCon
     }
 
     /**
-     * Event photos off: not found, before anything is read
-     */
-    protected function assertEnabled(): void
-    {
-        if ($this->eventPhotosFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
-    }
-
-    /**
      * @return string the acting player's id
      */
     protected function assertTeam(string $competitionId, Request $request): string
@@ -87,8 +72,7 @@ abstract class AbstractEventResultPhotosVisibilityController extends AbstractCon
         $profile = $this->retrieveLoggedUserProfile->getProfile();
 
         if (
-            $this->eventPhotosFeature->isEnabled() === false
-            || $profile === null
+            $profile === null
             || $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId) === false
         ) {
             throw $this->createNotFoundException();

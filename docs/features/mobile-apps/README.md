@@ -144,8 +144,8 @@ Guideline numbers in brackets.
 
 **Submission day (iOS 1.0), in order**
 1. Production: the switches above; sign in once as each demo account on production (the password works, no e-mail
-   banner). Nothing new that shows players' content to others (a photo or UGC flag: `GALLERIES`, `EVENT_PHOTOS`,
-   `EVENT_COMMUNITY_UPLOADS` - docs/features/galleries.md D14) is switched on while the review runs.
+   banner). Nothing new that shows players' content to others (a photo or UGC flag - docs/features/galleries.md D14;
+   galleries and event photos have no flag since 2026-12-08) is switched on while the review runs.
 2. The new build from main processed in TestFlight; the phone checks above passed on it, and **signed in as
    `app-review-expired@`, Me → Membership shows the paywall with both prices** (one check for the switches, the
    products and a leftover sandbox subscription).

@@ -8,7 +8,6 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
 use SpeedPuzzling\Web\Services\Card\CardCache;
-use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\Gallery\GetGalleryCard;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -30,7 +29,6 @@ final class GalleryCardController extends AbstractController
     private const int BROWSER_KEEPS_SECONDS = 3600;
 
     public function __construct(
-        readonly private GalleriesFeature $galleriesFeature,
         readonly private GetGallery $getGallery,
         readonly private GalleryAccess $galleryAccess,
         readonly private GetSharedResultPhotos $getSharedResultPhotos,
@@ -49,10 +47,6 @@ final class GalleryCardController extends AbstractController
     )]
     public function __invoke(Request $request, string $token, string $version): Response
     {
-        if ($this->galleriesFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $limit = $this->galleryCardLimiter->create($request->getClientIp() ?? 'unknown')->consume();
 
         if ($limit->isAccepted() === false) {

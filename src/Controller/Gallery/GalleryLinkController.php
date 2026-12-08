@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Gallery;
 
 use SpeedPuzzling\Web\Query\GetGallery;
-use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\PreferredLocale;
 use SpeedPuzzling\Web\Value\GalleryResolvedBy;
@@ -23,7 +22,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class GalleryLinkController extends AbstractController
 {
     public function __construct(
-        readonly private GalleriesFeature $galleriesFeature,
         readonly private GetGallery $getGallery,
         readonly private GalleryAccess $galleryAccess,
         readonly private PreferredLocale $preferredLocale,
@@ -33,10 +31,6 @@ final class GalleryLinkController extends AbstractController
     #[Route(path: '/g/{token}', name: 'gallery_link', requirements: ['token' => '[1-9A-HJ-NP-Za-km-z]{22}'], methods: ['GET'])]
     public function __invoke(Request $request, string $token): Response
     {
-        if ($this->galleriesFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $gallery = $this->getGallery->byToken($token);
 
         if ($gallery === null || $this->galleryAccess->canView($gallery, GalleryResolvedBy::Token) === false) {

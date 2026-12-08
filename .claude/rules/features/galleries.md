@@ -33,9 +33,8 @@ Loaded automatically when you read or edit files of this area. Design of record:
 photos = the photo wall, albums, an event's Official and Community photos; phases G0-G4 / E1-E3 in §10.3, each with its
 "As built" section at the end of the doc). Update the doc's "As built" and this file when behaviour changes.
 
-- **Flags (all off in production, on in `.env.test`, no `.env` line)**: `GALLERIES` (`GalleriesFeature`),
-  `EVENT_PHOTOS` + `EVENT_COMMUNITY_UPLOADS` (`EventPhotosFeature`; Community needs both). Read through the decision
-  classes only (`#[Autowire(param:)]`), never a raw `%env()%` (`docs/features/feature_flags.md`).
+- **No flags**: `GALLERIES` / `EVENT_PHOTOS` / `EVENT_COMMUNITY_UPLOADS` were removed 2026-12-08 (Jan: shipped for
+  everybody) - no gate, no Twig global `galleries` / `event_photos`; the "flag off" notes in the design doc are history.
 - **Data (G0)**: `gallery` (owner CASCADE, `source` album | photo_wall, `visibility` only_me | chosen | link | profile,
   `share_token` = `OnlineToken` 22 chars unique, `link_stopped_at`, `cover_solving_time_id` SET NULL,
   `link_shared_while_private`, `hidden_by_moderators_at`; one photo wall per player = `custom_gallery_one_photo_wall`),
@@ -90,14 +89,14 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   GA (`no_analytics` - which also drops the layout's feedback `url` / progression `return`, so the token goes into no
   other route's address). On the web token pages carry `turbo-visit-control: reload` and `<body data-turbo="false">`, and every
   link into them `data-turbo="false"` (GA loaded in a Turbo document reports every history change) - `chat_links`
-  marks a pasted gallery address of ours so too. Entry points (all inline `{% if galleries %}` so flag-off bytes stay equal): own profile photo
+  marks a pasted gallery address of ours so too. Entry points: own profile photo
   row, own `player_photos`, account menu "My galleries", the Edit profile notice. Never kept in the apps:
   `my_galleries`, `photo_wall`. Guards: `GalleryAccessCanaryTest`, `PhotoWallFlowTest`, `GalleryPagesQueryBudgetTest`,
-  `GalleriesFlagOffTest`, gallery cases in the Blocklist / PrivateProfile / CopyPhotos canaries.
+  gallery cases in the Blocklist / PrivateProfile / CopyPhotos canaries.
 - **Event Photos page (E1)**: `event_photos` (`/en/events/{slug}/photos`) / `edition_photos`
   (`/en/series/{seriesSlug}/{editionSlug}/photos`; an edition's event path 301s there) and `event_photos_by_id`
   (302 to either - the ⋯ menu and the page editor hint know only the id), `AbstractEventPhotosPageController`.
-  Flag off → 404 before any read. Not publicly visible → `DraftNotVisible` except for the team
+  Not publicly visible → `DraftNotVisible` except for the team
   (`CompetitionEditVoter::COMPETITION_EDIT`, admins too), whose preview lists no finish (none is public yet). Tabs
   (`EventPhotosView`, `?view=`): Official only with photos (for this viewer - never a held one) or for the team, else
   Community.
@@ -112,7 +111,7 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   route parameters last.
 - **Event page card (E1)**: `GetCompetitionEvents::byId(withPhotos: true)` adds `has_photos` (finishes only, everyone's
   view; E2: or an Official photo everybody sees, `EventPhotosHold::sqlShownToEverybody()`) to the event's own statement (+0); `EventPhotosEntry::forEventPage()` shows `event_parts/_photos_card` with
-  photos, or as an invitation from the first day until 30 days after the last; never with the flag off.
+  photos, or as an invitation from the first day until 30 days after the last.
 - **Event card (E1)**: `event_photos_card` `/event-photos-card/{id}-{locale}-{version}.jpg` (locale-free route, the
   sharer's language in the path, ja too - CJK runs). Facts = `GetEventPhotos::cardFacts()` (publicly visible only: the
   first Official photos everybody sees in the team's order, else the newest Community covers - `cardCovers()`; count =
@@ -148,15 +147,15 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   `GalleryRepository::getAlbumOwnedBy()` (somebody else's id and the photo wall = `GalleryNotFound`). Items:
   `GalleryItemsAppender` + `GetGalleryEligibleResults` (the owner's own - tracker or member -, with a cover, not
   imported; D3). Visibility: `GalleryVisibility::offeredForAlbums()` = all four since G3 (the wall: link or nothing). **The cap** (`GalleryMembershipCap`: `capOf()` for the handler, `lockOf()` → `GalleryLock` Open /
-  NeverMember / Lapsed = a membership row that ended) is on wherever `GALLERIES` is (Q 7); the lock
+  NeverMember / Lapsed = a membership row that ended) is on for everybody (Q 7); the lock
   (`gallery/_lock.html.twig`) links membership only behind `sells_membership()`; the benefit `galleries` in
-  `_benefits.html.twig` is `visible: galleries`. Owner routes: `my_gallery` (`GetGalleryManageItems`: every item with a
+  `_benefits.html.twig` always shows. Owner routes: `my_gallery` (`GetGalleryManageItems`: every item with a
   `GalleryItemState` - "shown" is exactly the guest listing, `GetGalleryManageItemsTest`), `gallery_pick` /
   `photos_select` (`GetGalleryPickerResults`, `gallery/select.html.twig`, `photo_gallery_select_controller.js`),
   `gallery_new` / `_edit` (modal: `data-modal-sheet`, Android `data-modal-fullscreen`), `gallery_add_to` (the modal) +
   `gallery_add_items`, `gallery_visibility` / `_delete` / `_reset_link` / `_remove_item` / `_cover` (POST, CSRF
   `gallery-manage`), `gallery_reorder` (JSON + `X-CSRF-Token`, `photo_gallery_order_controller.js`); every one through
-  `GalleryOwnerRequest` (flag, CSRF, limiter `gallery_write` 300/h; the order its own `gallery_reorder` 120/min) and
+  `GalleryOwnerRequest` (CSRF, limiter `gallery_write` 300/h; the order its own `gallery_reorder` 120/min) and
   `canEdit()` - never `canView()` (an admin
   passes it by id). A modal that saved answers `gallery/_saved_stream.html.twig` (close + refresh, or the custom
   `visit` stream action to the new gallery). The viewer's "Add to gallery": `add_to_gallery` of
@@ -165,15 +164,15 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   Never kept in the apps / no pull-to-refresh: `my_gallery`, `gallery_pick`, `photos_select`. Guards: `AlbumFlowTest`,
   `GalleryAlbumHandlersTest`, `GetGalleryManageItemsTest`, the three `Photo*ScriptTest`s, album cases in
   `GalleryAccessCanaryTest`, `BlocklistCanaryTest`, `CopyPhotosPrivacyCanaryTest`, `PrivateProfileCanaryTest`,
-  `HtmlEscapingCanaryTest`, `NativeAppPurchaseCanaryTest`, `GalleriesFlagOffTest`. New gallery from "Add to gallery":
+  `HtmlEscapingCanaryTest`, `NativeAppPurchaseCanaryTest`, `MembershipBenefitsTemplateTest`. New gallery from "Add to gallery":
   a private owner's warning names N (`GetGalleryEligibleResults::countsForNewGallery()`, D5).
 - **Chosen people, profile, prompt, reports (G3)**: `ShareGalleryWith` / `StopSharingGalleryWith` (lock `gallery-<id>`,
   ≤ 200, no block check on write) + `GetGalleryViewers` (a person private to the owner = masked row, as in
   `GetCollectionViewers`); `gallery_sharing` `/{_locale}/my-galleries/{id}/people`
   (+ `/people/{playerId}/add|remove|allow-profile`; "X won't see it" + Add to my list = `AllowPrivateProfileViewer`
   behind the allow list's members gate - never an unmask). "Shared with you" = `GetPlayerGalleries::sharedWith()`.
-  Profile: `GetPlayerProfile::byId()` `has_profile_galleries` EXISTS (viewer inlined, `GalleryAccess` / `GalleriesFeature`
-  via service closures - circular otherwise; `false` with the flag off) → only then `GetPlayerGalleries::onProfile()` (+1);
+  Profile: `GetPlayerProfile::byId()` `has_profile_galleries` EXISTS (viewer inlined, `GalleryAccess`
+  via a service closure - circular otherwise) → only then `GetPlayerGalleries::onProfile()` (+1);
   the row `gallery/_profile_row.html.twig` sits inline on the photo row's `{% endif %}` line (Live Component ids hash
   template lines); `player_galleries` has the profile's gates. Their covers/counts = the guest listing's conditions
   (`ProfileGalleriesParityTest`). Prompt: `ResultPhotosPublicSwitch` is the one writer of "Show to others"
@@ -190,9 +189,8 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   `gallery_sharing`, `gallery_show_photos`; no pull-to-refresh: `gallery_sharing`. Guards: `GallerySharingHandlersTest`,
   `GallerySharingFlowTest`, `ProfileGalleriesParityTest`, the G3 matrix of `GalleryAccessCanaryTest`, cases in the
   Blocklist / PrivateProfile / CopyPhotos / HtmlEscaping canaries, `PlayerProfileQueryBudgetTest`.
-- **Community uploads + moderation (E3)**: any signed-in player on the Community tab while the event is public and
-  `EVENT_COMMUNITY_UPLOADS` is on (`EventPhotosFeature::areCommunityUploadsEnabled()`; off = no upload, the attach and
-  both handlers refuse with `EventCommunityUploadsClosed`, what exists stays); always open, no secret-puzzle word (Q 3).
+- **Community uploads + moderation (E3)**: any signed-in player on the Community tab while the event is public (not
+  public: the attach and both handlers refuse with `EventCommunityUploadsClosed`); always open, no secret-puzzle word (Q 3).
   `_upload.html.twig` `kind: 'community'` → `event_photo_attach_community` (token `event_photos_upload_<id>` =
   `AbstractEventResultPhotosVisibilityController::uploadTokenId()`, limiter `event_photo_upload_community` 30/h) → the E2
   flow, path `…/community/<uuid7>.jpg`, cap 50 per player and event (every row) checked again under the lock.
@@ -206,9 +204,9 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   for the rest, guests → sign in), forms back to the page with `replace`. **Delete** (`DeleteEventPhotoHandler`):
   uploader or admin; a pending report keeps the row as evidence (`removed_by_uploader_at`, gone for everybody) until
   `ResolveContentReportHandler` resolves the last one. **Reports**: `ReportedContentType::EventPhoto` (Official too, via
-  the viewer), `ContentReportReason::Privacy` only while `EVENT_PHOTOS` is on (form option `privacy_reason`), admin
+  the viewer), `ContentReportReason::Privacy` on every report form, admin
   `admin_remove_event_photo` → `RemoveEventPhotoByModerators` (`ModerationActionType::EventPhotoRemoved`, no purge - Q 8).
-  `block_by_content` takes `event_photo` (gated per type). **Notification**: `EventCommunityPhotosAdded`, target
+  `block_by_content` takes `event_photo`. **Notification**: `EventCommunityPhotosAdded`, target
   `notification.target_competition_id` (partial `custom_notification_fk_target_competition_id`), one unread per
   organiser and event, no actor (`EventPhotoNotifications`), its `GetNotifications` branch reuses the participant link's
   event columns, never pushed (`PushComposer` null). Guards: `CommunityEventPhotoHandlersTest`,

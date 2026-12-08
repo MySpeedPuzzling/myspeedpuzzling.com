@@ -41,7 +41,6 @@ final class EditGalleryController extends AbstractController
     )]
     public function __invoke(Request $request, string $galleryId): Response
     {
-        $this->galleryOwnerRequest->ensureEnabled();
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
         $owner = $this->galleryOwnerRequest->owner();
 

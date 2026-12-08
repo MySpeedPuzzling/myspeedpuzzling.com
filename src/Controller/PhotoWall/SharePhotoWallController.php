@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\PhotoWall;
 use SpeedPuzzling\Web\Exceptions\PrivateOwnerMustConfirmLink;
 use SpeedPuzzling\Web\Message\SharePhotoWall;
 use SpeedPuzzling\Web\Query\GetGallery;
-use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,7 +25,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class SharePhotoWallController extends AbstractController
 {
     public function __construct(
-        readonly private GalleriesFeature $galleriesFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
@@ -48,10 +46,6 @@ final class SharePhotoWallController extends AbstractController
     )]
     public function __invoke(Request $request): Response
     {
-        if ($this->galleriesFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
 
         if ($this->isCsrfTokenValid(PhotoWallController::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {

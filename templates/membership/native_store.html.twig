@@ -172,7 +172,7 @@
         <section class="membership-section membership-free">
             <h2>{{ 'membership.free_forever.title'|trans }}</h2>
             <ul>
-                {% for key in ['stopwatch', 'leaderboards', 'xp', 'events', 'teams', 'wishlist', 'marketplace', 'compare', 'scanner']|merge(galleries ? ['photo_sharing'] : []) %}
+                {% for key in ['stopwatch', 'leaderboards', 'xp', 'events', 'teams', 'wishlist', 'marketplace', 'compare', 'scanner', 'photo_sharing'] %}
                     <li><i class="bi bi-check2" aria-hidden="true"></i> {{ ('membership.free_forever.items.' ~ key)|trans }}</li>
                 {% endfor %}
             </ul>

@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\EventSubscriber;
 
 use SpeedPuzzling\Web\Exceptions\DraftNotVisible;
 use SpeedPuzzling\Web\Query\GetEventUrlRedirect;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Value\EventUrlPath;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -49,7 +48,6 @@ readonly final class EventUrlRedirectSubscriber implements EventSubscriberInterf
     public function __construct(
         private GetEventUrlRedirect $getEventUrlRedirect,
         private UrlGeneratorInterface $urlGenerator,
-        private EventPhotosFeature $eventPhotosFeature,
     ) {
     }
 
@@ -76,11 +74,6 @@ readonly final class EventUrlRedirectSubscriber implements EventSubscriberInterf
         $routeParams = $request->attributes->get('_route_params');
 
         if (in_array($route, self::ROUTES, true) === false || is_array($routeParams) === false) {
-            return;
-        }
-
-        // With event photos off their pages do not exist - nothing to look up
-        if (array_key_exists((string) $route, self::PAGES_OF_EVENTS) && $this->eventPhotosFeature->isEnabled() === false) {
             return;
         }
 

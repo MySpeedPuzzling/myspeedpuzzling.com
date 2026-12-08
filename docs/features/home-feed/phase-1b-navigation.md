@@ -145,7 +145,7 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
   | Toasts on phones | `app.scss` `.toast-container` (`bottom: 15px` < 768) |
   | Gallery selection bar (sticky) | `_galleries.scss` `.gallery-select-bar` |
   | Membership sticky CTA (sticky) | `_membership.scss` `.membership-sticky` |
-  | Chat composer | `_conversation-page.scss` `.conversation-composer` (see open question 6) |
+  | Chat composer | `_conversation-page.scss` `.conversation-composer` (lifted, as decided; the bar hides while its field has focus, so typing gets the full height) |
   | Data import bars (inline styles) | `templates/data_import/add_list.html.twig` (`import-add-list-bar`), `_answer_said.html.twig` |
   | XP recap sheet | `_xp-recap.scss` `.recap-sheet` |
   | Player card sheet (phones) | `players/_card.scss` `.is-sheet` |
@@ -160,8 +160,9 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
 - **Excluded routes** (no tab bar; full-screen tools and sign-in): one mechanism - a page variable
   `{% set hide_tab_bar = true %}` at the template's top (like `hide_comparison_launcher`), plus pages that empty
   `block header` lose it automatically because the bar renders inside that block. Set in: `stopwatch.html.twig`
-  (`stopwatch`, `finish_stopwatch`?), `round_stopwatch.html.twig`, `_auth_layout.html.twig` (all sign-in/up/reset
-  pages), `messaging/conversation_detail.html.twig` only if open question 6 says so. Already without the header:
+  (route `stopwatch`, the running clock), `_auth_layout.html.twig` (all sign-in/up/reset pages). Not excluded:
+  `finish_stopwatch` is `PuzzleAddController`'s add-result form (bar shown, Add active, hidden while a field has
+  focus like on `puzzle_add`). Already without the header:
   `compete/*`, `online_rounds/watch*`, `participants_sheet/page`, `round_stopwatch`; own layouts: displays/overlays
   (`competition_display`), judge/live entry (`live_results/_layout`), analytics studio, print pages. A test lists them
   (`WebTabBarTest::EXCLUDED`).
@@ -198,7 +199,7 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
   account" ("the site first, then you").
 - **Spanish tab label** `Puzles` → `Puzzles` in `ios/MySpeedPuzzling/es.lproj/Localizable.strings` (ships with the next
   batched build; no build triggered here) and `native_app.titles.puzzles` (server, at once - the bar title says
-  "Puzzles" while the tab label of today's binaries still says "Puzles" until that build; accepted, open question 9).
+  "Puzzles" while the tab label of today's binaries still says "Puzles" until that build; accepted, open question 8).
 
 ### Android app (Material 3 shell)
 
@@ -214,12 +215,14 @@ whitespace-reproducing macro flags (`nested`, `spacer`, `rel_first`, …) so the
 changes the web on purpose, so **that byte rule retires** (the rule text in `.claude/rules/features/mobile-apps.md`
 and the macro docblock are rewritten in the same change).
 
-- **One list in PHP**: `SpeedPuzzling\Web\Services\Navigation\AccountMenu` builds, per request, the viewer's items as
-  `AccountMenuItem` value objects (route + params, icon, label key, short label key, group, testid, `webOnly` /
-  `appOnly`, active) in groups `AccountMenuGroup` (`puzzling`, `puzzles`, `data`, `account`), evaluating the same
-  conditions as today (`insights_visible()`, `xp_system_visible()`, achievement/XP opt-outs, `viewer_unlisted.hasAny`,
-  `is_web()`, membership/`sells_membership()` for the apps). Twig function `account_menu()`. Stateless (no instance
-  cache) - or, if it caches per request, `ResetInterface` (FrankenPHP worker mode).
+- **One source: `_account_menu_items.html.twig`** (as decided): every item call gains `group` (`puzzling`, `puzzles`,
+  `data`, `account`), the list is reordered into the four groups, and each renderer draws one group at a time
+  (`account_menu_group: 'puzzling'` …) in its own mode: `panel` (desktop C), `tiles` (the web and the apps' You page),
+  `dropdown` (the older shells' header, below). The conditions stay where they are today (`insights_visible()`,
+  `xp_system_visible()`, achievement/XP opt-outs, `viewer_unlisted.hasAny`, `is_web()`, membership /
+  `sells_membership()` for the apps). The whitespace-reproducing flags (`nested`, `spacer`, `rel_first`, …) go - the
+  web dropdown they preserved is replaced by the panel. (A PHP list instead of the partial is open question 7 - not
+  assumed here.)
 - **Groups and order** (the proposal's table; order and names tuned later by Jan):
 
   | Group (new keys) | Items |
@@ -232,12 +235,15 @@ and the macro docblock are rewritten in the same change).
 
   `*` only when the feature is visible to the player (flags, opt-outs, as today). "My profile" is the card on top of
   the panel and the You page (web), the player row (apps).
-- **Three renderers, one list**: `_account_menu_panel.html.twig` (desktop C), `you.html.twig` (tiles by group, shared
-  by the web You page and `native_you`), `native/_legacy_header.html.twig` (older shells' flat dropdown, groups split
-  by dividers). `_account_menu_items.html.twig` and the whitespace flags of `_account_menu_macros.html.twig` are deleted;
-  `tile()` / `chip()` stay.
-- **Web-only tiles** on the You page: My profile via the card, Referral Program, **Log out as a tile form**
-  (POST? - `logout` is a GET route today; it stays a link styled as a tile, no new state-changing GET - open question 8).
+- **Renderers of the one list**: `_account_menu_panel.html.twig` (desktop C), `you.html.twig` (tiles by group, shared
+  by the web You page and `native_you`). **Older shells without `button`** keep today's slim header **unchanged**
+  (decided: "App items in the collapse (older builds): unchanged"): the header markup moves as is into
+  `native/_legacy_header.html.twig`, and its avatar dropdown keeps today's flat order and bytes through a frozen copy
+  of today's dropdown partial (`native/_legacy_account_dropdown.html.twig`, pinned by `NativeWebChromeTest` against a
+  golden file) - the new group order applies to the panel and both You pages. `tile()` / `chip()` macros stay.
+- **Web-only tiles** on the You page ("tile forms" = tile variants of the web-only items): My profile via the card,
+  Referral Program, Log out (the same `logout` link as today, drawn as the page's danger-outlined Log out row like the
+  apps' button - nothing about how sign-out works changes).
 
 ## The web You page (point 3)
 
@@ -245,11 +251,11 @@ and the macro docblock are rewritten in the same change).
   es `/es/yo`, fr `/fr/moi`, de `/de/ich`, ja `/ja/マイページ`, cs without a prefix like the other Czech routes - but
   cs `/ja` would collide with the Japanese homepage `/ja`, so cs needs another word (open question 1). Signed in:
   `you.html.twig`; guest: redirect to `login` with `return` = the You page. `noindex` (meta + `X-Robots-Tag`), disallowed
-  in `robots.txt` like `my_profile`. Desktop: the same page (reached by URL only; the panel is the desktop's entry),
+  in `public/robots.txt` like `my_profile` (`Disallow: /en/my-profile`, … - add the six You paths). Desktop: the same page (reached by URL only; the panel is the desktop's entry),
   laid out as a centred 4-column grid ≥ 992 px.
 - **In the apps** the web route is never linked; if an app opens it (pasted link), it renders the same template
-  (`native_you` stays the Me tab's start URL). Classified for `NativeSnapshotPolicy` like `native_you` (refresh when
-  shown again).
+  (`native_you` stays the Me tab's start URL). `NativeSnapshotPolicy` classification is opt-in per route; `you` stays
+  unclassified (never visited in the apps) unless the build finds a test that requires it.
 - **Template**: `native/you.html.twig` moves to `you.html.twig` (shared), branching with `is_web()` only for the web-only
   tiles and Membership rules. `.native-menu*` styles are scoped under `html.native-app` in `_native-app.scss` (lines
   5-568) - the menu parts (`.native-menu`, `-me`, `-tiles`, `-tile`, `-chips`, `-chip`, `-languages`, `-links`,
@@ -269,7 +275,7 @@ and the macro docblock are rewritten in the same change).
 | `onboarding.guide.to_hub` | Go to my Hub → **Go to Home** | all 6 |
 | `onboarding.guide.steps.favorites.text` | "… show up in your Hub" → **"… show up on Home"** | all 6 |
 | `onboarding.guide.steps.*.where` | "Main menu → Leaderboard / Community" | reworded to the new places ("Community tab → Leaderboards" / "Community") in all 6 |
-| `ladder.link_to_hub` | "Looking for most solved puzzle or most active players? We moved it to the new Hub!" | **false since phase 1** (Most solved removed, Most active on Community) → delete the key and its line in `ladder.html.twig` (open question 10) |
+| `ladder.link_to_hub` | "Looking for most solved puzzle or most active players? We moved it to the new Hub!" | **false since phase 1** (Most solved removed, Most active on Community) → delete the key and its line in `ladder.html.twig` (open question 9) |
 | `menu.puzzles_overview` | Puzzle → **Puzzles** | cs Puzzle, de Puzzles, es Puzzles, fr Puzzles, ja パズル |
 | `menu.puzzle_add` | es Agregar → **Añadir** | other locales unchanged |
 | `menu.events_short` (new) | Events | de **Events**, cs Eventy, es Eventos, fr Événements, ja イベント |
@@ -280,25 +286,23 @@ and the macro docblock are rewritten in the same change).
 | `menu.messages` (new) | Messages | the badge's `aria-label` is hard-coded English today (`messaging/_unread_badge.html.twig`) |
 | `menu.menu` (new) | Menu | the ☰ button's and dialog's label |
 
-URLs stay (`/hub`, `/es/centro`, `/ja/ハブ`, …): no redirects, as in phase 1. Spanish body text: 49 other "puzles" in
-`messages.es.yml` + 3 in `emails.es.yml` - open question 2.
+URLs stay (`/hub`, `/es/centro`, `/ja/ハブ`, …): no redirects, as in phase 1. Spanish body text: 48 other "puzles"
+(any case) in `messages.es.yml` besides the tab title, + 3 in `emails.es.yml` - open question 2.
 
 ## Files to add or change
 
 ### Add
-- `src/Services/Navigation/AccountMenu.php`, `AccountMenuItem.php`, `AccountMenuGroup.php` (value objects in
-  `src/Value/Navigation/` if that fits the repo better), `src/Twig/NavigationExtension.php` (`account_menu()`,
-  `nav_place()`).
+- `src/Twig/NavigationExtension.php` (`nav_place()`).
 - `src/Services/Navigation/NavigationPlace.php` - **route → place map** (enum `home|puzzles|add|community|me`), the
   single source for the desktop active link and the phone tab bar's active tab:
   - home: `hub`, `homepage`
-  - puzzles: `puzzles`, `puzzle_detail`, `puzzle_result_detail`?, `puzzle_brands`, `brand_*`, `pieces_*`, `artists`,
+  - puzzles: `puzzles`, `puzzle_detail`, `puzzle_result_detail`, `puzzle_brands`, `brand_*`, `pieces_*`, `artists`,
     `artist_*`, `puzzles_needing_improvement`, `puzzle_picker` (guests), `marketplace*`
   - add: `puzzle_add`, `stopwatch`, `multiscan`, `edit_time`
   - community: `players`, `players_per_country`, `player_profile` (another player), `ladder*`, `events`, `event_*`,
     `recent_activity`, `comparison`, `partner_finder`, `badges_overview`, `wjpc_hub`
   - me: `you`, `player_profile` / `player_statistics` / `activity_calendar` / … **of the viewer**, every account-list
-    route, `edit_profile`, `membership`, `affiliate_dashboard`, `conversations_list`?, `notifications`?
+    route, `edit_profile`, `membership`, `affiliate_dashboard` (Messages and Notifications: no place - open question 6)
   - anything else: no active place. (Desktop marks the specific link - Marketplace, Leaderboards, Events - when the
     route is theirs.) `NavigationPlaceTest` pins the table.
 - `src/Controller/YouController.php` + `templates/you.html.twig` (moved from `native/you.html.twig`).
@@ -308,7 +312,8 @@ URLs stay (`/hub`, `/es/centro`, `/ja/ハブ`, …): no redirects, as in phase 1
   `_account_menu_panel.html.twig`, `_web_tab_bar.html.twig`, `_site_menu_dialog.html.twig`, `_tab_icon.html.twig`
   (inline SVGs: Phosphor house/users/user-circle regular+fill, Lucide puzzle via `_puzzle_icon.html.twig`), the
   Phosphor MIT notice in `assets/icons/phosphor/` (like `assets/icons/lucide/`).
-- `native/_legacy_header.html.twig` (today's header markup for shells without `button`, unchanged output).
+- `native/_legacy_header.html.twig` + `native/_legacy_account_dropdown.html.twig` (today's header and dropdown markup
+  for shells without `button`, unchanged output).
 - Partials extracted from `native/more.html.twig`: `_site_menu/_main_tiles.html.twig`, `_moderation.html.twig`,
   `_learn_chips.html.twig`, `_language.html.twig`, `_help_links.html.twig` (each takes the target: `app` | `web`).
 - `assets/controllers/web_tab_bar_controller.js` (scroll-hide on iOS WebKit only, sets `--tab-bar-height`, ends at
@@ -316,8 +321,8 @@ URLs stay (`/hub`, `/es/centro`, `/ja/ハブ`, …): no redirects, as in phase 1
   `site_menu_controller.js` (open/close the dialog, Back closes it, focus return), `feedback_hint_controller.js`.
 - `assets/styles/_site-header.scss`, `_web-tab-bar.scss`, `_site-menu.scss` (moved `.native-menu*` parts).
 - `.claude/rules/features/navigation.md` with `paths:` (base header partials, the navigation services, the tab bar and
-  menu templates/controllers/styles, this doc) - `mobile-apps.md` is at 35,088 bytes, over the 35,000 budget of
-  `ClaudeInstructionsTest`, so nothing more goes there (and a few lines about the dropdown bytes move out of it); a row
+  menu templates/controllers/styles, this doc) - `mobile-apps.md` is at 34,991 characters, at the 35,000 budget of
+  `ClaudeInstructionsTest`, so nothing more goes there (and the lines about the dropdown bytes move out of it); a row
   in CLAUDE.md's "Where knowledge lives" table.
 - `docs/features/navigation-web.md` (as-built design doc; the October `docs/features/navigation/` stays as history with
   a note at its top that the 2026-12 design replaced it).
@@ -336,20 +341,22 @@ URLs stay (`/hub`, `/es/centro`, `/ja/ハブ`, …): no redirects, as in phase 1
 - Bottom-anchored styles of the table above; `stopwatch.html.twig`, `round_stopwatch.html.twig`, `_auth_layout.html.twig`
   (`hide_tab_bar`).
 - Translations (table above), `ios/.../es.lproj/Localizable.strings`, `android/.../values-es/strings.xml`.
-- `src/Services/Native/NativeSnapshotPolicy.php` (classify `you`), `robots.txt` source (disallow the You paths).
+- `public/robots.txt` (disallow the six You paths).
 - Docs: this file's "As built", `README.md` status, `docs/features/mobile-apps/native-chrome.md` ("You page", "Menu
   sheet" sections), `docs/TODO.md` (the hint's removal; the October navigation leftovers).
 
 ### Delete
-- `_account_menu_items.html.twig`, the dropdown branch and whitespace flags of `_account_menu_macros.html.twig`, the
-  old web `navbar-collapse` list, the topbar feedback link, the guest bell, `ladder.link_to_hub` (+ its line), the
+- The whitespace flags and the web `dropdown` branch of `_account_menu_macros.html.twig` (the legacy copy keeps its
+  own), the old web `navbar-collapse` list, the topbar feedback link, the guest bell, `ladder.link_to_hub` (+ its line), the
   Learn chips' `group: 'learn'` mechanism of the account list.
 
 ## Data rules and canary tests
 
 No new query lists players, results, events or puzzles: the header, panel, You page, ☰ dialog and tab bar show **only
 the viewer's own data** (picture, name, code, membership, unread counts) and static site links. So **no canary test
-gains a surface** (`BlocklistCanaryTest`, `PrivateProfileCanaryTest`, … - checked against `.claude/rules/queries.md`);
+gains a surface**: every rule in `.claude/rules/queries.md` (blocked players, private players, times that need
+verification, tracker-less results, series picks, drafts, custom values, shared collections and galleries, copy
+photos) is about statements returning other players' or events' data, and these surfaces run none;
 the unread counts stay the header's existing queries (already covered by `BlocklistCanaryTest` via the badge counts).
 The rules that do apply:
 - `NativeAppPurchaseCanaryTest` / D5: nothing priced or purchasable reaches an app (Membership in the apps' Account
@@ -403,7 +410,7 @@ back to English). Words fixed on purpose (`.claude/rules/translations.md`) are r
   present on the web and absent in the apps.
 - **`AccountMenuParityTest`** (rewrites `NativeAccountMenuParityTest`): desktop panel == web You page == apps' You page
   (minus documented `WEB_ONLY`: Referral, Log out tile; `APP_ONLY`: none now that Membership is in both), same
-  groups, same order; `/more` of older shells == the list; the legacy header dropdown == the list.
+  groups, same order; `/more` of older shells == the list.
 - **`NativeMorePageTest`**: order assertions (sheet: main tiles before Moderation before Admin before Learn; the
   Explore heading is `visually-hidden`; `/more`: main list before the player card; Learn has Getting started + How
   progress works for a signed-in slim sheet); `NOT_ON_THE_MORE_PAGE` updated (`you`).
@@ -457,7 +464,7 @@ Jan tests from the worktree's preview over the LAN before merge (iPhone Safari, 
 
 ## Build order (inside the phase)
 
-1. Shared list (`AccountMenu`) + parity tests (red) → green with the old renderers.
+1. Groups in `_account_menu_items.html.twig` + the legacy header/dropdown copies + parity tests (red → green).
 2. `NavigationPlace` + tests.
 3. `.native-menu*` styles out of `html.native-app`; ☰ partials; apps' ☰ order + You page headings (server-only app
    changes, `NativeMorePageTest` order).
@@ -485,38 +492,37 @@ Jan tests from the worktree's preview over the LAN before merge (iPhone Safari, 
 
 ## Open questions
 
+Everything below is outside Jan's picks of 2026-12-08; each has a recommendation the build follows unless he says
+otherwise.
+
 1. **The You page's web URL**: the apps' tab words - `/en/me`, `/de/ich`, `/es/yo`, `/fr/moi`, `/ja/マイページ` - and
    for Czech (no prefix, and `/ja` is the Japanese homepage) e.g. `/muj-prehled`; or `/en/you` everywhere like
    `native_you`? Recommendation: the tab words, Czech `/muj-prehled`.
-2. **Spanish "Puzzles" everywhere**: the task says everywhere; besides the nav and the native titles there are 49 other
-   "puzles" in `messages.es.yml` and 3 in `emails.es.yml` (brand pages' titles, `puzzles_shown`, …). Recommendation:
-   change all 52 now (one wording across the site; the brand titles are SEO titles - Google reindexes, no URL changes).
-3. **Feedback hint window**: start = the deploy day, 14 days, then removed by a follow-up commit (`docs/TODO.md`)? Or a
-   server date constant that just stops showing it (dead code until cleaned up)? Recommendation: constant + TODO item.
-4. **Japanese Marketplace label**: use the short "マーケット" in the bar from the start, or only if Jan's Windows check
-   shows an overflow? Recommendation: wait for the check (the full word is clearer).
-5. **Cookie banner and stopwatch pill**: neither exists in the code. Were they meant as "if any" (nothing to do), or
-   is a running-stopwatch pill wanted (new feature, out of scope)? Recommendation: nothing to do in this phase.
-6. **Chat conversation page**: lift the composer above the bar (the task's list) or hide the bar there like the apps
-   and every messenger do (the conversation is a pushed screen)? Recommendation: hide the bar on
-   `conversation_detail` (more room for the thread, the composer stays at the bottom edge) - needs Jan's yes since the
-   task said "lift".
-7. **Tab bar active place for pages outside the five** (event detail, marketplace, a puzzle page, Messages,
-   Notifications): the proposed map above follows "Where each thing lives" (marketplace → Puzzles; events and
-   leaderboards → Community; Messages/Notifications → none). OK?
-8. **Log out on the web You page**: `logout` is a GET link today (Symfony's logout path). Keep it a link styled as a
-   tile (recommended - no change to how logout works), or move logout to a POST form with CSRF now?
-9. **Apps' Spanish title vs tab label mismatch**: `native_app.titles.puzzles` changes at deploy (bar title "Puzzles"),
-   today's binaries keep the tab label "Puzles" until the next batched build. Accept the short mismatch
-   (recommended), or hold the server-side Spanish change until the build ships?
-10. **`ladder.link_to_hub`** ("Looking for most solved puzzle or most active players? We moved it to the new Hub!") is
-    false since phase 1. Delete it (recommended), or point it at Community?
-11. **Preview on the LAN**: the preview must listen on the Mac's LAN address (`-p 0.0.0.0:18092:8000`, reachable by
-    anyone on that network for the test's duration) over plain http: the service worker and "Add to Home Screen" as a
-    standalone PWA do not work on http (except localhost), so checklist item 7 can only be checked after the deploy
-    (or through an https tunnel). OK to bind to the LAN for the test window and check the PWA case after merge?
-12. **Desktop You page**: the panel is the desktop entry; the You page URL also works on desktop (4 columns). Should
-    the panel's card link to the You page or to the public profile? Recommendation: the profile (as today's "My
-    profile"); the You page has no desktop link.
-13. **Legacy header for shells without `button`** (TestFlight 1.0.0-era builds): keep it byte-identical (recommended,
-    cheap), or drop support and give them the web-free minimum?
+2. **Spanish "Puzzles" everywhere**: besides the nav and the native titles there are 48 more "puzles" in
+   `messages.es.yml` and 3 in `emails.es.yml` (brand pages' titles, `puzzles_shown`, …). Change all of them now
+   (one wording across the site; the brand titles are SEO titles - no URL changes)? Recommendation: yes, all.
+3. **Feedback hint window**: a server date constant (deploy + 14 days) that stops showing it, removed by a follow-up
+   (`docs/TODO.md`)? Recommendation: yes.
+4. **Japanese Marketplace label**: the short "マーケット" in the bar from the start, or only if Jan's Windows check shows
+   an overflow at 992 px? Recommendation: wait for the check (the full word is clearer).
+5. **Cookie banner and stopwatch pill**: the task lists both among the lifted elements, but the code has neither (no
+   cookie banner, no running-stopwatch indicator outside the stopwatch pages). Nothing to do in this phase, or is a
+   running-stopwatch pill wanted (a new feature)? Recommendation: nothing to do.
+6. **Active place for pages outside the five** (event detail, marketplace, a puzzle page, Messages, Notifications):
+   the map under "Files to add" follows the proposal's "Where each thing lives" (marketplace → Puzzles; events and
+   leaderboards → Community; Messages and Notifications → none; the viewer's own profile pages → Me, another player's
+   → Community). OK?
+7. **The shared list's form**: keep `_account_menu_items.html.twig` as the one source with a group per item (the
+   plan, as decided), or move the list into a PHP service (`AccountMenu` + value objects, a Twig function) that the
+   panel and both You pages loop over? The PHP list makes the parity tests trivial and drops the macro tricks, but it
+   is a bigger change than decided. Recommendation: the partial (as decided).
+8. **Apps' Spanish title vs tab label**: `native_app.titles.puzzles` changes at deploy (bar title "Puzzles"), today's
+   binaries keep the tab label "Puzles" until the next batched build. Accept the short mismatch? Recommendation: yes.
+9. **`ladder.link_to_hub`** ("Looking for most solved puzzle or most active players? We moved it to the new Hub!") is
+   false since phase 1. Delete it (recommended), or point it at Community?
+10. **Preview on the LAN**: Jan's phone test needs the preview bound to the Mac's LAN address
+    (`-p 0.0.0.0:18092:8000`, reachable by anyone on that network during the test) over plain http, where the service
+    worker and "Add to Home Screen" as a standalone app do not work - checklist item 7 (PWA) can only be checked after
+    the deploy or through an https tunnel. OK?
+11. **The desktop panel's card**: link to the public profile (as today's "My profile", recommended) or to the web You
+    page? The You page then has no desktop link of its own (reached by URL, and on phones by Me).

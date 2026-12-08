@@ -135,6 +135,9 @@
 // An event's Photos page and its card on the event pages (docs/features/galleries.md, E1)
 @import "event-photos";
 
+// Galleries G2: My galleries, the owner's page of an album, the bulk picker (docs/features/galleries.md §6.2)
+@import "galleries";
+
 // Organizations and drafts (docs/features/organizations/README.md) - one file per workstream
 @import "organization-page";
 @import "drafts";

@@ -50,6 +50,8 @@ final class NativeTitlesTest extends WebTestCase
         'player_photos' => ['playerId' => PlayerFixture::PLAYER_REGULAR],
         // "Share my photos" (galleries G1), one tap from My galleries on the "You" page
         'photo_wall' => [],
+        // The bulk picker (galleries G2), one tap from My galleries and the own photo grid
+        'photos_select' => [],
         // An event's Photos page (galleries E1): "Photos" in the bar, the event's name under it
         'event_photos' => ['slug' => 'wjpc-2024'],
     ];

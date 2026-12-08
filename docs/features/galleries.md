@@ -1,6 +1,6 @@
 # Galleries: shareable photo walls, albums and event photos
 
-Status: **G0 and E1 built** (2026-12-07, "As built (G0)" / "As built (E1)" at the end); G1 and later phases planned, Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
+Status: **G0, G1, E1 and G2 built** (2026-12-07/08, "As built" sections at the end); G3 and later phases planned, Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
 
 The feature extends result photos (`docs/features/result-photos.md`, phases 1-3 built) and changes none of its rules. A result's photos are still shown to others only while the result's "Show to others" switch is on.
 
@@ -1648,3 +1648,132 @@ stranger seeded in the clone; Riverside Puzzle Open, the fixture-made event of t
   (e.g. `released_at`, written by whatever ends the hold - the reveal, Reveal now, the first publish - or lazily), or
   store at upload the rounds that held the photo and hold it only while one of those still does (a schema change
   either way). It applies to E3's Community uploads too. `docs/TODO.md`.
+
+## As built (G2, 2026-12-08)
+
+Albums (B) behind `GALLERIES`, with the 3-gallery cap on from day one (Q 7): with the flag off every new route answers
+404 before anything is read, and the touched templates add their markup only inline behind `{% if galleries %}`.
+Visibility in G2 is "Only me" or "Anyone with the link" (chosen people and the profile are G3's).
+
+**Built:**
+- Write side (§4.1): `CreateGallery` (lock `gallery-owner-<id>`: the cap, a private owner's link only after the
+  warning, optional first results), `EditGallery`, `ChangeGalleryVisibility`, `ResetGalleryLink`, `AddResultsToGallery`,
+  `RemoveResultFromGallery`, `ReorderGallery`, `PickGalleryCover` (lock `gallery-<id>`) and `DeleteGallery` (owner lock),
+  each handler validating before it changes anything. Every one loads through `GalleryRepository::getAlbumOwnedBy()`:
+  somebody else's gallery and the photo wall are the one `GalleryNotFound`. Items go through `GalleryItemsAppender`
+  (shared by Create and Add): `GetGalleryEligibleResults` keeps the owner's own finishes (tracker or a member of the
+  pair/team - `ResultPhotosVisibility::sqlEditableBy()`) with a cover photo and not imported, one statement; duplicates
+  are skipped, `MAX_ITEMS` refuses the whole batch (`GalleryFull`), appended at `max(sort) + 1` in the order given. The
+  handler answers `GalleryItemsAdded` (added, skipped) for the flash.
+- The cap (§8): `GalleryMembershipCap::capOf()` for the handler (the membership row, `isActive()`), `lockOf()` →
+  `Value\GalleryLock` (Open / NeverMember / Lapsed) for the pages - the membership is read only for a non-member at the
+  cap. `gallery/_lock.html.twig`: "Free players make up to 3 galleries. Members have unlimited galleries." or "5
+  galleries · free players make up to 3. Your galleries stay as they are."; the Membership link only behind
+  `sells_membership()`. The benefit `galleries` ("Unlimited galleries", 6 locales) in `membership/_benefits.html.twig`,
+  `visible: galleries`.
+- Read side: `GetPlayerGalleries::ownedBy()` (the owner's albums with item count, cover photo, link state, and how many
+  of the asked results each holds), `GetGalleryManageItems::of()` (every item with `Value\GalleryItemState`; "shown" is
+  the guest listing's exact conditions on the same fragment), `GetGalleryPickerResults::ofOwner()` (the owner's
+  finishes with a photo - `GetSharedResultPhotos::sqlPlayerResults()` - newest first, 60 a page, `in_gallery`,
+  `shown_to_others`, the total in the same statement).
+- Pages and routes (`src/Controller/Gallery/`, `templates/gallery/`): `my_galleries` (the wall card, the albums, "New
+  gallery" or the lock, "Select", a first-run explainer), `my_gallery` (6 locales; the sharing card - Share by link /
+  the link with Share and Copy / Open / Stop / Reset / Use the old link again / Paused Confirm, the private warning
+  dialog with N; every item with cover, count, state badge; drag or ← → to arrange; make it the cover; remove; Add
+  photos; Edit; Delete), `gallery_pick` and `photos_select` (6 locales; `gallery/select.html.twig`, checks on every
+  tile, "Only you" on private finishes, "In the gallery" on items, a sticky bar), `gallery_new` / `gallery_edit`
+  (`modal-frame` or a full page; iOS and a phone's web: `data-modal-sheet`; Android: `data-modal-fullscreen` → Bootstrap
+  `.modal-fullscreen` with × and Save in its top bar), `gallery_add_to` (the "Add to gallery" modal: albums with a check
+  where the picked finishes are, "New gallery" carrying them, or the lock) and the POSTs `gallery_add_items`,
+  `gallery_visibility`, `gallery_delete`, `gallery_reset_link`, `gallery_remove_item`, `gallery_cover`,
+  `gallery_reorder` (JSON). Every owner route goes through `Services\Gallery\GalleryOwnerRequest` (flag, CSRF token
+  `gallery-manage`, limiter `gallery_write` 300 an hour per player) and asks `GalleryAccess::canEdit()` - never
+  `canView()`, which an admin passes by id. Owner pages send `private, no-store` + `X-Robots-Tag: noindex, nofollow`.
+- The token page of an album: the title, the description (`|nl2br`), the finishes in the owner's order (the tiles of
+  `result_photos/_tiles.html.twig` with `open_results` / `add_to_gallery: 'none'`), Manage → `my_gallery`; the card
+  draws the album's title (G1's `GetGalleryCard`, unchanged).
+- Add to gallery: the viewer's menu (`photo_viewer_controller.js`: "Add to gallery" between Open the result and
+  Report; per item `data-result-url` / `data-report-url` / `data-add-url` win over the element's values, an item's
+  empty one hides that entry, an item with none hides "⋯"), the result (`puzzle_result/_body.html.twig`), the own grid's
+  "Select" (`result_photos/grid.html.twig`). A modal that saved answers `gallery/_saved_stream.html.twig`: the modal
+  closes and the page refreshes with the flash, or - New gallery - the new gallery opens (a `visit` stream action in
+  `assets/turbo-stream-actions.js`, own paths only).
+- Native: `my_gallery`, `gallery_pick`, `photos_select` never kept (`NativeSnapshotPolicy`) and without pull-to-refresh
+  (`NO_PULL_TO_REFRESH_EXACT_ROUTES`, both apps' bundled path configuration regenerated); `player_photos` stays class B
+  with one more plain link ("Select"); `photos_select` in `NativeTitlesTest`.
+- Tests: `GalleryAlbumHandlersTest` (cap free / member / lapsed, private link, G3 visibilities refused, eligibility,
+  first results, `MAX_ITEMS`, reorder, cover, tokens, Paused, edit/delete, result deletion), `AlbumFlowTest` (the walk
+  in a browser kernel: explainer, New, picker, arrange, cover, share, guest page, remove, delete, the modal and its
+  stream answers, D3 on read, a moderator removal, owner-only pages, the lock in the apps, the private warning),
+  `GetGalleryManageItemsTest` (every state and its agreement with the guest listing), `PhotoGallerySelectScriptTest`,
+  `PhotoGalleryOrderScriptTest`, `PhotoViewerItemsScriptTest` (harnesses), `GalleryPagesQueryBudgetTest`
+  (`my_galleries` +2, `my_gallery` +2, `gallery_pick` +2, `photos_select` +1, an album's token page 3 for a guest),
+  `GalleriesFlagOffTest` (every new route 404s, the benefit listed only while on), and new cases in
+  `PrivateProfileCanaryTest` (albums by link), `HtmlEscapingCanaryTest` (title and description),
+  `NativeAppPurchaseCanaryTest` (My galleries and New gallery at the cap offer nothing in the apps).
+
+**Acceptance (§10.3 G2):** a free player's 4th gallery is refused with the lock, a member's allowed; a lapsed member
+keeps hers (and can fill and share them) and sees the lapsed line; the order survives a reload; deleting a result
+removes its item (FK cascade); a moderator photo removal leaves the item with its other photos; the owner edited out of
+a pair/team result: the item is gone for others and reads "No longer your result" for the owner - all pinned in
+`GalleryAlbumHandlersTest` / `AlbumFlowTest`.
+
+**Deviations from this doc (the code wins):**
+- Paths: the pages `my_gallery`, `gallery_pick`, `photos_select` have the six localized paths; the modals and POSTs use
+  `/{_locale}/my-galleries/{galleryId}/…` (`/{_locale}/my-galleries/new`) - owner-only, noindex, never shared.
+  `gallery_add_to` is `/{_locale}/add-to-gallery?results=a,b` (also `results[]` from the select form) - no `{resultId}`
+  path parameter, one route for one and many.
+- `gallery_visibility` is a POST only: who sees an album is chosen on the sharing card of `my_gallery` (the
+  `photo_wall` pattern of G1) and on New gallery's radio rows; no separate GET modal. The private warning on `my_gallery`
+  is a static Bootstrap dialog with N (the G1 precedent); on New gallery it is the same dialog re-rendered (422) with
+  "Share by link" as the confirm, and its text names "the photos in this gallery that you show to others" (a new
+  gallery has no count yet).
+- `GalleryItemState` has two reasons more than §3.2's five badges: `NoPhoto` (every photo taken off) and
+  `PrivateTeammate` ("A player of this result keeps their profile private" - the switch is on, another member is
+  private, so the everyone fragment hides it).
+- Lapsed = a membership row that is not active (an ended subscription, grant or free trial): a trial-only player at the
+  cap reads the lapsed line, a player with no row the never-member line. (`badges.shelf.explainer.lapsed` shows its line
+  to every non-member; galleries tell the two apart.)
+- `GetPlayerGalleries::ownedBy()` takes the owner's privacy from the signed-in profile instead of reading `is_private`
+  in SQL; the wall card keeps `GetGallery::photoWallOf()` - `my_galleries` is +2, not +1.
+- The viewer's "Add to gallery" on a tiles grid is offered for the results the viewer tracked, and for every result on
+  their own photo grid (`add_to_gallery: 'all'`) - `SharedResultPhoto` carries no team, so a pair result a member did
+  not track has no entry on other people's grids (it has on the own grid, the result and `photos_select`; TODO).
+- No new tiles partial for "the `gallery` variant": the token page keeps `_tiles` with G1's `open_results` (no result
+  URL, no player id, no profile link for a masked owner) and `add_to_gallery: 'none'`; the owner's page has its own
+  per-finish tiles.
+- The picker pages hold 60 finishes; a selection lives on one page (TODO). The checks are always visible on every
+  platform (no Android long-press to start a selection - TODO).
+- After "Add to gallery" the flash says how many went in and were skipped; the "Show these photos to others?" sheet
+  and the owner bar's readiness count are G3's (§4.1 prompt) - until then the owner page greys such items with
+  their reason.
+- New and Edit gallery are Symfony forms: their own (stateless `submit`) CSRF token, then only the `gallery_write`
+  limiter (`GalleryOwnerRequest::limitWrite()`); every other owner POST checks the session token `gallery-manage`.
+- The arrange controller has ← / → buttons next to the drag (keyboard; phones where a long-press drag is awkward), like
+  the page sections editor.
+- The `gallery_write` limiter (§4.3, no phase named) is in G2.
+
+**Browser walk (web, 2026-12-08, a clone of the dev database, migrations already current there; two walk-only players
+created in the clone - a free player with 16 finishes with photos, 13 shown to others, and a lapsed member with 5
+albums; the clone's photo files are not in the dev storage, so tiles show the placeholder):** My galleries empty (the
+explainer) → New gallery in the modal (desktop dialog, phone sheet) → the empty album → `photos_select`, 12 picked (3
+"Only you"), the bar → "Add to gallery" modal → "12 finishes added to the gallery." → `my_gallery` (3 greyed "Only you
+see this", 9 photos shown) → → moved one later, the order survived a reload → cover picked → Share by link (the link
+with Share / Copy / Open / Stop / Reset) → a guest on `/g/` (9 photos, title, the two-line description, noindex) on
+desktop and phone → two more albums → the lock with Membership (phone) → the viewer's ⋯ "Open the result / Add to
+gallery" on the own grid (phone) → "Add to gallery" on the result (the modal with "Already in it" and the lock) → the
+lapsed member's line "5 galleries · free players make up to 3. Your galleries stay as they are." → the empty picker
+("Add a photo to a result first.") → Edit gallery with an Android app user agent: the full-screen dialog with × and Save.
+Flag off: the branch and the base commit (`e6c272aae`) served the same clone with `GALLERIES=0`; the own photo grid,
+a puzzle's photos, the own result, the own profile and the hub, guest and signed in, were identical after normalising
+per-request values (ports, nonces, render time, server-now) - Live Component ids and checksums included; `my_galleries`
+404s on both.
+
+**Not walked here (native, for the orchestrator):** the New / Edit gallery sheet on iOS (keyboard over the title
+field, swipe back with a sheet open), the Android full-screen dialog (keyboard, system Back closes it first, the native
+top bar above it), `photos_select`'s sticky bar above the iOS 26 glass tab bar and Back leaving it on Android, long-press
+drag on `my_gallery` in both apps (and that it never starts a scroll or pull-to-refresh), pull-to-refresh off on
+`my_gallery` / `gallery_pick` / `photos_select`, the viewer's "Add to gallery" opening the modal over the viewer (iOS
+swipe-down, Android Back), the private warning dialog on `my_gallery` with Android Back, the lock without a membership
+link in a binary that does not sell, the `visit` after New gallery pushing one screen (Back returns to My galleries),
+My galleries from the You page.

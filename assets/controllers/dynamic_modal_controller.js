@@ -44,6 +44,7 @@ const TITLE_ID = 'dynamic-modal-title';
  * Layout, read from the content's [data-modal-size] element like the size:
  * - data-modal-scrollable: header (and footer) stay pinned, only the body scrolls (modal-dialog-scrollable)
  * - data-modal-sheet: on phones a near full screen sheet (a strip of the page stays visible above it)
+ * - data-modal-fullscreen: a full-screen dialog (Material 3 - the Android app's gallery forms, set under is_android())
  *
  * Back button / back gesture (data-modal-history on the same element): the open modal gets a history entry
  * of its own, so "back" closes it instead of leaving the page. Turbo's history is paused meanwhile - Turbo
@@ -496,6 +497,7 @@ export default class extends Controller {
         const dialog = this.element.querySelector('.modal-dialog');
         dialog.classList.toggle('modal-dialog-scrollable', contentRoot !== null && contentRoot.hasAttribute('data-modal-scrollable'));
         dialog.classList.toggle('modal-sheet-sm-down', contentRoot !== null && contentRoot.hasAttribute('data-modal-sheet'));
+        dialog.classList.toggle('modal-fullscreen', contentRoot !== null && contentRoot.hasAttribute('data-modal-fullscreen'));
     }
 
     handlePopState = () => {

@@ -161,6 +161,10 @@ final readonly class NativePathConfiguration
         // An event's Photos page (docs/features/galleries.md §6.7): a pull during an upload (E2) would throw its queue away
         'event_photos',
         'edition_photos',
+        // Galleries (docs/features/galleries.md §6.7): arranging an album, the bulk picker
+        'my_gallery',
+        'gallery_pick',
+        'photos_select',
         // Events: the wizard, the organisers' editors and the drag editors
         'event_wizard_basics',
         'event_wizard_basics_edit',

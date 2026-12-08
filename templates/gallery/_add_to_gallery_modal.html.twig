@@ -1,0 +1,15 @@
+{#
+    "Add to gallery" in the page's modal (AddToGalleryPickerController - docs/features/galleries.md §6.4, §6.7): a sheet
+    on iOS and a phone's web, a dialog on Android (system Back closes it first)
+#}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="" data-modal-scrollable {{ is_android() ? '' : 'data-modal-sheet' }} data-testid="gallery-add-modal">
+        <div class="modal-header">
+            <h5 class="modal-title">{{ 'gallery.add_to.title'|trans }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body">
+            {{ include('gallery/_add_to_gallery_body.html.twig', {in_modal: true}) }}
+        </div>
+    </div>
+</turbo-frame>

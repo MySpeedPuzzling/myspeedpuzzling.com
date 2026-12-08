@@ -350,6 +350,14 @@ return App::config([
                 'interval' => '1 minute',
                 'lock_factory' => null,
             ],
+            // Changes to a player's galleries (docs/features/galleries.md §4.3, GalleryOwnerRequest): add / remove /
+            // reorder / cover / visibility / create - per player, generous, it stops only a loop or a script
+            'gallery_write' => [
+                'policy' => 'sliding_window',
+                'limit' => 300,
+                'interval' => '1 hour',
+                'lock_factory' => null,
+            ],
             // Public API catalog search (GET /api/v1/puzzles) - the only unbounded
             // read in V1, so scraping is kept to a walk. Keyed by the token owner
             // (player behind a PAT / auth-code token, client id for client_credentials);

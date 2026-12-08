@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Gallery;
 
 use SpeedPuzzling\Web\Query\GetGallery;
+use SpeedPuzzling\Web\Query\GetPlayerGalleries;
+use SpeedPuzzling\Web\Services\Gallery\GalleryMembershipCap;
 use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -13,9 +15,12 @@ use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * "My galleries" (docs/features/galleries.md §6.3) - from the user menu and the apps' You page. G1: the photo wall's
- * card only ("My photos · Shared by link / Not shared / Paused" → "Share my photos"); the player's albums and "Shared
- * with you" come with G2 / G3.
+ * "My galleries" (docs/features/galleries.md §6.3) - from the user menu and the apps' You page: the photo wall's card
+ * ("My photos · Shared by link / Not shared / Paused" → "Share my photos"), then the player's albums (G2) with "New
+ * gallery" - the lock at the cap (never-member / lapsed words) - and "Select photos"; a first-run explainer while there
+ * is none. "Shared with you" comes with G3.
+ *
+ * Statements (GalleryPagesQueryBudgetTest): the wall, the albums (+ the membership only for a non-member at the cap).
  */
 final class MyGalleriesController extends AbstractController
 {
@@ -23,6 +28,8 @@ final class MyGalleriesController extends AbstractController
         readonly private GalleriesFeature $galleriesFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetGallery $getGallery,
+        readonly private GetPlayerGalleries $getPlayerGalleries,
+        readonly private GalleryMembershipCap $galleryMembershipCap,
     ) {
     }
 
@@ -51,8 +58,12 @@ final class MyGalleriesController extends AbstractController
             return $this->redirectToRoute('my_profile');
         }
 
+        $galleries = $this->getPlayerGalleries->ownedBy($owner->playerId, $owner->isPrivateProfile);
+
         $response = $this->render('gallery/my_galleries.html.twig', [
             'wall' => $this->getGallery->photoWallOf($owner->playerId),
+            'galleries' => $galleries,
+            'lock' => $this->galleryMembershipCap->lockOf($owner->playerId, count($galleries), $owner->activeMembership),
         ]);
 
         $response->headers->set('Cache-Control', 'private, no-store');

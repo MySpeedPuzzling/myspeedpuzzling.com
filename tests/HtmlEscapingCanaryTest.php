@@ -6,12 +6,16 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Message\StartConversation;
 use SpeedPuzzling\Web\Services\NewsletterTokenSigner;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
+use SpeedPuzzling\Web\Value\GalleryVisibility;
 use SpeedPuzzling\Web\Value\NewsletterAudience;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -199,6 +203,33 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         $this->assertEscaped($content, 'events page');
         self::assertStringContainsString('data-ev-row-by', $content, 'No one-time event row says "by …" - no canary.');
+    }
+
+    /**
+     * A gallery's title and description (docs/features/galleries.md G2): the page by its link (title, og:title, the
+     * description with its line breaks), the owner's page, My galleries and the "Add to gallery" modal
+     */
+    public function testGalleryTitleAndDescription(): void
+    {
+        $browser = self::createClient();
+        $galleryId = Uuid::uuid7()->toString();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id', ['path' => 'players/p/x.jpg', 'id' => PuzzleSolvingTimeFixture::TIME_08]);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new CreateGallery($galleryId, PlayerFixture::PLAYER_REGULAR, 'Holidays ' . self::PAYLOAD, "Line\n" . self::PAYLOAD, GalleryVisibility::Link));
+        $token = $connection->fetchOne('SELECT share_token FROM gallery WHERE id = :id', ['id' => $galleryId]);
+        self::assertIsString($token);
+
+        $browser->request('GET', '/en/gallery/' . $token);
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'gallery page');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['/en/my-galleries/' . $galleryId, '/en/my-galleries', '/en/add-to-gallery?results=' . PuzzleSolvingTimeFixture::TIME_08] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), $url);
+        }
     }
 
     /**

@@ -1,11 +1,13 @@
 {% extends 'base.html.twig' %}
 
 {#
-    "My galleries" (docs/features/galleries.md §6.3, MyGalleriesController). G1: the photo wall as its first card - "My
-    photos" with the state of its link (Shared by link / Paused / Not shared) - leading to "Share my photos". The player's
-    galleries (G2) and "Shared with you" (G3) join it later.
+    "My galleries" (docs/features/galleries.md §6.3, MyGalleriesController): the photo wall as the first card - "My
+    photos" with the state of its link (Shared by link / Paused / Not shared) - leading to "Share my photos"; then the
+    player's galleries (G2) - each with its cover, count and state -, "New gallery" (or the lock at the cap) and "Select
+    photos" (`photos_select`). A first-run explainer while there is no gallery. "Shared with you" comes with G3.
 
-    Variables: wall (null|GalleryView - null while the player never shared their photos)
+    Variables: wall (null|GalleryView - null while the player never shared their photos), galleries
+    (list<GalleryOverview>), lock (GalleryLock)
 #}
 {% set title = 'gallery.my.title'|trans %}
 
@@ -37,4 +39,59 @@
             </a>
         </div>
     </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-4 mb-3">
+        <h2 class="h5 mb-0 me-auto">{{ 'gallery.my.galleries_title'|trans }}</h2>
+        <a class="btn btn-outline-primary btn-sm" href="{{ path('photos_select') }}" data-testid="my-galleries-select"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'gallery.my.select'|trans }}</a>
+        {% if not lock.isLocked() %}
+            <a class="btn btn-primary btn-sm" href="{{ path('gallery_new') }}" data-turbo-frame="modal-frame" data-testid="my-galleries-new"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.my.new'|trans }}</a>
+        {% endif %}
+    </div>
+
+    {% if lock.isLocked() %}
+        <div class="card card-body mb-3 py-2">
+            {{ include('gallery/_lock.html.twig', {lock: lock, albums: galleries|length}) }}
+        </div>
+    {% endif %}
+
+    {% if galleries is empty %}
+        <div class="card card-body" data-testid="my-galleries-explainer">
+            <h3 class="h6">{{ 'gallery.my.explainer_title'|trans }}</h3>
+            <p class="fs-sm mb-2">{{ 'gallery.my.explainer_text'|trans }}</p>
+            <ul class="fs-sm mb-3 ps-3">
+                <li><strong>{{ 'gallery.visibility.only_me'|trans }}</strong> - {{ 'gallery.visibility_hint.only_me'|trans }}</li>
+                <li><strong>{{ 'gallery.visibility.link'|trans }}</strong> - {{ 'gallery.visibility_hint.link'|trans }}</li>
+            </ul>
+            <p class="fs-sm text-muted mb-0">{{ 'gallery.my.explainer_free'|trans({'%free%': constant('SpeedPuzzling\\Web\\Value\\GalleryLimits::FREE')}) }}</p>
+        </div>
+    {% else %}
+        <div class="row g-3" data-testid="my-galleries-list">
+            {% for gallery in galleries %}
+                <div class="col-6 col-md-4 col-lg-3">
+                    <a class="card h-100 text-decoration-none gallery-card" href="{{ path('my_gallery', {galleryId: gallery.galleryId}) }}" data-testid="my-galleries-gallery">
+                        <span class="gallery-card-cover">
+                            {% if gallery.coverPath %}
+                                <img src="{{ gallery.coverPath|thumbnail('puzzle_small') }}" srcset="{{ gallery.coverPath|thumbnail('puzzle_small') }} 200w, {{ gallery.coverPath|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 220px, 45vw" alt="" loading="lazy" decoding="async">
+                            {% else %}
+                                <i class="bi bi-images text-muted fs-1" aria-hidden="true"></i>
+                            {% endif %}
+                        </span>
+                        <span class="card-body p-2">
+                            <span class="d-block fw-medium text-body text-truncate">{{ gallery.title }}</span>
+                            <span class="d-block fs-sm text-muted">{{ 'gallery.my.finishes'|trans({'%count%': gallery.items}) }}</span>
+                            {% if gallery.hiddenByModerators %}
+                                <span class="badge bg-danger mt-1">{{ 'gallery.my.hidden_badge'|trans }}</span>
+                            {% elseif gallery.linkPaused() %}
+                                <span class="badge bg-warning text-dark mt-1">{{ 'photo_wall.paused_badge'|trans }}</span>
+                            {% elseif gallery.linkWorks() %}
+                                <span class="badge bg-success mt-1"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'photo_wall.shared_state'|trans }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary text-dark mt-1"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'gallery.visibility.only_me'|trans }}</span>
+                            {% endif %}
+                        </span>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
 {% endblock %}

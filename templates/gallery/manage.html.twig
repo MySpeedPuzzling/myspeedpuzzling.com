@@ -1,0 +1,193 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The owner's page of an album (`my_gallery`, docs/features/galleries.md §6.2 `manage`, MyGalleryController):
+      - the sharing card: Only me (Share by link; "Use the old link again" after a stop) / Shared by link (the link with
+        Share - the system share sheet from a live tap - and Copy, Open, Stop sharing, Reset link) / Paused (Confirm,
+        Stop); a private player shares only after the warning dialog (§6.6), never inline;
+      - every item, in the owner's order: drag (or ← →) to arrange (photo_gallery_order_controller.js), make it the
+        cover, remove; an item others are not shown is greyed with the reason (GalleryItemState);
+      - Add photos (`gallery_pick`), Edit (modal), Delete.
+    The token is only in the link field and the Share / Open targets - never in this page's address (D15).
+
+    Variables: gallery (GalleryView), items (list<GalleryManageItem>), shown_photos (int), share_url (null|string),
+    owner (PlayerProfile)
+#}
+{% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Services\\Gallery\\GalleryOwnerRequest::CSRF_TOKEN_ID')) %}
+{% set needs_warning = owner.isPrivateProfile and not gallery.linkWorks() %}
+
+{% block title %}{{ gallery.title }}{% endblock %}
+{% block native_title %}{{ gallery.title }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% macro visibility_form(gallery_id, csrf, visibility, label, class, testid, reuse = false) %}
+    <form method="post" action="{{ path('gallery_visibility', {galleryId: gallery_id}) }}" class="d-inline"{% if visibility == 'only_me' %} data-turbo-confirm="{{ 'photo_wall.stop_confirm'|trans }}"{% endif %}>
+        <input type="hidden" name="_token" value="{{ csrf }}">
+        <input type="hidden" name="visibility" value="{{ visibility }}">
+        {% if reuse %}<input type="hidden" name="reuseOldLink" value="1">{% endif %}
+        <button type="submit" class="{{ class }}" data-testid="{{ testid }}">{{ label }}</button>
+    </form>
+{% endmacro %}
+
+{% block content %}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('my_galleries'), fallbackTitle: 'gallery.my.title'|trans}) }}
+
+    <div class="d-flex flex-wrap align-items-start gap-2 mb-1">
+        <h1 class="h3 mb-0 me-auto text-break" data-testid="my-gallery-title">{{ gallery.title }}</h1>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ path('gallery_edit', {galleryId: gallery.galleryId}) }}" data-turbo-frame="modal-frame" data-testid="my-gallery-edit"><i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ 'gallery.manage.edit'|trans }}</a>
+    </div>
+    {% if gallery.description %}
+        <p class="mb-1 text-break" data-testid="my-gallery-description">{{ gallery.description|nl2br }}</p>
+    {% endif %}
+    <p class="text-muted fs-sm mb-3" data-testid="my-gallery-counts">{{ 'gallery.my.finishes'|trans({'%count%': items|length}) }} · {{ 'gallery.manage.shown_photos'|trans({'%count%': shown_photos}) }}</p>
+
+    {% if gallery.hiddenByModerators %}
+        <div class="alert alert-warning fs-sm" data-testid="my-gallery-hidden">{{ 'gallery.manage.hidden_by_moderators'|trans }}</div>
+    {% endif %}
+
+    <div class="card mb-4" data-testid="my-gallery-sharing">
+        <div class="card-body">
+            {% if gallery.linkPaused() %}
+                <p class="mb-2">
+                    <span class="badge bg-warning text-dark me-1">{{ 'photo_wall.paused_badge'|trans }}</span>
+                    {{ 'photo_wall.paused_text'|trans }}
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#gallery-private-warning" data-testid="my-gallery-confirm">{{ 'photo_wall.confirm'|trans }}</button>
+                    {{ _self.visibility_form(gallery.galleryId, csrf, 'only_me', 'photo_wall.stop'|trans, 'btn btn-outline-secondary btn-sm', 'my-gallery-stop') }}
+                </div>
+            {% elseif gallery.linkWorks() %}
+                <p class="mb-2"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i><strong>{{ 'photo_wall.shared_state'|trans }}</strong> · {{ 'gallery.manage.link_shows'|trans({'%count%': shown_photos}) }}</p>
+                <label class="form-label fs-sm text-muted mb-1" for="gallery-link">{{ 'photo_wall.link_label'|trans }}</label>
+                <div class="d-flex flex-wrap gap-2 mb-3"
+                     data-controller="copy-link"
+                     data-copy-link-url-value="{{ share_url }}"
+                     data-copy-link-copied-value="{{ 'photo_wall.copied'|trans }}">
+                    <input id="gallery-link" class="form-control form-control-sm flex-grow-1" style="min-width: 14rem; max-width: 28rem;" type="text" readonly value="{{ share_url }}" data-copy-link-target="field" data-testid="my-gallery-link">
+                    {{ include('_share_link_button.html.twig', {
+                        url: share_url,
+                        title: gallery.title,
+                        label: 'photo_wall.share'|trans,
+                        class: 'btn btn-primary btn-sm',
+                        copied_label: 'photo_wall.copied'|trans,
+                    }, with_context = false) }}
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-copy-link-target="button" data-action="copy-link#copy" data-testid="my-gallery-copy">
+                        <i class="bi bi-copy me-1" aria-hidden="true"></i><span>{{ 'photo_wall.copy'|trans }}</span>
+                    </button>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-secondary btn-sm" href="{{ path('gallery_link', {token: gallery.shareToken}) }}" {% if is_web() %}data-turbo="false" {% endif %}data-testid="my-gallery-open">{{ 'photo_wall.open'|trans }}</a>
+                    {{ _self.visibility_form(gallery.galleryId, csrf, 'only_me', 'photo_wall.stop'|trans, 'btn btn-outline-secondary btn-sm', 'my-gallery-stop') }}
+                    <form method="post" action="{{ path('gallery_reset_link', {galleryId: gallery.galleryId}) }}" data-turbo-confirm="{{ 'photo_wall.reset_confirm'|trans }}">
+                        <input type="hidden" name="_token" value="{{ csrf }}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" data-testid="my-gallery-reset">{{ 'photo_wall.reset'|trans }}</button>
+                    </form>
+                </div>
+            {% else %}
+                <p class="mb-2" data-testid="my-gallery-state">
+                    <i class="bi bi-lock me-1" aria-hidden="true"></i>{{ gallery.linkStopped() ? 'photo_wall.stopped_state'|trans : 'gallery.manage.only_me_state'|trans }}
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if needs_warning %}
+                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#gallery-private-warning" data-testid="my-gallery-share">{{ 'gallery.manage.share_by_link'|trans }}</button>
+                    {% else %}
+                        {{ _self.visibility_form(gallery.galleryId, csrf, 'link', gallery.linkStopped() ? 'photo_wall.new_link'|trans : 'gallery.manage.share_by_link'|trans, 'btn btn-primary btn-sm', 'my-gallery-share') }}
+                        {% if gallery.linkStopped() %}
+                            {{ _self.visibility_form(gallery.galleryId, csrf, 'link', 'photo_wall.use_old_link'|trans, 'btn btn-outline-primary btn-sm', 'my-gallery-use-old-link', true) }}
+                        {% endif %}
+                    {% endif %}
+                </div>
+            {% endif %}
+            <p class="text-muted fs-sm mt-3 mb-0">{{ 'gallery.manage.sharing_note'|trans }}</p>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h2 class="h5 mb-0 me-auto">{{ 'gallery.manage.items_title'|trans }}</h2>
+        <a class="btn btn-primary btn-sm" href="{{ path('gallery_pick', {galleryId: gallery.galleryId}) }}" data-testid="my-gallery-add-photos"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.manage.add_photos'|trans }}</a>
+    </div>
+
+    {% if items is empty %}
+        <div class="card card-body text-center py-4" data-testid="my-gallery-empty">
+            <p class="mb-0">{{ 'gallery.manage.empty'|trans }}</p>
+        </div>
+    {% else %}
+        <p class="text-muted fs-sm">{{ 'gallery.manage.arrange_hint'|trans }}</p>
+        <div data-controller="photo-gallery-order"
+             data-photo-gallery-order-url-value="{{ path('gallery_reorder', {galleryId: gallery.galleryId}) }}"
+             data-photo-gallery-order-token-value="{{ csrf }}"
+             data-photo-gallery-order-failed-message-value="{{ 'gallery.manage.order_failed'|trans }}">
+            <p class="alert alert-danger fs-sm d-none" role="alert" data-photo-gallery-order-target="error"></p>
+            <ol class="gallery-manage-grid list-unstyled" data-photo-gallery-order-target="list" data-native-prevent-pull-to-refresh data-testid="my-gallery-items">
+                {% for item in items %}
+                    <li class="gallery-manage-tile{{ item.state.isShown() ? '' : ' is-greyed' }}" data-result-id="{{ item.resultId }}" data-testid="my-gallery-item">
+                        <div class="gallery-manage-img">
+                            {% if item.photos is not empty %}
+                                <img src="{{ item.photos|first|thumbnail('puzzle_small') }}" srcset="{{ item.photos|first|thumbnail('puzzle_small') }} 200w, {{ item.photos|first|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 45vw" alt="{{ item.puzzleName }}" loading="lazy" decoding="async" draggable="false">
+                                {% if item.photos|length > 1 %}<span class="gallery-count-badge">{{ item.photos|length }}</span>{% endif %}
+                            {% else %}
+                                <i class="bi bi-image text-muted fs-2" aria-hidden="true"></i>
+                            {% endif %}
+                            {% if item.isCover %}<span class="gallery-cover-badge" data-testid="my-gallery-cover"><i class="bi bi-star-fill me-1" aria-hidden="true"></i>{{ 'gallery.manage.cover'|trans }}</span>{% endif %}
+                        </div>
+                        <div class="gallery-manage-caption">
+                            <span class="d-block text-truncate">{{ item.puzzleName }}</span>
+                            <span class="text-muted">{{ result_date(item.solvedAt, item.solvedAtPrecision) }}</span>
+                            {% if not item.state.isShown() %}
+                                <span class="gallery-state-badge" data-testid="my-gallery-item-state" data-state="{{ item.state.value }}">{{ ('gallery.item.' ~ item.state.value)|trans }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="gallery-manage-actions">
+                            <button type="button" class="btn btn-sm btn-light" data-move="earlier" data-action="photo-gallery-order#earlier" aria-label="{{ 'gallery.manage.move_earlier'|trans }}"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-sm btn-light" data-move="later" data-action="photo-gallery-order#later" aria-label="{{ 'gallery.manage.move_later'|trans }}"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                            {% if not item.isCover and item.photos is not empty %}
+                                <form method="post" action="{{ path('gallery_cover', {galleryId: gallery.galleryId, resultId: item.resultId}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf }}">
+                                    <button type="submit" class="btn btn-sm btn-light" aria-label="{{ 'gallery.manage.make_cover'|trans }}" title="{{ 'gallery.manage.make_cover'|trans }}" data-testid="my-gallery-make-cover"><i class="bi bi-star" aria-hidden="true"></i></button>
+                                </form>
+                            {% endif %}
+                            <form method="post" action="{{ path('gallery_remove_item', {galleryId: gallery.galleryId, resultId: item.resultId}) }}" class="ms-auto" data-turbo-confirm="{{ 'gallery.manage.remove_confirm'|trans }}">
+                                <input type="hidden" name="_token" value="{{ csrf }}">
+                                <button type="submit" class="btn btn-sm btn-light text-danger" aria-label="{{ 'gallery.manage.remove'|trans }}" title="{{ 'gallery.manage.remove'|trans }}" data-testid="my-gallery-remove"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                            </form>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ol>
+        </div>
+    {% endif %}
+
+    <form method="post" action="{{ path('gallery_delete', {galleryId: gallery.galleryId}) }}" class="mt-4" data-turbo-confirm="{{ 'gallery.manage.delete_confirm'|trans }}">
+        <input type="hidden" name="_token" value="{{ csrf }}">
+        <button type="submit" class="btn btn-link text-danger px-0" data-testid="my-gallery-delete"><i class="bi bi-trash me-1" aria-hidden="true"></i>{{ 'gallery.manage.delete'|trans }}</button>
+    </form>
+
+    {# The warning for a private player (§6.6): a dialog, an explicit tap - its form says the player read it #}
+    {% if owner.isPrivateProfile %}
+        <div class="modal fade" id="gallery-private-warning" tabindex="-1" aria-labelledby="gallery-private-warning-title" aria-hidden="true" data-testid="my-gallery-private-warning">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form method="post" action="{{ path('gallery_visibility', {galleryId: gallery.galleryId}) }}">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="gallery-private-warning-title">{{ 'gallery.private_warning.title'|trans }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-0">{{ 'gallery.private_warning.text'|trans({'%count%': shown_photos}) }}</p>
+                        </div>
+                        <div class="modal-footer">
+                            <input type="hidden" name="_token" value="{{ csrf }}">
+                            <input type="hidden" name="visibility" value="link">
+                            <input type="hidden" name="privateOwnerConfirmed" value="1">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'photo_wall.private_warning.cancel'|trans }}</button>
+                            {% if gallery.linkStopped() %}
+                                <button type="submit" name="reuseOldLink" value="1" class="btn btn-outline-primary" data-testid="my-gallery-private-confirm-old">{{ 'photo_wall.use_old_link'|trans }}</button>
+                            {% endif %}
+                            <button type="submit" class="btn btn-primary" data-testid="my-gallery-private-confirm">{{ 'gallery.private_warning.confirm'|trans }}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

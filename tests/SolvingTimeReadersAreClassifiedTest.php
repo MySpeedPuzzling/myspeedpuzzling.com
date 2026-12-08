@@ -205,6 +205,10 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Entity/GalleryItem.php' => self::NEUTRAL,
         'Entity/EventHiddenResult.php' => self::NEUTRAL,
         'Services/Gallery/AlbumItemsSource.php' => 'An album\'s candidates (docs/features/galleries.md §2.3): ids for GetSharedResultPhotos to list their photos - no figure about solves.',
+        'Query/GetGalleryEligibleResults.php' => 'Which results may go into an album (docs/features/galleries.md §4.1, D3): ids of the owner\'s own finishes with a photo - an unfinished one with a photo is a finish like any other there; no figure about solves.',
+        'Query/GetGalleryManageItems.php' => 'An album\'s items for its owner (docs/features/galleries.md §6.2): each finish with its photos and why it is (not) shown - listed whether finished or not, no figure about solves.',
+        'Query/GetGalleryPickerResults.php' => 'The owner\'s finishes with a photo for the gallery picker (docs/features/galleries.md §6.4) - every result with a photo, unfinished ones too (as the photo grids), no figure about solves.',
+        'Query/GetPlayerGalleries.php' => 'The owner\'s albums (docs/features/galleries.md §5.1): an item count and a cover photo - items are results of any kind, no figure about solves.',
     ];
 
     public function testEveryReaderOfSolvingTimesDecidesAboutAnUnfinishedResult(): void

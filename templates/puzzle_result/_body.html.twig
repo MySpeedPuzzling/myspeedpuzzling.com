@@ -179,8 +179,9 @@
                         variant: 'strip',
                         open_result: false,
                         can_report: viewer_id is not null and not attempt.isEditableBy(viewer_id),
+                        can_add: viewer_id is not null and attempt.isEditableBy(viewer_id),
                     }) }}
-                {% endif %}
+                {% endif %}{% if galleries and attempt.finishedPuzzlePhoto is not null and viewer_id is not null and attempt.isEditableBy(viewer_id) %}<a class="btn btn-outline-primary btn-sm mt-2" href="{{ path('gallery_add_to', {results: attempt.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="result-add-to-gallery"><i class="bi bi-plus-square me-1" aria-hidden="true"></i>{{ 'gallery.add_to.action'|trans }}</a>{% endif %}
             </li>
         {% endfor %}
     </ul>

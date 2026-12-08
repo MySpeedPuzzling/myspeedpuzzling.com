@@ -49,6 +49,22 @@ readonly final class GalleryRepository
         return $gallery;
     }
 
+    /**
+     * An album of this owner - the photo wall has its own messages (SharePhotoWall…), so it is no album's route's
+     *
+     * @throws GalleryNotFound also for somebody else's gallery and for the photo wall
+     */
+    public function getAlbumOwnedBy(string $galleryId, string $ownerId): Gallery
+    {
+        $gallery = $this->getOwnedBy($galleryId, $ownerId);
+
+        if ($gallery->source !== GallerySource::Album) {
+            throw new GalleryNotFound();
+        }
+
+        return $gallery;
+    }
+
     public function photoWallOf(Player $owner): null|Gallery
     {
         return $this->entityManager->getRepository(Gallery::class)->findOneBy([

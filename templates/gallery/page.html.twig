@@ -1,8 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {#
-    A shared gallery's page (docs/features/galleries.md §5.4, §6.2), reached by its token - in G1 the photo wall: every
-    photo the owner shows to others. The token is in the address, so (§3.4) no canonical / hreflang / structured data,
+    A shared gallery's page (docs/features/galleries.md §5.4, §6.2), reached by its token - the photo wall (every photo
+    the owner shows to others) or an album (G2: its finishes in the owner's order, the description under the title). The token is in the address, so (§3.4) no canonical / hreflang / structured data,
     no GA, `noindex, nofollow` (+ the headers of GalleryLinkHeaders). og:image = the card (GalleryCardController), its
     version from the same facts. GA, once loaded in a document, reports every history change: so on the web a token page
     is never part of a Turbo document - `no_analytics` drops the layout links that would carry its address (feedback
@@ -55,7 +55,7 @@
                 {% else %}
                     <span class="me-auto"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar_off'|trans }}</span>
                 {% endif %}
-                <a class="btn btn-sm btn-outline-primary" href="{{ path('photo_wall') }}">{{ 'gallery.page.manage'|trans }}</a>
+                <a class="btn btn-sm btn-outline-primary" href="{{ is_wall ? path('photo_wall') : path('my_gallery', {galleryId: gallery.galleryId}) }}">{{ 'gallery.page.manage'|trans }}</a>
             </div>
         {% endif %}
 

@@ -6,8 +6,13 @@ import { Controller } from '@hotwired/stimulus';
  * page had when it loaded, never a modal's content or a Live Component's re-render.
  *
  * - its links (`item` targets) open the large stripped rendition without the script;
- * - a menu ("⋯" on iOS and the web, "⋮" on Android) with "Open the result" and "Report photo" (no Share) - Report
- *   names the photo by its place (`?photo=2`), the server reads which photo that is;
+ * - a menu ("⋯" on iOS and the web, "⋮" on Android) with "Open the result", "Report photo" and - for the viewer's own
+ *   finishes while galleries are on - "Add to gallery" (no Share). Report names the photo by its place (`?photo=2`),
+ *   the server reads which photo that is;
+ * - per item (docs/features/galleries.md §6.5): an item target's own `data-result-url` / `data-report-url` /
+ *   `data-add-url` win over the element's values - a page mixing results and uploads (an event's photos) gives each
+ *   photo its own; an item's own report URL is used as it is (it names its photo already), an empty one hides the entry
+ *   for that photo;
  * - iOS app: swipe down or the round × closes it; Android app: system Back closes it first (the `overlay` bridge
  *   component, native_overlay_controller.js, sees `html.lg-on` and sends `msp:close-viewer` to the open viewer);
  * - over the result detail's Bootstrap modal it stands above it and borrows the focus (the modal's focus trap is paused
@@ -19,6 +24,8 @@ export default class extends Controller {
     static values = {
         resultUrl: { type: String, default: '' },
         reportUrl: { type: String, default: '' },
+        addUrl: { type: String, default: '' },
+        addLabel: { type: String, default: '' },
         platform: { type: String, default: 'web' },
         texts: { type: Object, default: {} },
     };
@@ -34,10 +41,13 @@ export default class extends Controller {
         this.onOpening = () => this.opening();
         this.onClosed = () => this.closed();
         this.onSlide = () => this.hideMenu();
+        this.onSlid = () => this.syncMenu();
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
         this.element.addEventListener('lgBeforeOpen', this.onOpening);
         this.element.addEventListener('lgAfterClose', this.onClosed);
         this.element.addEventListener('lgBeforeSlide', this.onSlide);
+        this.element.addEventListener('lgAfterSlide', this.onSlid);
+        this.element.addEventListener('lgAfterOpen', this.onSlid);
     }
 
     disconnect() {
@@ -45,6 +55,8 @@ export default class extends Controller {
         this.element.removeEventListener('lgBeforeOpen', this.onOpening);
         this.element.removeEventListener('lgAfterClose', this.onClosed);
         this.element.removeEventListener('lgBeforeSlide', this.onSlide);
+        this.element.removeEventListener('lgAfterSlide', this.onSlid);
+        this.element.removeEventListener('lgAfterOpen', this.onSlid);
         this.destroy();
     }
 
@@ -105,7 +117,12 @@ export default class extends Controller {
     }
 
     contentKey() {
-        return JSON.stringify([this.itemTargets.map((item) => item.href), this.resultUrlValue, this.reportUrlValue]);
+        return JSON.stringify([
+            this.itemTargets.map((item) => [item.href, item.dataset.resultUrl, item.dataset.reportUrl, item.dataset.addUrl]),
+            this.resultUrlValue,
+            this.reportUrlValue,
+            this.addUrlValue,
+        ]);
     }
 
     build(lightGallery, lgZoom) {
@@ -154,7 +171,9 @@ export default class extends Controller {
         this.viewerContainer = container;
         container.addEventListener('msp:close-viewer', this.onCloseRequest);
 
-        if (this.resultUrlValue === '' && this.reportUrlValue === '') {
+        const offers = (kind) => this[kind + 'UrlValue'] !== '' || this.itemTargets.some((item) => (item.dataset[kind + 'Url'] ?? '') !== '');
+
+        if (!offers('result') && !offers('report') && !offers('add')) {
             return;
         }
 
@@ -171,12 +190,16 @@ export default class extends Controller {
         menu.setAttribute('role', 'menu');
         menu.hidden = true;
 
-        if (this.resultUrlValue !== '') {
-            menu.append(this.menuLink(this.resultUrlValue, 'bi-box-arrow-up-right', texts.open_result || '', () => this.resultUrlValue));
+        if (offers('result')) {
+            menu.append(this.menuLink('result', 'bi-box-arrow-up-right', texts.open_result || '', () => this.currentUrl('result')));
         }
 
-        if (this.reportUrlValue !== '') {
-            menu.append(this.menuLink(this.reportUrlValue, 'bi-flag', texts.report || '', () => this.reportUrl()));
+        if (offers('add')) {
+            menu.append(this.menuLink('add', 'bi-plus-square', this.addLabelValue || texts.add || '', () => this.currentUrl('add')));
+        }
+
+        if (offers('report')) {
+            menu.append(this.menuLink('report', 'bi-flag', texts.report || '', () => this.reportUrl()));
         }
 
         button.addEventListener('click', (event) => {
@@ -205,13 +228,15 @@ export default class extends Controller {
         toolbar.append(menu);
         this.menuButton = button;
         this.menu = menu;
+        this.syncMenu();
     }
 
-    menuLink(href, icon, label, hrefOf) {
+    menuLink(kind, icon, label, hrefOf) {
         const link = document.createElement('a');
         link.className = 'msp-photo-viewer-menu-item';
         link.setAttribute('role', 'menuitem');
-        link.href = href;
+        link.dataset.menu = kind;
+        link.href = hrefOf() || '#';
         link.rel = 'nofollow';
         // The result and the report open in the shared modal, like everywhere else
         link.dataset.turboFrame = 'modal-frame';
@@ -227,11 +252,50 @@ export default class extends Controller {
         return link;
     }
 
+    // The photo shown now: its own URL of this kind, else the element's (an item's empty one = none for it)
+    currentUrl(kind) {
+        const item = this.itemTargets[this.gallery ? this.gallery.index : 0];
+        const own = item ? item.dataset[kind + 'Url'] : undefined;
+
+        return own !== undefined ? own : this[kind + 'UrlValue'];
+    }
+
     reportUrl() {
+        const item = this.itemTargets[this.gallery ? this.gallery.index : 0];
+
+        // An item's own report URL names its photo already
+        if (item && item.dataset.reportUrl !== undefined) {
+            return item.dataset.reportUrl;
+        }
+
+        if (this.reportUrlValue === '') {
+            return '';
+        }
+
         const url = new URL(this.reportUrlValue, window.location.href);
         url.searchParams.set('photo', String((this.gallery ? this.gallery.index : 0) + 1));
 
         return url.pathname + url.search;
+    }
+
+    // Each entry for the photo shown now: its URL, or hidden when it has none
+    syncMenu() {
+        if (!this.menu) {
+            return;
+        }
+
+        let any = false;
+
+        this.menu.querySelectorAll('[data-menu]').forEach((link) => {
+            const kind = link.dataset.menu;
+            const url = kind === 'report' ? this.reportUrl() : this.currentUrl(kind);
+            link.hidden = url === '';
+            link.href = url === '' ? '#' : url;
+            any = any || url !== '';
+        });
+
+        // Nothing to offer for this photo: no "⋯" either
+        this.menuButton.hidden = !any;
     }
 
     showMenu() {
@@ -239,9 +303,10 @@ export default class extends Controller {
             return;
         }
 
+        this.syncMenu();
         this.menu.hidden = false;
         this.menuButton.setAttribute('aria-expanded', 'true');
-        this.menu.querySelector('a')?.focus();
+        this.menu.querySelector('a:not([hidden])')?.focus();
     }
 
     hideMenu() {

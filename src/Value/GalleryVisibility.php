@@ -25,4 +25,15 @@ enum GalleryVisibility: string
     {
         return $this !== self::OnlyMe;
     }
+
+    /**
+     * What an album may be set to now (docs/features/galleries.md §10.3): G2 offers "Only me" and "Anyone with the
+     * link"; chosen people and the profile come with G3 - refused by the handlers too, not only left out of the form
+     *
+     * @return list<self>
+     */
+    public static function offeredForAlbums(): array
+    {
+        return [self::OnlyMe, self::Link];
+    }
 }

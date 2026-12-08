@@ -15,6 +15,9 @@ paths:
   - "templates/event_parts/_photos_card.html.twig"
   - "assets/styles/_event-photos.scss"
   - "assets/controllers/event_photos_*"
+  - "assets/styles/_galleries.scss"
+  - "assets/controllers/photo_gallery_*"
+  - "tests/photo-gallery-*"
   - "tests/**/*Gallery*"
   - "tests/**/*EventPhoto*"
   - "docs/features/galleries.md"
@@ -134,3 +137,26 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   `results_desk`); for everybody else it is in no count, tab, `hasPhotos` or card. Released by the reveal itself (no
   write), never pulled back later (but a released held photo is held again if the hold comes back - open, TODO). Guards: `OfficialEventPhotoHandlersTest`, `OfficialEventPhotosControllerTest`,
   `EventPhotosUploadScriptTest`, `DraftCanaryTest` (draft Official photos).
+- **Albums (G2)**: messages `CreateGallery` (lock `gallery-owner-<id>`, the cap) / `EditGallery` / `ChangeGalleryVisibility`
+  / `DeleteGallery` (owner lock) / `ResetGalleryLink` / `AddResultsToGallery` (answers `GalleryItemsAdded` - added,
+  skipped) / `RemoveResultFromGallery` / `ReorderGallery` / `PickGalleryCover` (lock `gallery-<id>`), all through
+  `GalleryRepository::getAlbumOwnedBy()` (somebody else's id and the photo wall = `GalleryNotFound`). Items:
+  `GalleryItemsAppender` + `GetGalleryEligibleResults` (the owner's own - tracker or member -, with a cover, not
+  imported; D3). Visibility: only `GalleryVisibility::offeredForAlbums()` (only_me, link) until G3 - refused in the
+  handlers too. **The cap** (`GalleryMembershipCap`: `capOf()` for the handler, `lockOf()` → `GalleryLock` Open /
+  NeverMember / Lapsed = a membership row that ended) is on wherever `GALLERIES` is (Q 7); the lock
+  (`gallery/_lock.html.twig`) links membership only behind `sells_membership()`; the benefit `galleries` in
+  `_benefits.html.twig` is `visible: galleries`. Owner routes: `my_gallery` (`GetGalleryManageItems`: every item with a
+  `GalleryItemState` - "shown" is exactly the guest listing, `GetGalleryManageItemsTest`), `gallery_pick` /
+  `photos_select` (`GetGalleryPickerResults`, `gallery/select.html.twig`, `photo_gallery_select_controller.js`),
+  `gallery_new` / `_edit` (modal: `data-modal-sheet`, Android `data-modal-fullscreen`), `gallery_add_to` (the modal) +
+  `gallery_add_items`, `gallery_visibility` / `_delete` / `_reset_link` / `_remove_item` / `_cover` (POST, CSRF
+  `gallery-manage`), `gallery_reorder` (JSON + `X-CSRF-Token`, `photo_gallery_order_controller.js`); every one through
+  `GalleryOwnerRequest` (flag, CSRF, limiter `gallery_write` 300/h) and `canEdit()` - never `canView()` (an admin
+  passes it by id). A modal that saved answers `gallery/_saved_stream.html.twig` (close + refresh, or the custom
+  `visit` stream action to the new gallery). The viewer's "Add to gallery": `add_to_gallery` of
+  `result_photos/_tiles.html.twig` ('own' tracker / 'all' own grid / 'none' a gallery's pages), `can_add` of
+  `_viewer.html.twig`; per-item `data-result-url` / `data-report-url` / `data-add-url` win over the element's values.
+  Never kept in the apps / no pull-to-refresh: `my_gallery`, `gallery_pick`, `photos_select`. Guards: `AlbumFlowTest`,
+  `GalleryAlbumHandlersTest`, `GetGalleryManageItemsTest`, the three `Photo*ScriptTest`s, album cases in
+  `PrivateProfileCanaryTest`, `HtmlEscapingCanaryTest`, `NativeAppPurchaseCanaryTest`, `GalleriesFlagOffTest`.

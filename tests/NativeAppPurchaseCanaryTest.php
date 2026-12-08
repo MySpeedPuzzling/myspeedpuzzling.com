@@ -6,17 +6,22 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use ReflectionClass;
 use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Attribute\OnlyInNativeApp;
 use SpeedPuzzling\Web\EventSubscriber\NativeAppPurchaseGuardSubscriber;
 use SpeedPuzzling\Web\EventSubscriber\ReferralCookieSubscriber;
+use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Value\GalleryLimits;
+use SpeedPuzzling\Web\Value\GalleryVisibility;
 use SpeedPuzzling\Web\Value\Platform;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Finder\Finder;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -507,7 +512,14 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
             $router->generate('player_achievements', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_REGULAR]),
             $router->generate('getting_started', ['_locale' => 'en']),
             $router->generate('player_profile', ['_locale' => 'en', 'playerId' => PlayerFixture::PLAYER_WITH_STRIPE]),
+            // The 3-gallery lock (galleries G2): My galleries at the cap, and its "New gallery"
+            $router->generate('my_galleries', ['_locale' => 'en']),
+            $router->generate('gallery_new', ['_locale' => 'en']),
         ];
+
+        for ($album = 1; $album <= GalleryLimits::FREE; $album++) {
+            $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new CreateGallery(Uuid::uuid7()->toString(), PlayerFixture::PLAYER_REGULAR, 'Album ' . $album, null, GalleryVisibility::OnlyMe));
+        }
 
         foreach ($pages as $page) {
             $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);

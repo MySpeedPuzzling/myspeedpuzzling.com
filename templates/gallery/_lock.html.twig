@@ -1,0 +1,22 @@
+{#
+    The 3-gallery cap where "New gallery" would be (docs/features/galleries.md §6.4, §8, Q 7): on wherever galleries
+    are, the same on every platform. Never-member: "Members have unlimited galleries"; lapsed (a membership row that
+    ended - subscription, grant or free trial): "N galleries · free players make up to 3. Your galleries stay as they
+    are". The link to membership only where membership is sold (sells_membership(): the web, or an app that sells in-app
+    - docs/features/mobile-apps/README.md D5); elsewhere the plain text.
+
+    Variables: lock (GalleryLock, locked), albums (int)
+#}
+<div class="gallery-lock d-flex flex-wrap align-items-center gap-2 fs-sm" data-testid="gallery-lock">
+    <i class="bi bi-lock text-muted" aria-hidden="true"></i>
+    <span class="me-auto">
+        {%- if lock.value == 'lapsed' -%}
+            {{ 'gallery.lock.lapsed'|trans({'%count%': albums, '%free%': constant('SpeedPuzzling\\Web\\Value\\GalleryLimits::FREE')}) }}
+        {%- else -%}
+            {{ 'gallery.lock.never_member'|trans({'%free%': constant('SpeedPuzzling\\Web\\Value\\GalleryLimits::FREE')}) }}
+        {%- endif -%}
+    </span>
+    {% if sells_membership() %}
+        <a class="btn btn-outline-primary btn-sm" href="{{ path('membership') }}" data-turbo-frame="_top" data-testid="gallery-lock-membership">{{ 'gallery.lock.membership'|trans }}</a>
+    {% endif %}
+</div>

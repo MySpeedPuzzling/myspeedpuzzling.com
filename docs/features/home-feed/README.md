@@ -14,12 +14,13 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
 
 | Phase | Scope | Plan | State |
 |-------|-------|------|-------|
-| 1 | Community: the state of the puzzling world | `phase-1-community.md` | planning (branch `home-feed-p1-community`) |
+| 1 | Community: the state of the puzzling world | `phase-1-community.md` | decided, building (branch `home-feed-p1-community`) |
 | 2 | Feed v1 on a `feed_event` log | - | not started |
 | 3 | Reactions (👏, ♡ Want it) + story-sized share card | - | not started |
 | 4 | Comments | - | not started |
 | 5 | Puzzle Q&A (questions routed to solvers, tips) | - | not started |
 | later | Community posts (the community blog), Challenges | - | deferred |
+| later | Community follow-ups (proposal items Phase 1 leaves out): Records this period, Fastest this month (incl. "fastest, people you follow"), rotation of facts (a first view that changes daily), most-finished brand, first tries and personal bests per period, a country's fastest 500 | - | not started |
 
 ## Why
 

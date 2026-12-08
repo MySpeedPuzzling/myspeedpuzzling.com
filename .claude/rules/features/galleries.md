@@ -185,8 +185,8 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   handler, read for the reporter (`GetGallery::byIdFor()`); admin `admin_hide_gallery` (`hide=1|0`) →
   `HideGalleryByModerators` / `ShowGalleryAgainByModerators` (`ModerationActionType::GalleryHidden|GalleryShownAgain`);
   `block_by_content` (`/{_locale}/block/gallery/{id}` + proof, the same rule) → `BlockUser`, home. The blocklist page
-  shows a private blocked player as a masked row ("Hidden Puzzler" + code; `GetUserBlocks` `blocked_is_private`, only
-  with galleries on). Never kept in the apps:
+  shows a private blocked player as a masked row ("Hidden Puzzler" only - no code; `GetUserBlocks` `blocked_is_private`,
+  only with galleries or event photos on); "Unblock" goes by the block's own id (`block_id`), never the player's (E3). Never kept in the apps:
   `gallery_sharing`, `gallery_show_photos`; no pull-to-refresh: `gallery_sharing`. Guards: `GallerySharingHandlersTest`,
   `GallerySharingFlowTest`, `ProfileGalleriesParityTest`, the G3 matrix of `GalleryAccessCanaryTest`, cases in the
   Blocklist / PrivateProfile / CopyPhotos / HtmlEscaping canaries, `PlayerProfileQueryBudgetTest`.

@@ -101,6 +101,7 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
         self::assertCount(1, $tile);
         self::assertStringContainsString('/login?return=', (string) $tile->filter('[data-testid="event-photos-upload-report"]')->attr('href'));
         self::assertCount(0, $tile->filter('[data-testid="event-photos-upload-block"], [data-testid="event-photos-upload-delete"], [data-testid="event-photos-upload-hide"]'));
+        self::assertStringContainsString('support@', $tile->filter('[data-testid="event-photos-upload-report-without-account"]')->text(), 'The support e-mail right under Report (§4.3)');
         self::assertCount(1, $crawler->filter('[data-testid="event-photos-report-sign-in"]'));
         self::assertStringContainsString('support@', $crawler->filter('[data-testid="event-photos-report-line"]')->text());
     }
@@ -191,8 +192,7 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
         $crawler = $browser->request('GET', self::PAGE);
         self::assertCount(0, $crawler->filter('[data-testid="event-photos-upload-item"]'));
 
-        // Their blocklist: the site's masked row ("Hidden Puzzler" + code), never her name (G3's row; its unblock form
-        // carries her id - docs/TODO.md)
+        // Their blocklist: a masked row ("Hidden Puzzler"), never her name, code or id (BlocklistCanaryTest)
         $crawler = $browser->request('GET', '/en/blocked-users');
         self::assertCount(1, $crawler->filter('[data-testid="blocked-player-masked"]'));
         self::assertStringNotContainsString('Jane Smith', (string) $browser->getResponse()->getContent());
@@ -274,9 +274,11 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-controller="event-photos-upload"], [data-testid="event-photos-upload-sign-in"]'));
         self::assertCount(1, $crawler->filter('[data-testid="event-photos-upload-item"]'));
 
-        $this->attach($browser, 'whatever', EventPhotoSeeding::stashed(self::getContainer(), self::STRANGER, ExifPhotos::jpeg(64, 48, null)));
+        $token = EventPhotoSeeding::stashed(self::getContainer(), self::STRANGER, ExifPhotos::jpeg(64, 48, null));
+        $this->attach($browser, 'whatever', $token);
         self::assertResponseStatusCodeSame(404);
         self::assertSame(1, $this->uploadCount());
+        self::assertNull(self::getContainer()->get(\SpeedPuzzling\Web\Services\PhotoStash\PhotoStash::class)->describe($token, self::STRANGER), 'The upload is let go');
     }
 
     /**
@@ -330,6 +332,24 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(404);
         self::assertSame(0, $connection->fetchOne('SELECT COUNT(*) FROM event_photo WHERE competition_id = :event', ['event' => $event]));
+    }
+
+    /**
+     * An event back to draft after uploads: its team still sees them in manage mode (Hide), but no Report photo and no
+     * Block this player - only the team sees the page, and neither would find the photo
+     */
+    public function testUploadsOfAnEventThatIsNotPublicOfferTheTeamNoReport(): void
+    {
+        $browser = $this->browser();
+        EventPhotoSeeding::community($this->connection(), CompetitionFixture::COMPETITION_UNAPPROVED, self::UPLOADER);
+        TestingLogin::asPlayer($browser, self::TEAM);
+
+        $crawler = $browser->request('GET', '/en/events/unapproved-puzzle-event/photos?view=community');
+        self::assertResponseIsSuccessful();
+        $tile = $crawler->filter('[data-testid="event-photos-upload-item"]');
+        self::assertCount(1, $tile->filter('[data-testid="event-photos-upload-hide"]'), 'No canary: the team sees no upload');
+        self::assertCount(0, $tile->filter('[data-testid="event-photos-upload-report"], [data-testid="event-photos-upload-block"]'));
+        self::assertSame('', $tile->filter('a[data-photo-viewer-target="item"]')->attr('data-report-url'));
     }
 
     /**

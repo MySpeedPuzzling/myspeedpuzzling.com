@@ -5365,6 +5365,7 @@ event_photos:
         title: "Fotos"
         text_photos: "Fotos von dieser Veranstaltung."
         text_invite: "Hier erscheinen die Fotos fertiger Puzzles, die Spieler von dieser Veranstaltung teilen."
+        text_invite_upload: "Füge deine Fotos von dieser Veranstaltung hinzu und sieh dir die der anderen an."
         open: "Fotos ansehen"
     menu:
         photos: "Fotos"

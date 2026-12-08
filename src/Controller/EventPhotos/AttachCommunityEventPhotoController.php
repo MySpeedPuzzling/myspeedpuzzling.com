@@ -69,13 +69,20 @@ final class AttachCommunityEventPhotoController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId): Response
     {
-        $profile = $this->eventPhotosFeature->areCommunityUploadsEnabled() ? $this->retrieveLoggedUserProfile->getProfile() : null;
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($profile === null) {
             throw $this->createNotFoundException();
         }
 
         $token = $request->request->getString('photo_token');
+
+        if ($this->eventPhotosFeature->areCommunityUploadsEnabled() === false) {
+            // Let the player's own upload go (discard() takes only their tokens) - nothing will ever attach it
+            $this->photoStash->discard($token, $profile->playerId);
+
+            throw $this->createNotFoundException();
+        }
 
         if ($this->isCsrfTokenValid(AbstractEventResultPhotosVisibilityController::uploadTokenId($competitionId), (string) $request->headers->get('X-CSRF-Token', '')) === false) {
             return self::refuse('expired', Response::HTTP_FORBIDDEN);

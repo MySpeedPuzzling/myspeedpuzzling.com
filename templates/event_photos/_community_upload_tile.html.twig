@@ -7,18 +7,21 @@
     - the uploader: Delete (their own token; while a report waits the photo stays as evidence, gone for everybody);
     - the event's team: Hide from the event / Show again (the team's token);
     - anybody else signed in: Report photo (the shared modal) and Block this player (block_by_content - also a masked
-      uploader, App Store 1.2); a guest: Report leads to sign in (the report's address as `return`).
+      uploader, App Store 1.2); a guest: Report leads to sign in (the report's address as `return`), the support e-mail
+      for people without an account right under it. Never on an event that is not publicly visible (back to draft
+      after uploads): only its team sees it, and a report or block would not find the photo.
     Marks: the team sees "Hidden from the event" and "Shown to everybody once every puzzle is revealed"; the uploader
     sees their own hidden photo marked ("Hidden from the event by the organiser…") - and their own held photo with no
     mark at all (D16: nothing tells them it waits).
 
-    Variables: photo (CommunityEventPhoto), competition_id, event_name, is_team, back (this very page's address)
+    Variables: photo (CommunityEventPhoto), competition_id, event_name, is_team, is_publicly_visible, back (this very
+    page's address)
 #}
 {%- set viewer_id = logged_user.profile is not null ? logged_user.profile.playerId : null -%}
 {%- set credit = photo.isMasked ? 'event_photos.community.by_puzzler'|trans : player_display_name(photo.uploaderName, photo.uploaderCode) -%}
 {%- set alt = 'event_photos.community.alt'|trans({'%event%': event_name, '%player%': credit}) -%}
 {%- set report_url = path('report_content', {type: 'event_photo', subjectId: photo.id}) -%}
-{%- set may_report = not photo.mine and not photo.hidden and not photo.held and not photo.blocked -%}
+{%- set may_report = is_publicly_visible and not photo.mine and not photo.hidden and not photo.held and not photo.blocked -%}
 <figure class="rp-grid-item ep-team-item ep-upload-item mb-0{{ photo.hidden ? ' ep-team-item-hidden' }}"
         data-testid="event-photos-upload-item"
         {% if photo.hidden %}data-hidden-from-event {% endif %}{% if photo.held %}data-held-for-reveal {% endif %}data-controller="photo-viewer"
@@ -72,6 +75,7 @@
                 {%- if may_report -%}
                     {%- if viewer_id is null -%}
                         <a class="dropdown-item" href="{{ path('login', {return: report_url}) }}" rel="nofollow" data-testid="event-photos-upload-report"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'event_photos.community.report'|trans }}</a>
+                        <p class="dropdown-item-text ep-upload-menu-note small text-muted mb-0" data-testid="event-photos-upload-report-without-account">{{ 'event_photos.page.report_without_account'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')}) }}</p>
                     {%- else -%}
                         <a class="dropdown-item" href="{{ report_url }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="event-photos-upload-report"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'event_photos.community.report'|trans }}</a>
                         <form method="post" action="{{ path('block_by_content', {type: 'event_photo', subjectId: photo.id}) }}" data-turbo-action="replace" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}">

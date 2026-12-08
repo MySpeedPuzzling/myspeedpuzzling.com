@@ -29,19 +29,24 @@ readonly final class EventPhotosEntry
     }
 
     /**
-     * @return null|array{url: string, has_photos: bool} null = no card
+     * `uploads`: the invitation asks for the visitor's own photos - Community uploads are on and the event is publicly
+     * visible (the only events that take them, E3)
+     *
+     * @return null|array{url: string, has_photos: bool, uploads: bool} null = no card
      */
-    public function forEventPage(CompetitionEvent $event, bool $mayOpen, string $photosUrl, DateTimeImmutable $now): null|array
+    public function forEventPage(CompetitionEvent $event, bool $mayOpen, bool $isPubliclyVisible, string $photosUrl, DateTimeImmutable $now): null|array
     {
         if ($this->eventPhotosFeature->isEnabled() === false || $mayOpen === false) {
             return null;
         }
 
+        $uploads = $isPubliclyVisible && $this->eventPhotosFeature->areCommunityUploadsEnabled();
+
         if ($event->hasPhotos) {
-            return ['url' => $photosUrl, 'has_photos' => true];
+            return ['url' => $photosUrl, 'has_photos' => true, 'uploads' => $uploads];
         }
 
-        return self::inWindow($event, $now) ? ['url' => $photosUrl, 'has_photos' => false] : null;
+        return self::inWindow($event, $now) ? ['url' => $photosUrl, 'has_photos' => false, 'uploads' => $uploads] : null;
     }
 
     /**

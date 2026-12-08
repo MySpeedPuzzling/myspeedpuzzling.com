@@ -185,6 +185,27 @@ final class CommunityEventPhotoHandlersTest extends KernelTestCase
         self::assertTrue($connection->fetchOne('SELECT held_for_reveal FROM event_photo WHERE id = :id', ['id' => $photoId]), 'Never written again');
     }
 
+    /**
+     * A team member's own upload while a puzzle is kept back: in manage mode marked like any other (the held line above
+     * the tab counts it); as a player - the uploader - no mark
+     */
+    public function testATeamMembersOwnHeldUploadIsMarkedInManageMode(): void
+    {
+        self::bootKernel();
+        $connection = $this->connection();
+        EventPhotoSeeding::keepAPictureBack($connection, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, PuzzleFixture::PUZZLE_1000_03);
+        $this->dispatch($this->add(self::EVENT, self::TEAM, Uuid::uuid7()->toString()));
+        $photos = self::getContainer()->get(GetEventPhotos::class);
+
+        $manage = $this->uploads($photos->community(self::EVENT, true, 30, 0, self::TEAM));
+        self::assertCount(1, $manage);
+        self::assertTrue($manage[0]->mine);
+        self::assertTrue($manage[0]->held);
+        self::assertSame(1, $photos->summary(self::EVENT, true, self::TEAM)->heldCommunity);
+
+        self::assertFalse($this->uploads($photos->community(self::EVENT, false, 30, 0, self::TEAM))[0]->held);
+    }
+
     public function testABlockedUploaderIsInvisibleBothWaysAndMaskedForTheTeam(): void
     {
         self::bootKernel();

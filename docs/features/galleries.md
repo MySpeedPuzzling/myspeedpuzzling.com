@@ -1910,7 +1910,7 @@ refused (GET and handler); a hidden gallery 404s for others and shows a banner t
   name, no picture, no country. A block outranks the allow list, so this also applies to a friend who blocks a private
   player (`PlayerBlocklistTest` and the canary `testTheBlocklistShowsHerMaskedToAStrangerWhoBlockedHer` pin it). The
   unblock form keeps the player id in its action (the same id is in the shared gallery's image paths - G1's accepted
-  limit, §3.5).
+  limit, §3.5). *E3 changed both: no code on a masked row, unblock by the block's own id ("As built (E3)").*
 - Flag off: the branch with `GALLERIES=0` and the base commit (`93584ab56`) served the same walk clone: the owner's and
   a private player's profiles (one with an album On my profile), the hub, Edit profile and the blocklist (a masked
   entry), a player's photos, guest and signed in - identical after normalising per-request values; the first try
@@ -2141,13 +2141,23 @@ host port and a null mailer):**
 - The Community tab pages per photo over finishes and uploads together (30), as E1's finishes did.
 - §3.3 "a public uploader shows avatar and name": the tile credits the name (a profile link) and the date under the
   square - no avatar (the tiles of shared finishes on the Community tab carry no avatar either).
-- **For Jan - blocking a masked uploader**: "Block this player" from an upload credited "A puzzler" puts the site's
-  masked row on the blocker's blocklist ("Hidden Puzzler" + the player's code, never the name - G3's row), and its
-  unblock form carries the player's id (G3's open item). For galleries that id was already in the image paths; an
-  event photo's path carries none, so here the blocklist is the first place the blocker meets the code and id of
-  somebody they knew only as "A puzzler". Not changed (G3 behaviour and its pinned tests); `docs/TODO.md` (the
-  unblock-form item) - the fix would be an unblock by the block's own id and a row without the code for a player
-  blocked from a masked upload.
+- **Blocking a masked uploader changes G3's blocklist row** (the review of E3): "Block this player" from an upload
+  credited "A puzzler" put G3's masked row on the blocker's blocklist - "Hidden Puzzler" + the player's code, and an
+  unblock form carrying the player's id - the first place the blocker met the code and id of somebody they knew only
+  as "A puzzler" (an event photo's path carries no id). Now a masked row shows "Hidden Puzzler" only - no code, no
+  name, picture or country - and "Unblock" goes by the `user_block` row's own id (`GetUserBlocks::forPlayer()`
+  `block_id`, no `blocked_id` any more; `unblock_user` `/{_locale}/unblock-user/{blockId}`, `UnblockUser(blockerId,
+  blockId)` - an unknown block, somebody else's and an admin one answer the same 404). `user_block` does not record
+  where a block came from, so this holds for every masked row, the gallery ones too (G3 showed the code there; its
+  owner had shared it anyway). A public player's row keeps its code. Guard: `BlocklistCanaryTest`
+  `testBlockingAMaskedUploaderLeavesNeitherIdNorCodeOnTheBlocklist`.
+- Review of E3, the smaller points: the team's manage mode marks a team member's own held upload like any other (the
+  held line counted it, the tile did not); an event back to draft after uploads offers its team no Report photo /
+  Block this player (both would not find the photo); the attach with Community uploads off lets the player's upload go
+  before its 404; the event page's inviting Photos card asks for the visitor's photos while Community uploads are on
+  and the event is public (`event_photos.event_card.text_invite_upload`, `EventPhotosEntry` `uploads`); a guest's ⋯
+  menu names the support e-mail for people without an account right under "Report photo" (§4.3 - the sign-in page
+  itself is not changed).
 - Re-hold (E2's open point): **Jan accepted it on 2026-12-08** - a released held photo is held again if a hold comes
   back; no fix, revisited only if an organiser hits it. Community uploads use the same formula (§3.3, TODO).
 - Legal: the proposal file of E2 gained one (E3) sentence (1b): a Community photo its uploader deletes while a report
@@ -2158,4 +2168,6 @@ and Android (`FileChooserDelegate`), the app backgrounded during it, no pull-to-
 tile's ⋯ dropdown in both WebViews (taps, Android Back closes it first); Report photo from the ⋯ and from the viewer as
 the modal over the page; Block this player (the confirm, the page replaced - Back must not show the photo); the
 uploader's Delete confirm; the organiser's Hide / Show again (the screen stack stays one page); the bell row → the
-Community tab; a private uploader's note and the "A puzzler" credit; the Official tab's "Report photo" in the viewer.
+Community tab; a private uploader's note and the "A puzzler" credit; the Official tab's "Report photo" in the viewer;
+after blocking a masked uploader, the blocklist (edit-profile and `blocked_users`) with its "Hidden Puzzler" row and
+Unblock (the confirm, the row gone); a guest's ⋯ menu with the support e-mail line wrapping under Report photo.

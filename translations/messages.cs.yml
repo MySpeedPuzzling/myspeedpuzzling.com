@@ -5440,6 +5440,7 @@ event_photos:
         title: "Fotky"
         text_photos: "Fotky z této akce."
         text_invite: "Tady se objeví fotky dokončených puzzlí, které hráči z této akce sdílí."
+        text_invite_upload: "Přidejte svoje fotky z této akce a podívejte se na ty, které sdíleli ostatní."
         open: "Zobrazit fotky"
     menu:
         photos: "Fotky"

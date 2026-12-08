@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\UserBlockNotFound;
 use SpeedPuzzling\Web\Message\UnblockUser;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\UserBlockFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -33,7 +34,7 @@ final class UnblockUserHandlerTest extends KernelTestCase
         $this->messageBus->dispatch(
             new UnblockUser(
                 blockerId: PlayerFixture::PLAYER_REGULAR,
-                blockedId: PlayerFixture::PLAYER_PRIVATE,
+                blockId: UserBlockFixture::BLOCK_REGULAR_BLOCKS_PRIVATE,
             ),
         );
 
@@ -52,17 +53,35 @@ final class UnblockUserHandlerTest extends KernelTestCase
         $this->messageBus->dispatch(
             new UnblockUser(
                 blockerId: PlayerFixture::PLAYER_ADMIN,
-                blockedId: PlayerFixture::PLAYER_REGULAR,
+                blockId: Uuid::uuid7()->toString(),
             ),
         );
     }
 
+    public function testSomebodyElsesBlockLooksLikeNoBlockAndStays(): void
+    {
+        try {
+            $this->messageBus->dispatch(
+                new UnblockUser(
+                    blockerId: PlayerFixture::PLAYER_PRIVATE,
+                    blockId: UserBlockFixture::BLOCK_REGULAR_BLOCKS_PRIVATE,
+                ),
+            );
+            self::fail('Only the blocker lifts their block.');
+        } catch (\Throwable $e) {
+            self::assertInstanceOf(UserBlockNotFound::class, $e->getPrevious() ?? $e);
+        }
+
+        self::assertTrue($this->getUserBlocks->isBlocked(PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_PRIVATE));
+    }
+
     public function testAdminImposedBlockCannotBeLiftedAndLooksLikeNoBlock(): void
     {
+        $blockId = Uuid::uuid7()->toString();
         self::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source, note) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'admin', 'test')",
             [
-                'id' => Uuid::uuid7()->toString(),
+                'id' => $blockId,
                 'blocker' => PlayerFixture::PLAYER_ADMIN,
                 'blocked' => PlayerFixture::PLAYER_REGULAR,
             ],
@@ -72,7 +91,7 @@ final class UnblockUserHandlerTest extends KernelTestCase
             $this->messageBus->dispatch(
                 new UnblockUser(
                     blockerId: PlayerFixture::PLAYER_ADMIN,
-                    blockedId: PlayerFixture::PLAYER_REGULAR,
+                    blockId: $blockId,
                 ),
             );
             self::fail('An admin-imposed block must not be removable by the blocker.');

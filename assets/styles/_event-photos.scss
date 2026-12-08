@@ -287,6 +287,15 @@
     margin: 0;
 }
 
+// A guest's support e-mail line under "Report photo": wraps inside the menu, the address breaks where it must
+.ep-upload-menu-note {
+    width: 15rem;
+    max-width: calc(100vw - 2rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
 .ep-upload-note {
     margin-top: 2px;
     font-size: .6875rem;

@@ -1,8 +1,9 @@
 {#
     blocked_users: rows of GetUserBlocks::forPlayer(). No profile links - a blocked player's profile is a 404 for the
-    blocker. A private player masked for the blocker (for example blocked from a gallery they shared,
-    docs/features/galleries.md §4.3) is a masked row like everywhere else: "Hidden Puzzler" + their code, no name, no
-    picture, no country ("As built (G3)"; with galleries on).
+    blocker. A private player masked for the blocker (blocked from a gallery they shared or from an event photo credited
+    "A puzzler", docs/features/galleries.md §4.3) is a masked row: "Hidden Puzzler" only - no name, no code, no picture,
+    no country (with galleries or event photos on). "Unblock" sends the block's own id, never the player's: nothing on
+    this page ties an anonymous photo to a player ("As built (E3)").
 #}
 <div class="list-group">
     {% for user in blocked_users %}{% set masked = (galleries or event_photos) and user.blocked_is_private %}
@@ -13,14 +14,14 @@
                 </div>
                 <div class="min-width-0">
                     <span class="fw-bold"{% if masked %} data-testid="blocked-player-masked"{% endif %}>{{ masked ? 'secret_puzzler_name'|trans : player_display_name(user.blocked_name, user.blocked_code) }}</span>
-                    <code class="ms-1">#{{ user.blocked_code|upper }}</code>
+                    {% if not masked %}<code class="ms-1">#{{ user.blocked_code|upper }}</code>{% endif %}
                     {% if user.blocked_country and not masked %}
                         <span class="fi fi-{{ user.blocked_country }} shadow-custom ms-1" style="font-size: 0.75rem;"></span>
                     {% endif %}
                     <div class="text-muted small text-truncate">{{ 'blocklist.blocked_on'|trans }} {{ user.blocked_at|format_datetime('medium', 'none') }}</div>
                 </div>
             </div>
-            <form action="{{ path('unblock_user', {playerId: user.blocked_id}) }}" method="post" class="flex-shrink-0">
+            <form action="{{ path('unblock_user', {blockId: user.block_id}) }}" method="post" class="flex-shrink-0">
                 <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Messaging\\UnblockUserController::CSRF_TOKEN_ID')) }}">
                 <button type="submit" class="btn btn-sm btn-outline-secondary" onclick="return confirm('{{ 'blocklist.unblock_confirm'|trans|e('js') }}')">
                     {{ 'blocklist.unblock'|trans }}

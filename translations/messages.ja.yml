@@ -5355,6 +5355,7 @@ event_photos:
         title: "写真"
         text_photos: "このイベントの写真。"
         text_invite: "このイベントでプレイヤーが共有する完成パズルの写真がここに表示されます。"
+        text_invite_upload: "このイベントの写真を追加して、ほかの人が共有した写真も見てみましょう。"
         open: "写真を見る"
     menu:
         photos: "写真"

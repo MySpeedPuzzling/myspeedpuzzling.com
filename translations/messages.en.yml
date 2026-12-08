@@ -5932,6 +5932,7 @@ event_photos:
         title: "Photos"
         text_photos: "Photos from this event."
         text_invite: "Finish photos players share from this event appear here."
+        text_invite_upload: "Add your photos from this event and see the ones others shared."
         open: "See photos"
     menu:
         photos: "Photos"

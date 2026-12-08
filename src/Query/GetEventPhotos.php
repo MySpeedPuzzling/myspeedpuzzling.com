@@ -251,7 +251,7 @@ SELECT * FROM (
         false AS hidden_from_event,
         upload.mine,
         upload.hidden AS upload_hidden,
-        upload.held_now AND NOT upload.mine AS held,
+        upload.held_now AS held,
         upload.blocked
     FROM upload
     JOIN player uploader ON uploader.id = upload.uploader_id

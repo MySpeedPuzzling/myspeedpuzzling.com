@@ -144,7 +144,7 @@ class UserBlock
 | `SendMessage` | `conversationId`, `senderId`, `content` | Send a message in accepted conversation |
 | `MarkMessagesAsRead` | `conversationId`, `playerId` | Mark all messages as read for a user |
 | `BlockUser` | `blockerId`, `blockedId` | Block a user |
-| `UnblockUser` | `blockerId`, `blockedId` | Unblock a user |
+| `UnblockUser` | `blockerId`, `blockId` | Unblock a user (by the block row's own id) |
 | `ReportConversation` | `reporterId`, `conversationId`, `reason` | Report a conversation for moderation |
 
 ### Handler Logic
@@ -197,7 +197,7 @@ src/Controller/Messaging/AcceptConversationController.php     # POST /en/message
 src/Controller/Messaging/DenyConversationController.php       # POST /en/messages/{conversationId}/deny
 src/Controller/Messaging/SendMessageController.php            # POST /en/messages/{conversationId}/send
 src/Controller/Messaging/BlockUserController.php              # POST /en/block-user/{playerId}
-src/Controller/Messaging/UnblockUserController.php            # POST /en/unblock-user/{playerId}
+src/Controller/Messaging/UnblockUserController.php            # POST /en/unblock-user/{blockId}
 src/Controller/Messaging/ReportConversationController.php     # POST /en/messages/{conversationId}/report
 ```
 

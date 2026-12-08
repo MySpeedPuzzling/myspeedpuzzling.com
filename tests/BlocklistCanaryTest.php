@@ -641,6 +641,46 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * "Block this player" on a Community upload credited "A puzzler" (docs/features/galleries.md §4.3, E3): the blocker's
+     * blocklist - its page and edit-profile - names nothing that ties the photo to a player: a masked row with no name,
+     * no code and no id (Unblock goes by the block's own id). Control: a public player they block keeps their code.
+     * Unblock from the masked row lifts the block.
+     */
+    public function testBlockingAMaskedUploaderLeavesNeitherIdNorCodeOnTheBlocklist(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $stranger = PlayerFixture::PLAYER_WITH_STRIPE;
+        \SpeedPuzzling\Web\Tests\EventPhotoSeeding::community($connection, \SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture::COMPETITION_WJPC_2024, PlayerFixture::PLAYER_PRIVATE);
+        \SpeedPuzzling\Web\Tests\EventPhotoSeeding::block($connection, $stranger, PlayerFixture::PLAYER_REGULAR);
+
+        TestingLogin::asPlayer($browser, $stranger);
+        $crawler = $browser->request('GET', '/en/events/wjpc-2024/photos?view=community');
+        $tile = $crawler->filter('[data-testid="event-photos-upload-item"]');
+        self::assertCount(1, $tile->filter('[data-testid="event-photos-upload-masked"]'), 'No canary: the stranger sees no masked upload.');
+        $browser->submit($tile->filter('[data-testid="event-photos-upload-block"]')->form());
+        self::assertTrue(self::getContainer()->get(\SpeedPuzzling\Web\Query\GetUserBlocks::class)->isBlocked($stranger, PlayerFixture::PLAYER_PRIVATE), 'No canary: the block did not happen.');
+
+        foreach (['/en/blocked-users', '/en/edit-profile'] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('data-testid="blocked-player-masked"', $content, "No canary: {$url} lists no masked row");
+            self::assertStringContainsString('#PLAYER1', $content, "{$url}: a public player's row keeps their code");
+            self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $content, $url);
+            self::assertStringNotContainsStringIgnoringCase('player2', $content, $url);
+        }
+
+        $crawler = $browser->request('GET', '/en/blocked-users');
+        $row = $crawler->filter('[data-testid="blocked-player-masked"]')->closest('.list-group-item');
+        self::assertNotNull($row);
+        $browser->submit($row->filter('form')->form());
+        self::assertResponseRedirects();
+        self::assertFalse(self::getContainer()->get(\SpeedPuzzling\Web\Query\GetUserBlocks::class)->isBlocked($stranger, PlayerFixture::PLAYER_PRIVATE));
+        self::assertTrue(self::getContainer()->get(\SpeedPuzzling\Web\Query\GetUserBlocks::class)->isBlocked($stranger, PlayerFixture::PLAYER_REGULAR));
+    }
+
+    /**
      * Albums (docs/features/galleries.md §3.2, G2): an album of a blocked player - or of a player who blocked the viewer -
      * is the one 404 page by its link, while a bystander opens it; and a pair with a player the viewer blocked is
      * nowhere in somebody else's album (Michael is on Jane's allow list, so he sees John's pair with her until he blocks

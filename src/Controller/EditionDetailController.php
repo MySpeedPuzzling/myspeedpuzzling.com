@@ -238,6 +238,7 @@ final class EditionDetailController extends AbstractController
                 event: $competitionEvent,
                 mayOpen: $this->eventPhotosEntry->isEnabled()
                     && ($isPubliclyVisible || $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId)),
+                isPubliclyVisible: $isPubliclyVisible,
                 photosUrl: $this->generateUrl('edition_photos', ['seriesSlug' => $seriesSlug, 'editionSlug' => $editionSlug]),
                 now: $now,
             ),

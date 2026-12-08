@@ -10,7 +10,8 @@
     from the browser's languages, filled in by players_scope_guess_controller.js (guest HTML is shared-cached).
 
     In the apps a scope change from the tab root pushes a country; from a pushed country screen another country replaces
-    it (data-turbo-action="replace") and World pops back to the root (Hotwire visits the previous page's URL as a pop).
+    it (data-turbo-action="replace") and World links to the root's own URL, which Hotwire Native is expected to visit
+    as a pop back (its "previous page" rule) - not walked on the shells yet; the fallback is a push.
 
     Inputs: scope (CommunityScope), home_country (null|CountryCode), scope_countries (list<CommunityScopeStatistics>)
 #}

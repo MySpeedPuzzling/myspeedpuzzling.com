@@ -67,6 +67,31 @@ readonly final class GetCommunityFacts
             }
         }
 
+        // A country nobody lives in has no rows of its own: once the world is computed it is a country with nobody
+        // active - below the privacy floor in every period, in the world's windows
+        if ($scope->country !== null) {
+            foreach ($world as $period => $worldRow) {
+                $own[$period] ??= [
+                    'period' => $worldRow['period'],
+                    'scope' => $scope->key(),
+                    'period_start' => $period === 'all_time' ? null : $worldRow['period_start'],
+                    'period_end' => $worldRow['period_end'],
+                    'puzzles' => 0,
+                    'pieces' => 0,
+                    'seconds' => 0,
+                    'puzzlers' => 0,
+                    'countries' => null,
+                    'new_puzzlers' => 0,
+                    'busiest_day' => null,
+                    'busiest_weekday' => null,
+                    'busiest_puzzles' => null,
+                    'favourite_pieces' => null,
+                    'favourite_pieces_puzzles' => null,
+                    'country_rank' => null,
+                ];
+            }
+        }
+
         $periods = [];
 
         foreach ($own as $period => $row) {

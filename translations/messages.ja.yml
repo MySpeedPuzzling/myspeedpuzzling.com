@@ -1857,15 +1857,15 @@ competition_referees:
   "most_active":
     "title": "最もアクティブ"
     "title_country": "%country%で最もアクティブ"
-    "value": "{0}パズルなし|]0,Inf[%number%パズル"
+    "value": "{0}パズルなし|]0,Inf[%count%個のパズル"
     "kind_label": "数える結果"
     "all": "すべて"
     "solo": "ソロ"
     "full_list": "すべて見る"
     "chip":
       "personal_best": "%pieces%ピースで自己ベスト更新"
-      "puzzles_milestone": "%puzzles%パズル達成"
-      "pieces_milestone": "%pieces%ピース達成"
+      "puzzles_milestone": "%puzzles%個のパズルを達成"
+      "pieces_milestone": "累計%pieces%ピースを達成"
       "first_result": "初めてのパズルを記録"
     "empty":
       "week": "過去7日間にパズルを完成させた人はまだいません。"

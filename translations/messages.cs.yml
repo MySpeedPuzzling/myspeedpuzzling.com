@@ -1533,8 +1533,8 @@ competition_referees:
     "title_country": "%country% v číslech"
     "strip_label": "Čísla %window%"
     "puzzles":
-      "caption": "{1}složené puzzle|[2,4]složené puzzle|[5,Inf[složených puzzlí|{0}složených puzzlí"
-      "sentence": "{1}1 složené puzzle %window%|[2,4]%number% složené puzzle %window%|[5,Inf[%number% složených puzzlí %window%|{0}Žádné složené puzzle %window%"
+      "caption": "{1}složené puzzle|[2,4]složená puzzle|[5,Inf[složených puzzlí|{0}složených puzzlí"
+      "sentence": "{1}1 složené puzzle %window%|[2,4]%number% složená puzzle %window%|[5,Inf[%number% složených puzzlí %window%|{0}Žádná složená puzzle %window%"
     "pieces":
       "caption": "{1}poskládaný dílek|[2,4]poskládané dílky|[5,Inf[poskládaných dílků|{0}poskládaných dílků"
       "sentence": "{1}1 poskládaný dílek %window%|[2,4]%number% poskládané dílky %window%|[5,Inf[%number% poskládaných dílků %window%|{0}Žádné poskládané dílky %window%"
@@ -1564,7 +1564,7 @@ competition_referees:
       "caption": "všech puzzlí světa"
       "sentence": "%share% % puzzlí celého světa %window% složili puzzleři ze země %country%"
     "upcoming_events": "{1}1 nadcházející event|[2,4]%number% nadcházející eventy|[5,Inf[%number% nadcházejících eventů|{0}Žádné nadcházející eventy"
-    "empty": "Zatím žádné složené puzzle %window%."
+    "empty": "Zatím žádná složená puzzle %window%."
     "below_floor":
       "week": "Za posledních 7 dní bylo aktivních méně než 5 puzzlerů ze země %country%."
       "month": "Za posledních 30 dní bylo aktivních méně než 5 puzzlerů ze země %country%."
@@ -1573,16 +1573,16 @@ competition_referees:
   "most_active":
     "title": "Nejaktivnější"
     "title_country": "Nejaktivnější: %country%"
-    "value": "{1}1 puzzle|[2,4]%number% puzzle|[5,Inf[%number% puzzlí|{0}žádné puzzle"
+    "value": "{0}žádná puzzle|{1}1 puzzle|[2,4]%count% puzzle|[5,Inf[%count% puzzlí"
     "kind_label": "Počítané výsledky"
     "all": "Vše"
     "solo": "Sólo"
     "full_list": "Zobrazit vše"
     "chip":
-      "personal_best": "Nový rekord na %pieces% dílků"
-      "puzzles_milestone": "Dosáhl(a) %puzzles% puzzlí"
-      "pieces_milestone": "%pieces% poskládaných dílků"
-      "first_result": "První zapsané puzzle"
+      "personal_best": "Nový osobní rekord na %pieces% dílků"
+      "puzzles_milestone": "%puzzles% složených puzzlí"
+      "pieces_milestone": "%pieces% položených dílků"
+      "first_result": "První zaznamenané puzzle"
     "empty":
       "week": "Za posledních 7 dní tu zatím nikdo nesložil puzzle."
       "month": "Za posledních 30 dní tu zatím nikdo nesložil puzzle."

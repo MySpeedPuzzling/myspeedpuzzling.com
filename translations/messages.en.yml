@@ -2035,7 +2035,7 @@ players:
     most_active:
       title: "Most active"
       title_country: "Most active in %country%"
-      value: "{1}1 puzzle|]1,Inf[%number% puzzles|{0}no puzzles"
+      value: "{1}1 puzzle|]1,Inf[%count% puzzles|{0}no puzzles"
       kind_label: "Results counted"
       all: "All"
       solo: "Solo"

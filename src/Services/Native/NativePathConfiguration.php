@@ -99,7 +99,7 @@ final readonly class NativePathConfiguration
     /**
      * Every page shown as a modal (base.html.twig renders them without the web header in the apps).
      */
-    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
+    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
 
     /**
      * Pages where pulling down would throw away what the player is typing or timing.

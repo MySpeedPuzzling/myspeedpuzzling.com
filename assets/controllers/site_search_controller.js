@@ -167,8 +167,9 @@ export default class extends Controller {
         if (filters && this.hasFiltersTarget) {
             this.filtersTarget.replaceWith(filters);
         }
-        // What the server showed: a type with nothing for this text came back as All
-        this.type = filters?.dataset.type || 'all';
+        // What the server showed: a type with nothing for this text came back as All. An answer without the chips row
+        // (one kind of results) keeps the kind the screen was opened on (the Community page's "Search puzzlers")
+        this.type = filters ? (filters.dataset.type || 'all') : this.startType();
         this.shownType = this.type;
         // The search page's address keeps a chosen type only while it is shown
         if (this.modeValue === 'page' && this.type === 'all' && new URL(window.location.href).searchParams.has('type')) {

@@ -112,6 +112,26 @@ final class CommunityFactsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('#community-facts-week .community-fact'));
     }
 
+    public function testACountryNobodyLivesInSaysSoInAWord(): void
+    {
+        $browser = $this->browserWithNumbers();
+
+        foreach (['/en/puzzlers?scope=fj', '/en/players-from-country/fj'] as $url) {
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+
+            foreach (['week', 'month', 'last_month', 'all_time'] as $period) {
+                $panel = $crawler->filter('#community-facts-' . $period);
+                self::assertCount(1, $panel, $url . ' ' . $period);
+                self::assertCount(0, $panel->filter('.community-fact'), $url . ' ' . $period);
+                self::assertStringContainsString('Fewer than 5 puzzlers from Fiji', $panel->text(), $url . ' ' . $period);
+            }
+
+            self::assertSame('Sep', trim($crawler->filter('#community-period-tab-last_month')->text()), $url);
+            self::assertCount(4, $crawler->filter('.community-most-active-empty'), $url);
+        }
+    }
+
     public function testAQuietWorldPeriodSaysSoInAWord(): void
     {
         $browser = $this->browserWithNumbers();

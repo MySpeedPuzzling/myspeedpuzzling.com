@@ -634,7 +634,7 @@ Where the build differs from the plan above, and why:
   floor.
 - **The scope sheet** is `/native/{_locale}/community/scope` (route `players_scope`), so its exact path pattern can't
   catch other pages. Replace / pop: a country link below a pushed country screen carries `data-turbo-action="replace"`,
-  World is the root's own URL, which Hotwire Native visits as a pop back to the previous screen. **Not walked on
+  World is the root's own URL, which Hotwire Native is expected to visit as a pop back to the previous screen. **Not walked on
   the shells yet** (gate before the PR leaves draft).
 - **Countries and Cup keep their windows and their captions as they were**: the Cup's tabs name the month ("December
   so far" / "November final"), the country tiles end with "Active: solved a puzzle in the last 30 days."

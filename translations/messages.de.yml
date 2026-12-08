@@ -1529,7 +1529,7 @@ competition_referees:
   "most_active":
     "title": "Am aktivsten"
     "title_country": "Am aktivsten: %country%"
-    "value": "{1}1 Puzzle|]1,Inf[%number% Puzzles|{0}keine Puzzles"
+    "value": "{1}1 Puzzle|]1,Inf[%count% Puzzles|{0}keine Puzzles"
     "kind_label": "Gezählte Ergebnisse"
     "all": "Alle"
     "solo": "Solo"

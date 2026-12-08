@@ -1532,14 +1532,14 @@ competition_referees:
   "most_active":
     "title": "Más activos"
     "title_country": "Más activos en %country%"
-    "value": "{1}1 puzzle|]1,Inf[%number% puzzles|{0}ningún puzzle"
+    "value": "{1}1 puzzle|]1,Inf[%count% puzzles|{0}ningún puzzle"
     "kind_label": "Resultados contados"
     "all": "Todos"
     "solo": "Solo"
     "full_list": "Ver todo"
     "chip":
-      "personal_best": "Nuevo récord en %pieces% piezas"
-      "puzzles_milestone": "%puzzles% puzzles alcanzados"
+      "personal_best": "Nuevo récord personal en %pieces% piezas"
+      "puzzles_milestone": "Ya suma %puzzles% puzzles"
       "pieces_milestone": "%pieces% piezas colocadas"
       "first_result": "Primer puzzle registrado"
     "empty":

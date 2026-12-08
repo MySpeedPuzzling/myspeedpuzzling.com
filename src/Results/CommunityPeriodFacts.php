@@ -21,8 +21,8 @@ readonly final class CommunityPeriodFacts
     public const int PRIVACY_FLOOR = 5;
 
     /**
-     * Below this many active people a country gets the "small community" note - tone, not privacy (the Players page's
-     * CommunityScopeStatistics::SMALL_COMMUNITY_ACTIVE, the same people: a solve in the last 30 days).
+     * Below this many active people a country gets the "small community" note - tone, not privacy (the old Players
+     * page's spotlight used the same 15 on the same people: a solve in the last 30 days).
      */
     public const int SMALL_COMMUNITY = 15;
 

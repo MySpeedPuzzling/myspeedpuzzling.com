@@ -75,11 +75,11 @@
                     ]) %}
                     {% if row.busiestDay is not null %}
                         {% set cards = cards|merge([
-                            {key: 'busiest', value: row.busiestDay|format_date(pattern: 'EEE', timezone: false)|trim('.'), caption: 'players.facts.busiest_date.caption'|trans({'%date%': row.busiestDay|format_date(pattern: 'd MMM', timezone: false)}), sentence: 'players.facts.busiest_date.sentence'|trans({'%date%': row.busiestDay|format_date('full', timezone: false)})},
+                            {key: 'busiest', value: row.busiestDay|format_date(pattern: 'EEE', timezone: false)|trim('.')|capitalize, caption: 'players.facts.busiest_date.caption'|trans({'%date%': row.busiestDay|format_date(pattern: 'd MMM', timezone: false)}), sentence: 'players.facts.busiest_date.sentence'|trans({'%date%': row.busiestDay|format_date('full', timezone: false)})},
                         ]) %}
                     {% elseif row.busiestWeekdayDate is not null %}
                         {% set cards = cards|merge([
-                            {key: 'busiest', value: row.busiestWeekdayDate|format_date(pattern: 'EEE', timezone: false)|trim('.'), caption: 'players.facts.busiest_weekday.caption'|trans, sentence: 'players.facts.busiest_weekday.sentence'|trans({'%day%': row.busiestWeekdayDate|format_date(pattern: 'EEEE', timezone: false), '%window%': window})},
+                            {key: 'busiest', value: row.busiestWeekdayDate|format_date(pattern: 'EEE', timezone: false)|trim('.')|capitalize, caption: 'players.facts.busiest_weekday.caption'|trans, sentence: 'players.facts.busiest_weekday.sentence'|trans({'%day%': row.busiestWeekdayDate|format_date(pattern: 'EEEE', timezone: false), '%window%': window})},
                         ]) %}
                     {% endif %}
                     {% if row.favouritePieces is not null %}

@@ -243,7 +243,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
     private static function facts(
         PuzzledTier $tier,
-        string $name = 'Simona Nováková',
+        string $name = 'Věra Příkladová',
         int $covers = 0,
         PuzzledPersonality $personality = PuzzledPersonality::Steady,
     ): PuzzledCardFacts {

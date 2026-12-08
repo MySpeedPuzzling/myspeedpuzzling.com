@@ -19053,3 +19053,44 @@ popular_puzzles:
 puzzled:
     admin_preview: "Admin preview: the year of %player%. Read-only - nothing here can be shared or switched."
     placeholder: "The story of the year is coming soon."
+    card:
+        personality: "My puzzle personality"
+        short: "Piece by piece, my puzzle year"
+        single: "One puzzle, and it counts"
+        community: "Part of a year of puzzling"
+        about: "~%figure%"
+        puzzles: "puzzle|puzzles"
+        pieces: "piece|pieces"
+        hours: "hour on the clock|hours on the clock"
+        minutes: "minute on the clock|minutes on the clock"
+        days: "puzzling day|puzzling days"
+        puzzlers: "puzzler|puzzlers"
+    share:
+        button: "Share"
+        save: "Save image"
+        copy_image: "Copy image"
+        copy_link: "Copy link"
+        copied_image: "Image copied"
+        copied_link: "Link copied"
+        failed: "That did not work here. Try Save image instead."
+        preparing: "Getting your image ready…"
+        text: "My year in puzzles: Puzzled 2026 on MySpeedPuzzling"
+    personality:
+        perfectionist:
+            name: "The Polisher"
+        weekender:
+            name: "The Weekend Puzzler"
+        explorer:
+            name: "The Explorer"
+        event_regular:
+            name: "The Event Regular"
+        no_peeking:
+            name: "The No-Peeker"
+        team_player:
+            name: "The Team Player"
+        zen:
+            name: "The Zen Puzzler"
+        steady:
+            name: "The Metronome"
+        marathoner:
+            name: "The Marathoner"

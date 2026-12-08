@@ -11,4 +11,6 @@ enum CardKind: string
 {
     case Gallery = 'galleries';
     case EventPhotos = 'events';
+    // A player's Puzzled share images (PuzzledCards) - kept under the player's id
+    case Puzzled = 'puzzled';
 }

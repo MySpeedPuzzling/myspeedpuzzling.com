@@ -2527,12 +2527,11 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
       REFUSED (`SeriesConversionBlocker::EventPhotos`, E2)
 - [x] `DeleteCompetitionSeriesHandler` queues `DeleteEventPhotoFiles` for its editions' photos (E2)
 - [x] `PruneEventPhotoFilesHandler`: console command `myspeedpuzzling:prune-event-photo-files` (E2)
-- [ ] The daily lily cron of `myspeedpuzzling:prune-event-photo-files` - the orchestrator adds it after the E2 merge (the
-      line is in the E2 PR body and in galleries.md "As built (E2)")
+- [x] The daily lily cron of `myspeedpuzzling:prune-event-photo-files` - on lily since 2026-12-08 (04:48 Europe/Prague,
+      `apps/myspeedpuzzling/cron.d/myspeedpuzzling`; the line is in galleries.md "As built (E2)")
 - [x] Event photos go public only once the event-photo lines are in the legal texts in force (galleries.md §7, §10.3):
       Jan approved the lines on 2026-12-08, in the 6 locales of `privacy_policy.content_v2` /
-      `terms_of_service.general_v2` (PR "Legal texts: galleries and event photos"); switching `EVENT_PHOTOS` on in
-      production after its deploy stays Jan's call
+      `terms_of_service.general_v2` (#675); switched on in production the same day, and the flags were removed (#676)
 - [ ] Gallery items and event hides of a result removed by `AutoRemoveCertainDuplicateHandler` (or brought back by its Undo
       or the graveyard restore) do not come back - only "Keep this one" moves them (accepted, §4.7)
 - [ ] Purge by URL on removal for result and event photos (Q 8: cache expiry accepted for v1; `ImageCachePurgeList`) -
@@ -2573,8 +2572,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
       reports and the moderators' hide) - Jan approved them on 2026-12-08, in the V2 texts (6 locales, PR "Legal
       texts: galleries and event photos", galleries.md §7)
 - [ ] `docs/features/mobile-apps/store/privacy-answers.md`: row P3 gains galleries ("Report gallery", "Report photo",
-      "Block this player" from a gallery) and the Notes for Review of the first submission after `GALLERIES` is on name
-      the 3-gallery cap and the gallery report / block / hide - Jan decides the store answers
+      "Block this player" from a gallery) and the Notes for Review of the first submission since galleries shipped
+      (2026-12-08) name the 3-gallery cap and the gallery report / block / hide - Jan decides the store answers
 - [ ] "Show these photos to others?" (`ShowResultsPhotosToOthers`) holds the gallery's lock, not each result's
       `result-photos-<id>`: answering it while saving that result's edit form elsewhere could race on `result_media`
       ("As built (G3)")
@@ -2586,8 +2585,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
       by their code, like `GetGalleryViewers` / `GetCollectionViewers` (`PrivateProfileCanaryTest`, 2026-12-08)
 - [ ] `docs/features/mobile-apps/store/privacy-answers.md` P3 gains Community uploads to events (uploaded by players,
       shown to everybody, report / block / hide on every photo) - the E3 PR body proposes the change; Jan decides
-- [ ] The E3 privacy-policy sentence about a deleted photo kept while its report is reviewed (the E2 proposal file, 1b)
-      - Jan approves it with the event-photo lines
+- [x] The E3 privacy-policy sentence about a deleted photo kept while its report is reviewed - approved with the
+      event-photo lines and in force since #675 (section 23, 6 locales)
 - [ ] A Community upload's ⋯ menu offers Report / Block to the team too only for uploaders not in a block relation with
       the team member (manage mode lists those masked, with Hide only) - fine for v1 ("As built (E3)")
 - [ ] The Community tab's paging is per photo over finishes and uploads together (30): a finish whose photos cross a page

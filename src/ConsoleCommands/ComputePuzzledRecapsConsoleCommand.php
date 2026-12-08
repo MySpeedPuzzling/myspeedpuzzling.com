@@ -18,8 +18,8 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Throwable;
 
 /**
  * Warms "Puzzled" recaps up (docs/features/puzzled-2026.md): the community snapshot, then one player (--player=CODE)
@@ -78,7 +78,9 @@ final class ComputePuzzledRecapsConsoleCommand extends Command
         foreach ($playerIds as $index => $playerId) {
             try {
                 $this->messageBus->dispatch(new ComputePlayerYearRecap($playerId, $year));
-            } catch (HandlerFailedException $exception) {
+            } catch (Throwable $exception) {
+                // Throwable: a handler's failure comes wrapped (HandlerFailedException), a failed flush or commit of
+                // the bus's doctrine_transaction comes raw - either way only this player is skipped
                 $failed++;
                 $this->logger->warning('Puzzled recap of a player could not be computed', [
                     'exception' => $exception,

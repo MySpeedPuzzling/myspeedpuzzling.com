@@ -44,7 +44,7 @@ export default class extends BridgeComponent {
 
         event.preventDefault();
 
-        // The WebView can fire contextmenu twice for one long press (seen on the Android 16 emulator): one menu
+        // One menu per long press, should the event ever come twice for it (the shell also keeps one sheet at a time)
         const now = Date.now();
         if (this.lastLink === link && now - this.lastAt < REPEAT_MS) {
             return;

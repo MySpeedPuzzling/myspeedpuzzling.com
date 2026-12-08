@@ -103,6 +103,52 @@ final class LinkMenuWalkTests: XCTestCase {
         shot("ios-button-no-menu")
     }
 
+    /// A picture inside a link takes no touch of its own (`_native-app.scss`): a tap on it still opens the link
+    func testATapOnAPictureInsideALinkOpensIt() throws {
+        app.tabBars.buttons["Puzzles"].tap()
+        let picture = app.webViews.links.matching(NSPredicate(format: "label CONTAINS %@", "Puzzle 1 - puzzle image")).firstMatch
+        XCTAssertTrue(picture.waitForExistence(timeout: 30))
+        sleep(2)
+        picture.tap()
+        XCTAssertTrue(link("Admin User").waitForExistence(timeout: 30), "the puzzle page opened")
+    }
+
+    /// A link the path configuration switches off (the events page's "Sign in" for a guest): no menu, nothing lifted,
+    /// no press tint left behind
+    func testALinkToARefusedUrlGetsNothing() throws {
+        if !app.navigationBars.buttons["Sign in"].firstMatch.waitForExistence(timeout: 20) {
+            app.tabBars.buttons["Me"].tap()
+            let logOut = app.webViews.links.containing(NSPredicate(format: "label CONTAINS[c] %@", "Log out")).firstMatch
+            XCTAssertTrue(logOut.waitForExistence(timeout: 60))
+            for _ in 0..<6 where !logOut.isHittable {
+                app.webViews.firstMatch.swipeUp()
+            }
+            logOut.tap()
+            XCTAssertTrue(app.navigationBars.buttons["Sign in"].firstMatch.waitForExistence(timeout: 30), "signed out")
+        }
+        app.tabBars.buttons["Community"].tap()
+        let events = app.webViews.links.containing(NSPredicate(format: "label BEGINSWITH %@", "See events")).firstMatch
+        XCTAssertTrue(events.waitForExistence(timeout: 30))
+        sleep(1)
+        events.tap()
+        let signIn = app.webViews.links.matching(NSPredicate(format: "label == %@", "Sign in")).firstMatch
+        // A guest's star shows "Sign in to follow events and series. Sign in" - a plain link to the sign-in
+        let star = link("Follow Harbor Jigsaw Nights")
+        XCTAssertTrue(star.waitForExistence(timeout: 30))
+        sleep(1)
+        star.tap()
+        XCTAssertTrue(signIn.waitForExistence(timeout: 10), "the note's Sign in link")
+        for _ in 0..<6 where !signIn.isHittable {
+            app.webViews.firstMatch.swipeUp()
+        }
+        sleep(1)
+        shot("ios-refused-url-before")
+        signIn.press(forDuration: 1.2)
+        XCTAssertFalse(menuShown(), "no menu on a link to the sign-in")
+        sleep(2)
+        shot("ios-refused-url")
+    }
+
     /// Another site's link (the menu sheet's Instagram): the menu, and Open goes where a tap goes
     func testAnExternalLinkGetsTheMenu() throws {
         let menu = app.navigationBars.buttons["More"].firstMatch

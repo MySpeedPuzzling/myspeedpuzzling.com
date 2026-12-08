@@ -2151,9 +2151,11 @@ inlined into every page would cost ~8 KB per page; the path configuration is fet
 
 Shared and copied addresses drop the app's flow parameters `return` and `return_title` (links of the site only).
 
-**Unchanged on purpose:** a long press on a button, a tab, a menu row or an excluded link does what it did before (on
-iOS WebKit treats a long press without a menu as a tap when the finger lifts - the same with the old build, compared on
-the simulator); text outside links stays selectable (Copy / Look Up / Translate); a picture outside a link is left to
+**Unchanged on purpose:** a long press on a button, a tab, a menu row or a link the page excludes does what it did
+before (on iOS WebKit treats a long press without a menu as a tap when the finger lifts - the same with the old build,
+compared on the simulator). One difference: on iOS a long press on a link the *path configuration* refuses (a plain
+link to the sign-in) shows nothing and no longer opens the link when the finger lifts - WebKit started its menu and the
+shell answered with an empty one; text outside links stays selectable (Copy / Look Up / Translate); a picture outside a link is left to
 WebKit as before (the shell answers nil - the puzzle page's picture: nothing in either build, compared); a scroll that starts on a link scrolls; Android's tab bar keeps its tooltip.
 
 Tests: `NativeLinkMenuTest` (URLs on and off in both path configurations, the secret routes found by themselves, the
@@ -2164,8 +2166,10 @@ class and the Android controller only for a shell with the component), `NativeCo
 Walked 2026-12-08 against a local server with the fixtures: **iOS** simulator iPhone 16e, iOS 26.1 - a puzzle row's
 title and its picture, a player's name, Instagram in the menu sheet → the menu; Copy Link put the canonical URL on the
 pasteboard (`simctl pbpaste`); Share… → the share sheet; Open → the player's page pushed, Instagram in the in-app
-browser; the "What next?" button, the Home tab, a scroll starting on a row, Log out on the You page → no menu; text in
-the stats box → the selection menu. **Android** emulator Pixel 8, Android 16 - a puzzle row, a player's name, an
+browser; the "What next?" button, the Home tab, a scroll starting on a row, Log out on the You page → no menu; the
+"Sign in" link of the events page's follow note (a URL the path configuration refuses) → no menu, nothing lifted, no
+press tint left; a tap on a puzzle's cover → its page; text in the stats box → the selection menu. Pictures inside menu
+links checked on 12 pages in the Android WebView (137 pictures): `elementFromPoint` at each centre is its link. **Android** emulator Pixel 8, Android 16 - a puzzle row, a player's name, an
 external link → the sheet; Copy link → the system's clipboard preview; Share → the chooser; Open → the puzzle page
 pushed / the Custom Tab; links to `/logout` and `/en/claim/…` (path configuration), a `.btn` link and a
 `data-turbo-method` link → nothing; a paragraph → text selection; a scroll starting on a row → no `contextmenu` at all;

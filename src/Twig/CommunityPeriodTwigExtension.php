@@ -15,7 +15,7 @@ use Twig\TwigFunction;
 /**
  * `community_period_window(period, period_start)` - the window of a Community period in words
  * (docs/features/home-feed/phase-1-community.md): "in the last 7 days", "in the last 30 days", "in November",
- * "since 2019", "so far". The start comes from the stored row (community_period_stats.period_start); without one, Last
+ * "so far" (All time, never a year). The start comes from the stored row (community_period_stats.period_start); without one, Last
  * month falls back to the closed month by the app's clock.
  *
  * A plain, unescaped string on purpose: it is printed with autoescape or handed to `trans` as a parameter, and either
@@ -45,9 +45,8 @@ final class CommunityPeriodTwigExtension extends AbstractExtension
             CommunityPeriod::LastMonth => $this->translator->trans('players.period.window.last_month', [
                 '%month%' => $this->monthName($periodStart ?? $this->lastMonthStart()),
             ]),
-            CommunityPeriod::AllTime => $periodStart === null
-                ? $this->translator->trans('players.period.window.all_time_empty')
-                : $this->translator->trans('players.period.window.all_time', ['%year%' => $periodStart->format('Y')]),
+            // Never a year: imported results reach back decades ("since 1984" on the World, Jan 2026-12-09)
+            CommunityPeriod::AllTime => $this->translator->trans('players.period.window.all_time'),
             default => $this->translator->trans('players.period.window.' . $period->value),
         };
     }

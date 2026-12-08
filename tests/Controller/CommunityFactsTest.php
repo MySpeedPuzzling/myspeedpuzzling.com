@@ -144,6 +144,20 @@ final class CommunityFactsTest extends WebTestCase
         self::assertSame('No puzzles finished in the last 7 days yet.', trim($crawler->filter('#community-facts-week .community-facts-note')->text()));
     }
 
+    public function testAllTimeNeverNamesAYear(): void
+    {
+        $browser = $this->browserWithNumbers();
+        // An imported result reaches back decades: the window must not say "since 1984" (Jan 2026-12-09)
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE community_period_stats SET period_start = '1984-07-21 00:00:00' WHERE period = 'all_time'",
+        );
+
+        $crawler = $browser->request('GET', '/en/puzzlers');
+
+        self::assertSame('so far', trim($crawler->filter('#community-facts-all_time .community-window')->text()));
+        self::assertStringNotContainsString('1984', (string) $browser->getResponse()->getContent());
+    }
+
     public function testBeforeTheFirstRecalculationOnlyTheSwitchRenders(): void
     {
         $browser = $this->browserWithNumbers();

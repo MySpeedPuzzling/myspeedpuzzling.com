@@ -140,7 +140,7 @@ progress: `STATUS.md` there.
   `system-browser` + path property `open_externally` (files, print sheets, Turbo-less pages open in the system browser;
   a signed-in one via `POST /native/browser-ticket` → `/native/browser/t/{ticket}`, single use, 60 s, stateless
   firewall `native_browser` - a new download or Turbo-less layout must go into `NativePathConfiguration::EXTERNAL_ROUTES`
-  / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`), `link-menu` (long press on a link: Open / Copy / Share; links = `html.native-link-menu` selector in `_native-app.scss`, URLs = path property `link_menu: false`). `app-settings` (the app's page in the system settings - the scanner's "camera not allowed"
+  / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`), `link-menu` (long press on a link: Open / Copy / Share + page actions; links = `html.native-link-menu` in `_native-app.scss`, URLs = path property `link_menu: false`). `app-settings` (the app's page in the system settings - the scanner's "camera not allowed"
   message) and, Android only, `overlay` (system Back closes the page's open search bar / modal / dropdown first; the
   shell's callback is enabled only while one is open, so predictive back stays) - docs/features/mobile-apps/rc-fixes.md. `search`
   (native search screen: iOS `SearchScreen`, Android `MspSearchFragment`, page `native_search` - docs/features/site-search.md). The apps' bridge

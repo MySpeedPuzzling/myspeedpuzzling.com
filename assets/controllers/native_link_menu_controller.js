@@ -4,6 +4,7 @@
 import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
 
 const MAX_TITLE_LENGTH = 120;
+const MAX_ACTIONS = 3;
 const REPEAT_MS = 1500;
 
 /*
@@ -14,6 +15,9 @@ const REPEAT_MS = 1500;
  * configuration (`link_menu: false`), shows its bottom sheet and shares or copies by itself. Its Open replies, and the
  * page clicks the link: the same Turbo visit a tap makes. Any other long press is left alone - text selection, the
  * picture's own menu.
+ * A link may add its own actions (`data-native-link-menu-actions`, JSON [{title, url, icon}] - a puzzle row's "Add
+ * solving" and "Start solving"): sent as `actions` with absolute URLs; the shell checks them again and routes a picked
+ * one itself, as it routes any visit.
  */
 export default class extends BridgeComponent {
     static component = 'link-menu';
@@ -52,7 +56,7 @@ export default class extends BridgeComponent {
         this.lastLink = link;
         this.lastAt = now;
 
-        this.send('show', { url: link.href, title: this._title(link) }, (message) => {
+        this.send('show', { url: link.href, title: this._title(link), actions: this._actions(link) }, (message) => {
             if (message?.data?.action === 'open' && link.isConnected) {
                 link.click();
             }
@@ -67,6 +71,49 @@ export default class extends BridgeComponent {
         }
 
         return getComputedStyle(link).getPropertyValue('--native-link-menu').trim() === '1' ? link : null;
+    }
+
+    // The link's own actions: titles and absolute URLs of the page's site, at most three - anything else is dropped
+    _actions(link) {
+        const raw = link.getAttribute('data-native-link-menu-actions');
+        let parsed;
+
+        try {
+            parsed = raw ? JSON.parse(raw) : [];
+        } catch (e) {
+            return [];
+        }
+
+        if (!Array.isArray(parsed)) {
+            return [];
+        }
+
+        const actions = [];
+
+        for (const action of parsed) {
+            if (actions.length === MAX_ACTIONS) {
+                break;
+            }
+
+            if (!action || typeof action.title !== 'string' || action.title.trim() === '' || typeof action.url !== 'string') {
+                continue;
+            }
+
+            let url;
+            try {
+                url = new URL(action.url, document.baseURI);
+            } catch (e) {
+                continue;
+            }
+
+            if (url.origin !== window.location.origin) {
+                continue;
+            }
+
+            actions.push({ title: action.title.trim(), url: url.href, icon: typeof action.icon === 'string' ? action.icon : '' });
+        }
+
+        return actions;
     }
 
     // What the link says: its text, else its label or its picture's description - one line, trimmed

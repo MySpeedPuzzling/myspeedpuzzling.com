@@ -43,6 +43,34 @@ final class LinkMenuTests: XCTestCase {
         XCTAssertEqual(shareable("https://example.com/a?return=b"), "https://example.com/a?return=b")
     }
 
+    func testALinksOwnActionsKeepOnlyTitledAddressesOfTheSiteAtMostThree() {
+        let page = URL(string: "https://myspeedpuzzling.com/en/puzzle")
+        func actions(_ json: String?) -> [LinkMenu.PageAction] {
+            LinkMenu.pageActions(json: json, pageURL: page, baseURL: base)
+        }
+
+        let json = """
+            [{"title":"Add solving","url":"/en/puzzle/x/add","icon":"add"},
+             {"title":"","url":"/en/puzzle/x"},
+             {"title":"Elsewhere","url":"https://example.com/en/puzzle/x/add"},
+             {"title":"Script","url":"javascript:alert(1)"},
+             {"title":"Other port","url":"https://myspeedpuzzling.com:8443/en/puzzle/x"},
+             {"title":"\(String(repeating: "Very long ", count: 10))","url":"/en/puzzle/x"},
+             {"title":" Start solving ","url":"https:\\/\\/myspeedpuzzling.com\\/en\\/stopwatch\\/x","icon":"stopwatch"}]
+            """
+        XCTAssertEqual(actions(json), [
+            LinkMenu.PageAction(title: "Add solving", url: URL(string: "https://myspeedpuzzling.com/en/puzzle/x/add")!, icon: "add"),
+            LinkMenu.PageAction(title: "Start solving", url: URL(string: "https://myspeedpuzzling.com/en/stopwatch/x")!, icon: "stopwatch"),
+        ])
+        let five = "[" + Array(repeating: #"{"title":"Add solving","url":"/en/puzzle/x/add"}"#, count: 5).joined(separator: ",") + "]"
+        XCTAssertEqual(actions(five).count, 3)
+        XCTAssertEqual(actions(nil), [])
+        XCTAssertEqual(actions("not json"), [])
+        XCTAssertEqual(actions(#"{"title":"Add solving"}"#), [])
+        XCTAssertEqual(LinkMenu.symbol(for: "stopwatch"), "stopwatch")
+        XCTAssertNil(LinkMenu.symbol(for: "trash"))
+    }
+
     /// The bundled path configuration (a copy of the server's, BundledPathConfigurationTest) switches the menu off for
     /// the sign-in funnel, secrets and the app's own pages - and leaves it on for ordinary pages
     func testTheBundledPathConfigurationSwitchesItOffWhereTheServerSays() throws {

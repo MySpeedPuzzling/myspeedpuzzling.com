@@ -49,7 +49,9 @@ The iOS recap after Save did not reproduce; it stays in docs/TODO.md.
   press on a link to a page opens the shell's own menu - Open, Copy link, Share (iOS context menu, Android bottom
   sheet) - native-chrome.md "Link menu". **Needs new builds of both apps** (bridge component `link-menu`, iOS
   `allowsLinkPreview` on); installed builds without it are unchanged. Walked on the iOS 26.1 simulator and the Android
-  16 emulator; to check on a phone: the haptics, and Android 12- (the "Link copied" toast).
+  16 emulator; to check on a phone: the haptics, and Android 12- (the "Link copied" toast). Merged as #668; a puzzle
+  row of `/puzzle` adds its Add solving / Start solving to the menu (`data-native-link-menu-actions`, 2026-12-08) -
+  native-chrome.md "A link's own actions".
 
 **3. Final store assets** - **after Jan's final Android feedback**: final screenshots from production in the release
 build (frame 1 = Evening in Pisa chart; consent: Simona, Wiktor, Tereza, Riina, **Puzzl__inge (given 2026-12-07)** -

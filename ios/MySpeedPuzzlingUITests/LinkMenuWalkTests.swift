@@ -87,6 +87,39 @@ final class LinkMenuWalkTests: XCTestCase {
         shot("ios-open-player")
     }
 
+    /// A popular row of the puzzle list adds its own actions (`data-native-link-menu-actions`): Add solving and Start
+    /// solving between Open and Copy Link - on its name and on the rest of the row (the name's link is stretched over
+    /// it); Start solving opens the stopwatch. `MSP_WALK_PUZZLE`: a row's name on another server than the fixtures'
+    func testAPopularRowOffersItsActions() throws {
+        app.tabBars.buttons["Puzzles"].tap()
+        let title = link(environment["MSP_WALK_PUZZLE"] ?? "Puzzle 1")
+        XCTAssertTrue(title.waitForExistence(timeout: 30))
+        for _ in 0..<6 where !title.isHittable {
+            app.webViews.firstMatch.swipeUp()
+        }
+        sleep(2)
+
+        title.press(forDuration: 1.2)
+        XCTAssertTrue(menuShown(), "menu on the row's name")
+        for item in ["Open", "Add solving", "Start solving", "Copy Link", "Share…"] {
+            XCTAssertTrue(app.buttons[item].exists, item)
+        }
+        shot("ios-popular-row-actions")
+        dismissMenu()
+
+        // The row's figures under the name: the stretched link, the same menu
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 3.2)).press(forDuration: 1.2)
+        XCTAssertTrue(menuShown(), "menu on the row's figures")
+        XCTAssertTrue(app.buttons["Start solving"].exists)
+        shot("ios-popular-row-figures")
+        app.buttons["Start solving"].tap()
+        // A member gets the stopwatch, a guest the sign-in sheet - where the ⋯ menu's Start solving goes
+        let next = app.webViews.buttons.matching(NSPredicate(format: "label IN %@", ["Start", "Sign in"])).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 30), "Start solving opened its page")
+        sleep(1)
+        shot("ios-popular-row-stopwatch")
+    }
+
     /// A button styled link and a tab of the tab bar: no menu. A long press on a link without the menu is still a tap
     /// when the finger lifts (WebKit, before this change too) - the button opens its page
     func testButtonsAndTabsGetNoMenu() throws {

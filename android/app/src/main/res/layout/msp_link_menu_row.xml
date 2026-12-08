@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One of a link's own actions in the long-press link menu (LinkMenuComponent.kt), a row like Open, Copy link, Share -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/MspLinkMenuRow" />

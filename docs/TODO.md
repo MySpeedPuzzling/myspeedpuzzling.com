@@ -6,9 +6,8 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Puzzle database starting view, direction A (`docs/features/puzzle-overview/popular-puzzles.md`, 2026-12-07)
 
-- [ ] iOS: long-press on a row should open the native context menu (Add solving, Start solving, Share) - no bridge
-  component offers one yet, so iOS keeps the quiet ⋯ button. Since #668 the apps have a generic `link-menu`
-  bridge component (Open, Copy link, Share) - the place to add puzzle actions
+- [x] Long press on a row in the apps: Open, Add solving, Start solving, Copy link, Share (the `link-menu` of #668 +
+  the row's `data-native-link-menu-actions`, 2026-12-08; needs new builds - the ⋯ button stays)
 - [x] Production cost of the previous-window ranking: measured on production 2026-12-08 - month's previous ranking
   84 ms of a 372-392 ms refresh, run by the 10-min cron, never by a request
 
@@ -154,6 +153,10 @@ that would otherwise be forgotten. Newest section on top.
       landing - expected B's You page as the Me tab's only screen, one start-over per other tab (not walked: the local
       mail server stopped answering)
 - [ ] Android's toolbar Back button has no content description (TalkBack reads nothing; seen in the uiautomator dump)
+- [ ] Android emulator (Android 16, guest, local server): Start solving on a puzzle row - from the ⋯ menu as well as
+      from the long-press menu, against the normal dev server too - opens the sign-in sheet that stays blank and leaves
+      a pushed copy of the puzzle list with ← under it (iOS: the sign-in sheet, nothing pushed). Seen 2026-12-08
+      while walking #673; check on a phone and against production before digging in
 
 ## Apps - auth state: the reporting tab (`docs/features/mobile-apps/native-chrome.md` "Auth state: the reporting tab", #594/#595, 2026-12-05)
 - [ ] Coverage beyond the pure functions: the mark set/clear, `TabStartOver.tab(of:in:)` (sheets), the sheet wait with its kept reporter and Android `pollFrontStartOver` are only walked, not tested

@@ -296,6 +296,69 @@ final class PuzzleArtistsTest extends KernelTestCase
         self::assertSame(['A One', 'B Two', 'C Three', 'D Four', 'E Five'], $this->names($this->freshPuzzle(PuzzleFixture::PUZZLE_500_04)));
     }
 
+    public function testAMergeTakesTheReviewersArtistsInsteadOfTheUnion(): void
+    {
+        $this->giveArtists(PuzzleFixture::PUZZLE_500_04, [ArtistFixture::ARTIST_MILO]);
+        $this->giveArtists(PuzzleFixture::PUZZLE_500_05, [ArtistFixture::ARTIST_CLARA]);
+
+        $mergeRequestId = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new SubmitPuzzleMergeRequest(
+            mergeRequestId: $mergeRequestId,
+            sourcePuzzleId: PuzzleFixture::PUZZLE_500_04,
+            reporterId: PlayerFixture::PLAYER_REGULAR,
+            duplicatePuzzleIds: [PuzzleFixture::PUZZLE_500_05],
+        ));
+        $this->messageBus->dispatch(new ApprovePuzzleMergeRequest(
+            mergeRequestId: $mergeRequestId,
+            reviewerId: PlayerFixture::PLAYER_ADMIN,
+            survivorPuzzleId: PuzzleFixture::PUZZLE_500_04,
+            mergedName: 'Merged Name',
+            mergedEans: null,
+            mergedBrandCodes: null,
+            mergedPiecesCount: 500,
+            mergedManufacturerId: ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
+            selectedImagePuzzleId: null,
+            mergedArtists: ArtistChoices::fromSubmitted([ArtistFixture::ARTIST_CLARA, 'new:Merge Painter']),
+        ));
+
+        self::assertSame(
+            [ArtistFixture::ARTIST_CLARA_NAME, 'Merge Painter'],
+            $this->names($this->freshPuzzle(PuzzleFixture::PUZZLE_500_04)),
+        );
+        self::assertSame(0, $this->countRows('SELECT COUNT(*) FROM puzzle_artist WHERE puzzle_id = :puzzleId', ['puzzleId' => PuzzleFixture::PUZZLE_500_05]));
+    }
+
+    public function testAMergeWithAnArtistThatNoLongerExistsChangesNothing(): void
+    {
+        $mergeRequestId = Uuid::uuid7()->toString();
+        $this->messageBus->dispatch(new SubmitPuzzleMergeRequest(
+            mergeRequestId: $mergeRequestId,
+            sourcePuzzleId: PuzzleFixture::PUZZLE_500_04,
+            reporterId: PlayerFixture::PLAYER_REGULAR,
+            duplicatePuzzleIds: [PuzzleFixture::PUZZLE_500_05],
+        ));
+
+        try {
+            $this->messageBus->dispatch(new ApprovePuzzleMergeRequest(
+                mergeRequestId: $mergeRequestId,
+                reviewerId: PlayerFixture::PLAYER_ADMIN,
+                survivorPuzzleId: PuzzleFixture::PUZZLE_500_04,
+                mergedName: 'Merged Name',
+                mergedEans: null,
+                mergedBrandCodes: null,
+                mergedPiecesCount: 500,
+                mergedManufacturerId: ManufacturerFixture::MANUFACTURER_RAVENSBURGER,
+                selectedImagePuzzleId: null,
+                mergedArtists: ArtistChoices::fromSubmitted([Uuid::uuid7()->toString()]),
+            ));
+            self::fail('The merge should be refused');
+        } catch (InvalidPuzzleValues) {
+            // Refused before anything changed
+        }
+
+        self::assertSame(1, $this->countRows('SELECT COUNT(*) FROM puzzle WHERE id = :puzzleId', ['puzzleId' => PuzzleFixture::PUZZLE_500_05]));
+    }
+
     private function edit(string $puzzleId, null|ArtistChoices $artists, null|int $piecesCount = null): void
     {
         $puzzle = $this->freshPuzzle($puzzleId);

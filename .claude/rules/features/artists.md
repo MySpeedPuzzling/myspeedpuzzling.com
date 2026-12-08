@@ -25,8 +25,9 @@ tools). Design of record: `docs/features/artists/README.md` (all six phases, Jan
   nothing; one call per list). Input contract `ArtistChoices`: an id, `new:<name>` or a plain name; public at once.
   `PuzzleRecordValues::$artists` null = keep;
   `PuzzleRecordVersion` appends the ids **only when there are some** (every SQL producer through `PuzzleArtists::sql()`);
-  snapshots `artistIds` + `artistNames`, history "Artists". Merges union (survivor first, cap 5), revert restores from
-  the audit. Picker = `artist_picker_controller.js` + `puzzle/_artist_picker.html.twig` (`name`, `id`, `selected`, `max`,
+  snapshots `artistIds` + `artistNames`, history "Artists". Merges union (survivor first, cap 5) unless the reviewer's
+  `ApprovePuzzleMergeRequest::$mergedArtists` (the merge review's picker, prefilled with that union) replaces it;
+  revert restores from the audit. Picker = `artist_picker_controller.js` + `puzzle/_artist_picker.html.twig` (`name`, `id`, `selected`, `max`,
   `create`) + `ArtistPickerType` + `artist_autocomplete` (`/-/artists/autocomplete`, signed in, counts without secret
   puzzles); in the record forms the card `artists: true` (puzzle_record_controller.js marks it). Moderator tools
   `/admin/artists` (rename, merge - `ArtistMerger`, delete unused; own access rule above `^/admin`; decisions

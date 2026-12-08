@@ -14,9 +14,11 @@ use SpeedPuzzling\Web\Entity\PuzzleModerationDecision;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
 use SpeedPuzzling\Web\Message\DismissHint;
 use SpeedPuzzling\Web\Message\SubmitPuzzleMergeRequest;
+use SpeedPuzzling\Web\Repository\ArtistRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleMergeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleReportFixture;
@@ -227,6 +229,46 @@ final class PuzzleMergeRequestControllerTest extends WebTestCase
         self::assertSame('Magic Morning', $survivor->name);
         self::assertNull($survivor->nameLanguage);
         self::assertSame([['name' => 'Kouzelné ráno', 'language' => 'cs']], $survivor->alternativeNames);
+    }
+
+    public function testTheReviewStartsFromEveryArtistAndSavesTheReviewersChoice(): void
+    {
+        $browser = self::createClient();
+        $container = $browser->getContainer();
+        $artists = $container->get(ArtistRepository::class);
+        $puzzles = $container->get(PuzzleRepository::class);
+        $puzzles->get(PuzzleFixture::PUZZLE_500_04)->changeArtists([$artists->get(ArtistFixture::ARTIST_MILO)]);
+        $puzzles->get(PuzzleFixture::PUZZLE_500_05)->changeArtists([$artists->get(ArtistFixture::ARTIST_CLARA)]);
+        $container->get(EntityManagerInterface::class)->flush();
+
+        $mergeRequestId = $this->report($browser, PuzzleFixture::PUZZLE_500_04, PuzzleFixture::PUZZLE_500_05);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $url = '/admin/puzzle-merge-requests/' . $mergeRequestId;
+        $crawler = $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+
+        // The artists of both puzzles, the survivor's first (puzzle 5 has the solving times)
+        $selected = $crawler->filter('select[name="' . self::FORM . '[artists][]"] option[selected]')->each(
+            static fn ($option): string => $option->text(),
+        );
+        self::assertSame([ArtistFixture::ARTIST_CLARA_NAME, ArtistFixture::ARTIST_MILO_NAME], $selected);
+
+        $fields = $crawler->filter('form[data-controller~="merge-review"]')->form()->getPhpValues()[self::FORM] ?? null;
+        self::assertIsArray($fields);
+
+        // The reviewer keeps Milo only and adds a new name
+        $fields['artists'] = [ArtistFixture::ARTIST_MILO, 'new:Review Painter'];
+        $browser->request('POST', $url, [self::FORM => $fields]);
+
+        self::assertResponseRedirects('/admin/puzzle-merge-requests');
+
+        $container->get(EntityManagerInterface::class)->clear();
+        $survivor = $container->get(PuzzleRepository::class)->get(PuzzleFixture::PUZZLE_500_05);
+        self::assertSame(
+            [ArtistFixture::ARTIST_MILO_NAME, 'Review Painter'],
+            array_map(static fn ($artist): string => $artist->name, $survivor->artists()),
+        );
     }
 
     public function testAPuzzleSavedWhileTheReviewWasOpenRefusesTheMergeAndKeepsWhatWasTyped(): void

@@ -80,6 +80,15 @@ final class PuzzleMergeReviewFormType extends AbstractType
                 'entry_type' => HiddenType::class,
             ]);
 
+        // The artists of the merged puzzle - a form open while the release adding the picker went out posts none:
+        // read as "every artist of the puzzles", never as "remove them all"
+        PuzzleRecordFormType::addArtists($builder);
+        ArtistPickerType::addShownMarker($builder, static function (mixed $data): void {
+            if ($data instanceof PuzzleMergeReviewFormData) {
+                $data->artists = null;
+            }
+        });
+
         if (count($options['image_puzzle_ids']) > 1) {
             $builder->add('selectedImagePuzzleId', ChoiceType::class, [
                 'choices' => $options['image_puzzle_ids'],

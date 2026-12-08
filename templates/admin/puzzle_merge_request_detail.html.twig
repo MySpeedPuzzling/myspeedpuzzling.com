@@ -244,6 +244,8 @@
                                     <dd class="col-7 text-break mb-1"><span class="d-block {{ differs.ean ? differs_class }}">{{ macros.shown_list(puzzle_eans(puzzle.puzzleEan)) }}</span></dd>
                                     <dt class="col-5 fw-normal text-muted">Brand code</dt>
                                     <dd class="col-7 text-break mb-1"><span class="d-block {{ differs.code ? differs_class }}">{{ macros.shown_list(puzzle_brand_codes(puzzle.puzzleIdentificationNumber)) }}</span></dd>
+                                    <dt class="col-5 fw-normal text-muted">Artists</dt>
+                                    <dd class="col-7 text-break mb-1">{{ record.artists.names ? record.artists.names|join(', ') : '-' }}</dd>
                                     <dt class="col-5 fw-normal text-muted">Solving times</dt>
                                     <dd class="col-7 mb-1">{{ puzzle.solvedTimes }}</dd>
                                     <dt class="col-5 fw-normal text-muted">Added by</dt>
@@ -344,6 +346,22 @@
                         label_class: 'form-label fw-semibold',
                         wrapper_class: 'border rounded-3 p-3 mb-3 shadow-sm',
                     }, with_context = false) }}
+
+                    {# Artists: every artist of the puzzles, the survivor's first - the reviewer may reorder, remove or add
+                       (docs/features/artists/README.md) #}
+                    <div class="border rounded-3 p-3 mb-3 shadow-sm">
+                        <label class="form-label fw-semibold" for="{{ form.artists.vars.id }}">Artists</label>
+                        {{ include('puzzle/_artist_picker.html.twig', {
+                            name: form.artists.vars.full_name,
+                            id: form.artists.vars.id,
+                            selected: form.artists.vars.selected_artists,
+                            max: form.artists.vars.max_artists,
+                        }, with_context = false) }}
+                        {% do form.artists.setRendered %}
+                        <div class="form-text">Optional. Who made the picture, in order - up to 5. Starts with the artists of all the puzzles; pick a known artist or type a new name.</div>
+                        {{ form_errors(form.artists) }}
+                        {{ form_widget(form.artistsShown) }}
+                    </div>
 
                     {# Image: one of the reported puzzles' images, or a new photo used instead - kept on a refused
                        submit (FormPhotoStash) and cropped with image-editor like on the add form. While a photo is

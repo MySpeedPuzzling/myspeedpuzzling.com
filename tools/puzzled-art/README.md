@@ -14,20 +14,20 @@ public/img/puzzled/emblems/<key>.webp   512 x 512 (cwebp -q 90 -m 6 -alpha_q 100
 
 | key | name (en) | emblem | accent |
 |---|---|---|---|
-| perfectionist | The Polisher | a jigsaw piece, a polishing cloth draped over its lower-left half, a white shine | orchid |
-| weekender | The Weekend Puzzler | a calendar page whose last two cells of the week are filled in, a sun behind it | butter |
-| explorer | The Explorer | a pocket compass, needle to the north-east | teal |
-| event_regular | The Event Regular | an admission ticket with a perforated stub, a second ticket behind it | coral |
-| no_peeking | The No-Peeker | a closed puzzle box with a shut eye (lid line + lashes) on its front | sky |
-| team_player | The Team Player | two fitting pieces, each held up by a hand from below | rose |
-| zen | The Zen Puzzler | a teacup with an hourglass lying on its side in front of it | mint |
-| steady | The Metronome | a pyramid metronome, rod leaning to the right | apricot |
-| marathoner | The Marathoner | a stack of three puzzle boxes with piece prints, one more piece on top | lavender |
+| perfectionist | The Polisher | a jigsaw piece inside a coral "again" arrow (one loop with an arrowhead), a white shine in the loop's opening | lavender |
+| weekender | The Weekend Puzzler | a calendar page with a 7-column grid of day cells, the last two columns coral, a round sun with separate rays behind it | yellow |
+| explorer | The Explorer | a plain round compass, a full two-colour needle (coral north, sky south), a star point at north | teal |
+| event_regular | The Event Regular | two admission tickets fanned from the left, the front one with a jigsaw-piece print, the back one's stub showing | coral |
+| no_peeking | The No-Peeker | a flat, wide puzzle box seen from the front and above: coral lid, blank framed picture with a shut eye, sky bottom box | sky |
+| team_player | The Team Player | the two pieces of the `pair`, one shared seam, tilted, a small three-line click fan over the seam | lavender |
+| zen | The Zen Puzzler | a teacup with two soft steam curls, one yellow jigsaw piece resting beside it | teal |
+| steady | The Metronome | a coral pyramid metronome on a lavender base, the rod behind a sky weight, two small arcs trailing its tip | coral |
+| marathoner | The Marathoner | one big puzzle box (front, top, side) whose front shows the 2 x 2 jigsaw grid, a single piece in front of its corner for scale | sky |
 
 ## Build
 
 All commands run from the repository root. The tool uses the badge kit's Python environment (Python 3.14 with
-shapely, svgpathtools, numpy and Pillow, from `tools/badge-art/requirements.txt`). It also needs `rsvg-convert` and
+shapely, svgpathtools, numpy, scipy and Pillow, from `tools/badge-art/requirements.txt`). It also needs `rsvg-convert` and
 `cwebp` on PATH.
 
 ```sh
@@ -57,7 +57,7 @@ $PY -B tools/puzzled-art/contact.py --src tools/puzzled-art/work/preview --dest 
 | file | what it does |
 |---|---|
 | `emblems.py` | one drawing function per key, and `EMBLEMS`, the ONE list of keys (enum order) |
-| `kit.py` | paths, the nine accents, the plate, optical sizing, the 1024 px composition; imports the badge kit |
+| `kit.py` | paths, the house palette and the nine accents, `clip_in`, the plate, optical sizing, the 1024 px composition; imports the badge kit |
 | `pieces.py` | loads `geometry.json`, places its pieces (scale, rotate, translate only) and logs each use |
 | `geometry.json` | the piece shapes, an INPUT exported from PHP (see "Jigsaw pieces") |
 | `build.py` / `qa.py` / `contact.py` | build + `--check`, the QA gate, the review sheet |
@@ -72,11 +72,15 @@ $PY -B tools/puzzled-art/contact.py --src tools/puzzled-art/work/preview --dest 
    - `illus.fit` centres the stroked bounding box on (50, 50) with its longer side 80.
    - The tool registers its nine accents and a few extra constant paints in the kit's palette at runtime. Nothing in
      `tools/badge-art` is changed.
+   - Every highlight and shade band is clipped INSIDE its fill (`kit.clip_in`; the kit itself only offers
+     `clip_out`), so no light crosses an outline.
+   - Where shapes overlap, the back shape's outline is clipped away behind the front shape (`clip_out`), so only ONE
+     outline shows; shared edges (the pair's seam, a box's inner edges) are drawn once, as one line.
 2. **Compose** (`kit.master_svg`). On the 1024 canvas:
    - The **plate** comes first: a round disc of radius 466 px (45.5 %) in a very pale wash of the personality's
      accent (lighter top-left), with no outline.
    - Then the **icon**, sized optically. The longer side is 55.5 % of the canvas for a square icon and grows with
-     the aspect (longer / shorter side) ^ 0.4 for tall or wide ones, capped at 53-59 %. Measured: 55.7-58.8 %.
+     the aspect (longer / shorter side) ^ 0.4 for tall or wide ones, capped at 53-59 %. Measured: 55.5-58.8 %.
    - Every stroke is rescaled so that the 4.5-unit outline renders at **32 px on every emblem**: one weight across
      the set, whatever the icon's size.
 3. **Optimise** with the badge kit's `lib/svgopt.py` (exact path re-encoding, merged defs, per-file id prefix).
@@ -104,33 +108,43 @@ the personality's accent and without a navy ring. On white it reads as a gentle 
   - No stroke is wider than the outline.
 - **Pastel washes with the house light.**
   - Fills are same-hue washes, lighter at the top-left.
-  - The kit's `light()` adds a white rim light inside the outline at the top-left, a glint dot, and a soft deep-tone
-    shade at the bottom-right. There is no gloss.
-- **One accent per personality.** The nine accents are distinct: qa checks the CIE76 distance of every pair
-  (≥ 15; the closest pair, orchid / lavender, is 18.3). Small constant paints (coral, sky, butter, white) support
-  them, as in the badges.
+  - The kit's `light()` adds a white rim light inside the outline at the top-left, always clipped inside its fill.
+    The glint dot is off on all nine; a soft deep-tone shade at the bottom-right is used only on the compass bezel.
+    There is no gloss.
+- **House palette only.** Every chromatic fill is a tint of a house hue: coral (#EC726F / #fe696a), sky (#69b3fe),
+  lavender (#4e54c8), teal-aqua (#5fc2cb) or warm sun yellow (#ffc857); `kit.PALETTE` holds the washes. Five hues
+  for nine personalities, so accents repeat (perfectionist / team_player lavender, explorer / zen teal,
+  event_regular / steady coral, no_peeking / marathoner sky); the subjects differ and no two neighbours in the enum
+  order share one. qa checks every colour (no mustard, no burnt orange).
+- **One dominant shape plus at most one accent** (piece + arrow, calendar + sun, cup + piece, box + piece ...).
 - **Objects only.**
   - No text or letters anywhere (the emblems serve 6 locales; qa rejects `<text>`, fonts, images, scripts and
     external references).
-  - **No speed or motion dashes**, no swing arcs on the metronome, no steam on the tea, no detached marks.
+  - **No speed dashes.** The only small marks are the ones the round-2 review asked for: the metronome's two arcs
+    trailing its rod tip, the tea's two steam curls, and the Team Player's click fan over the seam (two concentric
+    arcs there read as a Wi-Fi sign, two side arcs as a battery, so a three-line fan it is).
   - No faces, no logo, no mascot.
   - The only eye is the No-Peeker's shut eye: a lid line with lashes, the way the badge set's Unboxed eye names
     "without looking at the box".
-  - The hands of the Team Player are plain white shapes with cuffs, in no skin tone.
 - **Says what it is at first sight.** Each emblem was checked on the review sheet on all three backgrounds: at
-  512 px and 160 px (SVG), and at 48 px at 1× (SVG and WebP) and 2×.
+  512 px and 160 px (SVG), and at 96 px and 48 px at 1× (SVG and WebP) and 2×.
+- **Pieces big enough.** Each piece is placed large enough that every knob keeps its fill at 48 px, and no socket is
+  ever filled navy (qa's outline-spacing check catches a knob neck that closes up).
 
 ## Jigsaw pieces: one geometry source
 
-Every jigsaw piece in an emblem comes from **`geometry.json`**, used by the Polisher, the Team Player and the
-Marathoner.
+Every jigsaw piece in an emblem comes from **`geometry.json`**, used by the Polisher, the Event Regular (the ticket
+print), the Team Player, the Zen Puzzler and the Marathoner.
 - **Where it comes from.** `geometry.json` is exported by the PHP class `Services\Puzzled\JigsawGeometry`, the
   project's only source of piece shapes (PLAN §6.1: the approved prototype bezier). It is generated and guarded by
   `JigsawGeometryExportTest`, and copied here byte for byte as an input.
 - **What it holds:** `singlePiece.path` (0..100 viewBox, knobs top and right, sockets bottom and left), `pair` (two
   pieces that fit) and `grid2x2`.
-  - The Polisher and the Marathoner (the piece on top and the three box prints) use `singlePiece`.
-  - The Team Player uses `pair`. Those are the two pieces of a 2 × 1 puzzle: flat outer sides, one knob entering one
+  - The Polisher, the ticket print, the Zen piece and the Marathoner's piece for scale use `singlePiece`; the
+    Marathoner's box front uses `grid2x2` (its four `cells` plus its shared cut `lines`, drawn once).
+  - The Team Player uses `pair`; its seam is drawn once, as the slice of `pair0` between its corners on x = 100
+    (`pieces.sub`), so it is exactly the pieces' own cut line.
+  - The Team Player's `pair`: those are the two pieces of a 2 × 1 puzzle: flat outer sides, one knob entering one
     socket, so each piece has exactly one connector by design. It is not a simplification.
 - **How it is placed.** `pieces.piece()` parses the path and only scales, rotates and translates it. `illus.fit()`
   later applies one more uniform scale and translation to the whole icon.
@@ -152,8 +166,21 @@ Marathoner.
   - the icon's longer side is 50-60 % of the canvas, and the nine are within 5 points of each other;
   - the icon stays inside the plate;
   - outline: one navy, 32 px everywhere, interior lines ≥ 0.55 ×;
+  - palette: every colour is navy, a neutral (CIE chroma < 10) or within 20° of a house hue and not darker than
+    that hue's floor (yellow L ≥ 72, so no mustard; burnt orange falls between coral and yellow and fails);
+  - outline spacing, on the outline layer alone rendered at 1024 (the deliberate navy ink dots left out):
+    - **gap:** no channel between two outlines narrower than half the outline (16 px), found by a morphological
+      opening with a disk of radius 8 px, larger than 400 px² (smaller hits are corner wedges and line caps);
+    - **fused:** no navy run thicker than 1.5 × the outline (two outlines side by side) longer than 24 px. Limit:
+      two outlines that overlap by more than half their width (centre lines < 16 px apart) look like one thicker
+      line and pass; the visual review catches those;
+  - knobs: every outlined geometry.json shape (a piece, the seam, the grid's cut lines) keeps a visible fill in its
+    knobs and sockets: its narrowest neck, in px, is wider than the line over it by at least half the outline (so a
+    knob never closes up navy, and pieces stay large enough to read at 48 px);
+  - the pair's seam is the pair's own cut line;
   - the SVG on disk is exactly what the code makes now.
-- **Across the set:** the pieces are exact similarity copies of `geometry.json`, the accents are distinct, and the
-  sizes and opaque areas are reported side by side.
+- **Across the set:** the pieces (and the grid's cut lines) are exact similarity copies of `geometry.json`, and the
+  sizes and opaque areas are reported side by side. (Round 1's check that the nine accents are distinct is gone: the
+  accents are now house hues and repeat on purpose.)
 - **Not part of the gate:** the visual review. A separate reviewer scores every emblem by PLAN §7 (clear, on-style,
   geometry, clean, kind).

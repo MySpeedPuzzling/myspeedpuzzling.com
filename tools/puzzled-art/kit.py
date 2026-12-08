@@ -73,27 +73,35 @@ def accent(base, name, rim=0.85):
             "deep": shift(base, -14.0, 1.05), "rim": rim}
 
 
-# One accent hue per personality; the nine are distinct (qa.py checks the CIE76 distance between every pair).
-ACCENTS = {
-    "perfectionist": "#c98ae6",   # orchid
-    "weekender": "#fcc84e",       # butter (the badge kit's gold wash)
-    "explorer": "#5fc2cb",        # teal
-    "event_regular": "#fb8180",   # coral (the house accent)
-    "no_peeking": "#75b5fa",      # sky
-    "team_player": "#f78fb7",     # rose
-    "zen": "#86d3a2",             # mint
-    "steady": "#f6a46a",          # apricot
-    "marathoner": "#9a93f4",      # lavender
+# The house palette (docs/design-system/prompts/style-prefix.md, as the badges use it): every chromatic fill of an
+# emblem is a tint of one of these hues (qa.py checks hue and lightness of every fill).
+PALETTE = {
+    "coral": "#fb8180",       # tint of #EC726F / #fe696a (the badge kit's coral wash)
+    "sky": "#75b5fa",         # tint of #69b3fe (the badge kit's sky wash)
+    "lavender": "#9a93f4",    # tint of #4e54c8 (the badge kit's lavender wash)
+    "teal": "#5fc2cb",        # teal-aqua
+    "yellow": "#ffc857",      # warm sun yellow
 }
 
-# Constant paints the emblems add to the badge kit's FACE paints (same S1 wash rule).
+# One accent per personality, always a palette hue. Five hues for nine personalities, so hues repeat; the subjects
+# differ, and no two emblems that share a hue sit next to each other in the enum order.
+ACCENTS = {
+    "perfectionist": PALETTE["lavender"],
+    "weekender": PALETTE["yellow"],
+    "explorer": PALETTE["teal"],
+    "event_regular": PALETTE["coral"],
+    "no_peeking": PALETTE["sky"],
+    "team_player": PALETTE["lavender"],
+    "zen": PALETTE["teal"],
+    "steady": PALETTE["coral"],
+    "marathoner": PALETTE["sky"],
+}
+
+# Constant paints the emblems add to the badge kit's FACE paints (palette tints only, same S1 wash rule).
 EXTRA_FACE = {
-    "butter": wash("#fcc84e"),
-    "butter-pale": [(0.0, "#fffaea"), (1.0, "#fdebb5")],
-    "mint": wash("#86d3a2"),
-    "rose": wash("#f78fb7"),
-    "apricot": wash("#f6a46a"),
-    "orchid": wash("#c98ae6"),
+    "yellow": wash(PALETTE["yellow"]),
+    "yellow-pale": [(0.0, "#fffaec"), (1.0, "#ffe9b8")],
+    "teal-deep": wash(PALETTE["teal"]),
     "coral-pale": [(0.0, "#fff0ee"), (1.0, "#fdd6d2")],
     "teal-pale": [(0.0, "#effafb"), (1.0, "#cdeef0")],
     "paper": [(0.0, "#ffffff"), (1.0, "#eef2f9")],
@@ -108,6 +116,14 @@ def register_palettes():
 
 
 register_palettes()
+
+
+def clip_in(ic, cid, shape):
+    """A clip that keeps only the INSIDE of `shape` (illus only offers clip_out = outside): a frame far larger than
+    the kit's own -10..110 frame plus the shape, so the evenodd count is odd exactly inside the shape. Used to keep
+    every highlight and shade band inside its fill."""
+    big = Path().M(-1000.0, -1000.0).L(1100.0, -1000.0).L(1100.0, 1100.0).L(-1000.0, 1100.0).Z()
+    return ic.clip_out(cid, Path().extend(big).extend(shape))
 
 
 def plate_stops(key):

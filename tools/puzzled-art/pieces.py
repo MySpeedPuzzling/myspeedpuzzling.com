@@ -24,12 +24,14 @@ def _load():
 
 
 def source(key):
-    """A path string of geometry.json by key: 'single', 'pair0', 'pair1', 'grid0'..'grid3'."""
+    """A path string of geometry.json by key: 'single', 'pair0', 'pair1', 'grid0'..'grid3', 'gridlines'."""
     g = _load()
     if key == "single":
         return g["singlePiece"]["path"]
     if key.startswith("pair"):
         return g["pair"]["paths"][int(key[4:])]
+    if key == "gridlines":
+        return g["grid2x2"]["lines"]                  # the inner cut lines of the 2x2 grid (open path)
     if key.startswith("grid"):
         return g["grid2x2"]["cells"][int(key[4:])]
     raise KeyError(key)
@@ -66,4 +68,19 @@ def piece(key, scale=1.0, ang=0.0, origin=(50.0, 50.0), at=(50.0, 50.0), name=No
 
     p = parse(source(key)).mapped(f, scale)
     USED.append((name or key, key, {"scale": scale, "ang": ang, "origin": origin, "at": at}, p))
+    return p
+
+
+SUBPATHS = []      # [(name, parent name, i0, i1, Path)]: slices of a placed piece (e.g. the shared seam of a pair)
+
+
+def sub(parent, i0, i1, name, parent_name):
+    """Commands i0..i1-1 of an already placed piece path as an open path (starting with M at the point the slice
+    starts from). Used for a pair's shared seam, so the seam is exactly the pieces' own cut line."""
+    cmds = parent.c
+    start = cmds[i0 - 1][-2:]
+    p = Path().M(*start)
+    for c in cmds[i0:i1]:
+        p.c.append(list(c))
+    SUBPATHS.append((name, parent_name, i0, i1, p))
     return p

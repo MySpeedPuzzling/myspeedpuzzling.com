@@ -50,10 +50,10 @@ def main(argv=None):
     for k in keys:
         for ext in ("svg", "png", "webp"):
             shutil.copyfile(a.src / f"{k}.{ext}", a.dest / f"{k}.{ext}")
-    (a.dest / "index.html").write_text(page(keys, (512, 160, 48), "Puzzled 2026 emblems (SVG)", "svg", BGS))
-    (a.dest / "index-webp.html").write_text(page(keys, (512, 160, 48), "Puzzled 2026 emblems (WebP 512)", "webp",
+    (a.dest / "index.html").write_text(page(keys, (512, 160, 96, 48), "Puzzled 2026 emblems (SVG)", "svg", BGS))
+    (a.dest / "index-webp.html").write_text(page(keys, (512, 160, 96, 48), "Puzzled 2026 emblems (WebP 512)", "webp",
                                                  BGS))
-    for px in (512, 160, 48):
+    for px in (512, 160, 96, 48):
         for bg in BGS:
             for fmt in ("svg", "webp"):
                 (a.dest / f"s{px}-{bg[0]}-{fmt}.html").write_text(page(keys, (px,), f"{px} px, {fmt}", fmt, [bg]))

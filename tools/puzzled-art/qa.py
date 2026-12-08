@@ -18,13 +18,25 @@ Checks per emblem:
               a path with the source's exact command sequence whose points are a uniform scale + rotation +
               translation of the source's (least squares, max residual 0.02 units, no mirror); no other piece
               construction exists in the tool's code
-Across the set: the icon sizes are consistent (spread <= 5 points), the accent hues are distinct (CIE76 distance
-between every pair >= 15); the opaque areas are reported side by side.
+  knobs       every outlined geometry.json shape keeps a visible fill in its knobs and sockets: its narrowest
+              neck (in px) is wider than the line drawn over it by at least half the outline
+  seam        a pair's shared seam is drawn once, as exactly the pieces' own cut line (the slice of pair0 between
+              its two corners on x = 100, through the same similarity)
+  palette     every colour of the shipped SVG is navy, a neutral (CIE chroma < 10: white, paper, greys, the black
+              side shade) or a tint of a house hue (coral, sky, lavender, teal-aqua, sun yellow): hue within 20 deg of
+              it and not darker than its floor (no mustard, no burnt orange, no muddy deep tones)
+  outlines    the outline layer alone (strokes, without the deliberate navy ink dots) rendered at 1024:
+              gap   - no channel between two outlines narrower than half the outline width (morphological opening
+                      with a disk of radius OUTLINE_PX / 4) larger than GAP_AREA px^2; smaller hits are corner
+                      wedges and line caps, not parallel lines
+              fused - no navy run thicker than 1.5 x the outline (two outlines side by side) longer than FUSED_LEN px
+Across the set: the icon sizes are consistent (spread <= 5 points); the opaque areas are reported side by side.
 """
 import argparse
 import hashlib
 import io
 import json
+import math
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -45,7 +57,13 @@ CENTRE_TOL = 0.02
 SIDE_RANGE = (0.50, 0.60)
 SIDE_SPREAD = 5.0            # percentage points between the smallest and the largest icon
 INTERIOR_MIN = 0.55
-DE_MIN = 15.0
+GAP_AREA = 400               # px^2 at 1024: a 16 px channel running 25 px; corner wedges and caps stay below 320
+FUSED_LEN = 24               # px at 1024: crossings and T-joints make compact blobs of ~10 px
+# house hues (CIELAB hue angle of the reference colours) and the darkest lightness allowed per family
+HOUSE = {"coral": (("#EC726F", "#fe696a"), 45.0), "sky": (("#69b3fe",), 50.0), "lavender": (("#4e54c8",), 35.0),
+         "teal": (("#5fc2cb",), 50.0), "yellow": (("#ffc857",), 72.0)}
+HUE_TOL = 20.0
+NEUTRAL_C = 10.0
 FORBIDDEN = re.compile(r"<(text|tspan|textPath|font|image|foreignObject|script|style)\b|(?:xlink:)?href=\"(?!#)",
                        re.I)
 
@@ -79,9 +97,100 @@ def outline_strokes(master):
     return res
 
 
-def de76(a, b):
-    la, lb = kit.to_lab(a), kit.to_lab(b)
-    return sum((x - y) ** 2 for x, y in zip(la, lb)) ** 0.5
+def neck_units(ops, pts):
+    """The narrowest knob or socket neck of a geometry.json path: the shortest chord of its connector cubics."""
+    i, prev, necks = 0, None, []
+    for op in ops:
+        k = {"M": 1, "L": 1, "C": 3}.get(op, 0)
+        if op == "C":
+            necks.append(abs(pts[i + 2] - prev))
+        if k:
+            prev = pts[i + k - 1]
+        i += k
+    return min(necks) if necks else None
+
+
+def knob_fills(master, sources):
+    """Every stroked geometry.json shape of the outline layer: (source, neck px, line px). A knob or socket keeps a
+    visible fill only if its neck is wider than its line by half the outline."""
+    root = ET.fromstring(master)
+    ns = "{http://www.w3.org/2000/svg}"
+    g = root.find(f"{ns}g")
+    s = float(re.search(r"scale\(([0-9.]+)\)", g.get("transform")).group(1))
+    out = next(el for el in g.iter(f"{ns}g") if el.get("id") == "outline")
+    base_w = float(out.get("stroke-width"))
+    res = []
+    for el in out:
+        if el.get("stroke") == "none":
+            continue
+        ops, pts = _ops_points(el.get("d"))
+        for name, (sops, spts) in sources.items():
+            if ops == sops and len(pts) == len(spts):
+                a, _, err = similarity(spts, pts)
+                if err <= 0.02 and neck_units(sops, spts):
+                    res.append((name, neck_units(sops, spts) * abs(a) * s, float(el.get("stroke-width", base_w)) * s))
+    return res
+
+
+def lch(c):
+    L, a_, b_ = kit.to_lab(c)
+    return L, math.hypot(a_, b_), math.degrees(math.atan2(b_, a_)) % 360.0
+
+
+def hue_gap(h1, h2):
+    d = abs(h1 - h2) % 360.0
+    return min(d, 360.0 - d)
+
+
+def palette_offenders(svg):
+    """Colours of the SVG that are neither navy, a neutral, nor a house-hue tint (with the family's floor)."""
+    house = {fam: ([lch(c)[2] for c in refs], floor) for fam, (refs, floor) in HOUSE.items()}
+    bad_ = []
+    for c in sorted(set(x.lower() for x in re.findall(r"#[0-9a-fA-F]{6}\b", svg))):
+        if c == kit.NAVY:
+            continue
+        L, C, h = lch(c)
+        if C < NEUTRAL_C:
+            continue
+        fam, gap = min(((f, min(hue_gap(h, hh) for hh in hs)) for f, (hs, _) in house.items()), key=lambda t: t[1])
+        if gap > HUE_TOL or L < house[fam][1] - 0.05:
+            bad_.append(f"{c} (L {L:.0f}, C {C:.0f}, hue {h:.0f}; nearest {fam} {gap:.0f} deg)")
+    return bad_
+
+
+def outline_only(master):
+    """The master SVG with only its outline strokes: no plate, no face/accent layers, no navy ink fills."""
+    m = re.sub(r'<circle [^>]*fill="url\(#plate\)"/>', "", master)
+    m = re.sub(r'<g id="(face|accent)">.*?</g>', "", m, flags=re.S)
+    return re.sub(r'<path [^>]*stroke="none"[^>]*/>', "", m)
+
+
+def disk(r):
+    y, x = np.mgrid[-r:r + 1, -r:r + 1]
+    return x * x + y * y <= r * r
+
+
+def outline_spacing(master):
+    """(gap hits, fused hits): [(area or length px, bbox)] of thin channels between outlines and of fused outlines."""
+    from scipy import ndimage as ndi
+    pad = 40
+    navy = np.pad(alpha_of(outline_only(master)) > 127, pad)
+    free = ~navy
+    thin = free & ~ndi.binary_opening(free, structure=disk(int(kit.OUTLINE_PX / 4)))
+    lab, n = ndi.label(thin)
+    gaps = []
+    for i, sl in enumerate(ndi.find_objects(lab)):
+        area = int((lab[sl] == i + 1).sum())
+        if area > GAP_AREA:
+            gaps.append((area, (sl[1].start - pad, sl[0].start - pad, sl[1].stop - pad, sl[0].stop - pad)))
+    thick = ndi.distance_transform_edt(navy) > 0.75 * kit.OUTLINE_PX
+    lab, n = ndi.label(thick)
+    fused = []
+    for sl in ndi.find_objects(lab):
+        ext = max(sl[0].stop - sl[0].start, sl[1].stop - sl[1].start)
+        if ext > FUSED_LEN:
+            fused.append((ext, (sl[1].start - pad, sl[0].start - pad, sl[1].stop - pad, sl[0].stop - pad)))
+    return gaps, fused
 
 
 def check_pieces_source():
@@ -123,7 +232,22 @@ def geometry_sources():
     src = {"single": g["singlePiece"]["path"]}
     src.update({f"pair{i}": p for i, p in enumerate(g["pair"]["paths"])})
     src.update({f"grid{i}": p for i, p in enumerate(g["grid2x2"]["cells"])})
-    return {k: _ops_points(v) for k, v in src.items()}
+    src["gridlines"] = g["grid2x2"]["lines"]
+    out = {k: _ops_points(v) for k, v in src.items()}
+    # the pair's shared seam: pair0 from its corner (100, 0) to its corner (100, 100), as an open path
+    toks = re.findall(r"[MLCZ]|-?[0-9.]+", g["pair"]["paths"][0])
+    cmds, cur = [], None
+    for t in toks:
+        if t.isalpha():
+            cur = [t]
+            cmds.append(cur)
+        else:
+            cur.append(float(t))
+    i0 = next(i for i, c in enumerate(cmds) if c[-2:] == [100.0, 0.0])
+    i1 = next(i for i, c in enumerate(cmds) if c[-2:] == [100.0, 100.0])
+    seam = "M100 0" + "".join(c[0] + " ".join(f"{v:g}" for v in c[1:]) for c in cmds[i0 + 1:i1 + 1])
+    out["pairseam"] = _ops_points(seam)
+    return out
 
 
 def similarity(src_pts, pts):
@@ -196,6 +320,7 @@ def main(argv=None):
             bad(f"emblem off centre by {r['emblem_centre_off_pct']} %")
         # icon alone (the same drawing, no plate)
         del pieces.USED[:]
+        del pieces.SUBPATHS[:]
         icon = emblems.draw(key)
         logged = [(name, src) for name, src, _, _ in pieces.USED]
         found = pieces_in(kit.svg_text(icon, "pz-" + key), sources)
@@ -205,7 +330,26 @@ def main(argv=None):
             if len(found.get(src, ())) < want:
                 bad(f"{want} piece(s) from geometry.json {src} placed, but only {len(found.get(src, ()))} found in "
                     f"the drawing as an exact scaled/rotated/translated copy")
+        for name, *_ in pieces.SUBPATHS:
+            if len(found.get("pairseam", ())) < 1:
+                bad(f"the seam '{name}' is not the pair's own cut line")
+        del pieces.SUBPATHS[:]
+        offenders = palette_offenders(svg)
+        if offenders:
+            bad("colours outside the house palette: " + ", ".join(offenders))
         master = kit.master_svg(key, icon)
+        r["knobs"] = []
+        for src, neck, lw in knob_fills(master, sources):
+            r["knobs"].append([src, round(neck, 1), round(lw, 1)])
+            if neck - lw < kit.OUTLINE_PX / 2:
+                bad(f"{src}: a knob neck of {neck:.0f} px under a {lw:.0f} px line keeps only {neck - lw:.0f} px of "
+                    f"fill (< {kit.OUTLINE_PX / 2:g} px): the knob closes up navy - place the piece larger")
+        gaps, fused = outline_spacing(master)
+        r["outline_gaps"], r["outline_fused"] = gaps, fused
+        for area, bb in gaps:
+            bad(f"two outlines closer than half the outline width: {area} px^2 channel at {bb}")
+        for ext, bb in fused:
+            bad(f"two outlines fused side by side: {ext} px run at {bb}")
         if kit.shipped_svg(key, icon) != svg:
             bad("the svg on disk is not what build.py makes now (run build.py)")
         ia = alpha_of(kit.master_svg(key, icon, plate=False)) > 127
@@ -239,12 +383,6 @@ def main(argv=None):
             bad(f"an interior line is {min(widths):.2f} px < {INTERIOR_MIN} x the outline")
     fails.extend(check_pieces_source())
     geo_sha = hashlib.sha256(kit.GEOMETRY.read_bytes()).hexdigest()[:16]
-    # accents distinct
-    acc = kit.ACCENTS
-    pairs = [(de76(acc[k1], acc[k2]), k1, k2) for i, k1 in enumerate(acc) for k2 in list(acc)[i + 1:]]
-    dmin = min(pairs)
-    if dmin[0] < DE_MIN:
-        fails.append(f"accents too close: {dmin[1]} / {dmin[2]} dE {dmin[0]:.1f} < {DE_MIN}")
     # report
     print(f"Puzzled 2026 emblems QA - {a.dir}")
     print(f"{'key':<15}{'icon %':>7}{'bbox px':>11}{'area %':>8}{'centre off %':>14}{'far px':>8}{'outline':>9}"
@@ -263,7 +401,9 @@ def main(argv=None):
           f"limit {plate_px - kit.PLATE_CLEAR:.0f} px")
     placed = {k: r["pieces"] for k, r in report.items() if r.get("pieces")}
     print(f"pieces found in the drawings as exact similarity copies of geometry.json (sha256 {geo_sha}...): {placed}")
-    print(f"accents: closest pair {dmin[1]} / {dmin[2]} dE76 {dmin[0]:.1f} (>= {DE_MIN})")
+    print(f"palette: every colour navy, neutral (C < {NEUTRAL_C:g}) or within {HUE_TOL:g} deg of a house hue "
+          f"({', '.join(HOUSE)}) above its floor; outlines: no channel narrower than {kit.OUTLINE_PX / 2:g} px over "
+          f"{GAP_AREA} px^2, no fused run over {FUSED_LEN} px")
     a.json.parent.mkdir(parents=True, exist_ok=True)
     a.json.write_text(json.dumps({"emblems": report, "fails": fails, "geometry_sha256": geo_sha}, indent=1) + "\n")
     if fails:

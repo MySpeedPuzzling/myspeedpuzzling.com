@@ -23,6 +23,9 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\CopyPhotoLimits;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\EventPhotoSeeding;
+use SpeedPuzzling\Web\Value\EventPhotoLimits;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -33,7 +36,7 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertSame(
-            ['collections', 'collection_items', 'wishlist', 'lent_out', 'borrowed', 'lend_borrow_history', 'sell_swap', 'sell_swap_events', 'sold_swapped', 'previously_owned'],
+            ['collections', 'collection_items', 'wishlist', 'lent_out', 'borrowed', 'lend_borrow_history', 'sell_swap', 'sell_swap_events', 'sold_swapped', 'previously_owned', 'event_photos'],
             array_map(static fn (ExportSection $section): string => $section->name, $document->sections),
         );
 
@@ -263,6 +266,39 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         // Nobody else's entries
         $other = $container->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_REGULAR);
         self::assertSame([], $this->section($container->get(PuzzleLibraryExportBuilder::class)->build($other), 'previously_owned')->rows);
+    }
+
+    /**
+     * docs/features/galleries.md §4.7: the player's own uploads to events' Community photos, with the link to each file -
+     * never an Official photo (the event's), never another player's
+     */
+    public function testEventPhotosAreThePlayersOwnCommunityUploads(): void
+    {
+        self::bootKernel();
+        $connection = self::getContainer()->get(Connection::class);
+        $own = Uuid::uuid7()->toString();
+        $path = EventPhotoLimits::pathForCommunity(CompetitionFixture::COMPETITION_WJPC_2024);
+        $connection->executeStatement(
+            "INSERT INTO event_photo (id, competition_id, kind, community_uploader_id, path, rights_confirmed_at, created_at, held_for_reveal, hidden_at)
+             VALUES (:id, :event, 'community', :player, :path, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ', false, ' . TestClock::SQL_NOW . ')',
+            ['id' => $own, 'event' => CompetitionFixture::COMPETITION_WJPC_2024, 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'path' => $path],
+        );
+        $connection->executeStatement(
+            "INSERT INTO event_photo (id, competition_id, kind, community_uploader_id, path, rights_confirmed_at, created_at, held_for_reveal)
+             VALUES (:id, :event, 'community', :player, :path, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ', false)',
+            ['id' => Uuid::uuid7()->toString(), 'event' => CompetitionFixture::COMPETITION_WJPC_2024, 'player' => PlayerFixture::PLAYER_REGULAR, 'path' => EventPhotoLimits::pathForCommunity(CompetitionFixture::COMPETITION_WJPC_2024)],
+        );
+        EventPhotoSeeding::official($connection, CompetitionFixture::COMPETITION_WJPC_2024, PlayerFixture::PLAYER_WITH_STRIPE, 1);
+
+        $player = self::getContainer()->get(GetPlayerProfile::class)->byId(PlayerFixture::PLAYER_WITH_STRIPE);
+        $section = $this->section(self::getContainer()->get(PuzzleLibraryExportBuilder::class)->build($player), 'event_photos');
+
+        self::assertCount(1, $section->rows);
+        self::assertSame($own, $section->rows[0]['event_photo_id']);
+        self::assertSame(CompetitionFixture::COMPETITION_WJPC_2024, $section->rows[0]['event_id']);
+        self::assertTrue($section->rows[0]['hidden_by_event']);
+        self::assertIsString($section->rows[0]['photo_url']);
+        self::assertStringEndsWith('/original/' . $path, $section->rows[0]['photo_url']);
     }
 
     private function build(string $playerId): ExportDocument

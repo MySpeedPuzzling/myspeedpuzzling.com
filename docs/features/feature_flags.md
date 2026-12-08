@@ -89,7 +89,12 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   before any read), `EventUrlRedirectSubscriber` (no lookup for the photos routes), `EventPhotosEntry` (the event and
   edition pages' Photos card and their `withPhotos` column), Twig global `event_photos` in
   `events/_manage_items.html.twig` (⋯ "Photos") and `page_section_form.html.twig` (the Gallery section's hint).
-  Keep it off in production until E2 (Official uploads).
+- **Gated by `EVENT_PHOTOS` (E2, 2026-12-08):** the Official uploads - `AttachEventPhotoController`,
+  `DeleteEventPhotoController`, `ReorderOfficialPhotosController` (404 before any read with the flag off), the Official
+  tab's upload, arranging and delete on the Photos page (which itself 404s), the photos in `hasPhotos` (only read with
+  the flag on). The upload needs `DIRECT_PHOTO_UPLOADS` too (without it the tab says uploads are unavailable - no
+  multipart fallback). **Keep it off in production until the event-photo lines are in the legal texts in force**
+  (galleries.md §7, §10.3 E2).
 - **Default:** off. Jan switches them on in production (lily), **never between an iOS/Android submission and its
   approval** (D14, `docs/features/mobile-apps/README.md` submission day). The Notes for Review of the first submission
   after `GALLERIES` is on mention the 3-gallery cap.

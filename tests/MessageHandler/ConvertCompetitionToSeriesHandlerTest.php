@@ -24,6 +24,8 @@ use SpeedPuzzling\Web\Tests\SeriesEditionScenario;
 use SpeedPuzzling\Web\Value\DisplayKind;
 use SpeedPuzzling\Web\Value\EventUrlPath;
 use SpeedPuzzling\Web\Value\SeriesConversionBlocker;
+use SpeedPuzzling\Web\Tests\EventPhotoSeeding;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -354,6 +356,27 @@ final class ConvertCompetitionToSeriesHandlerTest extends KernelTestCase
         $this->messageBus->dispatch(new AddCompetitionDisplay(Uuid::uuid7(), EventsPageFixture::COMPETITION_MEADOW_TBA, DisplayKind::Screen, 'Hall A', 'en', PlayerFixture::PLAYER_ADMIN));
 
         self::assertSame([SeriesConversionBlocker::Displays], $this->refusalOf(EventsPageFixture::COMPETITION_MEADOW_TBA));
+    }
+
+    /**
+     * docs/features/galleries.md §4.6: the event's photos - an Official one, or a finish its team hid - would cascade away
+     * with the row: refused (keepAsEdition keeps them on the edition)
+     */
+    public function testEventPhotosRefuseTheEventBecomingTheSeries(): void
+    {
+        /** @var Connection $connection */
+        $connection = self::getContainer()->get(Connection::class);
+        $photo = EventPhotoSeeding::official($connection, EventsPageFixture::COMPETITION_MEADOW_TBA, PlayerFixture::PLAYER_ADMIN, 1);
+
+        self::assertSame([SeriesConversionBlocker::EventPhotos], $this->refusalOf(EventsPageFixture::COMPETITION_MEADOW_TBA));
+
+        $connection->executeStatement('DELETE FROM event_photo WHERE id = :id', ['id' => $photo]);
+        $connection->executeStatement(
+            'INSERT INTO event_hidden_result (id, competition_id, puzzle_solving_time_id, hidden_by_id, hidden_at) VALUES (:id, :competition, :time, NULL, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'competition' => EventsPageFixture::COMPETITION_MEADOW_TBA, 'time' => PuzzleSolvingTimeFixture::TIME_09],
+        );
+
+        self::assertSame([SeriesConversionBlocker::EventPhotos], $this->refusalOf(EventsPageFixture::COMPETITION_MEADOW_TBA));
     }
 
     public function testDroppingTheParticipantsLetsTheEventBecomeTheSeries(): void

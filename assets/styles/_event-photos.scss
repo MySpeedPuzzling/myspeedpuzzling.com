@@ -137,3 +137,127 @@
     color: $primary;
     font-size: 1.5rem;
 }
+
+// The team's Official tab (E2): a held photo's mark wraps (it is a sentence), the photo stays clear
+.ep-held-badge {
+    right: 6px;
+    white-space: normal;
+    text-overflow: clip;
+    background: rgba($primary, .85);
+}
+
+.ep-official-held img {
+    opacity: .8;
+}
+
+// A photo being dragged to another place (event_photos_order_controller.js)
+.ep-official-ghost {
+    opacity: .4;
+}
+
+.ep-official-grid [data-event-photos-order-target] {
+    // A long press drags on a touch screen: no callout or text selection on the way
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+
+// The upload (event_photos_upload_controller.js)
+.ep-upload {
+    margin-bottom: 1.25rem;
+    padding: 1rem;
+    border: 1px solid $gray-200;
+    border-radius: $border-radius-lg;
+    background: $gray-100;
+}
+
+.ep-upload-title {
+    margin-bottom: .75rem;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.ep-upload-rights {
+    margin-bottom: .75rem;
+}
+
+.ep-dropzone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem .75rem;
+    margin: 0;
+    padding: 1rem;
+    border: 2px dashed $gray-300;
+    border-radius: $border-radius-lg;
+    background: $white;
+    cursor: pointer;
+    text-align: center;
+
+    &.is-dragging,
+    &:focus-within {
+        border-color: $primary;
+    }
+}
+
+.ep-dropzone-icon {
+    color: $primary;
+    font-size: 1.5rem;
+}
+
+.ep-upload-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .75rem;
+    margin-top: .5rem;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.ep-upload-queue {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: .5rem;
+    margin: .5rem 0 0;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.ep-upload-tile {
+    min-width: 0;
+    font-size: .6875rem;
+
+    &.is-failed .ep-upload-state {
+        color: $danger;
+    }
+
+    &[data-state="added"] .ep-upload-state {
+        color: $success;
+    }
+}
+
+.ep-upload-thumb {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: $border-radius;
+    background: $gray-200;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.ep-upload-state {
+    display: block;
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+    color: $gray-700;
+}

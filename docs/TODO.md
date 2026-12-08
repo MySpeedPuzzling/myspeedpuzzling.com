@@ -2516,14 +2516,18 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Internal API work lists (change / merge requests): say when an item is with the team (`GetModerationEscalations::latestFor()`), so a script does not decide it unknowingly
 - [ ] A moderator's direct edit can close an escalated change request as "Already done" - accepted for now, see the doc's "Known ways around the lock"
 
-## Galleries and event photos (`docs/features/galleries.md`, "As built (G0)", "As built (G1)")
+## Galleries and event photos (`docs/features/galleries.md`, "As built (G0)", "As built (G1)", "As built (E2)")
 - [x] The card's fonts: CJK runs are drawn in Droid Sans Fallback from the base image (G1, `PhotoCollageCard::runs()`) -
       if the base image ever drops `fonts-droid-fallback`, Japanese letters draw boxes again (`GalleryCardControllerTest` then skips the runs check)
-- [ ] `ConvertCompetitionForeignKeyCoverageTest`: `event_photo.competition_id` / `event_hidden_result.competition_id` turn from
-      "cascades" to REFUSED with E2 (`ConvertCompetitionToSeries` `keepAsEdition: false` refused while photos exist)
-- [ ] `DeleteCompetitionSeriesHandler` (editions deleted by one statement) must queue `DeleteEventPhotoFiles` for its
-      editions' photos with E2 - until then only `DeleteCompetitionHandler` does (and the daily prune catches the rest)
-- [ ] `PruneEventPhotoFilesHandler`: a console command and the daily lily cron with E2 (handler only in G0)
+- [x] `ConvertCompetitionForeignKeyCoverageTest`: `event_photo.competition_id` / `event_hidden_result.competition_id` are
+      REFUSED (`SeriesConversionBlocker::EventPhotos`, E2)
+- [x] `DeleteCompetitionSeriesHandler` queues `DeleteEventPhotoFiles` for its editions' photos (E2)
+- [x] `PruneEventPhotoFilesHandler`: console command `myspeedpuzzling:prune-event-photo-files` (E2)
+- [ ] The daily lily cron of `myspeedpuzzling:prune-event-photo-files` - the orchestrator adds it after the E2 merge (the
+      line is in the E2 PR body and in galleries.md "As built (E2)")
+- [ ] Event photos go public only once the event-photo lines are in the legal texts in force (galleries.md §7, §10.3):
+      Jan approves the proposal of the E2 session, then the 6 locales of `privacy_policy.content_v2` /
+      `terms_of_service.*_v2`; `EVENT_PHOTOS` stays off in production until then
 - [ ] Gallery items and event hides of a result removed by `AutoRemoveCertainDuplicateHandler` (or brought back by its Undo
       or the graveyard restore) do not come back - only "Keep this one" moves them (accepted, §4.7)
 - [ ] Purge by URL on removal for result and event photos (Q 8: cache expiry accepted for v1; `ImageCachePurgeList`)
@@ -2543,10 +2547,13 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
       `.claude/rules/database.md`): `gallery (owner_id)`, `event_photo (competition_id)`, `gallery_item (gallery_id)`,
       `gallery_viewer (gallery_id)`, `event_hidden_result (competition_id)` - drop them (and mirror in `tests/bootstrap.php`)
       once the tables grow; harmless while they are small
-- [ ] E2: "Add photos from the event" for organisers - there is no after-the-event checklist to put it in
-      (`GetReadyChecklist` ends with the event); the Official tab, its uploads and `hasPhotos` over `event_photo`
-      (galleries.md "As built (E1)")
-- [ ] The event Photos card draws Japanese pages in English until the card has a CJK font (see the first item)
+- [ ] "Add photos from the event" for organisers - there is no after-the-event checklist to put it in
+      (`GetReadyChecklist` ends with the event); E2 points the ⋯ menu's "Photos" at the Official tab, where the upload is
+      (galleries.md "As built (E1)", "As built (E2)")
+- [x] The event Photos card draws Japanese in its own language (E2: `GetEventPhotosCard::locale()` keeps `ja`)
+- [ ] Official photos: arranging moves photos within one page of the tab (30) - a photo cannot be dragged to another page
+      (galleries.md "As built (E2)"); a "Move to the start" action if organisers with hundreds of photos ask
+- [ ] Official photos have no "Report photo" in the viewer until E3 adds `ReportedContentType::EventPhoto`
 
 ## Apps' guest Home (docs/features/mobile-apps/guest-home.md)
 

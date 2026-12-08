@@ -1,0 +1,29 @@
+{#
+    The team's line above its Official tab while photos wait for a reveal (docs/features/galleries.md §3.3, §4.5, E2):
+    "N photos wait for the reveal of <rounds>" with the way to let them out - Reveal the puzzles (the round's puzzles page,
+    where "Reveal now" is) for a secret, Publish results (the round's results desk) for an unboxed round - so an event that
+    never reveals does not hold them for ever. Nobody but the team is told that anything waits.
+
+    Variables: summary (EventPhotosSummary - heldOfficial), holding_rounds (EventPhotosHold::holdingRounds())
+#}
+{% if summary.heldOfficial > 0 %}
+    <div class="alert alert-info small d-flex gap-2 align-items-start" role="status" data-testid="event-photos-held-line">
+        <i class="bi bi-hourglass-split mt-1" aria-hidden="true"></i>
+        <div>
+            <p class="mb-1">{{ 'event_photos.official.held_line'|trans({'%count%': summary.heldOfficial, '%rounds%': holding_rounds|map(round => round.name)|join(', ')}) }}</p>
+            {% if holding_rounds is not empty %}
+                <ul class="list-unstyled mb-0 d-flex flex-wrap gap-3">
+                    {% for round in holding_rounds %}
+                        <li>
+                            {% if round.unboxed %}
+                                <a href="{{ path('results_desk', {roundId: round.id}) }}" data-testid="event-photos-held-publish">{{ 'event_photos.official.held_publish'|trans({'%round%': round.name}) }}</a>
+                            {% else %}
+                                <a href="{{ path('manage_round_puzzles', {roundId: round.id}) }}" data-testid="event-photos-held-reveal">{{ 'event_photos.official.held_reveal'|trans({'%round%': round.name}) }}</a>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}

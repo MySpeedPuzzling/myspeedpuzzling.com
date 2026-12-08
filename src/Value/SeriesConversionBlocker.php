@@ -19,4 +19,7 @@ enum SeriesConversionBlocker: string
     // Timer screens and stream overlays (competition toolkit D8) - their designs, pictures and links would cascade away
     case Displays = 'displays';
     case Participants = 'participants';
+    // The event's Photos page (docs/features/galleries.md §4.6): its Official photos and the finishes its team hid would
+    // cascade away - the team deletes them, or keeps the event as the series' first edition
+    case EventPhotos = 'event_photos';
 }

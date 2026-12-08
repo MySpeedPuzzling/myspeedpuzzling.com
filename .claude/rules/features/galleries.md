@@ -14,6 +14,7 @@ paths:
   - "templates/event_photos/**"
   - "templates/event_parts/_photos_card.html.twig"
   - "assets/styles/_event-photos.scss"
+  - "assets/controllers/event_photos_*"
   - "tests/**/*Gallery*"
   - "tests/**/*EventPhoto*"
   - "docs/features/galleries.md"
@@ -53,7 +54,9 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   then sends `private, no-store`.
 - **Clean-ups**: `GetStoredFileReferences` knows `event_photo.path`. `DeleteEventPhotoFiles` (async, after commit, only
   `isEventPhotoPath()` keys, unreferenced) - dispatched by `DeleteCompetitionHandler`; `PruneEventPhotoFilesHandler`
-  (24 h grace; its command + lily cron come with E2). `DeletePlayerHandler` deletes the player's galleries, their
+  (24 h grace; `myspeedpuzzling:prune-event-photo-files`, daily lily cron), `DeleteCompetitionSeriesHandler` queues its
+  editions' photos too; `ConvertCompetitionToSeries` `keepAsEdition: false` is refused while the event has photos or
+  hides (`SeriesConversionBlocker::EventPhotos`). `DeletePlayerHandler` deletes the player's galleries, their
   chosen-viewer rows both ways and their Community uploads (paths into `DeletePlayerStoredFiles::$paths`); Official
   photos stay with a null uploader. `KeepDuplicateCopyHandler` moves album items, covers and event hides of a deleted
   copy to the kept result (`GalleryEntriesOfRemovedCopy`); the automatic removal and the graveyard restore do not.
@@ -89,7 +92,8 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   (302 to either - the ⋯ menu and the page editor hint know only the id), `AbstractEventPhotosPageController`.
   Flag off → 404 before any read. Not publicly visible → `DraftNotVisible` except for the team
   (`CompetitionEditVoter::COMPETITION_EDIT`, admins too), whose preview lists no finish (none is public yet). Tabs
-  (`EventPhotosView`, `?view=`): Official only with photos or for the team (always 0 until E2 uploads), else Community.
+  (`EventPhotosView`, `?view=`): Official only with photos (for this viewer - never a held one) or for the team, else
+  Community.
   `GetEventPhotos` wraps `communityOfCompetition()` / `summaryOfCompetition()`; `withHidden: true` (the team) lifts
   only the `event_hidden_result` exclusion and marks rows (`SharedResultPhoto::$hiddenFromEvent`) - every other rule
   stays. noindex (meta + header). Hide / Show again: POST `event_result_photos_hide|unhide` + session CSRF
@@ -100,10 +104,31 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   hidden"; its paging counts the hidden too. The edition's 301 forwards only a valid `view` / numeric `page`, the
   route parameters last.
 - **Event page card (E1)**: `GetCompetitionEvents::byId(withPhotos: true)` adds `has_photos` (finishes only, everyone's
-  view) to the event's own statement (+0); `EventPhotosEntry::forEventPage()` shows `event_parts/_photos_card` with
+  view; E2: or an Official photo everybody sees, `EventPhotosHold::sqlShownToEverybody()`) to the event's own statement (+0); `EventPhotosEntry::forEventPage()` shows `event_parts/_photos_card` with
   photos, or as an invitation from the first day until 30 days after the last; never with the flag off.
 - **Event card (E1)**: `event_photos_card` `/event-photos-card/{id}-{locale}-{version}.jpg` (locale-free route, the
-  sharer's language in the path; ja draws English - no CJK font). Facts = `GetEventPhotos::cardFacts()` (publicly
-  visible only, the everyone view via `cardOfCompetition()`); the page's og:image version is computed from the guest
-  page's own rows (+0 statements). Current version → kept card, private max-age ≤ 1 h + ETag; any other → the same
+  sharer's language in the path, ja too - CJK runs). Facts = `GetEventPhotos::cardFacts()` (publicly visible only: the
+  first Official photos everybody sees in the team's order, else the newest Community covers - `cardCovers()`; count =
+  both); the page's og:image version comes from what the page read (the summary's Official covers, the Community page's
+  own rows; +0 statements), on page 1 of either tab once Official has photos. Current version → kept card, private max-age ≤ 1 h + ETag; any other → the same
   kept card (never drawn for a made-up address), `no-cache`. Own limiter `event_photos_card`. Old event addresses: `EventUrlRedirectSubscriber` maps photos routes.
+- **Official uploads (E2)**: the team (`COMPETITION_EDIT`, re-checked in every handler through `EventPhotosManagement`)
+  on the Official tab: `_upload.html.twig` + `event_photos_upload_controller.js` (queue of 3, a place held until the
+  attach answers, Retry, the cap / an old page / 429 stop the queue, leave warning via `beforeunload` +
+  `turbo:before-visit`; background uploads only - `DIRECT_PHOTO_UPLOADS` off = a note) → `event_photo_attach` (JSON,
+  `X-CSRF-Token` = the session token `event_photos_manage_<id>`, limiter `event_photo_upload_official` 300/h, non-team
+  = 404 + upload let go) → `AddEventPhoto` (`HandledOutsideTransaction`: restore the stash for this player, always
+  `toJpeg()` 2000 px q85, re-read the bytes - one frame, `ImageMetadata::isCarriedBy()` false - else
+  `EventPhotoRejected`; write, dispatch `RecordEventPhoto`, delete the object if that throws; discard the stash token)
+  → `RecordEventPhoto` (lock `event-photos-<id>`, cap 500 again, `sort` = last + 1, `held_for_reveal` =
+  `EventPhotosHold::isOn()`). Rights box once per player and event (`hasOfficialFrom()`). `DeleteEventPhoto` (row now,
+  object via async `DeleteEventPhotoFiles`), `ReorderOfficialEventPhotos` (a page's photos swap among their places,
+  `event_photos_order_controller.js` + SortableJS, long press on touch). Exceptions of the flow are 422-flavoured (the
+  bus unwraps them). Community kind refused until E3.
+- **The hold (D16, E2)**: `EventPhotosHold` - `sqlIsOn(competition)` = any round puzzle with
+  `RoundPuzzleReveal::sqlImageHidden()`; `sqlShownToEverybody(alias)` = not hidden, not removed, not (held AND on). A
+  held photo is the team's alone while the hold is on (marked "Shown to everybody once every puzzle is revealed",
+  `_organiser_tools.html.twig` names the round with Reveal the puzzles → `manage_round_puzzles` / Publish the results →
+  `results_desk`); for everybody else it is in no count, tab, `hasPhotos` or card. Released by the reveal itself (no
+  write), never pulled back later. Guards: `OfficialEventPhotoHandlersTest`, `OfficialEventPhotosControllerTest`,
+  `EventPhotosUploadScriptTest`, `DraftCanaryTest` (draft Official photos).

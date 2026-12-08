@@ -10,7 +10,9 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\CompetitionReference;
+use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosHold;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
+use SpeedPuzzling\Web\Value\EventPhotoKind;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
@@ -46,7 +48,7 @@ readonly final class GetCompetitionEvents
         $publicLeagues = GetLeaguePublicHead::sqlPublicLeaguesJson('l.id IN (SELECT lw.league_id FROM competition_round lr INNER JOIN league_week_round lwr ON lwr.round_id = lr.id INNER JOIN league_week lw ON lw.id = lwr.week_id WHERE lr.competition_id = c.id)');
         // A one-time event's own organization (an edition's is its series' - GetCompetitionSeries) rides on this statement:
         // the "Organized by" byline costs no query (docs/features/organizations/README.md)
-        $hasPhotos = $withPhotos ? self::sqlHasPhotos() . ' AS has_photos,' : '';
+        $hasPhotos = $withPhotos ? '(' . self::sqlHasPhotos() . ') AS has_photos,' : '';
         $query = <<<SQL
 SELECT
     c.*,{$hasPhotos}
@@ -93,13 +95,16 @@ SQL;
      * Whether the event's Photos page has something to show (docs/features/galleries.md §5.1) - in E1 a shared finish
      * photo: a result of `c` with a cover shown to everybody (ResultPhotosVisibility::sqlShownToEveryone(): switched on,
      * not imported, the puzzle not hidden, nobody of it private), not "needs verification", not hidden by the team, of a
-     * puzzle no round of the event keeps back. For nobody in particular: the card may lead one viewer to a tab whose
+     * puzzle no round of the event keeps back - or an Official photo everybody sees (E2: not one held for a reveal that
+     * still holds, EventPhotosHold). For nobody in particular: the card may lead one viewer to a tab whose
      * finishes are then filtered out for them (blocks) - the page says so (accepted, §5.1). Bind :now.
      */
     private static function sqlHasPhotos(): string
     {
         $shown = ResultPhotosVisibility::sqlShownToEveryone('photo_pst', 'photo_puzzle');
         $kept = RoundPuzzleReveal::sqlCompetitionKeepsPictureJoin('photo_puzzle', 'c.id', 'photo_picture');
+        $official = EventPhotoKind::Official->value;
+        $officialShown = EventPhotosHold::sqlShownToEverybody('photo_ep');
 
         return <<<SQL
 
@@ -118,6 +123,13 @@ SQL;
                 WHERE photo_hidden.competition_id = c.id AND photo_hidden.puzzle_solving_time_id = photo_pst.id
             )
             AND {$shown}
+    )
+    OR EXISTS (
+        SELECT 1
+        FROM event_photo photo_ep
+        WHERE photo_ep.competition_id = c.id
+            AND photo_ep.kind = '{$official}'
+            AND {$officialShown}
     )
 SQL;
     }

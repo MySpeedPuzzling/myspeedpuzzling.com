@@ -1487,3 +1487,108 @@ bare page comes back to it (303 to the same URL, the form `replace`); the team's
 against the guest's 54; a crafted `?seriesSlug=` / `?_locale=` on an edition's event address 301s to the right page;
 a made-up card version answers the kept card's bytes with `no-cache`. Native to walk: Hide from the event page card's
 bare `/photos` address (the screen stack, what Back shows), and the team grid in German on an iPhone-width screen.
+
+## As built (E2, 2026-12-08)
+
+Official uploads, behind `EVENT_PHOTOS`. **Keep `EVENT_PHOTOS` off in production until the event-photo lines are in the
+legal texts in force** (§7, §10.3): the E2 session wrote the proposal for Jan (English, where each line goes) - the PR
+names it; this PR changes no legal text.
+
+**Built:**
+- Write side: `AddEventPhoto` (`HandledOutsideTransaction`) → `RecordEventPhoto` (`SerializedByLock` on
+  `event-photos-<id>`, the E1 key), `DeleteEventPhoto`, `ReorderOfficialEventPhotos` + handlers. `AddEventPhotoHandler`
+  validates first (Official only - Community is refused until E3; the team via `EventPhotosManagement`; the rights;
+  the cap as a cheap count), restores the stash for this player, checks the file (`FinishedPuzzlePhoto::constraint()`),
+  **always** converts it (`ImageOptimizer::toJpeg()`, 2000 px, q85, first frame, upright), re-reads the bytes it will
+  store (one frame, JPEG, `ImageMetadata::isCarriedBy() === false`) or throws `EventPhotoRejected`, writes
+  `competitions/<event>/photos/<uuid7>.jpg`, dispatches `RecordEventPhoto` (deleting the object if that throws) and
+  lets the stash token go. The summary of what the file carried (`UploadedImageSummariser`, the browser's reading when
+  the shrunk file has none) goes on the row. `RecordEventPhoto` checks the cap again under the lock, takes `sort` = last
+  + 1 and decides `held_for_reveal` with `EventPhotosHold::isOn()`.
+- The hold (§3.3, D16): `Services\EventPhotos\EventPhotosHold` - `sqlIsOn(competition)` (one EXISTS over the event's
+  round puzzles with `RoundPuzzleReveal::sqlImageHidden()`), `sqlShownToEverybody(alias)` (not hidden, not removed,
+  not held while the hold is on), `isOn()`, `holdingRounds()` (the rounds keeping a picture back, `unboxed` when only the
+  first publish lets them out). Released by the reveal itself (nothing is written then); never pulled back later.
+- Read side: `GetEventPhotos::summary()` folds the Official counts into the Community statement (one statement: the
+  viewer's Official count - for anybody but the team only what everybody sees -, the held count, what everybody sees
+  and its first 4 paths for the card); `GetEventPhotos::official()` (a page in the team's order; the team gets every
+  photo, a held one marked). `GetCompetitionEvents` `has_photos` gains "or an Official photo everybody sees" (+0).
+  `GetEventPhotos::cardFacts()` + `cardCovers()`: the card shows the first Official photos everybody sees, else the
+  newest Community covers; its count is both tabs.
+- Pages: the Official tab - the team's `_organiser_tools.html.twig` (only while photos wait: "N photos wait until the
+  puzzles of <rounds> are out", a link per round to its puzzles page - "Reveal now" is there - or, for an unboxed
+  round, its results desk), `_upload.html.twig` (the rights box once per player and event, the file input with
+  `multiple`, a drop zone on the web, summary / Retry / Show the new photos; without `DIRECT_PHOTO_UPLOADS` one line
+  instead), `_official_team_tiles.html.twig` (drag to arrange, Delete with a confirm, `replace`, the held mark),
+  `_official_tiles.html.twig` for everybody else (one viewer over the page, no player credit, no player id). The bare
+  page opens on Official once it has photos for this viewer; the og:image card is linked from page 1 of either tab
+  once Official has photos (Community page 1 otherwise, as in E1).
+- Routes (all 404 with the flag off, before any read): `event_photo_attach` (`/en/event-photos/{competitionId}/attach`,
+  JSON, `X-CSRF-Token` = the page's session token `event_photos_manage_<id>`), `event_photo_delete`
+  (`/en/event-photos/photo/{photoId}/delete`, form POST), `event_photos_order` (`/en/event-photos/{competitionId}/order`,
+  JSON). Rate limiter `event_photo_upload_official` (300/h per player).
+- `assets/controllers/event_photos_upload_controller.js` (lazy): a queue of 3 where a place is held from the start of a
+  photo until its attach is answered - so the stash never holds more than 3 of these tokens -, per-tile state, one
+  summary line, Retry (an attach not saved sends the same token again; an upload that gave up starts anew), the cap /
+  an old page / 429 stop the queue (what waited is set aside for Retry), `beforeunload` + `turbo:before-visit` ask
+  while it runs, all added = the page read again in place (`Turbo.visit(…, replace)`).
+  `event_photos_order_controller.js` (lazy): SortableJS, a long press on touch (`delay: 250`, touch only), rolls back
+  and says so when the order is not saved.
+- Loose ends of G0: `DeleteCompetitionSeriesHandler` queues `DeleteEventPhotoFiles` for its editions' photos
+  (`EventPhotoRepository::pathsOfSeries()`, read before the editions go); `ConvertCompetitionToSeries`
+  `keepAsEdition: false` is refused while the event has an Official photo or a hide (`SeriesConversionBlocker::EventPhotos`;
+  `ConvertCompetitionForeignKeyCoverageTest`: both REFUSED); `myspeedpuzzling:prune-event-photo-files`
+  (`PruneEventPhotoFilesCommand`, dispatches `PruneEventPhotoFiles`).
+- Data export: the library's `event_photos` section (the player's own Community uploads - empty until E3;
+  `GetExportableEventPhotos`, `docs/features/data-export.md` #11). The ⋯ menu's "Photos" opens the Official tab.
+- Japanese card: `GetEventPhotosCard::locale()` keeps `ja` - `PhotoCollageCard` draws CJK runs since G1.
+- Tests: `OfficialEventPhotoHandlersTest` (the team / not, rights, another player's token, Community refused, six inputs
+  stored as one frame of JPEG without metadata - JPEG with GPS + camera + comment, an MPO-like pair of EXIF JPEGs, PNG
+  with eXIf, WebP with EXIF, HEIC, animated WebP -, a file that is no picture, the cap at 500 and a failed record that
+  deletes its object, 120 photos through the real stash never holding more than 3 entries, the hold before and after
+  the reveal and never pulled back, delete queues the object, arranging a page), `OfficialEventPhotosControllerTest`
+  (attach + rights once, 403 / 422 answers, non-team 404 with the upload let go, flag off, no background uploads, the
+  guest's tab credited to nobody and its statement count, delete + arrange + nobody else, the held photo on the page for
+  a guest, a stranger, a participant and the team, a draft's Official tab), `EventPhotosUploadScriptTest` +
+  `tests/event-photos-upload-harness.mjs`, `DraftCanaryTest` (a draft's Official photos), cases in
+  `ConvertCompetitionToSeriesHandlerTest`, `DeleteCompetitionSeriesHandlerTest`, `DuplicateCompetitionHandlerTest`
+  (a copy has no photos), `PuzzleLibraryExportBuilderTest`; `DraftVisibilityCoverageTest` lists the export query.
+
+**Cron (the orchestrator adds it on lily after the merge; 04:48 is free):**
+
+```
+48 4 * * * root lily-cron-run myspeedpuzzling prune-event-photo-files -- docker compose --file /srv/myspeedpuzzling/compose.yaml run --rm --no-deps messenger-consumer sentry-cli monitors run --schedule "48 4 * * *" --timezone "Europe/Prague" prune-event-photo-files -- php bin/console myspeedpuzzling:prune-event-photo-files >> /var/log/lily/myspeedpuzzling-cron.log 2>&1
+```
+
+**Verified:**
+- Statements: a guest's Photos page is still the event + 2, now with the Official count in the summary
+  (`OfficialEventPhotosControllerTest`, E1's pin unchanged); `DetailPagesQueryBudgetTest` unchanged (`has_photos` +0).
+- `ConvertCompetitionToSeries` has `keepAsEdition` / `dropParticipants` as 4.6 says (verified in G0, again here); its
+  blockers are read in one statement - the new blocker is one more column of it.
+- §4.2's "the handler restores the stash" holds: the attach controller only checks the team, the token and the limiter;
+  `PhotoStash::discard()` frees the stash row synchronously (`ForgetStashedPhoto`), so attach-then-discard keeps the
+  stash at the running uploads (120-photo test through the real stash).
+
+**Deviations from this doc (the code wins):**
+- `ReorderOfficialEventPhotos` gets one page's photos (the tab pages by 30): they swap among the places they held, the
+  others keep theirs, then the tab is numbered 1..n (4.2: "the full order"). A photo cannot be dragged to another page
+  (TODO).
+- The card's photos are the first Official photos **in the team's order** (13 says "newest Official photo"): the team
+  arranges what a shared link shows by dragging (the arrange note says so).
+- The exceptions of the upload flow (`EventPhotoLimitReached`, `EventPhotoRejected`, new `EventPhotoRightsNotConfirmed`,
+  `EventPhotoUploadNotFound`) extend `UnprocessableEntityHttpException`, so the bus hands them to the controller as
+  themselves (`UnwrapHttpExceptionMiddleware`).
+- `DeleteEventPhoto` takes Official photos only; the uploader's delete of a Community photo and the evidence kept while
+  a report names it come with E3 (a Community id is "not found" until then).
+- The organiser tools line sits on the team's Official tab (6.2 `_organiser_tools.html.twig`); it links to the round's
+  puzzles page ("Reveal now" is a POST there) or results desk (Publish is a JSON POST there), not to the actions.
+- The rights box text for organisers is the organiser variant only ("… the participants were told that photos are taken
+  at the event"); E3 adds the player variant. "Asked once" = the player has an Official photo of the event
+  (`EventPhotoRepository::hasOfficialFrom()`, one statement on the team's Official tab); every row stores its own
+  `rights_confirmed_at`.
+- The library export's `event_photos` section lists Community uploads only (§4.7) - empty until E3; Official photos
+  are the event's.
+- No "Add photos from the event" checklist item (E1's finding stands: no after-the-event checklist); the ⋯ menu's
+  "Photos" now opens the Official tab, where the upload is (TODO kept).
+- `event_photos.event_card.text_photos` (6 locales) now names both tabs ("Photos from this event: from its team and
+  the finish photos players shared").

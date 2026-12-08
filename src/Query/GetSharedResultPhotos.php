@@ -222,6 +222,16 @@ SQL;
     }
 
     /**
+     * summaryOfCompetition()'s listing as SQL - a WITH chain whose last part `photo` holds the event's Community photos -
+     * for a reader that counts more beside it in the same statement (GetEventPhotos::summary(): the Official uploads).
+     * Bind :competitionId and :now.
+     */
+    public function communityOfCompetitionListing(bool $withHidden = false): string
+    {
+        return $this->communityListing($withHidden);
+    }
+
+    /**
      * The shared finish photos of an event - its Community tab (docs/features/galleries.md §3.3) - newest result first
      *
      * @param bool $withHidden the event team's view: the finishes it hid from the event are listed too, marked

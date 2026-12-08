@@ -214,6 +214,12 @@ it in one click; a separate sheet would only duplicate rows.
     (`OwnCustomValuesInExport::onPreviouslyOwnedOfSignedInViewer()` - the fields for collection puzzles, then any other
     field an entry holds; read by `GetPreviouslyOwnedPuzzleValues::allOfViewer()`, one statement). Index:
     `previously_owned_puzzle (player_id, left_at)`.
+11. **`event_photos`** (added 2026-12 with Galleries E2 - a new section, `FORMAT_VERSION` unchanged;
+    docs/features/galleries.md §4.7) - `event_photo` where `community_uploader_id = me`: the photos the player uploaded to
+    events' Community tabs, every one of them (a draft's or a hidden one too - their own files), not those they removed:
+    `event_photo_id`, `event_id`, `event_name`, `event_series_name`, `uploaded_at`, `hidden_by_event` (the event's team
+    hid it), `photo_url` (the `/original/` file - their own upload). Official photos are the event's, never here.
+    Empty until Community uploads exist (E3). One statement (`GetExportableEventPhotos`).
 
 Deliberately **not** in this export (candidates for a later "everything" export): ratings given/received
 (`transaction_rating`), conversations, notifications, profile settings, puzzles bought by me

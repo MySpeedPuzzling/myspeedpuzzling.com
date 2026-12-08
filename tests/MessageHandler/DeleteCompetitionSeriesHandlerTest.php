@@ -7,10 +7,14 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Exceptions\CompetitionSeriesNotFound;
 use SpeedPuzzling\Web\Message\DeleteCompetitionSeries;
+use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\EventPhotoSeeding;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 final class DeleteCompetitionSeriesHandlerTest extends KernelTestCase
 {
@@ -72,6 +76,34 @@ final class DeleteCompetitionSeriesHandlerTest extends KernelTestCase
                 $this->countRows('SELECT COUNT(*) FROM puzzle'),
             );
         }
+    }
+
+    /**
+     * docs/features/galleries.md §4.6: the editions' photos cascade with them - their objects are queued for deletion once
+     * the deletion committed (DeleteEventPhotoFiles), like the displays' pictures
+     */
+    public function testTheEditionsPhotoFilesAreQueuedForDeletion(): void
+    {
+        $edition = CompetitionSeriesFixture::EDITION_EJJ_69;
+        $photo = EventPhotoSeeding::official($this->database, $edition, PlayerFixture::PLAYER_ADMIN, 1);
+        $path = EventPhotoSeeding::pathOf($this->database, $photo);
+
+        $this->messageBus->dispatch(new DeleteCompetitionSeries(seriesId: CompetitionSeriesFixture::SERIES_EJJ));
+
+        self::assertSame(0, $this->countRows('SELECT COUNT(*) FROM event_photo WHERE id = :id', ['id' => $photo]));
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+        $queued = [];
+
+        foreach ($transport->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+
+            if ($message instanceof DeleteEventPhotoFiles) {
+                $queued = [...$queued, ...$message->paths];
+            }
+        }
+
+        self::assertSame([$path], $queued);
     }
 
     /**

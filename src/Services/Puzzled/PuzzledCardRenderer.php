@@ -33,18 +33,19 @@ use function Sentry\trace;
  * but background in the top SAFE_TOP and the bottom SAFE_BOTTOM px, where Instagram puts its buttons: the name and
  * "Puzzled 2026" from the top on the coral, the identity row, three big numbers and the footer from the bottom on the
  * indigo, the covers centred in the space between. The ink of every line is white or navy, whichever contrasts more
- * with the gradient behind it (≥ 4.5:1 - white fails on coral, so the title is navy). A PNG; a JPEG as soon as a
- * puzzle picture is drawn (a PNG of photos is several MB, over the 1.5 MB limit).
+ * with the gradient behind it (≥ 4.5:1 - white fails on coral, so the title is navy). A JPEG (a PNG of photos is
+ * several MB, over the 1.5 MB limit; a card without pictures is a JPEG too).
  *
  * **og** (1200×630 JPEG < OG_MAX_BYTES, a link preview): the covers as a jigsaw on the left; on the right whose year it
- * is (the name), the emblem with the personality's name under it, "Puzzled 2026" and the site.
+ * is (the name), the emblem with the tier's line under it (the personality's name, else the kind line; the community
+ * card adds "Our community in 2026"), "Puzzled 2026" and the site.
  *
  * **The covers are a real jigsaw** (jigsawMosaic()): every piece is cut out of its own picture along its JigsawGeometry
  * outline, tabs included - a tab shows its piece's cover, never the neighbour's - and the cut lines are stroked over the
- * seams last. As many places as covers (storyGrid(), ogGrid(): 2 → 2×1, 3 → 3×1, 4 → 4×1 / 2×2 …; one cover: one big
- * piece on the Story, the picture cut 3×3 on the og). A place left without a cover is a soft brand tint (coral, indigo,
- * white) with a faint piece outline; a puzzle of tints only has navy cut lines. The cut lines follow from the player's
- * id, so two players' cards side by side are cut differently.
+ * seams last. Never an empty place: as many places as covers shown (storyGrid(), ogGrid(): 2 → 2×1, 4 → 4×1 / 2×2,
+ * 7 → 3×2 …; one cover: one big piece on the Story; one to three covers: the first cut 3×3 on the og's square). A card
+ * without any cover is a pattern of brand tints, bold coral and indigo between pale ones, with navy cut lines. The cut
+ * lines follow from the player's id, so two players' cards side by side are cut differently.
  *
  * **Tiers** (decided here, M3):
  * - full (5+ solves): the year's covers, the personality emblem with "My puzzle personality" and its name (a
@@ -52,20 +53,22 @@ use function Sentry\trace;
  * - short (2-4): the covers, the piece emblem with a kind line; the same numbers;
  * - single (1): the one cover as ONE big jigsaw piece and "One puzzle, and it counts" - no icon (it would repeat the
  *   big piece); the same numbers;
- * - community (0): the community's podium covers, the piece emblem + "Part of a year of puzzling", the community's
- *   totals (puzzlers / puzzles / pieces) - nothing of the player but the name and code.
+ * - community (0): the community's podium covers under a "Puzzles of the year" plate, the piece emblem + "Part of a
+ *   year of puzzling", the community's totals (puzzlers / puzzles / pieces) under "Our community in 2026" - nothing of
+ *   the player but the name and code.
  * Hours are "~N" (rounded; known times only); under an hour minutes, none at all: puzzling days instead.
  *
- * **Texts** never leave their box: a name shrinks (54 → NAME_MIN_SIZE) and only then is shortened, at a word boundary;
- * the personality name, the kind line and the number labels shrink to fit two balanced lines (PuzzledCardFonts::fit(),
- * kinsoku for Japanese). A private player's `#CODE` is the name and is not repeated in the footer.
+ * **Texts** never leave their box: a name takes two lines at 54 px, then shrinks (→ NAME_MIN_SIZE), and only then is
+ * shortened, at a word boundary (never after a hyphen or a short word); the personality name, the kind line and the
+ * number labels shrink to fit two balanced lines (PuzzledCardFonts::fit(): no short word left at a line's end, kinsoku
+ * for Japanese). A private player's `#CODE` is the name and is not repeated in the footer.
  */
 readonly final class PuzzledCardRenderer
 {
     /**
      * Bump when the cards are drawn differently: every card gets a new version (and URL) at once
      */
-    public const int VERSION = 3;
+    public const int VERSION = 4;
 
     public const int SAFE_TOP = 250;
     public const int SAFE_BOTTOM = 340;
@@ -90,15 +93,20 @@ readonly final class PuzzledCardRenderer
     private const int OG_EASE_TO = 300;
     private const int EASE_STEPS = 10;
 
-    /** @var list<array{string, string}> Places without a cover: soft two-stop tints of the brand only (coral, indigo, white) */
+    /**
+     * @var list<array{string, string}> A card without any cover: two-stop tints of the brand, bold coral and indigo
+     * between pale ones (in a 3-wide grid they run as diagonals) - a pattern on purpose, never one pale gap
+     */
     private const array FILLERS = [
-        ['#ffd9d2', '#ffb6ab'],
-        ['#e1e2f8', '#bfc1ef'],
-        ['#ffeeea', '#ffd3cb'],
-        ['#f0f1fc', '#d3d5f4'],
-        ['#fe9a90', '#fe7a74'],
-        ['#9599e4', '#757be0'],
+        ['#ff8a80', '#fe5f62'],
+        ['#e4e5f9', '#c6c8f1'],
+        ['#7176da', '#4e54c8'],
+        ['#ffe1da', '#ffbdb2'],
     ];
+    /** The share of a cover's width and height left out on each side (a corner sticker, a scanner's edge) */
+    private const float COVER_INSET = 0.04;
+    /** The emblem art's disc: 984 of its 1024 px, centred - the piece emblem draws its disc the same */
+    private const float EMBLEM_DISC = 984 / 1024;
     /** The emblems' outline navy */
     private const string OUTLINE = '#2b3445';
     /** The smallest a name is drawn before it is shortened (at a word boundary) */
@@ -140,13 +148,6 @@ readonly final class PuzzledCardRenderer
         ImageMetadata::strip($canvas);
 
         try {
-            if ($variant === PuzzledCardVariant::Story && $facts->hasCoverPictures() === false) {
-                $canvas->setImageFormat('png');
-                $canvas->setOption('png:compression-level', '9');
-
-                return new PuzzledCardImage($canvas->getImageBlob(), 'image/png', $texts);
-            }
-
             $maxBytes = $variant === PuzzledCardVariant::Og ? self::OG_MAX_BYTES : self::STORY_MAX_BYTES;
 
             return new PuzzledCardImage(self::jpeg($canvas, $maxBytes), 'image/jpeg', $texts);
@@ -280,22 +281,32 @@ readonly final class PuzzledCardRenderer
         $column = self::STORY_COLUMN;
         $background = static fn (float $y): array => self::gradientAt($variant, $y);
 
-        // Top: the name (shrunk to fit before it is ever shortened) and the brand, on the light coral
-        $nameSize = max(self::NAME_MIN_SIZE, self::fitSize($facts->name, PuzzledCardFonts::BOLD, 54.0, $column));
+        // Top: the name and the brand, on the light coral. The name takes two lines at the full size before it shrinks,
+        // and is shortened (at a word boundary) only at the smallest size
+        [$nameSize, $nameLines] = PuzzledCardFonts::fit($facts->name, PuzzledCardFonts::BOLD, 54.0, self::NAME_MIN_SIZE, $column, 2);
+        $nameCut = str_ends_with((string) end($nameLines), '…') && str_ends_with(PuzzledCardFonts::normalize($facts->name), '…') === false;
         $titleSize = self::fitSize(self::BRAND, PuzzledCardFonts::BLACK, 150.0, $column, -3.0);
         [$nameAscent, $nameDescent] = PuzzledCardFonts::lineMetrics(PuzzledCardFonts::BOLD, 54.0);
         [$titleAscent, $titleDescent] = PuzzledCardFonts::lineMetrics(PuzzledCardFonts::BLACK, $titleSize);
 
         $y = self::SAFE_TOP + 36;
-        // A smaller name keeps the line's bottom where a full-size one has it
         [$sizedAscent, $sizedDescent] = PuzzledCardFonts::lineMetrics(PuzzledCardFonts::BOLD, $nameSize);
-        $texts[] = $this->line($canvas, $facts->name, PuzzledCardFonts::BOLD, $nameSize, $left, $y + ($nameAscent + $nameDescent) - ($sizedAscent + $sizedDescent), $column, 'center', $background, shortenable: true);
-        $y += $nameAscent + $nameDescent;
+        $nameLineHeight = ($sizedAscent + $sizedDescent) * 0.92;
+        $nameHeight = $sizedAscent + $sizedDescent + (count($nameLines) - 1) * $nameLineHeight;
+        // A smaller one-line name keeps the line's bottom where a full-size one has it
+        $nameTop = $y + max(0.0, $nameAscent + $nameDescent - $nameHeight);
+
+        foreach ($nameLines as $index => $nameLine) {
+            $texts[] = $this->line($canvas, $nameLine, PuzzledCardFonts::BOLD, $nameSize, $left, $nameTop + $index * $nameLineHeight, $column, 'center', $background, cut: $nameCut && $index === count($nameLines) - 1);
+        }
+
+        $y = max($y + $nameAscent + $nameDescent, $nameTop + $nameHeight);
         // The brand sits tight under the name: its cap height, not the font's full ascent
         $texts[] = $this->line($canvas, self::BRAND, PuzzledCardFonts::BLACK, $titleSize, $left, $y - $titleAscent * 0.14, $column, 'center', $background, letterSpacing: -3.0);
         $topBottom = $y + $titleAscent * 0.86 + $titleDescent * 0.5;
 
-        // Bottom, from the safe zone's edge up: footer, numbers, identity - on the indigo
+        // Bottom, from the safe zone's edge up: footer, numbers (the community's under a caption that says so),
+        // identity - on the indigo
         $iconSize = $this->storyIconSize($facts);
         $identityTextWidth = $iconSize > 0 ? $column - $iconSize - 44 : $column;
         $identity = $this->identityLayout($facts, $locale, $identityTextWidth);
@@ -303,19 +314,44 @@ readonly final class PuzzledCardRenderer
         $numbers = $this->numbersLayout($this->numbers($facts, $locale), $column);
         $footerSize = 36.0;
         [$footerAscent, $footerDescent] = PuzzledCardFonts::lineMetrics(PuzzledCardFonts::MEDIUM, $footerSize);
+        $caption = $facts->tier === PuzzledTier::Community && $numbers['height'] > 0 ? $this->communityCaption($facts, $locale, $column) : null;
+        $captionHeight = 0.0;
+
+        if ($caption !== null) {
+            [$captionAscent, $captionDescent] = PuzzledCardFonts::lineMetrics(PuzzledCardFonts::BOLD, $caption[0]);
+            $captionHeight = $captionAscent + $captionDescent + 14;
+        }
 
         $footerTop = $height - self::SAFE_BOTTOM - 16 - ($footerAscent + $footerDescent);
         $numbersTop = $footerTop - 52 - $numbers['height'];
-        $identityTop = $numbersTop - ($numbers['height'] > 0 ? 48 : 0) - $identityHeight;
+        $captionTop = $numbersTop - $captionHeight;
+        $identityTop = $captionTop - ($numbers['height'] > 0 ? 48 : 0) - $identityHeight;
 
-        // The middle: the mosaic, as large as the space between allows
+        // The middle: the mosaic, as large as the space between allows - the community's covers under a label that
+        // says whose they are
+        $coversLabel = $facts->tier === PuzzledTier::Community && $facts->hasCoverPictures()
+            ? $this->translator->trans('puzzled.story.community.podium', locale: $locale)
+            : null;
+        $labelSize = 32.0;
+        [$labelAscent, $labelDescent] = PuzzledCardFonts::lineMetrics(PuzzledCardFonts::BOLD, $labelSize);
+        $labelBlock = $coversLabel === null ? 0.0 : $labelAscent + $labelDescent + 2 * 14 + 22;
         $space = $identityTop - 48 - ($topBottom + 40);
-        $mosaic = $this->storyMosaic($facts, $coverBytes, (int) floor($space));
-        $mosaicTop = $topBottom + 40 + max(0, ($space - $mosaic->getImageHeight()) / 2);
+        $mosaic = $this->storyMosaic($facts, $coverBytes, (int) floor($space - $labelBlock));
+        $blockTop = $topBottom + 40 + max(0, ($space - $labelBlock - $mosaic->getImageHeight()) / 2);
+        $mosaicTop = $blockTop + $labelBlock;
         self::compositeWithShadow($canvas, $mosaic, (int) round(($width - $mosaic->getImageWidth()) / 2), (int) round($mosaicTop));
         $mosaic->clear();
 
+        if ($coversLabel !== null) {
+            $texts[] = $this->pill($canvas, $coversLabel, PuzzledCardFonts::BOLD, $labelSize, $left, $blockTop, $column);
+        }
+
         $this->drawIdentity($canvas, $texts, $facts, $identity, $iconSize, $left, $identityTop, $identityHeight, $identityTextWidth, $background);
+
+        if ($caption !== null) {
+            $texts[] = $this->line($canvas, $caption[1], PuzzledCardFonts::BOLD, $caption[0], $left, $captionTop, $column, 'center', $background);
+        }
+
         $this->drawNumbers($canvas, $texts, $numbers, $left, $numbersTop, $column, $background);
 
         // A private player's code is already the name: it is not repeated
@@ -370,9 +406,16 @@ readonly final class PuzzledCardRenderer
         $this->drawIcon($canvas, $emblem, $left + ($textWidth - $iconSize) / 2, 124, $iconSize);
         $y = 124 + $iconSize + 18.0;
 
-        if ($facts->tier === PuzzledTier::Full && $facts->personality !== null) {
-            $personality = $this->translator->trans('puzzled.personality.' . $facts->personality->value . '.name', locale: $locale);
-            [$size, $lines] = PuzzledCardFonts::fit($personality, PuzzledCardFonts::BOLD, 36.0, 26.0, $textWidth, 2);
+        // Under the emblem the tier's line: the personality's name, else the kind line - and on the community card a
+        // caption that says the covers and the year are the community's
+        $tierLine = match (true) {
+            $facts->tier === PuzzledTier::Full && $facts->personality !== null => $this->translator->trans('puzzled.personality.' . $facts->personality->value . '.name', locale: $locale),
+            $facts->tier === PuzzledTier::Full => null,
+            default => $this->translator->trans($this->tierLineKey($facts->tier), locale: $locale),
+        };
+
+        if ($tierLine !== null) {
+            [$size, $lines] = PuzzledCardFonts::fit($tierLine, PuzzledCardFonts::BOLD, 36.0, 26.0, $textWidth, 2);
             [$ascent, $descent] = PuzzledCardFonts::lineMetrics(PuzzledCardFonts::BOLD, $size);
 
             foreach ($lines as $line) {
@@ -380,8 +423,18 @@ readonly final class PuzzledCardRenderer
                 $y += ($ascent + $descent) * 0.92;
             }
 
-            $y += 14;
+            $y += 6;
         }
+
+        if ($facts->tier === PuzzledTier::Community) {
+            $caption = $this->translator->trans('puzzled.card.community_numbers', ['%year%' => $facts->year], locale: $locale);
+            [$size, $lines] = PuzzledCardFonts::fit($caption, PuzzledCardFonts::REGULAR, 28.0, 22.0, $textWidth, 1);
+            [$ascent, $descent] = PuzzledCardFonts::lineMetrics(PuzzledCardFonts::REGULAR, $size);
+            $texts[] = $this->line($canvas, $lines[0] ?? $caption, PuzzledCardFonts::REGULAR, $size, $left, $y, $textWidth, 'center', $background);
+            $y += $ascent + $descent + 4;
+        }
+
+        $y += 14;
 
         $titleSize = self::fitSize(self::BRAND, PuzzledCardFonts::BLACK, 60.0, $textWidth, -2.0);
         [$titleAscent, $titleDescent] = PuzzledCardFonts::lineMetrics(PuzzledCardFonts::BLACK, $titleSize);
@@ -417,11 +470,30 @@ readonly final class PuzzledCardRenderer
      */
     private function storyIconSize(PuzzledCardFacts $facts): int
     {
-        if ($facts->tier === PuzzledTier::Single) {
-            return 0;
-        }
+        // The piece emblem is drawn at the emblems' size: cards with and without emblem art share one grid
+        return $facts->tier === PuzzledTier::Single ? 0 : 250;
+    }
 
-        return $facts->tier === PuzzledTier::Full && $this->emblemFile($facts->personality) !== null ? 250 : 210;
+    private function tierLineKey(PuzzledTier $tier): string
+    {
+        return match ($tier) {
+            PuzzledTier::Single => 'puzzled.card.single',
+            PuzzledTier::Community => 'puzzled.card.community',
+            default => 'puzzled.card.short',
+        };
+    }
+
+    /**
+     * The caption over the community's numbers ("Our community in 2026"): [size, text], one line
+     *
+     * @return array{float, string}
+     */
+    private function communityCaption(PuzzledCardFacts $facts, string $locale, float $width): array
+    {
+        $text = $this->translator->trans('puzzled.card.community_numbers', ['%year%' => $facts->year], locale: $locale);
+        [$size, $lines] = PuzzledCardFonts::fit($text, PuzzledCardFonts::BOLD, 44.0, 32.0, $width, 1);
+
+        return [$size, $lines[0] ?? $text];
     }
 
     /**
@@ -445,12 +517,7 @@ readonly final class PuzzledCardRenderer
             $text = $this->translator->trans('puzzled.personality.' . $facts->personality->value . '.name', locale: $locale);
             [$size, $lines] = PuzzledCardFonts::fit($text, PuzzledCardFonts::BOLD, 60.0, 44.0, $width, 2);
         } else {
-            $key = match ($facts->tier) {
-                PuzzledTier::Single => 'puzzled.card.single',
-                PuzzledTier::Community => 'puzzled.card.community',
-                default => 'puzzled.card.short',
-            };
-            [$size, $lines] = PuzzledCardFonts::fit($this->translator->trans($key, locale: $locale), PuzzledCardFonts::BOLD, 52.0, 40.0, $width, 2);
+            [$size, $lines] = PuzzledCardFonts::fit($this->translator->trans($this->tierLineKey($facts->tier), locale: $locale), PuzzledCardFonts::BOLD, 52.0, 40.0, $width, 2);
         }
 
         [$ascent, $descent] = PuzzledCardFonts::lineMetrics(PuzzledCardFonts::BOLD, $size);
@@ -624,9 +691,11 @@ readonly final class PuzzledCardRenderer
         callable $background,
         float $letterSpacing = 0.0,
         bool $shortenable = false,
+        null|string $ink = null,
+        bool $cut = false,
     ): PuzzledCardText {
         $drawn = PuzzledCardFonts::normalize($text);
-        $shortened = false;
+        $shortened = $cut;
 
         if ($shortenable) {
             $drawn = PuzzledCardFonts::ellipsize($drawn, $weight, $size, $maxWidth, $letterSpacing);
@@ -636,11 +705,33 @@ readonly final class PuzzledCardRenderer
         $width = PuzzledCardFonts::width($drawn, $weight, $size, $letterSpacing);
         [$ascent, $descent] = PuzzledCardFonts::lineMetrics($weight, $size);
         $x = $align === 'center' ? $left + ($maxWidth - $width) / 2 : $left;
-        $ink = self::inkFor($background, $top, $top + $ascent + $descent);
+        $ink ??= self::inkFor($background, $top, $top + $ascent + $descent);
 
         PuzzledCardFonts::annotate($canvas, $drawn, $weight, $size, $ink, $x, $top + $ascent, $letterSpacing);
 
         return new PuzzledCardText($drawn, $weight, $size, $x, $top, $width, $ascent + $descent, $maxWidth, $ink, $shortened);
+    }
+
+    /**
+     * A label on its own white plate (navy ink): readable wherever the gradient turns, centred in the column
+     */
+    private function pill(Imagick $canvas, string $text, string $weight, float $size, float $left, float $top, float $maxWidth): PuzzledCardText
+    {
+        $padX = 30;
+        $padY = 14;
+        [$size, $lines] = PuzzledCardFonts::fit($text, $weight, $size, 24.0, $maxWidth - 2 * $padX, 1);
+        $text = $lines[0] ?? $text;
+        $width = PuzzledCardFonts::width($text, $weight, $size);
+        [$ascent, $descent] = PuzzledCardFonts::lineMetrics($weight, $size);
+        $height = $ascent + $descent + 2 * $padY;
+        $x = $left + ($maxWidth - $width) / 2 - $padX;
+
+        $plate = new ImagickDraw();
+        $plate->setFillColor(new ImagickPixel('rgba(255, 255, 255, 0.96)'));
+        $plate->roundRectangle($x, $top, $x + $width + 2 * $padX, $top + $height, $height / 2, $height / 2);
+        $canvas->drawImage($plate);
+
+        return $this->line($canvas, $text, $weight, $size, $left, $top + $padY, $maxWidth, 'center', static fn (): array => [255, 255, 255], ink: self::NAVY);
     }
 
     /**
@@ -707,7 +798,8 @@ readonly final class PuzzledCardRenderer
 
             [$cols, $rows] = self::storyGrid(count($pictures));
             $cell = (int) max(100, min(340, floor(self::STORY_COLUMN / $cols), floor($maxHeight / $rows)));
-            $mosaic = $this->jigsawMosaic($pictures, $cols, $rows, $cell, self::seedOf($facts->playerId));
+            // As many covers as places: a 7th cover is left out rather than an empty 8th place drawn
+            $mosaic = $this->jigsawMosaic(array_slice($pictures, 0, $cols * $rows), $cols, $rows, $cell, self::seedOf($facts->playerId));
             self::roundCorners($mosaic, 28);
 
             return $mosaic;
@@ -728,12 +820,12 @@ readonly final class PuzzledCardRenderer
         $inner = self::OG_MOSAIC - 2 * self::OG_INSET;
 
         try {
-            if (count($pictures) === 1) {
+            if (self::ogCutsOnePicture(count($pictures))) {
                 $mosaic = $this->jigsawMosaic($pictures, 3, 3, intdiv($inner, 3), self::seedOf($facts->playerId), onePicture: true);
             } else {
                 [$cols, $rows] = self::ogGrid(count($pictures));
                 $cell = (int) floor(min($inner / $cols, $inner / $rows));
-                $mosaic = $this->jigsawMosaic($pictures, $cols, $rows, $cell, self::seedOf($facts->playerId));
+                $mosaic = $this->jigsawMosaic(array_slice($pictures, 0, $cols * $rows), $cols, $rows, $cell, self::seedOf($facts->playerId));
             }
 
             self::roundCorners($mosaic, 22);
@@ -745,23 +837,33 @@ readonly final class PuzzledCardRenderer
     }
 
     /**
-     * Cols × rows of the Story's mosaic for that many covers: never more places than covers but for 7 (one fill-in
-     * piece), no covers: three brand-tint pieces
+     * Cols × rows of the Story's mosaic for that many covers: never more places than covers - 7 covers show 6 (3 × 2),
+     * 9 show 8; no covers: a 3 × 2 pattern of brand tints
      *
      * @return array{int, int}
      */
     public static function storyGrid(int $pictures): array
     {
         return match (true) {
-            $pictures <= 0 => [3, 1],
+            $pictures <= 0 => [3, 2],
             $pictures <= 5 => [$pictures, 1],
-            $pictures === 6 => [3, 2],
+            $pictures <= 7 => [3, 2],
             default => [4, 2],
         };
     }
 
     /**
-     * Cols × rows of the og's mosaic for that many covers (1 cover: the picture cut 3 × 3)
+     * The og's left half is a square: one to three covers would be a thin strip in it, so the first cover is cut
+     * into 3 × 3 pieces instead
+     */
+    public static function ogCutsOnePicture(int $pictures): bool
+    {
+        return $pictures >= 1 && $pictures <= 3;
+    }
+
+    /**
+     * Cols × rows of the og's mosaic for that many covers, never more places than covers (5 show 4, 7 show 6); 1-3
+     * covers: ogCutsOnePicture()
      *
      * @return array{int, int}
      */
@@ -769,10 +871,10 @@ readonly final class PuzzledCardRenderer
     {
         return match (true) {
             $pictures <= 0 => [3, 3],
-            $pictures <= 3 => [$pictures, 1],
-            $pictures === 4 => [2, 2],
-            $pictures <= 6 => [3, 2],
-            $pictures <= 8 => [4, 2],
+            $pictures <= 3 => [3, 3],
+            $pictures <= 5 => [2, 2],
+            $pictures <= 7 => [3, 2],
+            $pictures === 8 => [4, 2],
             default => [3, 3],
         };
     }
@@ -811,7 +913,7 @@ readonly final class PuzzledCardRenderer
                 } elseif (isset($pictures[$index])) {
                     $fill = self::cover($pictures[$index], $box, $box);
                 } else {
-                    $fill = $this->filler($box, $cell, $fillers++);
+                    $fill = self::filler($box, $fillers++);
                 }
 
                 $points = array_map(
@@ -886,6 +988,12 @@ readonly final class PuzzledCardRenderer
                 if ($picture->getImageWidth() > self::COVER_MAX_EDGE || $picture->getImageHeight() > self::COVER_MAX_EDGE) {
                     $picture->thumbnailImage(self::COVER_MAX_EDGE, self::COVER_MAX_EDGE, true);
                 }
+
+                // A few per cent off every edge: no clipped corner sticker or scanner's border in a piece's corner
+                $insetX = (int) round($picture->getImageWidth() * self::COVER_INSET);
+                $insetY = (int) round($picture->getImageHeight() * self::COVER_INSET);
+                $picture->cropImage($picture->getImageWidth() - 2 * $insetX, $picture->getImageHeight() - 2 * $insetY, $insetX, $insetY);
+                $picture->setImagePage(0, 0, 0, 0);
                 $pictures[] = $picture;
             } catch (\Throwable $exception) {
                 $this->logger->warning('A cover of a Puzzled card could not be decoded', [
@@ -900,31 +1008,16 @@ readonly final class PuzzledCardRenderer
     }
 
     /**
-     * A place without a cover: a soft two-stop tint of the brand (coral, indigo, white) with a faint piece outline in
-     * the middle of its cell - a piece on purpose, not a picture that failed to load
+     * A piece of a card without covers: a two-stop tint of the brand, bold coral and indigo between pale ones
+     * (FILLERS) - only ever drawn when there is no cover at all, never as one empty place among covers
      */
-    private function filler(int $box, int $cell, int $index): Imagick
+    private static function filler(int $box, int $index): Imagick
     {
         [$from, $to] = self::FILLERS[$index % count(self::FILLERS)];
 
         $fill = new Imagick();
         $fill->newPseudoImage($box, $box, 'gradient:' . $from . '-' . $to);
         $fill->setImageColorspace(Imagick::COLORSPACE_SRGB);
-
-        $side = $cell * 0.34;
-        $offset = ($box - $side * 1.195) / 2;
-        $points = array_map(
-            static fn (array $point): array => ['x' => $point[0], 'y' => $point[1]],
-            $this->jigsawGeometry->polygon($this->jigsawGeometry->piece([1, 1, -1, -1], $side, $offset, $offset + $side * 0.195), 24),
-        );
-
-        $draw = new ImagickDraw();
-        $draw->setFillColor(new ImagickPixel('rgba(255, 255, 255, 0.28)'));
-        $draw->setStrokeColor(new ImagickPixel('rgba(43, 52, 69, 0.22)'));
-        $draw->setStrokeWidth(max(2.0, $cell / 70));
-        $draw->setStrokeLineJoin(Imagick::LINEJOIN_ROUND);
-        $draw->polygon($points);
-        $fill->drawImage($draw);
 
         return $fill;
     }
@@ -1042,6 +1135,8 @@ readonly final class PuzzledCardRenderer
         $emblem->setImageColorspace(Imagick::COLORSPACE_SRGB);
         $emblem->setImageFormat('png');
 
+        // The disc as large as the emblem art's (EMBLEM_DISC): same circle, same place
+        $radius = $size * self::EMBLEM_DISC / 2;
         $disc = new Imagick();
         $disc->newPseudoImage($size, $size, 'radial-gradient:#fff7f5-#ffdcd5');
         $disc->setImageFormat('png');
@@ -1050,7 +1145,7 @@ readonly final class PuzzledCardRenderer
         $circle->newImage($size, $size, new ImagickPixel('transparent'));
         $draw = new ImagickDraw();
         $draw->setFillColor(new ImagickPixel('white'));
-        $draw->circle(($size - 1) / 2, ($size - 1) / 2, ($size - 1) / 2, 1);
+        $draw->circle(($size - 1) / 2, ($size - 1) / 2, ($size - 1) / 2 + $radius, ($size - 1) / 2);
         $circle->drawImage($draw);
         $disc->compositeImage($circle, Imagick::COMPOSITE_DSTIN, 0, 0);
         $circle->clear();
@@ -1058,7 +1153,7 @@ readonly final class PuzzledCardRenderer
         $disc->clear();
 
         // The piece with its tabs (top, right: 19.5 % of its side out) centred on the disc
-        $side = $size * 0.44;
+        $side = $size * self::EMBLEM_DISC * 0.44;
         $reach = $side * 0.195;
         $x0 = ($size - $side - $reach) / 2;
         $y0 = ($size - $side - $reach) / 2 + $reach;

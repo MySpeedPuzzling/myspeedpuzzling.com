@@ -18910,6 +18910,7 @@ puzzled:
         short: "わたしのパズルの1年"
         single: "1つでも、大切な記録"
         community: "みんなとパズルの1年"
+        community_numbers: "%year%年のコミュニティ"
         about: "約%figure%"
         puzzles: "パズル"
         pieces: "ピース"

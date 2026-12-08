@@ -45,7 +45,7 @@ final class ReorderGalleryController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $this->galleryOwnerRequest->checkWrite($request, $owner);
+        $this->galleryOwnerRequest->checkReorder($request, $owner);
 
         try {
             $payload = Json::decode($request->getContent(), forceArrays: true);

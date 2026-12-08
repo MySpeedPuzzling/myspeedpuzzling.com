@@ -2563,6 +2563,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] `photos_select` / `gallery_pick` keep a selection per page (60 finishes): picks on another page are not carried
       over - a selection across pages needs the ids kept client-side ("As built (G2)")
 - [ ] Android: long-press to start the selection on `photos_select` (G2 shows the checks at once, on every platform)
+- [ ] iOS: New / Edit gallery with Cancel / Create in the sheet header and the visibility as a checkmark list (§6.7) - G2
+      has × in the header, Cancel / Create in the footer and radio rows ("As built (G2)")
 - [ ] The viewer's "Add to gallery" on other people's grids (a puzzle's photos) is offered for results the viewer tracked
       only - a pair/team result a member did not track has it on the own grid, the result and `photos_select`
       (`SharedResultPhoto` carries no team; "As built (G2)")

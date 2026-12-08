@@ -18440,7 +18440,7 @@ gallery:
     my:
         title: "Moje galerie"
         native_title: "Moje galerie"
-        lead: "Co sdílíš s ostatními odkazem."
+        lead: "Tvůj odkaz na fotky a tvoje galerie."
         wall_title: "Sdílet moje fotky"
         wall_text: "Jeden odkaz na všechny fotky složených puzzle, které ukazuješ ostatním."
         not_shared: "Nesdíleno"

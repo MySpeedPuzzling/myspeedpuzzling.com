@@ -358,6 +358,15 @@ return App::config([
                 'interval' => '1 hour',
                 'lock_factory' => null,
             ],
+            // The owner arranging an album (docs/features/galleries.md §6.7, ReorderGalleryController): every drag or ← / →
+            // tap saves the full order, so arranging a large album is many saves in a few minutes - its own budget, per
+            // player, that stops only a loop; the order is idempotent (the last one wins)
+            'gallery_reorder' => [
+                'policy' => 'sliding_window',
+                'limit' => 120,
+                'interval' => '1 minute',
+                'lock_factory' => null,
+            ],
             // Public API catalog search (GET /api/v1/puzzles) - the only unbounded
             // read in V1, so scraping is kept to a walk. Keyed by the token owner
             // (player behind a PAT / auth-code token, client id for client_credentials);

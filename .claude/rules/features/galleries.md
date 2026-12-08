@@ -152,11 +152,14 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   `gallery_new` / `_edit` (modal: `data-modal-sheet`, Android `data-modal-fullscreen`), `gallery_add_to` (the modal) +
   `gallery_add_items`, `gallery_visibility` / `_delete` / `_reset_link` / `_remove_item` / `_cover` (POST, CSRF
   `gallery-manage`), `gallery_reorder` (JSON + `X-CSRF-Token`, `photo_gallery_order_controller.js`); every one through
-  `GalleryOwnerRequest` (flag, CSRF, limiter `gallery_write` 300/h) and `canEdit()` - never `canView()` (an admin
+  `GalleryOwnerRequest` (flag, CSRF, limiter `gallery_write` 300/h; the order its own `gallery_reorder` 120/min) and
+  `canEdit()` - never `canView()` (an admin
   passes it by id). A modal that saved answers `gallery/_saved_stream.html.twig` (close + refresh, or the custom
   `visit` stream action to the new gallery). The viewer's "Add to gallery": `add_to_gallery` of
   `result_photos/_tiles.html.twig` ('own' tracker / 'all' own grid / 'none' a gallery's pages), `can_add` of
   `_viewer.html.twig`; per-item `data-result-url` / `data-report-url` / `data-add-url` win over the element's values.
   Never kept in the apps / no pull-to-refresh: `my_gallery`, `gallery_pick`, `photos_select`. Guards: `AlbumFlowTest`,
   `GalleryAlbumHandlersTest`, `GetGalleryManageItemsTest`, the three `Photo*ScriptTest`s, album cases in
-  `PrivateProfileCanaryTest`, `HtmlEscapingCanaryTest`, `NativeAppPurchaseCanaryTest`, `GalleriesFlagOffTest`.
+  `GalleryAccessCanaryTest`, `BlocklistCanaryTest`, `CopyPhotosPrivacyCanaryTest`, `PrivateProfileCanaryTest`,
+  `HtmlEscapingCanaryTest`, `NativeAppPurchaseCanaryTest`, `GalleriesFlagOffTest`. New gallery from "Add to gallery":
+  a private owner's warning names N (`GetGalleryEligibleResults::countsForNewGallery()`, D5).

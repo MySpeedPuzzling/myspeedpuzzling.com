@@ -76,6 +76,33 @@ final class GalleryAlbumHandlersTest extends KernelTestCase
         self::assertSame(3, $this->albums(self::JOHN));
     }
 
+    /**
+     * Two tabs both showed "New gallery" at 2 albums: the cap is counted by the handler inside the owner's lock
+     * (CreateGallery::lockKey(), SerializedByLockMessagesTest), never from what the page saw - the second create meets
+     * the cap, whatever the forms read
+     */
+    public function testTwoCreatesStartedBelowTheCapNeverPassIt(): void
+    {
+        $this->create(self::JOHN, 'First');
+        $this->create(self::JOHN, 'Second');
+        $tabs = [
+            new CreateGallery(Uuid::uuid7()->toString(), self::JOHN, 'Tab one', null, GalleryVisibility::OnlyMe),
+            new CreateGallery(Uuid::uuid7()->toString(), self::JOHN, 'Tab two', null, GalleryVisibility::OnlyMe),
+        ];
+        self::assertSame($tabs[0]->lockKey(), $tabs[1]->lockKey());
+
+        $this->bus()->dispatch($tabs[0]);
+
+        try {
+            $this->bus()->dispatch($tabs[1]);
+            self::fail('The second tab passes the cap');
+        } catch (HandlerFailedException $exception) {
+            self::assertInstanceOf(GalleryLimitReached::class, $exception->getPrevious());
+        }
+
+        self::assertSame(GalleryLimits::FREE, $this->albums(self::JOHN));
+    }
+
     public function testAMemberHasNoCap(): void
     {
         for ($i = 1; $i <= GalleryLimits::FREE + 2; $i++) {

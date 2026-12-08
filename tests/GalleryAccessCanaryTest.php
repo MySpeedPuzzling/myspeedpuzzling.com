@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\ChangeGalleryVisibility;
+use SpeedPuzzling\Web\Message\CreateGallery;
+use SpeedPuzzling\Web\Message\ResetGalleryLink;
 use SpeedPuzzling\Web\Message\ResetPhotoWallLink;
 use SpeedPuzzling\Web\Message\SharePhotoWall;
 use SpeedPuzzling\Web\Message\StopSharingPhotoWall;
@@ -13,6 +17,7 @@ use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Value\GalleryVisibility;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -23,7 +28,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * stranger, next to a control that does open. **Add every new gallery surface (album pages, the profile row, "Shared
  * with you", event photos) here.**
  *
- * The owner is John (public, PLAYER_REGULAR) with TIME_08 (PUZZLE_500_02) shown to others.
+ * The owner is John (public, PLAYER_REGULAR) with TIME_08 (PUZZLE_500_02) shown to others - on his photo wall (G1) and
+ * in an album of his shared by link (G2).
  */
 final class GalleryAccessCanaryTest extends WebTestCase
 {
@@ -133,6 +139,146 @@ final class GalleryAccessCanaryTest extends WebTestCase
                 'id' => PuzzleSolvingTimeFixture::TIME_08,
             ]);
         }
+    }
+
+    /**
+     * Albums (G2): the same 404 matrix on `/g/`, the album's page and its card - Only me, a reset link, hidden by
+     * moderators, Paused (the owner turned private after sharing). The owner still opens their own album by its token
+     * (GalleryAccess: the owner sees every state of theirs), never its card.
+     */
+    public function testEveryStateThatMustNotOpenIsTheOne404PageOnEveryAlbumSurface(): void
+    {
+        $browser = $this->browser();
+        $this->seed();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $album = $this->album();
+        $token = $this->albumToken($album);
+        $card = $this->cardPath($browser, $token);
+
+        // The control: a working link opens everywhere
+        $this->assertOpen($browser, $token, $card);
+
+        // Only me
+        $bus->dispatch(new ChangeGalleryVisibility($album, self::OWNER, GalleryVisibility::OnlyMe));
+        $this->assertClosed($browser, $token, $card, 'album only me', ownerToo: false);
+        $bus->dispatch(new ChangeGalleryVisibility($album, self::OWNER, GalleryVisibility::Link, reuseOldLink: true));
+        $token = $this->albumToken($album);
+        $card = $this->cardPath($browser, $token);
+        $this->assertOpen($browser, $token, $card);
+
+        // Reset: the old token is nobody's
+        $bus->dispatch(new ResetGalleryLink($album, self::OWNER));
+        $this->assertClosed($browser, $token, $card, 'album reset', ownerToo: true);
+        $token = $this->albumToken($album);
+        $card = $this->cardPath($browser, $token);
+
+        // Hidden by moderators
+        $this->connection()->executeStatement('UPDATE gallery SET hidden_by_moderators_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $album]);
+        $this->assertClosed($browser, $token, $card, 'album hidden by moderators', ownerToo: false);
+        $this->connection()->executeStatement('UPDATE gallery SET hidden_by_moderators_at = NULL WHERE id = :id', ['id' => $album]);
+
+        // Paused: the owner turned private after sharing
+        $this->connection()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
+        $this->assertClosed($browser, $token, $card, 'album paused', ownerToo: false);
+        $this->connection()->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+
+        // Back to shared: open again (the canary still sings)
+        $this->assertOpen($browser, $token, $card);
+    }
+
+    /**
+     * Albums (G2): a secret puzzle's finish, one needing verification and an imported one are in nobody's view of the
+     * album and on no card - the owner's page keeps the item, marked, never as shown
+     */
+    public function testAnAlbumShowsNoSecretPuzzleNoFinishNeedingVerificationAndNoImportedOne(): void
+    {
+        $browser = $this->browser();
+        $this->seed();
+        $album = $this->album();
+        $token = $this->albumToken($album);
+
+        $changes = [
+            'hide_until' => ["UPDATE puzzle SET hide_until = '2099-12-31 00:00:00' WHERE id = :puzzle", 'UPDATE puzzle SET hide_until = NULL WHERE id = :puzzle', 'hidden_puzzle'],
+            'hide_image_until' => ["UPDATE puzzle SET hide_image_until = '2099-12-31 00:00:00' WHERE id = :puzzle", 'UPDATE puzzle SET hide_image_until = NULL WHERE id = :puzzle', 'hidden_puzzle'],
+            'needs verification' => ['UPDATE puzzle_solving_time SET suspicious = true WHERE id = :time', 'UPDATE puzzle_solving_time SET suspicious = false WHERE id = :time', 'needs_verification'],
+            'imported' => ["UPDATE puzzle_solving_time SET created_via = 'event_import' WHERE id = :time", 'UPDATE puzzle_solving_time SET created_via = :via WHERE id = :time', null],
+        ];
+        $via = $this->connection()->fetchOne('SELECT created_via FROM puzzle_solving_time WHERE id = :id', ['id' => PuzzleSolvingTimeFixture::TIME_08]);
+        $parameters = ['puzzle' => PuzzleFixture::PUZZLE_500_02, 'time' => PuzzleSolvingTimeFixture::TIME_08];
+
+        foreach ($changes as $change => [$apply, $revert, $badge]) {
+            $this->connection()->executeStatement($apply, $parameters);
+
+            foreach ([null, self::STRANGER, self::OWNER] as $viewer) {
+                $this->as($browser, $viewer);
+                $browser->request('GET', '/en/gallery/' . $token);
+                self::assertResponseIsSuccessful($change);
+                self::assertStringNotContainsString('players/p/john-cover.jpg', (string) $browser->getResponse()->getContent(), $change . ' for ' . ($viewer ?? 'guest'));
+            }
+
+            $gallery = self::getContainer()->get(GetGallery::class)->byTokenForGuests($token);
+            self::assertNotNull($gallery);
+            $facts = self::getContainer()->get(GetSharedResultPhotos::class)->cardFactsOfGallery($gallery);
+            self::assertSame([[], 0, 0, 0], [$facts->photoPaths, $facts->photos, $facts->puzzles, $facts->pieces], $change . ': the card counts nothing of it');
+
+            // The owner's page keeps the item, never as shown
+            $crawler = $browser->request('GET', '/en/my-galleries/' . $album);
+            self::assertResponseIsSuccessful();
+            $state = $crawler->filter('[data-testid="my-gallery-item-state"]');
+            self::assertCount(1, $state, $change . ': the item is marked for the owner');
+            self::assertNotSame('shown', $state->attr('data-state'));
+
+            if ($badge !== null) {
+                self::assertSame($badge, $state->attr('data-state'), $change);
+            }
+
+            $this->connection()->executeStatement($revert, [...$parameters, 'via' => $via]);
+        }
+
+        // The control
+        $this->as($browser, null);
+        $browser->request('GET', '/en/gallery/' . $token);
+        self::assertStringContainsString('players/p/john-cover.jpg', (string) $browser->getResponse()->getContent());
+    }
+
+    private function assertOpen(KernelBrowser $browser, string $token, string $card): void
+    {
+        foreach ([null, self::STRANGER] as $viewer) {
+            $this->as($browser, $viewer);
+
+            foreach (['/en/gallery/' . $token, $card] as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful('No canary: ' . $url);
+            }
+
+            self::assertStringContainsString('players/p/john-cover.jpg', $this->pageOf($browser, $token), 'No canary: the album shows no photo');
+        }
+    }
+
+    private function pageOf(KernelBrowser $browser, string $token): string
+    {
+        $browser->request('GET', '/en/gallery/' . $token);
+
+        return (string) $browser->getResponse()->getContent();
+    }
+
+    /**
+     * John's album "Shared by link" holding TIME_08
+     */
+    private function album(): string
+    {
+        $album = Uuid::uuid7()->toString();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new CreateGallery($album, self::OWNER, 'Canary album', null, GalleryVisibility::Link, resultIds: [PuzzleSolvingTimeFixture::TIME_08]));
+
+        return $album;
+    }
+
+    private function albumToken(string $album): string
+    {
+        $token = $this->connection()->fetchOne('SELECT share_token FROM gallery WHERE id = :id', ['id' => $album]);
+        self::assertIsString($token);
+
+        return $token;
     }
 
     private function assertClosed(KernelBrowser $browser, string $token, string $card, string $state, bool $ownerToo): void

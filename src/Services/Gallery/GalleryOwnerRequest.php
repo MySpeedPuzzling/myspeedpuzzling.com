@@ -19,7 +19,8 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 /**
  * What every owner route of galleries asks first (docs/features/galleries.md §6.1): the flag (off = 404 before anything
  * is read), the signed-in player's profile, and for a change the CSRF token and the `gallery_write` limiter (300 an hour
- * per player - add / reorder / visibility spam, §4.3). The caller has run denyAccessUnlessGranted() already.
+ * per player - add / visibility spam, §4.3; the album's order has its own `gallery_reorder`, 120 a minute: every drag or
+ * arrow tap saves it). The caller has run denyAccessUnlessGranted() already.
  */
 readonly final class GalleryOwnerRequest
 {
@@ -30,6 +31,7 @@ readonly final class GalleryOwnerRequest
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private CsrfTokenManagerInterface $csrfTokenManager,
         private RateLimiterFactoryInterface $galleryWriteLimiter,
+        private RateLimiterFactoryInterface $galleryReorderLimiter,
     ) {
     }
 
@@ -56,13 +58,24 @@ readonly final class GalleryOwnerRequest
      */
     public function checkWrite(Request $request, PlayerProfile $owner): void
     {
-        $token = $request->headers->get('X-CSRF-Token') ?? $request->request->getString('_token');
-
-        if ($this->csrfTokenManager->isTokenValid(new CsrfToken(self::CSRF_TOKEN_ID, $token)) === false) {
-            throw new AccessDeniedHttpException('Invalid CSRF token.');
-        }
-
+        $this->checkToken($request);
         $this->limitWrite($owner);
+    }
+
+    /**
+     * Saving an album's order (ReorderGalleryController): the header's token and the order's own limiter - arranging a
+     * large album with the arrows is many saves, and none of them may spend the other changes' budget
+     *
+     * @throws AccessDeniedHttpException
+     * @throws TooManyRequestsHttpException
+     */
+    public function checkReorder(Request $request, PlayerProfile $owner): void
+    {
+        $this->checkToken($request);
+
+        if ($this->galleryReorderLimiter->create($owner->playerId)->consume()->isAccepted() === false) {
+            throw new TooManyRequestsHttpException();
+        }
     }
 
     /**
@@ -74,6 +87,18 @@ readonly final class GalleryOwnerRequest
     {
         if ($this->galleryWriteLimiter->create($owner->playerId)->consume()->isAccepted() === false) {
             throw new TooManyRequestsHttpException();
+        }
+    }
+
+    /**
+     * @throws AccessDeniedHttpException
+     */
+    private function checkToken(Request $request): void
+    {
+        $token = $request->headers->get('X-CSRF-Token') ?? $request->request->getString('_token');
+
+        if ($this->csrfTokenManager->isTokenValid(new CsrfToken(self::CSRF_TOKEN_ID, $token)) === false) {
+            throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
     }
 

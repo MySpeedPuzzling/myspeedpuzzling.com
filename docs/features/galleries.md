@@ -1687,7 +1687,8 @@ Visibility in G2 is "Only me" or "Anyone with the link" (chosen people and the p
   where the picked finishes are, "New gallery" carrying them, or the lock) and the POSTs `gallery_add_items`,
   `gallery_visibility`, `gallery_delete`, `gallery_reset_link`, `gallery_remove_item`, `gallery_cover`,
   `gallery_reorder` (JSON). Every owner route goes through `Services\Gallery\GalleryOwnerRequest` (flag, CSRF token
-  `gallery-manage`, limiter `gallery_write` 300 an hour per player) and asks `GalleryAccess::canEdit()` - never
+  `gallery-manage`, limiter `gallery_write` 300 an hour per player; `gallery_reorder` has its own `gallery_reorder`, 120
+  a minute - every drag or arrow tap saves the order) and asks `GalleryAccess::canEdit()` - never
   `canView()`, which an admin passes by id. Owner pages send `private, no-store` + `X-Robots-Tag: noindex, nofollow`.
 - The token page of an album: the title, the description (`|nl2br`), the finishes in the owner's order (the tiles of
   `result_photos/_tiles.html.twig` with `open_results` / `add_to_gallery: 'none'`), Manage → `my_gallery`; the card
@@ -1710,7 +1711,12 @@ Visibility in G2 is "Only me" or "Anyone with the link" (chosen people and the p
   (`my_galleries` +2, `my_gallery` +2, `gallery_pick` +2, `photos_select` +1, an album's token page 3 for a guest),
   `GalleriesFlagOffTest` (every new route 404s, the benefit listed only while on), and new cases in
   `PrivateProfileCanaryTest` (albums by link), `HtmlEscapingCanaryTest` (title and description),
-  `NativeAppPurchaseCanaryTest` (My galleries and New gallery at the cap offer nothing in the apps).
+  `NativeAppPurchaseCanaryTest` (My galleries and New gallery at the cap offer nothing in the apps),
+  `GalleryAccessCanaryTest` (an album's 404 matrix on `/g/`, the page and the card - Only me, reset, hidden by
+  moderators, Paused - and no secret puzzle, needing verification or imported finish on its page or card),
+  `BlocklistCanaryTest` (an album of a blocked player either way, a pair with a blocked player in somebody's album),
+  `CopyPhotosPrivacyCanaryTest` (an album's token page and the owner's album pages), `SerializedByLockMessagesTest`
+  (creates, deletes and the wall's sharing of one owner share `gallery-owner-<id>`: two creates never pass the cap).
 
 **Acceptance (§10.3 G2):** a free player's 4th gallery is refused with the lock, a member's allowed; a lapsed member
 keeps hers (and can fill and share them) and sees the lapsed line; the order survives a reload; deleting a result
@@ -1726,8 +1732,13 @@ a pair/team result: the item is gone for others and reads "No longer your result
 - `gallery_visibility` is a POST only: who sees an album is chosen on the sharing card of `my_gallery` (the
   `photo_wall` pattern of G1) and on New gallery's radio rows; no separate GET modal. The private warning on `my_gallery`
   is a static Bootstrap dialog with N (the G1 precedent); on New gallery it is the same dialog re-rendered (422) with
-  "Share by link" as the confirm, and its text names "the photos in this gallery that you show to others" (a new
-  gallery has no count yet).
+  "Share by link" as the confirm. From "Add to gallery" (`?results=`) it names N - the photos of the picked finishes a
+  guest with the link would see (`GetGalleryEligibleResults::countsForNewGallery()`, the owner page's "shown" rule) -
+  and "N finishes go into it." counts only the eligible ones; with no finish picked (or none shown) its text names
+  "the photos in this gallery that you show to others" (`text_new`).
+- New / Edit gallery on iOS is the web sheet (`data-modal-sheet`) with × in its header and Cancel / Create in its
+  footer, and the visibility as radio rows - not §6.7's Cancel / Create in the sheet header with a checkmark list
+  (TODO; for the native walk).
 - `GalleryItemState` has two reasons more than §3.2's five badges: `NoPhoto` (every photo taken off) and
   `PrivateTeammate` ("A player of this result keeps their profile private" - the switch is on, another member is
   private, so the everyone fragment hides it).
@@ -1776,4 +1787,15 @@ drag on `my_gallery` in both apps (and that it never starts a scroll or pull-to-
 `my_gallery` / `gallery_pick` / `photos_select`, the viewer's "Add to gallery" opening the modal over the viewer (iOS
 swipe-down, Android Back), the private warning dialog on `my_gallery` with Android Back, the lock without a membership
 link in a binary that does not sell, the `visit` after New gallery pushing one screen (Back returns to My galleries),
-My galleries from the You page.
+My galleries from the You page, the "Add to gallery" modal at the cap in a binary that does not sell (no Membership
+link), New gallery from "Add to gallery" for a private player - the warning with N in the iOS sheet and in the Android
+full-screen dialog (system Back closes it first) - and the iOS sheet's ×-in-header / Cancel-Create-in-footer layout
+(the deviation above).
+
+**Review fixes (2026-12-08):** album cases in `GalleryAccessCanaryTest`, `BlocklistCanaryTest` and
+`CopyPhotosPrivacyCanaryTest`; New gallery's private warning names N and "N finishes go into it." counts the eligible
+ones; the token page's tiles pass `add_to_gallery: 'none'`; `gallery.my.lead` reworded ("Your photo link and your
+galleries.", 6 locales); `gallery_reorder` has its own limiter (120 a minute) so arranging a large album never spends
+the other changes' 300 an hour; the lock key of the owner's gallery messages pinned (`SerializedByLockMessagesTest`) and
+two creates started below the cap pinned (`GalleryAlbumHandlersTest`). Browser walk of the warning with N: a private
+walk player, New gallery from "Add to gallery" in the modal.

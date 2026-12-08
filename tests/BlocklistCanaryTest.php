@@ -598,6 +598,76 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * Albums (docs/features/galleries.md §3.2, G2): an album of a blocked player - or of a player who blocked the viewer -
+     * is the one 404 page by its link, while a bystander opens it; and a pair with a player the viewer blocked is
+     * nowhere in somebody else's album (Michael is on Jane's allow list, so he sees John's pair with her until he blocks
+     * her)
+     */
+    public function testAnAlbumOfABlockedPlayerIsNotThereEitherWayAndAPairWithThemIsNowhereInAnAlbum(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $photo = static function (string $timeId, string $path) use ($connection): void {
+            $connection->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id', ['path' => $path, 'id' => $timeId]);
+            $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ') ON CONFLICT (puzzle_solving_time_id) DO UPDATE SET photos_public = true', ['id' => $timeId]);
+        };
+        /** @param list<string> $resultIds */
+        $album = static function (string $ownerId, array $resultIds) use ($bus, $connection): string {
+            $id = Uuid::uuid7()->toString();
+            $bus->dispatch(new \SpeedPuzzling\Web\Message\CreateGallery($id, $ownerId, 'Album', null, \SpeedPuzzling\Web\Value\GalleryVisibility::Link, resultIds: $resultIds));
+            $token = $connection->fetchOne('SELECT share_token FROM gallery WHERE id = :id', ['id' => $id]);
+            self::assertIsString($token);
+
+            return '/en/gallery/' . $token;
+        };
+        $photo(PuzzleSolvingTimeFixture::TIME_24, 'players/blocked/album-blocked.jpg');
+        $photo(PuzzleSolvingTimeFixture::TIME_18, 'players/blocker/album-blocker.jpg');
+        $photo(PuzzleSolvingTimeFixture::TIME_12, 'players/p/album-pair.jpg');
+        $photo(PuzzleSolvingTimeFixture::TIME_08, 'players/p/album-john.jpg');
+        $blockedsAlbum = $album(self::BLOCKED, [PuzzleSolvingTimeFixture::TIME_24]);
+        $blockersAlbum = $album(self::BLOCKER, [PuzzleSolvingTimeFixture::TIME_18]);
+        $johnsAlbum = $album(PlayerFixture::PLAYER_REGULAR, [PuzzleSolvingTimeFixture::TIME_12, PuzzleSolvingTimeFixture::TIME_08]);
+        $this->block();
+
+        // The bystander opens both albums - the canary sings
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        foreach ([$blockedsAlbum => 'album-blocked.jpg', $blockersAlbum => 'album-blocker.jpg'] as $url => $file) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertStringContainsString($file, (string) $browser->getResponse()->getContent(), 'No canary: the album shows no photo.');
+        }
+
+        // The blocker does not get the blocked player's album, nor the blocked player the blocker's
+        foreach ([[self::BLOCKER, $blockedsAlbum, self::BLOCKED_NAME], [self::BLOCKED, $blockersAlbum, self::BLOCKER_NAME]] as [$viewer, $url, $ownerName]) {
+            $browser->getCookieJar()->clear();
+            TestingLogin::asPlayer($browser, $viewer);
+            $browser->request('GET', $url);
+            self::assertResponseStatusCodeSame(404, $viewer);
+            self::assertStringNotContainsString($ownerName, (string) $browser->getResponse()->getContent());
+            self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+        }
+
+        // John's album: Michael (the blocker) sees the pair with Jane, his friend, until he blocks her
+        $browser->getCookieJar()->clear();
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', $johnsAlbum);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('album-pair.jpg', (string) $browser->getResponse()->getContent(), 'No canary: the friend does not see the pair.');
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => PlayerFixture::PLAYER_PRIVATE],
+        );
+        $browser->request('GET', $johnsAlbum);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('album-john.jpg', $content, 'John\'s own finish stays');
+        self::assertStringNotContainsString('album-pair.jpg', $content, 'A pair with a blocked player in an album');
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $content);
+    }
+
+    /**
      * The favorite puzzlers page is the owner's alone, so there is no bystander to compare with: the blocker sees the
      * follower until the block, and never after it.
      */

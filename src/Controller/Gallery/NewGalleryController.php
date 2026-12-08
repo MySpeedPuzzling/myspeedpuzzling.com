@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\PrivateOwnerMustConfirmLink;
 use SpeedPuzzling\Web\FormData\GalleryFormData;
 use SpeedPuzzling\Web\FormType\GalleryFormType;
 use SpeedPuzzling\Web\Message\CreateGallery;
+use SpeedPuzzling\Web\Query\GetGalleryEligibleResults;
 use SpeedPuzzling\Web\Query\GetPlayerGalleries;
 use SpeedPuzzling\Web\Services\Gallery\GalleryMembershipCap;
 use SpeedPuzzling\Web\Value\GalleryResultIds;
@@ -31,13 +32,15 @@ use Symfony\UX\Turbo\TurboBundle;
  * dialog on Android), a full page otherwise. `?results=` carries the finishes "Add to gallery" picked - they go in with
  * the new album. At the cap the form is the lock (never-member / lapsed words, the membership link only where
  * membership is sold). A private player choosing "Anyone with the link" reads the warning in the same dialog and
- * confirms it with an explicit tap (`privateOwnerConfirmed`). Saved: the modal closes and the new gallery opens.
+ * confirms it with an explicit tap (`privateOwnerConfirmed`); it names how many photos of the picked finishes a guest with
+ * the link would see (D5). Saved: the modal closes and the new gallery opens.
  */
 final class NewGalleryController extends AbstractController
 {
     public function __construct(
         readonly private GalleryOwnerRequest $galleryOwnerRequest,
         readonly private GetPlayerGalleries $getPlayerGalleries,
+        readonly private GetGalleryEligibleResults $getGalleryEligibleResults,
         readonly private GalleryMembershipCap $galleryMembershipCap,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
@@ -115,6 +118,9 @@ final class NewGalleryController extends AbstractController
         }
 
         $status = $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK;
+        // The finishes that really go in, and the N of the private owner's warning (D5): what a guest with the link
+        // would see of them - only asked when "Add to gallery" picked some
+        [$resultsCount, $shownPhotos] = $resultIds === [] ? [0, 0] : $this->getGalleryEligibleResults->countsForNewGallery($owner->playerId, $resultIds);
 
         return GalleryOwnerRequest::ownersOnly($this->render($isModal ? 'gallery/_form_modal.html.twig' : 'gallery/form_page.html.twig', [
             'form' => $form,
@@ -123,7 +129,8 @@ final class NewGalleryController extends AbstractController
             'gallery_title' => null,
             'lock' => $lock,
             'albums' => $albums,
-            'results_count' => count($resultIds),
+            'results_count' => $resultsCount,
+            'shown_photos' => $shownPhotos,
             'must_confirm' => $mustConfirm,
             'owner_is_private' => $owner->isPrivateProfile,
             'link' => GalleryVisibility::Link,

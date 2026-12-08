@@ -320,6 +320,35 @@ final class AlbumFlowTest extends WebTestCase
     }
 
     /**
+     * New gallery from "Add to gallery" (D5, §6.6): a private player's warning names how many photos of the picked
+     * finishes a guest with the link would see - here 2 of TIME_37 (shown to others), none of TIME_02 ("Only you"); John's
+     * TIME_06 does not go in at all, so "2 finishes go into it." - and the new gallery shows exactly that many
+     */
+    public function testAPrivatePlayersWarningNamesHowManyPhotosOfThePickedFinishesGoOut(): void
+    {
+        $browser = $this->browser();
+        $this->photos(PuzzleSolvingTimeFixture::TIME_37, 'jane', 2, true);
+        $this->photos(PuzzleSolvingTimeFixture::TIME_02, 'jane-only', 1, false);
+        $this->photos(PuzzleSolvingTimeFixture::TIME_06, 'six', 1, true);
+        TestingLogin::asPlayer($browser, self::JANE);
+
+        $page = $this->page($browser, '/en/my-galleries/new?results=' . implode(',', [PuzzleSolvingTimeFixture::TIME_37, PuzzleSolvingTimeFixture::TIME_02, PuzzleSolvingTimeFixture::TIME_06]));
+        self::assertStringContainsString('2 finishes go into it.', $page->text());
+        $form = $page->filter('[data-testid="gallery-form-submit"]')->form();
+        $form['gallery_form[title]'] = 'Hers';
+        $form['gallery_form[visibility]'] = 'link';
+        $page = $browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('will see these 2 photos', $page->filter('[data-testid="gallery-private-warning-count"]')->text());
+
+        $browser->submit($page->filter('[data-testid="gallery-form-submit"]')->form());
+        self::assertResponseStatusCodeSame(303);
+        $manage = $browser->followRedirect();
+        self::assertStringContainsString('2 photos', $manage->filter('[data-testid="my-gallery-counts"]')->text(), 'The warning\'s N is what the link shows');
+        self::assertSame([PuzzleSolvingTimeFixture::TIME_37, PuzzleSolvingTimeFixture::TIME_02], $this->itemIds($this->galleryIdOf(self::JANE, 'Hers')));
+    }
+
+    /**
      * @param list<string> $resultIds
      */
     private function create(string $ownerId, string $title, GalleryVisibility $visibility = GalleryVisibility::OnlyMe, array $resultIds = []): string

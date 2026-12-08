@@ -18406,7 +18406,7 @@ gallery:
     my:
         title: "マイギャラリー"
         native_title: "マイギャラリー"
-        lead: "リンクでほかの人と共有しているもの。"
+        lead: "写真のリンクとあなたのギャラリー。"
         wall_title: "写真を共有"
         wall_text: "ほかの人に見せている完成パズルの写真すべてへのリンク1つ。"
         not_shared: "未共有"

@@ -18696,7 +18696,7 @@ gallery:
     my:
         title: "My galleries"
         native_title: "My galleries"
-        lead: "What you share with others by link."
+        lead: "Your photo link and your galleries."
         wall_title: "Share my photos"
         wall_text: "One link to every photo of your finished puzzles that you show to others."
         not_shared: "Not shared"

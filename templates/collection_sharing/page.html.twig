@@ -108,13 +108,19 @@
     {% else %}
         <ul class="list-group" data-testid="collection-sharing-list">
             {% for viewer in viewers %}
+                {# A viewer private to the owner (chosen by their code) is a masked row: no name, picture, country or profile link #}
+                {% set viewer_name = viewer.isPrivate ? ('secret_puzzler_name'|trans ~ ' #' ~ viewer.playerCode|upper) : player_display_name(viewer.playerName, viewer.playerCode) %}
                 <li class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2">
                     <div class="d-flex align-items-center min-width-0">
                         <div class="me-2 me-sm-3 flex-shrink-0">
                             {{ include('messaging/_avatar.html.twig', {avatar: viewer.playerAvatar, size: 44}) }}
                         </div>
                         <div class="min-width-0">
-                            <a class="fw-bold d-block text-truncate" href="{{ path('player_profile', {playerId: viewer.playerId}) }}">{{ player_display_name(viewer.playerName, viewer.playerCode) }}</a>
+                            {% if viewer.isPrivate %}
+                                <span class="fw-bold d-block text-truncate" data-testid="collection-sharing-masked">{{ 'secret_puzzler_name'|trans }}</span>
+                            {% else %}
+                                <a class="fw-bold d-block text-truncate" href="{{ path('player_profile', {playerId: viewer.playerId}) }}">{{ viewer_name }}</a>
+                            {% endif %}
                             <span class="fs-sm text-muted">
                                 #{{ viewer.playerCode|upper }}
                                 {% if viewer.playerCountry is not null %}
@@ -130,7 +136,7 @@
                     </div>
                     <form action="{{ path('collection_sharing_remove', {collectionId: route_collection_id, playerId: viewer.playerId}) }}" method="post" class="flex-shrink-0">
                         <input type="hidden" name="_token" value="{{ csrf }}">
-                        <button type="submit" class="btn btn-sm btn-outline-secondary collection-sharing-target" aria-label="{{ 'collection_sharing.remove_label'|trans({'%name%': player_display_name(viewer.playerName, viewer.playerCode)}) }}">{{ 'collection_sharing.remove'|trans }}</button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary collection-sharing-target" aria-label="{{ 'collection_sharing.remove_label'|trans({'%name%': viewer_name}) }}">{{ 'collection_sharing.remove'|trans }}</button>
                     </form>
                 </li>
             {% endfor %}

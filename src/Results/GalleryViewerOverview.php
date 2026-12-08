@@ -20,6 +20,8 @@ readonly final class GalleryViewerOverview
         public null|string $playerAvatar,
         /** The owner's profile is public, or this person is on its allow list - otherwise they cannot open it (§3.2) */
         public bool $seesProfile,
+        /** Private to the owner (PrivateProfileAccess): name, country and picture are null - a masked row */
+        public bool $isPrivate = false,
     ) {
     }
 }

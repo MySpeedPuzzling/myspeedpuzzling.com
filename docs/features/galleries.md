@@ -1809,11 +1809,15 @@ every new route answers 404 before anything is read and the touched pages are by
 - Visibility: `GalleryVisibility::offeredForAlbums()` = all four (Only me, Chosen people, Anyone with the link, On my
   profile) - New gallery's radio rows, `gallery_visibility`, `CreateGallery` / `ChangeGalleryVisibility`. The photo wall
   keeps its own rules (link or nothing). Neither Chosen nor the profile needs a private owner's warning (both need the
-  allow list for a private owner); leaving the link for them ends it, and the profile never turns into a link (entering
-  the link takes a new token, D15 - pinned in `GalleryAlbumHandlersTest`).
+  allow list for a private owner); leaving the link for Chosen ends it ("Stop sharing?" asks first), and so does leaving
+  it for a private owner's profile - a public owner's profile album opens for everybody, the old link too, so that switch
+  asks nothing (`GallerySharingFlowTest`). The profile never turns into a link (entering the link takes a new token,
+  D15 - pinned in `GalleryAlbumHandlersTest`).
 - Chosen people: `ShareGalleryWith` / `StopSharingGalleryWith` (lock `gallery-<id>`, the `ShareCollectionWith` rules:
   yourself and repeats do nothing, ≤ `GalleryViewer::MAX_PER_GALLERY` = 200, no block check on write), `GetGalleryViewers`
-  (with `seesProfile`). Pages (`src/Controller/GallerySharing/`, `templates/gallery_sharing/`): `gallery_sharing`
+  (with `seesProfile`; a chosen person private to the owner - anybody can choose a private player by their code - is a
+  masked row: "Hidden Puzzler" + code, no name, picture, country or profile link, `PrivateProfileAccess` in SQL; the same
+  fix in `GetCollectionViewers`, review 2026-12-08). Pages (`src/Controller/GallerySharing/`, `templates/gallery_sharing/`): `gallery_sharing`
   "Who can see “…”" (the collections' player picker and favourites one tap away, where the album stands with "Show it
   to them only" when it is not Chosen yet, and for a private owner "X won't see it: your profile is private and X is
   not on your list" with **Add to my list** - `gallery_sharing_allow_profile` dispatches the allow list's own
@@ -1837,8 +1841,9 @@ every new route answers 404 before anything is read and the touched pages are by
   (`AlbumItemsSource` + `listedPhotos()`: D3 on read, not needing verification, a tracker, `sqlShownInOwnersGallery()`
   for the viewer - every other member masked for them -, `HiddenPlayers` on tracker and team; the owner's own view the
   everyone fragment) - pinned against the gallery page for a guest, a stranger, the friend on the allow list (also after
-  he blocks the private teammate) and the owner (`ProfileGalleriesParityTest`). A Chosen album listed for who the viewer
-  is calls `GalleryAccess::noteSharedGalleryShown()` (→ `no-store`).
+  he blocks the private teammate) and the owner (`ProfileGalleriesParityTest`). An album listed for who the viewer is (a
+  Chosen one, or any of a private owner's for her allow list) calls `GalleryAccess::noteSharedGalleryShown()` (→
+  `no-store`; `GalleryAccessCanaryTest` reads the lock itself, with a public owner's profile album as the control).
 - The prompt (§4.1): `ResultPhotosPublicSwitch` - the one writer of a result's "Show to others" switch, extracted from
   `SetResultPhotosPublicHandler` (which now calls it) - and `ShowResultsPhotosToOthers(playerId, galleryId)` (lock
   `gallery-<id>`): the handler reads the album's items itself (`GetGalleryShareReadiness`, never ids from a browser) and
@@ -1962,8 +1967,7 @@ Screenshots in the PR.
   for links).
 - `GetPlayerGalleries` left the `SuspiciousTimeQueryCoverageTest` / `TrackerlessTimeQueryCoverageTest` lists: it now
   carries both markers (`onProfile()` / `sharedWith()`); `ownedBy()` stays owner-only as before.
-- `NativeTitlesTest` covers `player_galleries`; `gallery_sharing` needs an album of the viewer and is not in its list
-  (its title "Who can see it" and the 5 translations are under 22 columns).
+- `NativeTitlesTest` covers `player_galleries` and `gallery_sharing` (an album of the signed-in member, made once).
 - Legal texts: not changed - the proposal (English, where each line goes, fitted to the E2 proposal) is named in the PR;
   `privacy-answers.md` unchanged (the PR says what changes there; Jan decides).
 
@@ -1975,3 +1979,11 @@ dialog from Chosen / profile, the profile's galleries row scrolling sideways (iO
 place shows a new album), `player_galleries` native title, a chosen viewer opening a `/g/` link signed out in the app
 (the sign-in, then My galleries "Shared with you"), "Report gallery" as the modal over the gallery page in the apps, and
 "Block this player" from a gallery (the screen stack after the redirect home).
+
+**Review fixes (2026-12-08, second review):** the people page named a private player chosen by her code (anybody may
+choose people, the search finds her id masked) - `GetGalleryViewers` and `GetCollectionViewers` now mask her in SQL
+(`PrivateProfileCanaryTest`); "On my profile" from a public owner's link asks no "Stop sharing?" (the link keeps
+working there); the shared-cache lock also covers a private owner's profile albums for her allow list (read through
+`GalleryAccess::hasShownSharedGallery()` in `GalleryAccessCanaryTest`, which also pins "Report gallery" by id: a link
+never without its proof, Chosen / profile exactly when the album opens); `gallery_sharing` in `NativeTitlesTest`. The
+allow list page's own list (`GetPrivateProfileViewers`, members only, older) has the same shape - `docs/TODO.md`.

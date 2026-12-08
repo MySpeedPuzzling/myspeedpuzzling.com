@@ -337,6 +337,25 @@ final class GallerySharingFlowTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    /**
+     * Leaving "Anyone with the link" asks "Stop sharing?" only when the link stops: always for Chosen people, for the
+     * profile only of a private owner - a public owner's album opens for everybody there, the old link too
+     */
+    public function testLeavingTheLinkAsksToStopItOnlyWhenTheLinkStops(): void
+    {
+        $browser = $this->browser();
+
+        foreach ([self::JOHN => false, self::JANE => true] as $owner => $profileStopsTheLink) {
+            $album = $this->create($owner, 'Linked', GalleryVisibility::Link);
+            $this->as($browser, $owner);
+            $manage = $this->page($browser, '/en/my-galleries/' . $album);
+            $confirmOf = static fn (string $testid): null|string => $manage->filter('[data-testid="' . $testid . '"]')->ancestors()->first()->attr('data-turbo-confirm');
+
+            self::assertNotNull($confirmOf('my-gallery-to-chosen'), "{$owner}: Chosen people end the link");
+            self::assertSame($profileStopsTheLink, $confirmOf('my-gallery-to-profile') !== null, "{$owner}: the profile");
+        }
+    }
+
     public function testBlockThisPlayerBlocksTheOwnerOnlyFromWhatTheViewerSees(): void
     {
         $browser = $this->browser();

@@ -167,7 +167,8 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   `HtmlEscapingCanaryTest`, `NativeAppPurchaseCanaryTest`, `GalleriesFlagOffTest`. New gallery from "Add to gallery":
   a private owner's warning names N (`GetGalleryEligibleResults::countsForNewGallery()`, D5).
 - **Chosen people, profile, prompt, reports (G3)**: `ShareGalleryWith` / `StopSharingGalleryWith` (lock `gallery-<id>`,
-  ≤ 200, no block check on write) + `GetGalleryViewers`; `gallery_sharing` `/{_locale}/my-galleries/{id}/people`
+  ≤ 200, no block check on write) + `GetGalleryViewers` (a person private to the owner = masked row, as in
+  `GetCollectionViewers`); `gallery_sharing` `/{_locale}/my-galleries/{id}/people`
   (+ `/people/{playerId}/add|remove|allow-profile`; "X won't see it" + Add to my list = `AllowPrivateProfileViewer`
   behind the allow list's members gate - never an unmask). "Shared with you" = `GetPlayerGalleries::sharedWith()`.
   Profile: `GetPlayerProfile::byId()` `has_profile_galleries` EXISTS (viewer inlined, `GalleryAccess` / `GalleriesFeature`

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\GalleryViewerOverview;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Value\CountryCode;
 
 /**
@@ -17,13 +18,15 @@ readonly final class GetGalleryViewers
 {
     public function __construct(
         private Connection $database,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
     /**
      * Newest first. `seesProfile` = the owner's profile is public, or the person is on its allow list - a chosen person
      * of a private owner opens the album only then ("X won't see it", §3.2). An admin-imposed block is invisible to the
-     * owner everywhere else, so it does not thin out this list either.
+     * owner everywhere else, so it does not thin out this list either. A chosen person who is private to the owner (anybody
+     * can choose a private player by their code) is a masked row: no name, country or picture (PrivateProfileAccess).
      *
      * @return list<GalleryViewerOverview>
      */
@@ -33,13 +36,16 @@ readonly final class GetGalleryViewers
             return [];
         }
 
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('viewer');
+
         $query = <<<SQL
 SELECT
     viewer.id AS player_id,
     viewer.code AS player_code,
-    viewer.name AS player_name,
-    viewer.country AS player_country,
-    viewer.avatar AS player_avatar,
+    CASE WHEN {$isPrivate} THEN NULL ELSE viewer.name END AS player_name,
+    CASE WHEN {$isPrivate} THEN NULL ELSE viewer.country END AS player_country,
+    CASE WHEN {$isPrivate} THEN NULL ELSE viewer.avatar END AS player_avatar,
+    {$isPrivate} AS is_private,
     (
         owner.is_private = false
         OR EXISTS (
@@ -62,6 +68,7 @@ SQL;
          *     player_name: null|string,
          *     player_country: null|string,
          *     player_avatar: null|string,
+         *     is_private: bool,
          *     sees_profile: bool,
          * }> $rows
          */
@@ -77,6 +84,7 @@ SQL;
             playerCountry: CountryCode::fromCode($row['player_country']),
             playerAvatar: $row['player_avatar'],
             seesProfile: $row['sees_profile'],
+            isPrivate: $row['is_private'],
         ), $rows);
     }
 }

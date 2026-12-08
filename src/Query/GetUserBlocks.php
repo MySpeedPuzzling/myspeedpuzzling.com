@@ -20,7 +20,8 @@ readonly final class GetUserBlocks
      * The blocks the player made themselves - never the admin-imposed ones, which they must not
      * learn about (see docs/features/player-blocklist.md). `blocked_is_private` = the blocked player is masked for the
      * viewer (PrivateProfileAccess) - somebody blocked from what they shared (a gallery, docs/features/galleries.md §4.3
-     * "Block from content") whose profile the blocker never saw: the list shows them without their code and country.
+     * "Block from content") whose profile the blocker never saw: the list shows them masked - their code, never their
+     * name, picture or country.
      *
      * @return array<array{blocked_id: string, blocked_name: null|string, blocked_code: string, blocked_avatar: null|string, blocked_country: null|string, blocked_at: string, blocked_is_private: bool}>
      */

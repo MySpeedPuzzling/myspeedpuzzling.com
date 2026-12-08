@@ -315,7 +315,7 @@ SQL;
         foreach ($galleries as $gallery) {
             // Shown because of who the viewer is: chosen, or on a private owner's allow list (a public owner's profile
             // album is everybody's) - never through a shared cache
-            if ($ownersView === false && $gallery->visibility === GalleryVisibility::Chosen) {
+            if ($ownersView === false && ($gallery->visibility === GalleryVisibility::Chosen || $this->privateProfileAccess->isRevealed($gallery->ownerId))) {
                 $this->galleryAccess->noteSharedGalleryShown();
             }
         }

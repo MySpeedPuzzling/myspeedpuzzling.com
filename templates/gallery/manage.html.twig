@@ -134,7 +134,8 @@
                     {% endif %}
                 {% endif %}
                 {% if visibility != 'profile' %}
-                    {{ _self.visibility_form(gallery.galleryId, csrf, 'profile', 'gallery.visibility.profile'|trans, 'btn btn-outline-primary btn-sm', 'my-gallery-to-profile', false, gallery.linkWorks()) }}
+                    {# A public owner's link keeps working on the profile (everybody opens the album there): no "stops working" #}
+                    {{ _self.visibility_form(gallery.galleryId, csrf, 'profile', 'gallery.visibility.profile'|trans, 'btn btn-outline-primary btn-sm', 'my-gallery-to-profile', false, gallery.linkWorks() and owner.isPrivateProfile) }}
                 {% endif %}
             </div>
 

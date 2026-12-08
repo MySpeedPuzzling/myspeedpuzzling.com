@@ -9,7 +9,8 @@ allowed-tools: Bash, Read
 
 Catalogue corrections land as **change proposals**, never as SQL: a moderator approves or rejects them in
 `/admin/puzzle-change-requests`, and the decision is logged in `puzzle_moderation_decision` like any other.
-The proposal is filed as the player in `INTERNAL_API_REVIEWER_PLAYER_ID` (Jan's player on production).
+The proposal is filed as the player in `INTERNAL_API_REVIEWER_PLAYER_ID` (Jan's player on production), or as the
+player in `reporterId` when a person found it.
 
 Spec: `docs/features/internal-api.md` § Puzzle change requests. Token handling as in the `internal-api` skill
 (read `INTERNAL_API_TOKEN` from `.env.local` at call time, never print it, default to production).
@@ -26,6 +27,7 @@ filed against it, and approving with it refuses a puzzle that changed since.
 | Field | Notes |
 |---|---|
 | `puzzleId` | required |
+| `reporterId` | optional - the player to file it as (an existing player's id, `400` otherwise); left out = the reviewer player. Use it when a person found the problem (a moderator's report), so the approval's karma and notification are theirs |
 | `name`, `manufacturerId`, `piecesCount`, `ean`, `identificationNumber` | optional - **a field left out keeps the puzzle's current value**, so the review shows only your change |
 | `alternativeNames` | optional - the **whole list** of the other names as it should end up: `[{"name": "Kruh barev: Mušle", "language": "cs"}, …]` |
 | `nameLanguage` | optional - the main title's BCP 47 language when the box has no English title (`"cs"`, `"pt-BR"`), `null` = English or not known |

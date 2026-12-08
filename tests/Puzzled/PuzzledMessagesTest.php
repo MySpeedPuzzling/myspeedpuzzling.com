@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Puzzled;
 
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\TranslatorBagInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Puzzled 2026 (docs/features/puzzled-2026.md) speaks all six languages: every `puzzled.*` text exists in each of them
@@ -18,8 +19,7 @@ final class PuzzledMessagesTest extends KernelTestCase
 
     public function testEveryTextExistsInEveryLanguageWithTheSamePlaceholders(): void
     {
-        $translator = self::getContainer()->get('translator');
-        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
+        $translator = self::getContainer()->get(TranslatorInterface::class);
 
         $english = self::puzzledMessages($translator, 'en');
         self::assertGreaterThan(100, count($english));
@@ -57,10 +57,16 @@ final class PuzzledMessagesTest extends KernelTestCase
      */
     private static function puzzledMessages(TranslatorBagInterface $translator, string $locale): array
     {
-        $all = $translator->getCatalogue($locale)->all('messages');
+        $messages = [];
 
         // The catalogue of a locale has no fallback in it: only its own texts
-        return array_filter($all, static fn (string $key): bool => str_starts_with($key, 'puzzled.'), ARRAY_FILTER_USE_KEY);
+        foreach ($translator->getCatalogue($locale)->all('messages') as $key => $message) {
+            if (is_string($message) && str_starts_with((string) $key, 'puzzled.')) {
+                $messages[(string) $key] = $message;
+            }
+        }
+
+        return $messages;
     }
 
     /**

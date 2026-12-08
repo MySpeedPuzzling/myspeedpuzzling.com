@@ -60,6 +60,11 @@
         <twig:ProfileCompletion class="mb-3" />
     {% endif %}
 
+    {# Puzzled 2026, the year-in-review story: on the player's OWN profile only, for whom the gate lets in (docs/features/feature_flags.md "PUZZLED_2026") #}
+    {% if is_own_profile and puzzled_visible() %}
+        {{ include('puzzled/_entry_card.html.twig', {placement: 'profile'}) }}
+    {% endif %}
+
     {# Near the top: the member's achievements, best first (the owner's free-account line otherwise) #}
     <twig:AchievementsShowcase :player="player" class="mb-3" />
 

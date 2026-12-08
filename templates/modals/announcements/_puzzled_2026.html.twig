@@ -1,0 +1,42 @@
+{# Announcement modal "puzzled_2026" (docs/features/announcement-modals.md): the year-in-review story announced once,
+   web only. Stays in the code for good - Puzzled2026AnnouncementRule decides who gets it (the story visible to the
+   viewer AND its own switch PUZZLED_2026_ANNOUNCEMENT on, docs/features/feature_flags.md) and ResolveAnnouncementModal
+   that nobody gets it twice. "Puzzled 2026" is the brand name - never translated. #}
+<div
+    class="modal fade"
+    tabindex="-1"
+    role="dialog"
+    id="announcement-modal"
+    aria-labelledby="announcement-modal-title"
+    data-controller="autoshow-modal"
+    data-autoshow-modal-seen-url-value="{{ path('announcement_modal_seen') }}"
+    data-autoshow-modal-name-value="{{ announcement.value }}"
+>
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content overflow-hidden">
+            {# The brand's accent: one thin coral → indigo line on top #}
+            <div style="height: 4px; background: linear-gradient(90deg, #fe696a, #4e54c8);" aria-hidden="true"></div>
+
+            <div class="modal-header border-0 pb-0">
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+            </div>
+
+            <div class="modal-body text-center pt-0 px-4 pb-4">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-white mb-3 fs-2" style="width: 4rem; height: 4rem; background: linear-gradient(135deg, #fe696a, #4e54c8);" aria-hidden="true"><i class="bi bi-stars"></i></span>
+
+                <h5 class="modal-title h4 mb-2" id="announcement-modal-title">{{ 'puzzled.announcement.title'|trans({'%name%': 'Puzzled 2026'}) }}</h5>
+
+                <p class="mb-4">{{ 'puzzled.announcement.text'|trans }}</p>
+
+                <div class="d-flex flex-column align-items-center gap-2">
+                    {# A plain navigation: the story is a standalone page with its own assets (a Turbo visit would load it twice) #}
+                    <a href="{{ path('puzzled_story') }}" class="btn btn-primary btn-shadow" data-turbo="false" data-testid="puzzled-announcement-watch">{{ 'puzzled.announcement.watch'|trans }}</a>
+
+                    <button type="button" class="btn btn-link btn-sm text-muted" data-bs-dismiss="modal">{{ 'puzzled.announcement.later'|trans }}</button>
+                </div>
+
+                <p class="text-muted small mt-3 mb-0">{{ 'puzzled.announcement.find_it_later'|trans }}</p>
+            </div>
+        </div>
+    </div>
+</div>

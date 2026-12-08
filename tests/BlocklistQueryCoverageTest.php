@@ -151,6 +151,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetSuspiciousTimesOverview' => self::ADMIN,
         'GetTableLayoutForRound' => self::ORGANISER,
         'GetUserBlocks' => 'The blocklist itself.',
+        'GetYearRecapFacts' => 'Puzzled (docs/features/puzzled-2026.md): reads only the player\'s own streak opt-out from `player`; the co-puzzlers it stores are raw ids of a stored payload, resolved per viewer by GetYearRecap (HiddenPlayers + PrivateProfileAccess) - never shown from here.',
         'GetUserPuzzleStatuses' => self::BILATERAL,
         'GetUserSolvedPuzzles' => self::OWN_DATA,
         'GetXpLaunchVerification' => self::AGGREGATE,

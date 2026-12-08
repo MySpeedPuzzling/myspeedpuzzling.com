@@ -105,11 +105,34 @@ SQL;
      */
     public function activeDaysInMonth(string $playerId, int $year, int $month): array
     {
+        [$monthStart, $monthEnd] = $this->monthBounds($year, $month);
+
+        return $this->activeDaysBetween($playerId, $monthStart, $monthEnd);
+    }
+
+    /**
+     * The active days of a whole year - the same rule as the calendar's months, so "Puzzled" (GetYearRecapFacts) never
+     * disagrees with the profile calendar.
+     *
+     * @return list<string> Sorted ascending list of unique 'Y-m-d' strings the player was active within the given year.
+     * @throws PlayerNotFound
+     */
+    public function activeDaysInYear(string $playerId, int $year): array
+    {
+        $yearStart = new DateTimeImmutable(sprintf('%04d-01-01 00:00:00', $year));
+
+        return $this->activeDaysBetween($playerId, $yearStart, $yearStart->modify('last day of december')->setTime(23, 59, 59));
+    }
+
+    /**
+     * @return list<string>
+     * @throws PlayerNotFound
+     */
+    private function activeDaysBetween(string $playerId, DateTimeImmutable $from, DateTimeImmutable $to): array
+    {
         if (Uuid::isValid($playerId) === false) {
             throw new PlayerNotFound();
         }
-
-        [$monthStart, $monthEnd] = $this->monthBounds($year, $month);
 
         $query = <<<SQL
 SELECT DISTINCT to_char(finished_at, 'YYYY-MM-DD') AS day
@@ -131,8 +154,8 @@ SQL;
         /** @var list<array{day: string}> $rows */
         $rows = $this->database->executeQuery($query, [
             'playerId' => $playerId,
-            'dateFrom' => $monthStart->format('Y-m-d H:i:s'),
-            'dateTo' => $monthEnd->format('Y-m-d H:i:s'),
+            'dateFrom' => $from->format('Y-m-d H:i:s'),
+            'dateTo' => $to->format('Y-m-d H:i:s'),
         ])->fetchAllAssociative();
 
         return array_map(static fn (array $row): string => $row['day'], $rows);

@@ -13,7 +13,7 @@
       - open_results (default true): false = the viewer offers neither "Open the result" nor "Report photo" - the
         `gallery` variant of docs/features/galleries.md §6.2: a private owner's shared gallery seen by somebody their
         profile is masked for (no result URL, no player id in any `data-*`, no profile link - show_player false)
-      - add_to_gallery (galleries on, a signed-in viewer): 'own' (default) = "Add to gallery" in the viewer for the
+      - add_to_gallery (a signed-in viewer): 'own' (default) = "Add to gallery" in the viewer for the
         results they tracked; 'all' = for every result (their own photo grid: every result there is theirs, pair/team
         ones too); 'none' = never (a gallery's own pages)
 #}
@@ -37,7 +37,7 @@
          data-photo-viewer-platform-value="{{ viewer_platform }}"
          data-photo-viewer-result-url-value="{{ (open_results ?? true) ? path('puzzle_result_detail', {timeId: result.timeId}) }}"
          data-photo-viewer-report-url-value="{{ (open_results ?? true) and viewer_id is not null and viewer_id != result.playerId ? path('report_content', {type: 'result', subjectId: result.timeId}) : '' }}"
-         {% if galleries and viewer_id is not null and ((add_to_gallery|default('own')) == 'all' or ((add_to_gallery|default('own')) == 'own' and viewer_id == result.playerId)) %}data-photo-viewer-add-url-value="{{ path('gallery_add_to', {results: result.timeId}) }}" data-photo-viewer-add-label-value="{{ 'gallery.add_to.action'|trans }}" {% endif %}data-photo-viewer-texts-value="{{ viewer_texts }}"
+         {% if viewer_id is not null and ((add_to_gallery|default('own')) == 'all' or ((add_to_gallery|default('own')) == 'own' and viewer_id == result.playerId)) %}data-photo-viewer-add-url-value="{{ path('gallery_add_to', {results: result.timeId}) }}" data-photo-viewer-add-label-value="{{ 'gallery.add_to.action'|trans }}" {% endif %}data-photo-viewer-texts-value="{{ viewer_texts }}"
     >
         {%- for item in group.items -%}
             {%- if item.tile is null -%}

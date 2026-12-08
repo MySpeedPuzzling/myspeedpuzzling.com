@@ -7,7 +7,7 @@ import { Controller } from '@hotwired/stimulus';
  *
  * - its links (`item` targets) open the large stripped rendition without the script;
  * - a menu ("⋯" on iOS and the web, "⋮" on Android) with "Open the result", "Report photo" and - for the viewer's own
- *   finishes while galleries are on - "Add to gallery" (no Share). Report names the photo by its place (`?photo=2`),
+ *   finishes - "Add to gallery" (no Share). Report names the photo by its place (`?photo=2`),
  *   the server reads which photo that is;
  * - per item (docs/features/galleries.md §6.5): an item target's own `data-result-url` / `data-report-url` /
  *   `data-add-url` win over the element's values - a page mixing results and uploads (an event's photos) gives each

@@ -11,8 +11,6 @@ use SpeedPuzzling\Web\FormType\ContentReportFormType;
 use SpeedPuzzling\Web\Message\ReportContent;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
 use SpeedPuzzling\Web\Query\GetGallery;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
-use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -41,10 +39,8 @@ final class ReportContentController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private TranslatorInterface $translator,
-        readonly private GalleriesFeature $galleriesFeature,
         readonly private GetGallery $getGallery,
         readonly private GalleryReportProof $galleryReportProof,
-        readonly private EventPhotosFeature $eventPhotosFeature,
         readonly private GetEventPhotos $getEventPhotos,
     ) {
     }
@@ -90,9 +86,6 @@ final class ReportContentController extends AbstractController
 
         $form = $this->createForm(ContentReportFormType::class, $data, [
             'subject_type' => $subjectType,
-            // "Shows me without my consent" comes with event photos (docs/features/galleries.md §4.3) - off, the form
-            // is the one it was
-            'privacy_reason' => $this->eventPhotosFeature->isEnabled(),
         ]);
         $form->handleRequest($request);
 
@@ -145,10 +138,6 @@ final class ReportContentController extends AbstractController
      */
     private function checkGallery(string $galleryId, string $reporterId, string $proof): string
     {
-        if ($this->galleriesFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $gallery = $this->getGallery->byIdFor($galleryId, $reporterId);
         $proofValid = $gallery !== null && $proof !== '' && $this->galleryReportProof->isValid($proof, $gallery->galleryId, $gallery->shareToken);
 
@@ -160,17 +149,13 @@ final class ReportContentController extends AbstractController
     }
 
     /**
-     * An event photo the reporter does not see on the event's Photos page (or event photos off): the 404 an unknown id
+     * An event photo the reporter does not see on the event's Photos page: the 404 an unknown id
      * gets, before anything renders - the handler asks the same (GetEventPhotos::seenBy())
      *
      * @throws ReportedContentNotFound
      */
     private function checkEventPhoto(string $photoId, string $reporterId): void
     {
-        if ($this->eventPhotosFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
-
         if ($this->getEventPhotos->seenBy($photoId, $reporterId) === null) {
             throw new ReportedContentNotFound();
         }

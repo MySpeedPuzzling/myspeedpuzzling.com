@@ -137,7 +137,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Catalogue | `.claude/rules/features/catalogue.md` | puzzle names/EANs/brand codes, approvals, brands, moderators, barcode scanner, piece filter, SEO, Ravensburger Puzzle Month |
 | Puzzle database start | `.claude/rules/features/puzzle-overview.md` | `/puzzle` starting view: popular now (week/month/all time switch, chips, strips, Show more), secret rule, refresh command |
 | Artists | `.claude/rules/features/artists.md` | a puzzle's artists (0..5), `ArtistResolver`, the picker, moderator artist tools, phases P1-P6 |
-| Galleries | `.claude/rules/features/galleries.md` | sharing a player's photos (photo wall, albums, chosen people, `/g/` links), an event's Official and Community photos, `GalleryAccess`, the preview card, flags `GALLERIES` / `EVENT_PHOTOS` |
+| Galleries | `.claude/rules/features/galleries.md` | sharing a player's photos (photo wall, albums, chosen people, `/g/` links), an event's Official and Community photos, `GalleryAccess`, the preview card |
 | Insights | `.claude/rules/features/insights.md` | difficulty/skill batch, predictions, MSP rating, Puzzle Picker, difficulty on lists |
 | Players | `.claude/rules/features/players.md` | player header, Players page, compare, blocklist, private allow list, time zone, onboarding, notifications, activity feed, hints, modals, karma, XP, footer |
 | Marketplace | `.claude/rules/features/marketplace.md` | sell/swap, events marketplace, listing requests, wishlist + borrowing, bulk selection, data export |

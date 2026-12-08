@@ -27,7 +27,7 @@ readonly final class GetCompetitionEvents
 
     /**
      * @param bool $withPhotos also whether its Photos page has something to show (CompetitionEvent::$hasPhotos) - only
-     *        the event and edition pages ask, while event photos are on (docs/features/galleries.md §5.1)
+     *        the event and edition pages ask (docs/features/galleries.md §5.1)
      */
     public function byId(string $competitionId, bool $withPhotos = false): CompetitionEvent
     {

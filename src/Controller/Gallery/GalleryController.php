@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\Gallery;
 use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Query\GetGalleryShareReadiness;
 use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
-use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
 use SpeedPuzzling\Web\Value\GalleryResolvedBy;
@@ -31,7 +30,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class GalleryController extends AbstractController
 {
     public function __construct(
-        readonly private GalleriesFeature $galleriesFeature,
         readonly private GetGallery $getGallery,
         readonly private GalleryAccess $galleryAccess,
         readonly private GetSharedResultPhotos $getSharedResultPhotos,
@@ -55,10 +53,6 @@ final class GalleryController extends AbstractController
     )]
     public function __invoke(Request $request, string $token): Response
     {
-        if ($this->galleriesFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $gallery = $this->getGallery->byToken($token);
 
         if ($gallery === null || $this->galleryAccess->canView($gallery, GalleryResolvedBy::Token) === false) {

@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\EventPhotoSeeding;
 use SpeedPuzzling\Web\Tests\ExifPhotos;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -24,14 +23,13 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * The Community tab's uploads (docs/features/galleries.md §3.3, §4.2-§4.8, §6.5, §7; E3): the upload for a signed-in
  * player (a guest is asked to sign in), each upload's credit (masked: "A puzzler", no id anywhere), its ⋯ menu - Delete
  * for its uploader, Hide / Show again for the team, Report photo and Block this player for everybody else -, the
- * report and the block, the organisers' notification, the moderators' Remove photo, and EVENT_COMMUNITY_UPLOADS off.
+ * report and the block, the organisers' notification and the moderators' Remove photo.
  *
  * WJPC 2024: public, its team = the admin. PLAYER_REGULAR uploads, PLAYER_WITH_STRIPE is a stranger (and the Results
  * Cup's organiser); PLAYER_WITH_FAVORITES is on PLAYER_PRIVATE's allow list.
  */
 final class CommunityEventPhotosControllerTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
     private const string EVENT = CompetitionFixture::COMPETITION_WJPC_2024;
@@ -40,13 +38,6 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
     private const string TEAM = PlayerFixture::PLAYER_ADMIN;
     private const string UPLOADER = PlayerFixture::PLAYER_REGULAR;
     private const string STRANGER = PlayerFixture::PLAYER_WITH_STRIPE;
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testAPlayerUploadsAndDeletesTheirOwnPhoto(): void
     {
@@ -259,29 +250,6 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
     }
 
     /**
-     * EVENT_COMMUNITY_UPLOADS off: no upload and no sign-in line, the attach refuses - the finishes and the uploads made
-     * before stay as they were, with their menu
-     */
-    public function testWithCommunityUploadsOffNothingIsUploaded(): void
-    {
-        $this->overrideFeatureFlagEnv('EVENT_COMMUNITY_UPLOADS', false);
-        $browser = $this->browser();
-        EventPhotoSeeding::community($this->connection(), self::EVENT, self::UPLOADER);
-        TestingLogin::asPlayer($browser, self::STRANGER);
-
-        $crawler = $browser->request('GET', self::PAGE);
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-controller="event-photos-upload"], [data-testid="event-photos-upload-sign-in"]'));
-        self::assertCount(1, $crawler->filter('[data-testid="event-photos-upload-item"]'));
-
-        $token = EventPhotoSeeding::stashed(self::getContainer(), self::STRANGER, ExifPhotos::jpeg(64, 48, null));
-        $this->attach($browser, 'whatever', $token);
-        self::assertResponseStatusCodeSame(404);
-        self::assertSame(1, $this->uploadCount());
-        self::assertNull(self::getContainer()->get(\SpeedPuzzling\Web\Services\PhotoStash\PhotoStash::class)->describe($token, self::STRANGER), 'The upload is let go');
-    }
-
-    /**
      * A guest's Community page lists exactly what the card shows (no blocks, no allow list, no uploads of their own): its
      * og:image is the current card - kept, cacheable - with an upload beside a shared finish
      */
@@ -354,27 +322,31 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
 
     /**
      * The open upload costs a signed-in player one statement (whether they confirmed the rights before -
-     * EventPhotoRepository::hasCommunityFrom()); the uploads themselves ride on the summary and the tab's one statement
+     * EventPhotoRepository::hasCommunityFrom()), a guest none; the uploads themselves ride on the summary and the tab's
+     * one statement
      */
     public function testTheOpenUploadCostsOneStatement(): void
     {
-        $counts = [];
+        $browser = $this->browser();
+        EventPhotoSeeding::community($this->connection(), self::EVENT, self::UPLOADER);
+        $rightsChecks = fn (): int => count(array_filter(
+            $this->executedSql($browser),
+            static fn (string $sql): bool => preg_match('/SELECT COUNT\(\w+\.id\).* FROM event_photo \w+ WHERE .*community_uploader_id = \?/', $sql) === 1,
+        ));
 
-        foreach ([false, true] as $open) {
-            self::ensureKernelShutdown();
-            $this->overrideFeatureFlagEnv('EVENT_COMMUNITY_UPLOADS', $open);
-            $browser = $this->browser();
-            EventPhotoSeeding::community($this->connection(), self::EVENT, self::UPLOADER);
-            TestingLogin::asPlayer($browser, self::STRANGER);
-            $browser->request('GET', self::PAGE);
+        $browser->request('GET', self::PAGE);
+        $this->startCountingQueries($browser);
+        $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $rightsChecks(), 'A guest');
 
-            $this->startCountingQueries($browser);
-            $browser->request('GET', self::PAGE);
-            self::assertResponseIsSuccessful();
-            $counts[] = $this->queryCount($browser);
-        }
-
-        self::assertSame($counts[0] + 1, $counts[1], 'Uploads open: one statement more');
+        TestingLogin::asPlayer($browser, self::STRANGER);
+        $browser->request('GET', self::PAGE);
+        $this->startCountingQueries($browser);
+        $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $browser->getCrawler()->filter('[data-controller="event-photos-upload"]'), 'No canary: the upload is open');
+        self::assertSame(1, $rightsChecks(), implode("\n\n", $this->executedSql($browser)));
     }
 
     private function attach(KernelBrowser $browser, string $pageToken, string $stashToken, bool $rights = true, null|string $photoId = null): void

@@ -14,7 +14,6 @@ use SpeedPuzzling\Web\Exceptions\EventPhotoUploadNotFound;
 use SpeedPuzzling\Web\Message\AddEventPhoto;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\BrowserImageSummary;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EventPhotoKind;
@@ -45,7 +44,6 @@ use Symfony\Component\Routing\Requirement\Requirement;
 final class AttachEventPhotoController extends AbstractController
 {
     public function __construct(
-        readonly private EventPhotosFeature $eventPhotosFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private PhotoStash $photoStash,
         readonly private MessageBusInterface $messageBus,
@@ -69,7 +67,7 @@ final class AttachEventPhotoController extends AbstractController
     )]
     public function __invoke(Request $request, string $competitionId): Response
     {
-        $profile = $this->eventPhotosFeature->isEnabled() ? $this->retrieveLoggedUserProfile->getProfile() : null;
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
 
         if ($profile === null) {
             throw $this->createNotFoundException();

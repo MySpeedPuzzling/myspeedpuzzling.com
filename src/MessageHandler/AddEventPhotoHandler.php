@@ -21,7 +21,6 @@ use SpeedPuzzling\Web\Message\RecordEventPhoto;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\EventPhotoRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosManagement;
 use SpeedPuzzling\Web\Services\ImageMetadata;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
@@ -40,8 +39,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  * (AddEventPhoto is HandledOutsideTransaction: object storage is read and written here):
  *
  * 1. Validates before anything is read: the kind - Official = the team's (EventPhotosManagement); Community (E3) = any
- *    player while Community uploads are on (EVENT_COMMUNITY_UPLOADS) and the event is publicly visible, always open
- *    otherwise (Q 3: no closed state, no word about secret puzzles) -, then whether this photo was added already (the browser makes the photo's id once and sends it with every attach of it - a
+ *    player while the event is publicly visible, always open then (Q 3: no closed state, no word about secret puzzles) -, then whether this photo was added already (the browser makes the photo's id once and sends it with every attach of it - a
  *    lost answer's Retry is answered "added", never added twice, also at the cap), the rights confirmation, the cap
  *    (Official: per event, Community: per player and event - a cheap count; RecordEventPhoto checks it again under the
  *    event's lock).
@@ -71,7 +69,6 @@ readonly final class AddEventPhotoHandler
         private PlayerRepository $playerRepository,
         private EventPhotoRepository $eventPhotoRepository,
         private EventPhotosManagement $eventPhotosManagement,
-        private EventPhotosFeature $eventPhotosFeature,
         private PhotoStash $photoStash,
         private ValidatorInterface $validator,
         private ImageOptimizer $imageOptimizer,
@@ -99,7 +96,7 @@ readonly final class AddEventPhotoHandler
         try {
             if ($message->kind === EventPhotoKind::Official) {
                 $this->eventPhotosManagement->assertManages($player, $competition);
-            } elseif ($this->eventPhotosFeature->areCommunityUploadsEnabled() === false || $competition->isPubliclyVisible() === false) {
+            } elseif ($competition->isPubliclyVisible() === false) {
                 throw new EventCommunityUploadsClosed();
             }
 

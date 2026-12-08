@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -29,20 +28,12 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class EventPhotosControllerTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
     private const string EVENT = CompetitionFixture::COMPETITION_WJPC_2024;
     private const string PAGE = '/en/events/wjpc-2024/photos';
     private const string TEAM = PlayerFixture::PLAYER_ADMIN;
     private const string NOT_TEAM = PlayerFixture::PLAYER_WITH_FAVORITES;
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testAGuestSeesTheCommunityFinishesOfAPublicEvent(): void
     {
@@ -240,40 +231,6 @@ final class EventPhotosControllerTest extends WebTestCase
 
         $browser->request('GET', '/en/events/no-such-event/photos');
         self::assertResponseStatusCodeSame(404);
-    }
-
-    public function testWithTheFlagOffEveryRouteIsNotFoundAndNothingIsRead(): void
-    {
-        $this->overrideFeatureFlagEnv('EVENT_PHOTOS', false);
-        $browser = $this->browser();
-        $this->seedPhotos();
-        TestingLogin::asPlayer($browser, self::TEAM);
-
-        foreach ([self::PAGE, '/en/event-photos/' . self::EVENT, '/event-photos-card/' . self::EVENT . '-en-0123456789abcdef.jpg'] as $url) {
-            $this->startCountingQueries($browser);
-            $browser->request('GET', $url);
-            self::assertResponseStatusCodeSame(404, $url);
-
-            foreach ($this->executedSql($browser) as $sql) {
-                self::assertStringNotContainsString('result_media', $sql, $url);
-                self::assertStringNotContainsString('event_hidden_result', $sql, $url);
-            }
-        }
-
-        $browser->request('POST', '/en/event-photos/' . self::EVENT . '/result/' . PuzzleSolvingTimeFixture::TIME_09 . '/hide', ['_token' => 'whatever']);
-        self::assertResponseStatusCodeSame(404);
-
-        // The event page has no Photos card
-        $crawler = $browser->request('GET', '/en/events/wjpc-2024');
-        self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-event-photos-card]'));
-        self::assertStringNotContainsString('/en/event-photos/', (string) $browser->getResponse()->getContent());
-
-        // ... nor its ⋯ menu (a frame of its own) an item
-        $crawler = $browser->request('GET', '/en/event-actions/competition/' . self::EVENT, server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
-        self::assertResponseIsSuccessful();
-        self::assertGreaterThan(0, $crawler->filter('turbo-frame#event-manage-menu .ev-action')->count(), 'The team sees the menu - or the test proves nothing');
-        self::assertStringNotContainsString('/en/event-photos/', (string) $browser->getResponse()->getContent());
     }
 
     public function testTheEventPageLinksItsPhotosFromItsFirstDayForAMonthAndAfterThatWhileItHasSome(): void

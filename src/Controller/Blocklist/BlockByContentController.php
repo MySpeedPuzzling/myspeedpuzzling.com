@@ -7,8 +7,6 @@ namespace SpeedPuzzling\Web\Controller\Blocklist;
 use SpeedPuzzling\Web\Message\BlockUser;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
 use SpeedPuzzling\Web\Query\GetGallery;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
-use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -40,13 +38,11 @@ final class BlockByContentController extends AbstractController
     public const string CSRF_TOKEN_ID = 'block_by_content';
 
     public function __construct(
-        readonly private GalleriesFeature $galleriesFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetGallery $getGallery,
         readonly private GalleryReportProof $galleryReportProof,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
-        readonly private EventPhotosFeature $eventPhotosFeature,
         readonly private GetEventPhotos $getEventPhotos,
     ) {
     }
@@ -64,12 +60,6 @@ final class BlockByContentController extends AbstractController
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request, string $type, string $subjectId): Response
     {
-        $enabled = $type === 'event_photo' ? $this->eventPhotosFeature->isEnabled() : $this->galleriesFeature->isEnabled();
-
-        if ($enabled === false) {
-            throw $this->createNotFoundException();
-        }
-
         if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
             throw new AccessDeniedHttpException();
         }

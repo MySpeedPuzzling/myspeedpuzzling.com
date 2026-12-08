@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Component\PlayerHeader;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Results\ComparisonLineUp;
 use SpeedPuzzling\Web\Results\PlayerProfile;
-use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
@@ -34,14 +33,8 @@ readonly final class GetPlayerProfile
         private PrivateProfileAccess $privateProfileAccess,
         private GetPlayerRatingRanking $getPlayerRatingRanking,
         /**
-         * Closures, not the services: GalleryAccess -> RetrieveLoggedUserProfile -> this class (and the flag is read only
-         * when a profile is)
+         * A closure, not the service: GalleryAccess -> RetrieveLoggedUserProfile -> this class
          *
-         * @var Closure(): GalleriesFeature
-         */
-        #[AutowireServiceClosure(GalleriesFeature::class)]
-        private Closure $galleriesFeature,
-        /**
          * @var Closure(): GalleryAccess
          */
         #[AutowireServiceClosure(GalleryAccess::class)]
@@ -174,14 +167,10 @@ SQL;
     /**
      * The profile's galleries row (docs/features/galleries.md §6.3, 5.1): folded into this statement - the `artistPages`
      * precedent - so a profile without one pays no statement for it. The viewer is inlined (a validated uuid, as
-     * PrivateProfileAccess does): the statement's parameters drop nulls. `false` while galleries are off.
+     * PrivateProfileAccess does): the statement's parameters drop nulls.
      */
     private function sqlHasProfileGalleries(string $isPrivate): string
     {
-        if (($this->galleriesFeature)()->isEnabled() === false) {
-            return 'false';
-        }
-
         $viewerId = ($this->galleryAccess)()->viewerId();
         $viewer = $viewerId !== null && Uuid::isValid($viewerId) ? "'{$viewerId}'::uuid" : 'NULL::uuid';
         $album = GallerySource::Album->value;

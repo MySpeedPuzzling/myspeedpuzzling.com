@@ -2,11 +2,11 @@
     blocked_users: rows of GetUserBlocks::forPlayer(). No profile links - a blocked player's profile is a 404 for the
     blocker. A private player masked for the blocker (blocked from a gallery they shared or from an event photo credited
     "A puzzler", docs/features/galleries.md §4.3) is a masked row: "Hidden Puzzler" only - no name, no code, no picture,
-    no country (with galleries or event photos on). "Unblock" sends the block's own id, never the player's: nothing on
+    no country. "Unblock" sends the block's own id, never the player's: nothing on
     this page ties an anonymous photo to a player ("As built (E3)").
 #}
 <div class="list-group">
-    {% for user in blocked_users %}{% set masked = (galleries or event_photos) and user.blocked_is_private %}
+    {% for user in blocked_users %}{% set masked = user.blocked_is_private %}
         <div class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2">
             <div class="d-flex align-items-center min-width-0">
                 <div class="me-2 me-sm-3 flex-shrink-0">

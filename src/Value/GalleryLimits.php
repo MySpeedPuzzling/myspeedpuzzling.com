@@ -6,9 +6,8 @@ namespace SpeedPuzzling\Web\Value;
 
 /**
  * The caps of player galleries (docs/features/galleries.md §2.4, §8). Free players make up to FREE albums, members as
- * many as they like - from the day galleries switch on, with no flag of its own (Jan, Q 7). The photo wall never
- * counts. A lapsed member keeps every gallery; only creating one more is refused while the count is at or above FREE
- * (the ComparisonLimits rule).
+ * many as they like (Jan, Q 7). The photo wall never counts. A lapsed member keeps every gallery; only creating one
+ * more is refused while the count is at or above FREE (the ComparisonLimits rule).
  */
 final class GalleryLimits
 {

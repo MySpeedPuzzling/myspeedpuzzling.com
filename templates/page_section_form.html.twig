@@ -132,7 +132,7 @@
                                     <i class="bi bi-plus-lg me-1"></i>{{ 'page_sections.form.add_question'|trans }}
                                 </button>
                             </div>
-                        {% elseif section_type.value == 'gallery' %}{% if event_photos and owner.competitionId is not null %}
+                        {% elseif section_type.value == 'gallery' %}{% if owner.competitionId is not null %}
                             <div class="alert alert-light border small d-flex flex-wrap align-items-center gap-2" data-event-photos-hint>
                                 <i class="bi bi-images" aria-hidden="true"></i>
                                 <span class="flex-grow-1">{{ 'event_photos.page_editor.hint'|trans }}</span>

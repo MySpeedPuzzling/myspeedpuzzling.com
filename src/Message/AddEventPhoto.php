@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Value\UploadedImageMetadata;
  * (docs/features/galleries.md §4.2). Outside any transaction: the handler reads the upload back and writes the event's
  * own JPEG to object storage; the row is RecordEventPhoto's, dispatched right after (its own transaction, under the
  * event's lock). Official photos are the team's (CompetitionEditVoter::COMPETITION_EDIT, re-checked in the handler);
- * Community photos any signed-in player's while the event is publicly visible and Community uploads are on (E3).
+ * Community photos any signed-in player's while the event is publicly visible (E3).
  */
 readonly final class AddEventPhoto implements HandledOutsideTransaction
 {

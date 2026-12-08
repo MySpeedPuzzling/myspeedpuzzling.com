@@ -127,22 +127,6 @@ final class OfficialEventPhotosControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="event-photos-upload"]'));
     }
 
-    public function testWithTheFlagOffTheNewRoutesAreNotFound(): void
-    {
-        $this->overrideFeatureFlagEnv('EVENT_PHOTOS', false);
-        $browser = $this->browser();
-        TestingLogin::asPlayer($browser, self::TEAM);
-        $photo = EventPhotoSeeding::official($this->connection(), self::EVENT, self::TEAM, 1);
-
-        $this->attach($browser, 'whatever', EventPhotoSeeding::stashed(self::getContainer(), self::TEAM, ExifPhotos::jpeg(64, 48, null)));
-        self::assertResponseStatusCodeSame(404);
-        $browser->request('POST', '/en/event-photos/photo/' . $photo . '/delete', ['_token' => 'whatever']);
-        self::assertResponseStatusCodeSame(404);
-        $browser->request('POST', '/en/event-photos/' . self::EVENT . '/order', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => 'whatever'], content: '{"order":[]}');
-        self::assertResponseStatusCodeSame(404);
-        self::assertSame(1, $this->officialCount());
-    }
-
     public function testWithoutBackgroundUploadsANoteStandsInPlaceOfTheUpload(): void
     {
         $this->overrideFeatureFlagEnv('DIRECT_PHOTO_UPLOADS', false);

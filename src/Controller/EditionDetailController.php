@@ -98,8 +98,8 @@ final class EditionDetailController extends AbstractController
             throw new DraftNotVisible();
         }
 
-        // Whether its Photos page has something to show rides on the same statement, while event photos are on
-        $competitionEvent = $this->getCompetitionEvents->byId($competitionId, withPhotos: $this->eventPhotosEntry->isEnabled());
+        // Whether its Photos page has something to show rides on the same statement
+        $competitionEvent = $this->getCompetitionEvents->byId($competitionId, withPhotos: true);
 
         $rounds = array_values($this->getEditionRounds->forCompetition($competitionId));
         $now = $this->clock->now();
@@ -236,8 +236,7 @@ final class EditionDetailController extends AbstractController
             // the voter is asked only then
             'photos_card' => $this->eventPhotosEntry->forEventPage(
                 event: $competitionEvent,
-                mayOpen: $this->eventPhotosEntry->isEnabled()
-                    && ($isPubliclyVisible || $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId)),
+                mayOpen: $isPubliclyVisible || $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId),
                 isPubliclyVisible: $isPubliclyVisible,
                 photosUrl: $this->generateUrl('edition_photos', ['seriesSlug' => $seriesSlug, 'editionSlug' => $editionSlug]),
                 now: $now,

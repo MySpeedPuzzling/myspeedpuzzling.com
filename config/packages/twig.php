@@ -39,13 +39,9 @@ return App::config([
             'direct_photo_uploads' => '%directPhotoUploads%',
             // Photos of the player's own copy (docs/features/collections/home-collection/) - see docs/features/feature_flags.md
             'copy_photos' => '%copyPhotos%',
-            // An event's Photos card and pages (docs/features/galleries.md §8) - see docs/features/feature_flags.md
-            'event_photos' => '%eventPhotos%',
             // The sandbox (docs/features/sandbox/README.md): its banner + noindex meta, and where it is for developers
             'sandbox' => '%sandbox%',
             'sandbox_url' => '%env(trim:string:SANDBOX_URL)%',
-            // Galleries (docs/features/galleries.md §8) - see docs/features/feature_flags.md "GALLERIES"
-            'galleries' => '%galleries%',
             // Whether the menu shows "Unlisted puzzles" - remembered in the session, never a statement per page
             'viewer_unlisted' => '@' . ViewerUnlistedPuzzles::class,
         ],

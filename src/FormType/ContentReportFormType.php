@@ -33,14 +33,11 @@ final class ContentReportFormType extends AbstractType
         $type = $options['subject_type'];
         assert($type instanceof ReportedContentType);
 
-        $privacy = $options['privacy_reason'] === true;
         $reasons = array_values(array_filter(
             ContentReportReason::cases(),
             // A gallery's words are reported here, its photos as their results (docs/features/galleries.md §4.3)
             static fn (ContentReportReason $reason): bool => match ($reason) {
                 ContentReportReason::InappropriatePhoto => in_array($type, [ReportedContentType::Listing, ReportedContentType::Gallery], true) === false,
-                // "Shows me without my consent" - on every form while event photos are on (§4.3)
-                ContentReportReason::Privacy => $privacy,
                 default => true,
             },
         ));
@@ -74,9 +71,7 @@ final class ContentReportFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => ContentReportFormData::class,
-            'privacy_reason' => false,
         ]);
-        $resolver->setAllowedTypes('privacy_reason', 'bool');
         $resolver->setRequired('subject_type');
         $resolver->setAllowedTypes('subject_type', ReportedContentType::class);
     }

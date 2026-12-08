@@ -742,9 +742,14 @@ It is shown in a sheet or dialog, never inline, and needs an explicit tap. The c
   - `.short` "Unlimited galleries";
   - `url: path('my_galleries')`, `new: true`.
 
-  It renders only while `GALLERIES` is on (never list a benefit that is not live right now).
+  It rendered only while `GALLERIES` was on (never list a benefit that is not live right now); since the flags were
+  removed (2026-12-08) it always renders (`MembershipBenefitsTemplateTest`).
 - **Free-for-everyone list:** `membership.free_forever.items.photo_sharing` "Share your photos and event galleries". It is hardcoded in `membership.html.twig:253`, `membership/native.html.twig:123` and `membership/native_store.html.twig:175`, and all three are edited (G1).
-- **Feature flags** (`docs/features/feature_flags.md` entries: Feature / Flag / Default / Gated files / Remove when). Code default **`0`** (the parameter default `env(...)` with no `.env` line, the `LEGAL_TEXTS_V2` precedent, so production without the variable stays off); `.env.test` sets `1`; dev turns them on in its local environment (`.env.local` or the compose environment, settle when building); production is switched on by Jan (lily), and **never between a store submission and its approval** (D14; added to the submission-day checklist in `docs/features/mobile-apps/README.md`):
+- **Flags removed 2026-12-08** (Jan: galleries and event photos ship for everybody). `GALLERIES`, `EVENT_PHOTOS` and
+  `EVENT_COMMUNITY_UPLOADS`, their decision classes, parameters and Twig globals are gone - no gate is left
+  (`docs/features/feature_flags.md` "Retired"); Community uploads still need a publicly visible event. The plan below
+  is history.
+- **Feature flags (until 2026-12-08)** (`docs/features/feature_flags.md` entries: Feature / Flag / Default / Gated files / Remove when). Code default **`0`** (the parameter default `env(...)` with no `.env` line, the `LEGAL_TEXTS_V2` precedent, so production without the variable stays off); `.env.test` sets `1`; dev turns them on in its local environment (`.env.local` or the compose environment, settle when building); production is switched on by Jan (lily), and **never between a store submission and its approval** (D14; added to the submission-day checklist in `docs/features/mobile-apps/README.md`):
 
   | Flag | Gates | Twig global |
   |---|---|---|
@@ -1255,6 +1260,8 @@ besides `GalleriesFeature` / `EventPhotosFeature`.
 
 ## As built (G1, 2026-12-07)
 
+*Flags removed 2026-12-08 (§8): every flag and flag-off check below is history - the feature runs for everybody.*
+
 "Share my photos" (A) behind `GALLERIES`: with the flag off, every route answers 404 and every page is byte-identical to
 before (walked, see Verified).
 
@@ -1379,6 +1386,8 @@ page; the warning modal and Android Back; My galleries on the You page and the n
   sharing a hidden wall answers.
 ## As built (E1, 2026-12-07)
 
+*Flags removed 2026-12-08 (§8): every flag and flag-off check below is history - the feature runs for everybody.*
+
 An event's Photos page with the Community finishes, behind `EVENT_PHOTOS` (off = every new route 404s before anything is
 read, the event pages, the ⋯ menu and the page editor are unchanged). **Keep `EVENT_PHOTOS` off in production until E2**:
 E1 alone is a page of shared finishes with an Official tab nobody can fill yet.
@@ -1492,6 +1501,8 @@ bare `/photos` address (the screen stack, what Back shows), and the team grid in
 
 ## As built (E2, 2026-12-08)
 
+*Flags removed 2026-12-08 (§8): every flag and flag-off check below is history - the feature runs for everybody.*
+
 Official uploads, behind `EVENT_PHOTOS`. **Keep `EVENT_PHOTOS` off in production until the event-photo lines are in the
 legal texts in force** (§7, §10.3): the E2 session wrote the proposal for Jan (English, where each line goes) - the PR
 names it; this PR changes no legal text.
@@ -1545,7 +1556,7 @@ names it; this PR changes no legal text.
   `GetExportableEventPhotos`, `docs/features/data-export.md` #11). The ⋯ menu's "Photos" opens the Official tab.
 - Japanese card: `GetEventPhotosCard::locale()` keeps `ja` - `PhotoCollageCard` draws CJK runs since G1.
 - The library export's `event_photos` section is emitted only while `EVENT_PHOTOS` is on or the player has rows (off =
-  the export as before, `PuzzleLibraryExportBuilderTest`).
+  the export as before, `PuzzleLibraryExportBuilderTest`). Since 2026-12-08 (flags removed) it is always emitted.
 - Tests: `OfficialEventPhotoHandlersTest` (the team / not, rights, another player's token, Community refused, six inputs
   stored as one frame of JPEG without metadata - JPEG with GPS + camera + comment, an MPO-like pair of EXIF JPEGs, PNG
   with eXIf, WebP with EXIF, HEIC, animated WebP -, a file that is no picture, the cap at 500 and a failed record that
@@ -1652,6 +1663,8 @@ stranger seeded in the clone; Riverside Puzzle Open, the fixture-made event of t
   either way). It applies to E3's Community uploads too. `docs/TODO.md`.
 
 ## As built (G2, 2026-12-08)
+
+*Flags removed 2026-12-08 (§8): every flag and flag-off check below is history - the feature runs for everybody.*
 
 Albums (B) behind `GALLERIES`, with the 3-gallery cap on from day one (Q 7): with the flag off every new route answers
 404 before anything is read, and the touched templates add their markup only inline behind `{% if galleries %}`.
@@ -1803,6 +1816,8 @@ two creates started below the cap pinned (`GalleryAlbumHandlersTest`). Browser w
 walk player, New gallery from "Add to gallery" in the modal.
 
 ## As built (G3, 2026-12-08)
+
+*Flags removed 2026-12-08 (§8): every flag and flag-off check below is history - the feature runs for everybody.*
 
 Chosen people, the profile, "Show these photos to others?" and gallery reports, behind `GALLERIES`: with the flag off
 every new route answers 404 before anything is read and the touched pages are byte-identical (walked, see Verified).
@@ -1991,6 +2006,8 @@ never without its proof, Chosen / profile exactly when the album opens); `galler
 allow list page's own list (`GetPrivateProfileViewers`, members only, older) has the same shape - `docs/TODO.md`.
 
 ## As built (E3, 2026-12-08)
+
+*Flags removed 2026-12-08 (§8): every flag and flag-off check below is history - the feature runs for everybody.*
 
 Community uploads and their moderation, behind `EVENT_PHOTOS` + the kill switch `EVENT_COMMUNITY_UPLOADS` (both off in
 production; code default 0, no `.env` line, `.env.test` 1). **Keep `EVENT_COMMUNITY_UPLOADS` off in production until the

@@ -40,7 +40,6 @@ final class PhotosSelectController extends AbstractController
     )]
     public function __invoke(Request $request): Response
     {
-        $this->galleryOwnerRequest->ensureEnabled();
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
         $owner = $this->galleryOwnerRequest->owner();
 

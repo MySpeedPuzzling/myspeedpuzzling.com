@@ -119,9 +119,7 @@
         {%- endif -%}
         {%- set links = links|merge([{label: 'events_organizer.menu.page_content', url: path('manage_competition_page', {competitionId: item.id}|merge(back))}]) -%}
         {#- Its Photos page (docs/features/galleries.md §6.3) - the Official tab, where the team adds its photos (E2) -#}
-        {%- if event_photos -%}
-            {%- set links = links|merge([{label: 'event_photos.menu.photos', url: path('event_photos_by_id', {competitionId: item.id, view: 'official'}|merge(back))}]) -%}
-        {%- endif -%}
+        {%- set links = links|merge([{label: 'event_photos.menu.photos', url: path('event_photos_by_id', {competitionId: item.id, view: 'official'}|merge(back))}]) -%}
         {#- Leagues (plan v2 ORG): put the event's nights into a league - the target page lists the leagues -#}
         {%- set links = links|merge([{label: 'league_manage.menu.add_to_league', url: path('league_add_event', {competitionId: item.id}|merge(back))}]) -%}
         {#- Moving an edition is for its series' team: the target is another series they manage -#}

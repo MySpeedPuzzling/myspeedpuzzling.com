@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\EventPhotos;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
 use SpeedPuzzling\Web\Services\Card\CardCache;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\EventPhotos\GetEventPhotosCard;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * An event's Photos preview card (docs/features/galleries.md §5.3): what a chat app shows for a shared Photos link
  * (the page's og:image). Locale-free route; the card's language is in its address (the page's that linked it).
  *
- * - Event photos off, or an event that is not publicly visible (draft, unapproved): not found.
+ * - An event that is not publicly visible (draft, unapproved): not found.
  * - The version in the address is the current one: the kept card (CardCache) - private, the browser keeps it up to an
  *   hour (never longer than the server keeps it), strong ETag, Last-Modified.
  * - Any other version (stale, or a signed-in viewer's own view): the same kept card of the current facts (never drawn
@@ -33,7 +32,6 @@ final class EventPhotosCardController extends AbstractController
     private const int BROWSER_KEEPS_SECONDS = 3600;
 
     public function __construct(
-        readonly private EventPhotosFeature $eventPhotosFeature,
         readonly private GetEventPhotos $getEventPhotos,
         readonly private GetEventPhotosCard $getEventPhotosCard,
         readonly private CardCache $cardCache,
@@ -54,10 +52,6 @@ final class EventPhotosCardController extends AbstractController
     )]
     public function __invoke(string $competitionId, string $cardLocale, string $version, Request $request): Response
     {
-        if ($this->eventPhotosFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $limit = $this->eventPhotosCardLimiter->create($request->getClientIp() ?? 'unknown')->consume();
 
         if ($limit->isAccepted() === false) {

@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\Gallery;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetPlayerGalleries;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
-use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,7 +22,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PlayerGalleriesController extends AbstractController
 {
     public function __construct(
-        readonly private GalleriesFeature $galleriesFeature,
         readonly private GetPlayerProfile $getPlayerProfile,
         readonly private GetPlayerGalleries $getPlayerGalleries,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -44,10 +42,6 @@ final class PlayerGalleriesController extends AbstractController
     )]
     public function __invoke(string $playerId): Response
     {
-        if ($this->galleriesFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $player = $this->getPlayerProfile->byId($playerId);
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
         $isOwner = $viewer?->playerId === $player->playerId;

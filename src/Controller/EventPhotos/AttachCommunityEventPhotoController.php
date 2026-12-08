@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Exceptions\EventPhotoRightsNotConfirmed;
 use SpeedPuzzling\Web\Exceptions\EventPhotoUploadNotFound;
 use SpeedPuzzling\Web\Message\AddEventPhoto;
 use SpeedPuzzling\Web\Services\BrowserImageSummary;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\EventPhotoKind;
@@ -32,8 +31,7 @@ use Symfony\Component\Routing\Requirement\Requirement;
  * attached by its token as soon as its upload finished - the Official attach's flow (AttachEventPhotoController: the
  * same script, AddEventPhoto restores the upload for this player only and lets it go at once, the photo's id is the
  * browser's so an attach sent again is the same photo), for any signed-in player:
- * - Community uploads off (EVENT_COMMUNITY_UPLOADS, or event photos off), a guest, an event that is not publicly
- *   visible: not found, the upload let go. Always open otherwise - no closed state, no word about secret puzzles (Q 3);
+ * - A guest, an event that is not publicly visible: not found, the upload let go. Always open otherwise - no closed state, no word about secret puzzles (Q 3);
  *   a photo uploaded while a round keeps a puzzle's picture back waits for the reveal (EventPhotosHold).
  * - The page's token is the player's own (`X-CSRF-Token`, AbstractEventResultPhotosVisibilityController::uploadTokenId()).
  * - At most EventPhotoLimits::COMMUNITY_PER_PLAYER_PER_EVENT photos per player and event (`limit`), 30 an hour
@@ -45,7 +43,6 @@ use Symfony\Component\Routing\Requirement\Requirement;
 final class AttachCommunityEventPhotoController extends AbstractController
 {
     public function __construct(
-        readonly private EventPhotosFeature $eventPhotosFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private PhotoStash $photoStash,
         readonly private MessageBusInterface $messageBus,
@@ -76,13 +73,6 @@ final class AttachCommunityEventPhotoController extends AbstractController
         }
 
         $token = $request->request->getString('photo_token');
-
-        if ($this->eventPhotosFeature->areCommunityUploadsEnabled() === false) {
-            // Let the player's own upload go (discard() takes only their tokens) - nothing will ever attach it
-            $this->photoStash->discard($token, $profile->playerId);
-
-            throw $this->createNotFoundException();
-        }
 
         if ($this->isCsrfTokenValid(AbstractEventResultPhotosVisibilityController::uploadTokenId($competitionId), (string) $request->headers->get('X-CSRF-Token', '')) === false) {
             return self::refuse('expired', Response::HTTP_FORBIDDEN);

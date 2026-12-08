@@ -18,7 +18,6 @@ use Symfony\Component\Routing\Requirement\Requirement;
  * - Official: the event's team (the team's token); anybody else not found;
  * - Community (E3): its uploader (their own token - uploadTokenId(); DeleteEventPhotoHandler keeps the row as evidence
  *   while a report about it waits); anybody else not found.
- * Every request with event photos off: not found.
  */
 final class DeleteEventPhotoController extends AbstractEventResultPhotosVisibilityController
 {
@@ -43,7 +42,6 @@ final class DeleteEventPhotoController extends AbstractEventResultPhotosVisibili
     )]
     public function __invoke(string $photoId, Request $request): Response
     {
-        $this->assertEnabled();
         $photo = $this->eventPhotoRepository->get($photoId);
         $competitionId = $photo->competition->id->toString();
         $official = $photo->kind === EventPhotoKind::Official;

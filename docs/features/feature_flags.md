@@ -24,6 +24,10 @@ Jan: no flag - every organiser of an event (`COMPETITION_EDIT`) gets the competi
 
 Jan: no flag - the event creation wizard (`docs/features/competitions-management/toolkit/W-creation-wizard-research.md`, delivery record `toolkit/STATUS.md` "Creation wizard") is the way every signed-in player creates an event. Since 2026-11-18 the classic create forms are retired (`creation-wizard.md` "Classic create retired"): `add_competition` (`?classic=1` too) redirects to `event_wizard` (`?organization=` kept, `?recurring=1` → the series path), `add_edition` / `add_editions` to "Add the next dates" - a POST with 303, creating nothing; the classic form remains the edit form only. `EventCreationWizardFeature`, the env var, parameter and binding are gone; the wizard's routes ask only for a signed-in player (`EventWizardAccess`, `EventWizardSeriesAccess`) and `COMPETITION_EDIT` / `COMPETITION_SERIES_EDIT` on a draft; the "Get ready" checklist and "Continue setting up" show for whoever edits the event. `EditPageWithoutWizardGoldenTest` (the edit page byte-identical without the wizard) went with the flag - that page no longer exists. A box `.env` that still sets the flag is harmless - nothing reads it.
 
+## Retired: `GALLERIES`, `EVENT_PHOTOS`, `EVENT_COMMUNITY_UPLOADS` (removed 2026-12-08)
+
+Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the photo wall, `/g/` links, chosen people, the profile row, gallery reports - with the 3-album cap of free players) and an event's Photos pages (Official and Community uploads, their moderation) simply run (`docs/features/galleries.md` §8). `GalleriesFeature`, `EventPhotosFeature`, `GalleryOwnerRequest::ensureEnabled()`, the parameters, the Twig globals `galleries` / `event_photos` and the flag-off tests are gone; Community uploads still need a publicly visible event (`EventCommunityUploadsClosed`). A box `.env` that still sets the flags is harmless - nothing reads them.
+
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
 
 - **Feature:** which of three layouts the apps' native top bar uses (`docs/features/mobile-apps/native-chrome.md`
@@ -58,76 +62,6 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 - **Default:** **OFF** (empty). Set e.g. `NATIVE_APP_MIN_VERSION_IOS=1.1.0` or `NATIVE_APP_MIN_BUILD_ANDROID=1200` on the
   box to switch it on for that platform.
 - **Removal:** never - it is the permanent switch for old versions (no native code needed).
-
-## Galleries and event photos (`GALLERIES`, `EVENT_PHOTOS`, `EVENT_COMMUNITY_UPLOADS`)
-
-- **Feature:** `docs/features/galleries.md` (§8). `GALLERIES` = player galleries: albums, sharing the photo wall, the
-  `/g/` links and their preview card - and the 3-album cap of free players, which has no flag of its own (Jan, Q 7:
-  the cap is on wherever galleries are). `EVENT_PHOTOS` = an event's Photos card and pages with Official uploads.
-  `EVENT_COMMUNITY_UPLOADS` = Community uploads by any signed-in player, only together with `EVENT_PHOTOS` - a brake on
-  what players upload that keeps the shared finishes and the Official photos.
-- **Flag:** env vars → parameters `galleries`, `eventPhotos`, `eventCommunityUploads` (`config/services.php`, default
-  `0` as the parameter `env(...)` - **no `.env` line**, the `LEGAL_TEXTS_V2` precedent, so production without the
-  variables stays off). Read only through the decision classes `Services\Gallery\GalleriesFeature::isEnabled()` and
-  `Services\EventPhotos\EventPhotosFeature::isEnabled()` / `areCommunityUploadsEnabled()` (`#[Autowire(param: …)]`).
-  `.env.test` sets all three to `1`; dev turns them on in its own `.env.local`.
-- **Gated files:** G0 (2026-12-07) built the schema, the read model and the card infrastructure, which no route uses.
-  Twig globals `galleries` / `event_photos` come with the first page that needs them (G1 / E1), and each phase lists
-  its gated controllers and templates below.
-- **Gated by `GALLERIES` (G1, "Share my photos"):** the Twig global `galleries` (`config/packages/twig.php`, the
-  parameter). Controllers answer 404 while it is off: `PhotoWall\PhotoWallController`, `SharePhotoWallController`,
-  `StopSharingPhotoWallController`, `ResetPhotoWallLinkController`, `Gallery\GalleryLinkController` (`/g/`),
-  `GalleryController`, `GalleryCardController`, `MyGalleriesController` (`GalleriesFlagOffTest`; a link shared while it
-  was on is a 404 too). Entry points behind `{% if galleries %}`: "My galleries" in `_account_menu_items.html.twig`
-  (web menu and the apps' You page), "Share my photos" on the own photo row (`player_profile.html.twig` →
-  `result_photos/_strip.html.twig`) and on the own `result_photos/grid.html.twig`, `photo_sharing` in the free-for-
-  everyone list of `membership.html.twig`, `membership/native.html.twig`, `membership/native_store.html.twig`;
-  `EditProfileController` reads no gallery and the notice stays out while it is off. Each addition sits inline at the
-  start of an existing line, so the flag-off HTML is byte-identical (walked against the base commit: hub, profile,
-  photos, Edit profile, guest and signed in; the membership pages 500 in a dev without Stripe keys on both sides). Dev: `GALLERIES=1` in `.env.local`.
-- **Gated by `GALLERIES` (G2, albums, 2026-12-08):** `Gallery\MyGalleryController`, `GalleryPickController`,
-  `PhotosSelectController`, `NewGalleryController`, `EditGalleryController`, `GalleryVisibilityController`,
-  `DeleteGalleryController`, `ResetGalleryLinkController`, `AddToGalleryController`, `AddToGalleryPickerController`,
-  `RemoveFromGalleryController`, `ReorderGalleryController`, `PickGalleryCoverController` - all through
-  `GalleryOwnerRequest::ensureEnabled()` (404 before any read, `GalleriesFlagOffTest`). Entry points behind
-  `{% if galleries %}`, inline on existing lines (flag-off bytes unchanged): "Select" on the own `result_photos/grid.html.twig`,
-  the viewer's "Add to gallery" (`result_photos/_tiles.html.twig`, `result_photos/_viewer.html.twig` - an attribute only
-  while on), "Add to gallery" on the result (`puzzle_result/_body.html.twig`), and the members' benefit `galleries` in
-  `membership/_benefits.html.twig` (`visible: galleries`).
-- **Gated by `GALLERIES` (G3, chosen people / profile / prompt / reports, 2026-12-08):** `GallerySharing\*Controller`,
-  `Gallery\ShowGalleryPhotosController`, `Gallery\PlayerGalleriesController`, `Blocklist\BlockByContentController` and
-  `report_content`'s `gallery` type (all 404 before any read, `GalleriesFlagOffTest`); `GetPlayerProfile::byId()`'s
-  `has_profile_galleries` (`false` with the flag off - no EXISTS in the statement) and so the profile's galleries row
-  (`player_profile.html.twig`, inline on the photo row's line); "Shared with you" lives on `my_galleries` (404 off); the
-  blocklist's masked row of a private player ("Hidden Puzzler" + code, `_blocked_players_list.html.twig`,
-  `galleries and …` - Edit profile and the blocklist page are byte-identical with the flag off). Admin "Hide gallery"
-  shows only on a gallery report (none can exist with the flag off).
-- **Gated by `EVENT_PHOTOS` (E1, 2026-12-07):** `src/Controller/EventPhotos/*` (every route 404s with the flag off,
-  before any read), `EventUrlRedirectSubscriber` (no lookup for the photos routes), `EventPhotosEntry` (the event and
-  edition pages' Photos card and their `withPhotos` column), Twig global `event_photos` in
-  `events/_manage_items.html.twig` (⋯ "Photos") and `page_section_form.html.twig` (the Gallery section's hint).
-- **Gated by `EVENT_PHOTOS` (E2, 2026-12-08):** the Official uploads - `AttachEventPhotoController`,
-  `DeleteEventPhotoController`, `ReorderOfficialPhotosController` (404 before any read with the flag off), the Official
-  tab's upload, arranging and delete on the Photos page (which itself 404s), the photos in `hasPhotos` (only read with
-  the flag on). The upload needs `DIRECT_PHOTO_UPLOADS` too (without it the tab says uploads are unavailable - no
-  multipart fallback). **Keep it off in production until the event-photo lines are in the legal texts in force**
-  (galleries.md §7, §10.3 E2).
-- **Gated by `EVENT_PHOTOS` (E3, 2026-12-08):** "Report photo" / "Block this player" on event photos
-  (`report_content` / `block_by_content` with `event_photo` 404 with the flag off), the uploaders' Delete and the
-  team's Hide / Show again (`DeleteEventPhotoController`, `HideEventPhotoController`, `ShowEventPhotoAgainController`),
-  the report form's "Shows me without my consent" (`ContentReportFormType` option `privacy_reason` - off = the form's
-  reasons as before), the blocklist's masked row (`_blocked_players_list.html.twig`: `galleries or event_photos`).
-- **Gated by `EVENT_COMMUNITY_UPLOADS` (E3, 2026-12-08)** - the kill switch of players' uploads, only together with
-  `EVENT_PHOTOS` (`EventPhotosFeature::areCommunityUploadsEnabled()`): the Community tab's upload and its guest sign-in
-  line (`AbstractEventPhotosPageController` `community_uploads`), `AttachCommunityEventPhotoController` (404 before any
-  read), `AddEventPhotoHandler` / `RecordEventPhotoHandler` refuse a Community photo (`EventCommunityUploadsClosed`).
-  Off = no upload anywhere; the shared finishes (E1) and the uploads made while it was on stay on the tab, with their
-  menu (report, block, hide, delete). Code default `0` with no `.env` line, `.env.test` `1`. **Not on during a store
-  review week** (§10.3 E3, UGC) and only once the event-photo lines are in the legal texts in force.
-- **Default:** off. Jan switches them on in production (lily), **never between an iOS/Android submission and its
-  approval** (D14, `docs/features/mobile-apps/README.md` submission day). The Notes for Review of the first submission
-  after `GALLERIES` is on mention the 3-gallery cap.
-- **Removal:** three months after each is on in production with no incident.
 
 ## Privacy policy + Terms drafts of the mobile apps (`LEGAL_TEXTS_V2`)
 

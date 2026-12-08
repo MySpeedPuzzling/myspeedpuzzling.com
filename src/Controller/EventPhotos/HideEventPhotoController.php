@@ -14,7 +14,7 @@ use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
  * The event's team hides a Community photo from the event (docs/features/galleries.md §4.2, §7) - a POST with the team's
- * token, back to the page it came from. Anybody else (and every request with event photos off): not found.
+ * token, back to the page it came from. Anybody else: not found.
  */
 final class HideEventPhotoController extends AbstractEventResultPhotosVisibilityController
 {
@@ -39,7 +39,6 @@ final class HideEventPhotoController extends AbstractEventResultPhotosVisibility
     )]
     public function __invoke(string $photoId, Request $request): Response
     {
-        $this->assertEnabled();
         $competitionId = $this->eventPhotoRepository->get($photoId)->competition->id->toString();
         $playerId = $this->assertTeam($competitionId, $request);
 

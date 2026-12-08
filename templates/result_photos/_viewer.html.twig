@@ -10,7 +10,7 @@
       - variant: 'row' (the profile's result row: the cover with "+N") or 'strip' (the result detail: every photo)
       - open_result: whether the menu offers "Open the result" (not on the result itself)
       - can_report: whether the menu offers "Report photo" (signed in, somebody else's result)
-      - can_add (default false): whether the menu offers "Add to gallery" while galleries are on (the viewer may edit
+      - can_add (default false): whether the menu offers "Add to gallery" (the viewer may edit
         the result - docs/features/galleries.md §6.4)
 #}
 {%- set viewer_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') -%}
@@ -19,7 +19,7 @@
      data-photo-viewer-platform-value="{{ viewer_platform }}"
      data-photo-viewer-result-url-value="{{ open_result ? path('puzzle_result_detail', {timeId: time_id}) : '' }}"
      data-photo-viewer-report-url-value="{{ can_report ? path('report_content', {type: 'result', subjectId: time_id}) : '' }}"
-     {% if galleries and can_add|default(false) %}data-photo-viewer-add-url-value="{{ path('gallery_add_to', {results: time_id}) }}" data-photo-viewer-add-label-value="{{ 'gallery.add_to.action'|trans }}" {% endif %}data-photo-viewer-texts-value="{{ {
+     {% if can_add|default(false) %}data-photo-viewer-add-url-value="{{ path('gallery_add_to', {results: time_id}) }}" data-photo-viewer-add-label-value="{{ 'gallery.add_to.action'|trans }}" {% endif %}data-photo-viewer-texts-value="{{ {
          more: 'result_photos.viewer.more'|trans,
          open_result: 'result_photos.viewer.open_result'|trans,
          report: 'result_photos.viewer.report'|trans,

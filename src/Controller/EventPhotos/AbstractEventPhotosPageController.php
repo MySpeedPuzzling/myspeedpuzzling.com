@@ -16,7 +16,6 @@ use SpeedPuzzling\Web\Results\SharedResultPhoto;
 use SpeedPuzzling\Web\Results\SharedResultPhotoGroup;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\Card\PhotoCollageCard;
-use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosHold;
 use SpeedPuzzling\Web\Services\EventPhotos\GetEventPhotosCard;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -25,7 +24,6 @@ use SpeedPuzzling\Web\Value\SharedResultPhotosPage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Service\Attribute\Required;
 
@@ -33,11 +31,9 @@ use Symfony\Contracts\Service\Attribute\Required;
  * An event's Photos page (docs/features/galleries.md §3.3, §6.2; E1, E2): two tabs, Official (the organisers' uploads -
  * the team uploads, arranges and deletes them there; one held for a reveal is the team's alone while it holds) and Community (the shared finish photos of the event's results; players' uploads - E3). Shared by the one-time event
  * and the series edition routes. Community (E3) lists the players' uploads beside the finishes, newest first, with the
- * upload for a signed-in player while the event is public and Community uploads are on (EVENT_COMMUNITY_UPLOADS) - a
- * guest is asked to sign in; the team manages every upload there (Hide / Show again, credited "A puzzler" where the
+ * upload for a signed-in player while the event is public - a guest is asked to sign in; the team manages every upload there (Hide / Show again, credited "A puzzler" where the
  * uploader is masked for them or in a block relation with them).
  *
- * - Event photos off (EVENT_PHOTOS): not found, before anything is read.
  * - A draft or an event that is not publicly visible exists only for its team (CompetitionEditVoter::COMPETITION_EDIT):
  *   DraftNotVisible for anybody else - checked by the concrete controller before the edition's redirect. The team gets a
  *   preview with a banner; its finishes appear once the event is public (nothing is published before).
@@ -53,8 +49,6 @@ abstract class AbstractEventPhotosPageController extends AbstractController
 {
     private GetEventPhotos $getEventPhotos;
 
-    private EventPhotosFeature $eventPhotosFeature;
-
     private RetrieveLoggedUserProfile $retrieveLoggedUserProfile;
 
     private GetEventPhotosCard $getEventPhotosCard;
@@ -66,28 +60,16 @@ abstract class AbstractEventPhotosPageController extends AbstractController
     #[Required]
     public function setEventPhotosPageServices(
         GetEventPhotos $getEventPhotos,
-        EventPhotosFeature $eventPhotosFeature,
         RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         GetEventPhotosCard $getEventPhotosCard,
         EventPhotosHold $eventPhotosHold,
         EventPhotoRepository $eventPhotoRepository,
     ): void {
         $this->getEventPhotos = $getEventPhotos;
-        $this->eventPhotosFeature = $eventPhotosFeature;
         $this->retrieveLoggedUserProfile = $retrieveLoggedUserProfile;
         $this->getEventPhotosCard = $getEventPhotosCard;
         $this->eventPhotosHold = $eventPhotosHold;
         $this->eventPhotoRepository = $eventPhotoRepository;
-    }
-
-    /**
-     * @throws NotFoundHttpException with event photos off
-     */
-    protected function assertEnabled(): void
-    {
-        if ($this->eventPhotosFeature->isEnabled() === false) {
-            throw $this->createNotFoundException();
-        }
     }
 
     /**
@@ -144,9 +126,7 @@ abstract class AbstractEventPhotosPageController extends AbstractController
             : [];
         $teamOnOfficial = $isTeam && $view === EventPhotosView::Official;
         // Community uploads (E3): open whenever the event is public (Q 3) - a signed-in player gets the upload
-        $communityUploads = $view === EventPhotosView::Community
-            && $isPubliclyVisible
-            && $this->eventPhotosFeature->areCommunityUploadsEnabled();
+        $communityUploads = $view === EventPhotosView::Community && $isPubliclyVisible;
         $teamOnCommunity = $isTeam && $view === EventPhotosView::Community;
 
         $title = $reference->displayName();

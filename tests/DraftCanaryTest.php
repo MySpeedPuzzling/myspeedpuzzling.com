@@ -225,6 +225,12 @@ final class DraftCanaryTest extends WebTestCase
         yield 'league embed - a team\'s person of a draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Rory Roster', null, $roster];
         $oldMillPlace = ["UPDATE league_week_round SET place = 'Old Mill Back Room' WHERE round_id IN (SELECT id FROM competition_round WHERE competition_id = '" . LeagueFixture::VENUE_B . "')"];
         yield 'league page facts - place of a draft member event' => [...$venueB, $league, null, 'Old Mill Back Room', '[data-league-facts]', $oldMillPlace];
+        // "Puzzles this season" (league-division-puzzles): a draft member event's night names no puzzle and feeds no
+        // fastest team (Quick Corners' best week 2 time is at venue B; venue B's week 1 gets a puzzle of its own)
+        $venueBPuzzle = ["INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts) VALUES ('018d0060-0000-0000-0000-000000009931', '" . LeagueFixture::round('b', 'competitive', 1) . "', '" . PuzzleFixture::PUZZLE_500_01 . "', false)"];
+        yield 'league page puzzles - a draft member event\'s night' => [...$venueB, $league, null, 'data-league-puzzle="' . PuzzleFixture::PUZZLE_500_01 . '"', '[data-league-puzzles]', $venueBPuzzle];
+        yield 'league table fragment puzzles - a draft member event\'s night' => [...$venueB, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, PlayerFixture::PLAYER_REGULAR, 'data-league-puzzle="' . PuzzleFixture::PUZZLE_500_01 . '"', '[data-league-puzzles]', $venueBPuzzle];
+        yield 'league page fastest teams - a draft member event\'s time' => [...$venueB, $league, null, 'Quick Corners', '[data-league-puzzles]'];
         yield 'sitemap - league with a draft member event' => [...$venueB, self::SITEMAP, null, '/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG . '<'];
         // A public home series under a draft organization: the league JSON names no organization (the series page hides
         // that byline too)

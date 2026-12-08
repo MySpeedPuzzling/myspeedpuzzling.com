@@ -18,7 +18,10 @@
     grid: place and team pinned left, the total pinned right, the weeks scroll. Phones with a short season: one line per
     team (place, team, total) with a small week grid under it.
 
-    Variables: tables (LeaguePublicTables), division_anchor_prefix (string, optional).
+    Under each division's table and key: "Puzzles this season" (league/_puzzles.html.twig) - only with `with_puzzles`
+    (the page and the live fragment; the embed leaves it out).
+
+    Variables: tables (LeaguePublicTables), division_anchor_prefix (string, optional), with_puzzles (bool, optional).
 #}
 {%- set league = tables.view -%}
 {%- set prefix = division_anchor_prefix|default('league-division-') -%}
@@ -195,6 +198,10 @@
                         {% if no_place %}<li data-league-legend-line="no_place">{{ state.noPlace|trans }}</li>{% endif %}
                     </ul>
                 {% endif %}
+            {% endif %}
+
+            {% if with_puzzles|default(false) %}
+                {{ include('league/_puzzles.html.twig', {league: league, division_id: table.divisionId, noun: noun}, with_context = false) }}
             {% endif %}
 
             {# J16: the sides of this division - their scores, then each side's own top 3 (once a week counts) #}

@@ -439,6 +439,104 @@ $lg-tabs-max: 12;
     padding-top: .5rem;
 }
 
+// "Puzzles this season" under a division's table (league-division-puzzles): cards, 2 per row on phones, up to 5 on
+// desktop; with the fastest teams under each puzzle. The page and the live fragment only (the embed leaves it out)
+.lg-puzzles {
+    margin: .5rem 0 1.25rem;
+}
+
+.lg-puzzle-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 768px) {
+    .lg-puzzle-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1200px) {
+    .lg-puzzle-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+.lg-puzzle {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: .5rem;
+    border: 1px solid $lg-line;
+    border-radius: 8px;
+    font-size: .875rem;
+}
+
+.lg-puzzle-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    margin-bottom: .5rem;
+    overflow: hidden;
+    border-radius: 6px;
+    background: $lg-soft;
+    color: $lg-muted;
+    font-size: 1.5rem;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+}
+
+.lg-puzzle-name {
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.lg-puzzle-meta {
+    color: $lg-muted;
+    font-size: .8125rem;
+}
+
+.lg-puzzle-top {
+    margin: .5rem 0 0;
+    padding: .375rem 0 0;
+    border-top: 1px solid $lg-line;
+    list-style: none;
+    font-size: .8125rem;
+
+    li {
+        display: flex;
+        gap: .375rem;
+        align-items: baseline;
+    }
+}
+
+.lg-puzzle-top-place {
+    flex: 0 0 auto;
+    min-width: 1.25rem;
+    color: $lg-muted;
+}
+
+.lg-puzzle-top-team {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.lg-puzzle-top-time {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+}
+
 // ?theme=dark of the embed
 .standing-embed--dark {
     .lg-facts,

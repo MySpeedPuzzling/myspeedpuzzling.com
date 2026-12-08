@@ -96,7 +96,7 @@ readonly final class LeaguePublicRenderer
 
     private function render(LeaguePublicTables $tables): string
     {
-        return $this->twig->render('league/_tables.html.twig', ['tables' => $tables]);
+        return $this->twig->render('league/_tables.html.twig', ['tables' => $tables, 'with_puzzles' => true]);
     }
 
     /**

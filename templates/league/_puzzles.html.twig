@@ -1,0 +1,51 @@
+{#
+    "Puzzles this season" of one division on the public league page (league-division-puzzles): the puzzles the division
+    shows (LeagueView::$puzzles - LeagueReader decided which, left out every puzzle still secret and nulled a picture
+    kept back), each with its fastest teams of the division when the league shows them. Inside the table part, so the
+    live swap re-renders it; the embed leaves it out. A picture kept back = a neutral tile and no link to the puzzle page
+    (the event page's rule). Team names come from the view's teams only - a team the viewer may not see is not there.
+    Nothing when the division shows no puzzle. Variables: league (LeagueView), division_id (null|string), noun
+    (solo|duo|team).
+#}
+{%- set entries = league.puzzles.of(division_id) -%}
+{%- if entries is not empty -%}
+    {%- set seconds = constant('SpeedPuzzling\\Web\\Value\\League\\LeagueValueFormat::Seconds') -%}
+    <div class="lg-puzzles" data-league-puzzles>
+        <h3 class="h6 mb-2">{{ 'league_public.puzzles.title'|trans }}</h3>
+        <ul class="lg-puzzle-grid">
+            {% for entry in entries %}
+                {%- set puzzle = league.puzzles.puzzles[entry.puzzleId] ?? null -%}
+                {% if puzzle %}
+                    <li class="lg-puzzle" data-league-puzzle="{{ puzzle.puzzleId }}">
+                        <span class="lg-puzzle-image">
+                            {%- if puzzle.image and not puzzle.imageHidden -%}
+                                <img src="{{ puzzle.image|thumbnail('puzzle_medium') }}" alt="" loading="lazy">
+                            {%- elseif puzzle.imageHidden -%}
+                                <i class="bi bi-eye-slash" aria-hidden="true"></i>
+                            {%- else -%}
+                                {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
+                            {%- endif -%}
+                        </span>
+                        {% if puzzle.imageHidden %}
+                            <span class="lg-puzzle-name" data-league-puzzle-name>{{ puzzle.name }}</span>
+                        {% else %}
+                            <a class="lg-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" data-league-puzzle-name>{{ puzzle.name }}</a>
+                        {% endif %}
+                        <span class="lg-puzzle-meta">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% if puzzle.manufacturerName %} · {{ puzzle.manufacturerName }}{% endif %}</span>
+                        {% if league.puzzles.showTopTimes and entry.topTimes is not empty %}
+                            <ol class="lg-puzzle-top" aria-label="{{ ('league_public.puzzles.fastest.' ~ noun)|trans }}" data-league-puzzle-top>
+                                {% for top in entry.topTimes %}
+                                    <li data-league-puzzle-top-row data-league-puzzle-top-place="{{ top.place }}">
+                                        <span class="lg-puzzle-top-place">{{ top.place }}.</span>
+                                        <span class="lg-puzzle-top-team" data-league-puzzle-top-team>{{ league.teams[top.entrantId].name ?? '' }}</span>
+                                        <span class="lg-puzzle-top-time" data-league-puzzle-top-time>{{ include('league_manage/_value.html.twig', {value: top.seconds, format: seconds}, with_context = false) }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                        {% endif %}
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </div>
+{%- endif -%}

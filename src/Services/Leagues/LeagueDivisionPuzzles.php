@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\Leagues;
+
+use SpeedPuzzling\Web\Results\League\LeagueDivisionPuzzleDecision;
+use SpeedPuzzling\Web\Results\League\LeagueDivisionPuzzleResolution;
+use SpeedPuzzling\Web\Results\League\LeagueNightPuzzles;
+use SpeedPuzzling\Web\Results\League\LeaguePuzzleTime;
+use SpeedPuzzling\Web\Results\League\LeaguePuzzleTopTime;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionPuzzleSource;
+use SpeedPuzzling\Web\Value\StandingScoreStatus;
+
+/**
+ * Which puzzles each division of a league shows under "Puzzles this season" (docs/features/leagues/README.md "Puzzles
+ * per division") - pure, static; LeagueReader feeds it what its view may read:
+ *
+ * 1. a puzzle of a night mapped to one division only is that division's (Night);
+ * 2. a puzzle of a night shared by several divisions is a division's once a team of it has a result on it (Results) -
+ *    the view's cells, so publicly only published nights of public events;
+ * 3. the organiser's choice per division and puzzle (shown / not shown) wins over both; a choice for a puzzle no night
+ *    holds is ignored;
+ * 4. a shared night's puzzle no division shows, with a division of that night without a choice, is "not assigned yet".
+ *
+ * A hidden puzzle (a secret not revealed yet - the caller decides for its view) is left out entirely. Order: by the
+ * first night a puzzle appears in, then the round's order; one entry per puzzle per division.
+ */
+final class LeagueDivisionPuzzles
+{
+    public const int TOP_TIMES = 3;
+
+    /**
+     * @param list<string> $divisionIds every division of the league ('' = a league without divisions)
+     * @param list<LeagueNightPuzzles> $nights in the season's order
+     * @param list<array{0: string, 1: string}> $results [division id, puzzle id] of every result the view reads
+     * @param array<string, bool> $choices "division id|puzzle id" => shown
+     * @param array<string, true> $hiddenPuzzleIds left out entirely
+     */
+    public static function resolve(array $divisionIds, array $nights, array $results, array $choices, array $hiddenPuzzleIds = []): LeagueDivisionPuzzleResolution
+    {
+        $order = [];
+        /** @var array<string, array<string, true>> $night puzzle id => division id => true (a single-division night) */
+        $night = [];
+        /** @var array<string, array<string, true>> $shared puzzle id => division id => true (the divisions of its shared nights) */
+        $shared = [];
+
+        foreach ($nights as $item) {
+            $divisions = array_values(array_unique($item->divisionIds));
+
+            foreach ($item->puzzleIds as $puzzleId) {
+                if (isset($hiddenPuzzleIds[$puzzleId])) {
+                    continue;
+                }
+
+                $order[$puzzleId] = true;
+
+                if (count($divisions) === 1) {
+                    $night[$puzzleId][$divisions[0]] = true;
+                } else {
+                    foreach ($divisions as $divisionId) {
+                        $shared[$puzzleId][$divisionId] = true;
+                    }
+                }
+            }
+        }
+
+        /** @var array<string, array<string, true>> $played puzzle id => division id => true */
+        $played = [];
+
+        foreach ($results as [$divisionId, $puzzleId]) {
+            if (isset($order[$puzzleId])) {
+                $played[$puzzleId][$divisionId] = true;
+            }
+        }
+
+        $decisions = [];
+        $notAssigned = [];
+
+        foreach (array_keys($order) as $puzzleId) {
+            $puzzleId = (string) $puzzleId;
+            $shownAnywhere = false;
+
+            foreach ($divisionIds as $divisionId) {
+                $automatic = match (true) {
+                    isset($night[$puzzleId][$divisionId]) => LeagueDivisionPuzzleSource::Night,
+                    isset($played[$puzzleId][$divisionId]) => LeagueDivisionPuzzleSource::Results,
+                    default => null,
+                };
+                $decision = new LeagueDivisionPuzzleDecision($automatic, $choices[$divisionId . '|' . $puzzleId] ?? null);
+                $decisions[$divisionId][$puzzleId] = $decision;
+                $shownAnywhere = $shownAnywhere || $decision->shown();
+            }
+
+            if ($shownAnywhere || !isset($shared[$puzzleId])) {
+                continue;
+            }
+
+            $open = array_values(array_filter(
+                array_keys($shared[$puzzleId]),
+                static fn (string $divisionId): bool => isset($decisions[$divisionId][$puzzleId]) && $decisions[$divisionId][$puzzleId]->choice === null,
+            ));
+
+            if ($open === []) {
+                continue;
+            }
+
+            $notAssigned[] = $puzzleId;
+
+            foreach ($open as $divisionId) {
+                $decisions[$divisionId][$puzzleId] = new LeagueDivisionPuzzleDecision(null, null, notAssigned: true);
+            }
+        }
+
+        return new LeagueDivisionPuzzleResolution(array_map(strval(...), array_keys($order)), $decisions, $notAssigned);
+    }
+
+    /**
+     * The fastest teams of each division on each puzzle: finished results only, a team once (its best - on equal times
+     * its earlier night), fastest first, equal times share the place and the earlier night comes first; at most $limit.
+     *
+     * @param list<LeaguePuzzleTime> $times
+     * @return array<string, array<string, list<LeaguePuzzleTopTime>>> division id => puzzle id => top times
+     */
+    public static function topTimes(array $times, int $limit = self::TOP_TIMES): array
+    {
+        /** @var array<string, array<string, array<string, LeaguePuzzleTime>>> $best division => puzzle => team => its best */
+        $best = [];
+
+        foreach ($times as $time) {
+            if ($time->score->status !== StandingScoreStatus::Finished || $time->score->scoreSeconds === null) {
+                continue;
+            }
+
+            $current = $best[$time->divisionId][$time->puzzleId][$time->entrantId] ?? null;
+
+            if ($current === null || self::compare($time, $current) < 0) {
+                $best[$time->divisionId][$time->puzzleId][$time->entrantId] = $time;
+            }
+        }
+
+        $top = [];
+
+        foreach ($best as $divisionId => $puzzles) {
+            foreach ($puzzles as $puzzleId => $teams) {
+                $sorted = array_values($teams);
+                usort($sorted, self::compare(...));
+                $rows = [];
+
+                foreach ($sorted as $index => $time) {
+                    $seconds = (int) $time->score->scoreSeconds;
+                    $previous = $rows[$index - 1] ?? null;
+                    $rows[] = new LeaguePuzzleTopTime($previous !== null && $previous->seconds === $seconds ? $previous->place : $index + 1, $time->entrantId, $seconds);
+                }
+
+                $top[(string) $divisionId][(string) $puzzleId] = array_slice($rows, 0, max(0, $limit));
+            }
+        }
+
+        return $top;
+    }
+
+    private static function compare(LeaguePuzzleTime $a, LeaguePuzzleTime $b): int
+    {
+        return [$a->score->scoreSeconds, $a->nightOrder, $a->entrantId] <=> [$b->score->scoreSeconds, $b->nightOrder, $b->entrantId];
+    }
+}

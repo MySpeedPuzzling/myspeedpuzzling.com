@@ -273,3 +273,20 @@ when it lands.
   the overview's "not public yet" is one line per event with its count of nights; a late sign-up with every night at
   its venue over is added to the league at no night ("Joins no night yet - add nights on the weeks page") instead of
   being refused.
+
+## Puzzles per division (2026-12) - as built
+
+- "Puzzles this season" per division on the public page and fragment (`templates/league/_puzzles.html.twig`, inside
+  `_tables.html.twig` behind `with_puzzles` - the embed leaves it out), with the 3 fastest teams per puzzle (switch
+  `league.puzzle_top_times`, default on). Resolver `LeagueDivisionPuzzles` (pure), entity `LeagueDivisionPuzzle`
+  (migration `Version20261208223158`), message `SetLeagueDivisionPuzzles`, read as columns of `GetLeagueStructure`
+  (statement budgets unchanged: `LeagueReaderTest`, `LeaguePagesQueryBudgetTest`); guest cache key `v2`.
+- Organiser tab "Puzzles" (`league_puzzles`, `/en/manage-league/{id}/puzzles`, cs `/sprava-ligy/{id}/puzzle`): a
+  select per division and puzzle (Automatic (shown / not shown / not assigned yet), Shown, Not shown), the top-times
+  switch, one Save (303 / 422, CSRF). Overview: warning `puzzles_not_assigned` + a "Nights" card.
+- "Enter times" (`live_results`, `data-turbo="false"`) next to each night the viewer may `COMPETITION_EDIT` - the
+  overview's "Nights" card and the weeks page.
+- Internal API `GET|PUT /internal-api/leagues/{id}/puzzles`.
+- A merged puzzle's choice is deleted with it (cascade, `PuzzleMergeForeignKeyCoverageTest`), not moved to the survivor.
+- Tests: `LeagueDivisionPuzzlesTest`, `SetLeagueDivisionPuzzlesHandlerTest`, `LeaguePuzzlesPagesTest`,
+  `LeaguePuzzlesInternalApiTest`; canaries in `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`.

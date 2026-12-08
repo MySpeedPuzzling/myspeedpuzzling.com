@@ -1076,6 +1076,41 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "Puzzles this season" (league-division-puzzles): the fastest teams under a puzzle are the league's team names - her
+     * name, profile and id are never there, for strangers, guests and the allowed friend alike. Relaxed's nights get a
+     * puzzle so Tea & Tiles (her team) has times on it.
+     */
+    public function testTheLeaguesFastestTeamsNeverNameHer(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts) SELECT DISTINCT ON (round_id) gen_uuid_v7(), round_id, :puzzle, false FROM league_week_round WHERE league_division_id = :division',
+            ['puzzle' => PuzzleFixture::PUZZLE_500_01, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        );
+
+        foreach ([self::FRIEND, null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                $crawler = $browser->request('GET', $url);
+                self::assertResponseIsSuccessful();
+                $block = $crawler->filter('[data-league-table]')->eq(1)->filter('[data-league-puzzles]');
+                self::assertCount(1, $block, 'No canary: Relaxed shows no puzzle - ' . $url);
+                $html = $block->outerHtml();
+                self::assertStringContainsString('Tea &amp; Tiles', $html, 'No canary: her team has no fastest time - ' . $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, $html, $url);
+                self::assertStringNotContainsString(self::OWNER, $html, $url);
+                self::assertStringNotContainsString('Ivy Brook', $html, 'The fastest teams name people: ' . $url);
+            }
+        }
+    }
+
+    /**
      * The public league page and its table fragment (leagues PUB): her team's people - the organiser's name for guests
      * and strangers, her profile for the allowed friend only. The friend asking first must not leave his view in the
      * guests' cached render. LeagueFixture: her participant in Tea & Tiles is "Ivy Brook".

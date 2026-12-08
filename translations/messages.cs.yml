@@ -17741,6 +17741,7 @@ league:
                 explain: "Týmy, které hrály každý týden"
 
 league_manage:
+    enter_times: "Zadat časy"
     title: "Správa ligy"
     week_label: "Týden %n%"
     menu:
@@ -17750,6 +17751,7 @@ league_manage:
         title: "Liga"
         help: "Vracejí se každý týden stejné týmy? Přidejte večery této akce do ligy a jejich výsledky se sečtou do jedné tabulky."
     tabs:
+        puzzles: "Puzzle"
         overview: "Přehled"
         settings: "Nastavení"
         divisions: "Divize a strany"
@@ -17813,6 +17815,9 @@ league_manage:
         slug_taken: "Tuto adresu už má jiná liga."
         invalid_characters: "Místo nesmí obsahovat svislou čáru ani zalomení řádku."
     overview:
+        nights: "Večery"
+        edit_puzzles: "Puzzle této sezóny"
+        puzzles_not_assigned: "{1}Puzzle ze společného večera zatím není v žádné divizi.|[2,4]%count% puzzle ze společných večerů zatím nejsou v žádné divizi.|[0,Inf[%count% puzzle ze společných večerů zatím není v žádné divizi."
         warnings: "Potřebuje kontrolu"
         unlinked: "%count% výsledek ještě není v lize.|%count% výsledky ještě nejsou v lize.|%count% výsledků ještě není v lize."
         no_weeks: "Liga zatím nemá žádné týdny. Rozdělte večery do týdnů a uvidíte tabulku."
@@ -17980,6 +17985,29 @@ league_manage:
         has_nights: "už má večery této akce"
         none: "Zatím nemáte žádnou ligu."
         new: "Nová liga"
+    puzzles:
+        intro: "Záložka každé divize na veřejné stránce ukazuje puzzle, která její týmy skládají v této sezóně. Puzzle z večera jedné divize patří té divizi. Puzzle z večera, který sdílí více divizí, patří divizi, jakmile na něm má čas některý její tým. Volbou „Zobrazit“ nebo „Nezobrazit“ rozhodnete sami."
+        puzzle: "Puzzle"
+        shown: "Zobrazit"
+        not_shown: "Nezobrazit"
+        automatic:
+            shown: "Automaticky (zobrazeno)"
+            not_shown: "Automaticky (nezobrazeno)"
+            not_assigned: "Automaticky (zatím nepřiřazeno)"
+        automatic_help: "„Automaticky“ se řídí vašimi večery a výsledky - samo se mění, jak přibývají časy."
+        not_assigned: "Zatím nepřiřazeno"
+        not_assigned_help: "{1}Jedno puzzle ze společného večera zatím nemá žádný čas, takže ho žádná divize neukazuje. Vyberte divizi, kam patří - nebo se přiřadí s prvním časem.|[2,4]%count% puzzle ze společných večerů zatím nemají žádný čas, takže je žádná divize neukazuje. Vyberte divizi, kam patří - nebo se každé přiřadí s prvním časem.|[0,Inf[%count% puzzle ze společných večerů zatím nemá žádný čas, takže je žádná divize neukazuje. Vyberte divizi, kam patří - nebo se každé přiřadí s prvním časem."
+        no_divisions: "Liga má jednu tabulku, takže se ukazují všechna puzzle jejích večerů."
+        empty: "Žádný večer ligy zatím nemá puzzle. Přidejte puzzle k večerům svých událostí a objeví se tady."
+        choice_label: "%puzzle% v divizi %division%"
+        top_times:
+            solo: "Ukázat pod každým puzzle 3 nejrychlejší hráče"
+            duo: "Ukázat pod každým puzzle 3 nejrychlejší dvojice"
+            team: "Ukázat pod každým puzzle 3 nejrychlejší týmy"
+        top_times_help: "Počítají se jen dokončené časy ze zveřejněných večerů."
+        save: "Uložit"
+        saved: "Puzzle uložena."
+        refused: "Večery nebo divize ligy se mezitím změnily. Tohle je teď uložené - vyberte znovu."
 
 league_public:
     title: "Tabulka ligy"
@@ -18057,6 +18085,12 @@ league_public:
     embed:
         not_found: "Tato liga není dostupná."
         results_by: "Výsledky od MySpeedPuzzling"
+    puzzles:
+        title: "Puzzle této sezóny"
+        fastest:
+            solo: "Nejrychlejší hráči"
+            duo: "Nejrychlejší dvojice"
+            team: "Nejrychlejší týmy"
 
 league_link:
     title: "Týmy a hráči"

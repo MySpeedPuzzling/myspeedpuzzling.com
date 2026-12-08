@@ -11,6 +11,11 @@ use SpeedPuzzling\Web\Query\GetLeagueStructure;
 use SpeedPuzzling\Web\Query\GetLeagueRoundEntries;
 use SpeedPuzzling\Web\Query\OfficialEntrantsView;
 use SpeedPuzzling\Web\Results\League\LeagueDivisionInput;
+use SpeedPuzzling\Web\Results\League\LeagueDivisionPuzzle;
+use SpeedPuzzling\Web\Results\League\LeagueNightPuzzles;
+use SpeedPuzzling\Web\Results\League\LeaguePuzzleTime;
+use SpeedPuzzling\Web\Results\League\LeagueSeasonPuzzle;
+use SpeedPuzzling\Web\Results\League\LeagueSeasonPuzzles;
 use SpeedPuzzling\Web\Results\League\LeagueEntrantInput;
 use SpeedPuzzling\Web\Results\League\LeagueEntryResolution;
 use SpeedPuzzling\Web\Results\League\LeagueGroupInput;
@@ -64,9 +69,10 @@ use SpeedPuzzling\Web\Value\StandingRoundInput;
  * Statements - a flat number, whatever the season's size: GetLeagueStructure 1 + GetLeagueParticipantEntrants 1 +
  * GetLeagueRoundEntries 1 (rounds read as organiser) + OfficialEntrantsView ≤ 2 (rounds read as public) +
  * GetLeaguePuzzleExpectations 1 (only with an award that needs it) + GetCompetitionPermissions (organiser view, cached per
- * request) - LeagueReaderTest pins it.
+ * request) - LeagueReaderTest pins it. "Puzzles this season" (seasonPuzzles()) rides on GetLeagueStructure - no statement more.
  *
  * @phpstan-import-type LeagueStructureRound from GetLeagueStructure
+ * @phpstan-import-type LeagueStructure from GetLeagueStructure
  * @phpstan-type LeagueEntry array{ref: string, participantIds: list<string>, result: RoundEntryResult, puzzles: null|RoundEntryPuzzles, piecesCount: null|int, missingPieces: null|int, hidden: bool, people: list<LeagueViewPerson>}
  */
 readonly class LeagueReader
@@ -324,6 +330,7 @@ readonly class LeagueReader
                         'pieces' => $entry['piecesCount'],
                         'puzzle' => $puzzleId,
                         'ref' => $entry['ref'],
+                        'hidden' => $entry['hidden'],
                     ];
                     // An entry hidden from the viewer keeps its score; its people are never shown
                     $peopleOf[$roundId . '|' . $entrantId] = $entry['hidden'] ? [] : $entry['people'];
@@ -396,6 +403,8 @@ readonly class LeagueReader
             }
         }
 
+        $puzzles = self::seasonPuzzles($structure, $roundsById, $asOrganiser, $cellDrafts, $divisionIds, $organiser, $viewTeams);
+
         return new LeagueView(
             leagueId: $leagueId,
             name: $structure['name'],
@@ -442,6 +451,136 @@ readonly class LeagueReader
             removedTeams: $organiser ? array_keys(array_filter($teams, static fn (array $team): bool => $team['removed'])) : [],
             tickets: $tickets,
             identity: $organiser ? $identity : null,
+            puzzles: $puzzles,
+        );
+    }
+
+    /**
+     * "Puzzles this season" (league-division-puzzles, LeagueDivisionPuzzles): the nights this view shows (a draft
+     * event's night only to who edits it) with their divisions and puzzles, the view's cells as results (publicly:
+     * published nights of public events only), the organiser's choices. A puzzle a round still keeps secret entirely is
+     * left out unless the viewer reads a round holding it as organiser; its picture likewise (RoundPuzzlesVisibleNow's
+     * rule, GetLeagueStructure). Publicly, with the setting on, the fastest teams of each division per puzzle - only
+     * teams this view shows, never an entry hidden from the viewer.
+     *
+     * @param LeagueStructure $structure
+     * @param array<string, LeagueStructureRound> $roundsById the rounds this view shows
+     * @param array<string, bool> $asOrganiser competition id => read as organiser
+     * @param list<array{week: string, round: string, division: null|string, team: string, score: \SpeedPuzzling\Web\Results\StandingRoundScore, makeUp: bool, substitute: bool, pieces: null|int, puzzle: null|string, ref: string, hidden: bool}> $cellDrafts
+     * @param list<string> $divisionIds
+     * @param array<string, LeagueViewTeam> $viewTeams
+     */
+    private static function seasonPuzzles(array $structure, array $roundsById, array $asOrganiser, array $cellDrafts, array $divisionIds, bool $organiser, array $viewTeams): LeagueSeasonPuzzles
+    {
+        $divisionKeys = $divisionIds !== [] ? $divisionIds : [''];
+        /** @var array<string, array{divisionIds: list<string>, puzzleIds: list<string>}> $nights */
+        $nights = [];
+        /** @var array<string, int> $nightOrder */
+        $nightOrder = [];
+        $hiddenSomewhere = [];
+        $imageHiddenSomewhere = [];
+        $readable = [];
+        /** @var array<string, array{name: string, pieces: int, brand: null|string, image: null|string}> $display */
+        $display = [];
+
+        foreach ($structure['rounds'] as $round) {
+            $roundId = strtolower($round['round_id']);
+            $nightOrder[$roundId] ??= count($nightOrder);
+            $readsAsOrganiser = $asOrganiser[strtolower($round['competition_id'])] ?? false;
+
+            foreach ($round['puzzles'] as $puzzle) {
+                $puzzleId = $puzzle['puzzle_id'];
+
+                if ($readsAsOrganiser) {
+                    $readable[$puzzleId] = true;
+                } else {
+                    $hiddenSomewhere[$puzzleId] = ($hiddenSomewhere[$puzzleId] ?? false) || $puzzle['hidden'];
+                    $imageHiddenSomewhere[$puzzleId] = ($imageHiddenSomewhere[$puzzleId] ?? false) || $puzzle['image_hidden'];
+                }
+
+                $display[$puzzleId] ??= ['name' => $puzzle['name'], 'pieces' => $puzzle['pieces'], 'brand' => $puzzle['brand'], 'image' => null];
+                $display[$puzzleId]['image'] ??= $puzzle['image'];
+            }
+
+            if (!isset($roundsById[$roundId])) {
+                continue;
+            }
+
+            $mapped = array_map(static fn (null|string $divisionId): string => (string) $divisionId, self::mappedDivisions($round, $divisionIds));
+            $nights[$roundId] ??= ['divisionIds' => [], 'puzzleIds' => array_map(static fn (array $puzzle): string => $puzzle['puzzle_id'], $round['puzzles'])];
+            $nights[$roundId]['divisionIds'] = array_values(array_unique([...$nights[$roundId]['divisionIds'], ...$mapped]));
+        }
+
+        $hiddenPuzzleIds = [];
+
+        foreach ($hiddenSomewhere as $puzzleId => $hidden) {
+            if ($hidden && !isset($readable[$puzzleId])) {
+                $hiddenPuzzleIds[(string) $puzzleId] = true;
+            }
+        }
+
+        $results = [];
+
+        foreach ($cellDrafts as $draft) {
+            if ($draft['puzzle'] !== null) {
+                $results[] = [(string) $draft['division'], $draft['puzzle']];
+            }
+        }
+
+        $resolution = LeagueDivisionPuzzles::resolve(
+            $divisionKeys,
+            array_map(static fn (string $roundId, array $night): LeagueNightPuzzles => new LeagueNightPuzzles($roundId, $night['divisionIds'], $night['puzzleIds']), array_map(strval(...), array_keys($nights)), array_values($nights)),
+            $results,
+            $structure['division_puzzles'],
+            $hiddenPuzzleIds,
+        );
+
+        $topTimes = [];
+
+        if ($organiser === false && $structure['show_top_times']) {
+            $times = [];
+
+            foreach ($cellDrafts as $draft) {
+                if ($draft['puzzle'] !== null && $draft['hidden'] === false && isset($viewTeams[$draft['team']])) {
+                    $times[] = new LeaguePuzzleTime((string) $draft['division'], $draft['puzzle'], $draft['team'], $draft['score'], $nightOrder[$draft['round']] ?? PHP_INT_MAX);
+                }
+            }
+
+            $topTimes = LeagueDivisionPuzzles::topTimes($times);
+        }
+
+        $puzzles = [];
+
+        foreach ($resolution->order as $puzzleId) {
+            $imageHidden = ($imageHiddenSomewhere[$puzzleId] ?? false) && !isset($readable[$puzzleId]);
+            $puzzles[$puzzleId] = new LeagueSeasonPuzzle(
+                $puzzleId,
+                $display[$puzzleId]['name'] ?? '',
+                $display[$puzzleId]['pieces'] ?? 0,
+                $display[$puzzleId]['brand'] ?? null,
+                $imageHidden ? null : $display[$puzzleId]['image'] ?? null,
+                $imageHidden,
+            );
+        }
+
+        $divisions = [];
+
+        foreach ($divisionKeys as $divisionKey) {
+            foreach ($resolution->shownIn($divisionKey) as $puzzleId) {
+                $source = $resolution->decisions[$divisionKey][$puzzleId]->source();
+
+                if ($source !== null) {
+                    $divisions[$divisionKey][] = new LeagueDivisionPuzzle($puzzleId, $source, $topTimes[$divisionKey][$puzzleId] ?? []);
+                }
+            }
+        }
+
+        return new LeagueSeasonPuzzles(
+            showTopTimes: $structure['show_top_times'],
+            puzzles: $puzzles,
+            divisions: $divisions,
+            decisions: $organiser ? $resolution->decisions : [],
+            notAssigned: $organiser ? $resolution->notAssigned : [],
         );
     }
 

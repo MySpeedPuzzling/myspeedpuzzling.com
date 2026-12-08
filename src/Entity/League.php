@@ -47,6 +47,12 @@ class League
     #[Column(type: Types::JSONB)]
     public array $rules;
 
+    // The public page's "Puzzles this season" shows the fastest teams of each puzzle under it (league-division-puzzles,
+    // default on) - a page setting, not scoring, so never inside `rules`. Changed only through showPuzzleTopTimes()
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => true])]
+    public bool $puzzleTopTimes = true;
+
     /**
      * @throws LeagueHomeInvalid
      */
@@ -171,6 +177,11 @@ class League
     public function unpublish(): void
     {
         $this->publishedAt = null;
+    }
+
+    public function showPuzzleTopTimes(bool $show): void
+    {
+        $this->puzzleTopTimes = $show;
     }
 
     public function isPublished(): bool

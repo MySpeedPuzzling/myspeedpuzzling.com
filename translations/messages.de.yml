@@ -17743,6 +17743,7 @@ league:
                 explain: "Teams, die jede Woche gespielt haben"
 
 league_manage:
+    enter_times: "Zeiten eintragen"
     title: "Liga verwalten"
     week_label: "Woche %n%"
     menu:
@@ -17752,6 +17753,7 @@ league_manage:
         title: "Liga"
         help: "Kommen jede Woche dieselben Teams wieder? Füge die Abende dieses Events einer Liga hinzu, und ihre Ergebnisse ergeben zusammen eine Tabelle."
     tabs:
+        puzzles: "Puzzles"
         overview: "Übersicht"
         settings: "Einstellungen"
         divisions: "Divisionen und Seiten"
@@ -17815,6 +17817,9 @@ league_manage:
         slug_taken: "Eine andere Liga hat diese Adresse schon."
         invalid_characters: "Ein Ort darf weder einen senkrechten Strich noch Zeilenumbrüche enthalten."
     overview:
+        nights: "Abende"
+        edit_puzzles: "Puzzles dieser Saison"
+        puzzles_not_assigned: "{1}Ein Puzzle eines gemeinsamen Abends ist noch in keiner Division.|[0,Inf[%count% Puzzles gemeinsamer Abende sind noch in keiner Division."
         warnings: "Bitte prüfen"
         unlinked: "1 Ergebnis ist noch nicht in der Liga.|%count% Ergebnisse sind noch nicht in der Liga."
         no_weeks: "Die Liga hat noch keine Wochen. Teile deine Abende in Wochen ein, um die Tabelle zu sehen."
@@ -17982,6 +17987,29 @@ league_manage:
         has_nights: "hat schon Abende dieses Events"
         none: "Du hast noch keine Liga."
         new: "Neue Liga"
+    puzzles:
+        intro: "Der Reiter jeder Division auf der öffentlichen Seite zeigt die Puzzles, an denen ihre Teams in dieser Saison arbeiten. Ein Puzzle eines Abends einer Division gehört dieser Division. Ein Puzzle eines Abends, den sich mehrere Divisionen teilen, kommt zu einer Division, sobald eines ihrer Teams eine Zeit darauf hat. Mit „Anzeigen“ oder „Nicht anzeigen“ entscheidest du selbst."
+        puzzle: "Puzzle"
+        shown: "Anzeigen"
+        not_shown: "Nicht anzeigen"
+        automatic:
+            shown: "Automatisch (angezeigt)"
+            not_shown: "Automatisch (nicht angezeigt)"
+            not_assigned: "Automatisch (noch nicht zugeordnet)"
+        automatic_help: "„Automatisch“ folgt deinen Abenden und Ergebnissen - es ändert sich von selbst, wenn Zeiten dazukommen."
+        not_assigned: "Noch nicht zugeordnet"
+        not_assigned_help: "{1}Ein Puzzle eines gemeinsamen Abends hat noch keine Zeit, daher zeigt es keine Division. Wähle die Division, zu der es gehört - oder es wird mit der ersten Zeit zugeordnet.|[0,Inf[%count% Puzzles gemeinsamer Abende haben noch keine Zeit, daher zeigt sie keine Division. Wähle die Division, zu der sie gehören - oder jedes wird mit seiner ersten Zeit zugeordnet."
+        no_divisions: "Die Liga hat eine Tabelle, daher wird jedes Puzzle ihrer Abende angezeigt."
+        empty: "Noch kein Abend der Liga hat ein Puzzle. Füge die Puzzles den Abenden deiner Events hinzu, dann erscheinen sie hier."
+        choice_label: "%puzzle% in %division%"
+        top_times:
+            solo: "Die 3 schnellsten Spieler unter jedem Puzzle zeigen"
+            duo: "Die 3 schnellsten Paare unter jedem Puzzle zeigen"
+            team: "Die 3 schnellsten Teams unter jedem Puzzle zeigen"
+        top_times_help: "Es zählen nur beendete Zeiten veröffentlichter Abende."
+        save: "Speichern"
+        saved: "Puzzles gespeichert."
+        refused: "Die Abende oder Divisionen der Liga haben sich inzwischen geändert. So ist es jetzt gespeichert - triff deine Wahl erneut."
 
 league_public:
     title: "Ligatabelle"
@@ -18059,6 +18087,12 @@ league_public:
     embed:
         not_found: "Diese Liga ist nicht verfügbar."
         results_by: "Ergebnisse von MySpeedPuzzling"
+    puzzles:
+        title: "Puzzles dieser Saison"
+        fastest:
+            solo: "Schnellste Spieler"
+            duo: "Schnellste Paare"
+            team: "Schnellste Teams"
 
 league_link:
     title: "Teams und Spieler"

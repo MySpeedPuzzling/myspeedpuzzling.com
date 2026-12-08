@@ -1,6 +1,6 @@
 # Galleries: shareable photo walls, albums and event photos
 
-Status: **G0, G1, E1 and G2 built** (2026-12-07/08, "As built" sections at the end); G3 and later phases planned, Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
+Status: **G0, G1, E1, E2, G2 and G3 built** (2026-12-07/08, "As built" sections at the end); E3 and later phases planned, Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
 
 The feature extends result photos (`docs/features/result-photos.md`, phases 1-3 built) and changes none of its rules. A result's photos are still shown to others only while the result's "Show to others" switch is on.
 
@@ -1799,3 +1799,170 @@ galleries.", 6 locales); `gallery_reorder` has its own limiter (120 a minute) so
 the other changes' 300 an hour; the lock key of the owner's gallery messages pinned (`SerializedByLockMessagesTest`) and
 two creates started below the cap pinned (`GalleryAlbumHandlersTest`). Browser walk of the warning with N: a private
 walk player, New gallery from "Add to gallery" in the modal.
+
+## As built (G3, 2026-12-08)
+
+Chosen people, the profile, "Show these photos to others?" and gallery reports, behind `GALLERIES`: with the flag off
+every new route answers 404 before anything is read and the touched pages are byte-identical (walked, see Verified).
+
+**Built:**
+- Visibility: `GalleryVisibility::offeredForAlbums()` = all four (Only me, Chosen people, Anyone with the link, On my
+  profile) - New gallery's radio rows, `gallery_visibility`, `CreateGallery` / `ChangeGalleryVisibility`. The photo wall
+  keeps its own rules (link or nothing). Neither Chosen nor the profile needs a private owner's warning (both need the
+  allow list for a private owner); leaving the link for them ends it, and the profile never turns into a link (entering
+  the link takes a new token, D15 - pinned in `GalleryAlbumHandlersTest`).
+- Chosen people: `ShareGalleryWith` / `StopSharingGalleryWith` (lock `gallery-<id>`, the `ShareCollectionWith` rules:
+  yourself and repeats do nothing, ≤ `GalleryViewer::MAX_PER_GALLERY` = 200, no block check on write), `GetGalleryViewers`
+  (with `seesProfile`). Pages (`src/Controller/GallerySharing/`, `templates/gallery_sharing/`): `gallery_sharing`
+  "Who can see “…”" (the collections' player picker and favourites one tap away, where the album stands with "Show it
+  to them only" when it is not Chosen yet, and for a private owner "X won't see it: your profile is private and X is
+  not on your list" with **Add to my list** - `gallery_sharing_allow_profile` dispatches the allow list's own
+  `AllowPrivateProfileViewer` behind its own gate (members; a lapsed private owner gets the link to
+  `private_profile_viewers`), never an unmask behind her back), `gallery_sharing_add` / `_remove`. Choosing people is
+  free (custom collections' is members-only; nothing in §8 makes it so here).
+- "Shared with you" on `my_galleries`: `GetPlayerGalleries::sharedWith()` - the Chosen albums naming the player that
+  they may open (not hidden, no block either way, the owner unmasked for them), each a card into the gallery page by its
+  token (`data-turbo="false"` on the web).
+- The profile: `GetPlayerProfile::byId()` folds `has_profile_galleries` into its own statement (the `artistPages`
+  precedent; `false` with the flag off) - for the owner any album of theirs "On my profile" or Chosen, for anybody else
+  an album "On my profile" or Chosen naming them, never while the profile is masked for them, never with a block either
+  way, never hidden. Only then `GetPlayerGalleries::onProfile()` reads the row (one statement). The row
+  (`gallery/_profile_row.html.twig`, under the photo row): "Galleries · N · See all", a strip of cards (cover, title,
+  photos shown to this viewer); the owner's own row adds "New gallery" / "My galleries" and marks Chosen ones - also a
+  private owner's, whose photo row stays hidden for them; an owner without one sees a one-line hint (no statement).
+  Non-owners never see an album that shows them no photo. `player_galleries` (`/en/player-profile/{id}/galleries`, 6
+  locales, `PlayerGalleriesController`, noindex): the profile's gates (blocked → `GetPlayerProfile` 404, masked private
+  → 404 like `player_photos`) before anything else.
+- Covers and counts on the row, `player_galleries` and "Shared with you" use the guest listing's exact conditions
+  (`AlbumItemsSource` + `listedPhotos()`: D3 on read, not needing verification, a tracker, `sqlShownInOwnersGallery()`
+  for the viewer - every other member masked for them -, `HiddenPlayers` on tracker and team; the owner's own view the
+  everyone fragment) - pinned against the gallery page for a guest, a stranger, the friend on the allow list (also after
+  he blocks the private teammate) and the owner (`ProfileGalleriesParityTest`). A Chosen album listed for who the viewer
+  is calls `GalleryAccess::noteSharedGalleryShown()` (→ `no-store`).
+- The prompt (§4.1): `ResultPhotosPublicSwitch` - the one writer of a result's "Show to others" switch, extracted from
+  `SetResultPhotosPublicHandler` (which now calls it) - and `ShowResultsPhotosToOthers(playerId, galleryId)` (lock
+  `gallery-<id>`): the handler reads the album's items itself (`GetGalleryShareReadiness`, never ids from a browser) and
+  switches on only group (a) - the owner's own tracked finishes of this album with the switch off. `GalleryShareReadiness`
+  is built from `GetGalleryManageItems`' states, so the prompt, the badges and the bar agree: (a) `OnlyYou` (counted:
+  photos · finishes, two plural keys), (b) `TeammateDecides` / `PrivateTeammate`, (c) `NeedsVerification` /
+  `HiddenPuzzle` (one line each, never counted). `gallery_show_photos` (GET the prompt - the page's modal or a page of its
+  own - and POST `decision=show|keep`; "Keep them only mine" writes nothing, so "Show all older photos" in Edit profile
+  stays as it was). It opens by itself after the album becomes shared (`gallery_visibility` → `my_gallery?prompt=1`, a
+  static dialog with `autoshow-modal`), after finishes only the owner sees go into a shared album (`gallery_pick` →
+  `?prompt=1`; "Add to gallery" in the modal turns the modal into the prompt), and after New gallery with picked finishes;
+  `my_gallery`'s sharing card has the line "N photos are only yours and stay out of it" + Show them, and the gallery
+  page's owner bar says the same (§5.4; one statement more, for the owner of an album only).
+- `my_gallery`'s sharing card: a state per visibility (Paused / the link / Chosen → Choose people + Stop sharing / On
+  your profile (+ "only the people on your list" for a private owner) + Open my profile + Stop sharing / Only me) and
+  "Change who sees it:" with the other ways (the link through the private warning dialog when needed). The gallery
+  page's owner bar: the link / "Only the people you chose see this page." / "Everybody who sees your profile sees this
+  page." / off, the readiness, and a banner "Moderators hid this gallery. Only you see it."; Share for everybody exactly
+  where anybody with the link may open it (`GalleryAccess::isOpenToGuests()`: a working link, a public owner's profile
+  album).
+- Reports (§4.3): `ReportedContentType::Gallery`, `report_content` takes `gallery`, `ReportContent::$galleryProof`. One
+  matrix: `GalleryAccess::mayReport(GalleryView, bool $proofValid)` (the §3.2 matrix for the row's viewer - the
+  reporter, read by `GetGallery::byIdFor()`; a link only with a valid `GalleryReportProof`, never the owner, never a
+  guest) is checked by the controller before anything renders (GET too) and again by the handler; `canView()` uses the
+  same private `opensFor()`. No "Inappropriate picture" for a gallery (its words; its photos are reported as results).
+  The gallery page's footer: "Report gallery" (`/en/report/gallery/{id}?proof=…`; a guest goes to sign in with that
+  address as `return` and reads "Are you in a photo and have no account? Write to support@…") and, signed in, "Block
+  this player". The copy keeps the owner, id, source, visibility, title and description - never the token. Admin:
+  `GetContentReports` reads the gallery live (`ReportedGallery`: hidden, visibility, current token for "Open the
+  gallery" on link / profile ones), **Hide gallery** / **Show again** (`admin_hide_gallery`, `hide=1|0` →
+  `HideGalleryByModerators` / `ShowGalleryAgainByModerators`, `ModerationActionType::GalleryHidden` /
+  `GalleryShownAgain` on the owner's history; idempotent; the report stays pending). A new edit never unhides.
+- "Block this player" (`block_by_content`, `POST /{_locale}/block/gallery/{id}` + the proof, CSRF `block_by_content`):
+  the same `mayReport()` rule, then `BlockUser` for the owner, home with the flash.
+- Translations (6 locales): `gallery.visibility.chosen|profile`, `visibility_hint.*`, `my.shared_with_you_*`,
+  `page.owner_bar_chosen|profile`, `page.footer_shared`, `page.report`, `page.report_without_account`, `profile.*`,
+  `manage.chosen_state` … `readiness`, `flash.chosen|on_profile`, `show_photos.*`, `photo_wall.hidden_by_moderators`,
+  `content_report.*.gallery`, the new root `gallery_sharing.*`.
+- Native: `gallery_sharing` and `gallery_show_photos` never kept (`NativeSnapshotPolicy`), `gallery_sharing` without
+  pull-to-refresh (both apps' bundled path configuration regenerated), `player_galleries` in `NativeTitlesTest`.
+- Tests: `GallerySharingHandlersTest` (choosing people, the prompt switching only the owner's own tracked finishes of
+  this album, the moderators' hide, a gallery's report: no proof / made-up / reset proof refused, own refused, chosen
+  and private-profile matrix, hidden and blocked refused, no token in the copy), `GallerySharingFlowTest` (chosen people
+  end to end incl. blocks either way, the private owner's "won't see it" + Add to my list, the profile row's gates, the
+  prompt with 2 private + 1 teammate-added finish, report + admin hide + banner, block from the gallery),
+  `ProfileGalleriesParityTest`, a G3 matrix in `GalleryAccessCanaryTest` (profile / chosen on `/g/`, the page and the
+  card for a guest, a stranger and the chosen person: blocks both ways, private owner with and without the list, Only
+  me with a chosen row, hidden; `no-store` on every view), cases in `BlocklistCanaryTest`, `PrivateProfileCanaryTest`,
+  `CopyPhotosPrivacyCanaryTest`, `HtmlEscapingCanaryTest`, `PlayerProfileQueryBudgetTest`
+  (`testAGalleriesRowCostsOneStatement`), `GalleryPagesQueryBudgetTest` (`my_galleries` +3), `GalleriesFlagOffTest`
+  (every new route), `GalleryAlbumHandlersTest` (Chosen / profile offered).
+
+**Acceptance (§10.3 G3):** the full `GalleryAccessCanaryTest` matrix; the prompt switches only tracked results of this
+gallery (`GallerySharingHandlersTest`, `GallerySharingFlowTest`); the report lands in admin and an id without proof is
+refused (GET and handler); a hidden gallery 404s for others and shows a banner to the owner.
+
+**Verified:**
+- Statements: the profile +0 without a galleries row and +1 with one, guest and signed in (`PlayerProfileQueryBudgetTest`,
+  the pinned numbers unchanged, dated comment); `my_galleries` baseline + 3; `my_gallery` +0 (the readiness comes from
+  its items); the gallery page +1 for the owner of an album only.
+- §4.3 "verify the blocklist page's masking when building": it did not mask - `GetUserBlocks::forPlayer()` read the raw
+  name, code, avatar and country. It now selects `PrivateProfileAccess::sqlIsPrivate()`; with galleries on a masked
+  entry shows the name the gallery showed (else "Hidden Puzzler") without code and country. The unblock form keeps the
+  player id in its action (the same id is in the shared gallery's image paths - G1's accepted limit, §3.5).
+- Flag off: the branch with `GALLERIES=0` and the base commit (`93584ab56`) served the same walk clone: the owner's and
+  a private player's profiles (one with an album On my profile), the hub, Edit profile and the blocklist (a masked
+  entry), a player's photos, guest and signed in - identical after normalising per-request values; the first try
+  differed in the blocklist's whitespace (a `{% set %}` line), fixed by keeping every tag on the existing lines.
+
+**Browser walk (web, 2026-12-08, a clone of the dev database - migrations already current; five walk-only players and
+nine copies of real-shaped finishes seeded in the clone; the clone's photo files are not in the dev storage, so tiles
+show the placeholder):** New gallery with the four rows → Chosen people → the people's page → Walk Friend chosen →
+all six finishes added from the picker → the prompt opened by itself ("3 photos · 3 finishes", the pair line) → Show
+them (the owner's own three switched, the friend-added pair result untouched); the friend: "Shared with you", the
+owner's profile row, the gallery page on a phone with Report / Block; a stranger: the one 404; a private member: chose
+a stranger → "won't see it" → Add to my list → the stranger's "Shared with you"; the friend reported the gallery
+(whole page from the token page) → the admin's section with Hide gallery → the friend 404, the owner's banner → Show
+again; the friend blocked a private owner from her link album → home, the album 404, the blocklist entry "Walk
+Private" without code; a guest: no row on her profile, `player_galleries` 404; the allow-listed stranger: her row.
+Screenshots in the PR.
+
+**Deviations from this doc (the code wins):**
+- Paths: `gallery_sharing` is `/{_locale}/my-galleries/{galleryId}/people` (+ `/people/{playerId}/add|remove|allow-profile`)
+  and `gallery_show_photos` `/{_locale}/my-galleries/{galleryId}/show-photos` - owner-only, noindex, the G2 pattern
+  (§6.1 had `/en/who-can-see-gallery/{galleryId}`).
+- `GalleryShareReadiness` is a result built from `GetGalleryManageItems` (`GetGalleryShareReadiness::of()` = that one
+  statement); `my_gallery` counts it from the items it already read (§5.2 planned + 1). Group (b) includes
+  `PrivateTeammate` (a teammate's private profile hides the finish; the owner cannot switch it).
+- `ShowResultsPhotosToOthers` holds the gallery's lock only, not each result's `result-photos-<id>` (the form's
+  `SetResultPhotosPublic`): the owner answering the prompt while saving that result's edit form in another tab could
+  race on the `result_media` row (TODO).
+- The prompt on `my_gallery` is a static dialog (the G1/G2 warning precedent) opened by `?prompt=1`; from the "Add to
+  gallery" modal the modal itself turns into the prompt (a frame answer; the "added" flash shows when it is answered).
+- Choosing Chosen people (New gallery or the sharing card) lands on `gallery_sharing`, not on the prompt; the prompt is
+  then on `my_gallery`'s line.
+- The owner's profile row lists their On-my-profile and Chosen albums (Chosen marked) even without a photo shown;
+  others see only albums showing them a photo - the EXISTS does not count photos, so a profile can read a row that
+  shows nothing (accepted: +1 statement, no row).
+- `has_profile_galleries` inlines the viewer id (the statement drops null parameters) and reaches `GalleryAccess` and
+  `GalleriesFeature` through service closures (`GalleryAccess` → `RetrieveLoggedUserProfile` → `GetPlayerProfile`).
+- `admin_hide_gallery` is one route with `hide=1|0` (no separate show route); the hide does not resolve or link the report
+  (`ModerationAction.report` is a chat report; the Remove photo precedent).
+- `block_by_content` answers home (the gallery is a 404 for the blocker afterwards and a token page's `Referer` is the
+  origin only). E3 adds `event_photo`.
+- G1's loose end decided: sharing a moderator-hidden photo wall changes nothing and says so ("Moderators hid your photo
+  link. Only you see it." - flash and a banner on `photo_wall`).
+- The 404 page's "If someone shared it with you, sign in" returns to `my_galleries` ("Shared with you") - never to the
+  token page (§5.4's "then return" in the apps lands there too).
+- On the web the token page is not a Turbo document (G1), so "Report gallery" (a `modal-frame` link) opens the report as
+  a whole page there; in the apps it is the modal.
+- The gallery page's footer says "This page is not found in search." for Chosen / profile albums ("Shared by link." only
+  for links).
+- `GetPlayerGalleries` left the `SuspiciousTimeQueryCoverageTest` / `TrackerlessTimeQueryCoverageTest` lists: it now
+  carries both markers (`onProfile()` / `sharedWith()`); `ownedBy()` stays owner-only as before.
+- `NativeTitlesTest` covers `player_galleries`; `gallery_sharing` needs an album of the viewer and is not in its list
+  (its title "Who can see it" and the 5 translations are under 22 columns).
+- Legal texts: not changed - the proposal (English, where each line goes, fitted to the E2 proposal) is named in the PR;
+  `privacy-answers.md` unchanged (the PR says what changes there; Jan decides).
+
+**Not walked here (native, for the orchestrator):** `gallery_sharing` in both apps (the TomSelect picker and keyboard,
+no pull-to-refresh, never kept: Back after Remove shows the list without them), the prompt as the iOS sheet and the
+Android dialog (system Back closes it first; `autoshow-modal` on arrival from `?prompt=1` without a blip), the "Add to
+gallery" modal turning into the prompt (iOS sheet / Android), "Change who sees it" buttons and the private warning
+dialog from Chosen / profile, the profile's galleries row scrolling sideways (iOS / Android, a kept profile refreshed in
+place shows a new album), `player_galleries` native title, a chosen viewer opening a `/g/` link signed out in the app
+(the sign-in, then My galleries "Shared with you"), "Report gallery" as the modal over the gallery page in the apps, and
+"Block this player" from a gallery (the screen stack after the redirect home).

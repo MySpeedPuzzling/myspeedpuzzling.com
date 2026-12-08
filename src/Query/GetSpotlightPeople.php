@@ -12,8 +12,8 @@ use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Value\CommunityScope;
 
 /**
- * The spotlight's three people lists - Most active this month, Most followed, New faces - for the world or one
- * country, in one statement over the precomputed community_player_stats (docs/features/players-page/README.md).
+ * The Community page's People lists - Most followed, New faces - for the world or one country, in one statement over
+ * the precomputed community_player_stats (docs/features/players-page/README.md; Most active is GetMostActivePeople).
  *
  * Public profiles only, for everybody: nobody is ranked differently for different viewers. Players the viewer hides
  * are filtered inside each ranked list, so the ranks close up (docs/features/player-blocklist.md).
@@ -47,7 +47,6 @@ readonly final class GetSpotlightPeople
 
         $notHidden = $this->hiddenPlayers->sqlExclude('p.id');
         $limit = self::LIMIT;
-        $mostActive = SpotlightPeople::MOST_ACTIVE;
         $mostFollowed = SpotlightPeople::MOST_FOLLOWED;
         $newFaces = SpotlightPeople::NEW_FACES;
 
@@ -59,8 +58,6 @@ readonly final class GetSpotlightPeople
     people.player_avatar,
     people.registered_at,
     people.solved_total,
-    people.solves_this_month,
-    people.pieces_this_month,
     people.favorites_count
 SQL;
 
@@ -78,23 +75,14 @@ WITH people AS MATERIALIZED (
         p.avatar AS player_avatar,
         p.registered_at,
         s.solved_total,
-        s.solves_this_month,
-        s.pieces_this_month,
         s.favorites_count
     FROM community_player_stats s
     JOIN player p ON p.id = s.player_id
     WHERE p.is_private = false
-        -- Only who can be on a list: a solve this month, a follower, or a new face
-        AND (s.solves_this_month > 0 OR s.favorites_count > 0 OR (p.registered_at >= :newSince AND s.solved_total > 0))
+        -- Only who can be on a list: a follower, or a new face
+        AND (s.favorites_count > 0 OR (p.registered_at >= :newSince AND s.solved_total > 0))
         {$inScope}
         {$notHidden}
-),
-most_active AS (
-    SELECT people.*
-    FROM people
-    WHERE people.solves_this_month > 0
-    ORDER BY people.solves_this_month DESC, people.pieces_this_month DESC, people.player_id
-    LIMIT {$limit}
 ),
 most_followed AS (
     SELECT people.*
@@ -112,16 +100,9 @@ new_faces AS (
     LIMIT {$limit}
 )
 SELECT
-    '{$mostActive}' AS list,
-    RANK() OVER (ORDER BY people.solves_this_month DESC, people.pieces_this_month DESC) AS list_rank,
-    ROW_NUMBER() OVER (ORDER BY people.solves_this_month DESC, people.pieces_this_month DESC, people.player_id) AS list_position,
-{$columns}
-FROM most_active people
-UNION ALL
-SELECT
-    '{$mostFollowed}',
-    RANK() OVER (ORDER BY people.favorites_count DESC),
-    ROW_NUMBER() OVER (ORDER BY people.favorites_count DESC, people.solved_total DESC, people.player_id),
+    '{$mostFollowed}' AS list,
+    RANK() OVER (ORDER BY people.favorites_count DESC) AS list_rank,
+    ROW_NUMBER() OVER (ORDER BY people.favorites_count DESC, people.solved_total DESC, people.player_id) AS list_position,
 {$columns}
 FROM most_followed people
 UNION ALL
@@ -134,7 +115,6 @@ FROM new_faces people
 ORDER BY list, list_position
 SQL;
 
-        $mostActivePeople = [];
         $mostFollowedPeople = [];
         $newFacesPeople = [];
 
@@ -151,8 +131,6 @@ SQL;
              *     player_avatar: null|string,
              *     registered_at: string,
              *     solved_total: int|string,
-             *     solves_this_month: int|string,
-             *     pieces_this_month: int|string,
              *     favorites_count: int|string,
              * } $row
              */
@@ -160,9 +138,7 @@ SQL;
             unset($row['list'], $row['list_position']);
             $person = SpotlightPerson::fromDatabaseRow($row);
 
-            if ($list === SpotlightPeople::MOST_ACTIVE) {
-                $mostActivePeople[] = $person;
-            } elseif ($list === SpotlightPeople::MOST_FOLLOWED) {
+            if ($list === SpotlightPeople::MOST_FOLLOWED) {
                 $mostFollowedPeople[] = $person;
             } else {
                 $newFacesPeople[] = $person;
@@ -170,7 +146,6 @@ SQL;
         }
 
         return new SpotlightPeople(
-            mostActive: $mostActivePeople,
             mostFollowed: $mostFollowedPeople,
             newFaces: $newFacesPeople,
         );

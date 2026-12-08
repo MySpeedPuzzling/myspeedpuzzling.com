@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLocks;
+use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\MergeDecisionConfidence;
@@ -53,6 +54,9 @@ readonly final class ApprovePuzzleMergeRequest implements SerializedByLocks
         public array $recordVersions = [],
         // The reviewer's new photo of the box - used instead of every reported puzzle's image (selectedImagePuzzleId)
         public null|UploadedFile $uploadedImage = null,
+        // The reviewer's artists in order (the merge review's picker) - null = every artist of the puzzles, the
+        // survivor's first, up to Puzzle::MAX_ARTISTS
+        public null|ArtistChoices $mergedArtists = null,
     ) {
     }
 

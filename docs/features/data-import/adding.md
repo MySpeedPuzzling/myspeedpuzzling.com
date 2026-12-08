@@ -349,7 +349,7 @@ and month, never "recent"; a solve of the last days is as recent as a typed back
 |---|---|
 | `GetRecentActivity` (Hub, `/recent-activity`, a player's feed) | Ordered by `tracked_at`: an imported result stands at its solve day, not on top. Results solved in the last days appear like results typed for those days |
 | `PlayerMomentDetector` / `player_moment`, `CommunityStatsCalculator` (Players page) | Windows by `tracked_at` / solve day: only solves that really are recent count |
-| `GetContentDigestRecipients` (weekly digest), `GetMostSolvedPuzzles`, `GetStatistics` | A period by `tracked_at`: an old solve is not in this period |
+| `GetContentDigestRecipients` (weekly digest), `GetStatistics` | A period by `tracked_at`: an old solve is not in this period |
 | Weekday rules (`ISODOW` of `finished_at` - Weekend Puzzler, the calendar), streaks | Day-based on the solve day: a result known to its month or year only is left out (`finished_at_precision IS NULL` - `date-precision.md` "Counting") |
 | `NotifyWhenPuzzleSolved` (followers) | Never runs - the writer takes `PuzzleSolved` off |
 | XP weekly boost / `XpFormulaCutoff` | By `tracked_at` = the solve day: history earns the base only (writer.md "XP") |

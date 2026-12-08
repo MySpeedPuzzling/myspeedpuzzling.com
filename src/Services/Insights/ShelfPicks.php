@@ -60,7 +60,7 @@ readonly final class ShelfPicks
         foreach ($shelf as $puzzle) {
             [$estimate, $source] = $estimates[$puzzle->puzzle->puzzleId] ?? [null, null];
 
-            if ($estimate === null || $source === null) {
+            if ($estimate === null) {
                 continue;
             }
 

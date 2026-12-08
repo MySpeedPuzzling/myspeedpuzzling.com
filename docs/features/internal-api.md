@@ -127,7 +127,9 @@ one string with the codes comma-separated (a blank string counts as left out; a 
 `400` - only `[]` removes every code; so is a value or a list longer than 255 characters). Every EAN not already on the
 puzzle must be a valid EAN/UPC. The proposal is stored in the canonical form (barcodes as digits without leading zeros,
 any other value as typed, brand codes in upper case, each once); a list equal to the puzzle's in that form proposes
-nothing for the field. The reviewer player is the reporter. Answers `400` for an invalid field or when nothing differs,
+nothing for the field. The reviewer player is the reporter, unless `reporterId` names another player (an existing
+player's id, else `400`): a proposal a person found - a moderator's report filed in bulk - is filed in their name, so the
+approval's karma and notification go to them. Answers `400` for an invalid field or when nothing differs,
 `404` for an unknown puzzle and `409` when the puzzle already has a pending merge request or a pending change request of
 more than its names (the web form allows one at a time too). A secret competition puzzle (hidden until a round reveals
 it) is in no queue, and approving a change request of it answers `409` - unless the reviewer player

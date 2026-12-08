@@ -120,6 +120,7 @@ final class ImportColumnDecisionsTest extends TestCase
             $rows[$row] = ['Puzzle ' . $row, sprintf('%d/%d/2023', 1 + $row % 12, 1 + $row % 11)];
         }
 
+        // @phpstan-ignore argument.type (PHPStan 2.4.0 false positive: every row is a list literal, the loop loses list-ness)
         [$options, $questions] = $this->settle(Kit::sheet('Mixed', $rows));
 
         self::assertNull($options->dateOrder);
@@ -148,6 +149,7 @@ final class ImportColumnDecisionsTest extends TestCase
             $rows[$row] = ['Puzzle ' . $row, sprintf('%d/%d/2023', 1 + $row % 12, 1 + $row % 11)];
         }
 
+        // @phpstan-ignore argument.type (PHPStan 2.4.0 false positive: every row is a list literal, the loop loses list-ness)
         [$options, $questions] = $this->settle(Kit::sheet('Long', $rows));
 
         // Asked, with the order the one value points to offered first
@@ -157,6 +159,7 @@ final class ImportColumnDecisionsTest extends TestCase
         // Three such values are evidence
         $rows[3] = ['Chalk Cliffs', '26/3/2023'];
         $rows[4] = ['Tin Robots', '27/3/2023'];
+        // @phpstan-ignore argument.type (PHPStan 2.4.0 false positive: every row is a list literal, the loop loses list-ness)
         [$options, $questions] = $this->settle(Kit::sheet('Long', $rows));
 
         self::assertSame([], $questions);

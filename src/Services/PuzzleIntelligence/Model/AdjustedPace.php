@@ -154,7 +154,7 @@ final class AdjustedPace
             $pairKey = $this->set->player[$i] . '|' . $this->set->pieces[$i];
             $offset = round($offset, 4);
 
-            if ($pairKey === $lastPair && $last !== null && abs($offset - $last) < self::STEP) {
+            if ($pairKey === $lastPair && abs($offset - $last) < self::STEP) {
                 $offset = $last;
             }
 

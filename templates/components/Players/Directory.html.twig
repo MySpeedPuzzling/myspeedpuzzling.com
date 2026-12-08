@@ -4,8 +4,18 @@
     lands back here (#players-directory), the <noscript> button covers browsers without JavaScript. Filter, sort and
     "Show more" URLs are noindex variants, so the links carry rel="nofollow".
 
+    Sorted by Most active (the default) it is the Community page's Most active full list
+    (docs/features/home-feed/phase-1-community.md): a period switch and a Solo/All toggle above the cards, as server
+    links (shareable, Back-friendly, no JavaScript). Every card counts the results of the list's period and kind.
+
     Props: criteria (PlayersDirectoryCriteria), scopeFixed (bool - a country page: no "Where", no country on cards)
 #}
+{%- set last_month_start = this.lastMonthStart -%}
+{#- A plain string (no capture): it is a trans parameter below, escaped once there -#}
+{%- set count_period = criteria.period.value == 'last_month'
+    ? last_month_start|format_date(pattern: 'LLLL', timezone: false)
+    : ('players.directory.card.period.' ~ criteria.period.value)|trans -%}
+{%- set count_label = criteria.kind.value == 'solo' ? 'players.directory.card.solo'|trans({'%period%': count_period}) : count_period -%}
 {%- set page = computed.page -%}
 {%- set filters = [
     {name: 'active', on: criteria.activeThisMonth, label: 'players.directory.filter.active'|trans},
@@ -65,8 +75,25 @@
             {% endfor %}
         </fieldset>
 
+        {%- if criteria.period.isDefault == false %}<input type="hidden" name="period" value="{{ criteria.period.value }}">{% endif %}
+        {%- if criteria.kind.isDefault == false %}<input type="hidden" name="kind" value="{{ criteria.kind.value }}">{% endif %}
         <noscript><div><button type="submit" class="btn btn-sm btn-outline-primary">{{ 'players.directory.apply'|trans }}</button></div></noscript>
     </form>
+
+    {% if criteria.sort.isDefault %}
+        {% set switch_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+        <div class="community-full-list-controls">
+            {{ include('players/_period_switch.html.twig', {period: criteria.period, last_month_start: last_month_start, links: this.periodUrls}) }}
+            <div class="community-period community-kind community-period-{{ switch_platform }}{{ switch_platform == 'web' ? ' players-tabs' }}" role="group" aria-label="{{ 'players.most_active.kind_label'|trans }}" data-testid="community-kind">
+                {%- for kind, url in this.kindUrls -%}
+                    <a href="{{ url }}" class="community-period-option{{ switch_platform == 'web' ? ' players-tab' }}" rel="nofollow"{% if criteria.kind.value == kind %} aria-current="true"{% endif %}>
+                        {%- if switch_platform == 'android' %}<i class="bi bi-check2 community-period-check" aria-hidden="true"></i>{% endif -%}
+                        {{- ('players.most_active.' ~ kind)|trans -}}
+                    </a>
+                {%- endfor -%}
+            </div>
+        </div>
+    {% endif %}
 
     {% if page.total > 0 %}
         <p class="players-directory-count">
@@ -101,8 +128,8 @@
                     </span>
                     <span class="players-directory-card-numbers">
                         <span class="players-directory-card-number">
-                            <span class="players-directory-card-value">{{ card.solvesThisMonth|plain_number }}</span>
-                            <span class="players-directory-card-label">{{ 'players.directory.card.this_month'|trans }}</span>
+                            <span class="players-directory-card-value">{{ card.puzzles|plain_number }}</span>
+                            <span class="players-directory-card-label">{{ count_label }}</span>
                         </span>
                         <span class="players-directory-card-number">
                             <span class="players-directory-card-value">{{ card.best500Seconds is null ? '–' : card.best500Seconds|puzzlingTime }}</span>
@@ -113,12 +140,13 @@
                             <span class="players-directory-card-label">{{ 'players.directory.card.favorites'|trans }}</span>
                         </span>
                     </span>
-                    {%- if card.competesInEvents or card.swapsPuzzles or card.onInstagram or card.solvesThisMonth == 0 -%}
+                    {%- set quiet = card.puzzles == 0 and criteria.period.isDefault and criteria.kind.isDefault -%}
+                    {%- if card.competesInEvents or card.swapsPuzzles or card.onInstagram or quiet -%}
                         <span class="players-directory-card-chips">
                             {%- if card.competesInEvents -%}<span class="players-directory-card-chip">{{ 'players.directory.card.events'|trans }}</span>{%- endif -%}
                             {%- if card.swapsPuzzles -%}<span class="players-directory-card-chip">{{ 'players.directory.card.swaps'|trans }}</span>{%- endif -%}
                             {%- if card.onInstagram -%}<span class="players-directory-card-chip">{{ 'players.directory.card.instagram'|trans }}</span>{%- endif -%}
-                            {%- if card.solvesThisMonth == 0 -%}<span class="players-directory-card-chip is-quiet">{{ 'players.directory.card.quiet'|trans }}</span>{%- endif -%}
+                            {%- if quiet -%}<span class="players-directory-card-chip is-quiet">{{ 'players.directory.card.quiet'|trans }}</span>{%- endif -%}
                         </span>
                     {%- endif -%}
                 </a>

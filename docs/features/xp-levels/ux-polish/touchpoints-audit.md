@@ -34,8 +34,8 @@ Further ranking-like systems already live, which a "Points" or "Rank" design wou
 | Time ladders | Solo, Pair and Team at 500 and 1000 pieces, "Top 10" (`/en/ladder`, per-pieces pages, country variants) |
 | Per-puzzle leaderboard | Rank, "faster than N %", next milestone rank |
 | Country Cup | Monthly, pieces per active puzzler, already a *seasonal* ranking |
-| Hub "Most active SOLO players" | Number of solves |
-| Players page | "Most active this month", "Most followed", "On a roll" |
+| Community "Most active" (Home's board until 2026-12) | Number of results per period |
+| Community page | "Most active" (Week / Month / last month / All time), "Most followed", "New faces" |
 | Streaks | Statistics page, activity calendar, digest, the "On Fire" achievement |
 | Difficulty tiers | A third use of the word "tier" |
 | Comparison | "gained N points on the line-up" |
@@ -120,8 +120,8 @@ Further ranking-like systems already live, which a "Points" or "Rank" design wou
 | E6 | **How XP & Levels work** (3-currency table, formula list, worked example, unrated, achievements, a 50-level table in batches of 10, can I lose XP, FAQ) | `xp_explainer` `/en/how-xp-works` · `templates/xp_explainer.html.twig` | all · `xp` | XP, AP, Points | Learn → helps | `<!-- COPY:pending-jan-approval -->` marker. The table says **MSP Rating is "Members"**, but the MSP ladder is public. The FAQ promises "Tap any receipt line" (not built). The 3-column table at 375 px wraps heavily. The 5 level tables ≈ 5 × 360 px stacked. |
 | E7 | **Fair play & trust** | `xp_fair_play` `/en/fair-play-xp` · `templates/xp_fair_play.html.twig` | all · `xp` | XP | Trust | Linked only from the explainer FAQ. |
 | E8 | **Methodology** (difficulty, skill tiers, MSP Rating) | `methodology` `/en/methodology` · `templates/methodology/index.html.twig` | all · - | Rank + Points | Learn | Linked from 12 places (profile cards `btn-xs ?`, ladder, guides, footer). Separate from the XP explainer: two "how it works" pages. |
-| E9 | Hub **"Most active SOLO players"** (this month / last month / all time) | `hub` · `templates/components/MostActiveSoloPlayers.html.twig` | all · - | Activity ranking (overlaps XP) | ok | A second activity ladder next to the XP ladder. The Hub has **no XP / level / achievement element** although it is the signed-in home. |
-| E10 | Players page **Spotlight** ("Most active this month", "Most followed", "New faces", "Fastest puzzlers: the leaderboard →") | `players` `/en/puzzlers` · `src/Component/Players/Spotlight.php` | all · - | Activity ranking | People | - |
+| E9 | ~~Hub **"Most active SOLO players"**~~ - removed 2026-12 (Home feed + Community, Phase 1): Most active is on the Community page (every result, per period; `templates/components/Players/MostActive.html.twig`) | `players` | all · - | Activity ranking (overlaps XP) | ok | A second activity ladder next to the XP ladder. |
+| E10 | Community page (was Players page Spotlight, split 2026-12): **Most active** per period, **People** ("Most followed", "New faces", "Fastest puzzlers: the leaderboard →") | `players` `/en/puzzlers` · `src/Component/Players/MostActive.php`, `People.php` | all · - | Activity ranking | People | - |
 | E11 | Players page **This week** ("On a roll", moment chips "New best on N pieces", "Reached N puzzles", "N pieces placed") | `src/Component/Players/ThisWeek*` (translations `players.this_week.*`) | all · - | Milestones that **duplicate achievements** (Puzzle Explorer, Piece Cruncher) | People | Milestones that are neither XP nor achievements, a third "milestone" vocabulary. |
 | E12 | Players page **Country Cup** (monthly, pieces per active puzzler) | `src/Component/Players/CountryCup.php` | all · - | Seasonal ranking | Community | **The only seasonal ranking that exists today.** Relevant for "Points, soon seasonal". |
 | E13 | Getting-started card: "See how I compare" → ladder | `templates/onboarding/_getting_started_card.html.twig:26` (Hub + own profile) | F/M newcomer · - | Ladder | onboarding | No XP / level step in the newcomer checklist; the checklist has its own progress bar next to the XP bar on the profile. |

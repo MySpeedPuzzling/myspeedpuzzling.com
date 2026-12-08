@@ -14,6 +14,13 @@ rules:
 parameters:
     tmpDir: var/phpstan
     level: max
+    # Many worktrees analyse at once in one Docker VM (docs/worktrees.md): no run takes every CPU. CI's runner has 4
+    # vCPUs, so CI is unchanged; changing `parallel` keeps the result cache
+    parallel:
+        maximumNumberOfProcesses: 4
+    # The cache is thrown away when its last full analysis is older than this (default 7) - in every checkout, seeded
+    # ones too. Incremental results stay correct: every analysed file is hashed
+    resultCacheSkipIfOlderThanDays: 30
     paths:
         - src
         - bin

@@ -30,6 +30,8 @@ use SpeedPuzzling\Web\Security\PuzzleModerationVoter;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\PuzzleMergeOverlap;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Value\ArtistChoices;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\EscalationSubject;
@@ -217,6 +219,7 @@ final class PuzzleMergeRequestDetailController extends AbstractController
                     mergedAlternativeNames: $data->names->toPuzzleNames(),
                     recordVersions: $data->recordVersions,
                     uploadedImage: $data->puzzlePhoto,
+                    mergedArtists: $data->artists !== null ? ArtistChoices::fromSubmitted($data->artists) : null,
                 ));
 
                 $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
@@ -292,6 +295,17 @@ final class PuzzleMergeRequestDetailController extends AbstractController
         $data->knownEans = $mergedData['eans']->toStored();
         $data->knownBrandCodes = $mergedData['brand_codes']->toStored();
         $data->selectedImagePuzzleId = array_key_exists($survivorId, $mergedData['images']) ? $survivorId : array_key_first($mergedData['images']);
+
+        // Every artist of the puzzles, the survivor's first, each once - what the merge keeps without a choice
+        $artistIds = [];
+
+        foreach ([$survivor, ...array_filter($records, static fn (PuzzleRecord $record): bool => $record->puzzleId !== $survivorId)] as $record) {
+            foreach ($record->artists->ids() as $artistId) {
+                $artistIds[strtolower($artistId)] ??= $artistId;
+            }
+        }
+
+        $data->artists = array_slice(array_values($artistIds), 0, Puzzle::MAX_ARTISTS);
 
         $data->recordVersions = array_map(static fn (PuzzleRecord $record): string => $record->recordVersion(), $records);
 

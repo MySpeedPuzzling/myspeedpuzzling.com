@@ -40,13 +40,16 @@ final class PlayersPageQueryBudgetTest extends WebTestCase
      */
     public static function provideGuestBudgets(): iterable
     {
-        // countries (scope switch + tiles + Cup share it), spotlight numbers, upcoming events, spotlight people, this week
-        yield 'players page, world' => ['/en/puzzlers', 5];
-        yield 'players page, a country' => ['/en/puzzlers?scope=cz', 5];
+        // countries (scope picker + tiles + Cup share it), facts (scope + world), upcoming events, Most active (4 periods
+        // and the moments), People (docs/features/home-feed/phase-1-community.md "Statement budget")
+        yield 'community page, world' => ['/en/puzzlers', 5];
+        yield 'community page, a country' => ['/en/puzzlers?scope=cz', 5];
+        yield 'community page, another period' => ['/en/puzzlers?period=week', 5];
         // the cards, the countries of the "Where" select
         yield 'directory' => ['/en/puzzlers/all', 2];
-        // public players exist (robots), spotlight (3), the cards
-        yield 'country page' => ['/en/players-from-country/cz', 5];
+        yield 'directory, Most active of a week, solo' => ['/en/puzzlers/all?period=week&kind=solo', 2];
+        // public players exist (robots), facts, upcoming events, Most active, People, the cards
+        yield 'country page' => ['/en/players-from-country/cz', 6];
         // the profile, the card's numbers
         yield 'player card' => ['/en/puzzler-card/' . PlayerFixture::PLAYER_ADMIN, 2];
     }
@@ -62,7 +65,22 @@ final class PlayersPageQueryBudgetTest extends WebTestCase
         $browser->request('GET', '/en/puzzlers');
 
         self::assertResponseIsSuccessful();
-        // the guest's 5 + suggestions + what every signed-in request loads
+        // the guest's 5 + suggestions + what every signed-in request loads (the viewer's country for the picker rides on
+        // the profile)
         $this->assertQueryCountAtMost($browser, 10, 'players page, signed in');
+    }
+
+    public function testTheAppsScopeSheetCostsOneStatement(): void
+    {
+        $browser = self::createClient(server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.0.0; build/1300; Hotwire Native iOS; bridge-components: [search top-bar]']);
+        (self::getContainer()->get(RecalculateCommunityStatsHandler::class))(new RecalculateCommunityStats());
+
+        $browser->request('GET', '/native/en/community/scope');
+        $this->startCountingQueries($browser);
+        $browser->request('GET', '/native/en/community/scope');
+
+        self::assertResponseIsSuccessful();
+        // the countries
+        $this->assertQueryCountAtMost($browser, 1, 'scope sheet');
     }
 }

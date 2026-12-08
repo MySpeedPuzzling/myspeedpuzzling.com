@@ -1,10 +1,9 @@
-// The Players page (docs/features/players-page/README.md). One partial per section, so the build streams never
+// The Community page (docs/features/players-page/README.md, docs/features/home-feed/phase-1-community.md). One partial per section, so the build streams never
 // edit the same file.
 @import 'players/page';
 @import 'players/search';
 @import 'players/card';
-@import 'players/spotlight';
-@import 'players/this-week';
+@import 'players/community';
 @import 'players/suggestions';
 @import 'players/countries';
 @import 'players/cup';

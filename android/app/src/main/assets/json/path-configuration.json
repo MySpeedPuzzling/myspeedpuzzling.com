@@ -532,7 +532,8 @@
         },
         {
             "patterns": [
-                "^/native/[^/?]+/menu(?:\\?.*)?$"
+                "^/native/[^/?]+/menu(?:\\?.*)?$",
+                "^/native/[^/?]+/community/scope(?:\\?.*)?$"
             ],
             "properties": {
                 "context": "modal",

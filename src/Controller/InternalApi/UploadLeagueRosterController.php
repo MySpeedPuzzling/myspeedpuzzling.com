@@ -90,7 +90,7 @@ final class UploadLeagueRosterController extends AbstractController
             $errors = array_map(fn (TranslatableMessage $error): string => $error->trans($this->translator, 'en'), $table->errors);
         }
 
-        $stashed = $errors === [] && $table !== null
+        $stashed = $errors === []
             ? $this->stash->keepRoster($table, $table->toCsv(), ParticipantImportStash::leagueScope($leagueId), $this->reviewerPlayerId)
             : null;
 

@@ -39,6 +39,20 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After January: retire the flag (`feature_flags.md` "Remove when"); a Puzzled 2027 reuses the code - the year is
   `YEAR = 2026` in `PuzzledStoryController` / `PuzzledCardController` and in both route paths
 
+## Home feed + Community (`docs/features/home-feed/README.md`, decided 2026-12-08)
+
+- [ ] Phase 1 - Community: the state of the puzzling world (`phase-1-community.md`, branch `home-feed-p1-community`)
+- [ ] Phase 1, before the PR leaves draft: time the cron (`myspeedpuzzling:recalculate-community-stats`, budget +1.5 s
+  over today's 2.8 s) and the Community page's statements (median of 15, warm) on a production copy; walk the scope
+  changes (push / replace / pop back, the scope sheet) on both shells; Search Console queries for the `<title>` change
+- [ ] Phase 1, one release after it shipped: drop `custom_pst_finished_at_solo` (hand-written custom-index migration
+  with Jan's OK, `.claude/rules/database.md`) and the `community_scope_stats` columns nothing reads any more
+  (`median_best500_seconds`, `puzzlers_with500`, `new_faces14d`, scope-level `monthly_solves`) with their computation -
+  `registered_players`, `solves_prev30d` and `active30d` stay (the country tiles, Rising, the Cup and the picker read
+  them)
+- [ ] Phase 2 - Feed v1 on a `feed_event` log · Phase 3 - reactions + share card · Phase 4 - comments · Phase 5 -
+  puzzle Q&A · later: community posts, challenges (plans in the README)
+
 ## Puzzle database starting view, direction A (`docs/features/puzzle-overview/popular-puzzles.md`, 2026-12-07)
 
 - [x] Long press on a row in the apps: Open, Add solving, Start solving, Copy link, Share (the `link-menu` of #668 +
@@ -2061,8 +2075,8 @@ Registry and how the numbers were taken: [`database-indexes.md`](database-indexe
       calls a day, 0.3-0.7 s for players with 100+ puzzles on production. A covering `(puzzle_id, player_id,
       seconds_to_solve)` index only gets 1.7-1.9x - the aggregate and the two window functions over every player's
       best time on those puzzles are the cost. Rewrite to "players with a better best time + 1" per puzzle, or cache
-- [ ] `MostActiveSoloPlayers` this/last month: 64-80 ms, ~2.4k calls a day. A `finished_at` index only gets 1.6x
-      (the joins to player and puzzle and the aggregate remain) - cache it for a few minutes instead
+- [x] `MostActiveSoloPlayers` this/last month: 64-80 ms, ~2.4k calls a day - resolved by deletion (Home feed +
+      Community, Phase 1: Most active reads the precomputed `community_player_stats`)
 - [ ] Notifications page (`GetNotifications::forPlayer()`): 112 ms mean, 58k buffers a call for players with thousands
       of notifications - every branch reads all of them before `LIMIT 200`; limit inside the branches first
 - [ ] `SearchPuzzle::byUserInput()`: 53 ms mean, ~13.5k calls a day. A term of 3+ characters is index-served (0.5-12 ms

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetCurrentPuzzleIds;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Services\OutdatedPuzzleRequests;
 use SpeedPuzzling\Web\Services\SecretPuzzleHides;
+use SpeedPuzzling\Web\Services\ArtistResolver;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Entity\BorrowRequestItem;
@@ -95,6 +96,7 @@ readonly final class ApprovePuzzleMergeRequestHandler
         private DataImportPuzzleRepository $dataImportPuzzleRepository,
         private ImportPuzzleDecisionRepository $importPuzzleDecisionRepository,
         private CollectionItemRows $collectionItemRows,
+        private ArtistResolver $artistResolver,
     ) {
     }
 
@@ -207,6 +209,12 @@ readonly final class ApprovePuzzleMergeRequestHandler
             $mergeRequest->reportedNameLanguages,
         );
 
+        // The reviewer's artists: ids that exist, names not too long, at most Puzzle::MAX_ARTISTS - refused before
+        // anything changes, nothing is created yet
+        if ($message->mergedArtists !== null) {
+            $this->artistResolver->assertResolvable($message->mergedArtists);
+        }
+
         // Update survivor puzzle with merged data - first: an invalid name is refused before anything changes
         $nameLanguage = $message->mergedNameLanguage === false
             ? $mergeNames->nameLanguageOf($message->mergedName)
@@ -257,6 +265,12 @@ readonly final class ApprovePuzzleMergeRequestHandler
         // carried would be gone for good. Carry those over wherever the survivor has
         // nothing of its own - this never overwrites a value the reviewer chose.
         $this->preserveDetailsFromMergedPuzzles($puzzlesToMerge, $survivorPuzzle);
+
+        // The reviewer's artists replace the union of them all - a typed new name becomes an artist here, credited to
+        // the reviewer (the merged puzzles' rows go with them when they are deleted)
+        if ($message->mergedArtists !== null) {
+            $survivorPuzzle->changeArtists($this->artistResolver->resolve($message->mergedArtists, $reviewer, $this->clock->now()));
+        }
 
         // The survivor stands for every merged record now. If any of them was already
         // approved, the merged puzzle is too - otherwise merging an approved puzzle into

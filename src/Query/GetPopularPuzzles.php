@@ -27,7 +27,7 @@ use SpeedPuzzling\Web\Value\PopularWindow;
  * (`COALESCE(c.series_id, pst.competition_series_id)`).
  *
  * Counted per puzzle first in a MATERIALIZED CTE over the tracked_at index, the puzzle joined for the top rows only
- * (GetMostSolvedPuzzles::topInMonth()).
+ * (the pattern of Home's former Most solved puzzles, removed in docs/features/home-feed/phase-1-community.md).
  */
 readonly final class GetPopularPuzzles
 {

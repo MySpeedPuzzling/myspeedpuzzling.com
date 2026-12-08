@@ -31,6 +31,7 @@
   "for_developers": "Para desarrolladores"
   "for_organizers": "Para organizadores"
   "feature_requests": "Sugerencias"
+  "community": "Comunidad"
 "accessibility":
   "toggle_navigation": "Alternar navegación"
   "barcode_scanner": "Escanear código de barras"
@@ -1296,9 +1297,9 @@ competition_referees:
   "answer_shared_computer": "<p class=\"mb-0\">Cierra la sesión cuando termines: abre el menú de tu perfil y elige <strong>Cerrar sesión</strong>. Si no, seguirás con la sesión iniciada en ese ordenador durante 30 días.</p>"
 "puzzlers":
   "meta":
-    "title": "Speed puzzleros de todo el mundo"
-    "description": "Conoce a speed puzzleros de todo el mundo y de tu país: quién es el más activo este mes, quién está en racha esta semana, la Copa de Países y gente a la que vale la pena seguir."
-  "title": "Speed Puzzleros"
+    "title": "Comunidad - Speed puzzleros de todo el mundo"
+    "description": "Los speed puzzleros de todo el mundo y de tu país en cifras: puzzles terminados, piezas colocadas y horas en el reloj por semana, mes y desde siempre, los puzzleros más activos, la Copa de Países y gente a la que vale la pena seguir."
+  "title": "Comunidad"
 "players":
   "scope":
     "label": "Mostrar puzzleros de"
@@ -1306,6 +1307,10 @@ competition_referees:
     "another": "Otro país…"
     "show": "Mostrar"
     "no_country": "Ningún país coincide"
+    "sheet_title": "Ver cifras de"
+    "more": "Más"
+    "top": "Más puzzleros"
+    "all_countries": "Todos los países"
   "search":
     "submit": "Buscar"
     "label": "Buscar puzzleros"
@@ -1315,6 +1320,8 @@ competition_referees:
     "found": "%count% puzzlero encontrado|%count% puzzleros encontrados"
     "more": "Se muestran las %count% mejores coincidencias: escribe más letras del nombre para acotarlas."
     "puzzles": "%count% puzzle|%count% puzzles"
+    "native": "Buscar puzzleros"
+    "clear": "Borrar la búsqueda"
   "card":
     "title": "Ficha de puzzlero"
     "meta_title": "%name% - ficha de puzzlero"
@@ -1341,41 +1348,11 @@ competition_referees:
     "profile": "Perfil"
     "unavailable": "La ficha de este puzzlero no está disponible."
   "spotlight":
-    "title_world": "Speed puzzleros de todo el mundo"
-    "title_country": "Puzzleros de %country%"
-    "summary": "%registered% registrados · %active% resolvieron un puzzle en los últimos 30 días"
-    "solves":
-      "label": "puzzles resueltos, últimos 30 días"
-      "up": "Sube"
-      "down": "Baja"
-      "change": "%percent%% respecto a los 30 días anteriores"
-      "same": "Igual que en los 30 días anteriores"
-    "pieces":
-      "label": "piezas en %month%"
-    "median":
-      "label": "mediana del mejor en 500"
-      "puzzlers": "{0}Aún no hay tiempos en 500|{1}1 puzzlero con un tiempo en 500|]1,Inf[%number% puzzleros con un tiempo en 500"
-      "faster": "%minutes% min más rápido que la mediana mundial"
-      "slower": "%minutes% min más lento que la mediana mundial"
-      "same": "Más o menos igual que la mediana mundial"
-    "events":
-      "label": "{1}próximo evento|]1,Inf[próximos eventos|{0}próximos eventos"
-      "link": "Ver eventos"
-    "sparkline":
-      "label": "Puzzles resueltos por mes"
-      "caption": "puzzles resueltos por mes"
-      "bar": "{0}%month%: ningún puzzle|{1}%month%: 1 puzzle|]1,Inf[%month%: %number% puzzles"
     "small":
-      "growing": "Pequeña y en crecimiento:"
-      "growing_text": "%percent%% más puzzles resueltos que en los 30 días anteriores."
       "title": "Una comunidad pequeña."
       "active": "{0}Cada puzzle registrado aquí pone a %country% en el mapa.|{1}1 puzzlero resolvió un puzzle en los últimos 30 días.|]1,Inf[%count% puzzleros resolvieron un puzzle en los últimos 30 días."
     "show_more": "Mostrar más"
     "full_list": "Ver la lista completa"
-    "active":
-      "title": "Los más activos este mes"
-      "value": "{1}1 puzzle|]1,Inf[%count% puzzles|{0}ningún puzzle"
-      "empty": "Aún no hay puzzles registrados este mes."
     "followed":
       "title": "Los más seguidos"
       "hint": "★ = en favoritos"
@@ -1386,25 +1363,12 @@ competition_referees:
       "joined": "{0}se unió hoy|{1}se unió ayer|]1,Inf[se unió hace %count% días"
       "value": "{1}1 puzzle|]1,Inf[%count% puzzles|{0}ningún puzzle"
       "empty": "Nadie nuevo en los últimos 14 días."
-      "world_count": "{1}1 puzzlero se unió en los últimos 14 días y registró un resultado|[0,Inf[%number% puzzleros se unieron en los últimos 14 días y registraron un resultado"
       "country_note": "Jugadores con perfil público y al menos un resultado"
     "fastest_world": "Los puzzleros más rápidos: la clasificación"
     "fastest_country": "Los más rápidos de %country%: la clasificación"
     "members_only": "(solo para miembros)"
     "browse_world": "Ver todos los puzzleros"
     "browse_country": "Ver todos los puzzleros de %country%"
-  "this_week":
-    "title": "Esta semana"
-    "title_country": "Esta semana en %country%"
-    "hint": "Más puzzles en los últimos 7 días"
-    "on_a_roll": "En racha"
-    "puzzles": "%count% puzzle esta semana|%count% puzzles esta semana"
-    "pieces": "%pieces% piezas"
-    "chip":
-      "personal_best": "Nuevo récord personal en %pieces% piezas"
-      "puzzles_milestone": "Ya suma %puzzles% puzzles"
-      "pieces_milestone": "%pieces% piezas colocadas"
-      "first_result": "Primer puzzle registrado"
   "suggestions":
     "title": "Sugerencias para ti"
     "hint": "Por qué aparece cada uno"
@@ -1460,18 +1424,18 @@ competition_referees:
   "directory":
     "title": "Todos los puzzleros"
     "title_country": "Todos los puzzleros de %country%"
-    "meta_description": "Explora todos los speed puzzleros con perfil público en MySpeedPuzzling: quién es el más activo este mes, quién compite en eventos y quién intercambia puzzles."
+    "meta_description": "Explora todos los speed puzzleros con perfil público en MySpeedPuzzling: quién es el más activo, quién compite en eventos y quién intercambia puzzles."
     "where": "Dónde"
     "sort_label": "Ordenar"
     "sorts":
-      "active": "Más activos este mes"
+      "active": "Más activos"
       "recent": "Activos recientemente"
       "newest": "Más nuevos"
       "followed": "Más seguidos"
       "name": "A–Z"
     "filters_label": "Mostrar solo"
     "filter":
-      "active": "Activos este mes"
+      "active": "Activos en los últimos 30 días"
       "events": "Compiten en eventos"
       "swaps": "Intercambian puzzles"
       "instagram": "En Instagram"
@@ -1479,19 +1443,23 @@ competition_referees:
     "count": "{0}Ningún puzzlero|{1}1 puzzlero|]1,Inf[%number% puzzleros"
     "showing": "se muestran %shown%"
     "card":
-      "this_month": "este mes"
       "best500": "mejor en 500"
       "favorites": "en favoritos"
       "events": "Eventos"
       "swaps": "Intercambios"
       "instagram": "Instagram"
-      "quiet": "Mes tranquilo"
+      "quiet": "Tranquilo los últimos 30 días"
+      "period":
+        "week": "últimos 7 días"
+        "month": "últimos 30 días"
+        "all_time": "en total"
+      "solo": "solo, %period%"
     "show_more": "Mostrar más"
     "limit_reached": "Se muestran los primeros %shown%. Los filtros de arriba acotan la lista."
     "empty": "Todavía ningún puzzlero tiene un perfil público."
     "empty_filtered": "Todavía nadie cumple todos estos filtros."
     "clear_filters": "Quitar los filtros"
-    "back": "Volver a Jugadores"
+    "back": "Volver a Comunidad"
     "back_country": "Jugadores de %country%"
   "nudge":
     "title": "Todavía no estás en el mapa."
@@ -1508,6 +1476,79 @@ competition_referees:
     "flash":
       "saved": "Guardado: ya estás entre los puzzleros de %country%."
       "try_again": "No se ha podido guardar. Inténtalo de nuevo, por favor."
+  "period":
+    "label": "Periodo"
+    "week": "Semana"
+    "month": "Mes"
+    "all_time": "Total"
+    "window":
+      "week": "en los últimos 7 días"
+      "month": "en los últimos 30 días"
+      "last_month": "en %month%"
+      "all_time": "desde %year%"
+      "all_time_empty": "hasta ahora"
+  "facts":
+    "title": "El mundo del puzzle en cifras"
+    "title_country": "%country% en cifras"
+    "strip_label": "Cifras %window%"
+    "puzzles":
+      "caption": "{1}puzzle terminado|]1,Inf[puzzles terminados|{0}puzzles terminados"
+      "sentence": "{1}1 puzzle terminado %window%|]1,Inf[%number% puzzles terminados %window%|{0}Ningún puzzle terminado %window%"
+    "pieces":
+      "caption": "{1}pieza colocada|]1,Inf[piezas colocadas|{0}piezas colocadas"
+      "sentence": "{1}1 pieza colocada %window%|]1,Inf[%number% piezas colocadas %window%|{0}Ninguna pieza colocada %window%"
+    "hours":
+      "caption": "{1}hora en el reloj|]1,Inf[horas en el reloj|{0}horas en el reloj"
+      "sentence": "{1}1 hora en el reloj %window%|]1,Inf[%number% horas en el reloj %window%|{0}Menos de una hora en el reloj %window%"
+    "countries":
+      "caption": "{1}país haciendo puzzles|]1,Inf[países haciendo puzzles|{0}países haciendo puzzles"
+      "sentence": "{1}Puzzleros de 1 país terminaron un puzzle %window%|]1,Inf[Puzzleros de %number% países terminaron un puzzle %window%|{0}Ningún país terminó un puzzle %window%"
+    "new_puzzlers":
+      "caption": "{1}puzzlero nuevo|]1,Inf[puzzleros nuevos|{0}puzzleros nuevos"
+      "sentence": "{1}1 puzzlero nuevo se unió %window%|]1,Inf[%number% puzzleros nuevos se unieron %window%|{0}Nadie nuevo se unió %window%"
+    "busiest_date":
+      "caption": "día con más puzzles, %date%"
+      "sentence": "El día con más puzzles: %date%"
+    "busiest_weekday":
+      "caption": "día de la semana con más puzzles"
+      "sentence": "El %day% fue el día de la semana con más puzzles %window%"
+    "favourite_pieces":
+      "caption": "número de piezas favorito · %share% % de los puzzles"
+      "sentence": "%pieces% piezas fue el número de piezas favorito %window%: %share% % de los puzzles"
+    "country_rank":
+      "caption": "{1}de 1 país|]1,Inf[de %number% países|{0}de %number% países"
+      "sentence": "%country% es el número %rank% de %number% países por puzzles terminados %window%"
+    "world_share":
+      "value": "%share% %"
+      "caption": "de los puzzles del mundo"
+      "sentence": "El %share% % de los puzzles del mundo %window% se terminó en %country%"
+    "upcoming_events": "{1}1 evento próximo|]1,Inf[%number% eventos próximos|{0}Ningún evento próximo"
+    "empty": "Todavía ningún puzzle terminado %window%."
+    "below_floor":
+      "week": "Menos de 5 puzzleros de %country% estuvieron activos en los últimos 7 días."
+      "month": "Menos de 5 puzzleros de %country% estuvieron activos en los últimos 30 días."
+      "last_month": "Menos de 5 puzzleros de %country% estuvieron activos en %month%."
+      "all_time": "Hasta ahora, menos de 5 puzzleros de %country% han terminado un puzzle."
+  "most_active":
+    "title": "Más activos"
+    "title_country": "Más activos en %country%"
+    "value": "{1}1 puzzle|]1,Inf[%count% puzzles|{0}ningún puzzle"
+    "kind_label": "Resultados contados"
+    "all": "Todos"
+    "solo": "Solo"
+    "full_list": "Ver todo"
+    "chip":
+      "personal_best": "Nuevo récord personal en %pieces% piezas"
+      "puzzles_milestone": "Ya suma %puzzles% puzzles"
+      "pieces_milestone": "%pieces% piezas colocadas"
+      "first_result": "Primer puzzle registrado"
+    "empty":
+      "week": "Nadie de aquí ha terminado un puzzle en los últimos 7 días todavía."
+      "month": "Nadie de aquí ha terminado un puzzle en los últimos 30 días todavía."
+      "last_month": "Nadie de aquí terminó un puzzle el mes pasado."
+      "all_time": "Nadie de aquí ha terminado un puzzle todavía."
+  "people":
+    "title": "Personas"
 "players_per_country":
   "meta":
     "title": "Speed puzzleros de %country% – Rankings y tiempos"
@@ -1570,12 +1611,6 @@ competition_referees:
   "welcome_back": "Bienvenido de vuelta"
   "recent_activity": "Actividad reciente"
   "recent_favorites_activity": "Favoritos"
-  "this_month": "Este<br>mes"
-  "last_month": "Mes<br>pasado"
-  "all_time": "Todo el<br>tiempo"
-  "most_active_solo_players": "Jugadores SOLO más activos"
-  "most_solved_puzzle": "Rompecabezas más resuelto"
-  "statistics": "Estadísticas"
   "no_favorites": "No tienes jugadores favoritos. Añade algunos y sigue su actividad aquí."
   "not_logged": "No has iniciado sesión - para usar el potencial completo de lo que esta plataforma te ofrece, inicia sesión."
 "statistics":
@@ -7646,7 +7681,7 @@ favorite_puzzlers:
     "favorites":
       "title": "Sigue a otros puzzleros"
       "text": "Busca a tus amigos o a los mejores y añádelos a <strong>Favoritos</strong>. Sus nuevos tiempos aparecerán en tu Centro."
-      "where": "Menú principal → <strong>Jugadores</strong>. Los demás te encuentran por tu nombre o tu código de jugador (#…)."
+      "where": "Menú principal → <strong>Comunidad</strong>. Los demás te encuentran por tu nombre o tu código de jugador (#…)."
       "button": "Buscar jugadores"
     "ready":
       "title": "Cuando quieras más"
@@ -18431,7 +18466,7 @@ site_search:
         title: "Explorar"
         puzzles: "Puzzles"
         brands: "Marcas A–Z"
-        players: "Jugadores"
+        "players": "Comunidad"
         events: "Eventos"
     filters:
         label: "Filtrar los resultados por tipo"

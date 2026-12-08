@@ -125,8 +125,8 @@ readonly final class MarkAbandonedOnlineMediaHandler
             inStore: $inStore,
             failed: $failed,
             skipped: $skipped,
-            nextAfterCreatedAt: $full ? $last?->createdAt : null,
-            nextAfterId: $full ? $last?->id->toString() : null,
+            nextAfterCreatedAt: $full ? $last->createdAt : null,
+            nextAfterId: $full ? $last->id->toString() : null,
             storeFailing: $storeFailing,
         );
     }

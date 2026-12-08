@@ -182,6 +182,12 @@ even when a puzzle is named "Ravensburger" too.
 - A tapped result is an ordinary link: a default-context visit from the modal - Hotwire closes the screen and pushes
   the page on the tab the search was opened from.
 - Placeholder and scan label: native strings in 6 locales until the page sends its own in `connect`.
+- **A start type** (the Community page's "Search puzzlers" row, phase-1-community.md): `native_search?type=players`
+  opens the screen on that kind even with no text (`NativeSearchController` honours `?type=` alone). The panel carries
+  it as `data-site-search-type-value` with the "Search puzzlers" placeholder; `site_search_controller.js` starts on it,
+  goes back to it when the field is cleared, and keeps it when an answer has no chips row (one kind of results). Guards:
+  `SiteSearchControllerTest` (the attribute) and the harness scenario "native from the Community page"
+  (`SiteSearchScriptTest`).
 
 ### Bridge component `search` (native contract, `NativeContractTest`)
 

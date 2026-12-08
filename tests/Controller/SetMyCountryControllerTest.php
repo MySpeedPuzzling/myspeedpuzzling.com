@@ -27,7 +27,7 @@ final class SetMyCountryControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.alert-success', "Saved: you're now among Czechia's puzzlers.");
         self::assertCount(0, $crawler->filter('.players-nudge'), 'The nudge is gone once the country is there');
-        self::assertSelectorExists('.players-scope-switch a[href="/en/puzzlers?scope=cz"]');
+        self::assertSelectorExists('.community-scope-menu a[href="/en/puzzlers?scope=cz"]');
     }
 
     public function testAnUnknownCodeIsA422WithTheFormAgain(): void

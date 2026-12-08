@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Controller\InternalApi\SubmitPuzzleChangeRequestController
 use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleChangeRequestRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\ArtistProposals;
@@ -332,6 +333,41 @@ final class SubmitPuzzleChangeRequestControllerTest extends KernelTestCase
         $this->controller()($this->jsonRequest(['puzzleId' => PuzzleFixture::PUZZLE_9000] + $body));
     }
 
+    public function testFilesTheProposalInTheNameOfTheGivenReporter(): void
+    {
+        $response = $this->controller()($this->jsonRequest([
+            'puzzleId' => PuzzleFixture::PUZZLE_9000,
+            'reporterId' => PlayerFixture::PLAYER_REGULAR,
+            'artists' => [ArtistFixture::ARTIST_CLARA],
+        ]));
+
+        self::assertSame(Response::HTTP_CREATED, $response->getStatusCode());
+        $changeRequest = $this->filed($response);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $changeRequest->reporter->id->toString());
+        self::assertSame(PuzzleChangeRequestSource::InternalApi, $changeRequest->source);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unknownReporters(): iterable
+    {
+        yield 'not an id' => ['jan'];
+        yield 'an id of no player' => ['018d0000-0000-0000-0000-0000000000ff'];
+    }
+
+    #[DataProvider('unknownReporters')]
+    public function testAnUnknownReporterIsRefused(string $reporterId): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+
+        $this->controller()($this->jsonRequest([
+            'puzzleId' => PuzzleFixture::PUZZLE_9000,
+            'reporterId' => $reporterId,
+            'artists' => [ArtistFixture::ARTIST_CLARA],
+        ]));
+    }
+
     private function controller(): SubmitPuzzleChangeRequestController
     {
         $container = self::getContainer();
@@ -344,6 +380,7 @@ final class SubmitPuzzleChangeRequestControllerTest extends KernelTestCase
             $container->get(ImagePipelineProposalRules::class),
             $container->get(ProposedPuzzleImageInput::class),
             $container->get(ArtistProposals::class),
+            $container->get(PlayerRepository::class),
             PlayerFixture::PLAYER_ADMIN,
         );
     }

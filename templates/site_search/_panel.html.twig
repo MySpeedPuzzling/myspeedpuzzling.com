@@ -11,13 +11,16 @@
     The scanner is members-only as before: a member's scan button starts the web scanner, anybody else's opens
     #membersExclusiveModal (base.html.twig - it knows what the apps may offer).
 
-    Inputs: mode, query (string), results (null|SiteSearchResults), favorites (null = load later | list)
+    Inputs: mode, query (string), results (null|SiteSearchResults), favorites (null = load later | list),
+            start_type (string, optional, native only): the kind the screen was opened on - `players` from the Community
+            page ("Search puzzlers" in the shell's field); a search starts on it, also with nothing typed yet
 #}
 {% set ss_profile = logged_user.profile %}
 {% set ss_member = ss_profile is not null and ss_profile.activeMembership %}
 {% set ss_native = mode == 'native' %}
 {% set ss_query = query|default('') %}
 {#- The results are the combobox's popup (a listbox of options); the empty state is ordinary content outside it -#}
+{% set ss_start_type = start_type|default('all') %}
 {% set ss_results_shown = ss_query != '' and results|default(null) is not null and not results.isEmpty %}
 <div class="ss ss-mode-{{ mode }}"
      data-controller="site-search barcode-scanner{{ ss_native ? ' native-search' }}"
@@ -26,9 +29,9 @@
      data-site-search-recent-key-value="msp-recent-searches:{{ ss_profile is not null ? ss_profile.playerId : 'guest' }}"
      data-site-search-remove-label-value="{{ 'site_search.recent.remove'|trans }}"
      data-site-search-results-label-value="{{ 'site_search.results_count'|trans }}"
-     {% if favorites|default(null) is not null %}data-site-search-suggestions-loaded-value="true"{% endif %}
+     {% if favorites|default(null) is not null %}data-site-search-suggestions-loaded-value="true"{% endif %}{% if ss_start_type != 'all' %} data-site-search-type-value="{{ ss_start_type }}"{% endif %}
      {% if ss_native %}
-         data-native-search-placeholder-value="{{ 'site_search.placeholder'|trans }}"
+         data-native-search-placeholder-value="{{ ss_start_type == 'players' ? 'players.search.native'|trans : 'site_search.placeholder'|trans }}"
          data-native-search-scan-title-value="{{ 'site_search.scan.title'|trans }}"
          data-native-search-scan-locked-value="{{ ss_member ? 'false' : 'true' }}"
      {% endif %}

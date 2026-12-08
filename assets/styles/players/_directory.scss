@@ -234,11 +234,14 @@
 }
 
 .players-directory-card-label {
-    font-size: .75rem;
-    color: $gray-600;
-    white-space: nowrap;
+    // Up to two lines: "solo, 30 derniers jours" must not be cut at 320 px
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: .75rem;
+    line-height: 1.3;
+    color: $gray-600;
 }
 
 .players-directory-card-chips {

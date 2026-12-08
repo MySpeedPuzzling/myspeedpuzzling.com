@@ -7,10 +7,12 @@ namespace SpeedPuzzling\Web\Controller\InternalApi;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
 use SpeedPuzzling\Web\Exceptions\InvalidPuzzleValues;
+use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Query\GetPendingPuzzleProposals;
 use SpeedPuzzling\Web\Query\GetPuzzleRecord;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\ArtistProposals;
 use SpeedPuzzling\Web\Services\ImagePipelineProposalRules;
@@ -35,7 +37,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Files a change proposal for a puzzle found by an automated review (e.g. an EAN typed
  * without its zeros), so a moderator decides it like any player's "Suggest a change".
- * The reviewer player is the reporter. A field left out keeps the puzzle's current value,
+ * The reviewer player is the reporter, unless `reporterId` names another player - a proposal found by a person (a
+ * moderator's report) is filed in their name, so the approval's karma and notification are theirs. A field left out keeps the puzzle's current value,
  * so the review shows only what this proposal changes. The other names (`alternativeNames`, the whole
  * list as it should end up) and the main title's language (`nameLanguage`) are proposed together and
  * applied as a diff when approved (docs/features/puzzle-names/README.md).
@@ -68,6 +71,7 @@ final class SubmitPuzzleChangeRequestController extends AbstractController
         private readonly ImagePipelineProposalRules $imagePipelineProposalRules,
         private readonly ProposedPuzzleImageInput $proposedPuzzleImageInput,
         private readonly ArtistProposals $artistProposals,
+        private readonly PlayerRepository $playerRepository,
         #[Autowire(env: 'INTERNAL_API_REVIEWER_PLAYER_ID')]
         private readonly string $reviewerPlayerId,
     ) {
@@ -90,6 +94,15 @@ final class SubmitPuzzleChangeRequestController extends AbstractController
 
         if (Uuid::isValid($puzzleId) === false) {
             throw new BadRequestHttpException('"puzzleId" must be an id.');
+        }
+
+        // Who found it: an existing player's id, the reviewer player when left out
+        $reporterId = InternalApiJsonBody::optionalString($body, 'reporterId') ?? $this->reviewerPlayerId;
+
+        try {
+            $this->playerRepository->get($reporterId);
+        } catch (PlayerNotFound) {
+            throw new BadRequestHttpException('"reporterId" must be the id of an existing player.');
         }
 
         $puzzle = $this->getPuzzleRecord->byId($puzzleId) ?? throw new PuzzleNotFound();
@@ -231,7 +244,7 @@ final class SubmitPuzzleChangeRequestController extends AbstractController
             $this->messageBus->dispatch(new SubmitPuzzleChangeRequest(
                 changeRequestId: $changeRequestId,
                 puzzleId: $puzzleId,
-                reporterId: $this->reviewerPlayerId,
+                reporterId: $reporterId,
                 proposedName: $name,
                 proposedBrand: $manufacturerId,
                 proposedPiecesCount: $piecesCount,

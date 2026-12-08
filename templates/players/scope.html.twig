@@ -1,0 +1,76 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The apps' scope sheet of the Community page (PlayersScopeController, docs/features/home-feed/phase-1-community.md):
+    World and your country first (two taps for the most common switch; a guest's guess from the browser's languages is
+    filled in by players_scope_guess_controller.js), the countries with the most puzzlers, then all countries A-Z, each
+    with its flag and number of puzzlers. No filter field: the WebView reports no keyboard and pans a field in a
+    half-height sheet; ~60 countries scroll fine (HIG sheets for a choice from a long list).
+
+    A tap is a default-context visit: the shell closes the sheet and opens the scope on the screen below. Below a pushed
+    country screen (`from` = a country) another country replaces that screen; World is the root's URL, which Hotwire
+    Native is expected to visit as a pop back (not walked on the shells yet).
+#}
+{% set hide_comparison_launcher = true %}
+{% set locale = app.request.locale %}
+{% set replace = from.country is not null %}
+
+{% block title %}{{ 'players.scope.sheet_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% macro row(href, current, replace, flag, name, count) %}
+    <li>
+        <a class="community-sheet-row" href="{{ href }}"{% if current %} aria-current="page"{% endif %}{% if replace %} data-turbo-action="replace"{% endif %}>
+            {% if flag is null %}<i class="bi bi-globe2 community-sheet-icon" aria-hidden="true"></i>{% else %}<i class="shadow-custom fi fi-{{ flag }} community-sheet-icon" aria-hidden="true"></i>{% endif %}
+            <span class="community-sheet-name">{{ name }}</span>
+            {% if count is not null %}<span class="community-sheet-count">{{ count }}</span>{% endif %}
+            {% if current %}<i class="bi bi-check2 community-sheet-check" aria-hidden="true"></i>{% endif %}
+        </a>
+    </li>
+{% endmacro %}
+
+{% block content %}
+    {% set country_names = {} %}
+    {% for statistics in all_countries %}
+        {% set country_names = country_names|merge({(statistics.country.name): statistics.country.localizedName(locale)}) %}
+    {% endfor %}
+    <div class="community-sheet" data-testid="community-scope-sheet"
+         data-controller="players-scope-guess"
+         data-players-scope-guess-countries-value="{{ country_names|json_encode }}"
+         data-players-scope-guess-skip-value="{{ home_country is not null ? 'true' : 'false' }}"
+         data-players-scope-guess-current-value="{{ from.key }}"
+         data-players-scope-guess-url-value="{{ path('players') }}"
+    >
+        <h1 class="community-sheet-title">{{ 'players.scope.sheet_title'|trans }}</h1>
+
+        <ul class="community-sheet-list" role="list">
+            {{ _self.row(path('players'), from.isWorld, false, null, 'players.scope.world'|trans, null) }}
+            {% if home_country is not null %}
+                {{ _self.row(path('players', {scope: home_country.name}), from.country == home_country, replace and from.country != home_country, home_country.name, home_country.localizedName(locale), null) }}
+            {% endif %}
+            {# A guest's guess, filled in by players_scope_guess_controller.js (href, flag, name) #}
+            <li>
+                <a class="community-sheet-row" href="#" hidden data-players-scope-guess-target="chip"{% if replace %} data-turbo-action="replace"{% endif %}>
+                    <i class="shadow-custom fi community-sheet-icon" aria-hidden="true" data-players-scope-guess-target="flag"></i>
+                    <span class="community-sheet-name" data-players-scope-guess-target="name"></span>
+                </a>
+            </li>
+        </ul>
+
+        {% if top_countries is not empty %}
+            <h2 class="community-sheet-heading">{{ 'players.scope.top'|trans }}</h2>
+            <ul class="community-sheet-list" role="list">
+                {% for statistics in top_countries %}
+                    {{ _self.row(path('players', {scope: statistics.country.name}), from.country == statistics.country, replace and from.country != statistics.country, statistics.country.name, statistics.country.localizedName(locale), statistics.registeredPlayers|plain_number) }}
+                {% endfor %}
+            </ul>
+
+            <h2 class="community-sheet-heading">{{ 'players.scope.all_countries'|trans }}</h2>
+            <ul class="community-sheet-list" role="list">
+                {% for statistics in all_countries %}
+                    {{ _self.row(path('players', {scope: statistics.country.name}), from.country == statistics.country, replace and from.country != statistics.country, statistics.country.name, statistics.country.localizedName(locale), statistics.registeredPlayers|plain_number) }}
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -1,0 +1,120 @@
+{#
+    The Community page's header (docs/features/home-feed/phase-1-community.md "Per platform"): one line - the title and
+    the World / country picker - then search. Branched on the server per platform:
+      - iOS: the large title and a trailing pull-down-style button that opens the scope sheet (players_scope, a native
+        modal at half height - NativePathConfiguration::SCOPE_SHEET_ROUTES); the button ellipsizes a long country name
+        and wraps under the title rather than squeezing it. Then a field-shaped row opening the native search screen.
+      - Android: the title, then a chip row World · your country · More (the same sheet); search is the app bar's.
+      - web: the title and a dropdown button (World, your country, the country typeahead); the in-page instant search.
+    The page always opens on the world. Signed-in players get their profile country as the second choice; guests a guess
+    from the browser's languages, filled in by players_scope_guess_controller.js (guest HTML is shared-cached).
+
+    In the apps a scope change from the tab root pushes a country; from a pushed country screen another country replaces
+    it (data-turbo-action="replace") and World links to the root's own URL, which Hotwire Native is expected to visit
+    as a pop back (its "previous page" rule) - not walked on the shells yet; the fallback is a push.
+
+    Inputs: scope (CommunityScope), home_country (null|CountryCode), scope_countries (list<CommunityScopeStatistics>)
+#}
+{% set locale = app.request.locale %}
+{% set platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+{% set pushed_country = is_native_app() and scope.country is not null %}
+{% set scope_name = scope.country is null ? 'players.scope.world'|trans : scope.country.localizedName(locale) %}
+{% set country_names = {} %}
+{% for statistics in scope_countries %}
+    {% set country_names = country_names|merge({(statistics.country.name): statistics.country.localizedName(locale)}) %}
+{% endfor %}
+
+<div class="players-header community-header community-header-{{ platform }}">
+    <div class="community-header-line">
+        <h1 class="players-title">{{ 'puzzlers.title'|trans }}</h1>
+
+        {% if platform == 'ios' %}
+            <a class="community-scope-button"
+               href="{{ path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}) }}"
+               aria-label="{{ 'players.scope.sheet_title'|trans }}: {{ scope_name }}"
+               data-testid="community-scope-button"
+            >
+                {%- if scope.country is null -%}
+                    <i class="bi bi-globe2" aria-hidden="true"></i>
+                {%- else -%}
+                    <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i>
+                {%- endif -%}
+                <span class="community-scope-button-name">{{ scope_name }}</span>
+                <i class="bi bi-chevron-down community-scope-button-chevron" aria-hidden="true"></i>
+            </a>
+        {% elseif platform == 'web' %}
+            <div class="dropdown community-scope-dropdown"
+                 data-controller="players-scope-guess"
+                 data-players-scope-guess-countries-value="{{ country_names|json_encode }}"
+                 data-players-scope-guess-skip-value="{{ home_country is not null ? 'true' : 'false' }}"
+                 data-players-scope-guess-current-value="{{ scope.key }}"
+                 data-players-scope-guess-url-value="{{ path('players') }}"
+            >
+                <button type="button" class="community-scope-button dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-testid="community-scope-button">
+                    {%- if scope.country is null -%}
+                        <i class="bi bi-globe2" aria-hidden="true"></i>
+                    {%- else -%}
+                        <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i>
+                    {%- endif -%}
+                    <span class="visually-hidden">{{ 'players.scope.sheet_title'|trans }}: </span>
+                    <span class="community-scope-button-name">{{ scope_name }}</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end community-scope-menu">
+                    <a href="{{ path('players') }}" class="dropdown-item community-scope-item"{% if scope.isWorld %} aria-current="page"{% endif %}>
+                        <i class="bi bi-globe2" aria-hidden="true"></i>{{ 'players.scope.world'|trans }}
+                    </a>
+                    {% if home_country is not null %}
+                        <a href="{{ path('players', {scope: home_country.name}) }}" class="dropdown-item community-scope-item"{% if scope.country == home_country %} aria-current="page"{% endif %}>
+                            <i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i>{{ home_country.localizedName(locale) }}
+                        </a>
+                    {% endif %}
+                    <a href="#" class="dropdown-item community-scope-item" hidden data-players-scope-guess-target="chip">
+                        <i class="shadow-custom fi" aria-hidden="true" data-players-scope-guess-target="flag"></i><span data-players-scope-guess-target="name"></span>
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <form method="get" action="{{ path('players') }}" class="community-scope-other">
+                        <label class="visually-hidden" for="players-scope-select">{{ 'players.scope.another'|trans }}</label>
+                        {{ include('players/_country_select.html.twig', {
+                            id: 'players-scope-select',
+                            name: 'scope',
+                            countries: scope_countries,
+                            selected: scope.country,
+                            world_value: 'world',
+                            placeholder: 'players.scope.another'|trans,
+                            action: 'players-scope-guess#pick',
+                        }) }}
+                        <noscript><button type="submit" class="btn btn-sm btn-outline-primary">{{ 'players.scope.show'|trans }}</button></noscript>
+                    </form>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if platform == 'android' %}
+        {# M3 filter chips, one tap each - a selected chip shows the check in place of its globe/flag; the row wraps, so
+           "More" (the scope sheet, a native modal: system Back closes it) is never scrolled off-screen #}
+        <nav class="community-scope-chips" aria-label="{{ 'players.scope.label'|trans }}">
+            <a href="{{ path('players') }}" class="community-scope-chip"{% if scope.isWorld %} aria-current="page"{% endif %}>
+                {%- if scope.isWorld %}<i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i>{% else %}<i class="bi bi-globe2" aria-hidden="true"></i>{% endif -%}
+                {{ 'players.scope.world'|trans }}
+            </a>
+            {% if home_country is not null %}
+                {% set is_home = scope.country == home_country %}
+                <a href="{{ path('players', {scope: home_country.name}) }}" class="community-scope-chip"{% if is_home %} aria-current="page"{% endif %}{% if pushed_country and not is_home %} data-turbo-action="replace"{% endif %}>
+                    {%- if is_home %}<i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i>{% else %}<i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i>{% endif -%}
+                    <span class="community-scope-chip-name">{{ home_country.localizedName(locale) }}</span>
+                </a>
+            {% endif %}
+            {% if scope.country is not null and scope.country != home_country %}
+                <a href="{{ path('players', {scope: scope.country.name}) }}" class="community-scope-chip" aria-current="page">
+                    <i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i><span class="community-scope-chip-name">{{ scope.country.localizedName(locale) }}</span>
+                </a>
+            {% endif %}
+            <a href="{{ path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}) }}" class="community-scope-chip" data-testid="community-scope-more">
+                {{- 'players.scope.more'|trans }}<i class="bi bi-caret-down-fill" aria-hidden="true"></i>
+            </a>
+        </nav>
+    {% endif %}
+
+    {{ include('players/_search.html.twig') }}
+</div>

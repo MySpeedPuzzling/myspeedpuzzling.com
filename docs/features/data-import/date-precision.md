@@ -135,7 +135,7 @@ result is a result** - unaffected. What needs a real day leaves a result without
 | Night Owl, the hour-of-day chart | Left out already: never a spreadsheet import (stage 6b) |
 | Insights weekday, "n-th solve of the day", days since the previous solve - `InsightsRowsPreparer`, `HabitsBuilder` | **Left out** (`InsightsRow::NO_WEEKDAY`); the result itself counts |
 | The profile's chart of average times per week / month - `GetPlayerChartData` | Per week: **left out**. Per month: a month is in its month, a year is left out |
-| "Most active of the month" - `GetMostActivePlayers::mostActiveSoloPlayersInMonth()` | A month is of its month; a **year is left out** |
+| Community page periods - `CommunityStatsCalculator::recalculatePeriods()` (`day_at` / `month_at`; `CommunityStatsCalculatorPeriodsTest::testDatePrecisionDecidesTheWindows`) | Week and Month (7 / 30 days) need a real day: **left out**; Last month needs a real month: a month is of its month; a **year counts in All time only**. The busiest day / weekday counts **day-precision results only** (`testAResultKnownToItsMonthOnlyIsInNoBusiestWeekday`) |
 | Players page: last 7 / 30 / 60 days - `CommunityStatsCalculator` (`day_at`) | **Left out** |
 | Puzzle database "popular now": week / month ranking, chips, strips - `GetPopularPuzzles` (docs/features/puzzle-overview/popular-puzzles.md) | **Left out** - a result counts only when solved in the window, and an invented day is not known to be in it |
 | Players page: this month, last month, the 12 monthly counts (`month_at`) | A month is of its month; a **year is left out** |

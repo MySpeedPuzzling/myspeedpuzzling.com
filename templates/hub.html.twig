@@ -43,8 +43,10 @@
 
     <div class="row">
         {# Both feeds refresh every minute while shown and somebody is here; the line on the "Show more" row counts down
-           and pauses (docs/features/live-activity-feed.md) #}
-        <div class="col-lg-6 pt-lg-4">
+           and pauses (docs/features/live-activity-feed.md). The feed alone, centred: Statistics and Most active moved to
+           the Community page, Most solved is the Puzzles tab's Popular chart (docs/features/home-feed/phase-1-community.md);
+           the right rail comes with the feed of Phase 2 #}
+        <div class="col-lg-8 offset-lg-2 pt-lg-4">
             <ul class="nav nav-fill nav-tabs mt-0" role="tablist" data-controller="tabs">
                 <li class="nav-item">
                     <a class="nav-link active" href="#recent-activity" data-bs-toggle="tab" role="tab" data-action="tabs#showTab">
@@ -81,18 +83,6 @@
                     {% endif %}
                 </div>
             </div>
-        </div>
-
-        <div class="col-lg-6">
-            <twig:MostActiveSoloPlayers loading="lazy" :showLimit="4" />
-        </div>
-
-        <div class="col-lg-6">
-            <twig:MostSolvedPuzzles loading="lazy" :showLimit="4" />
-        </div>
-
-        <div class="col-lg-6">
-            <twig:GlobalStatistics loading="lazy" />
         </div>
     </div>
 {% endblock %}

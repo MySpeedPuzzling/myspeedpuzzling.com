@@ -1,0 +1,732 @@
+// The Community page (docs/features/home-feed/phase-1-community.md): the one-line header and its scope picker, search
+// per platform, the period switch, the fact cards, Most active, People, the apps' scope sheet and the full list's
+// controls. One breakpoint (lg, 992 px): below it the facts are a sideways strip, above it a wrapping grid. Light only.
+// Every control has a 44 pt hit area on iOS and the web, 48 dp on Android (M3 chips stay 32 dp visually).
+
+// Small print on white needs 4.5:1 - $gray-600 has 3.6:1
+$community-muted: #6b7488;
+// Links in small text: $primary (#fe696a) has 2.9:1 on white, this darker coral 5.6:1
+$community-link: #b8333a;
+$community-card-radius: .75rem;
+
+// The sections sit a little closer than the old Players page's: the header, the switch and the facts read as one
+.community-page {
+    gap: 2rem;
+}
+
+// ---- header --------------------------------------------------------------------------------------------------------
+
+.community-header {
+    gap: .75rem;
+    // The header, the switch and the facts read as one block
+    margin-bottom: -.75rem;
+}
+
+// The title never shrinks or truncates; the picker ellipsizes its country name and wraps under the title rather than
+// squeezing it
+.community-header-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem .75rem;
+
+    .players-title {
+        flex: 0 0 auto;
+        max-width: 100%;
+    }
+}
+
+.community-scope-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .4375rem;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    padding: .375rem .875rem;
+    border: 1px solid $gray-300;
+    border-radius: 99px;
+    background: $white;
+    color: $gray-900;
+    font-size: .9375rem;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:hover {
+        color: $gray-900;
+        border-color: $gray-400;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+
+    .fi,
+    .bi-globe2 {
+        flex: none;
+    }
+}
+
+.community-scope-button-name {
+    min-width: 0;
+    max-width: 14rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.community-scope-button-chevron {
+    flex: none;
+    font-size: .75rem;
+    color: $community-muted;
+}
+
+// iOS: a pull-down-style button next to the large title - borderless, tinted like a bar button
+.community-header-ios .community-scope-button {
+    padding: .375rem .25rem .375rem .75rem;
+    border: 0;
+    background: rgba(118, 118, 128, .12);
+}
+
+.community-scope-menu {
+    width: min(22rem, calc(100vw - 2rem));
+    padding: .375rem 0;
+}
+
+.community-scope-item {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+
+    &[aria-current="page"] {
+        font-weight: $font-weight-semibold;
+    }
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.community-scope-other {
+    display: flex;
+    flex-direction: column;
+    gap: .375rem;
+    padding: .375rem 1rem .5rem;
+}
+
+// Android: M3 filter chips under the title, one tap each, "More" opens the scope sheet. The row wraps rather than
+// scrolls, so "More" and the selected chip are never off-screen (the 16 dp row gap keeps the 48 dp targets apart)
+.community-scope-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 8px;
+    padding: 8px 0;
+}
+
+.community-scope-chip {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 16px;
+    // M3 outline: 3:1 on white
+    border: 1px solid $gray-600;
+    border-radius: 8px;
+    color: $gray-800;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+
+    // 48 dp touch target around the 32 dp chip
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -8px 0;
+    }
+
+    &[aria-current="page"] {
+        padding-left: 8px;
+        border-color: transparent;
+        background: mix($primary, $white, 18%);
+        color: mix($primary, $black, 35%);
+    }
+}
+
+.community-scope-chip-name {
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.community-scope-chip-check {
+    font-size: 18px;
+    line-height: 1;
+}
+
+// ---- search --------------------------------------------------------------------------------------------------------
+
+// iOS (and Android shells without top-bar): a field-shaped row that opens the native search screen
+.community-search-row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    padding: .5rem .75rem;
+    border-radius: 10px;
+    background: rgba(118, 118, 128, .12);
+    // 4.5:1 on the grey field
+    color: $gray-700;
+    font-size: 1rem;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:hover {
+        color: $gray-800;
+    }
+}
+
+// Android shells without top-bar: an M3 search bar (a pill), not the iOS field
+.community-header-android .community-search-row {
+    min-height: 48px;
+    padding-inline: 1rem;
+    border-radius: 28px;
+    background: $gray-100;
+}
+
+.community-search-clear {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-height: 44px;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+    color: $community-link;
+}
+
+// ---- period switch -------------------------------------------------------------------------------------------------
+
+.community-period-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}
+
+// Web: the page's tabs (.players-tabs, _countries.scss), on one line - scrolls in its own box if it ever doesn't fit
+.community-period-web {
+    align-self: flex-start;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    .community-period-option {
+        position: relative;
+        flex: none;
+        font-size: .875rem;
+        padding: .4375rem .875rem;
+
+        // 44 px hit area
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -6px 0;
+        }
+
+        &[aria-current="true"] {
+            background: $white;
+            color: $gray-800;
+            font-weight: 500;
+            box-shadow: 0 1px 2px rgba($black, .08);
+        }
+    }
+}
+
+a.community-period-option {
+    text-decoration: none;
+}
+
+// iOS: a segmented control (HIG), full width, the picked segment raised
+.community-period-ios {
+    display: flex;
+    padding: 2px;
+    border-radius: 9px;
+    background: rgba(118, 118, 128, .12);
+
+    .community-period-option {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 32px;
+        padding: .3125rem .375rem;
+        border: 0;
+        border-radius: 7px;
+        background: none;
+        color: $gray-900;
+        font-size: .8125rem;
+        font-weight: $font-weight-medium;
+        line-height: 1.25;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        -webkit-tap-highlight-color: transparent;
+        @include transition(background-color .2s ease, box-shadow .2s ease);
+
+        // 44 pt hit area
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -6px 0;
+        }
+
+        &[aria-selected="true"],
+        &[aria-current="true"] {
+            background: $white;
+            box-shadow: 0 3px 8px rgba($black, .12), 0 3px 1px rgba($black, .04);
+            font-weight: $font-weight-semibold;
+        }
+    }
+}
+
+// Android: M3 single-select filter chips with a check, their own row - wrapping, so the selected chip is never
+// scrolled off-screen
+.community-period-android {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 8px;
+    padding: 8px 0;
+
+    .community-period-option {
+        position: relative;
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        padding: 0 16px;
+        border: 1px solid $gray-600;
+        border-radius: 8px;
+        background: none;
+        color: $gray-800;
+        font-size: .875rem;
+        font-weight: $font-weight-medium;
+        white-space: nowrap;
+        -webkit-tap-highlight-color: transparent;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -8px 0;
+        }
+
+        &[aria-selected="true"],
+        &[aria-current="true"] {
+            padding-left: 8px;
+            border-color: transparent;
+            background: mix($primary, $white, 18%);
+            color: mix($primary, $black, 35%);
+        }
+    }
+
+    .community-period-check {
+        display: none;
+        font-size: 18px;
+        line-height: 1;
+    }
+
+    [aria-selected="true"] .community-period-check,
+    [aria-current="true"] .community-period-check {
+        display: inline-block;
+    }
+}
+
+// ---- facts ---------------------------------------------------------------------------------------------------------
+
+.community-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+// Every panel keeps the window line and the strip's height, so switching periods or locales never jolts the page
+.community-facts-panel {
+    min-height: 8.25rem;
+}
+
+// Phones and tablets: one sideways strip, a card always peeking; desktop: a wrapping grid
+.community-facts-strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 2 * .625rem) / 2.3);
+    gap: .625rem;
+    margin: 0 -1rem;
+    padding: 0 1rem 2px;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+
+    // Tablets and landscape phones: cards of a phone's size, four or five showing with one peeking
+    @include media-breakpoint-up(md) {
+        grid-auto-columns: 11rem;
+    }
+
+    @include media-breakpoint-up(lg) {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-columns: auto;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+    }
+}
+
+.community-fact {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-height: 6.75rem;
+
+    @include media-breakpoint-up(lg) {
+        min-height: 5.75rem;
+    }
+
+    padding: .875rem .875rem .75rem;
+    border-radius: $community-card-radius;
+    background: $gray-100;
+    scroll-snap-align: start;
+}
+
+.community-fact-value {
+    min-width: 0;
+    overflow: hidden;
+    color: $gray-900;
+    // Shrinks on a 320 px phone, where a card is 116 px wide ("514.768" in German, "514,8 tis." in Czech)
+    font-size: clamp(1.25rem, 6.8vw, 1.625rem);
+    font-weight: $font-weight-semibold;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-overflow: clip;
+
+    @include media-breakpoint-up(sm) {
+        font-size: 1.625rem;
+    }
+}
+
+// The period's window in words above its cards and its Most active list ("In the last 30 days", "In November")
+.community-window {
+    margin: 0 0 .5rem;
+    color: $community-muted;
+    font-size: .8125rem;
+
+    &::first-letter {
+        text-transform: uppercase;
+    }
+}
+
+.community-fact-caption {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    color: $gray-700;
+    font-size: .8125rem;
+    line-height: 1.35;
+}
+
+// The first card, the period's headline
+.community-fact-puzzles {
+    background: mix($primary, $white, 12%);
+
+    .community-fact-value {
+        color: mix($primary, $black, 45%);
+    }
+}
+
+.community-facts-note {
+    display: flex;
+    align-items: center;
+    min-height: 6.75rem;
+    margin: 0;
+    padding: 1rem;
+    border-radius: $community-card-radius;
+    background: $gray-100;
+    color: $gray-700;
+    font-size: .9375rem;
+}
+
+.community-facts-small {
+    margin: .75rem 0 0;
+    padding: .75rem .875rem;
+    border: 1px solid #cbe9d8;
+    border-radius: .625rem;
+    background: #eef8f2;
+    color: #1d4d36;
+    font-size: .875rem;
+
+    strong {
+        font-weight: 500;
+        color: #173d2b;
+    }
+}
+
+.community-facts-events {
+    margin: 0;
+    font-size: .9375rem;
+    font-weight: $font-weight-medium;
+
+    a {
+        color: $community-link;
+    }
+}
+
+// ---- Most active and People ----------------------------------------------------------------------------------------
+
+// Stacked on phones and tablets, side by side from lg
+.community-lists {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+
+    @include media-breakpoint-up(lg) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem;
+    }
+}
+
+.community-most-active-list,
+.community-people-list {
+    display: grid;
+    // A row never grows past the list: its one-line chips ellipsize instead
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: .9375rem;
+
+    .players-person {
+        min-height: 48px;
+    }
+}
+
+.community-most-active-empty,
+.community-people-empty,
+.community-people-count {
+    margin: 0;
+    font-size: .875rem;
+    color: $community-muted;
+}
+
+.community-see-all {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    min-height: 44px;
+    font-size: .875rem;
+    font-weight: $font-weight-semibold;
+    color: $community-link;
+}
+
+.community-people-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+
+    // Two columns on a tablet; from lg People is the right half of the page - one column again
+    @include media-breakpoint-between(md, lg) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.community-people-column {
+    display: flex;
+    flex-direction: column;
+    gap: .375rem;
+    min-width: 0;
+}
+
+.community-people-column-title {
+    margin: 0;
+    font-size: .8125rem;
+    font-weight: 500;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: $community-muted;
+}
+
+.community-people-column-hint {
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+// Rows 6-10 wait for "Show more" - a class on the column, which stays
+.community-people-column:not(.is-expanded) {
+    .community-people-extra,
+    .community-see-all {
+        display: none;
+    }
+}
+
+.community-people-column.is-expanded .community-people-more {
+    display: none;
+}
+
+.community-people-more {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $community-link;
+    font-size: .875rem;
+    font-weight: $font-weight-semibold;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.community-people-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+    margin-top: 1rem;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        gap: .25rem;
+        min-height: 44px;
+        color: $community-link;
+    }
+}
+
+// ---- the apps' scope sheet (players/scope.html.twig) ---------------------------------------------------------------
+
+.community-sheet {
+    padding-bottom: 1.5rem;
+}
+
+.community-sheet-title {
+    margin: .25rem 0 .75rem;
+    font-size: 1.25rem;
+}
+
+.community-sheet-heading {
+    margin: 1.25rem 0 .25rem;
+    font-size: .8125rem;
+    font-weight: 500;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: $community-muted;
+}
+
+.community-sheet-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-radius: $community-card-radius;
+    background: $gray-100;
+    overflow: hidden;
+
+    li + li .community-sheet-row {
+        border-top: 1px solid $gray-200;
+    }
+}
+
+.community-sheet-row {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 48px;
+    padding: .5rem 1rem;
+    color: $gray-900;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &[aria-current="page"] {
+        font-weight: $font-weight-semibold;
+    }
+}
+
+.community-sheet-icon {
+    flex: none;
+}
+
+.community-sheet-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.community-sheet-count {
+    flex: none;
+    // 4.5:1 on the sheet's grey list
+    color: $gray-700;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.community-sheet-check {
+    flex: none;
+    color: mix($primary, $black, 35%);
+    font-size: 1.125rem;
+}
+
+// ---- the full list (directory sorted by Most active): period and Solo/All ------------------------------------------
+
+.community-full-list-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1rem;
+    margin-bottom: 1rem;
+
+    .community-period-ios {
+        flex: 1 1 100%;
+    }
+
+    .community-kind.community-period-ios {
+        flex: 0 0 auto;
+        min-width: 10rem;
+    }
+
+    .community-period-android {
+        flex: 1 1 100%;
+    }
+}

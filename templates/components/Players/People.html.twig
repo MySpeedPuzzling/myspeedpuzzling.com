@@ -1,0 +1,96 @@
+{#
+    People (docs/features/players-page/README.md; what was left of the spotlight when the facts and Most active got their
+    own sections - docs/features/home-feed/phase-1-community.md): Most followed · New faces, five rows each, "Show more"
+    reveals the other five already in the page (players_spotlight_more_controller.js), then a link to the full list -
+    and the links to the leaderboard and the directory.
+#}
+{% set people = this.people %}
+{% set visible_rows = this.visibleRows %}
+{% set country = scope.country %}
+{% set is_member = logged_user.profile is not null and logged_user.profile.activeMembership %}
+
+<section {{ attributes.defaults({class: 'players-section community-people'}) }} aria-labelledby="community-people-title">
+    <h2 class="players-section-title" id="community-people-title">{{ 'players.people.title'|trans }}</h2>
+
+    <div class="community-people-columns">
+        {% for list in [
+            {key: 'followed', people: people.mostFollowed},
+            {key: 'newest', people: people.newFaces},
+        ] %}
+            <div class="community-people-column" data-controller="players-spotlight-more" data-list="{{ list.key }}">
+                <h3 class="community-people-column-title">
+                    {% if list.key == 'followed' %}
+                        {{ 'players.spotlight.followed.title'|trans }}
+                        <span class="community-people-column-hint">· {{ 'players.spotlight.followed.hint'|trans }}</span>
+                    {% else %}
+                        {{ 'players.spotlight.new_faces.title'|trans }}
+                    {% endif %}
+                </h3>
+
+                {% if list.people is empty %}
+                    <p class="community-people-empty">
+                        {% if list.key == 'followed' %}
+                            {{ 'players.spotlight.followed.empty'|trans }}
+                        {% else %}
+                            {{ 'players.spotlight.new_faces.empty'|trans }}
+                        {% endif %}
+                    </p>
+                {% else %}
+                    <ol class="community-people-list" role="list">
+                        {% for person in list.people %}
+                            <li id="spotlight-{{ list.key }}-{{ person.playerId }}"{% if loop.index > visible_rows %} class="community-people-extra" data-players-spotlight-more-target="extra"{% endif %}>
+                                {% if list.key == 'followed' %}
+                                    {{ include('players/_person.html.twig', {
+                                        player: person,
+                                        rank: person.rank,
+                                        value: 'players.spotlight.followed.value'|trans({'%count%': person.favoritesCount}),
+                                    }, with_context: false) }}
+                                {% else %}
+                                    {{ include('players/_person.html.twig', {
+                                        player: person,
+                                        value: 'players.spotlight.new_faces.value'|trans({'%count%': person.solvedTotal}),
+                                        chips: ['players.spotlight.new_faces.joined'|trans({'%count%': this.daysSinceJoined(person)})],
+                                    }, with_context: false) }}
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ol>
+
+                    {% if list.people|length > visible_rows %}
+                        <button type="button" class="community-people-more" data-action="players-spotlight-more#reveal">{{ 'players.spotlight.show_more'|trans }}</button>
+                        <a class="community-see-all" href="{{ path('players_directory', {scope: scope.queryValue, sort: list.key}) }}">{{ 'players.spotlight.full_list'|trans }} <span aria-hidden="true">→</span></a>
+                    {% endif %}
+                {% endif %}
+
+                {% if list.key == 'newest' and country is not null %}
+                    <p class="community-people-count">{{ 'players.spotlight.new_faces.country_note'|trans }}</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="community-people-foot">
+        {% if country is null %}
+            <a href="{{ path('ladder') }}">{{ 'players.spotlight.fastest_world'|trans }} <span aria-hidden="true">→</span></a>
+        {% elseif is_member %}
+            <a href="{{ path('ladder_country', {countryCode: country.name}) }}">{{ 'players.spotlight.fastest_country'|trans({'%country%': country.localizedName(app.request.locale)}) }} <span aria-hidden="true">→</span></a>
+        {% else %}
+            {# The country leaderboard is for members: the lock says so up front and the tap opens the members modal #}
+            <a href="{{ path('ladder_country', {countryCode: country.name}) }}" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
+                {{- 'players.spotlight.fastest_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
+                <i class="ci-locked" aria-hidden="true"></i><span class="visually-hidden">{{ 'players.spotlight.members_only'|trans }}</span>
+            </a>
+        {% endif %}
+
+        {% if browseLink %}
+            {# No number: registered players count private profiles too, which the directory never lists #}
+            <a href="{{ path('players_directory', {scope: scope.queryValue}) }}">
+                {%- if country is null -%}
+                    {{ 'players.spotlight.browse_world'|trans }}
+                {%- else -%}
+                    {{ 'players.spotlight.browse_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
+                {%- endif %} <span aria-hidden="true">→</span>
+            </a>
+        {% endif %}
+    </div>
+</section>

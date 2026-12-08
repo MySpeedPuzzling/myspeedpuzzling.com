@@ -30,8 +30,10 @@ The living record of what is built (design of record: [README.md](README.md)).
   `artistIdsOf()`), `PuzzleMergeForeignKeyCoverageTest` (`puzzle_artist.puzzle_id`).
 - **Moderators**: the direct edit (`PuzzleRecordFormType` option `with_artists`) and the approval queue
   (`ApprovePuzzleFormType`, `ApprovePuzzle::$artists`) have the picker; the change request review had **no** artists
-  field in P1 (it has since P2 - see "P2 as built"). Merge review: none in P1 (the merge keeps every
-  artist anyway).
+  field in P1 (it has since P2 - see "P2 as built"). Merge review: since 2026-12-08 an "Artists" card
+  (`PuzzleMergeReviewFormType` + `artistsShown` marker), prefilled with the union (survivor first, cap 5);
+  `ApprovePuzzleMergeRequest::$mergedArtists` (null = the union) replaces it, resolved by `ArtistResolver` credited
+  to the reviewer; the reported puzzle cards show each one's artists.
 - **Picker**: `ArtistPickerType`, `templates/puzzle/_artist_picker.html.twig`, `artist_picker_controller.js`,
   `ArtistAutocompleteController` (`artist_autocomplete`, `/-/artists/autocomplete`), `GetArtists::autocomplete()` - never
   names an artist only secret puzzles have (one without any puzzle is found).

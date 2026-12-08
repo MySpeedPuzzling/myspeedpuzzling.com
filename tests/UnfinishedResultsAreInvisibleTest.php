@@ -35,8 +35,6 @@ use SpeedPuzzling\Web\Value\DigestPeriodLength;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleSearchList;
 use SpeedPuzzling\Web\Query\GetBorrowedPuzzles;
-use SpeedPuzzling\Web\Query\GetMostActivePlayers;
-use SpeedPuzzling\Web\Query\GetMostSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetPlayerActivityCalendar;
 use SpeedPuzzling\Web\Query\GetPlayerChartData;
 use SpeedPuzzling\Web\Query\GetPlayerPuzzleSolves;
@@ -126,9 +124,13 @@ final class UnfinishedResultsAreInvisibleTest extends KernelTestCase
         $allPieces = 321 + 1234 + 600 + 777 + 250;
         $allSeconds = 3600 + 9000 + 7200 + 5400 + 4000;
 
-        foreach (['global', 'month'] as $scope) {
-            self::add($expected, $allPieces, 'statistics', $scope, 'totalPieces');
-            self::add($expected, $allSeconds, 'statistics', $scope, 'totalSeconds');
+        self::add($expected, $allPieces, 'statistics', 'global', 'totalPieces');
+        self::add($expected, $allSeconds, 'statistics', 'global', 'totalSeconds');
+
+        // The Community page's facts of the world (each result once): pieces and time on the clock, no puzzle more
+        foreach (['week', 'month', 'all_time'] as $period) {
+            self::add($expected, $allPieces, 'communityFacts', $period, 'pieces');
+            self::add($expected, $allSeconds, 'communityFacts', $period, 'seconds');
         }
 
         foreach (['solo' => $solo, 'duo' => $duo, 'team' => $team] as $kindName => $kind) {
@@ -138,16 +140,15 @@ final class UnfinishedResultsAreInvisibleTest extends KernelTestCase
             }
         }
 
-        foreach (['mostActiveSolo', 'mostActiveSoloInMonth'] as $board) {
-            foreach ($solo as $playerId => [$pieces, $seconds]) {
-                self::assertIsArray(self::at($expected, $board, $playerId), 'The capture must see ' . $playerId . ' on ' . $board);
-                self::add($expected, $pieces, $board, $playerId, 'totalPiecesCount');
-                self::add($expected, $seconds, $board, $playerId, 'totalSeconds');
+        // Most active (community_player_stats): no result more, the pieces rise - the solo ones for the solo pieces too
+        foreach ($everybody as $playerId => [$pieces]) {
+            foreach (['pieces_total', 'pieces7d', 'pieces30d', 'pieces_this_month'] as $column) {
+                self::add($expected, $pieces, 'communityPlayerStats', $playerId, $column);
             }
         }
 
-        foreach ($everybody as $playerId => [$pieces]) {
-            foreach (['pieces_total', 'pieces7d', 'pieces_this_month'] as $column) {
+        foreach ($solo as $playerId => [$pieces]) {
+            foreach (['solo_pieces_total', 'solo_pieces7d', 'solo_pieces30d'] as $column) {
                 self::add($expected, $pieces, 'communityPlayerStats', $playerId, $column);
             }
         }
@@ -246,7 +247,8 @@ final class UnfinishedResultsAreInvisibleTest extends KernelTestCase
             [2, ['playerStatistics', self::REGULAR, 'solo', 'solvedPuzzlesCount']],
             [1, ['playerStatistics', self::PARTNER, 'duo', 'solvedPuzzlesCount']],
             [1, ['playerStatistics', self::PARTNER, 'team', 'solvedPuzzlesCount']],
-            [5, ['statistics', 'month', 'solvedPuzzlesCount']],
+            [5, ['communityFacts', 'month', 'puzzles']],
+            [5, ['communityFacts', 'week', 'puzzles']],
             [2, ['solvedPuzzlesCount', self::REGULAR]],
             [2, ['communityPlayerStats', self::PARTNER, 'solved_total']],
             ] as [$more, $path]
@@ -381,21 +383,18 @@ final class UnfinishedResultsAreInvisibleTest extends KernelTestCase
         $getStatistics = $container->get(GetStatistics::class);
         $getSolvedPuzzles = $container->get(GetPlayerSolvedPuzzles::class);
         $getStatsSnapshot = $container->get(GetPlayerStatsSnapshot::class);
-        $getMostActive = $container->get(GetMostActivePlayers::class);
-        $getMostSolved = $container->get(GetMostSolvedPuzzles::class);
         $getPuzzleSolvers = $container->get(GetPuzzleSolvers::class);
         $computeStatistics = $container->get(ComputeStatistics::class);
 
         $capture = [
             'statistics' => [
                 'global' => self::normalize($getStatistics->globally()),
-                'month' => self::normalize($getStatistics->globallyInMonth($month, $year)),
             ],
-            // Keyed: ties are in the query's order, which is not a meaning
-            'mostSolved' => self::byKey(self::normalize($getMostSolved->top(10000)), 'puzzleId'),
-            'mostSolvedInMonth' => self::byKey(self::normalize($getMostSolved->topInMonth(10000, $month, $year)), 'puzzleId'),
-            'mostActiveSolo' => self::byKey(self::normalize($getMostActive->mostActiveSoloPlayers(10000)), 'playerId'),
-            'mostActiveSoloInMonth' => self::byKey(self::normalize($getMostActive->mostActiveSoloPlayersInMonth(10000, $month, $year)), 'playerId'),
+            // The Community page's facts of the world (docs/features/home-feed/phase-1-community.md)
+            'communityFacts' => self::byKey(
+                $this->rows("SELECT period, puzzles, pieces::int AS pieces, seconds::int AS seconds, puzzlers FROM community_period_stats WHERE scope = 'world' ORDER BY period", []),
+                'period',
+            ),
             'puzzleStatistics' => $this->rows('SELECT * FROM puzzle_statistics WHERE puzzle_id IN (:puzzleIds) ORDER BY puzzle_id', ['puzzleIds' => self::PUZZLES]),
             'wishList' => $this->rows('SELECT player_id, puzzle_id FROM wish_list_item WHERE player_id IN (:people) ORDER BY player_id, puzzle_id', ['people' => $people]),
             'xpEntries' => $this->rows('SELECT player_id, solving_time_id, reason, amount FROM xp_entry WHERE player_id IN (:people) ORDER BY player_id, solving_time_id, reason, amount', ['people' => $people]),

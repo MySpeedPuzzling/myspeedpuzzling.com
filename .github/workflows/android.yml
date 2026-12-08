@@ -37,13 +37,15 @@ on:
             track:
                 description: 'Play track'
                 type: choice
-                options: [internal, alpha]
-                default: internal
+                # Every build goes to the testers' closed track (Jan 2026-12-09: "we test and build in public");
+                # internal stays for a private check
+                options: [alpha, internal]
+                default: alpha
             status:
                 description: 'Release status (draft until the app has been published once - Play refuses completed releases of a draft app)'
                 type: choice
-                options: [draft, completed]
-                default: draft
+                options: [completed, draft]
+                default: completed
 
 # A newer push to the same branch or PR cancels the build in flight. A Play release run (workflow_dispatch) has a
 # group of its own: it is never cancelled and never cancels anything.

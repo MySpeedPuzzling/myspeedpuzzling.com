@@ -40,6 +40,8 @@ Measured side by side on the runners (throwaway workflow on `ci/static-analysis-
   the result cache works: a typical commit takes 5-7s, against ~50s for a full analysis.
   - A full analysis runs whenever the container changes, e.g. any new service class. That is the case where
     `phpstan` can become the slowest gate.
+    (Measured again locally 2026-12-08 on PHPStan 2.3.7: a new service class re-analysed one file, not all -
+    `docs/worktrees.md`.)
   - `cache:warmup --no-optional-warmers` takes 3s instead of 10s; PHPStan only needs the container dump.
   - "Used memory" sums the parallel workers. 2 GB on a full run is not near any limit.
 - **PHPCS runs with its cache** (`phpcs.xml`: `cache` + `parallel`): job time 66-103s down to ~17s on plain

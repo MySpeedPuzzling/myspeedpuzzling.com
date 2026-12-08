@@ -75,6 +75,7 @@ final readonly class LeagueNamedItems
             $items[] = [$existing, $name];
         }
 
+        // @phpstan-ignore return.type (PHPStan 2.4.0 false positive: it widens I through null|I in $items' shape; every argument is I)
         return new self($items, $kept, array_values($byId));
     }
 }

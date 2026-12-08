@@ -58,7 +58,7 @@ final readonly class RoundPuzzleStatus
         $siteName = $puzzleHiddenUntil !== null && $puzzleHiddenUntil > $now ? $puzzleHiddenUntil : null;
         $siteImage = self::latest($puzzleImageHiddenUntil !== null && $puzzleImageHiddenUntil > $now ? $puzzleImageHiddenUntil : null, $siteName);
 
-        $roundName = $roundHidesName && $roundMoment !== null && $roundMoment > $now ? $roundMoment : null;
+        $roundName = $roundHidesName && $roundMoment > $now ? $roundMoment : null;
         $roundImage = $roundMoment !== null && $roundMoment > $now ? $roundMoment : null;
 
         $nameUntil = self::latest($roundName, $siteName);

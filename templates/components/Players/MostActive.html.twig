@@ -1,0 +1,68 @@
+{#
+    Most active (docs/features/home-feed/phase-1-community.md): a panel per period - all four in the page, the period
+    switch above the facts shows one - five people each, every finished result counts (solo, pair, team). Moment chips
+    (new best, milestones, first result) only on Week and Month, from moments inside the window. "See all" opens the
+    full list sorted by the same period (the directory, where Solo/All is).
+    Rows keep stable ids (most-active-{period}-{playerId}) for the apps' background refresh.
+#}
+{% set people = this.people %}
+{% set country = scope.country %}
+<section {{ attributes.defaults({class: 'players-section community-most-active'}) }} aria-labelledby="community-most-active-title">
+    <h2 class="players-section-title" id="community-most-active-title">
+        {%- if country is null -%}
+            {{ 'players.most_active.title'|trans }}
+        {%- else -%}
+            {{ 'players.most_active.title_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
+        {%- endif -%}
+    </h2>
+
+    {% for option in this.periods %}
+        {% set list = people.forPeriod(option) %}
+        {% set see_all_parameters = option.isDefault() ? {} : {period: option.value} %}
+        <div class="community-most-active-panel"
+             id="community-most-active-{{ option.value }}"
+             data-players-tabs-target="panel"
+             data-tab-period="{{ option.value }}"
+             {{- option != period ? ' hidden' }}
+        >
+            {% set window = community_period_window(option, people.periodStart(option)) %}
+            <p class="community-window">{{ window }}</p>
+            {% if list is empty %}
+                <p class="community-most-active-empty">{{ ('players.most_active.empty.' ~ option.value)|trans }}</p>
+            {% else %}
+                <ol class="community-most-active-list" role="list">
+                    {% for person in list %}
+                        {%- set chips = [] %}
+                        {%- if option.showsMoments %}
+                            {%- for chip in person.chips %}
+                                {%- if chip.type.value == 'personal_best' %}
+                                    {%- set chips = chips|merge(['players.most_active.chip.personal_best'|trans({'%pieces%': chip.piecesCount})]) %}
+                                {%- elseif chip.type.value == 'puzzles_milestone' %}
+                                    {%- set chips = chips|merge(['players.most_active.chip.puzzles_milestone'|trans({'%puzzles%': chip.value|plain_number})]) %}
+                                {%- elseif chip.type.value == 'pieces_milestone' %}
+                                    {%- set chips = chips|merge(['players.most_active.chip.pieces_milestone'|trans({'%pieces%': chip.compactValue})]) %}
+                                {%- elseif chip.type.value == 'first_result' %}
+                                    {%- set chips = chips|merge(['players.most_active.chip.first_result'|trans]) %}
+                                {%- endif %}
+                            {%- endfor %}
+                        {%- endif %}
+                        <li id="most-active-{{ option.value }}-{{ person.playerId }}">
+                            {{ include('players/_person.html.twig', {
+                                player: person,
+                                rank: person.rank,
+                                value: 'players.most_active.value'|trans({'%count%': person.puzzles, '%number%': person.puzzles|plain_number}),
+                                chips: chips,
+                            }, with_context: false) }}
+                        </li>
+                    {% endfor %}
+                </ol>
+
+                <a class="community-see-all"
+                   href="{{ scopeFixed and country is not null
+                        ? path('players_per_country', {countryCode: country.name}|merge(see_all_parameters)) ~ '#players-directory'
+                        : path('players_directory', (country is null ? {} : {scope: country.name})|merge(see_all_parameters)) }}"
+                >{{ 'players.most_active.full_list'|trans }}<span class="visually-hidden"> - {{ window }}</span> <span aria-hidden="true">→</span></a>
+            {% endif %}
+        </div>
+    {% endfor %}
+</section>

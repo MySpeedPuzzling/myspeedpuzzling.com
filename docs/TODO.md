@@ -2578,7 +2578,9 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
       `result-photos-<id>`: answering it while saving that result's edit form elsewhere could race on `result_media`
       ("As built (G3)")
 - [ ] The blocklist page's unblock form of a masked private player still carries their id in its action (the same id is
-      in the shared gallery's image paths, §3.5) - an unblock by the block's own id would drop it
+      in the shared gallery's image paths, §3.5) - an unblock by the block's own id would drop it. E3 makes it matter
+      more: a private uploader blocked from a Community photo ("A puzzler", no id in its path) shows on the blocker's
+      blocklist with code + id - Jan decides (galleries.md "As built (E3)")
 - [x] `NativeTitlesTest` opens `gallery_sharing` (an album of the signed-in member, review 2026-12-08)
 - [x] The private allow list page (`private_profile_viewers`, `GetPrivateProfileViewers`) masks a private player added
       by their code, like `GetGalleryViewers` / `GetCollectionViewers` (`PrivateProfileCanaryTest`, 2026-12-08)

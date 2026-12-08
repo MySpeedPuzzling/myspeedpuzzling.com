@@ -2073,8 +2073,9 @@ event-photo lines (with their (E3) bullets) are in the legal texts in force, and
   ways + the team's masked view, a private uploader masked, the team's hide, the uploader's delete, the evidence kept
   until the report is resolved, the moderators' removal, reports, one notification per event), `CommunityEventPhotosControllerTest`
   (upload + delete, a guest's view, a private uploader's id nowhere for a guest / stranger / team, hide + the uploader's
-  mark, report with "Shows me…" + block a masked uploader, admin Remove photo, the organiser's bell row, kill switch off,
-  a draft refuses), cases in `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`,
+  mark, report with "Shows me…" + block a masked uploader and her masked blocklist row, admin Remove photo, the
+  organiser's bell row, kill switch off, an event no longer public refuses a valid page's attach, the guest page's card
+  with uploads, the open upload's one statement), cases in `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`,
   `CopyPhotosPrivacyCanaryTest`, `HtmlEscapingCanaryTest`, `PushComposerTest` (never pushed); coverage lists
   (`BlocklistQueryCoverageTest` `GetEventPhotos`, `DraftVisibilityCoverageTest` / `SeriesPickQueryCoverageTest`
   `GetContentReports`, `ConvertCompetitionForeignKeyCoverageTest` `notification.target_competition_id` CASCADES - an
@@ -2089,9 +2090,11 @@ the object (`DeleteEventPhotoFiles`; the cached copy expires on its own, Q 8).
 
 **Verified:**
 - Statements: a guest's Photos page is still the event + 2 (`EventPhotosControllerTest` / `OfficialEventPhotosControllerTest`
-  pins unchanged); a signed-in viewer's Community tab with uploads open + 1 (`hasCommunityFrom()`).
+  pins unchanged); a signed-in viewer's Community tab with uploads open + 1 (`hasCommunityFrom()` -
+  `CommunityEventPhotosControllerTest::testTheOpenUploadCostsOneStatement`).
 - The guest view = the everyone view for uploads too (a guest has no blocks, no allow list, no own uploads), so the page's
-  og:image version is the card's.
+  og:image version is the card's (`testTheGuestPagesCardIsTheCurrentCardWithUploads`: an upload beside a finish, the
+  guest page's card URL answers the kept, cacheable card).
 - §4.6: `ConvertCompetitionToSeries` already refuses any `event_photo` row (Community included); the new notification
   FK cascades with the event.
 - §4.7: `DeletePlayerHandler` (G0) already deletes the player's Community rows and their objects; the library export's
@@ -2136,6 +2139,15 @@ host port and a null mailer):**
 - `GetNotifications`' new branch reuses the participant link's event columns (`participant_link_competition_*`) instead
   of four new columns in every branch.
 - The Community tab pages per photo over finishes and uploads together (30), as E1's finishes did.
+- §3.3 "a public uploader shows avatar and name": the tile credits the name (a profile link) and the date under the
+  square - no avatar (the tiles of shared finishes on the Community tab carry no avatar either).
+- **For Jan - blocking a masked uploader**: "Block this player" from an upload credited "A puzzler" puts the site's
+  masked row on the blocker's blocklist ("Hidden Puzzler" + the player's code, never the name - G3's row), and its
+  unblock form carries the player's id (G3's open item). For galleries that id was already in the image paths; an
+  event photo's path carries none, so here the blocklist is the first place the blocker meets the code and id of
+  somebody they knew only as "A puzzler". Not changed (G3 behaviour and its pinned tests); `docs/TODO.md` (the
+  unblock-form item) - the fix would be an unblock by the block's own id and a row without the code for a player
+  blocked from a masked upload.
 - Re-hold (E2's open point): **Jan accepted it on 2026-12-08** - a released held photo is held again if a hold comes
   back; no fix, revisited only if an organiser hits it. Community uploads use the same formula (§3.3, TODO).
 - Legal: the proposal file of E2 gained one (E3) sentence (1b): a Community photo its uploader deletes while a report

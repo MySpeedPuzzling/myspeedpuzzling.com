@@ -45,6 +45,11 @@ new "Challenges" section, usage data delivered) and the desktop stopwatch button
 2026-12-07 (#641 Times boards class B, #642 App Store readiness, #643 known issues #8 / #9 / #11, #644 account
 deletion in the apps, #648 chat reports e-mailed) - all in **builds iOS 1220 (TestFlight) / Android 1240 (internal)**.
 The iOS recap after Save did not reproduce; it stays in docs/TODO.md.
+- [ ] **Link menu** (Jan 2026-12-07 "tap and hold on links", branch `link-long-press`, draft PR, not merged): a long
+  press on a link to a page opens the shell's own menu - Open, Copy link, Share (iOS context menu, Android bottom
+  sheet) - native-chrome.md "Link menu". **Needs new builds of both apps** (bridge component `link-menu`, iOS
+  `allowsLinkPreview` on); installed builds without it are unchanged. Walked on the iOS 26.1 simulator and the Android
+  16 emulator; to check on a phone: the haptics, and Android 12- (the "Link copied" toast).
 
 **3. Final store assets** - **after Jan's final Android feedback**: final screenshots from production in the release
 build (frame 1 = Evening in Pisa chart; consent: Simona, Wiktor, Tereza, Riina, **Puzzl__inge (given 2026-12-07)** -

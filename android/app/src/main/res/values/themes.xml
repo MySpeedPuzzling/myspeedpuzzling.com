@@ -54,4 +54,18 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@android:color/white</item>
     </style>
+
+    <!-- A row of the link menu (msp_link_menu.xml): a Material 3 list item - 56dp, a 24dp leading icon, 16dp to the text -->
+    <style name="MspLinkMenuRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:paddingHorizontal">24dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawablePadding">16dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
+        <item name="android:textColor">?android:textColorPrimary</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
 </resources>

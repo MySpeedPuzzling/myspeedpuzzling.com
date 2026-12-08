@@ -1,0 +1,80 @@
+/* stimulusFetch: 'lazy' */
+// Lazy: the bridge library loads only in an Android app that advertises `link-menu` (base.html.twig renders the
+// element only for such a shell) - never for web visitors, never on iOS (WebKit asks the shell itself there)
+import { BridgeComponent } from '@hotwired/hotwire-native-bridge';
+
+const MAX_TITLE_LENGTH = 120;
+const REPEAT_MS = 1500;
+
+/*
+ * The long-press link menu in the Android app (docs/features/mobile-apps/native-chrome.md "Link menu", bridge
+ * component `link-menu`): a long press on a link makes the WebView fire `contextmenu` on it. When the link is a
+ * navigation - `_native-app.scss` gives exactly those `--native-link-menu: 1` - the page keeps the event from the
+ * WebView and asks the shell for its menu (`show` {url, title}); the shell checks the URL against the path
+ * configuration (`link_menu: false`), shows its bottom sheet and shares or copies by itself. Its Open replies, and the
+ * page clicks the link: the same Turbo visit a tap makes. Any other long press is left alone - text selection, the
+ * picture's own menu.
+ */
+export default class extends BridgeComponent {
+    static component = 'link-menu';
+
+    connect() {
+        super.connect();
+        this.onContextMenu = (event) => this._contextMenu(event);
+        document.addEventListener('contextmenu', this.onContextMenu, true);
+    }
+
+    disconnect() {
+        document.removeEventListener('contextmenu', this.onContextMenu, true);
+        super.disconnect();
+    }
+
+    _contextMenu(event) {
+        let link;
+
+        try {
+            link = this._menuLink(event.target);
+        } catch (e) {
+            return;
+        }
+
+        if (!link) {
+            return;
+        }
+
+        event.preventDefault();
+
+        // One menu per long press, should the event ever come twice for it (the shell also keeps one sheet at a time)
+        const now = Date.now();
+        if (this.lastLink === link && now - this.lastAt < REPEAT_MS) {
+            return;
+        }
+        this.lastLink = link;
+        this.lastAt = now;
+
+        this.send('show', { url: link.href, title: this._title(link) }, (message) => {
+            if (message?.data?.action === 'open' && link.isConnected) {
+                link.click();
+            }
+        });
+    }
+
+    _menuLink(target) {
+        const link = target instanceof Element ? target.closest('a[href]') : null;
+
+        if (!link || !/^https?:$/.test(link.protocol)) {
+            return null;
+        }
+
+        return getComputedStyle(link).getPropertyValue('--native-link-menu').trim() === '1' ? link : null;
+    }
+
+    // What the link says: its text, else its label or its picture's description - one line, trimmed
+    _title(link) {
+        const text = (link.innerText || link.getAttribute('aria-label') || link.getAttribute('title') || link.querySelector('img[alt]')?.alt || '')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+        return text.length > MAX_TITLE_LENGTH ? `${text.slice(0, MAX_TITLE_LENGTH - 1)}…` : text;
+    }
+}

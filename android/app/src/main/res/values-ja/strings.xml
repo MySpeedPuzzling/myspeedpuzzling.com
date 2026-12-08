@@ -25,4 +25,10 @@
     <string name="store_billing_error_already_owned">お使いの Google Play アカウントは既にこのメンバーシップをお持ちです。</string>
     <string name="store_billing_error_invalid_request">問題が発生しました。ページを再読み込みして、もう一度お試しください。</string>
     <string name="store_billing_error_unknown">購入を完了できませんでした。もう一度お試しください。</string>
+
+    <!-- The long-press link menu (LinkMenuComponent.kt) -->
+    <string name="link_menu_open">開く</string>
+    <string name="link_menu_copy">リンクをコピー</string>
+    <string name="link_menu_share">共有</string>
+    <string name="link_menu_copied">リンクをコピーしました</string>
 </resources>

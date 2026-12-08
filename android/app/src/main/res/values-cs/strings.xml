@@ -25,4 +25,10 @@
     <string name="store_billing_error_already_owned">Tvůj účet Google Play už toto členství má.</string>
     <string name="store_billing_error_invalid_request">Něco se pokazilo. Obnov prosím stránku a zkus to znovu.</string>
     <string name="store_billing_error_unknown">Nákup se nepodařilo dokončit. Zkus to prosím znovu.</string>
+
+    <!-- The long-press link menu (LinkMenuComponent.kt) -->
+    <string name="link_menu_open">Otevřít</string>
+    <string name="link_menu_copy">Kopírovat odkaz</string>
+    <string name="link_menu_share">Sdílet</string>
+    <string name="link_menu_copied">Odkaz zkopírován</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.myspeedpuzzling.app
 
+import android.app.Activity
 import android.content.Intent
 import android.util.Log
 import androidx.core.content.FileProvider
@@ -55,11 +56,7 @@ class ShareComponent(
         }
 
         if (link != null && ShareUrls.isWebLink(link)) {
-            val send = Intent(Intent.ACTION_SEND)
-                .setType("text/plain")
-                .putExtra(Intent.EXTRA_TEXT, link)
-            title?.let { send.putExtra(Intent.EXTRA_SUBJECT, it).putExtra(Intent.EXTRA_TITLE, it) }
-            activity.startActivity(Intent.createChooser(send, title))
+            shareLink(activity, link, title)
         }
     }
 
@@ -82,6 +79,15 @@ class ShareComponent(
         Log.d("ShareComponent", "Image not downloaded", e)
         null
     }
+}
+
+/** The system share sheet for a web link - ShareComponent and the link menu (LinkMenuComponent) */
+fun shareLink(activity: Activity, link: String, title: String?) {
+    val send = Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(Intent.EXTRA_TEXT, link)
+    title?.let { send.putExtra(Intent.EXTRA_SUBJECT, it).putExtra(Intent.EXTRA_TITLE, it) }
+    activity.startActivity(Intent.createChooser(send, title))
 }
 
 /** Pure checks of ShareComponent (JVM-tested). */

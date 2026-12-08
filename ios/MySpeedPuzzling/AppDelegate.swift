@@ -76,7 +76,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         Hotwire.config.makeCustomErrorView = { error, handler in
             ErrorScreen(error: error, pageURL: ErrorScreen.takePendingPageURL(), handler: handler)
         }
-        // No Safari-style link preview on a long press: an app's links do not peek
+        // The app's own web view: inline camera previews, the frame guard, the text size, the link menu's long press
         Hotwire.config.makeCustomWebView = { configuration in
             // Camera previews (the web scanner, the online competition's page and studio) are <video playsinline>; an
             // iPhone's WKWebView honours playsinline only with this on - else the live picture goes full screen
@@ -90,7 +90,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             contentController.add(ConfirmHints.handler, name: ConfirmHints.handlerName)
             configuration.userContentController = contentController
             let webView = MspWebView(frame: .zero, configuration: configuration)
-            webView.allowsLinkPreview = false
+            // On for the link menu (LinkMenu.swift): WebKit asks UIController for a context menu only with this on - and
+            // only where the page leaves the callout on (`_native-app.scss`: links that go to a page, in a shell with
+            // `link-menu`). Every other link keeps the callout off, so no Safari sheet and no page preview anywhere
+            webView.allowsLinkPreview = true
             // The page text follows the player's text size (PageTextSize.swift)
             PageTextSize.install(on: webView)
 #if DEBUG
@@ -117,6 +120,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
             SearchComponent.self,
             // A link to another tab's start URL switches to that tab (TabLinks.swift, native-chrome.md "Links to a tab")
             TabLinksCapability.self,
+            // A long press on a link: Open, Copy Link, Share… (LinkMenu.swift, native-chrome.md "Link menu")
+            LinkMenuCapability.self,
         ]
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `MSP_STORE_BILLING=NO`
         // builds without them, and its user agent must not offer them

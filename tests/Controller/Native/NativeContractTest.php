@@ -43,6 +43,8 @@ final class NativeContractTest extends WebTestCase
         // in a shell without it; iOS opens its SearchScreen by `view_controller`
         'fallback_uri' => ['hotwire://fragment/web'],
         'view_controller' => ['search'],
+        // The long-press link menu (native-chrome.md "Link menu"): the site's URLs whose links get none
+        'link_menu' => [false],
     ];
 
     /** Path-configuration properties only one shell reads */
@@ -79,6 +81,10 @@ final class NativeContractTest extends WebTestCase
         // A link to another tab's start URL (`/native/tab/<name>`) switches to that tab - only a name; the welcome
         // page's "Browse puzzles" (native-chrome.md "Links to a tab")
         'tab-links',
+        // A long press on a link opens the shell's menu - Open, Share, Copy link (native-chrome.md "Link menu"): iOS
+        // only a name (html.native-link-menu lets WebKit ask the shell), Android `show` {url, title} answered by
+        // {action: open} - native_link_menu_controller.js
+        'link-menu',
     ];
 
     /** Bridge components only the Android shell registers (docs/features/mobile-apps/rc-fixes.md: system Back) */

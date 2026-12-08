@@ -50,3 +50,8 @@
 /* The native search screen (SearchScreen) - the page sends its own texts once it is loaded */
 "search.placeholder" = "パズル、プレイヤー、イベント、EAN…";
 "search.scan" = "バーコードをスキャン";
+
+/* The long-press link menu (LinkMenu.swift) */
+"link_menu.open" = "開く";
+"link_menu.copy" = "リンクをコピー";
+"link_menu.share" = "共有…";

@@ -25,4 +25,10 @@
     <string name="store_billing_error_already_owned">Dein Google-Play-Konto hat diese Mitgliedschaft bereits.</string>
     <string name="store_billing_error_invalid_request">Etwas ist schiefgelaufen. Bitte lade die Seite neu und versuche es erneut.</string>
     <string name="store_billing_error_unknown">Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut.</string>
+
+    <!-- The long-press link menu (LinkMenuComponent.kt) -->
+    <string name="link_menu_open">Öffnen</string>
+    <string name="link_menu_copy">Link kopieren</string>
+    <string name="link_menu_share">Teilen</string>
+    <string name="link_menu_copied">Link kopiert</string>
 </resources>

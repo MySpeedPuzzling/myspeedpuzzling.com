@@ -50,3 +50,8 @@
 /* The native search screen (SearchScreen) - the page sends its own texts once it is loaded */
 "search.placeholder" = "Puzzle, hráči, eventy, EAN…";
 "search.scan" = "Naskenovat čárový kód";
+
+/* The long-press link menu (LinkMenu.swift) */
+"link_menu.open" = "Otevřít";
+"link_menu.copy" = "Kopírovat odkaz";
+"link_menu.share" = "Sdílet…";

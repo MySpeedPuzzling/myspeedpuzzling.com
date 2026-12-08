@@ -1569,6 +1569,31 @@ names it; this PR changes no legal text.
   `PhotoStash::discard()` frees the stash row synchronously (`ForgetStashedPhoto`), so attach-then-discard keeps the
   stash at the running uploads (120-photo test through the real stash).
 
+**Browser walk (web, 2026-12-08, a clone of the dev database, migrations run on the clone only; a made-up organiser and
+stranger seeded in the clone; Riverside Puzzle Open, the fixture-made event of the dev data):**
+- Organiser, desktop: the empty Official tab with the upload; a photo picked before the rights box is ticked starts
+  nothing and the box says so; 12 photos (1600×1200 JPEGs carrying camera + GPS EXIF) on a throttled connection
+  (120 kB/s up, 150 ms) - three at a time, the rest Waiting; one attach failed on purpose (the connection reset) →
+  "11 of 12 uploaded, 1 failed" + Retry → the same token attached again → the page read again in place with 12
+  photos. A stored file fetched back: JPEG 1600×1200, no `Exif`/GPS in it; the row's summary says the original had
+  camera EXIF (`make: Apple`).
+- Arranged by dragging the 12th photo to the first place (kept after a reload), deleted one (the confirm, back to the
+  same address).
+- With a round puzzle kept secret (a manual reveal, in the clone): 2 more uploads (the rights box not asked again) are
+  held - marked "Shown to everybody once every puzzle is revealed", the line "2 photos wait until the puzzles of Pairs
+  are out …" with "Reveal the puzzles of Pairs"; a guest and a signed-in stranger see 11 photos, no mark, no upload, no
+  Delete; the event page's Photos card says "Photos from this event: from its team and the finish photos players
+  shared"; after the reveal the guest sees all 13 (nothing written).
+- The card in English and Japanese (`/event-photos-card/<id>-ja-<version>.jpg`): the first Official photos in the team's
+  order, "2026年12月5日", "写真 11 枚" drawn in Japanese.
+- Phone width (390 px): the team's tab in English and German (Delete labels under each tile); "or drop them here"
+  shows from `md` up only (fixed in the walk).
+- **Not like production:** the dev Garage bucket's CORS allows the origin `http://localhost:8080` only, so the walk's
+  Chrome ran with `--disable-web-security` for the presigned PUT (the app's own requests are unchanged); production's
+  bucket CORS (the online competitions' rule) covers the site's origin - the native walk checks the real thing.
+- Left in the dev storage: the walk's objects under `competitions/0de70000-0000-7000-8000-000000000001/photos/` and the
+  stash's `tmp-uploads/<walk organiser>/` (no consumer of the clone's async queue ran; the stash prune takes its part).
+
 **Deviations from this doc (the code wins):**
 - `ReorderOfficialEventPhotos` gets one page's photos (the tab pages by 30): they swap among the places they held, the
   others keep theirs, then the tab is numbered 1..n (4.2: "the full order"). A photo cannot be dragged to another page

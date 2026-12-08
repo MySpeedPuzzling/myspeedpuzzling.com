@@ -28,7 +28,7 @@
                  summary_failed: 'event_photos.upload.summary_failed'|trans,
                  error_unreadable: 'event_photos.upload.error_unreadable'|trans,
                  error_upload: 'event_photos.upload.error_upload'|trans,
-                 error_network: 'event_photos.upload.error_upload'|trans,
+                 error_network: 'event_photos.upload.error_not_saved'|trans,
                  error_not_saved: 'event_photos.upload.error_not_saved'|trans,
                  error_gone: 'event_photos.upload.error_gone'|trans,
                  error_limit: 'event_photos.upload.error_limit'|trans({'%count%': constant('SpeedPuzzling\\Web\\Value\\EventPhotoLimits::OFFICIAL_PER_EVENT')}),
@@ -52,7 +52,7 @@
                 <input type="file" class="visually-hidden" accept="image/*" multiple data-event-photos-upload-target="input" data-action="change->event-photos-upload#pick" data-testid="event-photos-file-input">
                 <i class="bi bi-cloud-arrow-up ep-dropzone-icon" aria-hidden="true"></i>
                 <span class="btn btn-primary btn-sm">{{ 'event_photos.upload.choose'|trans }}</span>
-                {% if is_web() %}<span class="ep-dropzone-hint small text-muted">{{ 'event_photos.upload.drop'|trans }}</span>{% endif %}
+                {% if is_web() %}<span class="ep-dropzone-hint small text-muted d-none d-md-inline">{{ 'event_photos.upload.drop'|trans }}</span>{% endif %}
             </label>
             <div class="ep-upload-status">
                 <p class="ep-upload-summary small mb-0" data-event-photos-upload-target="summary" aria-live="polite" hidden></p>

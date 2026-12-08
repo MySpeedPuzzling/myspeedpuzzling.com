@@ -122,6 +122,21 @@ final class PuzzledStoryControllerTest extends WebTestCase
         self::assertContains('calendar', $slides);
     }
 
+    /**
+     * "1 day and 6 hours", never "1 days and 6 hours" - and no "and 0 hours"
+     */
+    public function testTheHoursSlideCountsDaysAndHours(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'storyhours');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-02-02 10:00:00', seconds: 30 * 3600);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_02, '2026-03-03 10:00:00', seconds: 3600);
+        $dayOnly = YearRecapSeeding::player($this->database, 'storyday');
+        YearRecapSeeding::result($this->database, $dayOnly, PuzzleFixture::PUZZLE_1000_01, '2026-02-02 10:00:00', seconds: 48 * 3600);
+
+        self::assertStringContainsString('That is 1 day and 7 hours,', $this->adminPreviewOf('storyhours')->filter('[data-testid="puzzled-slide-hours"]')->text());
+        self::assertStringContainsString('That is 2 days, if you', $this->adminPreviewOf('storyday')->filter('[data-testid="puzzled-slide-hours"]')->text());
+    }
+
     public function testAShortYear(): void
     {
         $playerId = YearRecapSeeding::player($this->database, 'storyshort');

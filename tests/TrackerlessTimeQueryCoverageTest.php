@@ -190,7 +190,6 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Repository/PuzzlingTeamRepository.php' => self::WRITE,
         'Repository/SuspiciousTimeCheckRepository.php' => self::WRITE,
         'Services/Badges/AchievementFirstMetDates.php' => self::OWN,
-        'Services/Community/CommunityStatsCalculator.php' => self::PER_PLAYER,
         'Services/Community/PlayerMomentDetector.php' => self::PER_PLAYER,
         'Services/Digest/PlayerPeriodActivityReader.php' => self::OWN,
         'Services/Drafts/UnpublishBlockers.php' => self::COUNTS,

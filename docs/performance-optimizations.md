@@ -129,7 +129,7 @@ that shipped this has the before/after numbers.
 
   The MSP ladder's "Show more" / gap row (Tempo: p50 174-231 ms, p90 0.5-1.2 s) is the pattern the Times boards had
   before 2026-12-06: the whole list re-rendered per tap - `docs/TODO.md`.
-- **Hub "Most solved"** (`MostSolvedPuzzles`): the "My time" line asked `GetRanking::allForPlayer()` - the player's
+- **Hub "Most solved"** (`MostSolvedPuzzles`, removed from Home 2026-12 - Home feed + Community, Phase 1): the "My time" line asked `GetRanking::allForPlayer()` - the player's
   rank on every puzzle they ever solved (84 ms on production for ~1,800 puzzles) - to show the best time of 20 rows;
   now `GetPlayerBestSoloTimes::forPuzzles()` like the activity feed. The month list counts per puzzle before joining
   the puzzle and brand (full month of November: 63 -> 31 ms on production).

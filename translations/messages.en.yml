@@ -31,6 +31,7 @@ menu:
     for_developers: "For Developers"
     for_organizers: "For Organizers"
     feature_requests: "Feature Requests"
+    community: "Community"
 
 accessibility:
     toggle_navigation: "Toggle navigation"
@@ -1788,9 +1789,9 @@ puzzle_detail:
 
 puzzlers:
     meta:
-        title: "Speed Puzzlers Worldwide"
-        description: "Meet speed puzzlers from around the world and from your country: who is most active this month, who is on a roll this week, the Country Cup and people worth following."
-    title: "Speed Puzzlers"
+        title: "Community - Speed Puzzlers Worldwide"
+        description: "Speed puzzlers from around the world and from your country in numbers: puzzles finished, pieces placed and hours on the clock by week, month and all time, the most active puzzlers, the Country Cup and people worth following."
+    title: "Community"
 
 players:
     # docs/features/players-page/README.md - one sub-block per section
@@ -1800,6 +1801,10 @@ players:
         another: "Another country…"
         show: "Show"
         no_country: "No country matches"
+        sheet_title: "Show numbers for"
+        more: "More"
+        top: "Most puzzlers"
+        all_countries: "All countries"
 
     search:
         submit: "Search"
@@ -1810,6 +1815,8 @@ players:
         found: "%count% puzzler found|%count% puzzlers found"
         more: "Showing the best %count% matches - type more of the name to narrow them down."
         puzzles: "%count% puzzle|%count% puzzles"
+        native: "Search puzzlers"
+        clear: "Clear the search"
 
     card:
         title: "Puzzler card"
@@ -1838,41 +1845,11 @@ players:
         unavailable: "This puzzler's card isn't available."
 
     spotlight:
-        title_world: "Speed puzzlers worldwide"
-        title_country: "Puzzlers in %country%"
-        summary: "%registered% registered · %active% solved a puzzle in the last 30 days"
-        solves:
-            label: "puzzles solved, last 30 days"
-            up: "Up"
-            down: "Down"
-            change: "%percent%% vs the 30 days before"
-            same: "Same as the 30 days before"
-        pieces:
-            label: "pieces in %month%"
-        median:
-            label: "median best 500"
-            puzzlers: "{0}No 500 times yet|{1}1 puzzler with a 500 time|]1,Inf[%number% puzzlers with a 500 time"
-            faster: "%minutes% min faster than the world"
-            slower: "%minutes% min slower than the world"
-            same: "About the same as the world"
-        events:
-            label: "{1}upcoming event|]1,Inf[upcoming events|{0}upcoming events"
-            link: "See events"
-        sparkline:
-            label: "Puzzles solved per month"
-            caption: "solves per month"
-            bar: "{0}%month%: no puzzles|{1}%month%: 1 puzzle|]1,Inf[%month%: %number% puzzles"
         small:
-            growing: "Small and growing:"
-            growing_text: "%percent%% more puzzles solved than in the 30 days before."
             title: "A small community."
             active: "{0}Every puzzle logged here puts %country% on the map.|{1}1 puzzler solved a puzzle in the last 30 days.|]1,Inf[%count% puzzlers solved a puzzle in the last 30 days."
         show_more: "Show more"
         full_list: "See the full list"
-        active:
-            title: "Most active this month"
-            value: "{1}1 puzzle|]1,Inf[%count% puzzles|{0}no puzzles"
-            empty: "No puzzles logged this month yet."
         followed:
             title: "Most followed"
             hint: "★ = in favorites"
@@ -1883,7 +1860,6 @@ players:
             joined: "{0}joined today|{1}joined yesterday|]1,Inf[joined %count% days ago"
             value: "{1}1 puzzle|]1,Inf[%count% puzzles|{0}no puzzles"
             empty: "Nobody new in the last 14 days."
-            world_count: "{1}1 puzzler joined in the last 14 days and logged a result|[0,Inf[%number% puzzlers joined in the last 14 days and logged a result"
             country_note: "Public players with at least one result"
         fastest_world: "Fastest puzzlers: the leaderboard"
         fastest_country: "Fastest in %country%: the leaderboard"
@@ -1891,18 +1867,6 @@ players:
         browse_world: "Browse all puzzlers"
         browse_country: "Browse all puzzlers from %country%"
 
-    this_week:
-        title: "This week"
-        title_country: "This week in %country%"
-        hint: "Most puzzles in the last 7 days"
-        on_a_roll: "On a roll"
-        puzzles: "%count% puzzle this week|%count% puzzles this week"
-        pieces: "%pieces% pieces"
-        chip:
-            personal_best: "New best on %pieces% pieces"
-            puzzles_milestone: "Reached %puzzles% puzzles"
-            pieces_milestone: "%pieces% pieces placed"
-            first_result: "First puzzle logged"
 
     suggestions:
         title: "Suggested for you"
@@ -1962,18 +1926,18 @@ players:
     directory:
         title: "All puzzlers"
         title_country: "All puzzlers from %country%"
-        meta_description: "Browse every speed puzzler with a public profile on MySpeedPuzzling: who is most active this month, who competes in events and who swaps puzzles."
+        meta_description: "Browse every speed puzzler with a public profile on MySpeedPuzzling: who is most active, who competes in events and who swaps puzzles."
         where: "Where"
         sort_label: "Sort"
         sorts:
-            active: "Most active this month"
+            active: "Most active"
             recent: "Recently active"
             newest: "Newest"
             followed: "Most followed"
             name: "A–Z"
         filters_label: "Show only"
         filter:
-            active: "Active this month"
+            active: "Active in the last 30 days"
             events: "Competes in events"
             swaps: "Swaps puzzles"
             instagram: "On Instagram"
@@ -1981,19 +1945,23 @@ players:
         count: "{0}No puzzlers|{1}1 puzzler|]1,Inf[%number% puzzlers"
         showing: "showing %shown%"
         card:
-            this_month: "this month"
             best500: "best 500"
             favorites: "in favorites"
             events: "Events"
             swaps: "Swaps"
             instagram: "Instagram"
-            quiet: "Quiet this month"
+            quiet: "Quiet in the last 30 days"
+            period:
+              week: "last 7 days"
+              month: "last 30 days"
+              all_time: "all time"
+            solo: "solo, %period%"
         show_more: "Show more"
         limit_reached: "Showing the first %shown%. The filters above narrow the list down."
         empty: "No puzzler has a public profile yet."
         empty_filtered: "Nobody matches all of these filters yet."
         clear_filters: "Clear the filters"
-        back: "Back to Players"
+        back: "Back to Community"
         back_country: "Players in %country%"
 
     nudge:
@@ -2011,6 +1979,79 @@ players:
         flash:
             saved: "Saved: you're now among %country%'s puzzlers."
             try_again: "That didn't go through. Please try again."
+    period:
+      label: "Period"
+      week: "Week"
+      month: "Month"
+      all_time: "All time"
+      window:
+        week: "in the last 7 days"
+        month: "in the last 30 days"
+        last_month: "in %month%"
+        all_time: "since %year%"
+        all_time_empty: "so far"
+    facts:
+      title: "The puzzling world in numbers"
+      title_country: "%country% in numbers"
+      strip_label: "Numbers %window%"
+      puzzles:
+        caption: "{1}puzzle finished|]1,Inf[puzzles finished|{0}puzzles finished"
+        sentence: "{1}1 puzzle finished %window%|]1,Inf[%number% puzzles finished %window%|{0}No puzzles finished %window%"
+      pieces:
+        caption: "{1}piece placed|]1,Inf[pieces placed|{0}pieces placed"
+        sentence: "{1}1 piece placed %window%|]1,Inf[%number% pieces placed %window%|{0}No pieces placed %window%"
+      hours:
+        caption: "{1}hour on the clock|]1,Inf[hours on the clock|{0}hours on the clock"
+        sentence: "{1}1 hour on the clock %window%|]1,Inf[%number% hours on the clock %window%|{0}Less than an hour on the clock %window%"
+      countries:
+        caption: "{1}country puzzling|]1,Inf[countries puzzling|{0}countries puzzling"
+        sentence: "{1}Puzzlers from 1 country finished a puzzle %window%|]1,Inf[Puzzlers from %number% countries finished a puzzle %window%|{0}No country finished a puzzle %window%"
+      new_puzzlers:
+        caption: "{1}new puzzler|]1,Inf[new puzzlers|{0}new puzzlers"
+        sentence: "{1}1 new puzzler joined %window%|]1,Inf[%number% new puzzlers joined %window%|{0}Nobody new joined %window%"
+      busiest_date:
+        caption: "busiest day, %date%"
+        sentence: "The busiest day: %date%"
+      busiest_weekday:
+        caption: "busiest day of the week"
+        sentence: "%day% was the busiest day of the week %window%"
+      favourite_pieces:
+        caption: "favourite piece count · %share%% of puzzles"
+        sentence: "%pieces% pieces was the favourite piece count %window%: %share%% of the puzzles"
+      country_rank:
+        caption: "{1}of 1 country|]1,Inf[of %number% countries|{0}of %number% countries"
+        sentence: "%country% is number %rank% of %number% countries by puzzles finished %window%"
+      world_share:
+        value: "%share%%"
+        caption: "of the world's puzzles"
+        sentence: "%share%% of the world's puzzles %window% were finished in %country%"
+      upcoming_events: "{1}1 upcoming event|]1,Inf[%number% upcoming events|{0}No upcoming events"
+      empty: "No puzzles finished %window% yet."
+      below_floor:
+        week: "Fewer than 5 puzzlers from %country% were active in the last 7 days."
+        month: "Fewer than 5 puzzlers from %country% were active in the last 30 days."
+        last_month: "Fewer than 5 puzzlers from %country% were active in %month%."
+        all_time: "Fewer than 5 puzzlers from %country% have finished a puzzle so far."
+    most_active:
+      title: "Most active"
+      title_country: "Most active in %country%"
+      value: "{1}1 puzzle|]1,Inf[%number% puzzles|{0}no puzzles"
+      kind_label: "Results counted"
+      all: "All"
+      solo: "Solo"
+      full_list: "See all"
+      chip:
+        personal_best: "New best on %pieces% pieces"
+        puzzles_milestone: "Reached %puzzles% puzzles"
+        pieces_milestone: "%pieces% pieces placed"
+        first_result: "First puzzle logged"
+      empty:
+        week: "Nobody here finished a puzzle in the last 7 days yet."
+        month: "Nobody here finished a puzzle in the last 30 days yet."
+        last_month: "Nobody here finished a puzzle last month."
+        all_time: "Nobody here has finished a puzzle yet."
+    people:
+      title: "People"
 
 players_per_country:
     meta:
@@ -2076,12 +2117,6 @@ hub:
     welcome_back: "Welcome back"
     recent_activity: "Recent activity"
     recent_favorites_activity: "Favorites"
-    this_month: "This<br>month"
-    last_month: "Last<br>month"
-    all_time: "All<br>time"
-    most_active_solo_players: "Most active SOLO players"
-    most_solved_puzzle: "Most solved puzzle"
-    statistics: "Statistics"
     no_favorites: "You have no favorite players. Add some and follow their activity here."
     not_logged: "You are nog logged in - to use full potential of what this platform offers to you, log in."
     seo_suffix: "- Speed Puzzling Community"
@@ -8166,7 +8201,7 @@ onboarding:
         favorites:
             title: "Follow other puzzlers"
             text: "Find friends or top solvers and add them to <strong>Favorites</strong>. Their new times show up in your Hub."
-            where: "Main menu → <strong>Players</strong>. Others find you by your name or your player code (#…)."
+            where: "Main menu → <strong>Community</strong>. Others find you by your name or your player code (#…)."
             button: "Find players"
         ready:
             title: "When you are ready"
@@ -18682,7 +18717,7 @@ site_search:
         title: "Browse"
         puzzles: "Puzzles"
         brands: "Brands A–Z"
-        players: "Players"
+        players: "Community"
         events: "Events"
     filters:
         label: "Filter the results by type"

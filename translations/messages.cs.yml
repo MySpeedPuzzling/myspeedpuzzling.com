@@ -31,6 +31,7 @@
   "for_developers": "Pro vývojáře"
   "for_organizers": "Pro organizátory"
   "feature_requests": "Návrhy funkcí"
+  "community": "Komunita"
 "accessibility":
   "toggle_navigation": "Přepnout navigaci"
   "barcode_scanner": "Skenovat čárový kód"
@@ -1338,9 +1339,9 @@ competition_referees:
     "title_pieces": "Další puzzle %brand% %pieces% dílků"
 "puzzlers":
   "meta":
-    "title": "Speed puzzleři z celého světa"
-    "description": "Poznej speed puzzlery z celého světa i ze své země: kdo je tento měsíc nejaktivnější, kdo je tento týden v ráži, Pohár zemí a lidé, které stojí za to sledovat."
-  "title": "Speed puzzleři"
+    "title": "Komunita - speed puzzleři z celého světa"
+    "description": "Speed puzzleři z celého světa i ze tvé země v číslech: složené puzzle, poskládané dílky a hodiny na stopkách za týden, měsíc i celou dobu, nejaktivnější puzzleři, Pohár zemí a lidé, které stojí za to sledovat."
+  "title": "Komunita"
 "players":
   "scope":
     "label": "Zobrazit puzzlery z"
@@ -1348,6 +1349,10 @@ competition_referees:
     "another": "Jiná země…"
     "show": "Zobrazit"
     "no_country": "Žádná země neodpovídá"
+    "sheet_title": "Čísla pro"
+    "more": "Další"
+    "top": "Nejvíc puzzlerů"
+    "all_countries": "Všechny země"
   "search":
     "submit": "Hledat"
     "label": "Hledat puzzlery"
@@ -1357,6 +1362,8 @@ competition_referees:
     "found": "Nalezen %count% puzzler|Nalezeni %count% puzzleři|Nalezeno %count% puzzlerů"
     "more": "Zobrazujeme %count% nejlepších shod – napiš víc ze jména a výběr se zúží."
     "puzzles": "%count% puzzle|%count% puzzle|%count% puzzlí"
+    "native": "Hledat puzzlery"
+    "clear": "Zrušit hledání"
   "card":
     "title": "Karta puzzlera"
     "meta_title": "%name% – karta puzzlera"
@@ -1383,41 +1390,11 @@ competition_referees:
     "profile": "Profil"
     "unavailable": "Karta tohoto puzzlera není k dispozici."
   "spotlight":
-    "title_world": "Speed puzzleři z celého světa"
-    "title_country": "Puzzleři ze země %country%"
-    "summary": "Registrovaných: %registered% · složilo puzzle za posledních 30 dní: %active%"
-    "solves":
-      "label": "složených puzzlí za posledních 30 dní"
-      "up": "Nárůst"
-      "down": "Pokles"
-      "change": "%percent%% oproti předchozím 30 dnům"
-      "same": "Stejně jako v předchozích 30 dnech"
-    "pieces":
-      "label": "dílků za %month%"
-    "median":
-      "label": "medián nejlepších časů na 500 dílků"
-      "puzzlers": "{0}Zatím žádné časy na 500 dílků|{1}1 puzzler s časem na 500 dílků|[2,4]%number% puzzleři s časem na 500 dílků|[5,Inf[%number% puzzlerů s časem na 500 dílků"
-      "faster": "o %minutes% min rychleji než svět"
-      "slower": "o %minutes% min pomaleji než svět"
-      "same": "Zhruba stejně jako svět"
-    "events":
-      "label": "{0}nadcházejících eventů|{1}nadcházející event|[2,4]nadcházející eventy|[5,Inf[nadcházejících eventů"
-      "link": "Zobrazit eventy"
-    "sparkline":
-      "label": "Složená puzzle po měsících"
-      "caption": "složení za měsíc"
-      "bar": "{0}%month%: žádná puzzle|{1}%month%: 1 puzzle|[2,4]%month%: %number% puzzle|[5,Inf[%month%: %number% puzzlí"
     "small":
-      "growing": "Malá, ale rostoucí komunita:"
-      "growing_text": "o %percent%% víc složených puzzlí než v předchozích 30 dnech."
       "title": "Malá komunita."
       "active": "{0}Každé puzzle, které tu zaznamenáš, pomáhá dostat zemi %country% na mapu.|{1}Za posledních 30 dní složil puzzle 1 puzzler.|[2,4]Za posledních 30 dní složili puzzle %count% puzzleři.|[5,Inf[Za posledních 30 dní složilo puzzle %count% puzzlerů."
     "show_more": "Zobrazit další"
     "full_list": "Zobrazit celý seznam"
-    "active":
-      "title": "Nejaktivnější tento měsíc"
-      "value": "{0}žádná puzzle|{1}1 puzzle|[2,4]%count% puzzle|[5,Inf[%count% puzzlí"
-      "empty": "Tento měsíc zatím nejsou zaznamenaná žádná puzzle."
     "followed":
       "title": "Nejsledovanější"
       "hint": "★ = v oblíbených"
@@ -1428,25 +1405,12 @@ competition_referees:
       "joined": "{0}registrace dnes|{1}registrace včera|]1,Inf[registrace před %count% dny"
       "value": "{0}žádná puzzle|{1}1 puzzle|[2,4]%count% puzzle|[5,Inf[%count% puzzlí"
       "empty": "Za posledních 14 dní se nikdo nový nepřipojil."
-      "world_count": "{1}Za posledních 14 dní se připojil 1 puzzler a zaznamenal výsledek|[2,4]Za posledních 14 dní se připojili %number% puzzleři a zaznamenali výsledek|[0,Inf[Za posledních 14 dní se připojilo %number% puzzlerů a zaznamenalo výsledek"
       "country_note": "Veřejní hráči s alespoň jedním výsledkem"
     "fastest_world": "Nejrychlejší puzzleři: žebříček"
     "fastest_country": "Nejrychlejší ze země %country%: žebříček"
     "members_only": "(jen pro členy)"
     "browse_world": "Procházet všechny puzzlery"
     "browse_country": "Procházet všechny puzzlery ze země %country%"
-  "this_week":
-    "title": "Tento týden"
-    "title_country": "Tento týden v zemi %country%"
-    "hint": "Nejvíc puzzlí za posledních 7 dní"
-    "on_a_roll": "V ráži"
-    "puzzles": "%count% puzzle tento týden|%count% puzzle tento týden|%count% puzzlí tento týden"
-    "pieces": "%pieces% dílků"
-    "chip":
-      "personal_best": "Nový osobní rekord na %pieces% dílků"
-      "puzzles_milestone": "%puzzles% složených puzzlí"
-      "pieces_milestone": "%pieces% položených dílků"
-      "first_result": "První zaznamenané puzzle"
   "suggestions":
     "title": "Doporučení pro tebe"
     "hint": "U každého uvidíš, proč ho doporučujeme"
@@ -1502,18 +1466,18 @@ competition_referees:
   "directory":
     "title": "Všichni puzzleři"
     "title_country": "Všichni puzzleři ze země %country%"
-    "meta_description": "Procházej všechny speed puzzlery s veřejným profilem na MySpeedPuzzling: kdo je tento měsíc nejaktivnější, kdo závodí na eventech a kdo vyměňuje puzzle."
+    "meta_description": "Projdi všechny speed puzzlery s veřejným profilem na MySpeedPuzzling: kdo je nejaktivnější, kdo závodí na eventech a kdo vyměňuje puzzle."
     "where": "Odkud"
     "sort_label": "Řazení"
     "sorts":
-      "active": "Nejaktivnější tento měsíc"
+      "active": "Nejaktivnější"
       "recent": "Nedávno aktivní"
       "newest": "Nejnovější"
       "followed": "Nejsledovanější"
       "name": "A–Z"
     "filters_label": "Zobrazit jen"
     "filter":
-      "active": "Aktivní tento měsíc"
+      "active": "Aktivní za posledních 30 dní"
       "events": "Závodí na eventech"
       "swaps": "Vyměňují puzzle"
       "instagram": "Na Instagramu"
@@ -1521,19 +1485,23 @@ competition_referees:
     "count": "{0}Žádní puzzleři|{1}1 puzzler|[2,4]%number% puzzleři|[5,Inf[%number% puzzlerů"
     "showing": "zobrazeno %shown%"
     "card":
-      "this_month": "tento měsíc"
       "best500": "nejlepší 500 dílků"
       "favorites": "v oblíbených"
       "events": "Eventy"
       "swaps": "Výměny"
       "instagram": "Instagram"
-      "quiet": "Tento měsíc v klidu"
+      "quiet": "Posledních 30 dní v klidu"
+      "period":
+        "week": "posledních 7 dní"
+        "month": "posledních 30 dní"
+        "all_time": "celkem"
+      "solo": "sólo, %period%"
     "show_more": "Zobrazit další"
     "limit_reached": "Zobrazujeme prvních %shown%. Seznam zúžíš filtry nahoře."
     "empty": "Zatím tu není žádný puzzler s veřejným profilem."
     "empty_filtered": "Všem těmto filtrům zatím nikdo neodpovídá."
     "clear_filters": "Zrušit filtry"
-    "back": "Zpět na Hráče"
+    "back": "Zpět na Komunitu"
     "back_country": "Hráči ze země %country%"
   "nudge":
     "title": "Zatím nejsi na mapě."
@@ -1549,6 +1517,79 @@ competition_referees:
     "flash":
       "saved": "Uloženo: teď patříš mezi puzzlery ze země %country%."
       "try_again": "Nepovedlo se to. Zkus to prosím znovu."
+  "period":
+    "label": "Období"
+    "week": "Týden"
+    "month": "Měsíc"
+    "all_time": "Vše"
+    "window":
+      "week": "za posledních 7 dní"
+      "month": "za posledních 30 dní"
+      "last_month": "v měsíci %month%"
+      "all_time": "od roku %year%"
+      "all_time_empty": "zatím"
+  "facts":
+    "title": "Svět puzzlí v číslech"
+    "title_country": "%country% v číslech"
+    "strip_label": "Čísla %window%"
+    "puzzles":
+      "caption": "{1}složené puzzle|[2,4]složené puzzle|[5,Inf[složených puzzlí|{0}složených puzzlí"
+      "sentence": "{1}1 složené puzzle %window%|[2,4]%number% složené puzzle %window%|[5,Inf[%number% složených puzzlí %window%|{0}Žádné složené puzzle %window%"
+    "pieces":
+      "caption": "{1}poskládaný dílek|[2,4]poskládané dílky|[5,Inf[poskládaných dílků|{0}poskládaných dílků"
+      "sentence": "{1}1 poskládaný dílek %window%|[2,4]%number% poskládané dílky %window%|[5,Inf[%number% poskládaných dílků %window%|{0}Žádné poskládané dílky %window%"
+    "hours":
+      "caption": "{1}hodina na stopkách|[2,4]hodiny na stopkách|[5,Inf[hodin na stopkách|{0}hodin na stopkách"
+      "sentence": "{1}1 hodina na stopkách %window%|[2,4]%number% hodiny na stopkách %window%|[5,Inf[%number% hodin na stopkách %window%|{0}Méně než hodina na stopkách %window%"
+    "countries":
+      "caption": "{1}země puzzlí|[2,4]země puzzlí|[5,Inf[zemí puzzlí|{0}zemí puzzlí"
+      "sentence": "{1}Puzzleři z 1 země složili puzzle %window%|]1,Inf[Puzzleři z %number% zemí složili puzzle %window%|{0}Žádná země nesložila puzzle %window%"
+    "new_puzzlers":
+      "caption": "{1}nový puzzler|[2,4]noví puzzleři|[5,Inf[nových puzzlerů|{0}nových puzzlerů"
+      "sentence": "{1}1 nový puzzler se přidal %window%|[2,4]%number% noví puzzleři se přidali %window%|[5,Inf[%number% nových puzzlerů se přidalo %window%|{0}Nikdo nový se nepřidal %window%"
+    "busiest_date":
+      "caption": "nejrušnější den, %date%"
+      "sentence": "Nejrušnější den: %date%"
+    "busiest_weekday":
+      "caption": "nejrušnější den v týdnu"
+      "sentence": "%day% byl nejrušnější den v týdnu %window%"
+    "favourite_pieces":
+      "caption": "nejoblíbenější počet dílků · %share% % puzzlí"
+      "sentence": "%pieces% dílků byl nejoblíbenější počet dílků %window%: %share% % puzzlí"
+    "country_rank":
+      "caption": "{1}z 1 země|]1,Inf[z %number% zemí|{0}z %number% zemí"
+      "sentence": "%country% je %rank%. z %number% zemí podle složených puzzlí %window%"
+    "world_share":
+      "value": "%share% %"
+      "caption": "všech puzzlí světa"
+      "sentence": "%share% % puzzlí celého světa %window% složili puzzleři ze země %country%"
+    "upcoming_events": "{1}1 nadcházející event|[2,4]%number% nadcházející eventy|[5,Inf[%number% nadcházejících eventů|{0}Žádné nadcházející eventy"
+    "empty": "Zatím žádné složené puzzle %window%."
+    "below_floor":
+      "week": "Za posledních 7 dní bylo aktivních méně než 5 puzzlerů ze země %country%."
+      "month": "Za posledních 30 dní bylo aktivních méně než 5 puzzlerů ze země %country%."
+      "last_month": "V měsíci %month% bylo aktivních méně než 5 puzzlerů ze země %country%."
+      "all_time": "Puzzle zatím složilo méně než 5 puzzlerů ze země %country%."
+  "most_active":
+    "title": "Nejaktivnější"
+    "title_country": "Nejaktivnější: %country%"
+    "value": "{1}1 puzzle|[2,4]%number% puzzle|[5,Inf[%number% puzzlí|{0}žádné puzzle"
+    "kind_label": "Počítané výsledky"
+    "all": "Vše"
+    "solo": "Sólo"
+    "full_list": "Zobrazit vše"
+    "chip":
+      "personal_best": "Nový rekord na %pieces% dílků"
+      "puzzles_milestone": "Dosáhl(a) %puzzles% puzzlí"
+      "pieces_milestone": "%pieces% poskládaných dílků"
+      "first_result": "První zapsané puzzle"
+    "empty":
+      "week": "Za posledních 7 dní tu zatím nikdo nesložil puzzle."
+      "month": "Za posledních 30 dní tu zatím nikdo nesložil puzzle."
+      "last_month": "Minulý měsíc tu nikdo nesložil puzzle."
+      "all_time": "Zatím tu nikdo nesložil puzzle."
+  "people":
+    "title": "Lidé"
 "players_per_country":
   "meta":
     "title": "Speed puzzleři ze země %country% – Žebříčky a časy"
@@ -1610,12 +1651,6 @@ competition_referees:
   "welcome_back": "Vítej zpět"
   "recent_activity": "Poslední aktivita"
   "recent_favorites_activity": "Oblíbení"
-  "this_month": "Tento<br>měsíc"
-  "last_month": "Minulý<br>měsíc"
-  "all_time": "Za celou<br>dobu"
-  "most_active_solo_players": "Nejaktivnější SOLO hráči"
-  "most_solved_puzzle": "Nejskládanější puzzle"
-  "statistics": "Statistiky"
   "no_favorites": "Nemáte žádné hráče v oblíbených. Přidejte si a sledujte zde jejich aktivitu."
   "not_logged": "Nejste přihlášení - pro využití plného potenciálu toho, co vám platforma nabízí se přihlašte."
   "seo_suffix": "- Speed Puzzling Komunita"
@@ -7720,7 +7755,7 @@ onboarding:
         favorites:
             title: "Sledujte další puzzlery"
             text: "Najděte přátele nebo nejlepší skladače a přidejte si je do <strong>Oblíbených</strong>. Jejich nové časy uvidíte ve svém Hubu."
-            where: "Hlavní menu → <strong>Hráči</strong>. Ostatní vás najdou podle jména nebo kódu hráče (#…)."
+            "where": "Hlavní menu → <strong>Komunita</strong>. Ostatní vás najdou podle jména nebo kódu hráče (#…)."
             button: "Najít hráče"
         ready:
             title: "Až budete chtít víc"
@@ -18426,7 +18461,7 @@ site_search:
         title: "Procházet"
         puzzles: "Puzzle"
         brands: "Značky A–Z"
-        players: "Puzzleři"
+        "players": "Komunita"
         events: "Eventy"
     filters:
         label: "Filtrovat výsledky podle typu"

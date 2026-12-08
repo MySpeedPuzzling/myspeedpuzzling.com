@@ -31,6 +31,7 @@
   "for_developers": "開発者向け"
   "for_organizers": "主催者向け"
   "feature_requests": "機能リクエスト"
+  "community": "コミュニティ"
 "accessibility":
   "toggle_navigation": "ナビゲーション切替"
   "barcode_scanner": "バーコードスキャン"
@@ -980,9 +981,9 @@
   "no_participants_message": "参加者リストはまだ利用できません。他の参加者と自分を比較したいですか？イベント主催者に参加者リストのアップロードをお願いしてください — みんなの体験がずっと良くなります！"
 "puzzlers":
   "meta":
-    "title": "世界のスピードパズラー"
-    "description": "世界中と自分の国のスピードパズラーに出会おう。今月最もアクティブな人、今週絶好調な人、国別カップ、フォローしたくなるパズラーが見つかります。"
-  "title": "スピードパズラー"
+    "title": "コミュニティ - 世界のスピードパズラー"
+    "description": "世界と自分の国のスピードパズラーを数字で：週・月・全期間の完成したパズル、置いたピース、計測時間、最もアクティブなパズラー、国別カップ、フォローしたくなるパズラー。"
+  "title": "コミュニティ"
 "for_developers":
   "meta":
     "title": "開発者向け / API | MySpeedPuzzling"
@@ -1632,6 +1633,10 @@ competition_referees:
     "another": "ほかの国…"
     "show": "表示"
     "no_country": "一致する国がありません"
+    "sheet_title": "表示する地域"
+    "more": "その他"
+    "top": "パズラーが多い国"
+    "all_countries": "すべての国"
   "search":
     "submit": "検索"
     "label": "パズラーを検索"
@@ -1641,6 +1646,8 @@ competition_referees:
     "found": "%count%人のパズラーが見つかりました"
     "more": "一致度の高い上位%count%件を表示しています。名前をもう少し入力すると絞り込めます。"
     "puzzles": "%count%個のパズル"
+    "native": "パズラーを検索"
+    "clear": "検索をクリア"
   "card":
     "title": "パズラーカード"
     "meta_title": "%name% - パズラーカード"
@@ -1667,41 +1674,11 @@ competition_referees:
     "profile": "プロフィール"
     "unavailable": "このパズラーのカードは表示できません。"
   "spotlight":
-    "title_world": "世界のスピードパズラー"
-    "title_country": "%country%のパズラー"
-    "summary": "%registered%人が登録 · 過去30日間に%active%人がパズルを完成"
-    "solves":
-      "label": "過去30日間に完成したパズル"
-      "up": "増加"
-      "down": "減少"
-      "change": "前の30日間比 %percent%%"
-      "same": "前の30日間と同じ"
-    "pieces":
-      "label": "%month%のピース数"
-    "median":
-      "label": "500ピースのベスト中央値"
-      "puzzlers": "{0}500ピースのタイムはまだありません|]0,Inf[500ピースのタイムがあるパズラー%number%人"
-      "faster": "世界より%minutes%分速い"
-      "slower": "世界より%minutes%分遅い"
-      "same": "世界とほぼ同じ"
-    "events":
-      "label": "予定されているイベント"
-      "link": "イベントを見る"
-    "sparkline":
-      "label": "月ごとの完成パズル数"
-      "caption": "月ごとの完成数"
-      "bar": "{0}%month%：パズルなし|]0,Inf[%month%：%number%個のパズル"
     "small":
-      "growing": "小さくても成長中："
-      "growing_text": "前の30日間より%percent%%多くのパズルが完成しました。"
       "title": "小さなコミュニティです。"
       "active": "{0}ここに記録されるパズルのひとつひとつが、%country%を世界の地図に載せていきます。|]0,Inf[過去30日間に%count%人のパズラーがパズルを完成させました。"
     "show_more": "もっと見る"
     "full_list": "全リストを見る"
-    "active":
-      "title": "今月最もアクティブ"
-      "value": "{0}パズルなし|]0,Inf[%count%個のパズル"
-      "empty": "今月はまだパズルの記録がありません。"
     "followed":
       "title": "最もフォローされている"
       "hint": "★ = お気に入り登録数"
@@ -1712,25 +1689,12 @@ competition_referees:
       "joined": "{0}今日参加|{1}昨日参加|]1,Inf[%count%日前に参加"
       "value": "{0}パズルなし|]0,Inf[%count%個のパズル"
       "empty": "過去14日間に新しく参加した人はいません。"
-      "world_count": "過去14日間に%number%人のパズラーが参加し、記録を登録しました"
       "country_note": "記録が1件以上ある公開プレイヤー"
     "fastest_world": "最速パズラー：リーダーボード"
     "fastest_country": "%country%の最速パズラー：リーダーボード"
     "members_only": "（メンバー限定）"
     "browse_world": "すべてのパズラーを見る"
     "browse_country": "%country%のすべてのパズラーを見る"
-  "this_week":
-    "title": "今週"
-    "title_country": "今週の%country%"
-    "hint": "過去7日間に完成したパズルが多い順"
-    "on_a_roll": "絶好調"
-    "puzzles": "今週%count%個のパズル"
-    "pieces": "%pieces%ピース"
-    "chip":
-      "personal_best": "%pieces%ピースで自己ベスト更新"
-      "puzzles_milestone": "%puzzles%個のパズルを達成"
-      "pieces_milestone": "累計%pieces%ピースを達成"
-      "first_result": "初めてのパズルを記録"
   "suggestions":
     "title": "あなたへのおすすめ"
     "hint": "おすすめの理由つき"
@@ -1786,18 +1750,18 @@ competition_referees:
   "directory":
     "title": "すべてのパズラー"
     "title_country": "%country%のすべてのパズラー"
-    "meta_description": "MySpeedPuzzlingで公開プロフィールを持つすべてのスピードパズラーを見てみましょう。今月最もアクティブな人、イベントに参加している人、パズルを交換している人がわかります。"
+    "meta_description": "MySpeedPuzzlingで公開プロフィールを持つすべてのスピードパズラーを一覧：最もアクティブな人、イベントに出場する人、パズルを交換する人。"
     "where": "地域"
     "sort_label": "並べ替え"
     "sorts":
-      "active": "今月最もアクティブ"
+      "active": "最もアクティブ"
       "recent": "最近アクティブ"
       "newest": "新しい順"
       "followed": "最もフォローされている"
       "name": "名前順（A–Z）"
     "filters_label": "絞り込み"
     "filter":
-      "active": "今月アクティブ"
+      "active": "過去30日間にアクティブ"
       "events": "イベントに参加"
       "swaps": "パズルを交換"
       "instagram": "Instagramあり"
@@ -1805,19 +1769,23 @@ competition_referees:
     "count": "{0}パズラーなし|]0,Inf[%number%人のパズラー"
     "showing": "%shown%人を表示中"
     "card":
-      "this_month": "今月"
       "best500": "500ピースのベスト"
       "favorites": "お気に入り登録"
       "events": "イベント"
       "swaps": "交換"
       "instagram": "Instagram"
-      "quiet": "今月はお休み中"
+      "quiet": "過去30日間はお休み中"
+      "period":
+        "week": "過去7日間"
+        "month": "過去30日間"
+        "all_time": "全期間"
+      "solo": "ソロ・%period%"
     "show_more": "もっと見る"
     "limit_reached": "最初の%shown%人を表示しています。上の絞り込みでリストを絞れます。"
     "empty": "公開プロフィールを持つパズラーはまだいません。"
     "empty_filtered": "これらの条件すべてに当てはまる人はまだいません。"
     "clear_filters": "絞り込みを解除"
-    "back": "プレイヤーに戻る"
+    "back": "コミュニティに戻る"
     "back_country": "%country%のプレイヤー"
   "nudge":
     "title": "あなたはまだ地図に載っていません。"
@@ -1833,6 +1801,79 @@ competition_referees:
     "flash":
       "saved": "保存しました。%country%のパズラーの一員になりました。"
       "try_again": "うまくいきませんでした。もう一度お試しください。"
+  "period":
+    "label": "期間"
+    "week": "週"
+    "month": "月"
+    "all_time": "全期間"
+    "window":
+      "week": "過去7日間"
+      "month": "過去30日間"
+      "last_month": "%month%"
+      "all_time": "%year%年以降"
+      "all_time_empty": "これまで"
+  "facts":
+    "title": "数字で見るパズルの世界"
+    "title_country": "数字で見る%country%"
+    "strip_label": "%window%の数字"
+    "puzzles":
+      "caption": "完成したパズル"
+      "sentence": "%window%に完成したパズル：%number%"
+    "pieces":
+      "caption": "置いたピース"
+      "sentence": "%window%に置いたピース：%number%"
+    "hours":
+      "caption": "計測時間（時間）"
+      "sentence": "%window%の計測時間：%number%時間"
+    "countries":
+      "caption": "パズルをした国"
+      "sentence": "%window%にパズルを完成させた国：%number%"
+    "new_puzzlers":
+      "caption": "新しいパズラー"
+      "sentence": "%window%に加わった新しいパズラー：%number%人"
+    "busiest_date":
+      "caption": "最も多かった日、%date%"
+      "sentence": "パズルが最も多かった日：%date%"
+    "busiest_weekday":
+      "caption": "最も多い曜日"
+      "sentence": "%window%で最もパズルが多かった曜日：%day%"
+    "favourite_pieces":
+      "caption": "人気のピース数・パズルの%share%%"
+      "sentence": "%window%で人気のピース数：%pieces%ピース（パズルの%share%%）"
+    "country_rank":
+      "caption": "%number%か国中"
+      "sentence": "%window%の完成パズル数で%country%は%number%か国中%rank%位"
+    "world_share":
+      "value": "%share%%"
+      "caption": "世界のパズルに占める割合"
+      "sentence": "%window%に世界で完成したパズルの%share%%が%country%で完成"
+    "upcoming_events": "{0}今後のイベントはありません|]0,Inf[今後のイベント %number%件"
+    "empty": "%window%に完成したパズルはまだありません。"
+    "below_floor":
+      "week": "過去7日間にアクティブだった%country%のパズラーは5人未満です。"
+      "month": "過去30日間にアクティブだった%country%のパズラーは5人未満です。"
+      "last_month": "%month%にアクティブだった%country%のパズラーは5人未満です。"
+      "all_time": "これまでにパズルを完成させた%country%のパズラーは5人未満です。"
+  "most_active":
+    "title": "最もアクティブ"
+    "title_country": "%country%で最もアクティブ"
+    "value": "{0}パズルなし|]0,Inf[%number%パズル"
+    "kind_label": "数える結果"
+    "all": "すべて"
+    "solo": "ソロ"
+    "full_list": "すべて見る"
+    "chip":
+      "personal_best": "%pieces%ピースで自己ベスト更新"
+      "puzzles_milestone": "%puzzles%パズル達成"
+      "pieces_milestone": "%pieces%ピース達成"
+      "first_result": "初めてのパズルを記録"
+    "empty":
+      "week": "過去7日間にパズルを完成させた人はまだいません。"
+      "month": "過去30日間にパズルを完成させた人はまだいません。"
+      "last_month": "先月パズルを完成させた人はいません。"
+      "all_time": "パズルを完成させた人はまだいません。"
+  "people":
+    "title": "パズラー"
 "players_per_country":
   "meta":
     "title": "%country%のスピードパズラー – ランキングとタイム"
@@ -1894,12 +1935,6 @@ competition_referees:
   "welcome_back": "おかえりなさい"
   "recent_activity": "最近のアクティビティ"
   "recent_favorites_activity": "お気に入り"
-  "this_month": "今月"
-  "last_month": "先月"
-  "all_time": "全期間"
-  "most_active_solo_players": "最もアクティブなソロプレイヤー"
-  "most_solved_puzzle": "最も解かれたパズル"
-  "statistics": "統計"
   "no_favorites": "お気に入りプレイヤーがいません。追加して、ここで彼らのアクティビティをフォローしましょう。"
   "not_logged": "ログインしていません - このプラットフォームが提供するすべての可能性を活用するには、ログインしてください。"
   "seo_suffix": "- スピードパズリングコミュニティ"
@@ -7635,7 +7670,7 @@ favorite_puzzlers:
     "favorites":
       "title": "ほかのプレイヤーをフォローする"
       "text": "友だちやトッププレイヤーを探して<strong>お気に入り</strong>に追加しましょう。新しいタイムがハブに表示されます。"
-      "where": "メインメニュー → <strong>プレイヤー</strong>。ほかの人は名前またはプレイヤーコード（#…）であなたを探せます。"
+      "where": "メインメニュー → <strong>コミュニティ</strong>。ほかの人は名前またはプレイヤーコード（#…）であなたを探せます。"
       "button": "プレイヤーを探す"
     "ready":
       "title": "慣れてきたら"
@@ -18392,7 +18427,7 @@ site_search:
         title: "見る"
         puzzles: "パズル"
         brands: "ブランド A–Z"
-        players: "プレイヤー"
+        "players": "コミュニティ"
         events: "イベント"
     filters:
         label: "種類で結果を絞り込む"

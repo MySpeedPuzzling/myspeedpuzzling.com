@@ -3,7 +3,7 @@
 Part of the Home feed + Community project ([README](README.md), proposal https://claude.ai/artifact/VeHj5ddMbZZmbNs61JK3kp).
 Worktree `.claude/worktrees/home-feed-p1`, branch `home-feed-p1-community`, test databases `sp_hf1_test*`.
 
-Status: **decided, ready to build** (2026-12-08). The plan was reviewed for business and design; every open question
+Status: **built, draft PR waiting for Jan's OK** (2026-12-08; "As built" at the end lists where the build differs). The plan was reviewed for business and design; every open question
 and review point is settled in [Decisions](#decisions) at the end and folded into the body below. One decision (the
 privacy floor, questions 3 and 18) is listed for Jan in the PR (marked **for Jan**); the build goes ahead with the safe
 default.
@@ -616,3 +616,36 @@ platform-native, simpler and reversible options preferred. **For Jan** = built w
 - Hours labelled "on the clock". New puzzlers filter. One privacy floor (5) beside the "small and growing" note (15),
   each with its job. Facts and Most active hidden until the first cron run. `SolvingTimeReadersAreClassifiedTest` and
   the rename test listed. Unused `community_scope_stats` columns dropped one release later.
+
+## As built (2026-12-08)
+
+Where the build differs from the plan above, and why:
+
+- **The period switch is rendered by `Players:Facts`** (its first child), not by the page: its last-month label comes
+  from the stored row, which only Facts reads. It still sits above Facts and Most active (one `players-tabs`
+  wrapper, `.community-period-wrapper`, around Facts, Most active and People). Until the first cron run Facts renders
+  the switch alone.
+- **Most active renders before the first cron run.** The All lists read columns that already exist (`solves7d`,
+  `solves30d`, `solves_last_month`, `solved_total`); only the tie-break on `pieces30d` is 0 for those minutes. The
+  Solo columns of the full list are 0 until the run.
+- **"Small community" note from the period facts**: shown under Month for a country with 5-14 active people
+  (`CommunityPeriodFacts::isSmallCommunity()`, the same people as `active30d`). The "growing +N %" variant is gone - it
+  needed `community_scope_stats` (a 7th statement on the country page) - and the note never shows below the privacy
+  floor.
+- **The scope sheet** is `/native/{_locale}/community/scope` (route `players_scope`), so its exact path pattern can't
+  catch other pages. Replace / pop: a country link below a pushed country screen carries `data-turbo-action="replace"`,
+  World is the root's own URL, which Hotwire Native visits as a pop back to the previous screen. **Not walked on
+  the shells yet** (gate before the PR leaves draft).
+- **Countries and Cup keep their windows and their captions as they were**: the Cup's tabs name the month ("December
+  so far" / "November final"), the country tiles end with "Active: solved a puzzle in the last 30 days."
+- **Review (store) accounts** are counted as new puzzlers - they have no marker (a handful).
+- **Statement budget**: Community page 5 (guest), country page 6, the sheet 1, the directory 2 - as planned.
+- **Translations**: `players.most_active.title_country` reads "Am aktivsten: %country%" / "Les plus actifs : %country%"
+  in de / fr (a preposition before a country name changes with the country there).
+- **Tests added**: `CommunityPeriodTest`, `CommunityStatsCalculatorPeriodsTest`, `GetMostActivePeopleTest`,
+  `CommunityFactsTest` (privacy floor on the rendered page, every period, no number in the HTML),
+  `PlayersScopeControllerTest`, and new cases in `PlayersControllerTest`, `HubControllerTest`,
+  `GetPlayersDirectoryTest`, `PlayersPageQueryBudgetTest`, `PlayersPageCanaryTest`, `PrivateProfileCanaryTest`,
+  `UnfinishedResultsAreInvisibleTest` (the world facts replace the removed Home boards). The selected period surviving
+  the apps' morph is `NativePageRefreshScriptTest::testTabsAControllerSwitchedStaySwitched` (the same controller).
+

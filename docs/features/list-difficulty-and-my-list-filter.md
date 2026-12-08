@@ -34,7 +34,7 @@ is made a flex box, its line box would push the disc below the corner). "Unknown
 | Profile results (solo, pairs, teams) | `_player_solvings.html.twig` | `PlayerSolvedPuzzles` - the whole history |
 | Recent activity (Hub all + favorites, profile, `/recent-activity`) | `components/RecentActivity` | `RecentActivity::getDifficultyTiers()` |
 | Ladders (`/ladder`, per-pieces ladder) | `components/LadderTable` | `LadderTable::getDifficultyTiers()` |
-| Most solved puzzles (Hub) | `components/MostSolvedPuzzles` | `MostSolvedPuzzles::getDifficultyTiers()` |
+| ~~Most solved puzzles (Hub)~~ - removed 2026-12 (Home feed + Community, Phase 1; the Puzzles tab's Popular chart covers it) | - | - |
 | Marketplace cards | `marketplace/_listing_card` | `MarketplaceListing::getDifficultyTiers()` |
 | Round results | `round_results` | `RoundResultsPage::$difficultyTiers` - **only puzzles whose picture is out**: a puzzle hidden until the round starts shows no tier |
 | Result detail (modal + page) | `puzzle_result/_puzzle` (small disc) | `PuzzleResultDetailController` |

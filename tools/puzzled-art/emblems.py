@@ -471,10 +471,11 @@ EMBLEMS = {  # PuzzledPersonality key -> drawing function (the ONE list; build.p
     "marathoner": marathoner,
 }
 
-# Keys that ship WITHOUT an emblem (review round 5, 2026-12-08: no Marathoner drawing passed). Their drawing code stays
+# Keys that ship WITHOUT an emblem (2026-12-08: no Polisher drawing passed review round 6, no Marathoner drawing passed
+# round 5). Their drawing code stays
 # for previews (build.py --only <key> --out <dir>), but nothing is written to public/ for them: the page shows a plain
 # accent disc with the name, the share card the piece fallback.
-CUT = ("marathoner",)
+CUT = ("perfectionist", "marathoner")
 SHIPPED = [k for k in EMBLEMS if k not in CUT]   # what build.py writes and --check / qa.py check, enum order
 
 

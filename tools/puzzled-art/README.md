@@ -12,15 +12,16 @@ public/img/puzzled/emblems/<key>.png    1024 x 1024 RGBA (e-mails, Imagick share
 public/img/puzzled/emblems/<key>.webp   512 x 512 (cwebp -q 90 -m 6 -alpha_q 100 -sharp_yuv, as the badges)
 ```
 
-**Eight of the nine keys ship an emblem. `marathoner` ships with NO emblem** (`emblems.CUT`): no drawing passed the
-round-5 review, so nothing is written to `public/` for it. The page shows a plain accent disc with the name, and the
-share card shows the piece fallback. Its drawing code stays in `emblems.py` for previews only
-(`build.py --only marathoner --out <dir>`); `build.py`, `--check` and `qa.py` cover the eight shipped keys
-(`emblems.SHIPPED`), and `build.py` refuses to write a cut key into `public/`.
+**Seven of the nine keys ship an emblem. `perfectionist` and `marathoner` ship with NO emblem** (`emblems.CUT`): no
+drawing of the Polisher passed the round-6 review and none of the Marathoner passed round 5, so nothing is written to
+`public/` for them. The page shows a plain accent disc with the name, and the share card shows the piece fallback.
+Their drawing code stays in `emblems.py` for previews only (`build.py --only <key> --out <dir>`); `build.py`,
+`--check` and `qa.py` cover the seven shipped keys (`emblems.SHIPPED`), and `build.py` refuses to write a cut key
+into `public/`.
 
 | key | name (en) | emblem | accent |
 |---|---|---|---|
-| perfectionist | The Polisher | a big jigsaw piece with one short straight highlight; a thick coral "again" arrow that comes out from behind its top-right corner, loops round its right knob and points back at it (band and a 1.5 x band-wide head ONE closed outline, `loop_arrow`); a white sparkle above, an outline width or more clear of both | lavender |
+| perfectionist | The Polisher | **ships with no emblem** (preview drawing only: a big jigsaw piece with one short straight highlight; a thick coral "again" arrow beside it, clear of it, that swings round its right side and points back at it (band and a 1.5 x band-wide head ONE closed outline, `loop_arrow`); a yellow sparkle above) | lavender |
 | weekender | The Weekend Puzzler | a calendar page: pale weekday cells and ONE tall coral weekend block over all rows carrying a big white jigsaw piece (unoutlined, about a third of the page's width); a sun rising behind the page's top-right corner, its rays plain navy strokes | yellow |
 | explorer | The Explorer | a plain round compass, a two-colour needle pointing straight north (coral north, sky south), a star point at north | teal |
 | event_regular | The Event Regular | two admission tickets fanned from the left, the front one with a big white jigsaw-piece print filling most of its body, the back one's stub showing (its left notch wholly hidden) | coral |

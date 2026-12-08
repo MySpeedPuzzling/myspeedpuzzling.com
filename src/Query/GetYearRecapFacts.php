@@ -12,6 +12,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Services\ActivityCalendarStreakCalculator;
 use SpeedPuzzling\Web\Services\Puzzled\RecapFacts;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PuzzledTier;
 
 /**
@@ -28,7 +29,7 @@ use SpeedPuzzling\Web\Value\PuzzledTier;
  *
  * Payload keys (all but `version`, `year`, `tier` and `counts.solves` optional): see docs/features/puzzled-2026.md.
  *
- * @phpstan-type RecapRow array{time_id: string, puzzle_id: string, manufacturer_id: null|string, pieces_count: int, solved_on: string, tracked_at: string, exact_day: bool, finished_at_precision: null|string, is_solve: bool, pieces_puzzled: int, seconds_puzzled: null|int, first_attempt: bool, competition_id: null|string, team: null|string, picture_hidden: bool}
+ * @phpstan-type RecapRow array{time_id: string, puzzle_id: string, manufacturer_id: null|string, pieces_count: int, solved_on: string, tracked_at: string, exact_day: bool, finished_at_precision: null|string, is_solve: bool, pieces_puzzled: int, seconds_puzzled: null|int, first_attempt: bool, competition_id: null|string, imported: bool, team: null|string, picture_hidden: bool}
  */
 readonly final class GetYearRecapFacts
 {
@@ -84,6 +85,9 @@ readonly final class GetYearRecapFacts
         $solves = array_values(array_filter($rows, static fn (array $row): bool => $row['is_solve']));
         $solveCount = count($solves);
 
+        // Active days and the streak are the profile calendar's own (finished_at, unfinished results count, secret
+        // puzzles NOT left out) on purpose: the story must never disagree with the calendar on the same profile, and
+        // both are the owner's alone - a count of days, no puzzle - so a secret puzzle's day reveals nothing to anybody
         $activeDays = $this->activityCalendar->activeDaysInYear($playerId, $year);
 
         $payload = [
@@ -143,6 +147,7 @@ SELECT
     r.seconds_puzzled,
     r.first_attempt,
     r.competition_id,
+    r.imported,
     r.team,
     (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now) AS picture_hidden
 FROM person_results r
@@ -166,7 +171,8 @@ SQL;
         $counts = [
             'solves' => count($solves),
             'pieces' => array_sum(array_column($rows, 'pieces_puzzled')),
-            'seconds' => array_sum(array_map(static fn (array $row): int => $row['seconds_puzzled'] ?? 0, $rows)),
+            // An imported event result is a solve, never a time of the player's (the organiser's sheet's clock)
+            'seconds' => array_sum(array_map(static fn (array $row): int => $row['imported'] ? 0 : $row['seconds_puzzled'] ?? 0, $rows)),
             'distinctPuzzles' => count(array_unique(array_column($solves, 'puzzle_id'))),
             'brands' => count(array_unique(array_filter(array_column($solves, 'manufacturer_id')))),
             'activeDays' => $activeDays,
@@ -320,14 +326,15 @@ SQL;
     }
 
     /**
-     * Events the player had a result at (an unfinished one too - they were there), with their first day and solves.
+     * Events the player had a result at (an unfinished one too - they were there), with their first date and solves.
+     * The date carries its precision (DatePrecision): a result known only to its month or year never shows a day.
      *
      * @param list<RecapRow> $rows
-     * @return list<array{competitionId: string, date: string, solves: int}>
+     * @return list<array{competitionId: string, date: string, precision: string, solves: int}>
      */
     private function events(array $rows): array
     {
-        /** @var array<string, array{competitionId: string, date: string, solves: int}> $events */
+        /** @var array<string, array{competitionId: string, date: string, precision: string, solves: int}> $events */
         $events = [];
 
         foreach ($rows as $row) {
@@ -337,7 +344,12 @@ SQL;
                 continue;
             }
 
-            $events[$competitionId] ??= ['competitionId' => $competitionId, 'date' => substr($row['solved_on'], 0, 10), 'solves' => 0];
+            $events[$competitionId] ??= [
+                'competitionId' => $competitionId,
+                'date' => substr($row['solved_on'], 0, 10),
+                'precision' => DatePrecision::ofStored($row['finished_at_precision'])->value,
+                'solves' => 0,
+            ];
 
             if ($row['is_solve']) {
                 $events[$competitionId]['solves']++;
@@ -513,7 +525,7 @@ SQL;
      * organiser's sheet's, D4 of the event results import).
      *
      * @param array{playerId: string, yearStart: string, yearEnd: string, now: string} $parameters
-     * @return null|array{pieces: int, puzzleId: string, seconds: int, date: string, previousBest: null|int, isNewBest: bool}
+     * @return null|array{pieces: int, puzzleId: string, seconds: int, date: string, precision: string, previousBest: null|int, isNewBest: bool}
      */
     private function speed(array $parameters): null|array
     {
@@ -522,7 +534,7 @@ SQL;
 
         $query = <<<SQL
 WITH timed AS (
-    SELECT pst.id, pst.puzzle_id, pst.seconds_to_solve, COALESCE(pst.finished_at, pst.tracked_at) AS solved_on
+    SELECT pst.id, pst.puzzle_id, pst.seconds_to_solve, COALESCE(pst.finished_at, pst.tracked_at) AS solved_on, pst.finished_at_precision
     FROM puzzle_solving_time pst
     INNER JOIN puzzle p ON p.id = pst.puzzle_id
     WHERE pst.player_id = :playerId
@@ -540,9 +552,10 @@ SELECT
     best.puzzle_id,
     best.seconds_to_solve,
     best.solved_on,
+    best.finished_at_precision,
     (SELECT MIN(earlier.seconds_to_solve) FROM timed earlier WHERE earlier.solved_on < :yearStart) AS previous_best
 FROM (
-    SELECT timed.puzzle_id, timed.seconds_to_solve, timed.solved_on
+    SELECT timed.puzzle_id, timed.seconds_to_solve, timed.solved_on, timed.finished_at_precision
     FROM timed
     WHERE timed.solved_on >= :yearStart
     ORDER BY timed.seconds_to_solve, timed.solved_on, timed.id
@@ -550,7 +563,7 @@ FROM (
 ) best
 SQL;
 
-        /** @var false|array{puzzle_id: string, seconds_to_solve: int, solved_on: string, previous_best: null|int} $row */
+        /** @var false|array{puzzle_id: string, seconds_to_solve: int, solved_on: string, finished_at_precision: null|string, previous_best: null|int} $row */
         $row = $this->database->executeQuery($query, $parameters)->fetchAssociative();
 
         if ($row === false) {
@@ -562,6 +575,8 @@ SQL;
             'puzzleId' => $row['puzzle_id'],
             'seconds' => $row['seconds_to_solve'],
             'date' => substr($row['solved_on'], 0, 10),
+            // A time known only to its month or year never shows a day
+            'precision' => DatePrecision::ofStored($row['finished_at_precision'])->value,
             'previousBest' => $row['previous_best'],
             // The first 500 ever is a personal best too
             'isNewBest' => $row['previous_best'] === null || $row['seconds_to_solve'] < $row['previous_best'],

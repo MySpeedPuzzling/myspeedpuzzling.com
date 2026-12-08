@@ -131,7 +131,52 @@ final class GetYearRecapFactsTest extends KernelTestCase
         self::assertSame(3, YearRecapSeeding::at($facts, 'counts', 'solves'));
         self::assertSame(2400, YearRecapSeeding::at($facts, 'speed', 'seconds'));
         self::assertSame(PuzzleFixture::PUZZLE_500_02, YearRecapSeeding::at($facts, 'speed', 'puzzleId'));
-        self::assertSame([['competitionId' => CompetitionFixture::COMPETITION_WJPC_2024, 'date' => '2023-06-10', 'solves' => 2]], $facts['events']);
+        // The time puzzled is the player's own clock only: 2400, never the imported 4000 + 1200
+        self::assertSame(2400, YearRecapSeeding::at($facts, 'counts', 'seconds'));
+        self::assertSame([['competitionId' => CompetitionFixture::COMPETITION_WJPC_2024, 'date' => '2023-06-10', 'precision' => 'day', 'solves' => 2]], $facts['events']);
+    }
+
+    public function testAnImportedResultIsNoClockOfTheZenHabit(): void
+    {
+        // Five untimed own solves and five imported (timed by the organiser): fully zen, the imported ones not counted
+        $relaxed = YearRecapSeeding::player($this->database, 'recapzen');
+        // Only imported solves: no own clock at all - zen 0, not "never timed"
+        $importedOnly = YearRecapSeeding::player($this->database, 'recapzenimported');
+
+        for ($day = 1; $day <= 5; $day++) {
+            YearRecapSeeding::result($this->database, $relaxed, PuzzleFixture::PUZZLE_500_01, sprintf('2023-08-%02d 10:00:00', $day), seconds: null);
+
+            foreach ([$relaxed, $importedOnly] as $playerId) {
+                YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, sprintf('2023-09-%02d 10:00:00', $day), seconds: $day === 1 ? null : 4000, competitionId: CompetitionFixture::COMPETITION_WJPC_2024, createdVia: 'event_import');
+            }
+        }
+
+        $relaxedFacts = $this->query->forPlayer($relaxed, self::YEAR);
+        self::assertSame(10, YearRecapSeeding::at($relaxedFacts, 'counts', 'solves'));
+        self::assertSame(1.0, YearRecapSeeding::at($relaxedFacts, 'habits', 'zen'));
+        self::assertArrayNotHasKey('seconds', self::counts($relaxedFacts));
+
+        $importedFacts = $this->query->forPlayer($importedOnly, self::YEAR);
+        self::assertSame(5, YearRecapSeeding::at($importedFacts, 'counts', 'solves'));
+        self::assertSame(0.0, YearRecapSeeding::at($importedFacts, 'habits', 'zen'));
+        self::assertArrayNotHasKey('seconds', self::counts($importedFacts));
+    }
+
+    public function testAnEventOrATimeKnownOnlyToItsMonthShowsNoDay(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recapmonthonly');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-04-01 00:00:00', seconds: 2500, competitionId: CompetitionFixture::COMPETITION_WJPC_2024, precision: 'month');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2023-01-01 00:00:00', seconds: 2100, precision: 'year');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2023-06-15 10:00:00', competitionId: CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024);
+
+        $facts = $this->query->forPlayer($playerId, self::YEAR);
+
+        self::assertSame([
+            ['competitionId' => CompetitionFixture::COMPETITION_WJPC_2024, 'date' => '2023-04-01', 'precision' => 'month', 'solves' => 1],
+            ['competitionId' => CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024, 'date' => '2023-06-15', 'precision' => 'day', 'solves' => 1],
+        ], $facts['events']);
+        self::assertSame('2023-01-01', YearRecapSeeding::at($facts, 'speed', 'date'));
+        self::assertSame('year', YearRecapSeeding::at($facts, 'speed', 'precision'));
     }
 
     public function testASecretPuzzleIsLeftOutEverywhere(): void
@@ -198,7 +243,7 @@ final class GetYearRecapFactsTest extends KernelTestCase
         YearRecapSeeding::result($this->database, $notYet, PuzzleFixture::PUZZLE_500_02, '2023-06-01 10:00:00', seconds: 2500);
 
         $speed = $this->query->forPlayer($improved, self::YEAR)['speed'];
-        self::assertSame(['pieces' => 500, 'puzzleId' => PuzzleFixture::PUZZLE_500_03, 'seconds' => 2700, 'date' => '2023-07-01', 'previousBest' => 3000, 'isNewBest' => true], $speed);
+        self::assertSame(['pieces' => 500, 'puzzleId' => PuzzleFixture::PUZZLE_500_03, 'seconds' => 2700, 'date' => '2023-07-01', 'precision' => 'day', 'previousBest' => 3000, 'isNewBest' => true], $speed);
 
         $speed = $this->query->forPlayer($notYet, self::YEAR)['speed'];
         self::assertSame(2500, YearRecapSeeding::at($speed, 'seconds'));
@@ -244,5 +289,17 @@ final class GetYearRecapFactsTest extends KernelTestCase
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2023-12-03 10:00:00');
 
         self::assertSame([['tag' => 'holiday.christmas', 'puzzles' => 2]], $this->query->forPlayer($playerId, self::YEAR)['themes']);
+    }
+
+    /**
+     * @param array<string, mixed> $facts
+     * @return array<mixed>
+     */
+    private static function counts(array $facts): array
+    {
+        $counts = $facts['counts'] ?? null;
+        self::assertIsArray($counts);
+
+        return $counts;
     }
 }

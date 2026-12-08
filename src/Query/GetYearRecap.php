@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Results\Puzzled\YearRecap;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\Puzzled\PersonalityCalculator;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\Puzzled\RankDistribution;
 use SpeedPuzzling\Web\Value\PuzzledTier;
 
@@ -48,6 +49,7 @@ readonly final class GetYearRecap
 {
     private const int CO_PUZZLERS = 5;
     private const int PERCENTILE_FROM = 50;
+    private const int PERCENTILE_UP_TO = 99;
 
     public function __construct(
         private Connection $database,
@@ -263,7 +265,7 @@ readonly final class GetYearRecap
      */
     private function events(array $stored): array
     {
-        /** @var array<string, array{date: DateTimeImmutable, solves: int}> $attended */
+        /** @var array<string, array{date: DateTimeImmutable, precision: DatePrecision, solves: int}> $attended */
         $attended = [];
 
         foreach ($stored as $entry) {
@@ -272,7 +274,11 @@ readonly final class GetYearRecap
             $date = self::date($entry['date'] ?? null);
 
             if (is_string($competitionId) && Uuid::isValid($competitionId) && $date !== null) {
-                $attended[strtolower($competitionId)] = ['date' => $date, 'solves' => self::int($entry['solves'] ?? null)];
+                $attended[strtolower($competitionId)] = [
+                    'date' => $date,
+                    'precision' => self::precision($entry['precision'] ?? null),
+                    'solves' => self::int($entry['solves'] ?? null),
+                ];
             }
         }
 
@@ -312,6 +318,7 @@ readonly final class GetYearRecap
                     seriesSlug: $competition['series_slug'],
                     countryCode: $competition['location_country_code'],
                     date: $attendance['date'],
+                    datePrecision: $attendance['precision'],
                     solves: $attendance['solves'],
                 );
             }
@@ -381,7 +388,8 @@ readonly final class GetYearRecap
             return null;
         }
 
-        $percentile = (int) floor(100 * $distribution->countBelow((float) $solves) / $distribution->people);
+        // Never "more than 100 %": a recap newer than the snapshot can be past everybody stored - capped at 99
+        $percentile = min(self::PERCENTILE_UP_TO, (int) floor(100 * $distribution->countBelow((float) $solves) / $distribution->people));
 
         return $percentile >= self::PERCENTILE_FROM ? $percentile : null;
     }
@@ -429,6 +437,7 @@ readonly final class GetYearRecap
             pieces: self::int($stored['pieces'] ?? null),
             seconds: $seconds,
             date: $date,
+            datePrecision: self::precision($stored['precision'] ?? null),
             previousBestSeconds: self::intOrNull($stored['previousBest'] ?? null),
             isNewBest: ($stored['isNewBest'] ?? false) === true,
         );
@@ -532,6 +541,11 @@ readonly final class GetYearRecap
     private static function string(mixed $value): string
     {
         return is_string($value) ? $value : '';
+    }
+
+    private static function precision(mixed $value): DatePrecision
+    {
+        return DatePrecision::ofStored(is_string($value) ? $value : null);
     }
 
     private static function date(mixed $value): null|DateTimeImmutable

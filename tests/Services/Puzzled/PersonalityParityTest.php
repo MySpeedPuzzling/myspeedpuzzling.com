@@ -8,7 +8,6 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetYearRecapCommunityFacts;
 use SpeedPuzzling\Web\Query\GetYearRecapFacts;
-use SpeedPuzzling\Web\Query\YearRecapPersonResults;
 use SpeedPuzzling\Web\Services\Puzzled\PersonalityCalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -19,12 +18,22 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The PHP personality pick (PersonalityCalculator over the stored community snapshot and a player's stored habits)
- * must pick exactly what Postgres' percent_rank() ranking picks (with team membership and the fixed tie order):
- * ~30 made-up players with ties, zero habits, a player without exact days, a team-only member, 4 and 5 solves.
+ * must pick exactly what Postgres' percent_rank() ranking picks. The reference is written out here on purpose - its
+ * own SQL, its own tie order and zero rule - never the production SQL (YearRecapPersonResults) or the enum it checks:
+ * ~30 made-up players with ties, zero habits, a player without exact days, a team-only member, 4 and 5 solves, a
+ * player whose two habits tie at the top, a stale member id in a team snapshot.
  */
 final class PersonalityParityTest extends KernelTestCase
 {
     private const int YEAR = 2023;
+
+    /** The fixed tie order of the personalities: an equal percentile goes to the earlier one */
+    private const array TIE_ORDER = ['perfectionist', 'weekender', 'explorer', 'event_regular', 'no_peeking', 'team_player', 'zen', 'steady', 'marathoner'];
+
+    /** A ratio of 0 ranks nobody: "never at an event" must not rank high in a year when most were not */
+    private const array ZERO_RANKS_NOBODY = ['event_regular', 'team_player', 'marathoner', 'zen', 'no_peeking'];
+
+    private string $tiePlayerId = '';
 
     private Connection $database;
 
@@ -32,6 +41,17 @@ final class PersonalityParityTest extends KernelTestCase
     {
         self::bootKernel();
         $this->database = self::getContainer()->get(Connection::class);
+    }
+
+    public function testTheTieOrderAndTheZeroRuleAreFixed(): void
+    {
+        // Known to phpstan from the enum today - the point is to fail the day somebody reorders or adds a case
+        // @phpstan-ignore staticMethod.alreadyNarrowedType
+        self::assertSame(self::TIE_ORDER, array_column(PuzzledPersonality::cases(), 'value'));
+
+        foreach (PuzzledPersonality::cases() as $personality) {
+            self::assertSame(in_array($personality->value, self::ZERO_RANKS_NOBODY, true), $personality->zeroRanksNobody(), $personality->value);
+        }
     }
 
     public function testThePhpPickIsTheSqlPick(): void
@@ -86,10 +106,19 @@ final class PersonalityParityTest extends KernelTestCase
             $picked[$personality->value] = ($picked[$personality->value] ?? 0) + 1;
         }
 
-        // The community counts come from the same calculation (fixture players of the year included, if any)
-        foreach ($picked as $personality => $count) {
-            self::assertGreaterThanOrEqual($count, YearRecapSeeding::at($community, 'personalities', $personality));
-        }
+        // The forced tie: two habits at the same top percentile, the earlier one wins
+        $tie = $sql[$this->tiePlayerId];
+        self::assertSame(1.0, $tie['percentiles']['perfectionist']);
+        self::assertSame(1.0, $tie['percentiles']['weekender']);
+        self::assertSame('perfectionist', $tie['pick']);
+
+        // The community's counts are exactly the reference's picks
+        $expected = array_count_values(array_column($sql, 'pick'));
+        $stored = YearRecapSeeding::at($community, 'personalities');
+        self::assertIsArray($stored);
+        ksort($expected);
+        ksort($stored);
+        self::assertSame($expected, $stored);
 
         self::assertGreaterThanOrEqual(4, count($picked), 'the seed spreads over several personalities');
     }
@@ -151,52 +180,105 @@ final class PersonalityParityTest extends KernelTestCase
         $teamOnly = YearRecapSeeding::player($this->database, 'recapparityteam');
 
         for ($n = 0; $n < 6; $n++) {
-            YearRecapSeeding::result($this->database, $players[5], PuzzleFixture::PUZZLE_1000_01, sprintf('2023-08-%02d 12:00:00', $n + 1), team: [$teamOnly]);
+            YearRecapSeeding::result($this->database, $players[5], PuzzleFixture::PUZZLE_1000_01, sprintf('2023-08-%02d 12:00:00', $n + 1), team: [$teamOnly], firstAttempt: true);
         }
 
         $players[] = $teamOnly;
+
+        // Two habits tied at the top: never a first try (perfectionist 1.0) and only on weekends (weekender 1.0); one
+        // puzzle, one month, solo, timed, 500 pieces - nothing else high
+        $this->tiePlayerId = YearRecapSeeding::player($this->database, 'recapparitytie');
+
+        foreach (['2023-09-02', '2023-09-03', '2023-09-09', '2023-09-10', '2023-09-16', '2023-09-17'] as $saturdayOrSunday) {
+            YearRecapSeeding::result($this->database, $this->tiePlayerId, PuzzleFixture::PUZZLE_500_01, $saturdayOrSunday . ' 12:00:00', seconds: 3000, firstAttempt: false);
+        }
+
+        $players[] = $this->tiePlayerId;
+
+        // Imported event results: solves, never a clock - out of the zen share
+        foreach ([8, 9, 10] as $index) {
+            for ($n = 0; $n < 3; $n++) {
+                YearRecapSeeding::result($this->database, $players[$index], PuzzleFixture::PUZZLE_1000_02, sprintf('2023-11-%02d 12:00:00', $n + 1), seconds: $n === 0 ? null : 4000, competitionId: CompetitionFixture::COMPETITION_WJPC_2024, createdVia: 'event_import');
+            }
+        }
+
+        // A team snapshot keeping the id of an account that no longer exists: no person of the distributions
+        $gone = Uuid::uuid7()->toString();
+
+        for ($n = 0; $n < 6; $n++) {
+            YearRecapSeeding::result($this->database, $players[6], PuzzleFixture::PUZZLE_500_02, sprintf('2023-10-%02d 12:00:00', $n + 1), team: [$gone]);
+        }
 
         return $players;
     }
 
     /**
-     * Postgres' ranking (team membership + the fixed tie order), straight in SQL.
+     * The reference ranking, written out: the person-results of the year (own rows + every existing registered member
+     * of a pair/team), the nine habits of everybody with 5+ solves (rounded to 6 decimals, as stored), percent_rank()
+     * per habit with the zero rule, the best percentile picked in TIE_ORDER.
      *
      * @return array<string, array{pick: string, percentiles: array<string, float>}>
      */
     private function sqlRanking(): array
     {
-        $personResults = YearRecapPersonResults::sqlOfEveryone();
-        $habits = YearRecapPersonResults::sqlHabits(5);
         $percentiles = [];
         $choices = [];
 
-        foreach (PuzzledPersonality::cases() as $order => $personality) {
-            $column = $personality->value;
-            $rank = "percent_rank() OVER (ORDER BY h.{$column})";
-            $percentiles[] = $personality->zeroRanksNobody()
-                ? "CASE WHEN h.{$column} > 0 THEN {$rank} ELSE 0 END AS p_{$column}"
-                : "{$rank} AS p_{$column}";
-            $choices[] = "('{$column}', pr.p_{$column}, {$order})";
+        foreach (self::TIE_ORDER as $order => $habit) {
+            $rank = "percent_rank() OVER (ORDER BY h.{$habit})";
+            $percentiles[] = in_array($habit, self::ZERO_RANKS_NOBODY, true)
+                ? "CASE WHEN h.{$habit} > 0 THEN {$rank} ELSE 0 END AS p_{$habit}"
+                : "{$rank} AS p_{$habit}";
+            $choices[] = "('{$habit}', pr.p_{$habit}, {$order})";
         }
 
-        $percentileList = implode(",\n    ", $percentiles);
+        $percentileList = implode(', ', $percentiles);
         $choiceList = implode(', ', $choices);
-        $columns = implode(', ', array_map(static fn (PuzzledPersonality $personality): string => 'pr.p_' . $personality->value, PuzzledPersonality::cases()));
+        $columns = implode(', ', array_map(static fn (string $habit): string => 'pr.p_' . $habit, self::TIE_ORDER));
+        $filters = "pst.suspicious = false
+            AND COALESCE(pst.finished_at, pst.tracked_at) >= '2023-01-01'
+            AND COALESCE(pst.finished_at, pst.tracked_at) < '2024-01-01'
+            AND (p.hide_until IS NULL OR p.hide_until <= '2026-10-14 12:00:00')";
+        $fields = 'pst.first_attempt, pst.unboxed, pst.puzzling_type, pst.competition_id, pst.competition_series_id,
+            pst.seconds_to_solve, pst.relay_result_id, pst.created_via, pst.pieces_placed, pst.finished_at_precision,
+            COALESCE(pst.finished_at, pst.tracked_at) AS solved_on, p.manufacturer_id, p.pieces_count';
 
         /** @var list<array<string, mixed>> $rows */
         $rows = $this->database->executeQuery(
-            "WITH person_results AS ({$personResults}),
-            h AS ({$habits}),
+            "WITH person_results AS (
+                SELECT pst.player_id AS person_id, {$fields}
+                FROM puzzle_solving_time pst
+                JOIN puzzle p ON p.id = pst.puzzle_id
+                WHERE pst.player_id IS NOT NULL AND {$filters}
+                UNION ALL
+                SELECT member_player.id AS person_id, {$fields}
+                FROM puzzle_solving_time pst
+                JOIN puzzle p ON p.id = pst.puzzle_id
+                CROSS JOIN LATERAL json_array_elements(pst.team -> 'puzzlers') AS member
+                JOIN player member_player ON member_player.id::text = member ->> 'player_id'
+                WHERE member_player.id IS DISTINCT FROM pst.player_id AND {$filters}
+            ),
+            h AS (
+                SELECT
+                    person_id,
+                    ROUND(AVG(CASE WHEN first_attempt THEN 0 ELSE 1 END), 6) AS perfectionist,
+                    COALESCE(ROUND(AVG(CASE WHEN EXTRACT(ISODOW FROM solved_on) IN (6, 7) THEN 1 ELSE 0 END) FILTER (WHERE finished_at_precision IS NULL), 6), 0) AS weekender,
+                    ROUND(COUNT(DISTINCT manufacturer_id)::numeric / SQRT(COUNT(*)::numeric), 6) AS explorer,
+                    ROUND(AVG(CASE WHEN competition_id IS NOT NULL OR competition_series_id IS NOT NULL THEN 1 ELSE 0 END), 6) AS event_regular,
+                    ROUND(AVG(CASE WHEN unboxed THEN 1 ELSE 0 END), 6) AS no_peeking,
+                    ROUND(AVG(CASE WHEN puzzling_type = 'solo' THEN 0 ELSE 1 END), 6) AS team_player,
+                    COALESCE(ROUND(AVG(CASE WHEN seconds_to_solve IS NULL AND relay_result_id IS NULL THEN 1 ELSE 0 END) FILTER (WHERE created_via IS DISTINCT FROM 'event_import'), 6), 0) AS zen,
+                    COUNT(DISTINCT DATE_TRUNC('month', solved_on)) FILTER (WHERE finished_at_precision IS DISTINCT FROM 'year') AS steady,
+                    ROUND(AVG(CASE WHEN pieces_count >= 1000 THEN 1 ELSE 0 END), 6) AS marathoner
+                FROM person_results
+                WHERE pieces_placed IS NULL
+                GROUP BY person_id
+                HAVING COUNT(*) >= 5
+            ),
             pr AS (SELECT h.person_id, {$percentileList} FROM h)
             SELECT pr.person_id, {$columns},
                 (SELECT v.k FROM (VALUES {$choiceList}) AS v(k, s, o) ORDER BY v.s DESC, v.o LIMIT 1) AS pick
             FROM pr",
-            [
-                'yearStart' => '2023-01-01 00:00:00',
-                'yearEnd' => '2024-01-01 00:00:00',
-                'now' => '2026-10-14 12:00:00',
-            ],
         )->fetchAllAssociative();
 
         $ranking = [];
@@ -204,8 +286,8 @@ final class PersonalityParityTest extends KernelTestCase
         foreach ($rows as $row) {
             $personalityPercentiles = [];
 
-            foreach (PuzzledPersonality::cases() as $personality) {
-                $personalityPercentiles[$personality->value] = self::number($row['p_' . $personality->value]);
+            foreach (self::TIE_ORDER as $habit) {
+                $personalityPercentiles[$habit] = self::number($row['p_' . $habit]);
             }
 
             assert(is_string($row['person_id']) && is_string($row['pick']));

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\ConsoleCommands;
 
+use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\ComputePlayerYearRecap;
 use SpeedPuzzling\Web\Message\ComputeYearRecapCommunity;
@@ -16,21 +18,27 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Warms "Puzzled" recaps up (docs/features/puzzled-2026.md): the community snapshot, then one player (--player=CODE)
  * or everybody with a solve in the year. Dispatches the same messages a page does - each computes only while stale.
+ * A player whose recap fails is logged (warning) and skipped - the others go on; the run then ends as a failure.
  * Not scheduled.
  */
 #[AsCommand('myspeedpuzzling:puzzled:compute', 'Compute stale Puzzled recaps of a year (community + players)')]
 final class ComputePuzzledRecapsConsoleCommand extends Command
 {
+    private const int CLEAR_EVERY = 200;
+
     public function __construct(
         readonly private MessageBusInterface $messageBus,
         readonly private PlayerRepository $playerRepository,
         readonly private GetYearRecapCommunityFacts $getYearRecapCommunityFacts,
         readonly private ClockInterface $clock,
+        readonly private ManagerRegistry $doctrine,
+        readonly private LoggerInterface $logger,
     ) {
         parent::__construct();
     }
@@ -65,14 +73,38 @@ final class ComputePuzzledRecapsConsoleCommand extends Command
         }
 
         $progress = $io->createProgressBar(count($playerIds));
+        $failed = 0;
 
-        foreach ($playerIds as $playerId) {
-            $this->messageBus->dispatch(new ComputePlayerYearRecap($playerId, $year));
+        foreach ($playerIds as $index => $playerId) {
+            try {
+                $this->messageBus->dispatch(new ComputePlayerYearRecap($playerId, $year));
+            } catch (HandlerFailedException $exception) {
+                $failed++;
+                $this->logger->warning('Puzzled recap of a player could not be computed', [
+                    'exception' => $exception,
+                    'playerId' => $playerId,
+                    'year' => $year,
+                ]);
+                // A failed flush closes the entity manager - the next player needs a fresh one
+                $this->doctrine->resetManager();
+            }
+
+            if (($index + 1) % self::CLEAR_EVERY === 0) {
+                $this->doctrine->getManager()->clear();
+            }
+
             $progress->advance();
         }
 
         $progress->finish();
         $io->newLine();
+
+        if ($failed > 0) {
+            $io->warning(sprintf('Puzzled %d: community and %d players checked, %d failed (logged).', $year, count($playerIds), $failed));
+
+            return self::FAILURE;
+        }
+
         $io->success(sprintf('Puzzled %d: community and %d players checked.', $year, count($playerIds)));
 
         return self::SUCCESS;

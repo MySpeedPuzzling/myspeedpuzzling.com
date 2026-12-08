@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\PuzzledPersonality;
+use SpeedPuzzling\Web\Value\SolvingTimeSource;
 
 /**
  * The one SQL source of "Puzzled" (docs/features/puzzled-2026.md): a person's results of a year, and the habits the
@@ -16,7 +17,8 @@ use SpeedPuzzling\Web\Value\PuzzledPersonality;
  * pair or team other than the tracker (the tracker is a member of the snapshot too) - a team time counts for each of
  * its people, never once per person more. Canonical filters (.claude/rules/queries.md): never a suspicious time, never
  * a secret puzzle (`hide_until` in the future), the year = COALESCE(finished_at, tracked_at) in [Jan 1, Jan 1 of the
- * next year). Unfinished results are kept - their pieces were puzzled (CountsAsSolve) - and carry `is_solve = false`.
+ * next year). An imported event result (`imported`, SolvingTimeSource::EventImport) is a solve but never a time of
+ * the player's: no seconds, no clock habit. Unfinished results are kept - their pieces were puzzled (CountsAsSolve) - and carry `is_solve = false`.
  * An imported result nobody has claimed has no tracker and no registered member: nobody's person-result, but a result
  * of the community totals (GetYearRecapCommunityFacts reads those from the results themselves).
  *
@@ -61,6 +63,8 @@ SQL;
     /**
      * The person-results of everybody: each tracked row for its tracker, each other registered member of a pair or team
      * once more. A row without a tracker (an imported result nobody claimed) is nobody's - only its claimed members.
+     * A member is a player that exists: a team snapshot keeps the id of a deleted account, never a person of the
+     * distributions.
      */
     public static function sqlOfEveryone(): string
     {
@@ -79,6 +83,7 @@ SELECT {$memberColumns}
 FROM puzzle_solving_time pst
 INNER JOIN puzzle p ON p.id = pst.puzzle_id
 CROSS JOIN LATERAL json_array_elements(pst.team -> 'puzzlers') AS member(value)
+INNER JOIN player member_player ON member_player.id = CAST(member.value ->> 'player_id' AS UUID)
 WHERE pst.team IS NOT NULL
     AND member.value ->> 'player_id' IS NOT NULL
     AND CAST(member.value ->> 'player_id' AS UUID) IS DISTINCT FROM pst.player_id
@@ -96,7 +101,9 @@ SQL;
      * - event_regular: share at an event (an edition, a one-time event or a series pick);
      * - no_peeking: share unboxed;
      * - team_player: share in a pair or team;
-     * - zen: share without a clock - a relay team's result has no time of its own and is no relax solve (IsRelayResult);
+     * - zen: share without a clock among the solves that are the player's own record - a relay team's result has no time
+     *   of its own and is no relax solve (IsRelayResult); an imported event result is never a time of the player's
+     *   (its clock is the organiser's sheet), so it is left out of the share (0 when only imported solves);
      * - steady: active months (a result known only to its year has no month);
      * - marathoner: share of 1000+ pieces.
      */
@@ -115,7 +122,7 @@ SELECT
     ROUND(AVG(CASE WHEN r.competition_id IS NOT NULL OR r.competition_series_id IS NOT NULL THEN 1 ELSE 0 END), {$scale}) AS event_regular,
     ROUND(AVG(CASE WHEN r.unboxed THEN 1 ELSE 0 END), {$scale}) AS no_peeking,
     ROUND(AVG(CASE WHEN r.puzzling_type <> 'solo' THEN 1 ELSE 0 END), {$scale}) AS team_player,
-    ROUND(AVG(CASE WHEN r.seconds_to_solve IS NULL AND {$notRelay} THEN 1 ELSE 0 END), {$scale}) AS zen,
+    COALESCE(ROUND(AVG(CASE WHEN r.seconds_to_solve IS NULL AND {$notRelay} THEN 1 ELSE 0 END) FILTER (WHERE NOT r.imported), {$scale}), 0) AS zen,
     COUNT(DISTINCT DATE_TRUNC('month', r.solved_on)) FILTER (WHERE r.finished_at_precision IS DISTINCT FROM 'year') AS steady,
     ROUND(AVG(CASE WHEN r.pieces_count >= 1000 THEN 1 ELSE 0 END), {$scale}) AS marathoner
 FROM person_results r
@@ -139,6 +146,7 @@ SQL;
         $piecesPuzzled = CountsAsSolve::piecesPuzzled('pst', 'p.pieces_count');
         $secondsPuzzled = CountsAsSolve::secondsPuzzled('pst');
         $exactDay = DatePrecision::sqlExactDay('pst');
+        $imported = SolvingTimeSource::EventImport->value;
 
         return <<<SQL
 {$personId} AS person_id,
@@ -161,6 +169,7 @@ SQL;
     pst.competition_series_id,
     pst.relay_result_id,
     pst.created_via,
+    (pst.created_via IS NOT DISTINCT FROM '{$imported}') AS imported,
     pst.team
 SQL;
     }

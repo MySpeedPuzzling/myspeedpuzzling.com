@@ -22,6 +22,11 @@ use Ramsey\Uuid\UuidInterface;
  * player's own choice to open a public page of it. The read model (GetYearRecap) resolves names, pictures and people
  * at read time, for the viewer. Recomputed on demand by ComputePlayerYearRecapHandler while stale (RecapFreshness);
  * goes with the player.
+ *
+ * NEVER READ `payload` ANYWHERE BUT GetYearRecap. It holds raw ids of the people the player puzzled with - blocked and
+ * private players included, unmasked - and facts the read model still filters (secret puzzles, unpublished events,
+ * the owner's opt-outs). The public page, share cards, exports, the API and e-mails all go through GetYearRecap (or
+ * a read model built on it), never through this property or a `SELECT payload`.
  */
 #[Entity]
 #[UniqueConstraint(columns: ['player_id', 'year'])]

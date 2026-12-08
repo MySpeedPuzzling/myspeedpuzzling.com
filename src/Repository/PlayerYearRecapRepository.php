@@ -9,6 +9,11 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\PlayerYearRecap;
 use SpeedPuzzling\Web\Exceptions\PlayerYearRecapNotFound;
 
+/**
+ * The write side of player_year_recap: the compute handler and the public page switch. The entity's `payload` holds raw
+ * co-puzzler ids (blocked and private players unmasked) - only GetYearRecap reads it for display; never hand a loaded
+ * recap's payload to a page, a share card, an export, the API or an e-mail.
+ */
 readonly final class PlayerYearRecapRepository
 {
     public function __construct(

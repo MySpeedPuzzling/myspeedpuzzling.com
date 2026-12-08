@@ -234,6 +234,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Event and series delete warnings do not mention that the event's rounds are in a league (the rows cascade; the league keeps its weeks without those rounds)
 - [ ] Participant import preview: "stays in team \"\"" for a pair or team without a name (`PlanBuilder` `team_kept`, also on main) - name the people instead
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
+- [ ] "Enter times" from a league page opens the live results entry, whose back link goes to the event's rounds, not back to the league
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
 - [ ] A ticket is stored trimmed + lower-cased, so the teams page shows `t-1001` for the organiser's `T-1001` - keeping the typed spelling needs a schema change (the unique index `league_entrant_ticket_unique` on `league_id, external_id` becomes a functional `lower(external_id)` index, or a second display column), and the ticket queries match on the stored value
 

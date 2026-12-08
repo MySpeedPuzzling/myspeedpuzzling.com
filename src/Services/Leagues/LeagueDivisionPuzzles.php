@@ -21,7 +21,8 @@ use SpeedPuzzling\Web\Value\StandingScoreStatus;
  *    the view's cells, so publicly only published nights of public events;
  * 3. the organiser's choice per division and puzzle (shown / not shown) wins over both; a choice for a puzzle no night
  *    holds is ignored;
- * 4. a shared night's puzzle no division shows, with a division of that night without a choice, is "not assigned yet".
+ * 4. a shared night's puzzle nobody decided - no division shows it, no team has a time on it, the organiser chose
+ *    nothing for it in any division - is "not assigned yet" (one kept out on purpose is decided).
  *
  * A hidden puzzle (a secret not revealed yet - the caller decides for its view) is left out entirely. Order: by the
  * first night a puzzle appears in, then the round's order; one entry per puzzle per division.
@@ -93,23 +94,22 @@ final class LeagueDivisionPuzzles
                 $shownAnywhere = $shownAnywhere || $decision->shown();
             }
 
-            if ($shownAnywhere || !isset($shared[$puzzleId])) {
+            // "Not assigned yet" = a puzzle of a shared night nobody decided: no division shows it, no team has a time on
+            // it and the organiser chose nothing for it in any division (a puzzle kept out on purpose is decided)
+            if ($shownAnywhere || !isset($shared[$puzzleId]) || isset($played[$puzzleId])) {
                 continue;
             }
 
-            $open = array_values(array_filter(
-                array_keys($shared[$puzzleId]),
-                static fn (string $divisionId): bool => isset($decisions[$divisionId][$puzzleId]) && $decisions[$divisionId][$puzzleId]->choice === null,
-            ));
-
-            if ($open === []) {
+            if (array_any($divisionIds, static fn (string $divisionId): bool => isset($choices[$divisionId . '|' . $puzzleId]))) {
                 continue;
             }
 
             $notAssigned[] = $puzzleId;
 
-            foreach ($open as $divisionId) {
-                $decisions[$divisionId][$puzzleId] = new LeagueDivisionPuzzleDecision(null, null, notAssigned: true);
+            foreach (array_keys($shared[$puzzleId]) as $divisionId) {
+                if (isset($decisions[$divisionId][$puzzleId])) {
+                    $decisions[$divisionId][$puzzleId] = new LeagueDivisionPuzzleDecision(null, null, notAssigned: true);
+                }
             }
         }
 

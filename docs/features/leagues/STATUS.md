@@ -282,10 +282,14 @@ when it lands.
   (migration `Version20261208223158`), message `SetLeagueDivisionPuzzles`, read as columns of `GetLeagueStructure`
   (statement budgets unchanged: `LeagueReaderTest`, `LeaguePagesQueryBudgetTest`); guest cache key `v2`.
 - Organiser tab "Puzzles" (`league_puzzles`, `/en/manage-league/{id}/puzzles`, cs `/sprava-ligy/{id}/puzzle`): a
-  select per division and puzzle (Automatic (shown / not shown / not assigned yet), Shown, Not shown), the top-times
+  select per division and puzzle (Automatic / Shown / Not shown, under an Automatic one a muted "Shown now" / "Not shown
+  now" / "Not assigned yet"; on phones one block per puzzle with a line per division), the top-times
   switch, one Save (303 / 422, CSRF). Overview: warning `puzzles_not_assigned` + a "Nights" card.
 - "Enter times" (`live_results`, `data-turbo="false"`) next to each night the viewer may `COMPETITION_EDIT` - the
-  overview's "Nights" card and the weeks page.
+  overview's "Nights" card (one line per night per week, a shared night once with the divisions its name does not
+  already say) and the weeks page (a row per division, the link once per night).
+- Public cards: on phones one per row laid out sideways (picture left, the fastest teams full width below), 4 per row
+  from md, 5 from xl; pieces · brand as every puzzle line of the site (`_pieces_brand.html.twig`), the Puzzles tab too.
 - Internal API `GET|PUT /internal-api/leagues/{id}/puzzles`.
 - A merged puzzle's choice is deleted with it (cascade, `PuzzleMergeForeignKeyCoverageTest`), not moved to the survivor.
 - Tests: `LeagueDivisionPuzzlesTest`, `SetLeagueDivisionPuzzlesHandlerTest`, `LeaguePuzzlesPagesTest`,

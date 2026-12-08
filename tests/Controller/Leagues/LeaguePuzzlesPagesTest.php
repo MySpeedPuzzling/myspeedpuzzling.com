@@ -151,6 +151,39 @@ final class LeaguePuzzlesPagesTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::PAGE);
         self::assertNotContains(PuzzleFixture::PUZZLE_500_01, [...self::puzzleIds($crawler, 0), ...self::puzzleIds($crawler, 1)]);
         self::assertNotSame('', $extra);
+
+        // Kept out on purpose ("Not shown" in one division, nothing else): decided - no badge, no warning
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', self::PUZZLES);
+        $form = $crawler->filter('[data-league-puzzles-form]')->form();
+        $form['choices[' . self::COMPETITIVE . '][' . PuzzleFixture::PUZZLE_500_01 . ']'] = 'not_shown';
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::PUZZLES, 303);
+        $crawler = $this->browser->request('GET', self::PUZZLES);
+        self::assertCount(0, $crawler->filter('[data-league-puzzle-not-assigned]'));
+        self::assertCount(0, $crawler->filter('[data-league-puzzles-not-assigned]'));
+        self::assertSame('not_shown', self::automatic($crawler, PuzzleFixture::PUZZLE_500_01, self::RELAXED));
+        $crawler = $this->browser->request('GET', self::MANAGE);
+        self::assertCount(0, $crawler->filter('[data-league-warning="puzzles_not_assigned"]'));
+    }
+
+    public function testASharedNightIsOneLineWithOneEnterTimes(): void
+    {
+        $this->shareWeekFive();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        $crawler = $this->browser->request('GET', self::MANAGE);
+        $night = $crawler->filter(sprintf('[data-league-nights] [data-league-night="%s"]', LeagueFixture::round('a', 'competitive', 5)));
+        self::assertCount(1, $night);
+        self::assertCount(1, $night->filter('[data-league-enter-times]'));
+        $text = (string) preg_replace('/\s+/', ' ', $night->text());
+        // Each division once (the round's own name may already carry one of them)
+        self::assertSame(1, substr_count(strtolower($text), 'competitive'), $text);
+        self::assertSame(1, substr_count(strtolower($text), 'relaxed'), $text);
+
+        $crawler = $this->browser->request('GET', self::MANAGE . '/weeks');
+        self::assertCount(1, $crawler->filter(sprintf('[data-league-enter-times="%s"]', LeagueFixture::round('a', 'competitive', 5))));
+        self::assertCount(2, $crawler->filter(sprintf('[data-league-week-round="%s"]', LeagueFixture::round('a', 'competitive', 5))), 'the weeks page keeps a row per division');
     }
 
     public function testTheOrganisersChoicesWinAndTheSwitchSaves(): void

@@ -78,8 +78,9 @@ final class LeagueDivisionPuzzlesTest extends TestCase
         self::assertSame(LeagueDivisionPuzzleSource::Choice, $resolution->decisions['d']['p1']->source());
         self::assertNull($resolution->decisions['c']['p1']->source());
         self::assertSame(LeagueDivisionPuzzleSource::Night, $resolution->decisions['c']['p1']->automatic, 'the automatic decision stays readable for the organiser page');
-        // p2: shown nowhere, but Development has no choice yet - still to assign
-        self::assertSame(['p2'], $resolution->notAssigned);
+        // p2: shown nowhere on purpose (a choice, a time) - decided, nothing to assign
+        self::assertSame([], $resolution->notAssigned);
+        self::assertFalse($resolution->decisions['d']['p2']->notAssigned);
     }
 
     public function testAPuzzleNotShownByChoiceInEveryDivisionOfItsNightIsDecided(): void
@@ -88,6 +89,16 @@ final class LeagueDivisionPuzzlesTest extends TestCase
 
         self::assertSame([], $resolution->notAssigned);
         self::assertSame([], $resolution->shownIn('c'));
+        self::assertSame([], $resolution->shownIn('d'));
+    }
+
+    public function testOneNotShownChoiceDecidesASharedPuzzle(): void
+    {
+        // Not shown in c, nothing in d, no time: kept out on purpose - no badge, no warning
+        $resolution = LeagueDivisionPuzzles::resolve(self::DIVISIONS, [new LeagueNightPuzzles('r1', ['c', 'd'], ['p1', 'p2'])], [], ['c|p1' => false]);
+
+        self::assertSame(['p2'], $resolution->notAssigned);
+        self::assertFalse($resolution->decisions['d']['p1']->notAssigned);
         self::assertSame([], $resolution->shownIn('d'));
     }
 

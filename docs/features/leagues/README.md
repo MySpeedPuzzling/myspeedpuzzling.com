@@ -330,8 +330,9 @@ night is shared by several divisions (a "pick 1 of 10" rotation), so the league 
   (`night`); (2) a puzzle of a night this division shares with others = shown once a team of this division has a cell on it
   (`results`; a time from a division not sharing the night never moves it - publicly
   only the cells the public view has: published nights of public events); (3) the organiser's Shown / Not shown wins
-  (`choice`); a choice for a puzzle no night holds any more is ignored; (4) a shared-night puzzle shown nowhere with a
-  division still without a choice = "not assigned yet" (organiser page + an overview warning; publicly in no division).
+  (`choice`); a choice for a puzzle no night holds any more is ignored; (4) a shared-night puzzle nobody decided - shown
+  nowhere, no time on it, no organiser choice in any division - = "not assigned yet" (organiser page + an overview
+  warning; publicly in no division); one kept out on purpose gets no badge and no warning.
   Order: first night, then the round's puzzle order (`position NULLS LAST, name`). A league without divisions shows every puzzle.
 - **Hidden puzzles** are never revealed: the round puzzle rule of the event pages (`RoundPuzzleReveal::sqlHidden()` /
   `sqlImageHidden()` + `hide_mode` + the puzzle's `hide_until` / `hide_image_until`, parity with `RoundPuzzlesVisibleNow`

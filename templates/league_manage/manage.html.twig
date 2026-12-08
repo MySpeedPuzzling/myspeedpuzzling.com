@@ -257,24 +257,45 @@
                 </div>
             </div>
 
-            {# The nights per week, each the viewer may edit with a way to its results entry (the round's organiser links) #}
-            {% if league.weeks|filter(w => w.rounds is not empty) is not empty %}
+            {# The nights per week - one line per night (a night serving two divisions is one row of the week per division in
+               the view), the divisions it serves unless its name already says them, and a way to its results entry when
+               the viewer may edit its event (the round's organiser links). The event's name only when nights of several
+               events are in the league. #}
+            {% set night_weeks = league.weeks|filter(w => w.rounds is not empty) %}
+            {% if night_weeks is not empty %}
+                {% set night_events = {} %}
+                {% for week in night_weeks %}{% for round in week.rounds %}{% set night_events = night_events|merge({(round.competitionId): true}) %}{% endfor %}{% endfor %}
                 <div class="card mt-3" data-league-nights>
-                    <div class="card-body">
-                        <h2 class="h6">{{ 'league_manage.overview.nights'|trans }}</h2>
-                        {% for week in league.weeks|filter(w => w.rounds is not empty) %}
-                            <p class="small fw-semibold mb-1{{ not loop.first ? ' mt-2' }}">{{ week_labels[week.id] }}</p>
-                            <ul class="list-unstyled small mb-0">
-                                {% for round in week.rounds %}
-                                    <li class="mb-1 text-break" data-league-night="{{ round.roundId }}">
-                                        {{ round_labels[round.roundId] ?? '' }}
-                                        {%- if round.divisionIds|length == 1 and division_names[round.divisionIds|first] is defined %} <span class="text-muted">· {{ division_names[round.divisionIds|first] }}</span>{% endif %}
-                                        {% if round.readAsOrganiser %}
-                                            · <a href="{{ path('live_results', {roundId: round.roundId}) }}" data-turbo="false" data-league-enter-times="{{ round.roundId }}">{{ 'league_manage.enter_times'|trans }}</a>
-                                        {% endif %}
-                                    </li>
-                                {% endfor %}
-                            </ul>
+                    <div class="card-body py-2">
+                        <h2 class="h6 mb-2">{{ 'league_manage.overview.nights'|trans }}</h2>
+                        {% for week in night_weeks %}
+                            {% set nights = {} %}
+                            {% for round in week.rounds %}
+                                {% set known = nights[round.roundId] ?? null %}
+                                {% set nights = nights|merge({(round.roundId): {round: known ? known.round : round, divisions: (known ? known.divisions : [])|merge(round.divisionIds)}}) %}
+                            {% endfor %}
+                            <div class="d-flex gap-2 small{{ not loop.first ? ' border-top pt-1 mt-1' }}">
+                                <div class="fw-semibold flex-shrink-0" style="width: 5.5rem;">{{ week_labels[week.id] }}</div>
+                                <ul class="list-unstyled mb-0 flex-grow-1" style="min-width: 0;">
+                                    {% for night in nights %}
+                                        {% set round = night.round %}
+                                        {% set label = night_events|length > 1 ? round.competitionName ~ ' – ' ~ round.roundName : round.roundName %}
+                                        {% set shown_divisions = [] %}
+                                        {% for division_id in night.divisions %}
+                                            {% set name = division_names[division_id] ?? null %}
+                                            {% if name and name not in shown_divisions and name|lower not in label|lower %}
+                                                {% set shown_divisions = shown_divisions|merge([name]) %}
+                                            {% endif %}
+                                        {% endfor %}
+                                        <li class="d-flex flex-wrap" style="gap: 0 .5rem;" data-league-night="{{ round.roundId }}">
+                                            <span class="text-break">{{ label }}{% if shown_divisions is not empty %} <span class="text-muted">· {{ shown_divisions|join(', ') }}</span>{% endif %}</span>
+                                            {% if round.readAsOrganiser %}
+                                                <a class="ms-auto text-nowrap" href="{{ path('live_results', {roundId: round.roundId}) }}" data-turbo="false" data-league-enter-times="{{ round.roundId }}">{{ 'league_manage.enter_times'|trans }}</a>
+                                            {% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
                         {% endfor %}
                     </div>
                 </div>

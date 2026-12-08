@@ -26,12 +26,15 @@
                                 {{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}
                             {%- endif -%}
                         </span>
-                        {% if puzzle.imageHidden %}
-                            <span class="lg-puzzle-name" data-league-puzzle-name>{{ puzzle.name }}</span>
-                        {% else %}
-                            <a class="lg-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" data-league-puzzle-name>{{ puzzle.name }}</a>
-                        {% endif %}
-                        <span class="lg-puzzle-meta">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% if puzzle.manufacturerName %} · {{ puzzle.manufacturerName }}{% endif %}</span>
+                        <span class="lg-puzzle-text">
+                            {% if puzzle.imageHidden %}
+                                <span class="lg-puzzle-name" data-league-puzzle-name>{{ puzzle.name }}</span>
+                            {% else %}
+                                <a class="lg-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}" data-league-puzzle-name>{{ puzzle.name }}</a>
+                            {% endif %}
+                            {# Pieces · brand, as every puzzle line of the site (_pieces_brand.html.twig) #}
+                            <span class="lg-puzzle-meta">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% if puzzle.manufacturerName %} · {{ puzzle.manufacturerName }}{% endif %}</span>
+                        </span>
                         {% if league.puzzles.showTopTimes and entry.topTimes is not empty %}
                             <ol class="lg-puzzle-top" aria-label="{{ ('league_public.puzzles.fastest.' ~ noun)|trans }}" data-league-puzzle-top>
                                 {% for top in entry.topTimes %}

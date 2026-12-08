@@ -439,36 +439,27 @@ $lg-tabs-max: 12;
     padding-top: .5rem;
 }
 
-// "Puzzles this season" under a division's table (league-division-puzzles): cards, 2 per row on phones, up to 5 on
-// desktop; with the fastest teams under each puzzle. The page and the live fragment only (the embed leaves it out)
+// "Puzzles this season" under a division's table (league-division-puzzles): on phones one card per row laid out
+// sideways (a small picture left, name and pieces · brand right, the fastest teams full width below), 4 per row from
+// md, 5 from xl. The page and the live fragment only (the embed leaves it out)
 .lg-puzzles {
     margin: .5rem 0 1.25rem;
 }
 
 .lg-puzzle-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: .75rem;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-@media (min-width: 768px) {
-    .lg-puzzle-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-}
-
-@media (min-width: 1200px) {
-    .lg-puzzle-grid {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-}
-
 .lg-puzzle {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-areas: "image text" "top top";
+    column-gap: .75rem;
     min-width: 0;
     padding: .5rem;
     border: 1px solid $lg-line;
@@ -477,11 +468,11 @@ $lg-tabs-max: 12;
 }
 
 .lg-puzzle-image {
+    grid-area: image;
     display: flex;
     align-items: center;
     justify-content: center;
     aspect-ratio: 1;
-    margin-bottom: .5rem;
     overflow: hidden;
     border-radius: 6px;
     background: $lg-soft;
@@ -495,18 +486,27 @@ $lg-tabs-max: 12;
     }
 }
 
+.lg-puzzle-text {
+    grid-area: text;
+    align-self: center;
+    min-width: 0;
+}
+
 .lg-puzzle-name {
+    display: block;
     font-weight: 600;
     line-height: 1.25;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .lg-puzzle-meta {
+    display: block;
     color: $lg-muted;
     font-size: .8125rem;
 }
 
 .lg-puzzle-top {
+    grid-area: top;
     margin: .5rem 0 0;
     padding: .375rem 0 0;
     border-top: 1px solid $lg-line;
@@ -526,15 +526,112 @@ $lg-tabs-max: 12;
     color: $lg-muted;
 }
 
+// A team name wraps between words; only a single word wider than the row breaks
 .lg-puzzle-top-team {
     flex: 1 1 auto;
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .lg-puzzle-top-time {
     flex: 0 0 auto;
     font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+    .lg-puzzle-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .lg-puzzle {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "image" "text" "top";
+    }
+
+    .lg-puzzle-image {
+        margin-bottom: .5rem;
+    }
+
+    .lg-puzzle-text {
+        align-self: start;
+    }
+}
+
+@media (min-width: 1200px) {
+    .lg-puzzle-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+// The organiser's "Puzzles" tab (league_manage/puzzles.html.twig): a grid of a puzzle column and one per division from
+// md (the header row above), on phones each puzzle a block with a line per division "<name> [select]". The muted line
+// under a select says what Automatic does now - only while the select is on Automatic
+.lg-pz-head,
+.lg-pz-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+}
+
+.lg-pz-row {
+    padding: .625rem 0;
+    border-top: 1px solid $lg-line;
+}
+
+.lg-pz-head {
+    display: none;
+}
+
+.lg-pz-cell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    min-width: 0;
+}
+
+.lg-pz-division {
+    flex: 1 1 8rem;
+    min-width: 0;
+    font-size: .875rem;
+    overflow-wrap: break-word;
+}
+
+.lg-pz-control {
+    flex: 1 1 10rem;
+    min-width: 0;
+}
+
+.lg-pz-hint {
+    display: none;
+    margin-top: .125rem;
+    color: $lg-muted;
+    font-size: .75rem;
+}
+
+.lg-pz-choice:has(option[value="auto"]:checked) + .lg-pz-hint {
+    display: block;
+}
+
+@media (min-width: 768px) {
+    .lg-pz-head,
+    .lg-pz-row {
+        grid-template-columns: minmax(12rem, 2fr) repeat(var(--lg-pz-divisions, 1), minmax(9rem, 1fr));
+        gap: .75rem;
+        align-items: center;
+    }
+
+    .lg-pz-head {
+        display: grid;
+        padding-bottom: .25rem;
+        color: $lg-muted;
+        font-size: .8125rem;
+        font-weight: 600;
+    }
+
+    .lg-pz-division {
+        display: none;
+    }
 }
 
 // ?theme=dark of the embed

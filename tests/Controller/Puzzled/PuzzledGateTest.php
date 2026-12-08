@@ -89,7 +89,16 @@ final class PuzzledGateTest extends WebTestCase
 
             if (str_starts_with($canonical, 'puzzled_')) {
                 $routes[$canonical] = true;
+
+                continue;
             }
+
+            // A Puzzled surface named otherwise would slip past the gate cases - every route under /puzzled/ must be one
+            self::assertStringNotContainsString(
+                '/puzzled/',
+                $route->getPath(),
+                "The route {$canonical} serves a Puzzled 2026 path but is not named puzzled_* - rename it so PuzzledGateTest covers it.",
+            );
         }
 
         self::assertNotSame([], $routes, 'No puzzled_* route found - did the route names change?');

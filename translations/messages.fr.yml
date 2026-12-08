@@ -18790,3 +18790,6 @@ community_today:
     "month": "Rien de populaire ce mois-ci pour l'instant."
     "show_month": "Voir ce mois-ci"
     "show_all_time": "Voir depuis toujours"
+puzzled:
+    admin_preview: "Aperçu administrateur : l'année de %player%. Lecture seule : rien ici ne peut être partagé ni modifié."
+    placeholder: "L'histoire de l'année arrive bientôt."

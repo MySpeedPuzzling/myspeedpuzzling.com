@@ -18792,3 +18792,6 @@ community_today:
     "month": "Tento měsíc zatím nic populárního."
     "show_month": "Zobrazit tento měsíc"
     "show_all_time": "Zobrazit celkově"
+puzzled:
+    admin_preview: "Náhled pro administrátora: rok hráče %player%. Jen ke čtení - nic tu nejde sdílet ani přepnout."
+    placeholder: "Příběh roku už brzy."

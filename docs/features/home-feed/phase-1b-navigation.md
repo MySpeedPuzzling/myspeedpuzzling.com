@@ -4,7 +4,10 @@ Part of the Home feed + Community project ([README](README.md)). Worktree `.clau
 `web-nav-home-community` (cut from `origin/home-feed-p1-community`, PR #680 - rebase onto `main` once #680 is merged),
 test databases `sp_nav1_test*`, preview on port 18092.
 
-Status: **planned 2026-12-08, waiting for review** (business + design) and for the open questions at the end.
+Status: **planned 2026-12-08, reviewed (business + design) and decided 2026-12-09** - every open question is answered
+in "Decisions" at the end; the few that touch money are built with the safe default and listed for Jan there.
+No migration, no schema change, no backfill: this phase changes translations, templates, styles, JS controllers and
+adds two routes (the web You page) - nothing to order around a deploy.
 
 - Navigation proposal, round 2 (the design Jan picked from, with mockups and the 108-cell matrix):
   https://claude.ai/artifact/82qAb8RbGz9P89Q8wsW9d9 (source in the session scratchpad `web-nav/`, may be gone).
@@ -44,7 +47,7 @@ Out of scope: the feed (Phase 2), any Swift/Kotlin change beyond the Spanish tab
 batched app build - **no build is triggered**), item order and naming polish (Jan tunes later), a desktop sidebar, a
 mega menu, dark mode.
 
-## Where the proposal is overruled (Jan's picks of 2026-12-08 win)
+## Where the proposal is overruled (Jan's picks of 2026-12-08 win; the last two rows are 2026-12-09 decisions)
 
 | Proposal page says | Decided |
 |---|---|
@@ -52,6 +55,8 @@ mega menu, dark mode.
 | Avatar menu: recommended **A** (a short menu with 4 shortcuts + "Everything about you" → You page) | **C**: a two-column panel with every item. No "short mode", no shortcuts, no "Everything about you" key, no `nav_click` shortcut experiment |
 | C's account links "shrink to small text in a footer line" | The **Account group is a proper group** (heading + items like the others), not a footer line |
 | C "would need a different layout on phones, so the platforms no longer match" | Accepted on purpose: different layout, **the same items** ("people get familiar"), from one shared list |
+| A coral dot on ☰ while any moderation queue holds items | No dot (Decisions 17): production queues are rarely empty, today's key icon has none; counts stay on the tiles |
+| The "☰ open on the web" mockup shows the tab bar under the sheet | The backdrop covers the tab bar, as the apps' sheet does (Decisions 21) |
 
 ## Per platform
 
@@ -72,91 +77,161 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
   - **1200-1399**: no place icons, search as an icon button.
   - **992-1199**: the header spans the full width (`container-fluid`), a 32 px logo, tighter padding, the avatar without
     its caret, guests get one `Sign in` button.
-- **Active place = coral** like the apps (text `$primary`-shaded for 4.5:1 on white, a 2 px underline); **hover = a
-  quieter grey background pill** (`$gray-100`), never coral, so hover never reads as active. Active place comes from
-  one route → place map (below).
+- **Active place = coral** like the apps: text `#C22B2F` (the apps' selected label colour, so the platforms match) with
+  a 2 px underline; **hover = a quieter grey background pill** (`$gray-100`), never coral, so hover never reads as
+  active; **`:focus-visible`** = a 2 px outline ring on every place link, tool icon and tab (keyboard users). Contrast
+  is a computed pass criterion of the matrix (≥ 4.5:1 text, ≥ 3:1 icons/non-text), not an assumed number. Active place
+  comes from one route → place map (below).
 - **Labels**: the apps' words (`menu.hub` → "Home", `menu.puzzles_overview` → "Puzzles", `marketplace.title` instead of
   the hard-coded English "Marketplace", `menu.community`). **German bar label "Events"** via a new short key
   `menu.events_short` (de "Events", every other locale = its `menu.events` value); page titles keep "Veranstaltungen".
 - **Utility row** (unchanged otherwise): Membership (+ Trial badge), Feature requests, FAQ (moved here from the bar,
   where it had a place), language, the moderators' key with queue counts. The feedback text link leaves it.
-- **Send feedback icon**: native `title` tooltip + `aria-label` "Send feedback" (Bootstrap's tooltip plugin is excluded
-  from the build - `app.scss` - and stays excluded). A **one-time hint** "Send feedback moved here" (a small popover-like
-  bubble under the icon, our own markup + CSS, dismiss ×) for two weeks after the deploy: shown once per browser
-  (`localStorage`, every access in try/catch; when storage is unavailable the hint is not shown at all, so it can
-  never nag on every page), date window from a constant `FeedbackMovedHint::UNTIL` (set to deploy + 14 days at merge;
-  removed in a follow-up listed in `docs/TODO.md` - open question 3). Same hint at phone width under the top bar's icon.
-- **Avatar panel = variant C** [same items as the phones so people learn one list - Jan]: a ~560 px panel
+- **Send feedback icon** (the decided single speech bubble `bi-chat-left-text`; web Messages keeps the envelope):
+  native `title` tooltip + `aria-label` "Send feedback" (Bootstrap's tooltip plugin is excluded from the build -
+  `app.scss` - and stays excluded). It **keeps every behaviour of today's link** (`base.html.twig:235`), in the desktop
+  bar, the phone top bar and the ☰ help links alike: `url` = the current page (the feedback's context) unless
+  `no_analytics`, `data-turbo-frame="modal-frame"` for signed-in players, `rel="nofollow"`. One partial
+  (`_feedback_link.html.twig`) draws all three so they cannot drift.
+- **One-time hint** "Send feedback moved here" (a small bubble under the icon, our own markup + CSS, dismiss ×,
+  **absolutely positioned** so it never shifts the layout - matters on the 320 px top bar): **only for signed-in
+  players behind `is_web()`** (a first-time guest never saw the old link, so "moved" would confuse them), shown once per
+  browser (`localStorage`, every access in try/catch; storage unavailable = never shown, so it can never nag), until
+  the constant `FeedbackMovedHint::UNTIL` (set to deploy + 14 days at merge; the hint and the constant are removed in a
+  follow-up listed in `docs/TODO.md`). Same hint at phone width under the top bar's icon.
+- **Avatar panel = variant C** [same items as the phones so people learn one list - Jan]: a **540 px** panel (the
+  proposal's mockup width)
   (`dropdown-menu-end`), header card (avatar with XP ring, name, `#CODE`, Member pill → own profile), then two columns:
   left **Your puzzling**; right **Your puzzles** and **Your data**; below them, full width, **Account** as a normal
-  group (heading + items in a row/grid, same type size as the others), Log out last (danger style). Fits a 768 px tall
-  screen (check in the matrix; the panel gets `max-height: calc(100dvh - var(--header-height) - 1rem)` + scroll as the
-  safety net).
+  group (heading + items in a row/grid, same type size as the others), Log out the last row (danger style). Labels
+  are the **same text as the You page tiles** (one label per item, see "The shared account list"). The card links to
+  the **public profile** (as today's "My profile"). Fits a 768 px tall screen (check in the matrix; the panel gets
+  `max-height: calc(100dvh - var(--header-height) - 1rem)` + scroll as the safety net).
+- **Layout details**: at 992-1199 px the header is `container-fluid` while the content keeps `.container`, so the logo
+  does not line up with the content's left edge - accepted (the full width is what makes the bar fit). The critical-CSS
+  `--header-height` fallbacks get one value per layout (≥ 1400 with place icons, 992-1399, < 992 top bar only) so the
+  sticky toolbars that use `top: var(--header-height)` never jump.
 - **No ☰ and no tab bar** on desktop. Leaderboards, Events, Marketplace stay plain crawlable links in the bar at every
   desktop width (guests included).
 
 ### Web, phone and tablet (< 992 px) - variant A
 
 - **Tablets (576-991 px) get the phone layout** [touch devices; the desktop bar needs 992 px in every locale]; the tab
-  bar's five items are capped at 600 px and centred, the top bar spans the width.
+  bar's five items are capped at 600 px and centred, the top bar spans the width. **iPad in landscape (≥ 992 px) gets
+  the desktop bar on purpose** (a large screen, often with a keyboard and trackpad; the decided split is by width, not
+  by device). An iPad is part of Jan's device test (portrait and landscape).
 - **Top bar** (one row, the existing sticky header slimmed): logo (→ Home), then right-aligned search icon, Send
   feedback icon, Messages, Notifications, ☰. Guests: logo, search, feedback, `Sign in` (text button), ☰. The utility
   row is hidden < 992 px: Membership → Me → Account, Feature requests + FAQ → ☰ Learn, language → ☰ Language, the
-  moderators' key → ☰ Moderation/Admin tiles, with **a coral dot on ☰** while any queue holds items.
+  moderators' key → ☰ Moderation/Admin tiles **with their counts on the tiles** (as in the key menu and the apps'
+  sheet). **No dot on ☰**: today's key icon carries no badge either, and production queues such as Puzzle Approvals
+  are rarely empty, so a dot would always be on (Decisions).
 - **Bottom tab bar** [the apps' structure; iOS HIG tab bars / Material 3 navigation bar]: Home · Puzzles · Add ·
-  Community · Me with the apps' glyphs (Phosphor house/users/user-circle, Lucide puzzle, the coral Add disc, the
-  player's picture with a coral ring when Me is active; guests: user-circle) and the apps' labels
-  (`native_app.titles.*` - the same keys as the shells' labels, so the words can never drift). Selected = the apps'
-  colours (glyph `#E5484D`, label `#C22B2F` on a soft coral lozenge); idle `#4B566B`. Labels at 10-11 px; at 320 px
-  French "Communauté" gets label-sized slots instead of equal fifths (measured in the proposal).
+  Community · Me with the apps' glyphs (Phosphor house/users/user-circle, Lucide puzzle, the apps' **coral Add tile** -
+  a 44×30 rounded rectangle, radius 10 px, `#E5484D` (white on `$primary` #fe696a is below 3:1), the player's picture
+  with a coral ring when Me is active; guests: user-circle) and the apps' labels (`native_app.titles.*` - the same keys
+  as the shells' labels, so the words can never drift). Selected = the apps' colours (glyph `#E5484D`, label `#C22B2F`
+  on a soft coral lozenge); idle `#4B566B`. **Add's active state** (on `puzzle_add`): the tile is coral anyway, so only
+  the label turns `#C22B2F`. Labels at 10-11 px; at 320 px French "Communauté" gets label-sized slots instead of equal
+  fifths (measured in the proposal). The Me picture is an `<img>` with fixed `width`/`height` on a tinted circle with
+  the initials behind it, so a re-render on a Turbo visit never blanks the slot.
   - Home → `hub` (guests `homepage`); Puzzles → `puzzles`; Add → `puzzle_add`; Community → `players`; Me → the web
-    You page (guests → `login` with `return` to the You page).
-  - It is an `<nav aria-label>` with `aria-current="page"` on the active item; links, not buttons.
+    You page. **Guests**: Add → `login` with `return` = `puzzle_add`, Me → `login` with `return` = the You page (today's
+    guest + Add already goes to sign-in); the sign-in pages have no tab bar (Jan's exclusion), Back returns. No web
+    sign-in gate page (Decisions).
+  - Guest-facing links that lead to sign-in-only pages carry `rel="nofollow"`: Add, Me, Stopwatch, Send feedback (as
+    today's `puzzle_add`/stopwatch links; robots.txt records an indexer that hammered /login and /feedback).
+  - It is a `<nav aria-label>` with `aria-current="page"` on the active item; links, not buttons; every slot ≥ 44 px
+    tall, `:hover` (pointer devices) and `:focus-visible` styles.
+- **Text zoom and narrow viewports**: Safari's aA zoom and Chrome's page zoom narrow the CSS viewport (390 px at 150 %
+  lays out at 260 px), Android's text scaling enlarges the labels. Labels **never clip**: they may wrap to two lines;
+  below 300 px CSS width the bar shows icons only and keeps each label as `visually-hidden` text (the `aria-label`
+  stays). Matrix cells at 280 px and at 200 % text size.
+- **Landscape phones and short screens** (`(orientation: landscape) and (max-height: 500px)`): a **compact bar** like
+  iOS - icon with the label beside it, about 40 px tall; both bars pad `env(safe-area-inset-left/right)` for the notch
+  side (`viewport-fit=cover` is already set). Matrix cells: 844×390, and portrait 375×667 and 320×568 (iPhone SE class)
+  for the add-result form, the ☰ dialog and the You page.
 - **Behaviour per browser** (the iOS Safari "first tap swallowed" bug: while Safari's toolbar is folded, a tap in the
-  bottom strip only unfolds the toolbar, and a fixed bar lags Safari's animation; our bar is on screen only while
-  Safari's toolbar is expanded):
+  bottom strip only unfolds the toolbar, and a fixed bar lags Safari's animation; **our bar is on screen only while the
+  browser's toolbar is expanded**). Decided **by measuring the viewport, never by user agent** (iPadOS sends a
+  Macintosh UA; Chrome for Android, Samsung Internet and Firefox can put their address bar at the bottom):
 
-  | Browser | Bar | How it decides |
-  |---|---|---|
-  | iOS Safari (tab) | shown at load, near the top (< 1 bar height scrolled), at the end of the page, and after a scroll **up** once the toolbar is expanded; hidden on a scroll **down** | `translateY(100%)` + `visibility: hidden` (after the transition) - compositor only, no layout; visibility keeps Safari 26 from tinting its toolbar from a hidden bar. Scroll direction from `scroll` events (passive, rAF-throttled, a 12 px hysteresis); "toolbar expanded" = `window.innerHeight` (or `visualViewport.height`) back at its smaller value |
-  | iOS Chrome/Firefox/in-app browsers (all WebKit) | same rule as Safari | same code (they fold their toolbars the same way) |
-  | Android Chrome | permanent (Chrome's toolbar scrolls off the top, the bottom is free) | `bottom: 0` + `padding-bottom: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px))` - Chrome's documented edge-to-edge pattern for bottom bars (no resize jank when the gesture bar changes); verify the exact form against the Chrome doc during the build |
-  | Samsung Internet / Firefox Android | permanent | same CSS as Chrome; safe-area fallback |
-  | Standalone PWA (iOS and Android) | **permanent** (no browser toolbar) | `@media (display-mode: standalone)` turns the scroll-hide off; safe-area inset padding |
-  | Narrow desktop window (< 992 px, mouse) | permanent | the scroll-hide runs only for `(hover: none) and (pointer: coarse)` on WebKit-iOS |
+  | Situation (measured) | Bar |
+  |---|---|
+  | Touch device (`(hover: none) and (pointer: coarse)`) whose viewport height **changes** when the page scrolls (a browser toolbar folds) - iOS Safari in every tab layout that folds, iOS Chrome/Firefox/in-app WebKit, Android browsers with a bottom address bar, and Android Chrome with its top bar too | **follows the toolbar**: shown at load, near the top (< 1 bar height scrolled), at the end of the page and whenever the viewport is back at its smaller ("toolbar expanded") height; hidden while the viewport is at its larger ("toolbar folded") height. On Android with a top address bar this reads as Material's hide-on-scroll navigation bar - harmless and familiar |
+  | Touch device whose viewport never changes on scroll - standalone PWA (`display-mode: standalone`), iPadOS Safari (toolbar at the top), browsers that never fold | **permanent** |
+  | Pointer device / narrow desktop window | **permanent** |
+  | **Fallback** for an iPhone-class WebKit (`CSS.supports('-webkit-touch-callout', 'none')`, viewport < 744 px) where the height does **not** change although Safari folds (iOS 26 Compact layout runs the page under the floating glass toolbar) | scroll direction: hidden on a scroll down (12 px hysteresis), shown after a scroll up of ≥ 48 px plus a 250 ms delay that matches Safari's toolbar animation |
 
-  **No padding band** under a hidden bar, **no inner scroll container** (the document scrolls). The page's last content
+  Mechanics: `translateY(100%)` + `visibility: hidden` (after the transition) - compositor only, no layout;
+  `visibility` keeps Safari 26 from tinting its toolbar from a hidden bar. Passive `scroll`/`visualViewport.resize`
+  listeners, rAF-throttled, reading only `scrollY`/`innerHeight`/`visualViewport.height`. Safe area: `bottom: 0` +
+  `padding-bottom: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px))` (Chrome's documented
+  edge-to-edge pattern for bottom bars; verify the exact form against the Chrome doc during the build).
+  **Build step 0 (device spike)**: before building on the signal, Jan's iPhone confirms it in each Safari tab layout
+  (Settings > Safari > Tabs: Compact, Bottom, Top) on a bare test page from the preview. If neither the measured signal
+  nor the fallback avoids the swallowed tap, the build **stops and asks Jan** - no quiet redesign.
+- **Turbo visits and bfcache**: a Turbo Drive visit is a pushState + body swap, so Safari's toolbar may stay folded.
+  The bar's state on every `turbo:load` and on `pageshow` (restored from the back/forward cache) is **taken from the
+  viewport** (current height vs the expanded height remembered at module level across visits), never defaulted to
+  "shown". Checklist: scroll down, tap a link in the content, then tap a tab at once on the new page.
+- **No padding band** under a hidden bar, **no inner scroll container** (the document scrolls). The page's last content
   (the footer) gets bottom padding = the bar's height so nothing sits under the bar at the end of the page - page
   content, never a band on the bar.
-- **Keyboard** [no bar floating above the keyboard - iOS and Android alike]: the bar hides while a text field is focused,
-  in CSS: `body:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=file]),textarea,select,[contenteditable=true]):focus)`
-  → hidden (`:has` - Safari 15.4+, Chrome 105+; older browsers keep the bar, harmless). No JS, no blip.
-- **`--tab-bar-height`**: a custom property on `<html>`: the bar's height + its safe-area inset while the bar is **shown**,
-  **0 while it is hidden** (scroll-hide, keyboard, excluded route, desktop). Every bottom-anchored element adds it to
-  its `bottom` with a short transition matching the bar's, so it rides down with the bar instead of leaving a gap.
-  Static fallback in critical CSS (`0px` on ≥ 992, the bar's height below) so nothing jumps before JS.
-- **Elements lifted above the bar** (inventory from the code; each gets `bottom: calc(<today's value> + var(--tab-bar-height, 0px))`):
+- **One mechanism for state** (no inline styles from JS): the server sets `has-web-tab-bar` on `<html>` (pages with
+  the bar); the controller toggles only the class `tab-bar-hidden` on `<html>`. **CSS derives everything** from those
+  classes:
+  ```css
+  html { --tab-bar-height: 0px; }
+  @media (max-width: 991.98px) { html.has-web-tab-bar { --tab-bar-height: calc(56px + <safe-area inset>); } }
+  html.tab-bar-hidden { --tab-bar-height: 0px; }
+  @media (pointer: coarse) {
+    html:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=file]),textarea,select,[contenteditable=true]):focus):not(:has(.web-tab-bar :focus-within)) { --tab-bar-height: 0px; }
+  }
+  ```
+  and the bar itself is hidden whenever `--tab-bar-height` is 0 by the same selectors. Static values live in critical
+  CSS, so nothing jumps before JS.
+- **Keyboard** [no bar floating above the keyboard - iOS and Android alike]: the bar hides while a text field is focused
+  (the `:has()` rule above - Safari 15.4+, Chrome 105+; older browsers keep the bar, harmless). Scoped to
+  `(pointer: coarse)` so a mouse focus in a narrow desktop window or an autofocused field without a keyboard (site
+  search panel, multiscan tray, unlisted-puzzle form) does not hide it there; on iOS, where autofocus raises no
+  keyboard, the matrix checks those pages show the bar at load anyway or accepts the hidden bar with the field focused.
+  **Never hidden while focus is inside the bar** (keyboard and switch users). **Android Back closing the keyboard**
+  can leave the field focused: when `visualViewport.height` grows back to the full height while a field still has
+  focus, the controller adds `keyboard-closed` to `<html>`, a CSS rule with higher specificity than the `:has()` rule
+  restores the variable and the bar, and the class is removed on the next `focusin`. The field keeps its focus.
+- **Lifting**: fixed elements move up with `transform: translateY(calc(-1 * var(--tab-bar-height, 0px)))` with the
+  bar's duration and easing (compositor only; where an element already uses `transform`, the lift is composed into
+  it); sticky bottom elements use `bottom: var(--tab-bar-height, 0px)` (a sticky offset, no animation needed). Static
+  guard **`BottomAnchoredElementsTest`**: every `position: fixed|sticky` rule with a `bottom` - in SCSS (also when
+  `bottom:` sits far from `position:` in the same rule) and in inline `style=""` in templates - must use
+  `var(--tab-bar-height` or be on an allowlist with a reason (excluded route, modal-level z-index ≥ 1031, unused).
+- **Elements lifted above the bar** (persistent bars only; inventory from the code, the guard test keeps it complete):
 
   | Element | Where |
   |---|---|
   | Comparison launcher | `_comparison-entry.scss` (`.comparison-launcher`, its spacer) |
   | Collection selection bar | `_collection-selection.scss` (`.collection-selection-bar`) |
-  | Multiscan action bar + sheet | `_multiscan.scss` (`.multiscan-action-bar`, the unknown-list sheet) |
+  | Multiscan action bar + its sheet | `_multiscan.scss` (`.multiscan-action-bar`, the unknown-list sheet - the task names it) |
   | Toasts on phones | `app.scss` `.toast-container` (`bottom: 15px` < 768) |
   | Gallery selection bar (sticky) | `_galleries.scss` `.gallery-select-bar` |
   | Membership sticky CTA (sticky) | `_membership.scss` `.membership-sticky` |
-  | Chat composer | `_conversation-page.scss` `.conversation-composer` (lifted, as decided; the bar hides while its field has focus, so typing gets the full height) |
-  | Data import bars (inline styles) | `templates/data_import/add_list.html.twig` (`import-add-list-bar`), `_answer_said.html.twig` |
-  | XP recap sheet | `_xp-recap.scss` `.recap-sheet` |
-  | Player card sheet (phones) | `players/_card.scss` `.is-sheet` |
-  | Events filter sheet | `_events-page.scss` `.ev-sheet-panel` |
-  | Puzzle filter sheet | `_puzzle-search.scss` (`--puzzle-filters-keyboard`) |
+  | Chat composer | `_conversation-page.scss` `.conversation-composer` (lifted, as decided; while its field has focus the variable is 0, so the composer sits on the keyboard, not one bar above it) |
+  | Data import bars (inline styles) | `templates/data_import/add_list.html.twig` (`import-add-list-bar`), `_answer_said.html.twig`, `added_rows.html.twig:139` (`import-added-bar`, sticky, z-index 20) |
+  | `.btn-scroll-top` | `_buttons.scss:165` - no template uses it today: allowlisted as unused |
   | Seating, participants sheet, analytics studio, compete, displays | own full-screen tools - excluded routes, no lift needed (checked in the build) |
 
-  Bottom **sheets and modals** (Bootstrap modals, the site-search overlay, the dynamic modal) sit above the bar
-  (z-index ≥ 1050 > the bar's 1030) and are not lifted; while one is open the bar is covered, as in the apps.
-  The proposal also named a **cookie banner** and a **stopwatch pill**: the code has **neither** today (grep:
-  no cookie banner in `base.html.twig`, no running-stopwatch indicator outside the stopwatch pages) - open question 5.
+  **Modal sheets cover the bar and are not lifted** [iOS sheets and Material modal bottom sheets sit over the
+  navigation bar]: Bootstrap modals, the site-search overlay, the dynamic modal, the XP recap sheet (z 1045), the player
+  card sheet (1045), the events filter sheet (`$zindex-modal + 5`) and the puzzle filter sheet (checked in the build:
+  covered if its z-index is above the bar's 1030, lifted otherwise). While one is open the bar is covered, as in the
+  apps. The proposal's **cookie banner** and **stopwatch pill** do not exist in the code - nothing to lift
+  (Decisions); the guard test catches any future one.
+- **Content under the bar**: `html { scroll-padding-bottom: var(--tab-bar-height) }` (focus moved into view, `#anchor`
+  jumps, `scrollIntoView` - WCAG 2.4.11); below 992 px `.dropdown-menu` gets `z-index: 1035` (above the bar, below
+  modals) so a Popper dropdown that opens downward near the bottom (row "…" menus, marketplace actions) is never under
+  the bar; the phone top bar's notifications dropdown is checked at 320 px. Matrix: one page with an open dropdown
+  near the bottom.
 - **Excluded routes** (no tab bar; full-screen tools and sign-in): one mechanism - a page variable
   `{% set hide_tab_bar = true %}` at the template's top (like `hide_comparison_launcher`), plus pages that empty
   `block header` lose it automatically because the bar renders inside that block. Set in: `stopwatch.html.twig`
@@ -167,19 +242,36 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
   (`competition_display`), judge/live entry (`live_results/_layout`), analytics studio, print pages. A test lists them
   (`WebTabBarTest::EXCLUDED`).
 - **☰ = the site menu sheet** [the apps' ☰; one list for both]: a `<dialog>` opened with `showModal()` (native focus
-  trap, Esc, `::backdrop`; Android's Back closes it via a `popstate` guard), full height under the top bar on phones,
-  a 420 px right panel on tablets, containing the **same partials as the apps' ☰ sheet**: main tiles (Events,
+  trap, Esc, `::backdrop`), full height under the top bar on phones, a 420 px right panel on tablets, containing the
+  **same partials as the apps' ☰ sheet**: main tiles (Events,
   Leaderboards, Marketplace, Stopwatch, Scanning, Compare, Partner finder, Latest times, All achievements, Puzzle
   artists, Brands, Improve puzzles, WJPC; What next? for guests), Moderation + Admin tiles for those who have them,
   Learn chips (Getting started, How progress works, Guides, FAQ, Difficulty & rating, Feature requests, For organizers,
   For artists, For developers; Import guide for guests), Language (links to **the current page** in each locale, the
   web switcher's `routeParams*`), help/legal links (Send feedback, Help and support, Privacy, Terms, Data deletion,
-  Delete account for signed-in, Instagram, GitHub). The dialog's markup is **server-rendered in every phone page** (SEO
-  point 7: crawlable links, not a lazy frame); the dialog is closed (`display: none` until opened), so it costs HTML
-  bytes, not paint. Moderation counts reuse the header's one `admin_queue_counts()` result (no second statement).
+  Delete account for signed-in, Instagram, GitHub). No guest sign-in card (the top bar's Sign in and the Me tab are
+  there already).
+  - **Behaviour**: the backdrop **covers the tab bar** (the top layer of `showModal()`, as the apps' sheet does; the
+    proposal mockup that shows the bar under the sheet is superseded). The ☰ button sits under the backdrop, so a
+    **backdrop click closes** the dialog, and the dialog keeps its own ✕. `overscroll-behavior: contain` on the
+    dialog and the page's scroll locked while it is open (no scroll chaining on iOS, no scroll-hide reaction).
+  - **Android Back**: Chrome's CloseWatcher already closes a `showModal()` dialog on Back. The `popstate` guard (a
+    pushed history entry) is used **only when `!('CloseWatcher' in window)`**; the entry is removed (`history.back()`
+    or replaced) when the dialog closes by ✕/Esc/backdrop and before a link inside it is followed, so Back never needs
+    two presses. The guard state carries no `turbo` key and a restoration visit never reopens the dialog.
+  - **Server-rendered on every web page, desktop included** (the server cannot know the width; SEO point 7: crawlable
+    links, not a lazy frame); closed = `display: none`, so it costs HTML bytes, not paint - bytes measured on a desktop
+    and a phone page in the PR. For moderators the admin items render twice (utility key menu + dialog): ids and
+    `data-testid`s get a per-container prefix, never duplicated. Moderation counts reuse the header's one
+    `admin_queue_counts()` result (no second statement). Chips in the web dialog get a ≥ 44 px hit area (the apps'
+    `.native-menu-chip` is 36 px tall; the web overrides it), tiles get `:hover`/`:focus-visible` styles (the app CSS
+    has `:active` only).
 - **Me = the You page** (point 3 below). The tab bar's Me item is the player's picture (as the apps).
 - **Guests and SEO**: Leaderboards, Events, Marketplace are in the ☰ dialog's server-rendered markup and the footer on
-  phones; on desktop in the bar. No crawlable link becomes footer-only (`SiteNavigationLinksTest`).
+  phones; on desktop in the bar. No crawlable link becomes footer-only (`SiteNavigationLinksTest`, per container).
+- **Community leads to its sections**: the Community page (`/players`) already links Leaderboards (the spotlight's
+  "Fastest in the world/country →", `components/Players/People.html.twig`) and Events (the facts' upcoming events,
+  `Facts.html.twig`), so the Community tab lighting up on `ladder*`/`events` is honest; no new row is added.
 
 ### iOS app (Hotwire Native, `top-bar` shells and older)
 
@@ -190,8 +282,11 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
   · Your data · Account) [HIG grouped lists: short labelled sections read faster than one block of 14 tiles]; the items
   come from the shared list; the Getting started + How progress works chips **leave** the You page for the ☰ Learn
   chips; Membership sits in Account under the apps' D5 rules (status page for a member, store paywall only when the
-  binary sells - `sells_membership()`); Log out stays the page's own button. Server-only change, reaches the store
-  builds by deploy.
+  binary sells - `sells_membership()`); **Push notifications** joins Account as an apps-only item (the built
+  `push_notification_settings` page, today linked only from edit-profile under `is_native_app()` and from the push
+  card); Log out stays the page's `.native-menu-logout` row, now the last item of Account. Server-only change, reaches
+  the store builds by deploy. Before/after renders of `/native/en/menu`, `/native/en/more` and `/native/en/you` (iOS and
+  Android UAs, 320 and 390 px, en/de/ja) are diffed when the `.native-menu*` styles move (see "The web You page").
 - **☰ sheet** (`native_menu`): the main tiles first, the "Explore" heading **visually hidden** (kept for VoiceOver),
   then Moderation and Admin, then Learn (+ Getting started, How progress works for signed-in players), Language,
   help/legal, version. Guests keep the sign-in card on top (a framed card separates itself).
@@ -199,7 +294,7 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
   account" ("the site first, then you").
 - **Spanish tab label** `Puzles` → `Puzzles` in `ios/MySpeedPuzzling/es.lproj/Localizable.strings` (ships with the next
   batched build; no build triggered here) and `native_app.titles.puzzles` (server, at once - the bar title says
-  "Puzzles" while the tab label of today's binaries still says "Puzles" until that build; accepted, open question 8).
+  "Puzzles" while the tab label of today's binaries still says "Puzles" until that build; accepted - Decisions).
 
 ### Android app (Material 3 shell)
 
@@ -221,8 +316,13 @@ and the macro docblock are rewritten in the same change).
   `dropdown` (the older shells' header, below). The conditions stay where they are today (`insights_visible()`,
   `xp_system_visible()`, achievement/XP opt-outs, `viewer_unlisted.hasAny`, `is_web()`, membership /
   `sells_membership()` for the apps). The whitespace-reproducing flags (`nested`, `spacer`, `rel_first`, …) go - the
-  web dropdown they preserved is replaced by the panel. (A PHP list instead of the partial is open question 7 - not
-  assumed here.)
+  web dropdown they preserved is replaced by the panel. (A PHP list was considered and rejected - Decisions.)
+- **One label per item** (decided point 4: the same names): today the `tiles` mode prints an item's `short` label
+  (de "Kalender", "Importieren"; en "Import"; ja "カレンダー") while a dropdown prints the full one ("Aktivitätskalender",
+  "Import a spreadsheet"). From now on **every renderer prints the same label**: the tile label (the `short` one where an
+  item has it), so the apps' You page keeps the words it shows today and the panel, under its group heading
+  ("Your data → Import"), reads just as clearly. The `short`/full split disappears from the shared list (the frozen
+  legacy dropdown keeps its own copy). `AccountMenuParityTest` compares the label text, not only the routes.
 - **Groups and order** (the proposal's table; order and names tuned later by Jan):
 
   | Group (new keys) | Items |
@@ -230,7 +330,7 @@ and the macro docblock are rewritten in the same change).
   | Your puzzling `account_menu.groups.puzzling` | Statistics, Insights*, Activity calendar, My achievements*, My XP history*, Favorite puzzlers, Pairs & teams |
   | Your puzzles `account_menu.groups.puzzles` | Puzzle library, My galleries, What next?, Unlisted puzzles* |
   | Your data `account_menu.groups.data` | My data, Import a spreadsheet, Export data |
-  | Account `account_menu.groups.account` | Edit profile, Membership (web: always, with the Trial badge; apps: D5 rules), Referral Program (web only), Log out (web You page + desktop panel; the apps' You page keeps its own button) |
+  | Account `account_menu.groups.account` | Edit profile, Membership (web: always, with the Trial badge; apps: D5 rules - shown only when `activeMembership or sells_membership()`), Referral Program (web only), Push notifications (apps only, `is_native_app()`), Log out (the last row everywhere: the `.native-menu-logout` row on both You pages, the danger-styled last row of the panel) |
   | moves out | Getting started, How progress works → ☰ Learn chips (web ☰ + apps' ☰) and the desktop footer (already there) |
 
   `*` only when the feature is visible to the player (flags, opt-outs, as today). "My profile" is the card on top of
@@ -241,18 +341,20 @@ and the macro docblock are rewritten in the same change).
   `native/_legacy_header.html.twig`, and its avatar dropdown keeps today's flat order and bytes through a frozen copy
   of today's dropdown partial (`native/_legacy_account_dropdown.html.twig`, pinned by `NativeWebChromeTest` against a
   golden file) - the new group order applies to the panel and both You pages. `tile()` / `chip()` macros stay.
-- **Web-only tiles** on the You page ("tile forms" = tile variants of the web-only items): My profile via the card,
-  Referral Program, Log out (the same `logout` link as today, drawn as the page's danger-outlined Log out row like the
-  apps' button - nothing about how sign-out works changes).
+- **Web-only items** on the You page ("tile forms" = tile variants of the web-only items): My profile via the card,
+  Referral Program. **Log out is not web-only**: it is the `.native-menu-logout` row on both You pages (web and app)
+  and the last row of the panel - the same `logout` link as today, nothing about how sign-out works changes.
+  **Apps-only**: Push notifications. **Conditional in the apps**: Membership (D5).
 
 ## The web You page (point 3)
 
-- **Route**: new `you` (`YouController`, single action), localized paths like every web route - proposal: en `/en/me`,
-  es `/es/yo`, fr `/fr/moi`, de `/de/ich`, ja `/ja/マイページ`, cs without a prefix like the other Czech routes - but
-  cs `/ja` would collide with the Japanese homepage `/ja`, so cs needs another word (open question 1). Signed in:
+- **Route**: new `you` (`YouController`, single action), localized paths from the apps' tab words: en `/en/me`,
+  es `/es/yo`, fr `/fr/moi`, de `/de/ich`, ja `/ja/マイページ`, and cs **`/muj-prehled`** (cs has no prefix and "já"
+  would be `/ja`, the Japanese homepage) - decided. `LocalizedRoutesTest` proves no collision. Signed in:
   `you.html.twig`; guest: redirect to `login` with `return` = the You page. `noindex` (meta + `X-Robots-Tag`), disallowed
   in `public/robots.txt` like `my_profile` (`Disallow: /en/my-profile`, … - add the six You paths). Desktop: the same page (reached by URL only; the panel is the desktop's entry),
-  laid out as a centred 4-column grid ≥ 992 px.
+  laid out as a centred 4-column grid ≥ 992 px; at 576-991 px the tile grid is capped at 600 px and centred (like the
+  tab bar), so two tiles never stretch across a tablet.
 - **In the apps** the web route is never linked; if an app opens it (pasted link), it renders the same template
   (`native_you` stays the Me tab's start URL). `NativeSnapshotPolicy` classification is opt-in per route; `you` stays
   unclassified (never visited in the apps) unless the build finds a test that requires it.
@@ -261,7 +363,10 @@ and the macro docblock are rewritten in the same change).
   5-568) - the menu parts (`.native-menu`, `-me`, `-tiles`, `-tile`, `-chips`, `-chip`, `-languages`, `-links`,
   `-logout`, `-heading`) move to a new unscoped `_site-menu.scss` (same rules, the native-only bits stay), so the web You
   page and the web ☰ dialog share them; `native_menu_controller.js` (one-column fallback for long words / large text)
-  runs on the web too.
+  runs on the web too. Unscoping lowers the rules' specificity, so app-only overrides under `html.native-app` (sheet
+  paddings, `native-menu-slim`, `native-menu-page`, the tile press colour) are re-checked: **before/after renders** of
+  `/native/en/menu`, `/native/en/more`, `/native/en/you` with the iOS and Android UAs at 320 and 390 px in de and ja are
+  diffed (pixel diff; any change outside the decided order/headings is a bug).
 
 ## Naming (point 6)
 
@@ -270,24 +375,32 @@ and the macro docblock are rewritten in the same change).
 | `menu.hub` | Hub → **Home** | cs Domů, de Start, es Inicio, fr Accueil, ja ホーム (= `native_app.titles.home`) |
 | `homepage.hero.hub` | Go to your hub → **Go to Home** | all 6 |
 | `hub.title` | Hub → **Home** | all 6 |
-| `hub.meta.title` | Speed Puzzling Hub – Latest Results → **Home – Latest Speed Puzzling Results** | all 6, keep the search words ("latest results") |
-| `hub.meta.description` | "Speed puzzling hub with …" → reworded without "hub", and without "player rankings, puzzle statistics" (they left Home in phase 1) | all 6 |
+| `hub.meta.title` | Speed Puzzling Hub – Latest Results → **Home – Latest Speed Puzzling Results** | all 6 |
+| `hub.meta.description` | "Speed puzzling hub with …" → reworded without "hub", without "player rankings, puzzle statistics" (they left Home in phase 1) and without "see who's solving fastest" (es "Ve quién resuelve más rápido", cs "Zjisti kdo skládá nejrychleji"): Track + community tone, e.g. "Catch up on what puzzlers around the world just finished." | all 6; `hub.html.twig` is `noindex, follow`, so title and description are SEO-neutral |
 | `onboarding.guide.to_hub` | Go to my Hub → **Go to Home** | all 6 |
 | `onboarding.guide.steps.favorites.text` | "… show up in your Hub" → **"… show up on Home"** | all 6 |
-| `onboarding.guide.steps.*.where` | "Main menu → Leaderboard / Community" | reworded to the new places ("Community tab → Leaderboards" / "Community") in all 6 |
-| `ladder.link_to_hub` | "Looking for most solved puzzle or most active players? We moved it to the new Hub!" | **false since phase 1** (Most solved removed, Most active on Community) → delete the key and its line in `ladder.html.twig` (open question 9) |
+| `onboarding.guide.steps.*.where` | "Main menu → Leaderboard" / "Main menu → Community" | **"Main menu → Leaderboards"** (the bar on desktop, ☰ on phone web and in the apps - true on all three) and **"Community"** alone (a bar link on desktop, a tab on phones and in the apps) in all 6 |
+| `ladder.link_to_hub` | "Looking for most solved puzzle or most active players? We moved it to the new Hub!" | **false since phase 1** (Most solved removed, Most active on Community) → delete the key and its line in `ladder.html.twig` (decided) |
 | `menu.puzzles_overview` | Puzzle → **Puzzles** | cs Puzzle, de Puzzles, es Puzzles, fr Puzzles, ja パズル |
 | `menu.puzzle_add` | es Agregar → **Añadir** | other locales unchanged |
 | `menu.events_short` (new) | Events | de **Events**, cs Eventy, es Eventos, fr Événements, ja イベント |
 | `marketplace.title` | (exists) | replaces the hard-coded "Marketplace" in the bar |
 | `native_app.titles.puzzles` | es Puzles → **Puzzles** | the apps' bar titles |
 | `account_menu.groups.{puzzling,puzzles,data,account}` (new) | Your puzzling · Your puzzles · Your data · Account | de: Dein Puzzeln, Deine Puzzles, Deine Daten, Konto; others drafted in the build |
+| Push notifications item | (exists) `native_app.push.settings_link` | reused as the apps-only Account item's label |
 | `feedback_hint.moved` (new) | Send feedback moved here | + `forms.close` for the × |
 | `menu.messages` (new) | Messages | the badge's `aria-label` is hard-coded English today (`messaging/_unread_badge.html.twig`) |
 | `menu.menu` (new) | Menu | the ☰ button's and dialog's label |
 
-URLs stay (`/hub`, `/es/centro`, `/ja/ハブ`, …): no redirects, as in phase 1. Spanish body text: 48 other "puzles"
-(any case) in `messages.es.yml` besides the tab title, + 3 in `emails.es.yml` - open question 2.
+URLs stay (`/hub`, `/es/centro`, `/ja/ハブ`, …): no redirects, as in phase 1. **Spanish "Puzzles" everywhere is
+decided** (Jan's round-2 pick, proposal Q5): every "puzles"/"Puzles" (any case; 44 lines in `messages.es.yml` besides
+the tab title, 3 in `emails.es.yml` - recount in the build) becomes "puzzles"/"Puzzles" in this PR. Many are titles of
+indexed brand pages: no URL changes, so the risk is low; a Search Console before/after for the es brand pages is
+noted in the rollout. **Two pins**: `NavigationWordsTest` asserts in all 6 locales `menu.hub` == `native_app.titles.home`,
+`menu.puzzles_overview` == `native_app.titles.puzzles`, `menu.puzzle_add` == `native_app.titles.add` (or the keys the
+shells use), `menu.community` == `native_app.titles.community`; and that no translation value in any locale still says
+"Hub"/"hub"/"ハブ" as a word (GitHub allowed; e.g. de `homepage.hero.hub` "Zum Hub", ja `…favorites.text` "ハブに表示されます")
+and no es value says "puzles".
 
 ## Files to add or change
 
@@ -302,13 +415,19 @@ URLs stay (`/hub`, `/es/centro`, `/ja/ハブ`, …): no redirects, as in phase 1
   - community: `players`, `players_per_country`, `player_profile` (another player), `ladder*`, `events`, `event_*`,
     `recent_activity`, `comparison`, `partner_finder`, `badges_overview`, `wjpc_hub`
   - me: `you`, `player_profile` / `player_statistics` / `activity_calendar` / … **of the viewer**, every account-list
-    route, `edit_profile`, `membership`, `affiliate_dashboard` (Messages and Notifications: no place - open question 6)
+    route, `edit_profile`, `membership`, `affiliate_dashboard`, `push_notification_settings` (Messages and
+    Notifications: no place - decided)
   - anything else: no active place. (Desktop marks the specific link - Marketplace, Leaderboards, Events - when the
     route is theirs.) `NavigationPlaceTest` pins the table.
 - `src/Controller/YouController.php` + `templates/you.html.twig` (moved from `native/you.html.twig`).
+- `src/Value/FeedbackMovedHint.php` (the `UNTIL` constant) + `templates/_feedback_link.html.twig` (one feedback link for
+  the bar, the top bar and the ☰ help links).
 - `templates/_site_header.html.twig` (the new web header: utility row, desktop bar, phone top bar - **one** set of
   Messages/Notifications elements for all widths, CSS decides placement: `#unread-badge-container` is replaced by the
-  Mercure stream by id and the notifications dropdown controller binds once, so they must not be rendered twice),
+  Mercure stream by id and the notifications dropdown controller binds once, so they must not be rendered twice; the
+  id `unread-badge-container`, the Mercure `target="unread-badge-container"` and the count element `.navbar-tool-label`
+  are **kept**, because `BlocklistCanaryTest:384` and `NativeChromeTest:327/358` select them - if the markup must
+  change, those canaries move to the new selector in the same commit and are never weakened),
   `_account_menu_panel.html.twig`, `_web_tab_bar.html.twig`, `_site_menu_dialog.html.twig`, `_tab_icon.html.twig`
   (inline SVGs: Phosphor house/users/user-circle regular+fill, Lucide puzzle via `_puzzle_icon.html.twig`), the
   Phosphor MIT notice in `assets/icons/phosphor/` (like `assets/icons/lucide/`).
@@ -316,9 +435,12 @@ URLs stay (`/hub`, `/es/centro`, `/ja/ハブ`, …): no redirects, as in phase 1
   for shells without `button`, unchanged output).
 - Partials extracted from `native/more.html.twig`: `_site_menu/_main_tiles.html.twig`, `_moderation.html.twig`,
   `_learn_chips.html.twig`, `_language.html.twig`, `_help_links.html.twig` (each takes the target: `app` | `web`).
-- `assets/controllers/web_tab_bar_controller.js` (scroll-hide on iOS WebKit only, sets `--tab-bar-height`, ends at
-  `turbo:before-render`; passive listeners; no layout reads in the scroll handler beyond `scrollY`/`innerHeight`),
-  `site_menu_controller.js` (open/close the dialog, Back closes it, focus return), `feedback_hint_controller.js`.
+- `assets/controllers/web_tab_bar_controller.js` (toolbar-following hide by viewport measurement + the iPhone WebKit
+  fallback; toggles only the `tab-bar-hidden` / `keyboard-closed` classes on `<html>`, never an inline style; state from
+  the viewport on `turbo:load` and `pageshow`; passive listeners; no layout reads beyond
+  `scrollY`/`innerHeight`/`visualViewport`), `site_menu_controller.js` (open/close the dialog, backdrop click, scroll
+  lock, the CloseWatcher-aware Back guard, focus return), `feedback_hint_controller.js`.
+- `tests/BottomAnchoredElementsTest.php`, `tests/NavigationWordsTest.php` (see "Tests").
 - `assets/styles/_site-header.scss`, `_web-tab-bar.scss`, `_site-menu.scss` (moved `.native-menu*` parts).
 - `.claude/rules/features/navigation.md` with `paths:` (base header partials, the navigation services, the tab bar and
   menu templates/controllers/styles, this doc) - `mobile-apps.md` is at 34,991 characters, at the 35,000 budget of
@@ -331,19 +453,23 @@ URLs stay (`/hub`, `/es/centro`, `/ja/ハブ`, …): no redirects, as in phase 1
 - `templates/base.html.twig`: `{% block header %}` → `is_web()` ? `_site_header` + `_web_tab_bar` (unless
   `hide_tab_bar`) : today's app branches (`native/_legacy_header`, none for `button` shells/modal pages); critical
   inline CSS: the new header skeleton, the tab bar skeleton (fixed, height, hidden ≥ 992), the new `--header-height`
-  fallbacks (today 101/97 px) and `--tab-bar-height`; `body` class `has-web-tab-bar` (server-side, never the JS class);
-  the footer bottom padding.
+  fallbacks (today 101/97 px; one value per layout) and the `--tab-bar-height` rules; `<html>` class `has-web-tab-bar`
+  (server-side; JS only toggles `tab-bar-hidden`/`keyboard-closed`); `scroll-padding-bottom`; the footer bottom padding.
 - `templates/native/more.html.twig`: order (main tiles first, Explore heading `visually-hidden`, Moderation/Admin, Learn
   + the two chips for signed-in, language, help); `/more`: main list above the player card; uses the new partials.
 - `templates/native/you.html.twig` → `you.html.twig` (groups, headings, no Learn chips).
 - `templates/_footer.html.twig`: keep Getting started / How progress works (already there), drop nothing crawlable.
+  Getting started leaves the avatar menu, so on desktop it is reached through the footer, the Getting started card on
+  Home, the FAQ, the statistics empty state and the registration welcome page (all link it today) - onboarding keeps
+  its reach.
 - `templates/messaging/_unread_badge.html.twig`: translated `aria-label`.
-- Bottom-anchored styles of the table above; `stopwatch.html.twig`, `round_stopwatch.html.twig`, `_auth_layout.html.twig`
-  (`hide_tab_bar`).
+- Bottom-anchored styles of the table above (incl. `data_import/added_rows.html.twig`); `stopwatch.html.twig`,
+  `round_stopwatch.html.twig`, `_auth_layout.html.twig` (`hide_tab_bar`); `app.scss` (dropdown z-index < 992).
 - Translations (table above), `ios/.../es.lproj/Localizable.strings`, `android/.../values-es/strings.xml`.
 - `public/robots.txt` (disallow the six You paths).
-- Docs: this file's "As built", `README.md` status, `docs/features/mobile-apps/native-chrome.md` ("You page", "Menu
-  sheet" sections), `docs/TODO.md` (the hint's removal; the October navigation leftovers).
+- Docs: this file's "As built" (including the matrix's pass/fail table - the scratchpad is ephemeral), `README.md`
+  status, `docs/features/mobile-apps/native-chrome.md` ("You page", "Menu sheet" sections), `docs/TODO.md` (the hint's
+  removal on `FeedbackMovedHint::UNTIL`; the 2-week metrics check; the October navigation leftovers).
 
 ### Delete
 - The whitespace flags and the web `dropdown` branch of `_account_menu_macros.html.twig` (the legacy copy keeps its
@@ -357,7 +483,8 @@ the viewer's own data** (picture, name, code, membership, unread counts) and sta
 gains a surface**: every rule in `.claude/rules/queries.md` (blocked players, private players, times that need
 verification, tracker-less results, series picks, drafts, custom values, shared collections and galleries, copy
 photos) is about statements returning other players' or events' data, and these surfaces run none;
-the unread counts stay the header's existing queries (already covered by `BlocklistCanaryTest` via the badge counts).
+the unread counts stay the header's existing queries (already covered by `BlocklistCanaryTest:384` and
+`NativeChromeTest:327/358` via `#unread-badge-container .navbar-tool-label` - kept, see "Files to add").
 The rules that do apply:
 - `NativeAppPurchaseCanaryTest` / D5: nothing priced or purchasable reaches an app (Membership in the apps' Account
   group = D5 rules; Referral Program web only); the web You page may show the Trial badge and link Membership.
@@ -378,14 +505,16 @@ The rules that do apply:
 
 - No HTTP or app-level cache changes. Guest pages stay session-free (no `app.session` read in the header - the hint and
   the scroll state live in the browser).
-- Turbo Drive: the tab bar re-renders with each page (active state changes); it is **not** `data-turbo-permanent`. A
-  new page starts with the bar shown. Snapshot cache stays off on the web.
+- Turbo Drive: the tab bar re-renders with each page (active state changes); it is **not** `data-turbo-permanent`.
+  A new page takes the bar's state **from the viewport** (shown only while the browser toolbar is expanded), on
+  `turbo:load` and on `pageshow` from the bfcache - never "shown" by default. Snapshot cache stays off on the web.
 - Service worker: no `CACHE_VERSION` bump (only content-hashed `/build` assets change).
 - The apps' page cache (`NativeSnapshotPolicy`) unaffected except the new `you` route classification.
 
 ## Translations (all 6 locales: en, cs, de, es, fr, ja)
 
 New keys: `account_menu.groups.*` (4), `menu.events_short`, `menu.messages`, `menu.menu`, `feedback_hint.moved`,
+(Push notifications reuses `native_app.push.settings_link`), every es "puzles" → "puzzles" (decided),
 (no "Everything about you" - variant C). Changed: `menu.hub`, `homepage.hero.hub`, `hub.title`, `hub.meta.*`,
 `onboarding.guide.to_hub`, `onboarding.guide.steps.favorites.text`, the onboarding `where:` lines,
 `menu.puzzles_overview`, es `menu.puzzle_add`, es `native_app.titles.puzzles`. Removed: `ladder.link_to_hub`.
@@ -397,20 +526,36 @@ back to English). Words fixed on purpose (`.claude/rules/translations.md`) are r
 - **`WebTabBarTest`** (new): the bar renders on a web page with 5 items in order, labels per locale (6), the right item
   `aria-current` per route (table sample); guests' Me → login with return; **iOS and Android app user agents (with and
   without `button`, `top-bar`) render no `[data-testid="web-tab-bar"]` and no `_site_header`** (the "no second tab bar"
-  guard); `EXCLUDED` routes render no bar; the add-result page renders the bar and the keyboard-hide hook.
+  guard); `EXCLUDED` routes render no bar; guest Add/Me/Stopwatch/feedback links carry `rel="nofollow"`; **the
+  add-result guards**: `puzzle_add` and `finish_stopwatch` render the bar with Add active and `<html>` carries
+  `has-web-tab-bar`; the form's submit button is not inside any `position: fixed` container; the built CSS
+  (`public/build/*.css`, or the SCSS source when the build is absent in CI) contains the `:has(…:focus)` keyboard rule
+  under `(pointer: coarse)` and the footer padding equals the bar's height variable.
 - **`WebSiteHeaderTest`** (new): desktop place links are plain `<a href>` for guests (Home, Puzzles, Marketplace,
   Community, Leaderboards, Events); German bar says "Events"; Marketplace translated in 6 locales; no guest bell;
-  feedback icon present, the utility row has no feedback link; Stopwatch only signed in; Messages/Notifications exist
-  once in the DOM (no duplicate ids).
+  feedback icon present with `url` = the current page, `modal-frame` for signed-in, `rel="nofollow"`, no `url` under
+  `no_analytics`; the utility row has no feedback link; the hint only for signed-in players; Stopwatch only signed in;
+  Messages/Notifications exist once in the DOM; **no duplicate `id` or `data-testid` on any page** (moderator and admin
+  included - the admin items render in the key menu and the ☰ dialog).
 - **`SiteMenuDialogTest`** (new): the ☰ dialog's links are in the server HTML for guests (SEO), moderator/admin tiles
-  only for them, the dot only with items in a queue, language links point to the current page in other locales.
-- **`SiteNavigationLinksTest`** (new): every link the old web header had is in the new bar, the ☰ dialog, the You page
-  or the footer - or listed with a reason (the October `NativeMorePageTest` style).
+  only for them with their counts, no dot on ☰, language links point to the current page in other locales.
+- **`SiteNavigationLinksTest`** (new, **per container and audience**, because one HTML serves every width and CSS
+  hides the utility row < 992): for guest, player and moderator, every link the old web header had is reachable in
+  the **phone set** (top bar, tab bar, ☰ dialog, You page, footer) **and** in the **desktop set** (bar, utility row,
+  avatar panel, footer) - each container selected by its own `data-testid`, never "anywhere in the DOM" - or listed
+  with a reason. No crawlable link (guests) is footer-only in either set.
 - **`YouPageTest`** (new): web 200 signed in, guest → login, `noindex`, four group headings in order, web-only items
-  present on the web and absent in the apps.
+  present on the web and absent in the apps, Push notifications only in the apps.
 - **`AccountMenuParityTest`** (rewrites `NativeAccountMenuParityTest`): desktop panel == web You page == apps' You page
-  (minus documented `WEB_ONLY`: Referral, Log out tile; `APP_ONLY`: none now that Membership is in both), same
-  groups, same order; `/more` of older shells == the list.
+  by **route, label text, group and order** (Log out included in all three, last), minus the documented sets
+  `WEB_ONLY` = {My profile tile/card link, Referral Program}, `APP_ONLY` = {Push notifications}, and the documented
+  conditional `APP_CONDITIONAL` = {Membership: present in the apps only when `activeMembership or sells_membership()`
+  (D5) - asserted both ways with a binary that sells and one that does not}; `/more` of older shells == the list.
+- **`BottomAnchoredElementsTest`** (new, static): every `position: fixed|sticky` rule with `bottom` in `assets/styles`
+  (the whole rule block, wherever `bottom:` sits) and in inline `style=""` of templates uses `var(--tab-bar-height` or
+  is on an allowlist with a reason (excluded route / modal-level z-index / unused).
+- **`NavigationWordsTest`** (new): web bar words == the apps' tab words in 6 locales; no "Hub"/"hub"/"ハブ" word left in
+  any locale's values (GitHub allowed); no es "puzles".
 - **`NativeMorePageTest`**: order assertions (sheet: main tiles before Moderation before Admin before Learn; the
   Explore heading is `visually-hidden`; `/more`: main list before the player card; Learn has Getting started + How
   progress works for a signed-in slim sheet); `NOT_ON_THE_MORE_PAGE` updated (`you`).
@@ -424,9 +569,11 @@ back to English). Words fixed on purpose (`.claude/rules/translations.md`) are r
 - Existing tests that read the header (`PlayerHeaderTest`, `SiteFooterTest`, `StartFreeTrialControllerTest`,
   `ContactControllerTest`, `TimeVerificationControllerTest`, `ConversationBringToEventTest`,
   `PlayerSolvedPuzzlesPlacingTest`) are updated where they select old header markup - never weakened.
-- **Add-result form with the bar** (CLAUDE memory: the form must never break): `puzzle_add` handlers untouched; a
-  headless render at 390 px with the time field focused (bar hidden, nothing covering the submit button) and blurred
-  (bar shown, submit reachable above it) in the matrix; the existing add-result tests stay green.
+- **Add-result form with the bar** (CLAUDE memory: the form must never break): `puzzle_add` handlers untouched; the CI
+  guards in `WebTabBarTest` (above); a headless render at 390 px, 375×667 and 320×568 with the time field focused (bar
+  hidden, `--tab-bar-height` 0, nothing covering the submit button) and blurred (bar shown, submit reachable above it)
+  in the matrix, **with the iOS Safari and the Android Chrome user agents** (touch emulation on, so `pointer: coarse`
+  applies); the existing add-result tests stay green.
 
 ## Verification (point 8)
 
@@ -435,94 +582,154 @@ back to English). Words fixed on purpose (`.claude/rules/translations.md`) are r
   panel per locale at 390 / 1280). Phone widths through the iframe wrapper (Chrome's minimum window width), crop with
   `sips`. A cell passes when: bar/top bar fit, every label whole, no overlap of places/tools/utility row, no horizontal
   scroll; measured by script (`getBoundingClientRect` overlaps, `scrollWidth`), screenshots + `result.json` in
-  `scratchpad/home-feed/phase-1b/matrix/`. Fix until 108/108.
-- **Japanese at 992 px** (11 px spare with macOS Hiragino in the proposal): note for Jan to check one Windows machine
-  (Yu Gothic/Meiryo are wider); fallback "マーケット" for Marketplace in the bar (open question 4).
+  `scratchpad/home-feed/phase-1b/matrix/`; the pass/fail table is copied into this doc's "As built" and the PR body.
+  Fix until 108/108. Also pass criteria: every tap target ≥ 44 px, a visible `:focus-visible` ring on the bar's and
+  the tab bar's controls, contrast computed from the rendered colours (≥ 4.5:1 text, ≥ 3:1 icons).
+- **"Signed in" = the worst case**: an admin with the key menu, the Trial badge, two-digit unread badges, and Insights,
+  XP and Unlisted visible.
+- **Desktop second pass, Windows-like**: the desktop cells (992, 1024, 1280, 1440) run again with a forced 17 px
+  scrollbar (`html{overflow-y:scroll}` + `::-webkit-scrollbar{width:17px}`) and with Rubik blocked (the fonts are
+  `font-display: optional`, so a first visit often renders in the system font). **Pre-approved fallback** if a cell
+  fails: ja "マーケット" for Marketplace in the bar (proposal Q8, accepted by Jan); tighter gaps at 992-1099 px are a
+  plain layout fix. Anything beyond that (hiding Stopwatch, moving the breakpoint) is not pre-approved: it goes to Jan
+  with the failing screenshot.
+- **Japanese at 992 px** (11 px spare with macOS Hiragino in the proposal): still a note for Jan to check one real
+  Windows machine (Yu Gothic/Meiryo).
+- **Extra cells**: 280 px and 200 % text size (labels wrap or icons only, never clipped); landscape 844×390; portrait
+  375×667 and 320×568 (add-result form, ☰ dialog, You page); one page with an open dropdown near the bottom; the
+  notifications dropdown at 320 px.
 - App renders (iOS and Android user agents) of `/native/en/menu`, `/native/en/more`, `/native/en/you`: no web bar,
-  new order, headings.
+  new order, headings - plus the before/after pixel diff of the moved `.native-menu*` styles (320/390, de/ja).
+- **Bytes**: the server-rendered ☰ dialog measured on a desktop page and a phone page (FAQ, guest and admin).
 
 ## Phone-test checklist for the PR body (point 9)
 
-Jan tests from the worktree's preview over the LAN before merge (iPhone Safari, Android Chrome):
-1. The first tap on a tab is never swallowed (scroll down, scroll up a little, tap Puzzles at once).
-2. The bar slides away with Safari's folding toolbar and comes back with it; no grey band, no flicker.
-3. Add-result form: tap the time field → keyboard, the bar is gone; dismiss → the bar is back; submit works.
-4. Bottom sheets and selection bars (library selection, multiscan, comparison launcher, toasts) sit above the bar.
-5. ☰ opens and closes (✕, backdrop, Android Back); language switch keeps the page.
-6. The apps (store builds): no second tab bar anywhere; the You page shows four headings; ☰ starts with the main tiles.
-7. Installed to the home screen (PWA): the bar stays put.
+Jan tests from the worktree's preview over the LAN before merge (`-p 0.0.0.0:18092:8000`, plain http, scratch DB with
+fixtures - started for the test session and stopped right after). Devices: iPhone (Safari), Android (Chrome), an iPad.
+1. **First tap never swallowed**: scroll down, scroll up a little, tap Puzzles at once - in each Safari tab layout
+   (Settings > Safari > Tabs: **Compact, Bottom, Top**).
+2. **Turbo visit with the toolbar folded**: scroll down a long page, tap a link in the content, then tap a tab at once
+   on the new page.
+3. The bar slides away with Safari's folding toolbar and comes back with it; no grey band, no flicker.
+4. **Add-result form**: tap the time field → keyboard, the bar is gone (iOS and Android); close the keyboard (Android:
+   with Back too) → the bar is back; submit works; nothing covers the submit button.
+5. Bottom sheets and selection bars (library selection, multiscan, comparison launcher, toasts, chat composer) sit
+   above the bar; modal sheets (filters, player card) cover it.
+6. A "…" dropdown near the bottom of a list opens above the bar.
+7. ☰ opens and closes (✕, backdrop, Android Back - one press, never two); language switch keeps the page.
+8. **Android Chrome with the bottom address bar** (Settings > Address bar > Bottom) and **Samsung Internet**: the bar
+   follows the toolbar, no swallowed taps.
+9. **Landscape** on the phone: the compact bar, nothing under the notch.
+10. **Text zoom 150 %** (Safari aA / Chrome zoom): labels whole or icons only, nothing clipped.
+11. **iPad** portrait (phone layout, the bar permanent) and landscape (the desktop bar).
+12. **VoiceOver / TalkBack** quick pass: every place is reachable through the top bar and ☰ even while the bar is
+    hidden by a scroll.
+13. The apps (store builds): no second tab bar anywhere; the You page shows four headings and Push notifications in
+    Account; ☰ starts with the main tiles.
+14. Installed to the home screen (PWA): the bar stays put - **after the deploy** (http on the LAN has no service worker
+    and no standalone mode), listed in `docs/TODO.md`.
 
-## Rollout and feature flag
+## Rollout, success and revert criteria
 
 - **No feature flag** (Jan: no kill switch, no fallback). `docs/features/feature_flags.md` gets no entry; this doc
   records the decision. Rollback = revert the merge commit.
 - One draft PR from `web-nav-home-community`, based on #680's branch (merge order: #680 first, then rebase onto
   `main`). Web-visible: waits for Jan's OK. The apps get the server-side changes (You page, ☰ order, Home/Puzzles
   words) with the deploy; the Spanish tab string with the next batched app build (not triggered).
-- Deploy timing: outside the busy evening hours; watch Sentry and the feedback count for two weeks (the moved feedback
-  icon).
+- **The revert stays clean**: Phase 2 (the feed) may be built and merged during the two-week watch, but it does not
+  edit this phase's navigation files (`_site_header`, `_web_tab_bar`, `_site_menu_dialog`, `_account_menu_*`,
+  `you.html.twig`, the navigation SCSS/JS, `NavigationPlace`); if it must, it waits until the watch ends.
+- Deploy timing: outside the busy evening hours.
+- **Baseline and watch** (owner: the Claude session that deploys, from production read-only data; reported to Jan in
+  the PR thread on day 3, day 7 and day 14 after the deploy; a `docs/TODO.md` item holds the dates). Baseline = the
+  same weekdays of the two weeks before the deploy:
+  - feedback messages per day;
+  - results added per day from phone web (activity analytics: web, viewport < 992 / mobile UA);
+  - trial starts and Membership page views from phone web;
+  - guest registrations from phones;
+  - Sentry: new issues from the navigation controllers or on the add-result page.
+- **Triggers**:
+  - **Revert at once**: a swallowed-tap or blocked add-result bug confirmed on a real device that cannot be fixed
+    forward the same day; results added from phone web down more than 20 % against the baseline for 3 days in a row.
+  - **Fix forward**: feedback per day down more than 30 % → the proposal's contingency, the word "Send feedback" next
+    to the icon at ≥ 1400 px; a new Sentry issue → fixed in a follow-up.
+  - **Ask Jan** (money): trial starts or Membership views from phone web down more than 20 %, or guest registrations
+    from phones down more than 20 % → the data goes to Jan with the options (a dot on the Me tab while a trial is
+    available, a Membership tile on the You page's top, or a revert); no change on our own.
+- **Spanish SEO**: a Search Console snapshot of the es brand pages (clicks, impressions, position) before the deploy and
+  after 14 days - the "puzles" → "puzzles" titles change, URLs do not.
 
 ## Build order (inside the phase)
 
-1. Groups in `_account_menu_items.html.twig` + the legacy header/dropdown copies + parity tests (red → green).
+0. **Device spike** (Jan's iPhone, the three Safari tab layouts): does `innerHeight`/`visualViewport.height` change
+   when Safari folds? Fallback ready either way; if neither works, stop and ask Jan.
+1. Groups in `_account_menu_items.html.twig` (one label per item, Push notifications, Log out in Account) + the legacy
+   header/dropdown copies + parity tests (red → green).
 2. `NavigationPlace` + tests.
-3. `.native-menu*` styles out of `html.native-app`; ☰ partials; apps' ☰ order + You page headings (server-only app
-   changes, `NativeMorePageTest` order).
-4. Web header partial (desktop bar + utility row + phone top bar), legacy header partial for old shells.
-5. Tab bar + `--tab-bar-height` + lifted elements + exclusions + keyboard rule.
+3. Before-renders of the apps' menu pages; `.native-menu*` styles out of `html.native-app`; ☰ partials; apps' ☰ order +
+   You page headings (server-only app changes, `NativeMorePageTest` order); after-renders + diff.
+4. Web header partial (desktop bar + utility row + phone top bar, the feedback partial, the hint), legacy header partial
+   for old shells.
+5. Tab bar + `--tab-bar-height` classes + lifted elements + `BottomAnchoredElementsTest` + exclusions + keyboard rule +
+   landscape/zoom rules + dropdown/scroll-padding.
 6. ☰ dialog on the web; web You page route.
-7. Translations (Hub → Home, Puzzles, new keys) in 6 locales; native strings.
-8. Matrix + add-form check + fixes; golden re-record; docs, rule file, CLAUDE.md row.
-9. Quality gates (phpstan, cs-fix, paratest, schema:validate, cache:warmup), PR with the checklist.
+7. Translations (Hub → Home, Puzzles everywhere in es, new keys) in 6 locales; native strings; `NavigationWordsTest`.
+8. Matrix (incl. the Windows-like desktop pass and the extra cells) + add-form check + fixes; golden re-record; docs,
+   rule file, CLAUDE.md row.
+9. Quality gates (phpstan, cs-fix, paratest, schema:validate, cache:warmup), PR with the checklist and the matrix table.
 
 ## Risks
 
 | Risk | Mitigation |
 |---|---|
-| iOS Safari swallows the first tap / the bar lags Safari's toolbar (the reason we avoided a bottom bar) | bar only while the toolbar is expanded; compositor-only transform; Jan's real-device test before merge; no kill switch, so a revert is the fallback |
+| iOS Safari swallows the first tap / the bar lags Safari's toolbar (the reason we avoided a bottom bar) | bar only while the toolbar is expanded (measured, plus the iPhone fallback); compositor-only transform; build step 0 on a device; Jan's real-device test before merge; no kill switch, so a revert is the fallback |
+| The toolbar signal does not change in iOS 26 Compact | the scroll-direction + delay fallback; if neither works, stop and ask Jan |
+| Turbo visit while Safari's toolbar is folded | the state comes from the viewport on `turbo:load`/`pageshow`, never "shown" by default; checklist item 2 |
 | Safari 26's floating toolbar tints from fixed bottom content | `visibility: hidden` when hidden; solid white bar background with a hairline |
-| A fixed bottom element missed in the inventory sits under the bar | the inventory above + a matrix pass over pages with bottom bars; `--tab-bar-height` is one variable to add |
+| A fixed bottom element missed in the inventory sits under the bar | `BottomAnchoredElementsTest` (static, SCSS + inline styles, allowlist with reasons) |
+| Keyboard open but `--tab-bar-height` still full (lifted bars float above the keyboard) | one mechanism: classes on `<html>`, CSS derives the variable, the `:has()` focus rule zeroes it; no inline style from JS |
 | The apps get a second bar or the new header | `is_web()` only, `WebTabBarTest` app UA cases, legacy header partial unchanged |
-| Duplicate ids for Messages/Notifications if desktop and phone headers are separate markup | one header, CSS placement; `WebSiteHeaderTest` checks one of each |
-| Header markup change breaks tests/goldens | update with intent; goldens re-recorded and named |
-| Japanese/German labels overflow at 992 px on Windows fonts | short keys; Windows check by Jan; "マーケット" fallback |
-| Page weight of the server-rendered ☰ dialog on every page | ~40 links, closed `<dialog>`; measured in the PR (bytes before/after on FAQ) |
-| CLS from the bar or a changed header height | critical CSS skeleton + fallbacks; Lighthouse CLS on hub/puzzle detail before/after |
-| Turbo Drive and the scroll-hide state | the controller resets on `turbo:load`; a new page starts shown |
+| Unscoped `.native-menu*` styles change the apps' sheets | before/after pixel diff of the apps' menu pages |
+| Duplicate ids for Messages/Notifications or the admin items | one header, CSS placement; per-container prefixes; `WebSiteHeaderTest` checks for duplicate ids/testids |
+| Header markup change breaks tests/goldens/canaries | ids and selectors the canaries use are kept; goldens re-recorded and named |
+| Japanese/French labels overflow at 992 px on Windows | the Windows-like desktop pass; ja "マーケット" pre-approved; anything else to Jan |
+| Membership/Trial and Register lose visibility on phones (utility row hidden) | baseline + day 3/7/14 comparison; money-related changes go to Jan |
+| Page weight of the server-rendered ☰ dialog on every page | ~40 links, closed `<dialog>`; bytes measured on a desktop and a phone page |
+| CLS from the bar or a changed header height | critical CSS skeleton + per-layout `--header-height` fallbacks; Lighthouse CLS on hub/puzzle detail before/after |
 
-## Open questions
+## Decisions (2026-12-09)
 
-Everything below is outside Jan's picks of 2026-12-08; each has a recommendation the build follows unless he says
-otherwise.
+Decided like Jan's product lead: Jan's picks of 2026-12-08 and CLAUDE.md/memory first, then the platform-native, simpler
+and reversible option. **Needs Jan** marks only what touches money (built with the safe default, listed for him).
 
-1. **The You page's web URL**: the apps' tab words - `/en/me`, `/de/ich`, `/es/yo`, `/fr/moi`, `/ja/マイページ` - and
-   for Czech (no prefix, and `/ja` is the Japanese homepage) e.g. `/muj-prehled`; or `/en/you` everywhere like
-   `native_you`? Recommendation: the tab words, Czech `/muj-prehled`.
-2. **Spanish "Puzzles" everywhere**: besides the nav and the native titles there are 48 more "puzles" in
-   `messages.es.yml` and 3 in `emails.es.yml` (brand pages' titles, `puzzles_shown`, …). Change all of them now
-   (one wording across the site; the brand titles are SEO titles - no URL changes)? Recommendation: yes, all.
-3. **Feedback hint window**: a server date constant (deploy + 14 days) that stops showing it, removed by a follow-up
-   (`docs/TODO.md`)? Recommendation: yes.
-4. **Japanese Marketplace label**: the short "マーケット" in the bar from the start, or only if Jan's Windows check shows
-   an overflow at 992 px? Recommendation: wait for the check (the full word is clearer).
-5. **Cookie banner and stopwatch pill**: the task lists both among the lifted elements, but the code has neither (no
-   cookie banner, no running-stopwatch indicator outside the stopwatch pages). Nothing to do in this phase, or is a
-   running-stopwatch pill wanted (a new feature)? Recommendation: nothing to do.
-6. **Active place for pages outside the five** (event detail, marketplace, a puzzle page, Messages, Notifications):
-   the map under "Files to add" follows the proposal's "Where each thing lives" (marketplace → Puzzles; events and
-   leaderboards → Community; Messages and Notifications → none; the viewer's own profile pages → Me, another player's
-   → Community). OK?
-7. **The shared list's form**: keep `_account_menu_items.html.twig` as the one source with a group per item (the
-   plan, as decided), or move the list into a PHP service (`AccountMenu` + value objects, a Twig function) that the
-   panel and both You pages loop over? The PHP list makes the parity tests trivial and drops the macro tricks, but it
-   is a bigger change than decided. Recommendation: the partial (as decided).
-8. **Apps' Spanish title vs tab label**: `native_app.titles.puzzles` changes at deploy (bar title "Puzzles"), today's
-   binaries keep the tab label "Puzles" until the next batched build. Accept the short mismatch? Recommendation: yes.
-9. **`ladder.link_to_hub`** ("Looking for most solved puzzle or most active players? We moved it to the new Hub!") is
-   false since phase 1. Delete it (recommended), or point it at Community?
-10. **Preview on the LAN**: Jan's phone test needs the preview bound to the Mac's LAN address
-    (`-p 0.0.0.0:18092:8000`, reachable by anyone on that network during the test) over plain http, where the service
-    worker and "Add to Home Screen" as a standalone app do not work - checklist item 7 (PWA) can only be checked after
-    the deploy or through an https tunnel. OK?
-11. **The desktop panel's card**: link to the public profile (as today's "My profile", recommended) or to the web You
-    page? The You page then has no desktop link of its own (reached by URL, and on phones by Me).
+| # | Question | Decision | Why | Needs Jan |
+|---|---|---|---|---|
+| 1 | Web URL of the You page | The apps' tab words: `/en/me`, `/de/ich`, `/es/yo`, `/fr/moi`, `/ja/マイページ`, cs `/muj-prehled` | Web words = the apps' words (Jan's pick); cs "já" would be `/ja`, the Japanese homepage; noindex, so low stakes and easy to change | no |
+| 2 | Spanish "Puzzles" everywhere (and with the navigation or separately?) | Already decided by Jan (proposal Q5). All "puzles" in `messages.es.yml` (44 lines) and `emails.es.yml` (3) change in this PR, with a Search Console before/after for the es brand pages | One word across the site; titles change, URLs do not, so the SEO risk is low and a split would leave the site saying two words for weeks | no |
+| 3 | The "Send feedback moved here" hint | `FeedbackMovedHint::UNTIL` = deploy + 14 days; removed by a `docs/TODO.md` follow-up; **signed-in players only**, `is_web()` only, absolutely positioned, once per browser | Proposal's two weeks; a first-time guest never saw the old link; no layout shift on the 320 px bar | no |
+| 4 | Japanese Marketplace label / fallback when a 992 px cell fails | Full word first. A Windows-like desktop pass (17 px scrollbar, Rubik blocked) runs in the matrix; if a ja cell fails, "マーケット" (pre-approved in proposal Q8). Tighter gaps at 992-1099 are a plain layout fix. Hiding Stopwatch or moving the breakpoint is **not** pre-approved and goes to Jan with the screenshot | The full word is clearer; the short label is the only fallback Jan already accepted; moving the breakpoint would change his decided split | no |
+| 5 | Cookie banner and stopwatch pill | Nothing to build: neither exists in the code. `BottomAnchoredElementsTest` lifts any future one | A running-stopwatch pill would be a new feature, out of scope | no |
+| 6 | Active place outside the five | As proposed: marketplace → Puzzles; events, leaderboards, another player's profile → Community; the viewer's own pages → Me; Messages, Notifications → none | The proposal's "Where each thing lives", accepted by Jan; the Community page already links Leaderboards and Events (`People`/`Facts` components), so the lit tab is honest | no |
+| 7 | Shared list's form | Keep `_account_menu_items.html.twig` with a group per item | As decided; a PHP service is a bigger change than decided | no |
+| 8 | Apps' Spanish title vs tab label until the next build | Accept the short mismatch ("Puzzles" title, "Puzles" tab) | No build is triggered (Jan's rule); one cosmetic word for a few weeks | no |
+| 9 | `ladder.link_to_hub` | Delete the key (6 locales) and its line | False since phase 1; the Community page links the ladder itself | no |
+| 10 | Preview on the LAN over http | Yes: `-p 0.0.0.0:18092:8000` only for the test session, scratch DB with fixtures (no real data), stopped after; the PWA item is checked after the deploy | Jan asked for the LAN test; fixture data only; an https tunnel adds a moving part for one checklist item | no |
+| 11 | Desktop panel card link | The public profile (as today's "My profile") | Familiar; the panel already holds the whole You list, so the You page needs no desktop link | no |
+| 12 | Push notifications in the Account group | Add as an **apps-only** Account item (`is_native_app()`, `APP_ONLY` in the parity test) | It is in the proposal's Account row Jan accepted; the page is built (`push_notification_settings`), so CLAUDE.md's "never list unbuilt features" does not apply; web push does not exist | no |
+| 13 | Guests tapping Add or Me (bar gone on sign-in pages; a web sign-in gate?) | Guests' Add and Me go straight to `login` with `return`; the sign-in pages keep no bar; no web gate page | Sign-in pages are on Jan's exclusion list; going to sign-in is the web convention and today's behaviour of + Add; a gate is a new route and template (fewer layers); can be added if Jan's phone test finds the jump jarring | no |
+| 14 | Revert window vs Phase 2 | Phase 2 does not wait, but it must not edit this phase's navigation files during the two-week watch (or it waits) | "Go and build now"; keeps "revert the merge commit" clean | no |
+| 15 | Who compares the baseline metrics, when, and what triggers a revert | The deploying Claude session, on day 3, 7 and 14, from production read-only data; revert on a confirmed swallowed-tap/add-result bug not fixable the same day or phone-web results −20 % for 3 days; feedback −30 % → the word next to the icon at ≥ 1400 px | A revert is the only fallback, so it needs named triggers; the feedback contingency is the proposal's own | no |
+| 15b | Revenue/sign-up thresholds (trial starts, Membership views, guest registrations from phones) | Measured and reported; a drop of more than 20 % goes to Jan with options - no change on our own | Money: Jan decides | **yes** |
+| 16 | Community page links Leaderboards and Events? | Yes, it already does (spotlight "fastest" → `ladder`/`ladder_country`; facts → upcoming `events`); no new row | Checked in the code | no |
+| 17 | Moderators' dot on ☰ | **No dot**; the counts stay on the ☰ Moderation/Admin tiles | Today's key icon has no badge; production queues are rarely empty, so the dot would always be on; a "new since last open" dot needs new state - `docs/TODO.md` if moderators ask | no |
+| 18 | iPad landscape gets the desktop bar | Intended (the split is by width); an iPad is in the device test (portrait + landscape); detection by media features, never by UA | iPadOS sends a Macintosh UA; Jan decided the width split | no |
+| 19 | Feedback glyph vs the apps' Messages bubbles | Keep the decided single speech bubble `bi-chat-left-text`; web Messages keeps its envelope; tooltip, `aria-label` and the hint explain it; the feedback watch catches confusion | Jan picked "speech bubble"; one bubble with lines differs from the apps' two bubbles; changing glyphs is reversible later | no |
+| 20 | Landscape phones | A compact bar (icon with the label beside it, ~40 px) under `(orientation: landscape) and (max-height: 500px)`, safe-area left/right padding | iOS HIG compacts tab bars in landscape; keeps the screen usable; CSS only | no |
+| 21 | ☰ open: tab bar visible or covered | Covered by the backdrop (`showModal()` top layer, as the apps' sheet); backdrop click closes; ✕ kept; scroll locked, `overscroll-behavior: contain` | Platform-native modal sheet; the mockup is superseded | no |
+| 22 | Trial badge visibility on phones (a dot on Me while a trial is available?) | **No dot** (as decided: Membership under Me → Account, with the badge); trial starts and Membership views from phone web are measured (15b) | Jan decided "Membership moves under Me on phones"; a dot is a money/UX call for him | **yes** |
+| 23 | ja/fr at 992 px on Windows - which fallback is pre-approved | Only ja "マーケット" (see 4); nothing else without Jan | Only that one was in a proposal Jan accepted | no |
+| 24 | Spanish brand titles with the navigation or separately | With the navigation (see 2), Search Console before/after | One word; low risk; no URL change | no |
+| 25 | Short vs full labels (blocker) | One label per item = the tile label, in all three renderers; the parity test compares label text | "Exactly the same names" (Jan); keeps the apps' You page words unchanged | no |
+| 26 | Keyboard rule vs `--tab-bar-height` (blocker) | One mechanism: classes on `<html>`, CSS derives the variable, the `:has(…:focus)` rule zeroes it under `(pointer: coarse)`, never while focus is in the bar; JS writes no inline style | A body-level rule cannot reset an inline variable on `<html>` | no |
+| 27 | Sheets lifted or covering | Only persistent bars are lifted; modal sheets (XP recap, player card, events filter, puzzle filter if modal-level) cover the bar | iOS and Material modal sheets sit over the navigation bar | no |
+| 28 | Browser detection | By viewport measurement (toolbar folds → the bar follows it), never by user agent; PWA/iPad/pointer devices: permanent | Android bottom address bars, Samsung Internet and iPadOS's Mac UA break UA rules | no |

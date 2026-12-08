@@ -459,10 +459,11 @@ readonly class LeagueReader
     /**
      * "Puzzles this season" (league-division-puzzles, LeagueDivisionPuzzles): the nights this view shows (a draft
      * event's night only to who edits it) with their divisions and puzzles, the view's cells as results (publicly:
-     * published nights of public events only), the organiser's choices. A puzzle a round still keeps secret entirely is
-     * left out unless the viewer reads a round holding it as organiser; its picture likewise (RoundPuzzlesVisibleNow's
-     * rule, GetLeagueStructure). Publicly, with the setting on, the fastest teams of each division per puzzle - only
-     * teams this view shows, never an entry hidden from the viewer.
+     * published nights of public events only), the organiser's choices. A puzzle any round still keeps secret is left out
+     * for EVERY viewer, organisers included (never relax this - SecretPuzzleRoutesTest); its picture is kept back while
+     * any round keeps it (RoundPuzzlesVisibleNow's rule, GetLeagueStructure). Publicly, with the setting on, the fastest
+     * teams of each division per puzzle by the score the league counts (finished results only) - only teams this view
+     * shows, never an entry hidden from the viewer.
      *
      * @param LeagueStructure $structure
      * @param array<string, LeagueStructureRound> $roundsById the rounds this view shows

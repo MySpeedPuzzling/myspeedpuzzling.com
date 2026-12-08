@@ -104,14 +104,16 @@ final class ManageLeaguePuzzlesController extends AbstractController
 
                 return $this->redirectToRoute('league_puzzles', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
             } catch (LeagueInputRefused) {
-                // The nights changed since the page was read (a puzzle or a division went away)
+                // The nights changed since the page was read (a puzzle or a division went away): show what is saved, as
+                // the message says - not the refused submission
                 $error = $this->translator->trans('league_manage.puzzles.refused');
+                $showTopTimes = $view->puzzles->showTopTimes;
             }
         }
 
         $response = $this->render('league_manage/puzzles.html.twig', [
             'league' => $view,
-            'posted' => $posted,
+            'posted' => $error === null ? $posted : [],
             'show_top_times' => $showTopTimes,
             'error' => $error,
         ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

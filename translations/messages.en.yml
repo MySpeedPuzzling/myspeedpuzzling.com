@@ -1988,8 +1988,7 @@ players:
         week: "in the last 7 days"
         month: "in the last 30 days"
         last_month: "in %month%"
-        all_time: "since %year%"
-        all_time_empty: "so far"
+        all_time: "so far"
     facts:
       title: "The puzzling world in numbers"
       title_country: "%country% in numbers"

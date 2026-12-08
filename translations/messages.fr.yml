@@ -1515,8 +1515,7 @@ competition_referees:
       "week": "ces 7 derniers jours"
       "month": "ces 30 derniers jours"
       "last_month": "en %month%"
-      "all_time": "depuis %year%"
-      "all_time_empty": "jusqu'ici"
+      "all_time": "jusqu'ici"
   "facts":
     "title": "Le monde du puzzle en chiffres"
     "title_country": "%country% en chiffres"

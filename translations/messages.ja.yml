@@ -1810,8 +1810,7 @@ competition_referees:
       "week": "過去7日間"
       "month": "過去30日間"
       "last_month": "%month%"
-      "all_time": "%year%年以降"
-      "all_time_empty": "これまで"
+      "all_time": "これまで"
   "facts":
     "title": "数字で見るパズルの世界"
     "title_country": "数字で見る%country%"

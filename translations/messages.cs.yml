@@ -1526,8 +1526,7 @@ competition_referees:
       "week": "za posledních 7 dní"
       "month": "za posledních 30 dní"
       "last_month": "v měsíci %month%"
-      "all_time": "od roku %year%"
-      "all_time_empty": "zatím"
+      "all_time": "zatím"
   "facts":
     "title": "Svět puzzlí v číslech"
     "title_country": "%country% v číslech"

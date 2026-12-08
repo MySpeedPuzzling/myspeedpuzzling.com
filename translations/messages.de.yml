@@ -1482,8 +1482,7 @@ competition_referees:
       "week": "in den letzten 7 Tagen"
       "month": "in den letzten 30 Tagen"
       "last_month": "im %month%"
-      "all_time": "seit %year%"
-      "all_time_empty": "bisher"
+      "all_time": "bisher"
   "facts":
     "title": "Die Puzzlewelt in Zahlen"
     "title_country": "%country% in Zahlen"

@@ -14,17 +14,17 @@ DEMO ACCOUNTS (private profiles)
 - With a lifetime membership: app-review@myspeedpuzzling.com, password on the last line of these notes.
 
 IN-APP PURCHASE
-Me tab > Membership = the paywall: group "Membership", monthly and yearly auto-renewable subscriptions, StoreKit prices, renewal and cancellation terms, Terms of Use, Privacy Policy, Restore purchases. Members-only locks elsewhere lead there too. After a sandbox purchase the membership is active at once (status page with Manage subscription) and member features unlock, e.g. detailed statistics. The 1-week free introductory offer is shown only to accounts our server marks eligible (never to one that had a membership), so the demo account sees the paid plans. Prices appear only there; no link to buy elsewhere. A membership bought on our website also works here (3.1.3(b)).
+Me tab > Membership = the paywall: group "Membership", monthly and yearly auto-renewable subscriptions, StoreKit prices, renewal and cancellation terms, Terms of Use, Privacy Policy, Restore purchases. Members-only locks elsewhere (e.g. a 4th gallery) lead there too. After a sandbox purchase the membership is active at once (status page with Manage subscription) and member features unlock. The 1-week free introductory offer is shown only to accounts our server marks eligible (never to one that had a membership), so the demo account sees the paid plans. Prices appear only there; no link to buy elsewhere. A membership bought on our website also works here (3.1.3(b)).
 
 ACCOUNT DELETION (5.1.1(v))
-Me tab > Edit profile > "Danger zone" (bottom) > "E-mail me the confirmation link"; also ☰ > "Delete account". To prevent accidental deletion we e-mail a confirmation link to the account's address; its page asks once more, then the account is deleted at once and permanently. The demo mailbox is ours: to try it end to end, please create an account with an e-mail you can read (Me tab > "Create an account") and delete it. Deletion also revokes the Sign in with Apple token.
+Me tab > Edit profile > "Danger zone" > "E-mail me the confirmation link"; also ☰ > "Delete account". Against accidental deletion we e-mail a confirmation link; its page asks once more, then the account is deleted at once and permanently. The demo mailbox is ours: to try it, please create an account with an e-mail you can read (Me tab > "Create an account") and delete it. Deletion also revokes the Sign in with Apple token.
 
 USER-GENERATED CONTENT (1.2)
 - Terms of Use with zero tolerance for objectionable content and abusive users are accepted at sign-up.
-- Filtering: a first message from someone new is a request to accept, ignore or block, and direct messages can be switched off; puzzles players add are reviewed by moderators and marked "waiting for review" until then; finish photos are visible only to their owner.
-- Report: ⋯ menu on a player's profile > "Report", "Report" under a comment on a result, the flag on a marketplace listing, "Report conversation" in an accepted chat.
-- Block: "Block this player" in the same ⋯ menu or in a chat; the blocker no longer sees the blocked player and never receives their messages.
-- Reports reach our moderation queue (profile, result and listing reports also by e-mail). We commit to acting within 24 hours: we can warn, mute messaging, ban from the marketplace, remove listings and close accounts. Contact: support@myspeedpuzzling.com, ☰ > Help and support.
+- Filtering: a first message from someone new is a request to accept, ignore or block; direct messages can be switched off; added puzzles wait for moderator review; others see finish photos only if the player shows them; event uploaders confirm they may publish the photos and the people in them know.
+- Report: "Report" in the ⋯ menu of a profile, under a result comment, the flag on a listing, "Report conversation" in a chat, "Report photo" in every photo viewer, "Report gallery" on a gallery.
+- Block: "Block this player" in that ⋯ menu, a chat, a gallery or an event photo: the blocker no longer sees the blocked player or gets their messages. Organisers can also hide photos from their event.
+- Reports reach our moderation queue. We commit to acting within 24 hours: we can warn, mute messaging, ban from the marketplace, remove listings and photos, hide galleries, close accounts. Contact: support@myspeedpuzzling.com, ☰ > Help and support.
 
 Marketplace: players offer their own used physical puzzles; payment and shipping happen between them, outside the app.
 

@@ -2571,9 +2571,10 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [x] The privacy policy and terms lines for galleries (photo link, the four visibilities, chosen people, the profile,
       reports and the moderators' hide) - Jan approved them on 2026-12-08, in the V2 texts (6 locales, PR "Legal
       texts: galleries and event photos", galleries.md §7)
-- [ ] `docs/features/mobile-apps/store/privacy-answers.md`: row P3 gains galleries ("Report gallery", "Report photo",
+- [x] `docs/features/mobile-apps/store/privacy-answers.md`: row P3 gains galleries ("Report gallery", "Report photo",
       "Block this player" from a gallery) and the Notes for Review of the first submission since galleries shipped
-      (2026-12-08) name the 3-gallery cap and the gallery report / block / hide - Jan decides the store answers
+      (2026-12-08) name the 3-gallery cap and the gallery report / block / hide - done 2026-12-08 (privacy-answers.md
+      "Galleries and event photos": no console change; the App Review notes name the reports, blocks and hides)
 - [ ] "Show these photos to others?" (`ShowResultsPhotosToOthers`) holds the gallery's lock, not each result's
       `result-photos-<id>`: answering it while saving that result's edit form elsewhere could race on `result_media`
       ("As built (G3)")
@@ -2583,8 +2584,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [x] `NativeTitlesTest` opens `gallery_sharing` (an album of the signed-in member, review 2026-12-08)
 - [x] The private allow list page (`private_profile_viewers`, `GetPrivateProfileViewers`) masks a private player added
       by their code, like `GetGalleryViewers` / `GetCollectionViewers` (`PrivateProfileCanaryTest`, 2026-12-08)
-- [ ] `docs/features/mobile-apps/store/privacy-answers.md` P3 gains Community uploads to events (uploaded by players,
-      shown to everybody, report / block / hide on every photo) - the E3 PR body proposes the change; Jan decides
+- [x] `docs/features/mobile-apps/store/privacy-answers.md` P3 gains Community uploads to events (uploaded by players,
+      shown to everybody, report / block / hide on every photo) - done 2026-12-08 (P3 and "Galleries and event photos")
 - [x] The E3 privacy-policy sentence about a deleted photo kept while its report is reviewed - approved with the
       event-photo lines and in force since #675 (section 23, 6 locales)
 - [ ] A Community upload's ⋯ menu offers Report / Block to the team too only for uploaders not in a block relation with

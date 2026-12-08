@@ -3036,7 +3036,7 @@ recap_progress:
                 <li>nahlášení a záznamy o moderaci (bod 18) – abychom chránili komunitu a rozpoznali opakované zneužívání,</li>
                 <li>záznam o členství koupeném v aplikaci (bod 6) – abychom mohli vyřizovat vrácení peněz, spory a pozdější oznámení obchodu,</li>
                 <li>záznamy o vašich platbách (platby, faktury a účtenky), které Stripe, Apple a Google uchovávají po dobu, kterou vyžadují účetní a daňové předpisy,</li>
-                <li>vaše záznamy v akcích, pokud mají oficiální výsledky nebo je vytvořili organizátoři (bod 21) – zůstávají v akci, už bez vazby na vás; fotky z online soutěží do konce jejich lhůty (bod 22); kopie e-mailů, které jsme vám poslali, do uplynutí jejich 90 dní (bod 23); oficiální fotky, které jste zveřejnili za organizátory akce – patří k akci a zůstávají v ní, už bez vazby na vás. Fotky, které jste nahráli na karty „Komunita“ u akcí, se smažou spolu s vaším účtem.</li>
+                <li>vaše záznamy v akcích, pokud mají oficiální výsledky nebo je vytvořili organizátoři (bod 21) – zůstávají v akci, už bez vazby na vás; fotky z online soutěží do konce jejich lhůty (bod 22); kopie e-mailů, které jsme vám poslali, do uplynutí jejich 90 dní (bod 23); oficiální fotky, které jste zveřejnili jménem organizátorů akce – patří k akci a zůstávají v ní, už bez vazby na vás. Fotky, které jste nahráli na karty „Komunita“ u akcí, se smažou spolu s vaším účtem.</li>
             </ul>
             První dva uchováváme po dobu, po kterou je k těmto účelům potřebujeme, nebo po dobu, kterou vyžaduje zákon.
         </li>
@@ -3244,7 +3244,7 @@ recap_progress:
         <li>pokud jste si koupili členství v aplikaci, záznam o tomto nákupu, bez jména a e-mailu – abychom mohli vyřizovat vrácení peněz, spory a pozdější oznámení obchodu.</li>
     </ul>
     <p>Uchováváme je po dobu, po kterou je k těmto účelům potřebujeme, nebo po dobu, kterou vyžaduje zákon. Záznamy o vašich platbách (platby, faktury a účtenky) uchovává Stripe, který pro nás zpracovává platby na webu, nebo u nákupu v aplikaci Apple či Google, a to po dobu, kterou vyžadují účetní a daňové předpisy. Naše zálohy se do 7 dní přepíšou, takže smazané údaje z nich do té doby zmizí také.</p>
-    <p>Dále: vaše záznamy v akcích, pokud mají oficiální výsledky nebo je vytvořili organizátoři, zůstávají v akci pod jménem, pod kterým byly zadány, už bez vazby na vás; fotky z online soutěží uchováváme do konce jejich lhůty (30 dní u malých fotek, 12 měsíců u ostatních); kopie e-mailů, které jsme vám poslali, uchováváme 90 dní od odeslání; oficiální fotky, které jste zveřejnili za organizátory akce, patří k akci a zůstávají v ní, už bez vazby na vás.</p>
+    <p>Dále: vaše záznamy v akcích, pokud mají oficiální výsledky nebo je vytvořili organizátoři, zůstávají v akci pod jménem, pod kterým byly zadány, už bez vazby na vás; fotky z online soutěží uchováváme do konce jejich lhůty (30 dní u malých fotek, 12 měsíců u ostatních); kopie e-mailů, které jsme vám poslali, uchováváme 90 dní od odeslání; oficiální fotky, které jste zveřejnili jménem organizátorů akce, patří k akci a zůstávají v ní, už bez vazby na vás.</p>
     <h2>4. Jen odpojení Googlu, Microsoftu, Applu nebo Facebooku</h2>
     <p>Pokud si chcete účet ponechat a jen se přestat přihlašovat přes Google, Microsoft, Apple nebo Facebook, otevřete <a href="%edit_profile_link%">Upravit profil</a> → <strong>Propojené způsoby přihlášení</strong> a u poskytovatele klikněte na <strong>Odpojit</strong>. Uložené propojení (identifikátor od poskytovatele, e-mail z okamžiku propojení, údaj o tom, kdy jste účet propojili a naposledy použili, a u Applu token pro odebrání našeho přístupu) se okamžitě smaže. Pokud je to váš jediný způsob přihlášení, nastavte si nejdřív heslo, ať se nezamknete mimo svůj účet.</p>
     <h2>5. Odebrání MySpeedPuzzling na straně poskytovatele</h2>
@@ -5391,7 +5391,7 @@ event_photos:
         delete_confirm: "Smazat tuto fotku z akce?"
     upload:
         title: "Přidat fotky z akce"
-        rights: "Tyto fotky smím zveřejnit a účastníci věděli, že se na akci fotí."
+        rights: "Tyto fotky smím zveřejnit a účastníci byli upozorněni, že se na akci fotí."
         rights_needed: "Nejdřív prosím potvrďte, že fotky smíte zveřejnit."
         choose: "Vybrat fotky"
         drop: "nebo je sem přetáhněte"

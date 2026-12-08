@@ -5382,7 +5382,7 @@ event_photos:
         delete_confirm: "Supprimer cette photo de l'événement ?"
     upload:
         title: "Ajouter des photos de l'événement"
-        rights: "J'ai le droit de publier ces photos, et les participants savaient que des photos sont prises pendant l'événement."
+        rights: "J'ai le droit de publier ces photos, et les participants ont été prévenus que des photos sont prises pendant l'événement."
         rights_needed: "Veuillez d'abord confirmer que vous avez le droit de publier ces photos."
         choose: "Choisir des photos"
         drop: "ou déposez-les ici"

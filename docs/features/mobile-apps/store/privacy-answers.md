@@ -12,7 +12,7 @@ depending on it. Paths are relative to the repo root; "PP" = the English privacy
 |---|---|---|---|
 | P1 | **Google Analytics loads inside both apps.** It is gated only on the bot-blocker header, not on `is_web()`; gtag is injected after the first tap or scroll, no `user_id`; custom events from the events page/calendar | `templates/base.html.twig` (`load_analytics`, line 179 on 2026-12-02), `assets/controllers/analytics_controller.js:80-90`, `events_page_controller.js:1244`, `events_calendar_controller.js:637` | **Add `and is_web()`** - the apps then send nothing to Google and the "Device ID / Analytics / Search history" rows below become "No". If GA stays: check in the GA property that Google Signals and Ads linking are **off**, otherwise Apple's "Tracking" becomes Yes and the app needs the App Tracking Transparency prompt **Done 2026-12-02** (`load_analytics` … `and is_web()` in `base.html.twig`, pinned by `ContactControllerTest`) - Jan can veto; the answers below assume it. |
 | P2 | **No privacy-policy link in the apps.** The footer is hidden in the apps; the policy is linked only from the sign-up consent box | `templates/base.html.twig` (`{% block footer %}`, "No footer in the native apps"), `_registration_consents.html.twig` | Add Privacy policy + Terms + Data deletion links to the profile menu / edit profile (both stores want it reachable in the app) **Done 2026-12-02**: Help and support + Privacy + Terms + Data deletion at the end of the app menu (`_legal_links.html.twig` in `native/_menu_items.html.twig`), in Edit profile (apps only) and on the Help and support page (`/en/contact`, the support URL). |
-| P3 | **Report coverage** (Apple 1.2, Google UGC): report exists for chat and feature-request comments; block exists on profiles and chat. **No report** on profiles, finish photos, result comments, marketplace listings, reviews | `report_conversation`, `feature_request/detail.html.twig`, `components/PlayerHeader.html.twig:214`, `conversation_detail.html.twig:48` | A generic "Report" entry (profile menu at least) before the first review. The review notes describe only what exists today **Done 2026-12-02** for profiles, result comments and marketplace listings (`docs/features/content-reports.md`: report form, admin section on `/admin/moderation`, e-mail per report). Finish photos became a surface on 2026-12-07 ("Show to others", `docs/features/result-photos.md` phase 2): "Report photo" in the photo viewer → the same report form with "Inappropriate picture", admin "Remove photo" deletes the photo. Still no report on ratings/reviews. |
+| P3 | **Report coverage** (Apple 1.2, Google UGC): report exists for chat and feature-request comments; block exists on profiles and chat. **No report** on profiles, finish photos, result comments, marketplace listings, reviews | `report_conversation`, `feature_request/detail.html.twig`, `components/PlayerHeader.html.twig:214`, `conversation_detail.html.twig:48` | A generic "Report" entry (profile menu at least) before the first review. The review notes describe only what exists today **Done 2026-12-02** for profiles, result comments and marketplace listings (`docs/features/content-reports.md`: report form, admin section on `/admin/moderation`, e-mail per report). Finish photos became a surface on 2026-12-07 ("Show to others", `docs/features/result-photos.md` phase 2): "Report photo" in the photo viewer → the same report form with "Inappropriate picture", admin "Remove photo" deletes the photo. **Galleries and event photos (2026-12-08, `docs/features/galleries.md`)**: "Report photo" in every photo viewer (finish, album, photo link, an event's Official and Community photos), "Report gallery" on a gallery (its title and description), "Block this player" from a gallery and from an event photo; admin hides a gallery or removes an event photo, an event's team hides a Community photo from its event; uploaders to an event confirm they may publish the photos and the people in them know. Still no report on ratings/reviews. |
 | P4 | **WJPF sync sends players' e-mail addresses to an independent organisation** (manual console command) | `src/Services/Wjpf/WjpfClient.php`, PP (WJPF paragraph) | On Google Play this is "Email address: **shared**" while the sync exists. Apple has no "shared" notion (only tracking) |
 | P5 | **No minimum age** in the Terms or the privacy policy, no age gate | `messages.en.yml` `terms_of_service.*` (covers only membership) | Decide a minimum age (e.g. 13, or 15 = the Czech age of digital consent) and state it; Play's target audience then = 13+ **Decided 2026-12-03 (Jan), replacing "no minimum age" of 12-02: the Art. 8 GDPR age of digital consent in the EU/EEA (15 CZ, 13-16 elsewhere) and 13 everywhere else; a younger child's account is deleted; organisers may enter younger participants with a parent's or guardian's permission; texts only, no age gate (privacy section 20, Terms "Your account").** Superseded: The drafts say: children below their country's age of digital consent (15 CZ, 16 some EU, 13 US) use MySpeedPuzzling with a parent's or guardian's permission, a parent may create and manage the account (Terms "Your account", privacy policy section 20 "Children", Art. 8 GDPR, no marketing to children). **Store ratings decided 2026-12-03 (Jan):** Apple 13+, Play target audience 13-15 / 16-17 / 18+ (no under-13 group, which would bring the Families policy); lower in 1.1 after child safeguards ("Age rating" below). |
 | P6 | **Sign in with Apple tokens are not revoked on account deletion** (no token is stored) | PP §8, `DeletePlayerHandler` | **Done 2026-12-02**: the refresh token is stored at every Apple sign-in (`OauthIdentity::$appleRefreshToken`) and revoked after the deletion commits (`RevokeAppleSignInTokens`, best effort) |
@@ -75,11 +75,11 @@ So everything below is what the **website** collects through the app - which is 
 | Location - Precise | No | | | No geolocation code anywhere; photo GPS is stripped (`src/Services/ImageMetadata.php:49-54`) |
 | Location - Coarse | **Yes** (conservative) | Yes | App Functionality | Typed country + city on the profile (`Player.php:63-87`), time zone from the browser (`DetectTimezoneController`) |
 | User Content - Emails or Text Messages | Yes | Yes | App Functionality | Chat between players (`ChatMessage.php:42-58`) |
-| User Content - Photos or Videos | Yes | Yes | App Functionality | Avatar, finish photos, puzzle photos, feedback screenshots (metadata stripped); **online-competition evidence photos and finish bursts** (`online_entry_media` - may show the person, their hands and home; periodic 30 days, the rest 12 months, deleted on request - C1) |
+| User Content - Photos or Videos | Yes | Yes | App Functionality | Avatar, finish photos, puzzle photos, feedback screenshots (metadata stripped); **online-competition evidence photos and finish bursts** (`online_entry_media` - may show the person, their hands and home; periodic 30 days, the rest 12 months, deleted on request - C1); **since 2026-12-08** finish photos the player shares by link or in galleries, and photos players and organisers upload to an event's Photos page (metadata stripped; shown to everybody who can see the event) - the same type and purpose, no change in the console (G1) |
 | User Content - Audio | No | | | The microphone serves only the live studio of an online competition (real time through our LiveKit, never stored - C3) and the sound of a video the iOS photo picker offers to record (the site's photo fields take images) |
 | User Content - Gameplay Content | No | | | Solve times are put under Other User Content |
 | User Content - Customer Support | Yes | Yes | App Functionality | Feedback form + up to 3 screenshots (`FeedbackController`) |
-| User Content - Other User Content | Yes | Yes | App Functionality; Product Personalization (difficulty, predictions) | Solve times (`PuzzleSolvingTime.php`), comments, bio, social handles, marketplace listings and ratings (`SellSwapListItem.php`, `TransactionRating.php`), feature requests, custom fields, imported spreadsheets (kept 30 days) |
+| User Content - Other User Content | Yes | Yes | App Functionality; Product Personalization (difficulty, predictions) | Solve times (`PuzzleSolvingTime.php`), comments, bio, social handles, marketplace listings and ratings (`SellSwapListItem.php`, `TransactionRating.php`), feature requests, custom fields, imported spreadsheets (kept 30 days), galleries' titles and descriptions and the people a gallery is shared with (2026-12-08) |
 | Identifiers - User ID | Yes | Yes | App Functionality | Account id, player code |
 | Identifiers - Device ID | **Yes** (C2) | Yes | App Functionality | The APNs push token, stored with the account to deliver the notifications the player turned on (`PushDevice`, shipped #521); the online-competition page's random device id (`online_entry.active_device_id` - which phone holds the round); no advertising id |
 | Purchases - Purchase History | **Yes** (store billing shipped, #524) | Yes | App Functionality | The membership is sold in the apps (StoreKit 2 / Play Billing): the server receives and keeps the store's purchase confirmation with the account to grant the membership |
@@ -118,14 +118,14 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 | Health and fitness | No | | |
 | Messages - Other in-app messages | Yes | Optional | App functionality |
 | Messages - Emails, SMS | No | | |
-| Photos and videos - Photos | Yes (incl. online-competition evidence photos - C5) | Optional | App functionality |
+| Photos and videos - Photos | Yes (incl. online-competition evidence photos - C5; galleries and event photos since 2026-12-08 - G2) | Optional | App functionality |
 | Photos and videos - Videos | **Yes, processed ephemerally** (C9, decided 2026-12-03) | Optional | Online-competition live video passes our LiveKit in memory and is never stored; its snapshots are photos |
 | Audio - Voice or sound recordings | **Yes, processed ephemerally** (C9, decided 2026-12-03) | Optional | The live studio's talk, never stored |
 | Audio - Music, Other audio | No | | |
 | Files and docs | Yes (spreadsheet import, kept 30 days) | Optional | App functionality |
 | Calendar, Contacts | No | | |
 | App activity - App interactions | Yes | Required | Analytics |
-| App activity - Other user-generated content | Yes (solve times, comments, listings, reviews) | Optional | App functionality, Personalization |
+| App activity - Other user-generated content | Yes (solve times, comments, listings, reviews, galleries' titles and descriptions) | Optional | App functionality, Personalization |
 | App activity - In-app search history | No | | GA is off in the apps (P1) |
 | Web browsing | No | | |
 | App info and performance - Crash logs | No | | No native crash reporting |
@@ -140,7 +140,7 @@ simulated or real gambling, no ads.
 
 ### Capabilities that decide the result (Jan, 2026-12-03)
 - **Digital purchases**: **Yes** - the membership subscription is sold in the apps (StoreKit 2 / Play Billing, #524).
-- **User-generated content**: **Yes** - profiles, photos, comments, ratings, marketplace listings.
+- **User-generated content**: **Yes** - profiles, photos (also galleries and an event's Photos page, 2026-12-08), comments, ratings, marketplace listings.
 - **Messaging and chat**: **Yes** - private messages between players.
 - **Social media** (Apple): **Yes** - the activity feed, comments on results, following players.
 - **Contests** (Apple): **Frequent** - rankings, leaderboards and competitions are everywhere in the app. No prizes or
@@ -167,7 +167,9 @@ simulated or real gambling, no ads.
 - **Lower in 1.1** after child safeguards (docs/TODO.md "Mobile apps"): Apple 9+ and Play 9-12.
 
 ### Moderation facts for both questionnaires
-Report (2026-12-02): player profiles (⋯ menu), result comments, marketplace listings, chat, feature-request comments -
+Report (2026-12-02): player profiles (⋯ menu), result comments, marketplace listings, chat, feature-request comments;
+since 2026-12-07/08 also every photo in a photo viewer (finish, album, photo link, event photos) and galleries ("Report
+gallery"), with block from a gallery or an event photo, admin "Remove photo" / gallery hide and the event team's hide -
 every report of a profile, result, listing or chat is e-mailed to the team and listed on `/admin/moderation`
 (`docs/features/content-reports.md`; chat reports e-mailed since 2026-12-07, without the messages; one e-mail per reporter and chat while a recent report of theirs waits). Block: profiles and chat (site-wide, the blocked side cannot tell). Admin tools:
 mute a player's messaging, exclude from the marketplace (`Player.php:162-170`), remove a listing, block on a player's
@@ -191,3 +193,17 @@ ratings; no admin action that clears an avatar / bio / comment (content-reports.
   App Store Connect). Google Play Data safety: no change
   needed - "Other info" was already declared (collected, not shared, not ephemeral, optional, App functionality;
   checked in the console 2026-12-07); Google's form has no per-item list, so the year of birth falls under it.
+
+## Galleries and event photos (2026-12-08, checked against the code after #676)
+
+Galleries (photo link, albums, chosen people, `/g/` links) and an event's Photos page (Official photos by organisers,
+Community uploads by any signed-in player) are live for everybody since 2026-12-08 (`docs/features/galleries.md`).
+
+| # | Store | Row | Set to | Why |
+|---|---|---|---|---|
+| G1 | Apple | User Content - Photos or Videos; Other User Content | **No change** (Yes, linked, App Functionality) | the same kinds of data for the same purpose: photos the player chooses to upload and show, and text they write (a gallery's title and description); photo metadata is stripped (`ImageMetadata`) |
+| G2 | Google | Photos and videos - Photos; App activity - Other user-generated content | **No change** (Yes, Optional, App functionality, not shared) | as G1; showing photos to other players is user-initiated, which Play does not count as "sharing" |
+| G3 | both | Age rating | **No change** | user-generated content and "Users Interact" were already Yes |
+| G4 | Apple | App Review notes (`ios/fastlane/metadata/review_information/notes.txt`) | **Updated 2026-12-08** - goes up with the next version's metadata | the 1.2 part said "finish photos are visible only to their owner" (wrong since 2026-12-07); it now names Show to others, the event-upload confirmation, the 4th gallery as a members-only lock, "Report photo" / "Report gallery", block from a gallery or an event photo and the organisers' hide (3,936 characters, room for the password line) |
+
+Nothing to change in App Store Connect or the Play Console now; only the review notes, with the next submission.

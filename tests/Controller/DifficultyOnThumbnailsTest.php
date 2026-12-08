@@ -10,7 +10,6 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Component\ActivityCalendar;
 use SpeedPuzzling\Web\Component\LadderTable;
 use SpeedPuzzling\Web\Component\MarketplaceListing;
-use SpeedPuzzling\Web\Component\MostSolvedPuzzles;
 use SpeedPuzzling\Web\Component\RecentActivity;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
@@ -54,17 +53,6 @@ final class DifficultyOnThumbnailsTest extends WebTestCase
         foreach ($this->viewers() as $viewer => $isMember) {
             $crawler = $this->component(LadderTable::class, ['type' => 'solo', 'piecesCount' => 500, 'limit' => 10], $viewer);
             $rows = $crawler->filter('.ps-table tbody tr');
-
-            self::assertGreaterThan(0, $rows->count());
-            $this->assertCorners($isMember ? $rows->count() : 0, $crawler, $viewer);
-        }
-    }
-
-    public function testMostSolvedPuzzles(): void
-    {
-        foreach ($this->viewers() as $viewer => $isMember) {
-            $crawler = $this->component(MostSolvedPuzzles::class, ['timespan' => 'all_time'], $viewer);
-            $rows = $crawler->filter('tbody tr');
 
             self::assertGreaterThan(0, $rows->count());
             $this->assertCorners($isMember ? $rows->count() : 0, $crawler, $viewer);

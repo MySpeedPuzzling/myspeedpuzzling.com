@@ -7,9 +7,10 @@ that would otherwise be forgotten. Newest section on top.
 ## Puzzle database starting view, direction A (`docs/features/puzzle-overview/popular-puzzles.md`, 2026-12-07)
 
 - [ ] iOS: long-press on a row should open the native context menu (Add solving, Start solving, Share) - no bridge
-  component offers one yet, so iOS keeps the quiet ⋯ button
-- [ ] Production: read-only `EXPLAIN ANALYZE` of the previous-window ranking (`GetPopularPuzzles::ranking()` with `:now`
-  = 7 / 30 days ago) - on the preview it added ~9 ms (week) and ~18-75 ms (month) to the refresh
+  component offers one yet, so iOS keeps the quiet ⋯ button. Since #668 the apps have a generic `link-menu`
+  bridge component (Open, Copy link, Share) - the place to add puzzle actions
+- [x] Production cost of the previous-window ranking: measured on production 2026-12-08 - month's previous ranking
+  84 ms of a 372-392 ms refresh, run by the 10-min cron, never by a request
 
 ## Homepage redesign (`docs/features/homepage.md`, 2026-12-07)
 

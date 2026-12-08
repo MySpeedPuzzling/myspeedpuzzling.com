@@ -24,8 +24,8 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
 
 - **Popular now** (PR 1, 2026-12-07): with no term and no filter `PuzzleSearch` opens on the strips **Trending**, then
   **At events this week**, then "Popular" with the switch **This week | This month | All time** (10 rows + "Show more"
-  20 at a time from the cached top 100, then "Browse all puzzles" → All time), then the catalogue-browse section (Jan
-  2026-12-07: Rising renamed Trending and put on top; New in the catalogue and Most wanted removed, not useful).
+  20 at a time from the cached top 100, then "Browse all puzzles" → All time), then the catalogue-browse section -
+  **guests only** (`PuzzlesController`, Jan 2026-12-08; `CatalogueCrossLinksTest`) (Jan 2026-12-07: Rising renamed Trending and put on top; New in the catalogue and Most wanted removed, not useful).
   All time = the most-solved list, on the starting view under the hard rule below
   (`initial_puzzles_v7` built by `PopularPuzzles::computeAllTime()`, its "Show more" = `SearchPuzzle` `startingView`,
   the thin fallback too). Search, filters and their results are unchanged (site-wide search rule). No sort control on
@@ -57,8 +57,9 @@ Loaded when you touch the puzzle list's starting view. Design of record: `docs/f
   the component and both `puzzle_search_items` branches; search/filter results keep `_puzzle_item.html.twig`): place +
   movement (`PopularMove` against the previous window of the same length, ranked in the refresh under today's
   visibility rule, `.lb-move-*` look, none on All time), cover at its own shape (`lazy_puzzle_image` `shaped`), name,
-  "Brand · N pieces" (brand links its hub), "N puzzlers" + one chip, ⋯ menu (Android ⋮); the whole row opens the
-  puzzle (stretched name link; brand, chip, menu above). Trending tiles: reason line ("N puzzlers · new" / "N · usually
+  "Brand · N pieces" (brand links its hub), "N puzzlers" + one chip, an outlined ⋯ menu (Android ⋮); the whole row opens the
+  puzzle (stretched name link; brand, chip, menu above). On the desktop web the list sits in one white card with the homepage's shadow. Trending tiles:
+  square grey picture boxes as in recent activity (124/128/132 px web/iOS/Android), reason line ("N puzzlers · new" / "N · usually
   M a week", `usualWeek()`); event cards: logo or initials, Online / Series / "City · day", 3 covers, whole card links
   the event. Platform looks branch in Twig (`popular-rows-ios|android|web`, `popular-strip-ios|android|web`), never by
   a user-agent class in CSS.

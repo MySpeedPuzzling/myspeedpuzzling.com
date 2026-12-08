@@ -18797,3 +18797,6 @@ community_today:
     "month": "Todavía nada popular este mes."
     "show_month": "Ver este mes"
     "show_all_time": "Ver de siempre"
+puzzled:
+    admin_preview: "Vista previa de administrador: el año de %player%. Solo lectura: aquí no se puede compartir ni cambiar nada."
+    placeholder: "La historia del año llegará pronto."

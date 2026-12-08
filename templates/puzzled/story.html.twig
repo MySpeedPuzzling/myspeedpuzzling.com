@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{# Puzzled 2026 (PuzzledStoryController): the viewer's own year, or an admin's read-only preview of another player's
+   (`isAdminPreview` - no share, no public-page toggle). A placeholder until the story itself lands (M2).
+   "Puzzled 2026" is the brand name in every locale - never a translation key. #}
+{% block title %}Puzzled 2026{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {% if isAdminPreview %}
+        <div class="alert alert-warning mb-3" role="status" data-testid="puzzled-admin-preview">
+            <i class="ci-eye me-1" aria-hidden="true"></i>
+            {{ 'puzzled.admin_preview'|trans({'%player%': player_display_name(owner.playerName, owner.code)}) }}
+        </div>
+    {% endif %}
+
+    <section class="py-4" data-testid="puzzled-story">
+        <h1 class="h2 mb-1">Puzzled 2026</h1>
+        <p class="lead mb-3">{{ player_display_name(owner.playerName, owner.code) }}</p>
+        <p class="text-body-secondary mb-0">{{ 'puzzled.placeholder'|trans }}</p>
+    </section>
+{% endblock %}

@@ -19050,3 +19050,6 @@ popular_puzzles:
         month: "Nothing popular this month yet."
         show_month: "Show this month"
         show_all_time: "Show all time"
+puzzled:
+    admin_preview: "Admin preview: the year of %player%. Read-only - nothing here can be shared or switched."
+    placeholder: "The story of the year is coming soon."

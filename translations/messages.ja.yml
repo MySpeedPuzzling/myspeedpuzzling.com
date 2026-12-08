@@ -18758,3 +18758,6 @@ community_today:
     "month": "今月の人気パズルはまだありません。"
     "show_month": "今月を見る"
     "show_all_time": "全期間を見る"
+puzzled:
+    admin_preview: "管理者プレビュー：%player%さんの1年。閲覧のみで、ここでは共有も切り替えもできません。"
+    placeholder: "1年のストーリーはまもなく公開されます。"

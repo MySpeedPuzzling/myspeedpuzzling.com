@@ -551,6 +551,17 @@
         },
         {
             "patterns": [
+                "^/[^/?]+/puzzled/2026(?:\\?.*)?$"
+            ],
+            "properties": {
+                "context": "modal",
+                "pull_to_refresh_enabled": false,
+                "modal_style": "full",
+                "modal_dismiss_gesture_enabled": false
+            }
+        },
+        {
+            "patterns": [
                 "^/native/cs/odhlaseno/?(?:\\?.*)?$",
                 "^/native/en/signed-out/?(?:\\?.*)?$",
                 "^/native/es/sesion-cerrada/?(?:\\?.*)?$",

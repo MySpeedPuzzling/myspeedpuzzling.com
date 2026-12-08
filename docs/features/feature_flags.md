@@ -293,6 +293,30 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
   exists to gate - an added pair/team time costs no statement either way
 - **Remove when:** pair/team predictions are shown (a decision of their own) or dropped
 
+## Puzzled 2026 (`PUZZLED_2026`)
+
+- **Feature:** Puzzled 2026, the year-in-review story of a player's 2026: the story page, its share card images and the
+  opt-in public pages (`/puzzled/2026/{code}` and their cards). Ships dark; the entry points (menu row, profile banner,
+  homepage card) come with it
+- **Flag:** env var `PUZZLED_2026` → parameter `puzzled2026` (`config/services.php`, default `0` as an `env(...)`
+  parameter - **no `.env` line**), bound as `$puzzled2026` → `PuzzledFeature` (`src/Services/Puzzled/`), the single
+  decision point: `isVisibleTo(?PlayerProfile)` = `ADMIN_ACCESS`, or the flag on and signed in;
+  `isPublicPageVisible()` = the flag on, or an admin. Twig function `puzzled_visible()` (`PuzzledTwigExtension`) for
+  every link. Every controller, menu row, banner and card URL asks `PuzzledFeature` - nothing else decides
+- **Default:** off. Admins always see everything (and may preview any player's story read-only: `?as={code}`);
+  everybody else, signed in or not, gets a **404** on every surface (`NotFoundHttpException` - never a 403, never a
+  sign-in redirect). With the flag on, a guest opening the story is sent through the sign-in and back
+- **Gated files:**
+  - `src/Services/Puzzled/PuzzledFeature.php` - the decision
+  - `src/Twig/PuzzledTwigExtension.php` - `puzzled_visible()`
+  - `src/Controller/Puzzled/PuzzledStoryController.php` - `puzzled_story` (`/{_locale}/puzzled/2026`), 404 while hidden
+- **Tests:** `tests/Controller/Puzzled/PuzzledGateTest.php` reads every `puzzled_*` route from the router and asks each
+  as a guest, a player and an admin with the flag off and on (`overrideFeatureFlagEnv('PUZZLED_2026', …)`); a new
+  route fails it until it has its entry in `ROUTES`. Never switch the flag on anywhere but inside a test
+- **Switch on:** Jan, at the launch (Fri 18 Dec 2026)
+- **Remove when:** after January, when the story becomes a permanent part of the profile: the flag check goes (the
+  parameter, the binding, this section to "Retired"), `PuzzledFeature` stays as the place that says who gets the page
+
 ## Insights (`INSIGHTS_PUBLIC`)
 
 - **Feature:** the player's own Insights page and everything new it brings (`docs/features/insights/README.md`,

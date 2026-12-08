@@ -36,6 +36,10 @@ def outputs(key, variant=None):
     return {f"{key}.svg": svg, f"{key}.png": png, f"{key}.webp": webp}
 
 
+def out_is_public(a):
+    return a.out.resolve() == kit.OUT.resolve()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="compare with the committed files, write nothing")
@@ -47,7 +51,11 @@ def main(argv=None):
         print("--variant needs --out outside public/img/puzzled/emblems", file=sys.stderr)
         return 2
     kit.check_layout()
-    keys = a.only or list(emblems.EMBLEMS)
+    keys = a.only or list(emblems.SHIPPED)
+    if out_is_public(a) and set(keys) & set(emblems.CUT):
+        print(f"{', '.join(sorted(set(keys) & set(emblems.CUT)))}: ships with no emblem - preview with --out <dir>",
+              file=sys.stderr)
+        return 2
     bad = [k for k in keys if k not in emblems.EMBLEMS]
     if bad:
         print(f"unknown key(s): {', '.join(bad)}; known: {', '.join(emblems.EMBLEMS)}", file=sys.stderr)

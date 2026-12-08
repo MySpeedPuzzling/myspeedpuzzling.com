@@ -12,6 +12,12 @@ public/img/puzzled/emblems/<key>.png    1024 x 1024 RGBA (e-mails, Imagick share
 public/img/puzzled/emblems/<key>.webp   512 x 512 (cwebp -q 90 -m 6 -alpha_q 100 -sharp_yuv, as the badges)
 ```
 
+**Eight of the nine keys ship an emblem. `marathoner` ships with NO emblem** (`emblems.CUT`): no drawing passed the
+round-5 review, so nothing is written to `public/` for it. The page shows a plain accent disc with the name, and the
+share card shows the piece fallback. Its drawing code stays in `emblems.py` for previews only
+(`build.py --only marathoner --out <dir>`); `build.py`, `--check` and `qa.py` cover the eight shipped keys
+(`emblems.SHIPPED`), and `build.py` refuses to write a cut key into `public/`.
+
 | key | name (en) | emblem | accent |
 |---|---|---|---|
 | perfectionist | The Polisher | a big jigsaw piece with one short straight highlight; a thick coral "again" arrow that comes out from behind its top-right corner, loops round its right knob and points back at it (band and a 1.5 x band-wide head ONE closed outline, `loop_arrow`); a white sparkle above, an outline width or more clear of both | lavender |
@@ -22,7 +28,7 @@ public/img/puzzled/emblems/<key>.webp   512 x 512 (cwebp -q 90 -m 6 -alpha_q 100
 | team_player | The Team Player | two side-by-side cells of `grid3x3` (cells 4 and 5), coral and lavender, one shared seam, each with its other knobs and sockets; tilted 8°, about 75 % of the plate's width | lavender |
 | zen | The Zen Puzzler | a teacup with two soft steam curls, one big yellow jigsaw piece (about the cup's height, turned 6°) beside it with a clear gap | teal |
 | steady | The Metronome | a coral pyramid metronome on a continuous lavender base, a solid navy rod behind a big sky weight, two small arcs trailing its tip | coral |
-| marathoner | The Marathoner | a 3 x 3 jigsaw (`grid3x3`) bigger than the plate on every side, stopping a 14 px ring inside the plate's rim (no board edge or corner shows); its middle cell is empty, and that cell's own four-connector piece lies on the board just off the gap, in coral, slightly turned | sky |
+| marathoner | The Marathoner | **ships with no emblem** (preview drawing only: a 3 x 3 jigsaw (`grid3x3`) bigger than the plate on every side, stopping a 14 px ring inside the plate's rim (no board edge or corner shows); its middle cell is empty, and that cell's own four-connector piece lies on the board just off the gap, in coral, slightly turned) | sky |
 
 ## Build
 

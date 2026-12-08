@@ -303,7 +303,7 @@ def main(argv=None):
     c = kit.CANVAS / 2
     plate_px = kit.PLATE_R * kit.CANVAS
     sources = geometry_sources()
-    for key in a.only or emblems.EMBLEMS:
+    for key in a.only or emblems.SHIPPED:            # emblems.CUT keys ship with no emblem: nothing to check
         r = report[key] = {}
         bad = lambda msg, key=key: fails.append(f"{key}: {msg}")  # noqa: E731
         paths = {e: a.dir / f"{key}.{e}" for e in ("svg", "png", "webp")}

@@ -73,19 +73,18 @@ def lit_piece(ic, pc, paint, cid, layer="accent", seg="single", share=0.75):
 def perfectionist():
     ic = Icon("pz-perfectionist", "The Polisher - a jigsaw piece, again and again", symmetric=False,
               notes="the project's single jigsaw piece (geometry.json) as the one big shape, in the accent, with one "
-                    "short straight highlight; a thick coral 'again' arrow that comes out from behind the piece's "
-                    "right side, loops round its right knob and ends with its head pointing back at the piece; a "
-                    "white sparkle above the piece, clear of it")
+                    "short straight highlight; a thick coral 'again' arrow beside it, clear of it all the way, that "
+                    "swings round the piece's right side and ends with its head pointing back at the piece; a "
+                    "yellow sparkle above the piece, clear of it")
     pc = pieces.piece("single", scale=0.80, at=(42.0, 58.0), name="polished piece")
     w = LOOP_W
     loop = loop_arrow(LOOP_C[0], LOOP_C[1], LOOP_R_IN, LOOP_R_IN + w, LOOP_A[0], LOOP_A[1], LOOP_BARB * w,
                       LOOP_DEPTH * w)
-    ic.clip_out("piece", pc)                                     # the arrow's tail runs BEHIND the piece
-    ic.fill("face", loop, "coral", clip="piece")
+    ic.fill("face", loop, "coral")
     lit_piece(ic, pc, "acc", "piece-in")
     shine = sparkle(*SHINE)
-    ic.fill("accent", shine, "#ffffff")
-    ic.line(loop, clip="piece")
+    ic.fill("face", shine, "yellow")
+    ic.line(loop)
     ic.line(pc)
     ic.line(shine, width=3.4)
     return ic
@@ -93,10 +92,11 @@ def perfectionist():
 
 LOOP_W = 13.6                    # the arrow band: 1.3 x round 3's 10.5
 LOOP_R_IN = 20.0
-LOOP_C = (84.0, 52.0)            # the loop's centre: right of the piece; its hole holds the right knob
-LOOP_A = (270.0, 520.0)          # clock angles of the band: from behind the piece, over, round and back to it
+LOOP_C = (88.0, 52.0)            # the loop's centre: right of the piece; its hole faces the right knob
+LOOP_A = (330.0, 520.0)          # clock angles of the band: its tail starts CLEAR of the piece (review round 5: a
+                                 # tail tucked behind the corner knotted the outlines), over, round and back to it
 LOOP_BARB, LOOP_DEPTH = 0.25, 1.4    # the head: 1.5 x the band wide (0.25 x the band beyond each edge), 1.4 x deep
-SHINE = (55.0, 1.0, 16.5)        # the sparkle (centre, radius): 1.5 x round 4's; one outline width of air or more to the piece and the arrow
+SHINE = (55.0, 1.0, 16.5)        # the sparkle (centre, radius): 106 px; 50 px of air to the piece, 82 px to the arrow
 
 
 def loop_arrow(cx, cy, r_in, r_out, a0, a1, barb, depth):
@@ -470,6 +470,12 @@ EMBLEMS = {  # PuzzledPersonality key -> drawing function (the ONE list; build.p
     "steady": steady,
     "marathoner": marathoner,
 }
+
+# Keys that ship WITHOUT an emblem (review round 5, 2026-12-08: no Marathoner drawing passed). Their drawing code stays
+# for previews (build.py --only <key> --out <dir>), but nothing is written to public/ for them: the page shows a plain
+# accent disc with the name, the share card the piece fallback.
+CUT = ("marathoner",)
+SHIPPED = [k for k in EMBLEMS if k not in CUT]   # what build.py writes and --check / qa.py check, enum order
 
 
 def plain_piece(key):

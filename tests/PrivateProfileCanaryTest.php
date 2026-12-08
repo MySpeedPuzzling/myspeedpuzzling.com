@@ -394,7 +394,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
      */
     /**
      * Not even her id (UUID): rows are keyed by ids for the apps' morph (native-chrome.md "Page cache, after stage B") - a
-     * masked row ("Hidden Puzzler") must never carry it. The Hub (its lazy Most active board too), the Puzzlers page and
+     * masked row ("Hidden Puzzler") must never carry it. The Hub, the Community page (Most active of every period) and
      * the profile results of her pair partner, for a guest and for strangers
      */
     public function testHerIdIsNowhereForStrangers(): void
@@ -408,13 +408,9 @@ final class PrivateProfileCanaryTest extends WebTestCase
             }
             $label = $viewerId ?? 'guest';
 
-            foreach (['/en/hub', '/en/puzzlers', '/en/recent-activity', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR] as $url) {
+            // The Community page renders Most active of every period in the page (Home's Most active board moved there)
+            foreach (['/en/hub', '/en/puzzlers', '/en/puzzlers?scope=us', '/en/puzzlers/all?period=all_time&kind=solo', '/en/recent-activity', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR] as $url) {
                 self::assertStringNotContainsString(self::OWNER, $this->get($browser, $url), "{$url} for {$label}");
-            }
-
-            foreach (['this_month', 'all_time'] as $timespan) {
-                $mostActive = $this->createLiveComponent('MostActiveSoloPlayers', ['showLimit' => 4, 'timespan' => $timespan], $browser)->render()->toString();
-                self::assertStringNotContainsString(self::OWNER, $mostActive, "most active {$timespan} for {$label}");
             }
 
             foreach (['solo', 'duo', 'group'] as $category) {

@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Value\CountryCode;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * docs/features/players-page/README.md - the spotlight's three lists. Fixture countries: PLAYER_REGULAR and
+ * docs/features/players-page/README.md - the Community page's People lists (Most followed, New faces). Fixture countries: PLAYER_REGULAR and
  * PLAYER_ADMIN cz, PLAYER_WITH_FAVORITES de, PLAYER_WITH_STRIPE gb, PLAYER_PRIVATE us (private).
  * UserBlockFixture: PLAYER_REGULAR blocks PLAYER_PRIVATE.
  */
@@ -31,24 +31,6 @@ final class GetSpotlightPeopleTest extends KernelTestCase
         $this->query = self::getContainer()->get(GetSpotlightPeople::class);
         $this->recalculateCommunityStats();
         $this->clearSpotlightNumbers();
-    }
-
-    public function testMostActiveByPuzzlesThisMonthThenPieces(): void
-    {
-        $this->setSpotlightNumbers(PlayerFixture::PLAYER_REGULAR, ['solves_this_month' => 5, 'pieces_this_month' => 2500]);
-        $this->setSpotlightNumbers(PlayerFixture::PLAYER_ADMIN, ['solves_this_month' => 5, 'pieces_this_month' => 3000]);
-        $this->setSpotlightNumbers(PlayerFixture::PLAYER_WITH_FAVORITES, ['solves_this_month' => 7, 'pieces_this_month' => 3500]);
-        $this->setSpotlightNumbers(PlayerFixture::PLAYER_WITH_STRIPE, ['solves_this_month' => 5, 'pieces_this_month' => 3000]);
-
-        $mostActive = $this->query->forScope(CommunityScope::world())->mostActive;
-
-        self::assertSame(
-            [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_REGULAR],
-            self::ids($mostActive),
-        );
-        // The same puzzles and pieces share a rank
-        self::assertSame([1, 2, 2, 4], array_map(static fn (SpotlightPerson $person): int => $person->rank, $mostActive));
-        self::assertSame(7, $mostActive[0]->solvesThisMonth);
     }
 
     public function testMostFollowedByFavoritesLeavesOutNobodysFavorites(): void
@@ -80,37 +62,36 @@ final class GetSpotlightPeopleTest extends KernelTestCase
     public function testACountryListsOnlyItsOwnPlayers(): void
     {
         foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_WITH_STRIPE] as $playerId) {
-            $this->setSpotlightNumbers($playerId, ['solves_this_month' => 2, 'favorites_count' => 1, 'solved_total' => 2], '-3 days');
+            $this->setSpotlightNumbers($playerId, ['favorites_count' => 1, 'solved_total' => 2], '-3 days');
         }
 
         $czechia = $this->query->forScope(CommunityScope::country(CountryCode::cz));
 
-        foreach ([$czechia->mostActive, $czechia->mostFollowed, $czechia->newFaces] as $list) {
+        foreach ([$czechia->mostFollowed, $czechia->newFaces] as $list) {
             self::assertEqualsCanonicalizing([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN], self::ids($list));
         }
 
-        self::assertSame([PlayerFixture::PLAYER_WITH_FAVORITES], self::ids($this->query->forScope(CommunityScope::country(CountryCode::de))->mostActive));
-        self::assertCount(4, $this->query->forScope(CommunityScope::world())->mostActive);
+        self::assertSame([PlayerFixture::PLAYER_WITH_FAVORITES], self::ids($this->query->forScope(CommunityScope::country(CountryCode::de))->mostFollowed));
+        self::assertCount(4, $this->query->forScope(CommunityScope::world())->mostFollowed);
     }
 
     public function testEveryListStopsAtTen(): void
     {
         for ($i = 1; $i <= 12; $i++) {
-            $this->seedSpotlightPlayer('Busy puzzler ' . $i, 'cz', solvesThisMonth: 20 + $i, favoritesCount: $i, solvedTotal: $i, registeredAt: sprintf('-%d hours', $i));
+            $this->seedSpotlightPlayer('Busy puzzler ' . $i, 'cz', favoritesCount: $i, solvedTotal: $i, registeredAt: sprintf('-%d hours', $i));
         }
 
         $people = $this->query->forScope(CommunityScope::country(CountryCode::cz));
 
-        self::assertCount(GetSpotlightPeople::LIMIT, $people->mostActive);
         self::assertCount(GetSpotlightPeople::LIMIT, $people->mostFollowed);
         self::assertCount(GetSpotlightPeople::LIMIT, $people->newFaces);
-        self::assertSame('Busy puzzler 12', $people->mostActive[0]->playerName);
+        self::assertSame('Busy puzzler 12', $people->mostFollowed[0]->playerName);
         self::assertSame('Busy puzzler 1', $people->newFaces[0]->playerName);
     }
 
     public function testPrivateProfilesAreLeftOutForEverybody(): void
     {
-        $this->setSpotlightNumbers(PlayerFixture::PLAYER_PRIVATE, ['solves_this_month' => 99, 'favorites_count' => 9, 'solved_total' => 1], '-1 day');
+        $this->setSpotlightNumbers(PlayerFixture::PLAYER_PRIVATE, ['favorites_count' => 9, 'solved_total' => 1], '-1 day');
 
         self::assertNotContains(PlayerFixture::PLAYER_PRIVATE, $this->allListed(CommunityScope::world()));
 
@@ -123,7 +104,6 @@ final class GetSpotlightPeopleTest extends KernelTestCase
             ['id' => PlayerFixture::PLAYER_PRIVATE],
         );
         $people = $this->query->forScope(CommunityScope::country(CountryCode::us));
-        self::assertSame([PlayerFixture::PLAYER_PRIVATE], self::ids($people->mostActive));
         self::assertSame([PlayerFixture::PLAYER_PRIVATE], self::ids($people->mostFollowed));
         self::assertSame([PlayerFixture::PLAYER_PRIVATE], self::ids($people->newFaces));
     }
@@ -135,22 +115,22 @@ final class GetSpotlightPeopleTest extends KernelTestCase
             'UPDATE player SET is_private = false WHERE id = :id',
             ['id' => PlayerFixture::PLAYER_PRIVATE],
         );
-        $this->setSpotlightNumbers(PlayerFixture::PLAYER_PRIVATE, ['solves_this_month' => 9, 'favorites_count' => 9, 'solved_total' => 1], '-1 day');
-        $this->setSpotlightNumbers(PlayerFixture::PLAYER_ADMIN, ['solves_this_month' => 4, 'favorites_count' => 4, 'solved_total' => 1], '-2 days');
+        $this->setSpotlightNumbers(PlayerFixture::PLAYER_PRIVATE, ['favorites_count' => 9, 'solved_total' => 1], '-1 day');
+        $this->setSpotlightNumbers(PlayerFixture::PLAYER_ADMIN, ['favorites_count' => 4, 'solved_total' => 1], '-2 days');
 
         $guest = $this->query->forScope(CommunityScope::world());
-        self::assertSame([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN], self::ids($guest->mostActive));
+        self::assertSame([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN], self::ids($guest->mostFollowed));
 
         TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_REGULAR);
         $blocker = $this->query->forScope(CommunityScope::world());
 
-        foreach ([$blocker->mostActive, $blocker->mostFollowed, $blocker->newFaces] as $list) {
+        foreach ([$blocker->mostFollowed, $blocker->newFaces] as $list) {
             self::assertSame([PlayerFixture::PLAYER_ADMIN], self::ids($list));
         }
-        self::assertSame(1, $blocker->mostActive[0]->rank);
+        self::assertSame(1, $blocker->mostFollowed[0]->rank);
 
         TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
-        self::assertSame([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN], self::ids($this->query->forScope(CommunityScope::world())->mostActive));
+        self::assertSame([PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_ADMIN], self::ids($this->query->forScope(CommunityScope::world())->mostFollowed));
     }
 
     /**
@@ -160,7 +140,7 @@ final class GetSpotlightPeopleTest extends KernelTestCase
     {
         $people = $this->query->forScope($scope);
 
-        return [...self::ids($people->mostActive), ...self::ids($people->mostFollowed), ...self::ids($people->newFaces)];
+        return [...self::ids($people->mostFollowed), ...self::ids($people->newFaces)];
     }
 
     /**

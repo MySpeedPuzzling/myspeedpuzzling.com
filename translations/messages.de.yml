@@ -31,6 +31,7 @@
   "for_developers": "Für Entwickler"
   "for_organizers": "Für Veranstalter"
   "feature_requests": "Feature-Vorschläge"
+  "community": "Community"
 "accessibility":
   "toggle_navigation": "Navigation umschalten"
   "barcode_scanner": "Barcode scannen"
@@ -1294,9 +1295,9 @@ competition_referees:
     "title_pieces": "Weitere %brand% Puzzles mit %pieces% Teilen"
 "puzzlers":
   "meta":
-    "title": "Speed Puzzler weltweit"
-    "description": "Lernen Sie Speed Puzzler aus aller Welt und aus Ihrem Land kennen: wer diesen Monat am aktivsten ist, wer diese Woche in Fahrt ist, der Länderpokal und Menschen, denen es sich zu folgen lohnt."
-  "title": "Speed Puzzler"
+    "title": "Community - Speed Puzzler weltweit"
+    "description": "Speed Puzzler aus aller Welt und aus Ihrem Land in Zahlen: fertige Puzzles, gelegte Teile und Stunden auf der Uhr pro Woche, Monat und insgesamt, die aktivsten Puzzler, der Länderpokal und Menschen, denen es sich zu folgen lohnt."
+  "title": "Community"
 "players":
   "scope":
     "label": "Puzzler anzeigen aus"
@@ -1304,6 +1305,10 @@ competition_referees:
     "another": "Anderes Land…"
     "show": "Anzeigen"
     "no_country": "Kein passendes Land"
+    "sheet_title": "Zahlen für"
+    "more": "Mehr"
+    "top": "Die meisten Puzzler"
+    "all_countries": "Alle Länder"
   "search":
     "submit": "Suchen"
     "label": "Puzzler suchen"
@@ -1313,6 +1318,8 @@ competition_referees:
     "found": "%count% Puzzler gefunden|%count% Puzzler gefunden"
     "more": "Die besten %count% Treffer werden angezeigt – geben Sie mehr vom Namen ein, um sie einzugrenzen."
     "puzzles": "%count% Puzzle|%count% Puzzles"
+    "native": "Puzzler suchen"
+    "clear": "Suche löschen"
   "card":
     "title": "Puzzler-Karte"
     "meta_title": "%name% – Puzzler-Karte"
@@ -1339,41 +1346,11 @@ competition_referees:
     "profile": "Profil"
     "unavailable": "Die Karte dieses Puzzlers ist nicht verfügbar."
   "spotlight":
-    "title_world": "Speed Puzzler weltweit"
-    "title_country": "Puzzler aus %country%"
-    "summary": "%registered% registriert · %active% haben in den letzten 30 Tagen ein Puzzle gelöst"
-    "solves":
-      "label": "gelöste Puzzles, letzte 30 Tage"
-      "up": "Plus"
-      "down": "Minus"
-      "change": "%percent% % gegenüber den 30 Tagen davor"
-      "same": "Gleich wie in den 30 Tagen davor"
-    "pieces":
-      "label": "Teile im %month%"
-    "median":
-      "label": "Median der Bestzeiten 500"
-      "puzzlers": "{0}Noch keine Zeiten für 500 Teile|{1}1 Puzzler mit einer Zeit für 500 Teile|]1,Inf[%number% Puzzler mit einer Zeit für 500 Teile"
-      "faster": "%minutes% Min. schneller als weltweit"
-      "slower": "%minutes% Min. langsamer als weltweit"
-      "same": "Etwa gleich wie weltweit"
-    "events":
-      "label": "{1}anstehende Veranstaltung|]1,Inf[anstehende Veranstaltungen|{0}anstehende Veranstaltungen"
-      "link": "Veranstaltungen ansehen"
-    "sparkline":
-      "label": "Gelöste Puzzles pro Monat"
-      "caption": "gelöste Puzzles pro Monat"
-      "bar": "{0}%month%: keine Puzzles|{1}%month%: 1 Puzzle|]1,Inf[%month%: %number% Puzzles"
     "small":
-      "growing": "Klein und wachsend:"
-      "growing_text": "%percent% % mehr gelöste Puzzles als in den 30 Tagen davor."
       "title": "Eine kleine Community."
       "active": "{0}Jedes hier eingetragene Puzzle bringt %country% auf die Karte.|{1}1 Puzzler hat in den letzten 30 Tagen ein Puzzle gelöst.|]1,Inf[%count% Puzzler haben in den letzten 30 Tagen ein Puzzle gelöst."
     "show_more": "Mehr anzeigen"
     "full_list": "Ganze Liste ansehen"
-    "active":
-      "title": "Diesen Monat am aktivsten"
-      "value": "{1}1 Puzzle|]1,Inf[%count% Puzzles|{0}keine Puzzles"
-      "empty": "Diesen Monat wurden noch keine Puzzles eingetragen."
     "followed":
       "title": "Am meisten gefolgt"
       "hint": "★ = in Favoriten"
@@ -1384,25 +1361,12 @@ competition_referees:
       "joined": "{0}heute beigetreten|{1}gestern beigetreten|]1,Inf[vor %count% Tagen beigetreten"
       "value": "{1}1 Puzzle|]1,Inf[%count% Puzzles|{0}keine Puzzles"
       "empty": "In den letzten 14 Tagen ist niemand Neues dazugekommen."
-      "world_count": "{1}1 Puzzler ist in den letzten 14 Tagen beigetreten und hat ein Ergebnis eingetragen|[0,Inf[%number% Puzzler sind in den letzten 14 Tagen beigetreten und haben ein Ergebnis eingetragen"
       "country_note": "Öffentliche Spieler mit mindestens einem Ergebnis"
     "fastest_world": "Schnellste Puzzler: die Rangliste"
     "fastest_country": "Die Schnellsten aus %country%: die Rangliste"
     "members_only": "(nur für Mitglieder)"
     "browse_world": "Alle Puzzler ansehen"
     "browse_country": "Alle Puzzler aus %country% ansehen"
-  "this_week":
-    "title": "Diese Woche"
-    "title_country": "Diese Woche in %country%"
-    "hint": "Die meisten Puzzles in den letzten 7 Tagen"
-    "on_a_roll": "In Fahrt"
-    "puzzles": "%count% Puzzle diese Woche|%count% Puzzles diese Woche"
-    "pieces": "%pieces% Teile"
-    "chip":
-      "personal_best": "Neue Bestzeit bei %pieces% Teilen"
-      "puzzles_milestone": "%puzzles% Puzzles erreicht"
-      "pieces_milestone": "%pieces% Teile gelegt"
-      "first_result": "Erstes Puzzle eingetragen"
   "suggestions":
     "title": "Vorschläge für Sie"
     "hint": "Bei jedem steht, warum"
@@ -1458,18 +1422,18 @@ competition_referees:
   "directory":
     "title": "Alle Puzzler"
     "title_country": "Alle Puzzler aus %country%"
-    "meta_description": "Entdecken Sie alle Speed Puzzler mit öffentlichem Profil auf MySpeedPuzzling: wer diesen Monat am aktivsten ist, wer an Veranstaltungen teilnimmt und wer Puzzles tauscht."
+    "meta_description": "Alle Speed Puzzler mit öffentlichem Profil auf MySpeedPuzzling: wer am aktivsten ist, wer an Veranstaltungen teilnimmt und wer Puzzles tauscht."
     "where": "Wo"
     "sort_label": "Sortieren"
     "sorts":
-      "active": "Diesen Monat am aktivsten"
+      "active": "Am aktivsten"
       "recent": "Kürzlich aktiv"
       "newest": "Neueste"
       "followed": "Am meisten gefolgt"
       "name": "A–Z"
     "filters_label": "Nur anzeigen"
     "filter":
-      "active": "Diesen Monat aktiv"
+      "active": "In den letzten 30 Tagen aktiv"
       "events": "Nimmt an Veranstaltungen teil"
       "swaps": "Tauscht Puzzles"
       "instagram": "Auf Instagram"
@@ -1477,19 +1441,23 @@ competition_referees:
     "count": "{0}Keine Puzzler|{1}1 Puzzler|]1,Inf[%number% Puzzler"
     "showing": "%shown% angezeigt"
     "card":
-      "this_month": "diesen Monat"
       "best500": "Bestzeit 500"
       "favorites": "in Favoriten"
       "events": "Veranstaltungen"
       "swaps": "Tauscht"
       "instagram": "Instagram"
-      "quiet": "Diesen Monat ruhig"
+      "quiet": "Die letzten 30 Tage ruhig"
+      "period":
+        "week": "letzte 7 Tage"
+        "month": "letzte 30 Tage"
+        "all_time": "insgesamt"
+      "solo": "solo, %period%"
     "show_more": "Mehr anzeigen"
     "limit_reached": "Die ersten %shown% werden angezeigt. Mit den Filtern oben grenzen Sie die Liste ein."
     "empty": "Noch hat kein Puzzler ein öffentliches Profil."
     "empty_filtered": "Noch passt niemand zu all diesen Filtern."
     "clear_filters": "Filter zurücksetzen"
-    "back": "Zurück zur Spieler-Übersicht"
+    "back": "Zurück zur Community"
     "back_country": "Spieler aus %country%"
   "nudge":
     "title": "Sie sind noch nicht auf der Karte."
@@ -1505,6 +1473,79 @@ competition_referees:
     "flash":
       "saved": "Gespeichert: Sie gehören jetzt zu den Puzzlern aus %country%."
       "try_again": "Das hat nicht geklappt. Bitte versuchen Sie es erneut."
+  "period":
+    "label": "Zeitraum"
+    "week": "Woche"
+    "month": "Monat"
+    "all_time": "Gesamt"
+    "window":
+      "week": "in den letzten 7 Tagen"
+      "month": "in den letzten 30 Tagen"
+      "last_month": "im %month%"
+      "all_time": "seit %year%"
+      "all_time_empty": "bisher"
+  "facts":
+    "title": "Die Puzzlewelt in Zahlen"
+    "title_country": "%country% in Zahlen"
+    "strip_label": "Zahlen %window%"
+    "puzzles":
+      "caption": "{1}Puzzle fertig|]1,Inf[Puzzles fertig|{0}Puzzles fertig"
+      "sentence": "{1}1 Puzzle fertig %window%|]1,Inf[%number% Puzzles fertig %window%|{0}Keine Puzzles fertig %window%"
+    "pieces":
+      "caption": "{1}Teil gelegt|]1,Inf[Teile gelegt|{0}Teile gelegt"
+      "sentence": "{1}1 Teil gelegt %window%|]1,Inf[%number% Teile gelegt %window%|{0}Keine Teile gelegt %window%"
+    "hours":
+      "caption": "{1}Stunde auf der Uhr|]1,Inf[Stunden auf der Uhr|{0}Stunden auf der Uhr"
+      "sentence": "{1}1 Stunde auf der Uhr %window%|]1,Inf[%number% Stunden auf der Uhr %window%|{0}Weniger als eine Stunde auf der Uhr %window%"
+    "countries":
+      "caption": "{1}Land puzzelt|]1,Inf[Länder puzzeln|{0}Länder puzzeln"
+      "sentence": "{1}Puzzler aus 1 Land haben %window% ein Puzzle beendet|]1,Inf[Puzzler aus %number% Ländern haben %window% ein Puzzle beendet|{0}Kein Land hat %window% ein Puzzle beendet"
+    "new_puzzlers":
+      "caption": "{1}neuer Puzzler|]1,Inf[neue Puzzler|{0}neue Puzzler"
+      "sentence": "{1}1 neuer Puzzler ist %window% dazugekommen|]1,Inf[%number% neue Puzzler sind %window% dazugekommen|{0}Niemand Neues ist %window% dazugekommen"
+    "busiest_date":
+      "caption": "meiste Puzzles, %date%"
+      "sentence": "Der Tag mit den meisten Puzzles: %date%"
+    "busiest_weekday":
+      "caption": "stärkster Wochentag"
+      "sentence": "%day% war %window% der stärkste Wochentag"
+    "favourite_pieces":
+      "caption": "beliebteste Teilezahl · %share% % der Puzzles"
+      "sentence": "%pieces% Teile waren %window% die beliebteste Teilezahl: %share% % der Puzzles"
+    "country_rank":
+      "caption": "{1}von 1 Land|]1,Inf[von %number% Ländern|{0}von %number% Ländern"
+      "sentence": "%country% ist Nummer %rank% von %number% Ländern nach fertigen Puzzles %window%"
+    "world_share":
+      "value": "%share% %"
+      "caption": "aller Puzzles weltweit"
+      "sentence": "%share% % aller Puzzles weltweit %window% wurden in %country% beendet"
+    "upcoming_events": "{1}1 kommende Veranstaltung|]1,Inf[%number% kommende Veranstaltungen|{0}Keine kommenden Veranstaltungen"
+    "empty": "Noch keine fertigen Puzzles %window%."
+    "below_floor":
+      "week": "In den letzten 7 Tagen waren weniger als 5 Puzzler aus %country% aktiv."
+      "month": "In den letzten 30 Tagen waren weniger als 5 Puzzler aus %country% aktiv."
+      "last_month": "Im %month% waren weniger als 5 Puzzler aus %country% aktiv."
+      "all_time": "Bisher haben weniger als 5 Puzzler aus %country% ein Puzzle beendet."
+  "most_active":
+    "title": "Am aktivsten"
+    "title_country": "Am aktivsten: %country%"
+    "value": "{1}1 Puzzle|]1,Inf[%count% Puzzles|{0}keine Puzzles"
+    "kind_label": "Gezählte Ergebnisse"
+    "all": "Alle"
+    "solo": "Solo"
+    "full_list": "Alle ansehen"
+    "chip":
+      "personal_best": "Neue Bestzeit bei %pieces% Teilen"
+      "puzzles_milestone": "%puzzles% Puzzles erreicht"
+      "pieces_milestone": "%pieces% Teile gelegt"
+      "first_result": "Erstes Puzzle eingetragen"
+    "empty":
+      "week": "Hier hat in den letzten 7 Tagen noch niemand ein Puzzle beendet."
+      "month": "Hier hat in den letzten 30 Tagen noch niemand ein Puzzle beendet."
+      "last_month": "Hier hat letzten Monat niemand ein Puzzle beendet."
+      "all_time": "Hier hat noch niemand ein Puzzle beendet."
+  "people":
+    "title": "Menschen"
 "players_per_country":
   "meta":
     "title": "Speed Puzzler aus %country% – Rankings & Zeiten"
@@ -1566,12 +1607,6 @@ competition_referees:
   "welcome_back": "Willkommen zurück"
   "recent_activity": "Neueste Aktivität"
   "recent_favorites_activity": "Favoriten"
-  "this_month": "Dieser<br>Monat"
-  "last_month": "Letzter<br>Monat"
-  "all_time": "Alle<br>Zeit"
-  "most_active_solo_players": "Aktivste SOLO Spieler"
-  "most_solved_puzzle": "Meist gelöstes Puzzle"
-  "statistics": "Statistiken"
   "no_favorites": "Sie haben keine Lieblingsspieler. Fügen Sie einige hinzu und verfolgen Sie ihre Aktivität hier."
   "not_logged": "Sie sind nicht angemeldet - um das volle Potenzial dieser Plattform zu nutzen, melden Sie sich an."
   "seo_suffix": "- Speed Puzzling Community"
@@ -7645,7 +7680,7 @@ onboarding:
         favorites:
             title: "Folgen Sie anderen Puzzlern"
             text: "Finden Sie Freunde oder Top-Puzzler und fügen Sie sie zu den <strong>Favoriten</strong> hinzu. Ihre neuen Zeiten erscheinen in Ihrem Hub."
-            where: "Hauptmenü → <strong>Spieler</strong>. Andere finden Sie über Ihren Namen oder Ihren Spielercode (#…)."
+            "where": "Hauptmenü → <strong>Community</strong>. Andere finden Sie über Ihren Namen oder Ihren Spielercode (#…)."
             button: "Spieler finden"
         ready:
             title: "Wenn Sie so weit sind"
@@ -18428,7 +18463,7 @@ site_search:
         title: "Stöbern"
         puzzles: "Puzzles"
         brands: "Marken A–Z"
-        players: "Puzzler"
+        "players": "Community"
         events: "Events"
     filters:
         label: "Ergebnisse nach Art filtern"

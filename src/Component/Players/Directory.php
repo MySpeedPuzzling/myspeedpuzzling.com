@@ -8,7 +8,10 @@ use SpeedPuzzling\Web\Query\GetCommunityScopeStats;
 use SpeedPuzzling\Web\Results\CommunityScopeStatistics;
 use SpeedPuzzling\Web\Query\GetPlayersDirectory;
 use SpeedPuzzling\Web\Results\PlayersDirectoryPage;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Value\CommunityPeriod;
 use SpeedPuzzling\Web\Value\CommunityScope;
+use SpeedPuzzling\Web\Value\MostActiveKind;
 use SpeedPuzzling\Web\Value\PlayersDirectoryCriteria;
 use SpeedPuzzling\Web\Value\PlayersDirectorySort;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -31,6 +34,7 @@ final class Directory
         readonly private GetPlayersDirectory $getPlayersDirectory,
         readonly private GetCommunityScopeStats $getCommunityScopeStats,
         readonly private UrlGeneratorInterface $urlGenerator,
+        readonly private ClockInterface $clock,
     ) {
         $this->criteria = new PlayersDirectoryCriteria(CommunityScope::world());
     }
@@ -100,6 +104,61 @@ final class Directory
         }
 
         return $this->url(array_merge($this->criteria->queryParameters(), ['limit' => $next])) . '#players-directory-card-' . ($this->criteria->limit + 1);
+    }
+
+    /**
+     * The same list in another period (Most active's full list: Week · Month · last month · All time), from its first
+     * card.
+     *
+     * @return array<string, string> CommunityPeriod value => URL
+     */
+    public function getPeriodUrls(): array
+    {
+        $urls = [];
+
+        foreach (CommunityPeriod::cases() as $period) {
+            $parameters = $this->criteria->queryParameters();
+            unset($parameters['period'], $parameters['limit']);
+
+            if ($period->isDefault() === false) {
+                $parameters['period'] = $period->value;
+            }
+
+            $urls[$period->value] = $this->url($parameters) . '#players-directory';
+        }
+
+        return $urls;
+    }
+
+    /**
+     * The same list counting all results or solo ones only.
+     *
+     * @return array<string, string> MostActiveKind value => URL
+     */
+    public function getKindUrls(): array
+    {
+        $urls = [];
+
+        foreach (MostActiveKind::cases() as $kind) {
+            $parameters = $this->criteria->queryParameters();
+            unset($parameters['kind'], $parameters['limit']);
+
+            if ($kind->isDefault() === false) {
+                $parameters['kind'] = $kind->value;
+            }
+
+            $urls[$kind->value] = $this->url($parameters) . '#players-directory';
+        }
+
+        return $urls;
+    }
+
+    /**
+     * The first day of the closed month "last month" means - for its label.
+     */
+    public function getLastMonthStart(): \DateTimeImmutable
+    {
+        return CommunityPeriod::LastMonth->window($this->clock->now())['start'] ?? $this->clock->now();
     }
 
     /**

@@ -46,7 +46,7 @@ final class PlayersPerCountryControllerTest extends WebTestCase
         self::assertSame('index, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
     }
 
-    public function testTheSpotlightThenTheDirectoryWithTheCountryFixed(): void
+    public function testTheCountrysFactsMostActiveAndPeopleThenTheDirectoryWithTheCountryFixed(): void
     {
         $browser = self::createClient();
 
@@ -55,7 +55,11 @@ final class PlayersPerCountryControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Speed Puzzlers from Czechia');
         self::assertSelectorExists('h1 .fi-cz');
-        self::assertSelectorExists('.players-page[data-controller="players-card"] .players-spotlight');
+        self::assertSelectorExists('.players-page[data-controller="players-card"] .community-period-wrapper[data-controller="players-tabs"] .community-facts');
+        self::assertSelectorExists('.community-period-wrapper .community-most-active');
+        self::assertSelectorExists('.community-period-wrapper .community-people');
+        // The country is fixed: no picker
+        self::assertSelectorNotExists('[data-testid="community-scope-button"]');
         self::assertSelectorExists('.players-page .players-directory');
         self::assertEqualsCanonicalizing(['John Doe', 'Admin User'], $this->names($crawler));
         // The country is the page: no "Where", the filters submit to this page, the way back keeps the country

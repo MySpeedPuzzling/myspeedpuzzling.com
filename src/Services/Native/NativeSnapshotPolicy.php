@@ -75,7 +75,7 @@ final readonly class NativeSnapshotPolicy
      * "Page cache, stage B" (the controllers on each page were audited for the morph; a page added here needs the same).
      */
     public const array REFRESH_ROUTES = [
-        'hub' => 'Home: the activity feed (a Live Component, re-rendered at once on Back), the most active / most solved / statistics (Live Components, re-rendered) and the player\'s own cards; no form, the getting-started card retires itself on the server whatever the copy shows',
+        'hub' => 'Home: the activity feed (a Live Component, re-rendered at once on Back) and the player\'s own cards; no form, the getting-started card retires itself on the server whatever the copy shows',
         'recent_activity' => 'the activity feed - one Live Component, re-rendered at once on Back',
         'puzzle_detail' => 'solved-N-times counters, the leaderboard (PuzzleTimes, re-rendered with the filters the player left it with), the viewer\'s own times and collection badges - all a round trip old at most',
         'player_profile' => 'the profile\'s numbers, charts and lists (Live Components, re-rendered with the filters left) and the player\'s activity - a round trip old at most; the "You" page and the sub-tabs stay fresh',
@@ -85,7 +85,7 @@ final readonly class NativeSnapshotPolicy
         'puzzle_brands' => 'the brand directory: brand and puzzle counts grow with catalogue approvals',
         'puzzle_photos' => 'a puzzle\'s "See all" photos (docs/features/result-photos.md): a paged grid of miniatures, links and photo viewers only (built on a tap, taken down before the copy is made; a page with the viewer open is never kept) - no form, no Live Component',
         'player_photos' => 'a player\'s "See all" photos - as `puzzle_photos`',
-        'players' => 'the Puzzlers page: precomputed every 15 minutes, plus the viewer\'s suggestions',
+        'players' => 'the Community page: facts and Most active of every period (all four in the page, the picked one kept through the morph by aria-selected and the panels\' hidden), People, countries and Cup - precomputed every 15 minutes - plus the viewer\'s suggestions',
         'conversations_list' => 'Messages: the GET marks nothing read (opening a thread does); a tapped conversation shows as read before the visit starts (conversation_list_controller.js readOnTap - the copy and the screenshot have it read), the refresh brings the rest a round trip later; the request cards\' forms are untouched hidden fields',
         'puzzles' => 'the puzzle list (the Puzzles tab root): PuzzleSearch re-rendered from the fresh page (its grid\'s pictures keep `loaded`); with pages appended by "Show more" the copy keeps them and nothing re-renders the list (puzzle_load_more_controller.js `data-msp-refresh-hold`); the filters are its model, TomSelect taken back in the copy. The popular starting view (docs/features/puzzle-overview/popular-puzzles.md): the window is the `period` prop (a Live action, quiet), rows keyed by puzzle id, appended rows dropped before any re-render; the strips are `data-live-ignore` - a re-render keeps them as the copy had them (at most one refresh old)',
         'ladder' => 'the Times boards overview: six Top 10 boards (LadderTable, two at once and four lazy) re-rendered with their props - nothing a script adds to them (no reveal: "Show more" is a link to the full board)',

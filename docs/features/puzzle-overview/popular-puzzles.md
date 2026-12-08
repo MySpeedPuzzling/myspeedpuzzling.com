@@ -18,7 +18,9 @@ players through the Euro Jigsaw Jam online series).
 2. Default window 7 days rolling. Switch: **This week | This month | All time** ("All time" = today's list, unchanged).
 3. No "Today" tab.
 4. Count **distinct players**.
-5. The home page (`MostSolvedPuzzles`, hub) stays as is - the hub gets its own rework later.
+5. The home page (`MostSolvedPuzzles`, hub) stays as is - the hub gets its own rework later. **2026-12-08:** that rework
+   started (Home feed + Community, `docs/features/home-feed/`): Phase 1 removed Most solved from Home - this Popular
+   chart covers it.
 6. Layout: search + filters (unchanged) → "At events this week" strip → Popular list, **10 rows first + "Show more"** →
    the other strips → the existing catalogue-browse section. *(Changed the same day: the strips on top - "Strips and
    order" below.)*

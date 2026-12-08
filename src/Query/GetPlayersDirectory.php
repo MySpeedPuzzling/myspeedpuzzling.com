@@ -41,7 +41,7 @@ readonly final class GetPlayersDirectory
         }
 
         if ($criteria->activeThisMonth) {
-            $conditions[] = 's.solves_this_month > 0';
+            $conditions[] = 's.solves30d > 0';
         }
 
         if ($criteria->competesInEvents) {
@@ -58,7 +58,8 @@ readonly final class GetPlayersDirectory
 
         $filters = implode('', array_map(static fn (string $condition): string => "\n        AND {$condition}", $conditions));
         $notHidden = $this->hiddenPlayers->sqlExclude('p.id');
-        $orderBy = self::orderBySql($criteria->sort);
+        [$puzzlesColumn, $piecesColumn] = GetMostActivePeople::columns($criteria->period, $criteria->kind);
+        $orderBy = self::orderBySql($criteria->sort, $puzzlesColumn, $piecesColumn);
         $onInstagram = self::onInstagramSql();
         $competesInEvents = self::competesInEventsSql('d.player_id');
         $swapsPuzzles = self::swapsPuzzlesSql('d.player_id');
@@ -70,7 +71,7 @@ SELECT
     d.player_name,
     d.player_country,
     d.player_avatar,
-    d.solves_this_month,
+    d.puzzles,
     d.best500_seconds,
     d.favorites_count,
     d.on_instagram,
@@ -84,7 +85,7 @@ FROM (
         p.name AS player_name,
         p.country AS player_country,
         p.avatar AS player_avatar,
-        COALESCE(s.solves_this_month, 0) AS solves_this_month,
+        COALESCE(s.{$puzzlesColumn}, 0) AS puzzles,
         s.best500_seconds,
         COALESCE(s.favorites_count, 0) AS favorites_count,
         {$onInstagram} AS on_instagram,
@@ -115,7 +116,7 @@ SQL;
              *     player_name: null|string,
              *     player_country: null|string,
              *     player_avatar: null|string,
-             *     solves_this_month: int|string,
+             *     puzzles: int|string,
              *     best500_seconds: null|int|string,
              *     favorites_count: int|string,
              *     on_instagram: bool,
@@ -136,10 +137,10 @@ SQL;
      * Aliases: `p` = player, `s` = community_player_stats (LEFT JOINed: a player registered since the last stats run
      * has no row yet). Every order ends with the id, so a longer page keeps the cards of the shorter one in place.
      */
-    private static function orderBySql(PlayersDirectorySort $sort): string
+    private static function orderBySql(PlayersDirectorySort $sort, string $puzzlesColumn, string $piecesColumn): string
     {
         return match ($sort) {
-            PlayersDirectorySort::Active => 'COALESCE(s.solves_this_month, 0) DESC, COALESCE(s.pieces_this_month, 0) DESC, s.last_solved_at DESC NULLS LAST, p.id',
+            PlayersDirectorySort::Active => "COALESCE(s.{$puzzlesColumn}, 0) DESC, COALESCE(s.{$piecesColumn}, 0) DESC, s.last_solved_at DESC NULLS LAST, p.id",
             PlayersDirectorySort::Recent => 's.last_solved_at DESC NULLS LAST, p.id',
             PlayersDirectorySort::Newest => 'p.registered_at DESC, p.id',
             PlayersDirectorySort::Followed => 'COALESCE(s.favorites_count, 0) DESC, s.last_solved_at DESC NULLS LAST, p.id',

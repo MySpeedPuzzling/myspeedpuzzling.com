@@ -6,6 +6,15 @@ exists: Favorite, Compare, Message or the profile.
 Proposal with the reasoning, the data and the clickable mockups (round 2, 2026-10-03):
 https://claude.ai/artifact/98kqDhiJ7q2zxE23CozKma
 
+> **Since the Home feed + Community rework, Phase 1 (2026-12):** the page is labelled **Community** (URLs unchanged)
+> and opens on the state of the puzzling world: a one-line header (title + World/country picker), search per platform,
+> a Week · Month · last month · All time switch, fact cards per scope and period (`community_period_stats`) and one
+> Most active list (Home's Most active solo players and This week merged, every result counts, Solo/All on the full
+> list). The Spotlight was split into Facts, Most active and People; This week is gone; Home lost its Statistics, Most
+> active and Most solved blocks. Design of record for that part: `docs/features/home-feed/phase-1-community.md`. The
+> sections below describe the people-discovery parts that stayed (People, Suggested for you, countries, Cup,
+> directory, player card) and the history.
+
 ## Why
 
 Production traffic on 2 Oct 2026 (Tempo, user agents without "bot"):
@@ -33,11 +42,12 @@ Measure every release against this baseline with the same Tempo search.
 | New faces | Public players with **at least one result** |
 | Most followed | World **and** per country, with **Show more** |
 | Where you stand | **Not in this push**; it goes to the leaderboard later (`docs/TODO.md`) |
-| Hub | **Not touched in this push**. Its future: catch-up + trending + recent activity of all sorts + digests of other sections, later likes and comments |
+| Hub | Not touched in this push. Its future: catch-up + trending + recent activity of all sorts + digests of other sections, later likes and comments. **2026-12 (Home feed + Community, Phase 1):** Home's Statistics and Most active moved here, Most solved went (the Puzzles tab's Popular chart covers it) - Home is the feed |
 
 ## Information architecture: Players vs Hub vs Leaderboard
 
-1. **The Hub shows things that happened; Players shows people.** Players never lists a single result. It shows
+1. **The Hub shows things that happened; Players shows people.** Players never lists a single result (the Community
+   page's facts are aggregates and Most active counts results per person - still no single result). It shows
    people, summarized over a week or a month ("14 puzzles this week"). Milestones and personal bests are events: they
    belong to the Hub's future feed and only appear on Players as a chip on a person.
 2. **Hub widgets are teasers; Players is "See all".** The future Hub digests Players lists (On a roll, New faces, the
@@ -48,10 +58,10 @@ Measure every release against this baseline with the same Tempo search.
 | List | Hub | Players | Leaderboard |
 |------|-----|---------|-------------|
 | Latest results | owns it (feed) | never | - |
-| Most active players | teaser (today: 4 rows) | full list, World or a country | - |
+| Most active players | - (moved 2026-12) | one list per period, World or a country, "See all" = the directory with Solo/All | - |
 | Most followed | - | World or a country, Show more | - |
 | New faces | - | public players with a result | - |
-| On a roll (7 days) | future digest | owns it | - |
+| On a roll (7 days) | future digest | merged into Most active (Week) 2026-12 | - |
 | Milestones, personal bests | future feed items (likes) | chips on people | - |
 | Fastest | - | a link | owns it (country filter) |
 | Countries, Cup | future digest | owns it | country filter |
@@ -274,12 +284,13 @@ translated into all six locales in one pass at the end.
 | Suggestions: heaviest / most teams / most events / light viewer | 15.4 / 22.5 / 30.8 / 14.1 ms |
 | Search "jan" + counts | 1.0 ms |
 
-**Statements per page view** (`tests/Controller/PlayersPageQueryBudgetTest.php`): the Players page is 5 for a guest
-and 10 signed in (what every signed-in request loads, plus Suggested for you); the directory 2, a country page 5, a
-player card 2. The viewer's favorites list was dropped from the page (Jan, 2026-10-03) - it lives on the Favorites
+**Statements per page view** (`tests/Controller/PlayersPageQueryBudgetTest.php`): the Community page is 5 for a guest
+(countries, facts, upcoming events, Most active, People) and 10 signed in (what every signed-in request loads, plus
+Suggested for you); the directory 2, a country page 6, the apps' scope sheet 1, a player card 2. The viewer's favorites list was dropped from the page (Jan, 2026-10-03) - it lives on the Favorites
 tab of the profile.
 
-**Indexes**: only `custom_pst_finished_at_solo`, for the Hub (see `docs/database-indexes.md`).
+**Indexes**: only `custom_pst_finished_at_solo`, for the Hub (see `docs/database-indexes.md`) - unused since Home's
+Most active board went (2026-12); dropped one release later (`docs/TODO.md`).
 - A plain `finished_at` index was measured and rejected: it made `getOldestResultDate()` 0.6 → 230 ms.
 - No `COALESCE(finished_at, tracked_at)` index: every query using it is narrowed by player, puzzle or team first.
 - The precomputed tables needed none at this traffic.
@@ -299,7 +310,8 @@ tab of the profile.
   - blocks: the blocked player is everywhere for a bystander and nowhere for the blocker
   - private profiles: in no people list for anybody, the friend on the allow list included
   - the card: only the friend may open a private player's card, and the blocker gets a 404
-- Every person-listing query is in `PrivateProfileQueryCoverageTest::RAW_COLUMN` (public-only for everybody).
+- Every person-listing query is in `PrivateProfileQueryCoverageTest::RAW_COLUMN` (public-only for everybody), Most
+  active (`GetMostActivePeople`) included; `CommunityFactsTest` pins the privacy floor of a tiny country.
 
 ## Out of scope / follow-ups
 

@@ -1,0 +1,64 @@
+{#
+    Week · Month · <last month> · All time (docs/features/home-feed/phase-1-community.md "Per platform"), above the facts
+    and Most active. One look per platform, branched on the server (never the JS native-app class - it flashes):
+      - iOS: a segmented control (HIG: 2-5 mutually exclusive views), full width
+      - Android: Material 3 single-select filter chips with a check, its own row
+      - web: the page's tabs (.players-tabs - the Countries / Cup tabs), scrolling in their own box if they ever don't fit
+    Styles key on [aria-selected="true"] / [aria-current="true"], never on a class: the apps' background refresh keeps
+    aria-selected and the panels' hidden through its morph (native_page_refresh.js), so the picked period survives it.
+
+    Inputs:
+      - period (CommunityPeriod): the one shown
+      - last_month_start (DateTimeInterface): the first day of the closed month - from the stored row, so the label never
+        names another month than the numbers below it
+      - links (array<string, string>, optional): period value => URL - plain links (the full list); without them the
+        segments are tabs of players_tabs_controller.js (group "period") on a wrapper around the panels
+      - id_prefix (string, optional): for the tabs' ids
+#}
+{% set switch_platform = is_ios() ? 'ios' : (is_android() ? 'android' : 'web') %}
+{% set links = links|default(null) %}
+{% set id_prefix = id_prefix|default('community-period') %}
+<div class="community-period community-period-{{ switch_platform }}{{ switch_platform == 'web' ? ' players-tabs' }}"
+     {% if links is null %}role="tablist"{% else %}role="group"{% endif %}
+     aria-label="{{ 'players.period.label'|trans }}"
+     data-testid="community-period"
+>
+    {%- for option in enum_cases('SpeedPuzzling\\Web\\Value\\CommunityPeriod') -%}
+        {%- set selected = option == period -%}
+        {%- set label -%}
+            {%- if option.value == 'last_month' -%}
+                {{ last_month_start|format_date(pattern: 'LLL', timezone: false)|trim('.')|capitalize }}
+            {%- else -%}
+                {{ ('players.period.' ~ option.value)|trans }}
+            {%- endif -%}
+        {%- endset -%}
+        {%- set full_label = option.value == 'last_month' ? last_month_start|format_date(pattern: 'LLLL yyyy', timezone: false) : label -%}
+        {%- if links is null -%}
+            <button type="button"
+                    class="community-period-option{{ switch_platform == 'web' ? ' players-tab' }}"
+                    role="tab"
+                    id="{{ id_prefix }}-tab-{{ option.value }}"
+                    aria-selected="{{ selected ? 'true' : 'false' }}"
+                    tabindex="{{ selected ? '0' : '-1' }}"
+                    {% if full_label != label %}aria-label="{{ full_label }}"{% endif %}
+                    data-players-tabs-target="tab"
+                    data-players-tabs-group-param="period"
+                    data-players-tabs-value-param="{{ option.value }}"
+                    data-action="players-tabs#select keydown->players-tabs#navigate"
+            >
+                {%- if switch_platform == 'android' %}<i class="bi bi-check2 community-period-check" aria-hidden="true"></i>{% endif -%}
+                {{- label -}}
+            </button>
+        {%- else -%}
+            <a href="{{ links[option.value] }}"
+               class="community-period-option{{ switch_platform == 'web' ? ' players-tab' }}"
+               {% if selected %}aria-current="true"{% endif %}
+               {% if full_label != label %}aria-label="{{ full_label }}"{% endif %}
+               rel="nofollow"
+            >
+                {%- if switch_platform == 'android' %}<i class="bi bi-check2 community-period-check" aria-hidden="true"></i>{% endif -%}
+                {{- label -}}
+            </a>
+        {%- endif -%}
+    {%- endfor -%}
+</div>

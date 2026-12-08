@@ -8,14 +8,12 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Query\GetDuplicateCandidates;
 use SpeedPuzzling\Web\Query\GetExportableSolvingTimes;
-use SpeedPuzzling\Web\Query\GetMostActivePlayers;
 use SpeedPuzzling\Web\Query\GetPlayerActivityCalendar;
 use SpeedPuzzling\Web\Query\GetPlayerChartData;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetPlayerStatsSnapshot;
 use SpeedPuzzling\Web\Query\GetRecentActivity;
 use SpeedPuzzling\Web\Results\DuplicateCandidate;
-use SpeedPuzzling\Web\Results\MostActivePlayer;
 use SpeedPuzzling\Web\Results\PlayerChartData;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerBaselineCalculator;
 use SpeedPuzzling\Web\Tests\MessageHandler\DataImport\ImportAddingScenario;
@@ -175,7 +173,7 @@ final class DatePrecisionReadersTest extends KernelTestCase
         self::assertSame(['2024-06-08 00:00:00', 'day'], $exported['Zq Readers Day']);
     }
 
-    public function testWeeksAndMonthsOfTheChartsAndOfTheMostActive(): void
+    public function testWeeksAndMonthsOfTheCharts(): void
     {
         $chart = self::getContainer()->get(GetPlayerChartData::class);
 
@@ -186,11 +184,7 @@ final class DatePrecisionReadersTest extends KernelTestCase
         self::assertSame(['2024-06-01'], self::periods($months));
         self::assertSame((int) round((3000 + 3200) / 2), $months[0]->time);
 
-        // "Most active of the month": the month result is of June 2024, the year result of no January
-        $mostActive = self::getContainer()->get(GetMostActivePlayers::class);
-
-        self::assertSame(2, $this->solvedBy($mostActive->mostActiveSoloPlayersInMonth(1000, 6, 2024)));
-        self::assertSame(0, $this->solvedBy($mostActive->mostActiveSoloPlayersInMonth(1000, 1, 2023)));
+        // The Community page's facts and Most active per period: CommunityStatsCalculatorPeriodsTest::testDatePrecisionDecidesTheWindows
     }
 
     /**
@@ -201,20 +195,6 @@ final class DatePrecisionReadersTest extends KernelTestCase
     private static function periods(array $points): array
     {
         return array_values(array_map(static fn (PlayerChartData $point): string => $point->period->format('Y-m-d'), $points));
-    }
-
-    /**
-     * @param array<MostActivePlayer> $players
-     */
-    private function solvedBy(array $players): int
-    {
-        foreach ($players as $player) {
-            if ($player->playerId === $this->playerId) {
-                return $player->solvedPuzzlesCount;
-            }
-        }
-
-        return 0;
     }
 
     /**

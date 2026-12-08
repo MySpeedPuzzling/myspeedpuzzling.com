@@ -55,6 +55,7 @@ use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\SolvingTimeDeletedVia;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 
@@ -583,6 +584,45 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         self::assertArrayNotHasKey('', $snapshot->results);
 
         $container->get(CommunityStatsCalculator::class)->recalculate(TestClock::now());
+    }
+
+    /**
+     * The Community page (docs/features/home-feed/phase-1-community.md): the world's facts count each imported result
+     * from the result row, Most active credits the member who claimed one - never an anonymous team by its name.
+     */
+    public function testTheCommunityPageCountsThemAndCreditsTheirClaimer(): void
+    {
+        $calculator = self::getContainer()->get(CommunityStatsCalculator::class);
+        $calculator->recalculate(TestClock::now());
+        $before = $this->worldMonthPuzzles();
+
+        [$pals] = $this->seed();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ClaimEventResultSlot($pals->id->toString(), PlayerFixture::PLAYER_WITH_FAVORITES));
+        $calculator->recalculate(TestClock::now());
+
+        self::assertSame($before + 2, $this->worldMonthPuzzles(), 'Both imported teams count in the world, each once');
+
+        $world = $this->page('/en/puzzlers');
+        $country = $this->page('/en/puzzlers?scope=de&period=all_time');
+
+        foreach ([$world, $country] as $html) {
+            $mostActive = (new Crawler($html))->filter('.community-most-active');
+            self::assertCount(1, $mostActive);
+            self::assertStringNotContainsString(self::PALS, $mostActive->html());
+            self::assertStringNotContainsString(self::CREW, $mostActive->html());
+        }
+
+        $claimer = (new Crawler($country))->filter('#community-most-active-all_time');
+        self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $claimer->html(), 'The claimer is credited in their country');
+    }
+
+    private function worldMonthPuzzles(): int
+    {
+        $sentence = (new Crawler($this->page('/en/puzzlers')))->filter('#fact-month-puzzles .visually-hidden');
+        self::assertCount(1, $sentence);
+        self::assertSame(1, preg_match('/^(\d+) puzzles? finished/', trim($sentence->text()), $match));
+
+        return (int) $match[1];
     }
 
     public function testDeletingOneBuriesItWithoutAPlayer(): void

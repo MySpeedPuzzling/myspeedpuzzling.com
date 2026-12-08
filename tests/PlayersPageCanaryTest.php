@@ -35,7 +35,7 @@ final class PlayersPageCanaryTest extends WebTestCase
     private const string FRIEND = PlayerFixture::PLAYER_WITH_FAVORITES;
 
     /** The sections that list people (the viewer's own favorites and the search are personal and covered elsewhere) */
-    private const array PEOPLE_SECTIONS = ['.players-spotlight', '.players-week', '.players-suggestions', '.players-directory'];
+    private const array PEOPLE_SECTIONS = ['.community-most-active', '.community-people', '.players-suggestions', '.players-directory'];
 
     #[DataProvider('provideBlockUrls')]
     public function testTheBlockedPlayerIsNowhereForTheBlocker(string $url): void
@@ -63,7 +63,10 @@ final class PlayersPageCanaryTest extends WebTestCase
     {
         yield 'players page, world' => ['/en/puzzlers'];
         yield 'players page, her country' => ['/en/puzzlers?scope=gb'];
+        yield 'players page, her country, all time' => ['/en/puzzlers?scope=gb&period=all_time'];
         yield 'directory, world' => ['/en/puzzlers/all'];
+        yield 'directory, most active of the week, solo' => ['/en/puzzlers/all?period=week&kind=solo'];
+        yield 'directory, most active of last month' => ['/en/puzzlers/all?scope=gb&period=last_month'];
         yield 'directory, most followed' => ['/en/puzzlers/all?scope=gb&sort=followed'];
         yield 'country page' => ['/en/players-from-country/gb'];
     }
@@ -117,6 +120,8 @@ final class PlayersPageCanaryTest extends WebTestCase
         yield 'players page, world' => ['/en/puzzlers'];
         yield 'players page, her country' => ['/en/puzzlers?scope=us'];
         yield 'directory, world' => ['/en/puzzlers/all'];
+        yield 'directory, most active of the week, solo' => ['/en/puzzlers/all?period=week&kind=solo'];
+        yield 'directory, most active of all time' => ['/en/puzzlers/all?scope=us&period=all_time'];
         yield 'directory, most followed' => ['/en/puzzlers/all?scope=us&sort=followed'];
         yield 'country page' => ['/en/players-from-country/us'];
     }
@@ -141,8 +146,8 @@ final class PlayersPageCanaryTest extends WebTestCase
     }
 
     /**
-     * Rebuilds the community stats and puts the player first in every people list - most active this month, most
-     * followed, on a roll, newest - so a page that "passes" cannot do so by just not showing them.
+     * Rebuilds the community stats and puts the player first in every people list - most active in every period and
+     * kind, most followed, newest - so a page that "passes" cannot do so by just not showing them.
      */
     private function rebuildWithOnTop(string $playerId): void
     {
@@ -152,7 +157,9 @@ final class PlayersPageCanaryTest extends WebTestCase
         $database->executeStatement(
             'UPDATE community_player_stats
              SET solves7d = 99, pieces7d = 99000, solves_this_month = 99, pieces_this_month = 99000,
-                 solves30d = 99, favorites_count = 999, solved_total = GREATEST(solved_total, 1), last_solved_at = ' . TestClock::SQL_NOW . '
+                 solves30d = 99, pieces30d = 99000, solves_last_month = 99, solved_total = 9999,
+                 solo_solves7d = 99, solo_solves30d = 99, solo_solves_last_month = 99, solo_solved_total = 9999,
+                 favorites_count = 999, last_solved_at = ' . TestClock::SQL_NOW . '
              WHERE player_id = :id',
             ['id' => $playerId],
         );

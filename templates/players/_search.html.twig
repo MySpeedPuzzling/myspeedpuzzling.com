@@ -1,2 +1,24 @@
-{# Instant search by name or #code (stream S1) - the query comes from ?search= (components/Players/Search.html.twig) #}
-<twig:Players:Search scope="{{ scope.queryValue ?? '' }}" />
+{#
+    Search on the Community page (docs/features/home-feed/phase-1-community.md "Per platform"):
+      - web, and app shells without the native search screen (no `search` bridge component): the instant search by name
+        or #code (Players:Search, stream S1 - the query comes from ?search=)
+      - iOS, and Android shells without the `top-bar` component: a field-shaped row that opens the native search screen
+        on the Players kind (`native_search?type=players`) - the top bar's Search stays global
+      - Android with `top-bar`: nothing - the app bar's search icon is the way in
+    A `?search=` link (site search's "all players") lists its results on every platform, with a way back to the page.
+#}
+{% set searched = app.request.query.get('search', '')|trim %}
+{% set native_search = is_native_app() and native_bridge_component('search') %}
+{% if not native_search or searched != '' %}
+    <twig:Players:Search scope="{{ scope.queryValue ?? '' }}" />
+    {% if native_search %}
+        <a class="community-search-clear" href="{{ path('players', scope.queryValue is null ? {} : {scope: scope.queryValue}) }}">
+            <i class="bi bi-x-lg" aria-hidden="true"></i> {{ 'players.search.clear'|trans }}
+        </a>
+    {% endif %}
+{% elseif is_ios() or not native_bridge_component('top-bar') %}
+    <a class="community-search-row" href="{{ path('native_search', {type: 'players'}) }}" data-testid="community-search-row">
+        <i class="ci-search" aria-hidden="true"></i>
+        <span>{{ 'players.search.native'|trans }}</span>
+    </a>
+{% endif %}

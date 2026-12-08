@@ -168,4 +168,25 @@ final class HubControllerTest extends WebTestCase
 
         self::assertCount(1, $crawler->filter('.navbar-nav a[href="/en/hub"]'));
     }
+
+    /**
+     * docs/features/home-feed/phase-1-community.md: Statistics and Most active moved to the Community page, Most solved
+     * is the Puzzles tab's Popular chart - Home is the feed until Phase 2.
+     */
+    public function testHomeIsTheFeedAlone(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/hub');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('.col-lg-8.offset-lg-2 #recent-activity'));
+
+        foreach (['MostActiveSoloPlayers', 'MostSolvedPuzzles', 'GlobalStatistics'] as $component) {
+            self::assertStringNotContainsString($component, (string) $browser->getResponse()->getContent(), $component);
+        }
+
+        self::assertSelectorTextNotContains('main', 'Most active SOLO players');
+        self::assertSelectorTextNotContains('main', 'Most solved puzzle');
+    }
 }

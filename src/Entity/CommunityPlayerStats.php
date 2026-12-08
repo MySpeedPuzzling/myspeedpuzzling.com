@@ -94,6 +94,36 @@ class CommunityPlayerStats
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $computedAt,
+        // Most active on the Community page per period and kind (docs/features/home-feed/phase-1-community.md): the
+        // pieces of the last 30 days and the solo-only twins of the counts. Defaults so the previous release's cron,
+        // which does not name them, keeps inserting during a blue-green switch
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $pieces30d = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $soloSolves7d = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $soloPieces7d = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $soloSolves30d = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $soloPieces30d = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $soloSolvesLastMonth = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $soloPiecesLastMonth = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $soloSolvedTotal = 0,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, options: ['default' => 0])]
+        public int $soloPiecesTotal = 0,
     ) {
     }
 }

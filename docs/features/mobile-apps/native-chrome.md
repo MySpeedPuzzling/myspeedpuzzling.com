@@ -238,6 +238,10 @@ minimum version compares `app.version` only; the minimum build compares the buil
 - ☰ opens the menu sheet: the More page at its own URL `/native/{locale}/menu` (`native_menu`, modal in the path
   configuration by its exact path - `/more` stays pushed for older builds; half height on iOS). Its layout since
   2026-12-04: "Menu sheet" below.
+- The Community page's scope sheet is the second half-height native modal: `/native/{locale}/community/scope`
+  (`players_scope`, `NativePathConfiguration::SCOPE_SHEET_ROUTES`, exact path; iOS `modal_style: medium`, Android a
+  modal that system Back closes). Opened by the iOS header's pull-down button and the Android "More" chip
+  (home-feed/phase-1-community.md "Per platform").
 - The Profile tab's icon is the player's picture (`ProfileTabAvatar`, iOS `TopBar.swift` / Android `TopBar.kt`): the
   initial until it loads, the person icon for a guest; it comes with `auth-state` (`avatar`, `initials`) and never
   resets tabs.
@@ -737,7 +741,7 @@ older shells. Owner decisions untouched (tab bar C, top bar v5, coral badge, lig
   Cancel / OK, localized in 6 languages as before. No page sets the attributes yet (a server change, no binary needed
   then).
 - **Sheets (R1-5b)** - `MspWebViewController`: a presented sheet shows the grabber where it can be swiped away (not
-  when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet needs only `modal_style: medium` in
+  when `modal_dismiss_gesture_enabled` is false). Half height for the menu sheet (and the Community scope sheet) needs only `modal_style: medium` in
   the path configuration: Hotwire 1.3.1 applies `[.medium(), .large()]` itself.
 
 ## iOS top bar: no empty bar, no grey band, one surface on sheets (Jan's F3 + F4, 2026-12-05)

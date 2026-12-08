@@ -105,6 +105,26 @@ final class SiteSearchControllerTest extends WebTestCase
         self::assertSame('Puzzles, players, events, EAN…', $panel->attr('data-native-search-placeholder-value'));
     }
 
+    /**
+     * The Community page's "Search puzzlers" row (docs/features/home-feed/phase-1-community.md): the screen starts on
+     * Players also before anything is typed, and the shell's field says so.
+     */
+    #[DataProvider('newApps')]
+    public function testTheCommunityPageOpensTheScreenOnPlayers(string $userAgent): void
+    {
+        $this->page($userAgent, '/en/faq');
+        $crawler = $this->browser()->request('GET', '/native/en/search?type=players');
+
+        self::assertResponseIsSuccessful();
+        $panel = $crawler->filter('[data-controller~="native-search"][data-controller~="site-search"]');
+        self::assertSame('players', $panel->attr('data-site-search-type-value'));
+        self::assertSame('Search puzzlers', $panel->attr('data-native-search-placeholder-value'));
+
+        // An unknown kind is All, as before
+        $crawler = $this->browser()->request('GET', '/native/en/search?type=nonsense');
+        self::assertNull($crawler->filter('[data-controller~="site-search"]')->attr('data-site-search-type-value'));
+    }
+
     public function testTheNativeSearchPageIsNoWebPage(): void
     {
         $this->client(self::WEB)->request('GET', '/native/en/search');

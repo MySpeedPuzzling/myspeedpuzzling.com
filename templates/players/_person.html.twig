@@ -35,7 +35,7 @@
         {%- if chips is defined and chips is not empty -%}
             <span class="players-person-chips">
                 {%- for chip in chips -%}
-                    <span class="players-person-chip">{{ chip }}</span>
+                    <span class="players-person-chip" title="{{ chip }}">{{ chip }}</span>
                 {%- endfor -%}
             </span>
         {%- endif -%}

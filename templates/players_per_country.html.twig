@@ -1,8 +1,9 @@
 {% extends 'base.html.twig' %}
 
 {#
-    A country's puzzlers (docs/features/players-page/README.md, stream S5): the spotlight on the country, then its
-    directory with the country fixed, then the way back to the Players page at that scope.
+    A country's puzzlers (docs/features/players-page/README.md, stream S5): the Community page's period switch, facts,
+    Most active and People with the country fixed (docs/features/home-feed/phase-1-community.md), then its directory,
+    then the way back to the Community page at that scope. Its title, H1 and description stay (they rank).
 #}
 
 {% block title %}{{ 'players_per_country.meta.title'|trans({'%country%': country.value}) }}{% endblock %}
@@ -25,7 +26,15 @@
             <h1 class="players-title">{{ 'players_per_country.title'|trans({'%country%': country.value}) }} <i class="shadow-custom fi fi-{{ country.name }}" aria-hidden="true"></i></h1>
         </div>
 
-        <twig:Players:Spotlight :scope="scope" :browseLink="false" />
+        <div class="community-period-wrapper" data-controller="players-tabs">
+            <twig:Players:Facts :scope="scope" :period="period" />
+
+            <div class="community-lists">
+                <twig:Players:MostActive :scope="scope" :period="period" :scopeFixed="true" />
+
+                <twig:Players:People :scope="scope" :browseLink="false" />
+            </div>
+        </div>
 
         <twig:Players:Directory :criteria="criteria" :scopeFixed="true" />
 

@@ -53,6 +53,8 @@ export default class extends Controller {
         removeLabel: String,
         resultsLabel: String,
         suggestionsLoaded: Boolean,
+        // The kind a search starts on (the apps' native search opened from the Community page: `players`), else All
+        type: String,
     };
 
     connect() {
@@ -61,8 +63,10 @@ export default class extends Controller {
         this.request = null;
         this.shownQuery = normalizeQuery(this.inputTarget.value);
         this.typedQuery = this.shownQuery;
-        // The type the page was rendered with (the search page's ?type=), else All
-        this.type = this.hasFiltersTarget ? (this.filtersTarget.dataset.type || 'all') : 'all';
+        // The type the page was rendered with (the search page's ?type=, the filters row only renders with two kinds
+        // of results), else the kind the screen was opened on, else All
+        const renderedType = this.hasFiltersTarget ? this.filtersTarget.dataset.type : '';
+        this.type = renderedType && renderedType !== 'all' ? renderedType : this.startType();
         this.shownType = this.type;
         this.onClick = (event) => this.clicked(event);
         this.element.addEventListener('click', this.onClick);
@@ -98,9 +102,9 @@ export default class extends Controller {
             this.request?.abort();
             this.request = null;
             this.shownQuery = '';
-            // A new search starts from All
-            this.type = 'all';
-            this.shownType = 'all';
+            // A new search starts from All (or the kind the screen was opened on)
+            this.type = this.startType();
+            this.shownType = this.type;
             this.resultsTarget.replaceChildren();
             this.clearFilters();
             this.statusTarget.textContent = '';
@@ -163,8 +167,9 @@ export default class extends Controller {
         if (filters && this.hasFiltersTarget) {
             this.filtersTarget.replaceWith(filters);
         }
-        // What the server showed: a type with nothing for this text came back as All
-        this.type = filters?.dataset.type || 'all';
+        // What the server showed: a type with nothing for this text came back as All. An answer without the chips row
+        // (one kind of results) keeps the kind the screen was opened on (the Community page's "Search puzzlers")
+        this.type = filters ? (filters.dataset.type || 'all') : this.startType();
         this.shownType = this.type;
         // The search page's address keeps a chosen type only while it is shown
         if (this.modeValue === 'page' && this.type === 'all' && new URL(window.location.href).searchParams.has('type')) {
@@ -190,6 +195,10 @@ export default class extends Controller {
         if (chip.offsetLeft < row.scrollLeft || end > row.scrollLeft + row.clientWidth) {
             row.scrollLeft = Math.max(0, end - row.clientWidth + 16);
         }
+    }
+
+    startType() {
+        return this.typeValue || 'all';
     }
 
     clearFilters() {

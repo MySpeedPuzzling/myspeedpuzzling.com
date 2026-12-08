@@ -1,0 +1,126 @@
+{#
+    The Community page's fact cards (docs/features/home-feed/phase-1-community.md "The fact cards"): the period switch,
+    then a panel per period - all four in the page, the switch (players_tabs_controller.js on the page's period wrapper)
+    shows one. Every number comes from community_period_stats; labels and windows from the stored row.
+
+    A country with fewer than 5 people active in a period gets one calm line for that period and no number at all -
+    not in a hidden panel, an attribute or an accessible name (CommunityPeriodFacts::isBelowPrivacyFloor()).
+    Until the cron computed the scope (the first minutes after a deploy) only the switch renders. A country with 5-14
+    people active in the last 30 days gets the "small community" note under the panels, on every period (encouragement,
+    not privacy).
+#}
+{% set facts = this.facts %}
+{% set country = scope.country %}
+{% set month_facts = facts.forPeriod(enum('SpeedPuzzling\\Web\\Value\\CommunityPeriod').LastMonth) %}
+{% set last_month_start = month_facts is not null and month_facts.periodStart is not null ? month_facts.periodStart : this.lastMonthStart %}
+
+<section {{ attributes.defaults({class: 'players-section community-facts'}) }} aria-labelledby="community-facts-title">
+    <h2 class="visually-hidden" id="community-facts-title">
+        {%- if country is null -%}
+            {{ 'players.facts.title'|trans }}
+        {%- else -%}
+            {{ 'players.facts.title_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
+        {%- endif -%}
+    </h2>
+
+    {{ include('players/_period_switch.html.twig', {period: period, last_month_start: last_month_start}) }}
+
+    {% if facts.computed %}
+        {% set upcoming_events = this.upcomingEvents %}
+        {% for option in this.periods %}
+            {% set row = facts.forPeriod(option) %}
+            {% set window = community_period_window(option, row.periodStart) %}
+            <div class="community-facts-panel"
+                 id="community-facts-{{ option.value }}"
+                 role="tabpanel"
+                 aria-labelledby="community-period-tab-{{ option.value }}"
+                 data-players-tabs-target="panel"
+                 data-tab-period="{{ option.value }}"
+                 {{- option != period ? ' hidden' }}
+            >
+                {# The window in words, visible on every panel (the same height on each): the cards' captions don't
+                   repeat it, and "Month" (30 days) is not December #}
+                <p class="community-window">{{ window }}</p>
+                {% if row.belowPrivacyFloor %}
+                    <p class="community-facts-note">
+                        {%- if option.value == 'last_month' -%}
+                            {{ 'players.facts.below_floor.last_month'|trans({'%country%': country.localizedName(app.request.locale), '%month%': row.periodStart|format_date(pattern: 'LLLL', timezone: false)}) }}
+                        {%- else -%}
+                            {{ ('players.facts.below_floor.' ~ option.value)|trans({'%country%': country.localizedName(app.request.locale)}) }}
+                        {%- endif -%}
+                    </p>
+                {% elseif row.empty %}
+                    <p class="community-facts-note">{{ 'players.facts.empty'|trans({'%window%': window}) }}</p>
+                {% else %}
+                    {% set cards = [
+                        {key: 'puzzles', value: this.compactNumber(row.puzzles), caption: 'players.facts.puzzles.caption'|trans({'%count%': row.puzzles}), sentence: 'players.facts.puzzles.sentence'|trans({'%count%': row.puzzles, '%number%': row.puzzles|plain_number, '%window%': window})},
+                        {key: 'pieces', value: this.compactNumber(row.pieces), caption: 'players.facts.pieces.caption'|trans({'%count%': row.pieces}), sentence: 'players.facts.pieces.sentence'|trans({'%count%': row.pieces, '%number%': row.pieces|plain_number, '%window%': window})},
+                        {key: 'hours', value: this.compactNumber(row.hours), caption: 'players.facts.hours.caption'|trans({'%count%': row.hours}), sentence: 'players.facts.hours.sentence'|trans({'%count%': row.hours, '%number%': row.hours|plain_number, '%window%': window})},
+                    ] %}
+                    {% if country is null %}
+                        {% set cards = cards|merge([
+                            {key: 'countries', value: row.countries|plain_number, caption: 'players.facts.countries.caption'|trans({'%count%': row.countries}), sentence: 'players.facts.countries.sentence'|trans({'%count%': row.countries, '%number%': row.countries|plain_number, '%window%': window})},
+                        ]) %}
+                    {% else %}
+                        {% if row.countryRank is not null %}
+                            {% set cards = cards|merge([
+                                {key: 'rank', value: '#' ~ row.countryRank, caption: 'players.facts.country_rank.caption'|trans({'%count%': row.worldCountries, '%number%': row.worldCountries|plain_number}), sentence: 'players.facts.country_rank.sentence'|trans({'%country%': country.localizedName(app.request.locale), '%rank%': row.countryRank, '%count%': row.worldCountries, '%number%': row.worldCountries|plain_number, '%window%': window})},
+                            ]) %}
+                        {% endif %}
+                        {% if row.worldSharePercent is not null %}
+                            {% set share = row.worldSharePercent|format_number({fraction_digit: 1}) %}
+                            {% set cards = cards|merge([
+                                {key: 'share', value: 'players.facts.world_share.value'|trans({'%share%': share}), caption: 'players.facts.world_share.caption'|trans, sentence: 'players.facts.world_share.sentence'|trans({'%country%': country.localizedName(app.request.locale), '%share%': share, '%window%': window})},
+                            ]) %}
+                        {% endif %}
+                    {% endif %}
+                    {% set cards = cards|merge([
+                        {key: 'new', value: row.newPuzzlers|plain_number, caption: 'players.facts.new_puzzlers.caption'|trans({'%count%': row.newPuzzlers}), sentence: 'players.facts.new_puzzlers.sentence'|trans({'%count%': row.newPuzzlers, '%number%': row.newPuzzlers|plain_number, '%window%': window})},
+                    ]) %}
+                    {% if row.busiestDay is not null %}
+                        {% set cards = cards|merge([
+                            {key: 'busiest', value: row.busiestDay|format_date(pattern: 'EEE', timezone: false)|trim('.')|capitalize, caption: 'players.facts.busiest_date.caption'|trans({'%date%': row.busiestDay|format_date(pattern: 'd MMM', timezone: false)}), sentence: 'players.facts.busiest_date.sentence'|trans({'%date%': row.busiestDay|format_date('full', timezone: false)})},
+                        ]) %}
+                    {% elseif row.busiestWeekdayDate is not null %}
+                        {% set cards = cards|merge([
+                            {key: 'busiest', value: row.busiestWeekdayDate|format_date(pattern: 'EEE', timezone: false)|trim('.')|capitalize, caption: 'players.facts.busiest_weekday.caption'|trans, sentence: 'players.facts.busiest_weekday.sentence'|trans({'%day%': row.busiestWeekdayDate|format_date(pattern: 'EEEE', timezone: false), '%window%': window})},
+                        ]) %}
+                    {% endif %}
+                    {% if row.favouritePieces is not null %}
+                        {% set cards = cards|merge([
+                            {key: 'favourite', value: row.favouritePieces|plain_number, caption: 'players.facts.favourite_pieces.caption'|trans({'%share%': row.favouriteSharePercent}), sentence: 'players.facts.favourite_pieces.sentence'|trans({'%pieces%': row.favouritePieces|plain_number, '%share%': row.favouriteSharePercent, '%window%': window})},
+                        ]) %}
+                    {% endif %}
+
+                    <ul class="community-facts-strip" role="list" aria-label="{{ 'players.facts.strip_label'|trans({'%window%': window}) }}"{% if is_web() %} tabindex="0"{% endif %}>
+                        {% for card in cards %}
+                            <li class="community-fact community-fact-{{ card.key }}" id="fact-{{ option.value }}-{{ card.key }}">
+                                <span class="community-fact-value" aria-hidden="true">{{ card.value }}</span>
+                                <span class="community-fact-caption" aria-hidden="true">{{ card.caption }}</span>
+                                <span class="visually-hidden">{{ card.sentence }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        {# A small country is a community at its start (a tone note, from 5 active people - the privacy floor - to 14).
+           Outside the period panels: its text names its own window (30 days), and a period switch must not move the page #}
+        {% set month_row = facts.forPeriod(enum('SpeedPuzzling\\Web\\Value\\CommunityPeriod').Month) %}
+        {% if month_row is not null and month_row.smallCommunity %}
+            <p class="community-facts-small">
+                <strong>{{ 'players.spotlight.small.title'|trans }}</strong>
+                {{ 'players.spotlight.small.active'|trans({'%count%': month_row.puzzlers, '%country%': country.localizedName(app.request.locale)}) }}
+            </p>
+        {% endif %}
+
+        {% if upcoming_events > 0 %}
+            <p class="community-facts-events">
+                <a href="{{ path('events', {timePeriod: 'upcoming', country: scope.queryValue}) }}">
+                    {{- 'players.facts.upcoming_events'|trans({'%count%': upcoming_events, '%number%': upcoming_events|plain_number}) }} <span aria-hidden="true">→</span>
+                </a>
+            </p>
+        {% endif %}
+    {% endif %}
+</section>

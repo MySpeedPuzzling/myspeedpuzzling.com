@@ -17,8 +17,10 @@ use SpeedPuzzling\Web\Tests\DataFixtures\DuplicateResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SuspiciousTimesFixture;
 use SpeedPuzzling\Web\Tests\TestingViewer;
+use SpeedPuzzling\Web\Value\CommunityPeriod;
 use SpeedPuzzling\Web\Value\CommunityScope;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\MostActiveKind;
 use SpeedPuzzling\Web\Value\PlayersDirectoryCriteria;
 use SpeedPuzzling\Web\Value\PlayersDirectorySort;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -93,11 +95,11 @@ final class GetPlayersDirectoryTest extends KernelTestCase
         self::assertSame([PlayerFixture::PLAYER_PRIVATE], $this->ids($this->search(CommunityScope::country(CountryCode::us))));
     }
 
-    public function testActiveThisMonth(): void
+    public function testActiveMeansASolveInTheLast30Days(): void
     {
-        $this->database->executeStatement('UPDATE community_player_stats SET solves_this_month = 0');
+        $this->database->executeStatement('UPDATE community_player_stats SET solves30d = 0');
         $this->database->executeStatement(
-            'UPDATE community_player_stats SET solves_this_month = 3 WHERE player_id IN (:ids)',
+            'UPDATE community_player_stats SET solves30d = 3 WHERE player_id IN (:ids)',
             ['ids' => [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE]],
             ['ids' => ArrayParameterType::STRING],
         );
@@ -105,7 +107,7 @@ final class GetPlayersDirectoryTest extends KernelTestCase
         $page = $this->search(CommunityScope::world(), activeThisMonth: true);
 
         self::assertSame([PlayerFixture::PLAYER_ADMIN], $this->ids($page));
-        self::assertSame(3, $page->cards[0]->solvesThisMonth);
+        self::assertSame(3, $page->cards[0]->puzzles);
     }
 
     public function testCompetesInEventsMeansAParticipantOfAPublicEvent(): void
@@ -169,14 +171,36 @@ final class GetPlayersDirectoryTest extends KernelTestCase
 
     public function testMostActiveIsTheDefaultWithPiecesBreakingTies(): void
     {
-        $this->setStats(PlayerFixture::PLAYER_REGULAR, ['solves_this_month' => 5, 'pieces_this_month' => 2500]);
-        $this->setStats(PlayerFixture::PLAYER_ADMIN, ['solves_this_month' => 5, 'pieces_this_month' => 5000]);
-        $this->setStats(PlayerFixture::PLAYER_WITH_STRIPE, ['solves_this_month' => 9, 'pieces_this_month' => 4500]);
+        // The default period is the last 30 days
+        $this->database->executeStatement('UPDATE community_player_stats SET solves30d = 0, pieces30d = 0');
+        $this->setStats(PlayerFixture::PLAYER_REGULAR, ['solves30d' => 5, 'pieces30d' => 2500]);
+        $this->setStats(PlayerFixture::PLAYER_ADMIN, ['solves30d' => 5, 'pieces30d' => 5000]);
+        $this->setStats(PlayerFixture::PLAYER_WITH_STRIPE, ['solves30d' => 9, 'pieces30d' => 4500]);
 
+        $page = $this->search(CommunityScope::world());
         self::assertSame(
             [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR],
-            array_slice($this->ids($this->search(CommunityScope::world())), 0, 3),
+            array_slice($this->ids($page), 0, 3),
         );
+        self::assertSame(9, $page->cards[0]->puzzles);
+    }
+
+    public function testMostActiveRanksByTheChosenPeriodAndKind(): void
+    {
+        $this->database->executeStatement('UPDATE community_player_stats SET solves7d = 0, solo_solves7d = 0, solves_last_month = 0');
+        $this->setStats(PlayerFixture::PLAYER_REGULAR, ['solves7d' => 9, 'solo_solves7d' => 1, 'solves_last_month' => 1]);
+        $this->setStats(PlayerFixture::PLAYER_ADMIN, ['solves7d' => 4, 'solo_solves7d' => 4, 'solves_last_month' => 7]);
+
+        $week = $this->search(CommunityScope::world(), period: CommunityPeriod::Week);
+        self::assertSame([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN], array_slice($this->ids($week), 0, 2));
+        self::assertSame(9, $week->cards[0]->puzzles);
+
+        $soloWeek = $this->search(CommunityScope::world(), period: CommunityPeriod::Week, kind: MostActiveKind::Solo);
+        self::assertSame([PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_REGULAR], array_slice($this->ids($soloWeek), 0, 2));
+        self::assertSame(4, $soloWeek->cards[0]->puzzles);
+
+        $lastMonth = $this->search(CommunityScope::world(), period: CommunityPeriod::LastMonth);
+        self::assertSame(PlayerFixture::PLAYER_ADMIN, $this->ids($lastMonth)[0]);
     }
 
     public function testRecentlyActiveLeavesPlayersWithoutAResultLast(): void
@@ -241,7 +265,7 @@ final class GetPlayersDirectoryTest extends KernelTestCase
 
         $card = $this->cardsById($this->search(CommunityScope::world()))[PlayerFixture::PLAYER_WITH_STRIPE];
 
-        self::assertSame(0, $card->solvesThisMonth);
+        self::assertSame(0, $card->puzzles);
         self::assertSame(0, $card->favoritesCount);
         self::assertNull($card->best500Seconds);
         self::assertSame(CountryCode::gb, $card->playerCountry);
@@ -254,6 +278,8 @@ final class GetPlayersDirectoryTest extends KernelTestCase
         bool $competesInEvents = false,
         bool $swapsPuzzles = false,
         bool $onInstagram = false,
+        CommunityPeriod $period = CommunityPeriod::Month,
+        MostActiveKind $kind = MostActiveKind::All,
     ): PlayersDirectoryPage {
         return $this->query->search(new PlayersDirectoryCriteria(
             scope: $scope,
@@ -262,6 +288,8 @@ final class GetPlayersDirectoryTest extends KernelTestCase
             competesInEvents: $competesInEvents,
             swapsPuzzles: $swapsPuzzles,
             onInstagram: $onInstagram,
+            period: $period,
+            kind: $kind,
         ));
     }
 

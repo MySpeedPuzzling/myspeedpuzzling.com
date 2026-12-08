@@ -250,6 +250,20 @@ const scenarios = {
         return { afterFailures, retried, end: { tiles: tiles(element), summary: summary(element), retry: shown(element, 'retry'), show: shown(element, 'show'), visits: world.visits } };
     },
 
+    // The server refuses to start a photo that is too large: said, never retried; storage down: Retry offered
+    async refused() {
+        reset();
+        const element = mount(true);
+        await settle();
+        pick(element, ['big.jpg', 'later.jpg']);
+        await settle();
+        world.uploads[0].fail(false, 'too_large');
+        world.uploads[1].fail(false, 'storage');
+        await settle();
+
+        return { tiles: tiles(element), retry: shown(element, 'retry') };
+    },
+
     // The event is full: the queue stops, what waited is set aside for Retry, nothing more starts
     async stopped() {
         reset();

@@ -65,6 +65,17 @@ final class EventPhotosUploadScriptTest extends TestCase
         self::assertSame([], self::at($failures, 'end', 'visits'));
     }
 
+    public function testAPhotoTheServerRefusesIsNeverRetried(): void
+    {
+        ['refused' => $refused] = $this->scenarios(['refused']);
+
+        self::assertSame([
+            ['state' => 'failed', 'text' => 'Not a photo'],
+            ['state' => 'failed', 'text' => 'Upload failed'],
+        ], self::at($refused, 'tiles'));
+        self::assertTrue(self::at($refused, 'retry'), 'Object storage down can be tried again');
+    }
+
     public function testTheEventsCapStopsTheQueue(): void
     {
         ['stopped' => $stopped] = $this->scenarios(['stopped']);

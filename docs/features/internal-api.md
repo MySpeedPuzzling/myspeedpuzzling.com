@@ -1711,7 +1711,8 @@ rejection, draft state, organization and "Who can enter"; the event's followers 
   edition - matched to an edition by the series reconcile once editions exist), its old address `/events/{slug}` and
   every old address that led to it answer 301 to the series page (`event_url_redirect`), and the competition row is
   deleted. **Refused** with `409` (`CompetitionNotConvertible`, the reasons in `error`, nothing changes) while the event
-  has rounds, official results, referees, page sections, marketplace marks (listings people bring to it) or
+  has rounds, official results, referees, page sections, marketplace marks (listings people bring to it), displays,
+  event photos (Official photos or finishes its team hid from its Photos page - `event_photos`, galleries.md §4.6) or
   participants - participants only without `"dropParticipants": true`, which deletes them (and the participant sheet's
   change trail; removed participants never refuse it).
 

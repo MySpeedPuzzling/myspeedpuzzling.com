@@ -1542,13 +1542,16 @@ names it; this PR changes no legal text.
 - Data export: the library's `event_photos` section (the player's own Community uploads - empty until E3;
   `GetExportableEventPhotos`, `docs/features/data-export.md` #11). The ⋯ menu's "Photos" opens the Official tab.
 - Japanese card: `GetEventPhotosCard::locale()` keeps `ja` - `PhotoCollageCard` draws CJK runs since G1.
+- The library export's `event_photos` section is emitted only while `EVENT_PHOTOS` is on or the player has rows (off =
+  the export as before, `PuzzleLibraryExportBuilderTest`).
 - Tests: `OfficialEventPhotoHandlersTest` (the team / not, rights, another player's token, Community refused, six inputs
   stored as one frame of JPEG without metadata - JPEG with GPS + camera + comment, an MPO-like pair of EXIF JPEGs, PNG
   with eXIf, WebP with EXIF, HEIC, animated WebP -, a file that is no picture, the cap at 500 and a failed record that
   deletes its object, 120 photos through the real stash never holding more than 3 entries, the hold before and after
   the reveal and never pulled back, delete queues the object, arranging a page), `OfficialEventPhotosControllerTest`
   (attach + rights once, 403 / 422 answers, non-team 404 with the upload let go, flag off, no background uploads, the
-  guest's tab credited to nobody and its statement count, delete + arrange + nobody else, the held photo on the page for
+  guest's tab credited to nobody and its statement count, the guest page's og:image = the current card on either tab
+  while Official has photos (a held one on no card), delete + arrange + nobody else, the held photo on the page for
   a guest, a stranger, a participant and the team, a draft's Official tab), `EventPhotosUploadScriptTest` +
   `tests/event-photos-upload-harness.mjs`, `DraftCanaryTest` (a draft's Official photos), cases in
   `ConvertCompetitionToSeriesHandlerTest`, `DeleteCompetitionSeriesHandlerTest`, `DuplicateCompetitionHandlerTest`
@@ -1577,6 +1580,9 @@ stranger seeded in the clone; Riverside Puzzle Open, the fixture-made event of t
   "11 of 12 uploaded, 1 failed" + Retry → the same token attached again → the page read again in place with 12
   photos. A stored file fetched back: JPEG 1600×1200, no `Exif`/GPS in it; the row's summary says the original had
   camera EXIF (`make: Apple`).
+- §10.3 acceptance "120 photos in one go with no stash eviction": 120 photos picked at once through the real controller
+  and the real start endpoint - all 120 added (the tab then 133), the organiser's `photo_stash_entry` rows sampled
+  every ~0.5 s during the run: never more than 3.
 - Arranged by dragging the 12th photo to the first place (kept after a reload), deleted one (the confirm, back to the
   same address).
 - With a round puzzle kept secret (a manual reveal, in the clone): 2 more uploads (the rights box not asked again) are
@@ -1589,8 +1595,9 @@ stranger seeded in the clone; Riverside Puzzle Open, the fixture-made event of t
 - Phone width (390 px): the team's tab in English and German (Delete labels under each tile); "or drop them here"
   shows from `md` up only (fixed in the walk).
 - **Not like production:** the dev Garage bucket's CORS allows the origin `http://localhost:8080` only, so the walk's
-  Chrome ran with `--disable-web-security` for the presigned PUT (the app's own requests are unchanged); production's
-  bucket CORS (the online competitions' rule) covers the site's origin - the native walk checks the real thing.
+  Chrome ran with `--disable-web-security` for the presigned PUT (the app's own requests are unchanged). Production's
+  bucket CORS was not verified here (the add-time form's background uploads use the same presigned PUT there) - the
+  native walk checks the real thing.
 - Left in the dev storage: the walk's objects under `competitions/0de70000-0000-7000-8000-000000000001/photos/` and the
   stash's `tmp-uploads/<walk organiser>/` (no consumer of the clone's async queue ran; the stash prune takes its part).
 

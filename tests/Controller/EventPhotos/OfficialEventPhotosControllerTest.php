@@ -162,6 +162,33 @@ final class OfficialEventPhotosControllerTest extends WebTestCase
         self::assertSame(3, $this->queryCount($browser), implode("\n\n", $this->executedSql($browser)));
     }
 
+    /**
+     * The guest page's og:image version is the card's current one (its facts: the first Official photos everybody sees,
+     * both tabs counted) - on the bare page (Official) and on the Community tab while Official has photos
+     */
+    public function testTheGuestPagesCardIsTheCurrentCardOnEitherTab(): void
+    {
+        $browser = $this->browser();
+        $connection = $this->connection();
+        EventPhotoSeeding::official($connection, self::EVENT, self::TEAM, 1);
+        EventPhotoSeeding::official($connection, self::EVENT, self::TEAM, 2);
+        // A held one is on nobody's card
+        EventPhotoSeeding::keepAPictureBack($connection, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, PuzzleFixture::PUZZLE_1000_03);
+        EventPhotoSeeding::official($connection, self::EVENT, self::TEAM, 3, held: true);
+
+        foreach ([self::PAGE, self::PAGE . '?view=community'] as $url) {
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $card = (string) parse_url((string) $crawler->filter('meta[property="og:image"]')->attr('content'), PHP_URL_PATH);
+            self::assertStringStartsWith('/event-photos-card/' . self::EVENT . '-en-', $card, $url);
+
+            $browser->request('GET', $card);
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('max-age=', (string) $browser->getResponse()->headers->get('Cache-Control'), "{$url}: the page's version is the current card");
+            self::assertNotNull($browser->getResponse()->headers->get('ETag'));
+        }
+    }
+
     public function testTheTeamDeletesAndArrangesNobodyElseCan(): void
     {
         $browser = $this->browser();

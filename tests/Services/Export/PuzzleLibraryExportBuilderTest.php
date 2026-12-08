@@ -26,11 +26,14 @@ use SpeedPuzzling\Web\Value\CopyPhotoLimits;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\EventPhotoSeeding;
 use SpeedPuzzling\Web\Value\EventPhotoLimits;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 final class PuzzleLibraryExportBuilderTest extends KernelTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     public function testEverySectionIsThereInOrderAndEveryRowHasEveryColumn(): void
     {
         $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);
@@ -299,6 +302,22 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         self::assertTrue($section->rows[0]['hidden_by_event']);
         self::assertIsString($section->rows[0]['photo_url']);
         self::assertStringEndsWith('/original/' . $path, $section->rows[0]['photo_url']);
+    }
+
+    /**
+     * galleries.md §8: with event photos off the export is what it was - no `event_photos` section for a player without
+     * any (a player who has some keeps them: their own data)
+     */
+    public function testWithEventPhotosOffThereIsNoEventPhotosSection(): void
+    {
+        $this->overrideFeatureFlagEnv('EVENT_PHOTOS', false);
+
+        try {
+            $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);
+            self::assertNotContains('event_photos', array_map(static fn (ExportSection $section): string => $section->name, $document->sections));
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 
     private function build(string $playerId): ExportDocument

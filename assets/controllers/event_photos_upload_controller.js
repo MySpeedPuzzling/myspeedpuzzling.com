@@ -29,6 +29,8 @@ import { probePhoto } from '../photo_readability.js';
 const CONCURRENCY = 3;
 // PhotoUploadLimits::MIME_TYPES (a HEIC without a type is recognised by its extension - photoType())
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif', 'image/avif'];
+// PhotoUploadRefused reasons of the start that are about the photo itself (`storage` is not: object storage is down)
+const PERMANENT_REFUSALS = ['empty', 'too_large', 'type'];
 // Answers that stop the whole queue - nothing after them could work either
 const STOPPING = ['limit', 'expired', 'too_many'];
 // Answers worth another try of the same photo
@@ -253,7 +255,8 @@ export default class extends Controller {
 
         if (upload.state === 'failed') {
             entry.upload = null;
-            this.fail(entry, upload.refusal === 'empty' ? 'unreadable' : 'upload');
+            // The server refused the photo itself (no bytes, too large, a type it does not take): Retry would not help
+            this.fail(entry, PERMANENT_REFUSALS.includes(upload.refusal) ? 'unreadable' : 'upload');
             return;
         }
 

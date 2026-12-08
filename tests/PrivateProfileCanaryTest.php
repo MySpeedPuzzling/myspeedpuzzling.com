@@ -304,6 +304,34 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Her Community upload at WJPC 2024 (docs/features/galleries.md §3.3, E3, Q 4): shown to everybody, credited "A
+     * puzzler" - no name, no id anywhere in the page (the stored path carries none), also in the team's manage mode
+     * (the admin is the event's team); the friend sees her name
+     */
+    public function testHerCommunityUploadIsAPuzzlerWithNoIdForStrangers(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $photoId = \SpeedPuzzling\Web\Tests\EventPhotoSeeding::community($connection, \SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture::COMPETITION_WJPC_2024, self::OWNER);
+        $path = \SpeedPuzzling\Web\Tests\EventPhotoSeeding::pathOf($connection, $photoId);
+        $url = '/en/events/wjpc-2024/photos?view=community';
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+
+            $content = $this->get($browser, $url);
+            self::assertStringContainsString($path, $content, 'No canary: the upload is not on the page for ' . ($viewerId ?? 'guest'));
+            self::assertStringNotContainsString(self::OWNER, $content, $viewerId ?? 'guest');
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $viewerId ?? 'guest');
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, $url));
+    }
+
+    /**
      * The compare page (docs/features/player-comparison.md): a shared comparison of her - solo, or her pair with a public
      * player - names her for the friend only. Strangers get the pair with her masked, and her alone not at all.
      */

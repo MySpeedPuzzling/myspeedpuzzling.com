@@ -40,11 +40,12 @@ final class ReportContentControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('turbo-frame#modal-frame form[data-testid="content-report-form"][data-turbo-frame="modal-frame"]'));
-        self::assertCount(6, $crawler->filter('input[type="radio"]'), 'a profile can be reported for its picture too');
+        // 7 with event photos on (.env.test): "Shows me without my consent" (docs/features/galleries.md §4.3)
+        self::assertCount(7, $crawler->filter('input[type="radio"]'), 'a profile can be reported for its picture too');
 
         $crawler = $browser->request('GET', '/en/report/listing/' . SellSwapListItemFixture::SELLSWAP_01, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
         $this->assertResponseIsSuccessful();
-        self::assertCount(5, $crawler->filter('input[type="radio"]'));
+        self::assertCount(6, $crawler->filter('input[type="radio"]'));
     }
 
     public function testAReportSentFromTheModalClosesItAndReachesTheModerators(): void

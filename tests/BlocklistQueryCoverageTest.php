@@ -156,6 +156,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetXpLaunchVerification' => self::AGGREGATE,
         'GetXpProfile' => self::OWN_DATA,
         'GetYourCopy' => 'The owner\'s "Your copy" sheet of their own collection item: whom they lent the puzzle to is their own lending record (bilateral history, like GetUserPuzzleStatuses).',
+        'GetEventPhotos' => 'An event\'s Photos page (docs/features/galleries.md §3.3): the finishes come from GetSharedResultPhotos (HiddenPlayers inside); the players\' Community uploads filter on user_block itself, in both directions, for the viewer id they are given (sqlUploads(), seenBy() - also asked by the report and block handlers, which have no request) - the team\'s manage mode lists a blocked uploader masked as "A puzzler", with no id. BlocklistCanaryTest pins both.',
         'GetGallery' => 'One gallery with its owner (docs/features/galleries.md §5.1): the row carries whether a block stands between the owner and this viewer, either way, and GalleryAccess::canView() turns it into the one 404 page - nothing of the owner is shown before it said yes. The card reads it for nobody (byTokenForGuests): a guest\'s view, no viewer to hide anybody from.',
     ];
 

@@ -598,6 +598,49 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * A Community upload (docs/features/galleries.md §3.3, E3): the blocked player's photo at WJPC 2024 is on the page for
+     * a bystander, never for a player in a block relation with him - either way -, and the event's team (the admin) sees it
+     * in its manage mode credited "A puzzler", with no id of his anywhere
+     */
+    public function testABlockedPlayersUploadIsNowhereEitherWayAndMaskedForTheTeam(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $photoId = \SpeedPuzzling\Web\Tests\EventPhotoSeeding::community($connection, \SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture::COMPETITION_WJPC_2024, self::BLOCKED);
+        $path = \SpeedPuzzling\Web\Tests\EventPhotoSeeding::pathOf($connection, $photoId);
+        $url = '/en/events/wjpc-2024/photos?view=community';
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', $url);
+        self::assertStringContainsString($path, (string) $browser->getResponse()->getContent(), 'No canary: the bystander sees no upload.');
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+
+        // The viewer blocked him
+        $this->block();
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($path, (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString(self::BLOCKED, (string) $browser->getResponse()->getContent());
+
+        // He blocked the viewer
+        $connection->executeStatement('DELETE FROM user_block');
+        \SpeedPuzzling\Web\Tests\EventPhotoSeeding::block($connection, self::BLOCKED, self::BLOCKER);
+        $browser->request('GET', $url);
+        self::assertStringNotContainsString($path, (string) $browser->getResponse()->getContent());
+
+        // The event's team in a block relation with him: listed, masked, no id - so it can still hide it
+        \SpeedPuzzling\Web\Tests\EventPhotoSeeding::block($connection, self::BYSTANDER, self::BLOCKED);
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', $url);
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString($path, $content);
+        self::assertStringContainsString('data-testid="event-photos-upload-masked"', $content);
+        self::assertStringNotContainsString(self::BLOCKED, $content);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+    }
+
+    /**
      * Albums (docs/features/galleries.md §3.2, G2): an album of a blocked player - or of a player who blocked the viewer -
      * is the one 404 page by its link, while a bystander opens it; and a pair with a player the viewer blocked is
      * nowhere in somebody else's album (Michael is on Jane's allow list, so he sees John's pair with her until he blocks

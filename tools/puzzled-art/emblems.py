@@ -73,25 +73,30 @@ def lit_piece(ic, pc, paint, cid, layer="accent", seg="single", share=0.75):
 def perfectionist():
     ic = Icon("pz-perfectionist", "The Polisher - a jigsaw piece, again and again", symmetric=False,
               notes="the project's single jigsaw piece (geometry.json) as the one big shape, in the accent, with one "
-                    "short straight highlight; a coral 'again' arrow (a 270 deg loop with a filled triangle head) at "
-                    "its top right, clear of the piece by a stroke width; a white shine at the top left")
+                    "short straight highlight; a thick coral 'again' arrow that comes out from behind the piece's "
+                    "right side, loops round its right knob and ends with its head pointing back at the piece; a "
+                    "white sparkle above the piece, clear of it")
     pc = pieces.piece("single", scale=0.80, at=(42.0, 58.0), name="polished piece")
     w = LOOP_W
-    loop = loop_arrow(LOOP_C[0], LOOP_C[1], LOOP_R_IN, LOOP_R_IN + w, 245.0, 490.0, 0.6 * w, 2.0 * w)
+    loop = loop_arrow(LOOP_C[0], LOOP_C[1], LOOP_R_IN, LOOP_R_IN + w, LOOP_A[0], LOOP_A[1], LOOP_BARB * w,
+                      LOOP_DEPTH * w)
+    ic.clip_out("piece", pc)                                     # the arrow's tail runs BEHIND the piece
+    ic.fill("face", loop, "coral", clip="piece")
     lit_piece(ic, pc, "acc", "piece-in")
-    ic.fill("face", loop, "coral")
-    shine = sparkle(67.0, 35.0, 12.0)
-    ic.clip_out("shine", shine)
+    shine = sparkle(*SHINE)
     ic.fill("accent", shine, "#ffffff")
-    ic.line(loop)
-    ic.line(pc, clip="shine")
+    ic.line(loop, clip="piece")
+    ic.line(pc)
     ic.line(shine, width=3.4)
     return ic
 
 
 LOOP_W = 13.6                    # the arrow band: 1.3 x round 3's 10.5
-LOOP_R_IN = 14.0
-LOOP_C = (100.0, 10.0)
+LOOP_R_IN = 20.0
+LOOP_C = (84.0, 52.0)            # the loop's centre: right of the piece; its hole holds the right knob
+LOOP_A = (270.0, 520.0)          # clock angles of the band: from behind the piece, over, round and back to it
+LOOP_BARB, LOOP_DEPTH = 0.25, 1.4    # the head: 1.5 x the band wide (0.25 x the band beyond each edge), 1.4 x deep
+SHINE = (55.0, 1.0, 16.5)        # the sparkle (centre, radius): 1.5 x round 4's; one outline width of air or more to the piece and the arrow
 
 
 def loop_arrow(cx, cy, r_in, r_out, a0, a1, barb, depth):
@@ -409,51 +414,49 @@ def steady():
 # =============================================================================================== marathoner
 def marathoner():
     ic = Icon("pz-marathoner", "The Marathoner - a puzzle bigger than the frame, one piece to go", symmetric=False,
-              notes="a big 3 x 3 jigsaw (geometry.json grid3x3) seen from above, larger than the plate: it runs off "
-                    "the plate's top and left edges and is cut by them, so only its bottom-right part shows; flat "
-                    "sky board, its cut lines drawn once; its bottom-right cell is empty and that cell's own piece, "
-                    "in coral, lies over the gap, slightly turned and shifted - the last piece of a long haul")
+              notes="a big 3 x 3 jigsaw (geometry.json grid3x3) seen from above, larger than the plate on every side: "
+                    "it stops a thin ring inside the plate's rim, so no board edge or corner shows; flat sky board, "
+                    "its cut lines drawn once; its middle cell is empty and that cell's own four-connector piece, in "
+                    "coral, lies on the board beside the gap, slightly turned - the last piece of a long haul")
     ic.canvas_box = True                       # drawn in canvas units: 100 = 1024 px, the plate = circle(50, 50, 48)
-    pr = PLATE_R * 100.0
+    rc = PLATE_R * 100.0 - MA_RING                               # the board stops this far inside the plate's rim
     g = MA_CELL / 100.0
-    gx = gy = 50.0 + MA_EDGE - 3.0 * MA_CELL                     # the board's top-left corner (off the plate)
+    gx = gy = 50.0 - 1.5 * MA_CELL                               # the board's top-left corner (off the plate)
     G = lambda x, y: (gx + x * g, gy + y * g)                    # noqa: E731
-    disc = circle(50.0, 50.0, pr)
+    cut = circle(50.0, 50.0, rc)
     cuts = pieces.piece("g3lines", scale=g, origin=(0.0, 0.0), at=(gx, gy), name="board cut lines")
     ldx, ldy, lang = MA_LOOSE
-    loose = pieces.piece("g3cell8", scale=g, ang=lang, origin=(250.0, 250.0), at=G(250.0 + ldx / g, 250.0 + ldy / g),
+    loose = pieces.piece("g3cell4", scale=g, ang=lang, origin=(150.0, 150.0), at=G(150.0 + ldx / g, 150.0 + ldy / g),
                          name="last piece")
-    # the board's silhouette: the outer square without the bottom-right cell, following that cell's own cut line
-    # (geometry.json grid3x3 cell 8 = M200 200 | L238 200 C.. L300 200 | L300 300 L200 300 | L200 262 C.. | Z);
-    # ONE closed outline at the outline weight (no line ends, so no caps at the gap's corners)
-    hole = pieces.place("g3cell8", scale=g, origin=(0.0, 0.0), at=(gx, gy))
-    border = Path().M(*G(300.0, 200.0)).L(*G(300.0, 0.0)).L(*G(0.0, 0.0)).L(*G(0.0, 300.0)).L(*G(200.0, 300.0))
-    sil = Path().extend(border)
-    for c in hole.c[6:8] + [["L", *G(200.0, 200.0)]] + hole.c[1:4]:
-        sil.c.append(list(c))
-    sil.Z()
-    clip_in(ic, "disc", disc)
-    clip_in(ic, "board-vis", Path().extend(disc).extend(loose))  # evenodd: the plate minus the loose piece
-    ic.fill("accent", sil, "acc", clip="disc")
+    # the gap: the middle cell's own outline (geometry.json grid3x3 cell 4, placed, not drawn as a piece)
+    hole = pieces.place("g3cell4", scale=g, origin=(0.0, 0.0), at=(gx, gy))
+    board = Path().M(*G(0.0, 0.0)).L(*G(300.0, 0.0)).L(*G(300.0, 300.0)).L(*G(0.0, 300.0)).Z().extend(hole)
+    clip_in(ic, "cut", cut)
+    clip_in(ic, "board-vis", Path().extend(cut).extend(loose))   # evenodd: the board's disc minus the loose piece
+    ic.fill("accent", board, "acc", rule="evenodd", clip="cut")
     # the one highlight: inside the loose piece only, along its top edge from the corner to before its socket
     # (canvas units: the outline is 3.125 units here, not illus.SW, so lit_piece's insets do not apply)
     ic.fill("accent", loose, "coral")
     clip_in(ic, "loose-in", loose)
     f = loose.src_map
     ins = (MA_OUTLINE / 2 + 0.7 + 0.9) / g                     # half the outline + half the highlight + a gap
-    ic.hl("accent", line(*f(200.0 + ins + 0.6 / g, 200.0 + ins), *f(238.0 - (MA_OUTLINE + 0.7) / g, 200.0 + ins)),
+    ic.hl("accent", line(*f(100.0 + ins + 0.6 / g, 100.0 + ins), *f(138.0 - (MA_OUTLINE + 0.7) / g, 100.0 + ins)),
           width=2.0, clip="loose-in")
-    ic.line(cuts, width=2.6, clip="board-vis")                   # every cut line once
-    ic.line(sil, clip="board-vis")                               # the board's edge and the gap, outline weight
+    ic.line(cuts, width=MA_SEAM, clip="board-vis")              # every cut line once
+    ic.line(hole, clip="board-vis")                              # the gap's edge at the outline weight
     ic.line(loose)
     ic.inside_plate = [loose, hole]                              # qa.py: these stay PLATE_CLEAR inside the plate
     return ic
 
 
-MA_CELL = 28.0                   # a cell, in canvas units (287 px: 29 % of the plate's width)
-MA_EDGE = 18.0                   # the board's right and bottom edges, from the plate's centre
-MA_LOOSE = (12.0, 11.0, -12.0)     # the loose piece: shifted off its gap (x, y) and turned
+MA_CELL = 31.5                   # a cell, in canvas units (323 px): 3 cells cover the board's disc on every side
+MA_RING = 14.0 / 10.24           # a 14 px ring of the plate's colour between the board and the plate's rim
+MA_SEAM = 3.4                    # the cut lines: 24 px (as the Team Player's seam)
+MA_LOOSE = (10.0, -6.0, -6.0)    # the loose piece: just off its gap (x, y), turned; every knob and socket of the
+                                 # board it overlaps is wholly under it or clear of its outline
 MA_OUTLINE = 32.0 / 10.24        # the 32 px outline in canvas units
+# Grid offset (centred) and cell size: the ring cuts only straight runs of the cut lines - every knob and socket
+# stays at least 6 units off it - and the smallest piece left inside the ring is 43 % of a cell (no slivers).
 
 
 EMBLEMS = {  # PuzzledPersonality key -> drawing function (the ONE list; build.py and qa.py read it), enum order
@@ -469,8 +472,22 @@ EMBLEMS = {  # PuzzledPersonality key -> drawing function (the ONE list; build.p
 }
 
 
-def draw(key):
-    icon = EMBLEMS[key]()
+def plain_piece(key):
+    """The plain fallback of any key: ONE big geometry.json single piece in the key's accent, with the house outline
+    and one short highlight, on the same plate. Nothing else."""
+    ic = Icon("pz-" + key.replace("_", "-"), "Puzzled 2026 - a jigsaw piece", symmetric=False,
+              notes="the project's single jigsaw piece (geometry.json), centred, in the accent, one short highlight")
+    pc = pieces.piece("single", scale=0.8, origin=PIECE_MID, at=(50.0, 50.0), name="piece")
+    lit_piece(ic, pc, "acc", "piece-in")
+    ic.line(pc)
+    return ic
+
+
+VARIANTS = {"fallback": plain_piece}     # build.py / qa.py --variant: an alternative drawing for any key
+
+
+def draw(key, variant=None):
+    icon = VARIANTS[variant](key) if variant else EMBLEMS[key]()
     if getattr(icon, "canvas_box", False):           # drawn in canvas units already (kit.placement): never fitted
         return icon
     icon, _ = fit(icon)

@@ -3,6 +3,7 @@
 
     $PY -B tools/puzzled-art/qa.py                 # the committed files in public/img/puzzled/emblems
     $PY -B tools/puzzled-art/qa.py --dir /tmp/x    # a preview directory
+    $PY -B tools/puzzled-art/qa.py --dir /tmp/x --variant fallback --only zen   # a variant, some keys
 
 Checks per emblem:
   files       <key>.svg/.png/.webp exist; PNG 1024x1024 RGBA, WebP 512x512; transparent corners (no background)
@@ -294,13 +295,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", type=Path, default=kit.OUT)
     ap.add_argument("--json", type=Path, default=kit.TOOL / "work" / "qa.json")
+    ap.add_argument("--variant", choices=sorted(emblems.VARIANTS), help="check a variant's drawing (build.py --variant)")
+    ap.add_argument("--only", nargs="*", help="personality keys (default: all)")
     a = ap.parse_args(argv)
     kit.check_layout()
     fails, report = [], {}
     c = kit.CANVAS / 2
     plate_px = kit.PLATE_R * kit.CANVAS
     sources = geometry_sources()
-    for key in emblems.EMBLEMS:
+    for key in a.only or emblems.EMBLEMS:
         r = report[key] = {}
         bad = lambda msg, key=key: fails.append(f"{key}: {msg}")  # noqa: E731
         paths = {e: a.dir / f"{key}.{e}" for e in ("svg", "png", "webp")}
@@ -337,7 +340,7 @@ def main(argv=None):
         # icon alone (the same drawing, no plate)
         del pieces.USED[:]
         del pieces.SUBPATHS[:]
-        icon = emblems.draw(key)
+        icon = emblems.draw(key, a.variant)
         logged = [(name, src) for name, src, _, _ in pieces.USED]
         found = pieces_in(kit.svg_text(icon, "pz-" + key), sources)
         r["pieces"] = {k: len(v) for k, v in found.items()}

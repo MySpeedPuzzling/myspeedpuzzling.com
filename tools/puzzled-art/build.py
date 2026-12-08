@@ -5,6 +5,7 @@
     $PY -B tools/puzzled-art/build.py                       # write the emblems (only files that changed)
     $PY -B tools/puzzled-art/build.py --check               # exit 1 if any output would change (nothing written)
     $PY -B tools/puzzled-art/build.py --only zen --out /tmp/x   # preview into another directory
+    $PY -B tools/puzzled-art/build.py --variant fallback --only zen --out /tmp/x   # the plain-piece fallback
 
 Per key: draw (emblems.py) -> fit -> master SVG (plate + icon, 1024 canvas) -> optimised SVG (lib/svgopt.py of the
 badge kit) -> PNG 1024 and WebP 512, both rendered from the optimised SVG by rsvg-convert (WebP: cwebp q90 sharp_yuv,
@@ -26,9 +27,9 @@ WEBP_PX = 512
 EXTS = ("svg", "png", "webp")
 
 
-def outputs(key):
+def outputs(key, variant=None):
     """All output files of one emblem as {filename: bytes}."""
-    icon = emblems.draw(key)
+    icon = emblems.draw(key, variant)
     svg = kit.shipped_svg(key, icon).encode()
     png = kit.raster.png_optimized(kit.raster.render_rgba(svg, PNG_PX))
     webp = kit.raster.webp_sharp(kit.raster.rsvg_png(svg, WEBP_PX))
@@ -40,7 +41,11 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true", help="compare with the committed files, write nothing")
     ap.add_argument("--only", nargs="*", help="personality keys (default: all)")
     ap.add_argument("--out", type=Path, default=kit.OUT, help="output directory (default: public/img/puzzled/emblems)")
+    ap.add_argument("--variant", choices=sorted(emblems.VARIANTS), help="an alternative drawing (never into public/)")
     a = ap.parse_args(argv)
+    if a.variant and a.out.resolve() == kit.OUT.resolve():
+        print("--variant needs --out outside public/img/puzzled/emblems", file=sys.stderr)
+        return 2
     kit.check_layout()
     keys = a.only or list(emblems.EMBLEMS)
     bad = [k for k in keys if k not in emblems.EMBLEMS]
@@ -50,7 +55,7 @@ def main(argv=None):
     out = a.out.resolve()
     changed, expected = [], set()
     for key in keys:
-        for name, data in outputs(key).items():
+        for name, data in outputs(key, a.variant).items():
             expected.add(name)
             path = out / name
             if path.is_file() and path.read_bytes() == data:

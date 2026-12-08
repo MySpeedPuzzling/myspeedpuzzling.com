@@ -14,7 +14,7 @@ public/img/puzzled/emblems/<key>.webp   512 x 512 (cwebp -q 90 -m 6 -alpha_q 100
 
 | key | name (en) | emblem | accent |
 |---|---|---|---|
-| perfectionist | The Polisher | a big jigsaw piece with one short straight highlight and a white sparkle on its top-right corner; a thick coral "again" arrow clear of it at the top right, band and isosceles head ONE closed outline (`loop_arrow`) | lavender |
+| perfectionist | The Polisher | a big jigsaw piece with one short straight highlight; a thick coral "again" arrow that comes out from behind its top-right corner, loops round its right knob and points back at it (band and a 1.5 x band-wide head ONE closed outline, `loop_arrow`); a white sparkle above, an outline width or more clear of both | lavender |
 | weekender | The Weekend Puzzler | a calendar page: pale weekday cells and ONE tall coral weekend block over all rows carrying a big white jigsaw piece (unoutlined, about a third of the page's width); a sun rising behind the page's top-right corner, its rays plain navy strokes | yellow |
 | explorer | The Explorer | a plain round compass, a two-colour needle pointing straight north (coral north, sky south), a star point at north | teal |
 | event_regular | The Event Regular | two admission tickets fanned from the left, the front one with a big white jigsaw-piece print filling most of its body, the back one's stub showing (its left notch wholly hidden) | coral |
@@ -22,7 +22,7 @@ public/img/puzzled/emblems/<key>.webp   512 x 512 (cwebp -q 90 -m 6 -alpha_q 100
 | team_player | The Team Player | two side-by-side cells of `grid3x3` (cells 4 and 5), coral and lavender, one shared seam, each with its other knobs and sockets; tilted 8°, about 75 % of the plate's width | lavender |
 | zen | The Zen Puzzler | a teacup with two soft steam curls, one big yellow jigsaw piece (about the cup's height, turned 6°) beside it with a clear gap | teal |
 | steady | The Metronome | a coral pyramid metronome on a continuous lavender base, a solid navy rod behind a big sky weight, two small arcs trailing its tip | coral |
-| marathoner | The Marathoner | a 3 x 3 jigsaw (`grid3x3`) bigger than the plate: it runs off the plate's top and left edges and is clipped to it; its bottom-right cell is empty, and that cell's own piece lies beside the gap in coral, slightly turned | sky |
+| marathoner | The Marathoner | a 3 x 3 jigsaw (`grid3x3`) bigger than the plate on every side, stopping a 14 px ring inside the plate's rim (no board edge or corner shows); its middle cell is empty, and that cell's own four-connector piece lies on the board just off the gap, in coral, slightly turned | sky |
 
 ## Build
 
@@ -85,7 +85,10 @@ $PY -B tools/puzzled-art/contact.py --src tools/puzzled-art/work/preview --dest 
      is scaled down just enough (measured on the rendered icon). Measured: 67.8-71.2 %.
    - **The one exception, the Marathoner** (`icon.canvas_box`): its board is deliberately bigger than the plate, so
      it is not fitted. It is drawn straight in canvas units (100 units = 1024 px, the plate = circle(50, 50, 48))
-     and its board is clipped to the plate; the gap and the loose piece stay 16 px inside the plate.
+     and its board is clipped to a circle 14 px inside the plate's rim, so the rim stays one clean circle. The cell
+     size (323 px) and the centred grid are chosen so that this circle cuts only straight runs of the cut lines
+     (every knob and socket at least 6 units off it) and leaves no piece smaller than 43 % of a cell; the gap and
+     the loose piece stay 16 px inside the plate.
    - Every stroke is rescaled so that the 4.5-unit outline renders at **32 px on every emblem**: one weight across
      the set, whatever the icon's size.
 3. **Optimise** with the badge kit's `lib/svgopt.py` (exact path re-encoding, merged defs, per-file id prefix).
@@ -147,11 +150,14 @@ print), the Weekend Puzzler (the weekend block), the Team Player, the Zen Puzzle
 - **What it holds:** `singlePiece.path` (0..100 viewBox, knobs top and right, sockets bottom and left), `pair` (two
   pieces that fit), `grid2x2` and `grid3x3` (9 cells, seed 7, row-major, plus its cut `lines`, viewBox 0 0 300 300).
   - The Polisher, the ticket print, the weekend block's piece and the Zen piece use `singlePiece`.
-  - The Marathoner uses `grid3x3`: its cut `lines` drawn once over one flat board fill, the board's silhouette
-    following the empty cell's own cut line (`pieces.place`, not drawn as a piece) as ONE closed outline at the
-    outline weight (no line ends at the gap's corners, so no cap nubs), and that cell (`cells[8]`) as the loose
-    piece, at the cells' own scale (287 px, 1.5 x round 3's) and the full outline. The board's only highlight is
-    the loose piece's.
+  - The Marathoner uses `grid3x3`: its cut `lines` drawn once (24 px, like the Team Player's seam) over one flat
+    board fill with the middle cell cut out, the gap's edge being that cell's own outline (`pieces.place`, not
+    drawn as a piece) at the outline weight, and that cell (`cells[4]`, the grid's one interior cell: four
+    connectors) as the loose piece, at the cells' own scale and the full outline. It lies on the board just off
+    its gap; every knob and socket of the board under its edge is wholly under it or clear of its outline. The
+    board's only highlight is the loose piece's. (`grid3x3` has no layout with a free side: with the board
+    bleeding off three sides, its one interior cell cannot stay inside the plate, so the board bleeds off all
+    four.)
   - The Team Player uses `grid3x3` cells 4 and 5 (the middle row's right pair; with cells 3 and 4 the same 5 outer
     connectors, but this pair has more knobs); its outer border is built from the two cells' own commands and its
     seam is drawn once, as the slice of cell 4 between its corners on x = 200 (`pieces.sub`), so it is exactly the
@@ -164,6 +170,9 @@ print), the Weekend Puzzler (the weekend block), the Team Player, the Zen Puzzle
     its drawing as a path with the source's exact command sequence, whose points are a uniform scale + rotation +
     translation of the source's (least squares, max residual 0.02 units, no mirror);
   - the tool's code must not reference `jigsaw_piece`, `knob_geometry`, `piece_at` or `piece_metrics`.
+- **Fallback variant** (`emblems.plain_piece`, `build.py --variant fallback --out <lab dir>`, `qa.py --variant
+  fallback --dir <lab dir> --only <keys>`): for any key, ONE big `singlePiece` in the key's accent with the house
+  outline and one short highlight on the same plate. It is never built into `public/`.
 - **When the geometry changes:** copy the new export over `geometry.json` and run `build.py`, then `qa.py`.
 
 ## QA gate (`qa.py`)

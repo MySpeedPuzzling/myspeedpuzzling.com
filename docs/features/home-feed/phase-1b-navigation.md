@@ -38,7 +38,7 @@ Done when:
 2. The apps render no web tab bar and no new web header (tests for iOS and Android user agents, old and new shells).
 3. The add-result form works with the tab bar at phone width, the keyboard open (a text field focused) included.
 4. The desktop panel, the web You page and the apps' You page render one shared list, and parity tests prove the same
-   items, groups and order.
+   labels, items, groups and order.
 5. Hub → Home in every label in 6 locales, URLs unchanged; every new string in all 6 locales.
 6. Jan's phone-test checklist is in the PR body; he tests on a real iPhone (Safari) and Android (Chrome) over the LAN
    before merge.
@@ -152,25 +152,26 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
   side (`viewport-fit=cover` is already set). Matrix cells: 844×390, and portrait 375×667 and 320×568 (iPhone SE class)
   for the add-result form, the ☰ dialog and the You page.
 - **Behaviour per browser** (the iOS Safari "first tap swallowed" bug: while Safari's toolbar is folded, a tap in the
-  bottom strip only unfolds the toolbar, and a fixed bar lags Safari's animation; **our bar is on screen only while the
-  browser's toolbar is expanded**). Decided **by measuring the viewport, never by user agent** (iPadOS sends a
-  Macintosh UA; Chrome for Android, Samsung Internet and Firefox can put their address bar at the bottom):
+  bottom strip only unfolds the toolbar, and a fixed bar lags Safari's animation; **on an iPhone our bar is on screen
+  only while Safari's toolbar is expanded**). Decided by **feature detection and viewport measurement, never by the user
+  agent string** (iPadOS sends a Macintosh UA). The rows are checked top to bottom; the first match wins:
 
-  | Situation (measured) | Bar |
+  | Situation | Bar |
   |---|---|
-  | Touch device (`(hover: none) and (pointer: coarse)`) whose viewport height **changes** when the page scrolls (a browser toolbar folds) - iOS Safari in every tab layout that folds, iOS Chrome/Firefox/in-app WebKit, Android browsers with a bottom address bar, and Android Chrome with its top bar too | **follows the toolbar**: shown at load, near the top (< 1 bar height scrolled), at the end of the page and whenever the viewport is back at its smaller ("toolbar expanded") height; hidden while the viewport is at its larger ("toolbar folded") height. On Android with a top address bar this reads as Material's hide-on-scroll navigation bar - harmless and familiar |
-  | Touch device whose viewport never changes on scroll - standalone PWA (`display-mode: standalone`), iPadOS Safari (toolbar at the top), browsers that never fold | **permanent** |
-  | Pointer device / narrow desktop window | **permanent** |
-  | **Fallback** for an iPhone-class WebKit (`CSS.supports('-webkit-touch-callout', 'none')`, viewport < 744 px) where the height does **not** change although Safari folds (iOS 26 Compact layout runs the page under the floating glass toolbar) | scroll direction: hidden on a scroll down (12 px hysteresis), shown after a scroll up of ≥ 48 px plus a 250 ms delay that matches Safari's toolbar animation |
+  | Standalone PWA (`display-mode: standalone`, iOS and Android) | **permanent** - wins over every row below |
+  | Pointer device / narrow desktop window (not `(hover: none) and (pointer: coarse)`) | **permanent** |
+  | **iPhone-class WebKit**: `CSS.supports('-webkit-touch-callout', 'none')` (iOS/iPadOS WebKit only - Safari, iOS Chrome/Firefox, in-app browsers) and a viewport < 744 px wide (iPads are wider) | **follows Safari's toolbar**: shown at load, near the top (< 1 bar height scrolled), at the end of the page and whenever the viewport is back at its smaller ("toolbar expanded") height; hidden while it is at its larger ("toolbar folded") height. **Fallback** when the height does not change on scroll although Safari folds (iOS 26 Compact runs the page under the floating glass toolbar): scroll direction - hidden on a scroll down (12 px hysteresis), shown after a scroll up of ≥ 48 px plus a 250 ms delay matching Safari's toolbar animation |
+  | iPad (WebKit, ≥ 744 px; Safari's toolbar is at the top) | **permanent** |
+  | Android Chrome, Samsung Internet, Firefox Android and every other touch browser | **permanent** - Chrome's safe-area pattern (task point 2); Chrome's toolbar scrolls off the top, so the bottom is free. With a **bottom address bar** (Chrome's setting, Samsung Internet) the bar stays permanent too; checklist item 8 tests it, and a swallowed tap there goes to Jan, not into a quiet redesign |
 
   Mechanics: `translateY(100%)` + `visibility: hidden` (after the transition) - compositor only, no layout;
   `visibility` keeps Safari 26 from tinting its toolbar from a hidden bar. Passive `scroll`/`visualViewport.resize`
   listeners, rAF-throttled, reading only `scrollY`/`innerHeight`/`visualViewport.height`. Safe area: `bottom: 0` +
   `padding-bottom: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px))` (Chrome's documented
   edge-to-edge pattern for bottom bars; verify the exact form against the Chrome doc during the build).
-  **Build step 0 (device spike)**: before building on the signal, Jan's iPhone confirms it in each Safari tab layout
-  (Settings > Safari > Tabs: Compact, Bottom, Top) on a bare test page from the preview. If neither the measured signal
-  nor the fallback avoids the swallowed tap, the build **stops and asks Jan** - no quiet redesign.
+  **The build implements both the measured signal and the fallback**; which one Safari needs is decided on Jan's
+  iPhone in each Safari tab layout (Settings > Safari > Tabs: Compact, Bottom, Top) - checklist item 1 is a **merge
+  gate**. If neither avoids the swallowed tap, the PR stops and Jan decides - no quiet redesign.
 - **Turbo visits and bfcache**: a Turbo Drive visit is a pushState + body swap, so Safari's toolbar may stay folded.
   The bar's state on every `turbo:load` and on `pageshow` (restored from the back/forward cache) is **taken from the
   viewport** (current height vs the expanded height remembered at module level across visits), never defaulted to
@@ -184,9 +185,9 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
   ```css
   html { --tab-bar-height: 0px; }
   @media (max-width: 991.98px) { html.has-web-tab-bar { --tab-bar-height: calc(56px + <safe-area inset>); } }
-  html.tab-bar-hidden { --tab-bar-height: 0px; }
+  html.tab-bar-hidden:not(:has(.web-tab-bar:focus-within)) { --tab-bar-height: 0px; }   /* scroll-hide never hides a focused bar */
   @media (pointer: coarse) {
-    html:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=file]),textarea,select,[contenteditable=true]):focus):not(:has(.web-tab-bar :focus-within)) { --tab-bar-height: 0px; }
+    html:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=file]),textarea,select,[contenteditable=true]):focus):not(.keyboard-closed) { --tab-bar-height: 0px; }
   }
   ```
   and the bar itself is hidden whenever `--tab-bar-height` is 0 by the same selectors. Static values live in critical
@@ -196,10 +197,11 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
   `(pointer: coarse)` so a mouse focus in a narrow desktop window or an autofocused field without a keyboard (site
   search panel, multiscan tray, unlisted-puzzle form) does not hide it there; on iOS, where autofocus raises no
   keyboard, the matrix checks those pages show the bar at load anyway or accepts the hidden bar with the field focused.
-  **Never hidden while focus is inside the bar** (keyboard and switch users). **Android Back closing the keyboard**
+  **The scroll-hide never hides the bar while focus is inside it** (keyboard and switch users; the
+  `:focus-within` guard on `tab-bar-hidden` above). **Android Back closing the keyboard**
   can leave the field focused: when `visualViewport.height` grows back to the full height while a field still has
-  focus, the controller adds `keyboard-closed` to `<html>`, a CSS rule with higher specificity than the `:has()` rule
-  restores the variable and the bar, and the class is removed on the next `focusin`. The field keeps its focus.
+  focus, the controller adds `keyboard-closed` to `<html>`, which switches the `:has()` rule off (`:not(.keyboard-closed)`)
+  and so restores the variable and the bar; the class is removed on the next `focusin`. The field keeps its focus.
 - **Lifting**: fixed elements move up with `transform: translateY(calc(-1 * var(--tab-bar-height, 0px)))` with the
   bar's duration and easing (compositor only; where an element already uses `transform`, the lift is composed into
   it); sticky bottom elements use `bottom: var(--tab-bar-height, 0px)` (a sticky offset, no animation needed). Static
@@ -607,7 +609,7 @@ back to English). Words fixed on purpose (`.claude/rules/translations.md`) are r
 Jan tests from the worktree's preview over the LAN before merge (`-p 0.0.0.0:18092:8000`, plain http, scratch DB with
 fixtures - started for the test session and stopped right after). Devices: iPhone (Safari), Android (Chrome), an iPad.
 1. **First tap never swallowed**: scroll down, scroll up a little, tap Puzzles at once - in each Safari tab layout
-   (Settings > Safari > Tabs: **Compact, Bottom, Top**).
+   (Settings > Safari > Tabs: **Compact, Bottom, Top**). **Merge gate.**
 2. **Turbo visit with the toolbar folded**: scroll down a long page, tap a link in the content, then tap a tab at once
    on the new page.
 3. The bar slides away with Safari's folding toolbar and comes back with it; no grey band, no flicker.
@@ -618,7 +620,7 @@ fixtures - started for the test session and stopped right after). Devices: iPhon
 6. A "…" dropdown near the bottom of a list opens above the bar.
 7. ☰ opens and closes (✕, backdrop, Android Back - one press, never two); language switch keeps the page.
 8. **Android Chrome with the bottom address bar** (Settings > Address bar > Bottom) and **Samsung Internet**: the bar
-   follows the toolbar, no swallowed taps.
+   stays permanent and takes the first tap (no tap only unfolds the browser's toolbar); a failure goes to Jan.
 9. **Landscape** on the phone: the compact bar, nothing under the notch.
 10. **Text zoom 150 %** (Safari aA / Chrome zoom): labels whole or icons only, nothing clipped.
 11. **iPad** portrait (phone layout, the bar permanent) and landscape (the desktop bar).
@@ -644,13 +646,18 @@ fixtures - started for the test session and stopped right after). Devices: iPhon
   the PR thread on day 3, day 7 and day 14 after the deploy; a `docs/TODO.md` item holds the dates). Baseline = the
   same weekdays of the two weeks before the deploy:
   - feedback messages per day;
-  - results added per day from phone web (activity analytics: web, viewport < 992 / mobile UA);
-  - trial starts and Membership page views from phone web;
-  - guest registrations from phones;
+  - results added per day on the web, split phone vs desktop **by proxy**: activity analytics records only a per-day
+    platform flag (`seen_web`/`seen_ios`/`seen_android`), not the viewport, so the phone-web split comes from request
+    counts of `puzzle_add`/`finish_stopwatch` POSTs by mobile vs desktop UA in Tempo/Loki
+    (`reference_tempo_request_counting`); web totals and `active_web` as the cross-check;
+  - trial starts and Membership page views on the web (same mobile-UA proxy for the phone share);
+  - guest registrations on the web (same proxy);
   - Sentry: new issues from the navigation controllers or on the add-result page.
 - **Triggers**:
-  - **Revert at once**: a swallowed-tap or blocked add-result bug confirmed on a real device that cannot be fixed
-    forward the same day; results added from phone web down more than 20 % against the baseline for 3 days in a row.
+  - **Recommend a revert to Jan at once** (the session never pushes to main on its own; Jan, or the session on his
+    OK, reverts the merge commit): a swallowed-tap or blocked add-result bug confirmed on a real device that cannot be
+    fixed forward the same day; results added from phone web down more than 20 % against the baseline for 3 days in a
+    row.
   - **Fix forward**: feedback per day down more than 30 % → the proposal's contingency, the word "Send feedback" next
     to the icon at ≥ 1400 px; a new Sentry issue → fixed in a follow-up.
   - **Ask Jan** (money): trial starts or Membership views from phone web down more than 20 %, or guest registrations
@@ -661,8 +668,6 @@ fixtures - started for the test session and stopped right after). Devices: iPhon
 
 ## Build order (inside the phase)
 
-0. **Device spike** (Jan's iPhone, the three Safari tab layouts): does `innerHeight`/`visualViewport.height` change
-   when Safari folds? Fallback ready either way; if neither works, stop and ask Jan.
 1. Groups in `_account_menu_items.html.twig` (one label per item, Push notifications, Log out in Account) + the legacy
    header/dropdown copies + parity tests (red → green).
 2. `NavigationPlace` + tests.
@@ -683,7 +688,8 @@ fixtures - started for the test session and stopped right after). Devices: iPhon
 | Risk | Mitigation |
 |---|---|
 | iOS Safari swallows the first tap / the bar lags Safari's toolbar (the reason we avoided a bottom bar) | bar only while the toolbar is expanded (measured, plus the iPhone fallback); compositor-only transform; build step 0 on a device; Jan's real-device test before merge; no kill switch, so a revert is the fallback |
-| The toolbar signal does not change in iOS 26 Compact | the scroll-direction + delay fallback; if neither works, stop and ask Jan |
+| The toolbar signal does not change in iOS 26 Compact | both the measured signal and the scroll-direction + delay fallback are built; Jan's iPhone test in the three tab layouts is a merge gate; if neither works, Jan decides |
+| Android with a bottom address bar (Chrome setting, Samsung Internet) swallows taps on the permanent bar | checklist item 8; a failure goes to Jan |
 | Turbo visit while Safari's toolbar is folded | the state comes from the viewport on `turbo:load`/`pageshow`, never "shown" by default; checklist item 2 |
 | Safari 26's floating toolbar tints from fixed bottom content | `visibility: hidden` when hidden; solid white bar background with a hairline |
 | A fixed bottom element missed in the inventory sits under the bar | `BottomAnchoredElementsTest` (static, SCSS + inline styles, allowlist with reasons) |
@@ -732,4 +738,7 @@ and reversible option. **Needs Jan** marks only what touches money (built with t
 | 25 | Short vs full labels (blocker) | One label per item = the tile label, in all three renderers; the parity test compares label text | "Exactly the same names" (Jan); keeps the apps' You page words unchanged | no |
 | 26 | Keyboard rule vs `--tab-bar-height` (blocker) | One mechanism: classes on `<html>`, CSS derives the variable, the `:has(…:focus)` rule zeroes it under `(pointer: coarse)`, never while focus is in the bar; JS writes no inline style | A body-level rule cannot reset an inline variable on `<html>` | no |
 | 27 | Sheets lifted or covering | Only persistent bars are lifted; modal sheets (XP recap, player card, events filter, puzzle filter if modal-level) cover the bar | iOS and Material modal sheets sit over the navigation bar | no |
-| 28 | Browser detection | By viewport measurement (toolbar folds → the bar follows it), never by user agent; PWA/iPad/pointer devices: permanent | Android bottom address bars, Samsung Internet and iPadOS's Mac UA break UA rules | no |
+| 28 | Browser detection | Feature detection + viewport measurement, never the UA string: the bar follows Safari's toolbar only on iPhone-class WebKit (`-webkit-touch-callout`, < 744 px); standalone PWA wins (permanent); iPad, Android (Chrome's safe-area pattern) and pointer devices: permanent | Task point 2 names three behaviours (hide with iOS Safari's toolbar, Android safe-area pattern, permanent PWA); iPadOS's Mac UA breaks UA rules; Android keeps a permanent bar as decided | no |
+| 29 | Android browsers with a bottom address bar (Chrome setting, Samsung Internet) | Permanent bar as on every Android browser; tested in checklist item 8; a swallowed tap there goes to Jan | Keeps Jan's Android rule; real-device evidence first | no |
+| 30 | Which iOS signal works (iOS 26 Compact may not change `innerHeight`) | The build ships both the measured signal and the scroll-direction fallback; Jan's iPhone test in Safari's Compact, Bottom and Top tab layouts is a **merge gate**; if neither avoids the swallowed tap, the PR stops for Jan | Cannot be verified headless; Jan already tests on real phones before merge | no |
+| 31 | No-"Hub" guard | `NavigationWordsTest` matches translation **values** only (keys like `wjpc.hub` stay); today every "hub"/"ハブ" value is one of the keys this phase rewrites (grep 2026-12-09), so the allowlist is just "GitHub" | Pins the rename without false alarms | no |

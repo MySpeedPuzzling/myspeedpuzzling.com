@@ -2557,6 +2557,17 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] A held photo that was released is held again when the hold comes back after a reveal (a secret or unboxed round
       added later, a reveal set back to manual) - `held_for_reveal` is never cleared. Jan decides: record the release
       (`released_at`) or the rounds that held it at upload (galleries.md §3.3, "As built (E2)" review fixes); E3 too
+- [ ] G3: chosen people and the profile for albums - widen `GalleryVisibility::offeredForAlbums()` (the handlers refuse
+      the rest until then), the "Show these photos to others?" prompt after adding private finishes to a shared album
+      and the readiness count on the owner's bar ("As built (G2)")
+- [ ] `photos_select` / `gallery_pick` keep a selection per page (60 finishes): picks on another page are not carried
+      over - a selection across pages needs the ids kept client-side ("As built (G2)")
+- [ ] Android: long-press to start the selection on `photos_select` (G2 shows the checks at once, on every platform)
+- [ ] iOS: New / Edit gallery with Cancel / Create in the sheet header and the visibility as a checkmark list (§6.7) - G2
+      has × in the header, Cancel / Create in the footer and radio rows ("As built (G2)")
+- [ ] The viewer's "Add to gallery" on other people's grids (a puzzle's photos) is offered for results the viewer tracked
+      only - a pair/team result a member did not track has it on the own grid, the result and `photos_select`
+      (`SharedResultPhoto` carries no team; "As built (G2)")
 
 ## Apps' guest Home (docs/features/mobile-apps/guest-home.md)
 

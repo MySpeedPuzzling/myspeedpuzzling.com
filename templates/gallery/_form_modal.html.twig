@@ -1,0 +1,49 @@
+{#
+    "New gallery" / "Edit gallery" in the page's modal (NewGalleryController, EditGalleryController - Turbo-Frame:
+    modal-frame) - docs/features/galleries.md §6.7: on iOS (and a phone's web) a sheet (`data-modal-sheet`), on Android a
+    full-screen dialog (`data-modal-fullscreen` → `.modal-fullscreen`, dynamic_modal_controller.js) with × and Save in its
+    top bar; system Back closes it first (native_overlay_controller.js sees `.modal.show`).
+
+    Variables: form, form_action, editing, gallery_title, lock, albums, results_count, must_confirm, owner_is_private
+#}
+{% set fullscreen = is_android() %}
+{% set submit_label = must_confirm ? 'gallery.private_warning.confirm'|trans : (editing ? 'gallery.form.save'|trans : 'gallery.form.create'|trans) %}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="" data-modal-scrollable {{ fullscreen ? 'data-modal-fullscreen' : 'data-modal-sheet' }} data-testid="gallery-form-modal">
+        {% if lock.isLocked() %}
+            <div class="modal-header">
+                <h5 class="modal-title">{{ 'gallery.form.new_title'|trans }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+            </div>
+            <div class="modal-body">
+                {{ include('gallery/_lock.html.twig', {lock: lock, albums: albums}) }}
+            </div>
+        {% else %}
+            {{ form_start(form, {action: form_action, attr: {'data-turbo-frame': 'modal-frame', novalidate: 'novalidate'}}) }}
+                <div class="modal-header{{ fullscreen ? ' gap-2' }}">
+                    {% if fullscreen %}
+                        <button type="button" class="btn-close ms-0 me-1" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+                    {% endif %}
+                    <h5 class="modal-title me-auto">{{ editing ? 'gallery.form.edit_title'|trans : 'gallery.form.new_title'|trans }}</h5>
+                    {% if fullscreen %}
+                        <button type="submit" class="btn btn-primary btn-sm"{% if must_confirm %} name="privateOwnerConfirmed" value="1"{% endif %} data-testid="gallery-form-submit">{{ submit_label }}</button>
+                    {% else %}
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+                    {% endif %}
+                </div>
+                <div class="modal-body">
+                    {% if results_count > 0 %}
+                        <p class="fs-sm text-muted">{{ 'gallery.form.with_results'|trans({'%count%': results_count}) }}</p>
+                    {% endif %}
+                    {{ include('gallery/_form.html.twig') }}
+                </div>
+                {% if not fullscreen %}
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+                        <button type="submit" class="btn btn-primary"{% if must_confirm %} name="privateOwnerConfirmed" value="1"{% endif %} data-testid="gallery-form-submit">{{ submit_label }}</button>
+                    </div>
+                {% endif %}
+            {{ form_end(form) }}
+        {% endif %}
+    </div>
+</turbo-frame>

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Gallery;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Message\SharePhotoWall;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\GalleryVisibility;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -23,7 +26,9 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * - the gallery page for a guest: the gallery, a page of its photos with their count, the card's facts (og:image);
  * - the card: the gallery and the card's facts (the drawing is kept on disk);
  * - the owner's pages (`photo_wall`, `my_galleries`, the gallery page as its owner): what every signed-in request
- *   loads plus the page's own.
+ *   loads plus the page's own;
+ * - an album (G2): its page by token for a guest costs what the wall's does; the owner's `my_gallery` = the gallery + its
+ *   items, `gallery_pick` = the gallery + a page of finishes, `photos_select` = a page of finishes (with the total).
  *
  * More photos add no statement.
  */
@@ -60,17 +65,25 @@ final class GalleryPagesQueryBudgetTest extends WebTestCase
 
         // Signed in: the baseline of every signed-in request, measured on a page that reads nothing of its own
         TestingLogin::asPlayer($browser, self::OWNER);
+        $albumId = $this->album();
         $signedIn = [
             '/en/gallery/' . $token => $this->measure($browser, '/en/gallery/' . $token),
             '/en/share-my-photos' => $this->measure($browser, '/en/share-my-photos'),
             '/en/my-galleries' => $this->measure($browser, '/en/my-galleries'),
+            '/en/my-galleries/' . $albumId => $this->measure($browser, '/en/my-galleries/' . $albumId),
+            '/en/my-galleries/' . $albumId . '/add-photos' => $this->measure($browser, '/en/my-galleries/' . $albumId . '/add-photos'),
+            '/en/my-photos/select' => $this->measure($browser, '/en/my-photos/select'),
         ];
-        $base = $signedIn['/en/my-galleries'] - 1;
+        // 2026-12-08 (G2): My galleries reads the player's albums too (+1); the membership only for a non-member at the cap
+        $base = $signedIn['/en/my-galleries'] - 2;
         self::assertSame([
             '/en/gallery/' . $token => $base + 3,
             '/en/share-my-photos' => $base + 2,
-            '/en/my-galleries' => $base + 1,
-        ], $signedIn, 'The owner\'s pages: the wall (+ its page of photos with their count, + the card\'s facts)');
+            '/en/my-galleries' => $base + 2,
+            '/en/my-galleries/' . $albumId => $base + 2,
+            '/en/my-galleries/' . $albumId . '/add-photos' => $base + 2,
+            '/en/my-photos/select' => $base + 1,
+        ], $signedIn, 'The owner\'s pages: the wall (+ its page of photos with their count, + the card\'s facts), the albums, an album and its items, the picker');
         self::assertSame(self::SIGNED_IN_BASELINE, $base, 'What every signed-in request loads');
 
         // More photos: the same statements
@@ -90,6 +103,23 @@ final class GalleryPagesQueryBudgetTest extends WebTestCase
         self::assertSame($signedIn['/en/gallery/' . $token], $this->measure($browser, '/en/gallery/' . $token));
         $browser->getCookieJar()->clear();
         self::assertSame(3, $this->measure($browser, '/en/gallery/' . $token));
+
+        // An album shared by link: its page costs a guest what the wall's does
+        $albumToken = $this->connection()->fetchOne('SELECT share_token FROM gallery WHERE id = :id', ['id' => $albumId]);
+        self::assertIsString($albumToken);
+        self::assertSame(3, $this->measure($browser, '/en/gallery/' . $albumToken));
+    }
+
+    /**
+     * An album shared by link holding the shown finish
+     */
+    private function album(): string
+    {
+        $galleryId = Uuid::uuid7()->toString();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new CreateGallery($galleryId, self::OWNER, 'Album', null, GalleryVisibility::Link, resultIds: [PuzzleSolvingTimeFixture::TIME_08]));
+
+        return $galleryId;
     }
 
     private function measure(KernelBrowser $browser, string $url): int

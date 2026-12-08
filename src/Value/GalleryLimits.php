@@ -24,4 +24,32 @@ final class GalleryLimits
     {
         return $member ? null : self::FREE;
     }
+
+    /**
+     * An album's title as stored: trimmed, 1..TITLE_MAX characters (the form says so first)
+     */
+    public static function title(string $title): string
+    {
+        $title = trim($title);
+
+        if ($title === '' || mb_strlen($title) > self::TITLE_MAX) {
+            throw new \InvalidArgumentException(sprintf('A gallery title has 1 to %d characters.', self::TITLE_MAX));
+        }
+
+        return $title;
+    }
+
+    /**
+     * An album's description as stored: trimmed, null when empty, at most DESCRIPTION_MAX characters
+     */
+    public static function description(null|string $description): null|string
+    {
+        $description = trim((string) $description);
+
+        if (mb_strlen($description) > self::DESCRIPTION_MAX) {
+            throw new \InvalidArgumentException(sprintf('A gallery description has at most %d characters.', self::DESCRIPTION_MAX));
+        }
+
+        return $description === '' ? null : $description;
+    }
 }

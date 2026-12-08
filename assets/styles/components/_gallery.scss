@@ -121,6 +121,9 @@
   .lg-toolbar .msp-photo-viewer-more {
     order: 1;
     font-size: 1.375rem;
+
+    // Nothing in the menu for the photo shown now (per-item URLs, photo_viewer_controller.js)
+    &[hidden] { display: none; }
   }
 
   .lg-close { order: 2; }
@@ -154,6 +157,8 @@
     background: $gray-100;
     color: $gray-900;
   }
+
+  &[hidden] { display: none; }
 }
 
 // iOS: round buttons over a full-screen photo (zoom, ⋯, × - Human Interface Guidelines), swipe down closes too

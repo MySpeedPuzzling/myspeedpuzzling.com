@@ -42,6 +42,7 @@
                                 variant: 'row',
                                 open_result: not puzzle.isRelay,
                                 can_report: logged_user.profile is not null and not puzzle.isEditableBy(logged_user.profile.playerId),
+                                can_add: logged_user.profile is not null and puzzle.isEditableBy(logged_user.profile.playerId),
                             }) }}
                         {% endif %}
                     </td>

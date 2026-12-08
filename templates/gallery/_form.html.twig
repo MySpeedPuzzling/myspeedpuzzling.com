@@ -1,0 +1,40 @@
+{#
+    "New gallery" / "Edit gallery" fields (docs/features/galleries.md §6.2 `_form`): title, description and - on New -
+    who sees it, as radio rows with a hint each (G2: Only me, Anyone with the link). A private player who chose the link
+    reads the warning here (`must_confirm`, §6.6) and confirms it with its own button (`privateOwnerConfirmed=1`).
+
+    Variables: form, editing, must_confirm, owner_is_private, shown_photos (New: the photos of the picked finishes a
+    guest with the link would see - the warning's N; 0 = none picked or none shown, the warning without a number)
+#}
+{{ form_row(form.title) }}
+{{ form_row(form.description) }}
+
+{% if form.visibility is defined %}
+    <fieldset class="mb-3" data-testid="gallery-visibility">
+        <legend class="form-label fs-base mb-2">{{ 'gallery.form.visibility'|trans }}</legend>
+        <div class="list-group gallery-visibility-list">
+            {% for choice in form.visibility %}
+                <label class="list-group-item d-flex gap-2 align-items-start" for="{{ choice.vars.id }}">
+                    <input type="radio" class="form-check-input flex-shrink-0 mt-1" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{% if choice.vars.checked %} checked{% endif %}>
+                    {%- do choice.setRendered -%}
+                    <span>
+                        <span class="d-block fw-medium">{{ ('gallery.visibility.' ~ choice.vars.value)|trans }}</span>
+                        <span class="d-block fs-sm text-muted">{{ ('gallery.visibility_hint.' ~ choice.vars.value)|trans }}</span>
+                    </span>
+                </label>
+            {% endfor %}
+        </div>
+        {% do form.visibility.setRendered %}
+    </fieldset>
+
+    {% if must_confirm %}
+        <div class="alert alert-warning" role="alert" data-testid="gallery-private-warning">
+            <p class="fw-medium mb-1">{{ 'gallery.private_warning.title'|trans }}</p>
+            {% if (shown_photos|default(0)) > 0 %}
+                <p class="fs-sm mb-0" data-testid="gallery-private-warning-count">{{ 'gallery.private_warning.text'|trans({'%count%': shown_photos}) }}</p>
+            {% else %}
+                <p class="fs-sm mb-0">{{ 'gallery.private_warning.text_new'|trans }}</p>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endif %}

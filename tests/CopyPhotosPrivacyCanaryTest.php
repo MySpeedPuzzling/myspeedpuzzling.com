@@ -187,6 +187,44 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
     }
 
     /**
+     * Galleries G2: an album of the owner, shared by link, holding their finish of a puzzle whose copy has photos
+     * (TIME_34, PUZZLE_500_03 = ITEM_12) - its token page, for whoever opens it, and the owner's own album pages carry
+     * the result's photo, never the copy's
+     */
+    public function testAnAlbumCarriesNothingOfThem(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $secrets = $this->ownerWithPhotos();
+        $connection = self::getContainer()->get(\Doctrine\DBAL\Connection::class);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/p/album-finish.jpg' WHERE id = :id", ['id' => \SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture::TIME_34]);
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ') ON CONFLICT (puzzle_solving_time_id) DO UPDATE SET photos_public = true', ['id' => \SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture::TIME_34]);
+        $album = Uuid::uuid7()->toString();
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\CreateGallery($album, self::OWNER, 'Album', null, \SpeedPuzzling\Web\Value\GalleryVisibility::Link, resultIds: [\SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture::TIME_34]));
+        $token = $connection->fetchOne('SELECT share_token FROM gallery WHERE id = :id', ['id' => $album]);
+        self::assertIsString($token);
+        $tokenPage = '/en/gallery/' . $token;
+
+        foreach ([[null, [$tokenPage]], [self::OTHER, [$tokenPage]], [self::OWNER, [$tokenPage, '/en/my-galleries', '/en/my-galleries/' . $album, '/en/my-galleries/' . $album . '/add-photos']]] as [$viewer, $pages]) {
+            $browser->getCookieJar()->clear();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ($pages as $page) {
+                $browser->request('GET', $page);
+                self::assertResponseIsSuccessful($page);
+                $content = (string) $browser->getResponse()->getContent();
+                $this->assertCarriesNoPhoto($content, $secrets, $page);
+
+                if ($page === $tokenPage) {
+                    self::assertStringContainsString('album-finish.jpg', $content, 'No canary: the album shows no photo.');
+                }
+            }
+        }
+    }
+
+    /**
      * Two copies of the owner with photos: ITEM_01 in the PUBLIC collection, ITEM_12 in the main collection
      *
      * @return list<string> what must never show up: the object names and the captions

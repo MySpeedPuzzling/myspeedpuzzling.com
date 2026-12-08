@@ -161,6 +161,9 @@ final readonly class NativeSnapshotPolicy
         // Galleries (docs/features/galleries.md §6.7): the owner's sharing state
         'my_galleries' => 'the owner\'s galleries and their sharing state (Shared / Paused); a copy would show a stopped link as live',
         'photo_wall' => 'the owner\'s link to their photos: Share / Stop / Reset change it, a copy would show a link that no longer works',
+        'my_gallery' => 'the owner\'s album: arranging, the cover, Remove and its link change it - a copy would undo them',
+        'gallery_pick' => 'selection state: a copy would show finishes picked or added before',
+        'photos_select' => 'selection state: a copy would show finishes picked before',
     ];
 
     public function __construct(

@@ -233,6 +233,25 @@ final class SerializedByLockMessagesTest extends TestCase
     }
 
     /**
+     * Galleries (docs/features/galleries.md §4.1, §9): every create and delete of one owner's albums, and their photo
+     * wall's sharing, wait for each other under one key - the 3-gallery cap is counted inside it, so two creates at once
+     * (two tabs) never pass the cap (the waiting itself: LockUntilCommittedMiddlewareTest)
+     */
+    public function testEveryCreateAndDeleteOfAnOwnersGalleriesLocksTheOwner(): void
+    {
+        $owner = '018D0000-0000-0000-0000-00000000000A';
+        $key = (new \SpeedPuzzling\Web\Message\CreateGallery('018d0000-0000-7000-8000-000000000001', $owner, 'One', null, \SpeedPuzzling\Web\Value\GalleryVisibility::OnlyMe))->lockKey();
+
+        self::assertSame('gallery-owner-018d0000-0000-0000-0000-00000000000a', $key);
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\CreateGallery('018d0000-0000-7000-8000-000000000002', strtolower($owner), 'Two', 'text', \SpeedPuzzling\Web\Value\GalleryVisibility::Link, true, ['r']))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\DeleteGallery('018d0000-0000-7000-8000-000000000001', $owner))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\SharePhotoWall($owner))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\StopSharingPhotoWall($owner))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\ResetPhotoWallLink($owner))->lockKey());
+        self::assertNotSame($key, (new \SpeedPuzzling\Web\Message\CreateGallery('018d0000-0000-7000-8000-000000000003', '018d0000-0000-0000-0000-00000000000b', 'Other', null, \SpeedPuzzling\Web\Value\GalleryVisibility::OnlyMe))->lockKey());
+    }
+
+    /**
      * Every message that changes a puzzle's record waits for the others on the same puzzle - the record version check
      * (PuzzleRecordVersion) runs inside the transaction, so two saves must not check at the same moment
      */

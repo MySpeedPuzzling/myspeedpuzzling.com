@@ -21,3 +21,13 @@ StreamActions.remove_class = function() {
         element.classList.remove(className)
     }
 }
+
+// Custom Turbo Stream action to go to another page of ours after a modal form saved (the modal closes first: a
+// redirect answering a form inside `modal-frame` would only empty the frame). Only a path of this site is followed.
+// Usage: <turbo-stream action="visit" url="/en/my-galleries/…"></turbo-stream>
+StreamActions.visit = function() {
+    const url = this.getAttribute("url") || ""
+    if (url.startsWith("/") && !url.startsWith("//") && window.Turbo) {
+        window.Turbo.visit(url)
+    }
+}

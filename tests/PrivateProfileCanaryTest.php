@@ -1851,6 +1851,54 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Albums (galleries G2, §3.2, §6.2 the `gallery` tiles variant): her own album by link, once she confirmed it, names
+     * her but carries no player id outside her photos' addresses and no way to her results; a public player's album
+     * with their pair with her masks the pair for strangers, as the wall does
+     */
+    public function testAlbumsByLinkKeepHerMasked(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $this->galleryPhotos($connection, PuzzleSolvingTimeFixture::TIME_37, 'jane', self::OWNER);
+        $this->galleryPhotos($connection, PuzzleSolvingTimeFixture::TIME_08, 'john');
+        $this->galleryPhotos($connection, PuzzleSolvingTimeFixture::TIME_12, 'pair');
+
+        $hers = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\CreateGallery($hers, self::OWNER, 'Hers', null, \SpeedPuzzling\Web\Value\GalleryVisibility::Link, true, [PuzzleSolvingTimeFixture::TIME_37]));
+        $his = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\CreateGallery($his, PlayerFixture::PLAYER_REGULAR, 'His', null, \SpeedPuzzling\Web\Value\GalleryVisibility::Link, false, [PuzzleSolvingTimeFixture::TIME_08, PuzzleSolvingTimeFixture::TIME_12]));
+        $tokenOf = static function (string $id) use ($connection): string {
+            $token = $connection->fetchOne('SELECT share_token FROM gallery WHERE id = :id', ['id' => $id]);
+            self::assertIsString($token);
+
+            return $token;
+        };
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->getCookieJar()->clear();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $content = $this->get($browser, '/en/gallery/' . $tokenOf($hers));
+            self::assertStringContainsString('/plain/players/' . self::OWNER . '/jane-cover.jpg', $content, 'No canary: her album does not show her photo.');
+            self::assertStringNotContainsString('/result/' . PuzzleSolvingTimeFixture::TIME_37, $content, 'A way to her result from her shared album.');
+            $outsideImages = (string) preg_replace('~/plain/players/' . self::OWNER . '/~i', '/plain/', $content);
+            self::assertStringNotContainsStringIgnoringCase(self::OWNER, $outsideImages, 'A player id of a private player on her shared album.');
+
+            $content = $this->get($browser, '/en/gallery/' . $tokenOf($his));
+            self::assertStringContainsString('players/p/john-cover.jpg', $content);
+            self::assertStringNotContainsString('players/p/pair-cover.jpg', $content, 'Their pair with a private player, shown to a stranger in an album.');
+            self::assertStringNotContainsString(self::OWNER, $content);
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString('players/p/pair-cover.jpg', $this->get($browser, '/en/gallery/' . $tokenOf($his)), 'No canary: the friend does not see the pair.');
+    }
+
+    /**
      * @param string $folder the path's folder - production stores `players/<the player who added it>/…`
      */
     private function galleryPhotos(Connection $connection, string $timeId, string $prefix, string $folder = 'p'): void

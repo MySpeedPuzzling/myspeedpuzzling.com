@@ -85,6 +85,15 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   `EditProfileController` reads no gallery and the notice stays out while it is off. Each addition sits inline at the
   start of an existing line, so the flag-off HTML is byte-identical (walked against the base commit: hub, profile,
   photos, Edit profile, guest and signed in; the membership pages 500 in a dev without Stripe keys on both sides). Dev: `GALLERIES=1` in `.env.local`.
+- **Gated by `GALLERIES` (G2, albums, 2026-12-08):** `Gallery\MyGalleryController`, `GalleryPickController`,
+  `PhotosSelectController`, `NewGalleryController`, `EditGalleryController`, `GalleryVisibilityController`,
+  `DeleteGalleryController`, `ResetGalleryLinkController`, `AddToGalleryController`, `AddToGalleryPickerController`,
+  `RemoveFromGalleryController`, `ReorderGalleryController`, `PickGalleryCoverController` - all through
+  `GalleryOwnerRequest::ensureEnabled()` (404 before any read, `GalleriesFlagOffTest`). Entry points behind
+  `{% if galleries %}`, inline on existing lines (flag-off bytes unchanged): "Select" on the own `result_photos/grid.html.twig`,
+  the viewer's "Add to gallery" (`result_photos/_tiles.html.twig`, `result_photos/_viewer.html.twig` - an attribute only
+  while on), "Add to gallery" on the result (`puzzle_result/_body.html.twig`), and the members' benefit `galleries` in
+  `membership/_benefits.html.twig` (`visible: galleries`).
 - **Gated by `EVENT_PHOTOS` (E1, 2026-12-07):** `src/Controller/EventPhotos/*` (every route 404s with the flag off,
   before any read), `EventUrlRedirectSubscriber` (no lookup for the photos routes), `EventPhotosEntry` (the event and
   edition pages' Photos card and their `withPhotos` column), Twig global `event_photos` in

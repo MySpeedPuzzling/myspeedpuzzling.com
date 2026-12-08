@@ -1,0 +1,11 @@
+{#
+    A gallery modal saved (docs/features/galleries.md §6.7): the modal closes, then the new gallery opens (`visit`, a
+    path of ours - assets/turbo-stream-actions.js) or the page it was opened on refreshes with the flash
+#}
+{{ include('_modal_close_stream.html.twig') }}
+
+{% if visit %}
+<turbo-stream action="visit" url="{{ visit }}"></turbo-stream>
+{% else %}
+<turbo-stream action="refresh"></turbo-stream>
+{% endif %}

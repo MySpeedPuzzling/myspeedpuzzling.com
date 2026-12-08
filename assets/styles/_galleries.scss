@@ -1,0 +1,267 @@
+// Galleries G2 (docs/features/galleries.md §6.2): My galleries' cards, the owner's page of an album (`my_gallery`), the
+// bulk picker (`photos_select`, `gallery_pick`), the "Add to gallery" modal and the lock. Bootstrap's custom properties
+// are `--cz-*` here (never `--bs-*`).
+
+// A finish with more than one photo: how many, over its cover
+.gallery-count-badge {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .6);
+    color: #fff;
+    font-size: .75rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+// My galleries: a card per album, its cover on top
+.gallery-card {
+    overflow: hidden;
+}
+
+.gallery-card-cover {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    background: $gray-100;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+// The "Add to gallery" modal's rows
+.gallery-thumb {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: .5rem;
+    background: $gray-100;
+    color: $gray-600;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.gallery-lock {
+    color: $gray-700;
+}
+
+// The owner's page: every finish, greyed when others are not shown it, drag to arrange
+.gallery-manage-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    @include media-breakpoint-up(xl) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+.gallery-manage-tile {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid $gray-200;
+    border-radius: .75rem;
+    background: #fff;
+    overflow: hidden;
+    cursor: grab;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+
+    &.sortable-chosen {
+        box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .18);
+    }
+
+    &.sortable-ghost {
+        opacity: .4;
+    }
+
+    // Not shown to others: still the owner's, but clearly apart
+    &.is-greyed .gallery-manage-img img {
+        filter: grayscale(1);
+        opacity: .55;
+    }
+}
+
+.gallery-manage-img {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    background: $gray-100;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+    }
+}
+
+.gallery-cover-badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: $primary;
+    color: #fff;
+    font-size: .75rem;
+    font-weight: 600;
+}
+
+.gallery-manage-caption {
+    padding: 6px 8px 0;
+    font-size: .75rem;
+    line-height: 1.35;
+    min-width: 0;
+}
+
+.gallery-state-badge {
+    display: block;
+    margin-top: 4px;
+    padding: 2px 6px;
+    border-radius: .375rem;
+    background: $gray-100;
+    color: $gray-800;
+    font-size: .6875rem;
+    line-height: 1.3;
+    white-space: normal;
+}
+
+.gallery-manage-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: auto;
+    padding: 6px;
+
+    .btn {
+        padding: .2rem .45rem;
+        line-height: 1.2;
+    }
+}
+
+// The bulk picker: a check on every tile, the bar stays at the bottom of the screen
+.gallery-select-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 8px;
+
+    @include media-breakpoint-up(sm) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    @include media-breakpoint-up(md) {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    @include media-breakpoint-up(xl) {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+.gallery-select-tile {
+    position: relative;
+    display: block;
+    min-width: 0;
+    margin: 0;
+    cursor: pointer;
+
+    &.is-in {
+        cursor: default;
+
+        .gallery-select-img img {
+            opacity: .5;
+        }
+    }
+
+    // The tile shows its pick: a ring around the photo
+    &:has(.gallery-select-check:checked) .gallery-select-img {
+        outline: 3px solid $primary;
+        outline-offset: -3px;
+    }
+}
+
+// Visible checks (iOS "Select" and Android selection mode alike), big enough to hit
+.gallery-select-check {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 1;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background-color: rgba(0, 0, 0, .25);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+}
+
+.gallery-select-img {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: .5rem;
+    background: $gray-100;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.gallery-select-badge {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .92);
+    color: $gray-800;
+    font-size: .6875rem;
+    font-weight: 600;
+}
+
+.gallery-select-caption {
+    display: block;
+    margin-top: 4px;
+    font-size: .75rem;
+    line-height: 1.3;
+}
+
+.gallery-select-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-top: 1rem;
+    padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid $gray-200;
+    background: rgba(255, 255, 255, .96);
+    box-shadow: 0 -.25rem 1rem rgba(0, 0, 0, .08);
+}

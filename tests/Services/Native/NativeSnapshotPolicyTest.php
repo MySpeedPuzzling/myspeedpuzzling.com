@@ -176,8 +176,10 @@ final class NativeSnapshotPolicyTest extends KernelTestCase
         self::assertStringNotContainsString('<form', $grid);
         self::assertStringNotContainsString('live_component', $grid);
         self::assertStringContainsString("path('photo_wall')", $grid);
+        // Re-audited with galleries G2: "Select" (photos_select) is one more plain link
+        self::assertStringContainsString("path('photos_select')", $grid);
 
-        foreach (['my_galleries', 'photo_wall'] as $route) {
+        foreach (['my_galleries', 'photo_wall', 'my_gallery', 'gallery_pick', 'photos_select'] as $route) {
             self::assertArrayHasKey($route, NativeSnapshotPolicy::NEVER_KEPT_ROUTES);
             self::assertFalse(NativeSnapshotPolicy::refreshes($route), $route);
         }

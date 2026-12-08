@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The player's finishes with a photo in selection mode (docs/features/galleries.md §6.4, §6.7):
+      - `photos_select` (gallery null): the sticky bar "N selected · Add to gallery" opens the "Add to gallery" modal
+        with the picked ones (a GET form into `modal-frame`, `results[]`);
+      - `gallery_pick` (one gallery): the bar posts them to that gallery; finishes already in it are marked and not
+        picked again.
+    Private finishes are listed too, marked "Only you" (an album may hold them: greyed for the owner, absent for others).
+    Its own screen (never kept by the apps, no pull-to-refresh): Back - system, swipe or the browser's - leaves the
+    selection. photo_gallery_select_controller.js counts the picks and turns the bar's button on; without it the form
+    works as it is.
+
+    Variables: gallery (null|GalleryView), results (list<GalleryPickerResult>), total, page, pages
+#}
+{% set title = gallery is null ? 'gallery.select.title'|trans : 'gallery.pick.title'|trans({'%title%': gallery.title}) %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block native_title %}{{ 'gallery.pick.native_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {% set back_url = gallery is null ? path('my_galleries') : path('my_gallery', {galleryId: gallery.galleryId}) %}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: back_url, fallbackTitle: gallery is null ? 'gallery.my.title'|trans : gallery.title}) }}
+
+    <h1 class="h3 mb-1 text-break">{{ title }}</h1>
+    <p class="text-muted fs-sm mb-3">{{ 'gallery.select.lead'|trans({'%count%': total}) }}</p>
+
+    {% if results is empty %}
+        <div class="card card-body text-center py-4" data-testid="gallery-select-empty">
+            <p class="mb-2">{{ 'gallery.select.empty'|trans }}</p>
+            <p class="mb-0"><a class="btn btn-outline-primary btn-sm" href="{{ path('player_profile', {playerId: logged_user.profile.playerId}) }}">{{ 'gallery.select.empty_cta'|trans }}</a></p>
+        </div>
+    {% else %}
+        <form method="{{ gallery is null ? 'get' : 'post' }}"
+              action="{{ gallery is null ? path('gallery_add_to') : path('gallery_add_items', {galleryId: gallery.galleryId}) }}"
+              {% if gallery is null %}data-turbo-frame="modal-frame"{% endif %}
+              data-controller="photo-gallery-select"
+              data-testid="gallery-select-form">
+            {% if gallery is not null %}
+                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Services\\Gallery\\GalleryOwnerRequest::CSRF_TOKEN_ID')) }}">
+            {% endif %}
+
+            <div class="gallery-select-grid">
+                {% for result in results %}
+                    {% set in_gallery = gallery is not null and result.inGallery %}
+                    <label class="gallery-select-tile{{ in_gallery ? ' is-in' }}" data-testid="gallery-select-tile">
+                        <input type="checkbox" class="gallery-select-check form-check-input" name="results[]" value="{{ result.resultId }}"
+                               {% if in_gallery %}disabled{% endif %}
+                               data-photo-gallery-select-target="checkbox"
+                               data-action="photo-gallery-select#count"
+                               aria-label="{{ result.puzzleName }}">
+                        <span class="gallery-select-img">
+                            <img src="{{ result.coverPath|thumbnail('puzzle_small') }}" srcset="{{ result.coverPath|thumbnail('puzzle_small') }} 200w, {{ result.coverPath|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 45vw" alt="" loading="lazy" decoding="async">
+                            {% if result.photos > 1 %}<span class="gallery-count-badge">{{ result.photos }}</span>{% endif %}
+                            {% if in_gallery %}
+                                <span class="gallery-select-badge"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{{ 'gallery.pick.in_gallery'|trans }}</span>
+                            {% elseif not result.shownToOthers %}
+                                <span class="gallery-select-badge"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'gallery.item.only_you_short'|trans }}</span>
+                            {% endif %}
+                        </span>
+                        <span class="gallery-select-caption">
+                            <span class="text-truncate d-block">{{ result.puzzleName }}</span>
+                            <span class="text-muted">{{ result_date(result.solvedAt, result.solvedAtPrecision) }}</span>
+                        </span>
+                    </label>
+                {% endfor %}
+            </div>
+
+            {% if pages > 1 %}
+                <nav class="mt-4" aria-label="{{ 'result_photos.grid.pagination'|trans }}">
+                    <ul class="pagination flex-wrap">
+                        {% for p in 1..pages %}
+                            {% set params = gallery is null ? {} : {galleryId: gallery.galleryId} %}
+                            <li class="page-item {{ p == page ? 'active' }}">
+                                <a class="page-link" href="{{ path(gallery is null ? 'photos_select' : 'gallery_pick', p > 1 ? params|merge({page: p}) : params) }}" {% if p == page %}aria-current="page"{% endif %}>{{ p }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </nav>
+            {% endif %}
+
+            <div class="gallery-select-bar" data-testid="gallery-select-bar">
+                <span class="me-auto"><span class="badge bg-primary rounded-pill me-1" data-photo-gallery-select-target="count">0</span>{{ 'gallery.select.selected'|trans }}</span>
+                <button type="submit" class="btn btn-primary btn-sm" data-photo-gallery-select-target="submit" data-testid="gallery-select-submit">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ gallery is null ? 'gallery.select.add'|trans : 'gallery.pick.add'|trans }}
+                </button>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

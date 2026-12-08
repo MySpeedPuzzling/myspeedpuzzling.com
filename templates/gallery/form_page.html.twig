@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "New gallery" / "Edit gallery" as a full page - the same form when the modal is not there (no JavaScript, a link
+    opened in a new tab). Variables: see _form_modal.html.twig
+#}
+{% set title = editing ? 'gallery.form.edit_title'|trans : 'gallery.form.new_title'|trans %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('my_galleries'), fallbackTitle: 'gallery.my.title'|trans}) }}
+
+    <h1 class="h3 mb-3">{{ title }}</h1>
+
+    <div class="card" style="max-width: 40rem;">
+        <div class="card-body">
+            {% if lock.isLocked() %}
+                {{ include('gallery/_lock.html.twig', {lock: lock, albums: albums}) }}
+            {% else %}
+                {{ form_start(form, {action: form_action, attr: {novalidate: 'novalidate'}}) }}
+                    {% if results_count > 0 %}
+                        <p class="fs-sm text-muted">{{ 'gallery.form.with_results'|trans({'%count%': results_count}) }}</p>
+                    {% endif %}
+                    {{ include('gallery/_form.html.twig') }}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"{% if must_confirm %} name="privateOwnerConfirmed" value="1"{% endif %} data-testid="gallery-form-submit">
+                            {{- must_confirm ? 'gallery.private_warning.confirm'|trans : (editing ? 'gallery.form.save'|trans : 'gallery.form.create'|trans) -}}
+                        </button>
+                        <a class="btn btn-outline-secondary" href="{{ path('my_galleries') }}">{{ 'forms.cancel'|trans }}</a>
+                    </div>
+                {{ form_end(form) }}
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

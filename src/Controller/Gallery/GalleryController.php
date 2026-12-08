@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * A shared gallery's page (docs/features/galleries.md §5.4, §6.2), reached by its token - in G1 the photo wall. Who sees
+ * A shared gallery's page (docs/features/galleries.md §5.4, §6.2), reached by its token - the photo wall or an album. Who sees
  * it: GalleryAccess (§3.2); anybody else gets the one 404 page, the same for an unknown, a reset, a stopped and a blocked
  * link. The owner sees exactly what a guest with the link sees, plus the bar with Manage.
  *

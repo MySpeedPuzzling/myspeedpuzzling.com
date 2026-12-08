@@ -60,6 +60,9 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         'event_url_redirect.competition_id' => self::REPOINTED,
         // The followers follow the series
         'followed_competition.competition_id' => self::MOVED,
+        // An organiser's "new community photos at …" (docs/features/galleries.md §4.8): an event with Community uploads is
+        // refused (SeriesConversionBlocker::EventPhotos), so only a notification whose photos are gone goes with it
+        'notification.target_competition_id' => self::CASCADES,
         // Participant link requests (participant-linking.md §3.3) are about the event's participants - an event with
         // participants converts only with dropParticipants, and its requests cascade with them (and with the event)
         'participant_link_request.competition_id' => self::CASCADES,

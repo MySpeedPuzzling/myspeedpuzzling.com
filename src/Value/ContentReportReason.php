@@ -11,5 +11,7 @@ enum ContentReportReason: string
     case InappropriatePhoto = 'inappropriate_photo';
     case Spam = 'spam';
     case Impersonation = 'impersonation';
+    // "Shows me without my consent" (docs/features/galleries.md §4.3) - somebody in a photo
+    case Privacy = 'privacy';
     case Other = 'other';
 }

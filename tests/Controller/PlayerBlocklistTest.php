@@ -104,10 +104,12 @@ final class PlayerBlocklistTest extends WebTestCase
 
         $section = $crawler->filter('#blocked-players');
         self::assertCount(1, $section->filter('.list-group-item'));
-        // Jane is private and John not on her list: a masked row (galleries G3, with GALLERIES on as in tests) - her code,
-        // never her name
-        self::assertStringContainsString('Hidden Puzzler #PLAYER2', $section->text());
+        // Jane is private and John not on her list: a masked row (galleries G3/E3, with GALLERIES on as in tests) - never
+        // her name, code or id; Unblock goes by the block's own id
+        self::assertStringContainsString('Hidden Puzzler', $section->text());
         self::assertStringNotContainsString('Jane Smith', $section->text());
+        self::assertStringNotContainsStringIgnoringCase('player2', $section->html());
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $section->html());
 
         $browser->submit($section->filter('.list-group-item form')->form());
         self::assertResponseRedirects();

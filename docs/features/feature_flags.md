@@ -112,6 +112,18 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   the flag on). The upload needs `DIRECT_PHOTO_UPLOADS` too (without it the tab says uploads are unavailable - no
   multipart fallback). **Keep it off in production until the event-photo lines are in the legal texts in force**
   (galleries.md §7, §10.3 E2).
+- **Gated by `EVENT_PHOTOS` (E3, 2026-12-08):** "Report photo" / "Block this player" on event photos
+  (`report_content` / `block_by_content` with `event_photo` 404 with the flag off), the uploaders' Delete and the
+  team's Hide / Show again (`DeleteEventPhotoController`, `HideEventPhotoController`, `ShowEventPhotoAgainController`),
+  the report form's "Shows me without my consent" (`ContentReportFormType` option `privacy_reason` - off = the form's
+  reasons as before), the blocklist's masked row (`_blocked_players_list.html.twig`: `galleries or event_photos`).
+- **Gated by `EVENT_COMMUNITY_UPLOADS` (E3, 2026-12-08)** - the kill switch of players' uploads, only together with
+  `EVENT_PHOTOS` (`EventPhotosFeature::areCommunityUploadsEnabled()`): the Community tab's upload and its guest sign-in
+  line (`AbstractEventPhotosPageController` `community_uploads`), `AttachCommunityEventPhotoController` (404 before any
+  read), `AddEventPhotoHandler` / `RecordEventPhotoHandler` refuse a Community photo (`EventCommunityUploadsClosed`).
+  Off = no upload anywhere; the shared finishes (E1) and the uploads made while it was on stay on the tab, with their
+  menu (report, block, hide, delete). Code default `0` with no `.env` line, `.env.test` `1`. **Not on during a store
+  review week** (§10.3 E3, UGC) and only once the event-photo lines are in the legal texts in force.
 - **Default:** off. Jan switches them on in production (lily), **never between an iOS/Android submission and its
   approval** (D14, `docs/features/mobile-apps/README.md` submission day). The Notes for Review of the first submission
   after `GALLERIES` is on mention the 3-gallery cap.

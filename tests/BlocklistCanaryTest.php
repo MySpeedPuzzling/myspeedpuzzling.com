@@ -598,6 +598,89 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * A Community upload (docs/features/galleries.md §3.3, E3): the blocked player's photo at WJPC 2024 is on the page for
+     * a bystander, never for a player in a block relation with him - either way -, and the event's team (the admin) sees it
+     * in its manage mode credited "A puzzler", with no id of his anywhere
+     */
+    public function testABlockedPlayersUploadIsNowhereEitherWayAndMaskedForTheTeam(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $photoId = \SpeedPuzzling\Web\Tests\EventPhotoSeeding::community($connection, \SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture::COMPETITION_WJPC_2024, self::BLOCKED);
+        $path = \SpeedPuzzling\Web\Tests\EventPhotoSeeding::pathOf($connection, $photoId);
+        $url = '/en/events/wjpc-2024/photos?view=community';
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', $url);
+        self::assertStringContainsString($path, (string) $browser->getResponse()->getContent(), 'No canary: the bystander sees no upload.');
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+
+        // The viewer blocked him
+        $this->block();
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($path, (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString(self::BLOCKED, (string) $browser->getResponse()->getContent());
+
+        // He blocked the viewer
+        $connection->executeStatement('DELETE FROM user_block');
+        \SpeedPuzzling\Web\Tests\EventPhotoSeeding::block($connection, self::BLOCKED, self::BLOCKER);
+        $browser->request('GET', $url);
+        self::assertStringNotContainsString($path, (string) $browser->getResponse()->getContent());
+
+        // The event's team in a block relation with him: listed, masked, no id - so it can still hide it
+        \SpeedPuzzling\Web\Tests\EventPhotoSeeding::block($connection, self::BYSTANDER, self::BLOCKED);
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', $url);
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString($path, $content);
+        self::assertStringContainsString('data-testid="event-photos-upload-masked"', $content);
+        self::assertStringNotContainsString(self::BLOCKED, $content);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+    }
+
+    /**
+     * "Block this player" on a Community upload credited "A puzzler" (docs/features/galleries.md §4.3, E3): the blocker's
+     * blocklist - its page and edit-profile - names nothing that ties the photo to a player: a masked row with no name,
+     * no code and no id (Unblock goes by the block's own id). Control: a public player they block keeps their code.
+     * Unblock from the masked row lifts the block.
+     */
+    public function testBlockingAMaskedUploaderLeavesNeitherIdNorCodeOnTheBlocklist(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $stranger = PlayerFixture::PLAYER_WITH_STRIPE;
+        \SpeedPuzzling\Web\Tests\EventPhotoSeeding::community($connection, \SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture::COMPETITION_WJPC_2024, PlayerFixture::PLAYER_PRIVATE);
+        \SpeedPuzzling\Web\Tests\EventPhotoSeeding::block($connection, $stranger, PlayerFixture::PLAYER_REGULAR);
+
+        TestingLogin::asPlayer($browser, $stranger);
+        $crawler = $browser->request('GET', '/en/events/wjpc-2024/photos?view=community');
+        $tile = $crawler->filter('[data-testid="event-photos-upload-item"]');
+        self::assertCount(1, $tile->filter('[data-testid="event-photos-upload-masked"]'), 'No canary: the stranger sees no masked upload.');
+        $browser->submit($tile->filter('[data-testid="event-photos-upload-block"]')->form());
+        self::assertTrue(self::getContainer()->get(\SpeedPuzzling\Web\Query\GetUserBlocks::class)->isBlocked($stranger, PlayerFixture::PLAYER_PRIVATE), 'No canary: the block did not happen.');
+
+        foreach (['/en/blocked-users', '/en/edit-profile'] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('data-testid="blocked-player-masked"', $content, "No canary: {$url} lists no masked row");
+            self::assertStringContainsString('#PLAYER1', $content, "{$url}: a public player's row keeps their code");
+            self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, $content, $url);
+            self::assertStringNotContainsStringIgnoringCase('player2', $content, $url);
+        }
+
+        $crawler = $browser->request('GET', '/en/blocked-users');
+        $row = $crawler->filter('[data-testid="blocked-player-masked"]')->closest('.list-group-item');
+        self::assertNotNull($row);
+        $browser->submit($row->filter('form')->form());
+        self::assertResponseRedirects();
+        self::assertFalse(self::getContainer()->get(\SpeedPuzzling\Web\Query\GetUserBlocks::class)->isBlocked($stranger, PlayerFixture::PLAYER_PRIVATE));
+        self::assertTrue(self::getContainer()->get(\SpeedPuzzling\Web\Query\GetUserBlocks::class)->isBlocked($stranger, PlayerFixture::PLAYER_REGULAR));
+    }
+
+    /**
      * Albums (docs/features/galleries.md §3.2, G2): an album of a blocked player - or of a player who blocked the viewer -
      * is the one 404 page by its link, while a bystander opens it; and a pair with a player the viewer blocked is
      * nowhere in somebody else's album (Michael is on Jane's allow list, so he sees John's pair with her until he blocks

@@ -290,6 +290,7 @@ final class EventPhotosControllerTest extends WebTestCase
         $crawler = $browser->request('GET', $event);
         self::assertCount(1, $crawler->filter('[data-event-photos-card]'), 'Its days and the month after: an invitation');
         self::assertSame(self::PAGE, $crawler->filter('[data-event-photos-card]')->attr('href'));
+        self::assertStringContainsString('Add your photos from this event', $crawler->filter('[data-event-photos-card]')->text(), 'Community uploads on: it asks for the visitor\'s photos');
 
         $this->connection()->executeStatement($dated(40));
         $crawler = $browser->request('GET', $event);

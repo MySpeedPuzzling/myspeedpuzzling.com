@@ -1,19 +1,28 @@
 {#
-    The team's upload of Official photos (docs/features/galleries.md §4.4, E2): many at once - picked (`multiple`: the
+    The upload of event photos (docs/features/galleries.md §4.4): the team's Official photos (E2) or, on the Community tab,
+    any signed-in player's own (E3, `kind: 'community'` - their own attach route and token, their own cap; a private
+    uploader is told their photos show as "A puzzler" to people not on their list). Many at once - picked (`multiple`: the
     Photo Library's multi-select on iOS, the file chooser on Android) or dropped on the zone - each uploaded in the
     background and attached right after (event_photos_upload_controller.js: three at a time, Retry, asks before leaving
     while it runs). "I may publish these photos…" is asked once per player and event (`rights_confirmed`); no warning
     about secret puzzles (Q 3): a photo uploaded while a round keeps a puzzle's picture back simply waits for the team
     alone (EventPhotosHold). Background uploads only - with DIRECT_PHOTO_UPLOADS off a note stands in its place.
 
-    Variables: competition_id, rights_confirmed
+    Variables: competition_id, rights_confirmed, kind ('official' default | 'community'), uploader_is_private (community)
 #}
-<section class="ep-upload" data-testid="event-photos-upload" aria-labelledby="ep-upload-title">
-    <h2 class="ep-upload-title" id="ep-upload-title">{{ 'event_photos.upload.title'|trans }}</h2>
+{%- set community = (kind|default('official')) == 'community' -%}
+{%- set limit_text = community
+    ? 'event_photos.community.limit'|trans({'%count%': constant('SpeedPuzzling\\Web\\Value\\EventPhotoLimits::COMMUNITY_PER_PLAYER_PER_EVENT')})
+    : 'event_photos.upload.error_limit'|trans({'%count%': constant('SpeedPuzzling\\Web\\Value\\EventPhotoLimits::OFFICIAL_PER_EVENT')}) -%}
+<section class="ep-upload" data-testid="event-photos-upload{{ community ? '-community' }}" aria-labelledby="ep-upload-title">
+    <h2 class="ep-upload-title" id="ep-upload-title">{{ (community ? 'event_photos.community.upload_title' : 'event_photos.upload.title')|trans }}</h2>
+    {% if community and uploader_is_private|default(false) %}
+        <p class="small text-muted" data-testid="event-photos-private-note"><i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'event_photos.community.private_note'|trans }}</p>
+    {% endif %}
     {% if direct_photo_uploads %}
         <div data-controller="event-photos-upload"
-             data-event-photos-upload-attach-url-value="{{ path('event_photo_attach', {competitionId: competition_id}) }}"
-             data-event-photos-upload-token-value="{{ csrf_token('event_photos_manage_' ~ competition_id|lower) }}"
+             data-event-photos-upload-attach-url-value="{{ community ? path('event_photo_attach_community', {competitionId: competition_id}) : path('event_photo_attach', {competitionId: competition_id}) }}"
+             data-event-photos-upload-token-value="{{ csrf_token((community ? 'event_photos_upload_' : 'event_photos_manage_') ~ competition_id|lower) }}"
              data-event-photos-upload-start-url-value="{{ path('photo_upload_start') }}"
              data-event-photos-upload-start-csrf-token-value="{{ csrf_token('photo_upload') }}"
              data-event-photos-upload-report-url-value="{{ path('photo_upload_report') }}"
@@ -31,11 +40,11 @@
                  error_network: 'event_photos.upload.error_not_saved'|trans,
                  error_not_saved: 'event_photos.upload.error_not_saved'|trans,
                  error_gone: 'event_photos.upload.error_gone'|trans,
-                 error_limit: 'event_photos.upload.error_limit'|trans({'%count%': constant('SpeedPuzzling\\Web\\Value\\EventPhotoLimits::OFFICIAL_PER_EVENT')}),
+                 error_limit: limit_text,
                  error_too_many: 'event_photos.upload.error_too_many'|trans,
                  error_expired: 'event_photos.upload.error_expired'|trans,
                  error_rights: 'event_photos.upload.rights_needed'|trans,
-                 stopped_limit: 'event_photos.upload.error_limit'|trans({'%count%': constant('SpeedPuzzling\\Web\\Value\\EventPhotoLimits::OFFICIAL_PER_EVENT')}),
+                 stopped_limit: limit_text,
                  stopped_too_many: 'event_photos.upload.error_too_many'|trans,
                  stopped_expired: 'event_photos.upload.error_expired'|trans,
                  leave: 'event_photos.upload.leave'|trans,
@@ -44,7 +53,7 @@
             {% if not rights_confirmed %}
                 <div class="form-check ep-upload-rights">
                     <input class="form-check-input" type="checkbox" id="ep-upload-rights-{{ competition_id }}" data-event-photos-upload-target="rights" data-action="change->event-photos-upload#rightsChanged" data-testid="event-photos-rights">
-                    <label class="form-check-label small" for="ep-upload-rights-{{ competition_id }}">{{ 'event_photos.upload.rights'|trans }}</label>
+                    <label class="form-check-label small" for="ep-upload-rights-{{ competition_id }}">{{ (community ? 'event_photos.community.rights' : 'event_photos.upload.rights')|trans }}</label>
                     <p class="ep-upload-rights-error small text-danger mb-0" data-event-photos-upload-target="rightsError" hidden>{{ 'event_photos.upload.rights_needed'|trans }}</p>
                 </div>
             {% endif %}

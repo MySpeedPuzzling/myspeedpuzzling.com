@@ -107,4 +107,8 @@ enum NotificationType: string
     // The organiser's sheet or import linked the player to a participant of a publicly visible event (D8) - with "Not me"
     // (§6.6). Target = the participant
     case ParticipantListedYou = 'ParticipantListedYou';
+
+    // Players added photos to the Community tab of an event the reader organises (docs/features/galleries.md §4.8, Q 9):
+    // one while unread per organiser and event, in-app only (no push), naming no uploader - no actor. Target = the event
+    case EventCommunityPhotosAdded = 'EventCommunityPhotosAdded';
 }

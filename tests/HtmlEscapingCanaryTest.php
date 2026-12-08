@@ -81,6 +81,26 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * The organiser's bell row "New community photos at {event}" (docs/features/galleries.md §4.8, E3): the event's name
+     */
+    public function testBellRowOfNewCommunityPhotos(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $event = \SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture::COMPETITION_RESULTS_CUP;
+        $connection->executeStatement('UPDATE competition SET name = :name WHERE id = :id', ['name' => self::PAYLOAD, 'id' => $event]);
+        $connection->executeStatement(
+            "INSERT INTO notification (id, player_id, type, notified_at, target_competition_id) VALUES (:id, :player, 'EventCommunityPhotosAdded', " . \SpeedPuzzling\Web\Tests\TestClock::SQL_NOW . ", :event)",
+            ['id' => \Ramsey\Uuid\Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'event' => $event],
+        );
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'new community photos');
+    }
+
+    /**
      * The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md): a puzzle's name on its
      * row (next to "N pieces", a raw translation) and its Trending tile, an event's name and place on its card
      */

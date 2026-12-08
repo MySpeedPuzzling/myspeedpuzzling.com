@@ -36,6 +36,11 @@ final class PushComposerTest extends KernelTestCase
     public static function typesAndLocales(): iterable
     {
         foreach (NotificationType::cases() as $type) {
+            if ($type === NotificationType::EventCommunityPhotosAdded) {
+                // In-app only (testEventCommunityPhotosAreNeverPushed)
+                continue;
+            }
+
             foreach (PushComposer::LOCALES as $locale) {
                 yield "{$type->value} {$locale}" => [$type, $locale];
             }
@@ -61,6 +66,19 @@ final class PushComposerTest extends KernelTestCase
             self::assertDoesNotMatchRegularExpression('/%[a-z_]+%/', $text, 'a placeholder is left');
             self::assertDoesNotMatchRegularExpression('/<[a-z\/][^>]*>|&[a-z]+;/i', $text, 'markup is left');
             self::assertDoesNotMatchRegularExpression('/\b[a-z_]+\.[a-z_]+\.[a-z_.]+\b/', $text, 'a translation key is left');
+        }
+    }
+
+    /**
+     * docs/features/galleries.md §4.8 (Q 9): "New community photos at …" stays in the app's list - no push in v1
+     */
+    public function testEventCommunityPhotosAreNeverPushed(): void
+    {
+        self::bootKernel();
+        $composer = self::getContainer()->get(PushComposer::class);
+
+        foreach (PushComposer::LOCALES as $locale) {
+            self::assertNull($composer->forNotification(self::notification(NotificationType::EventCommunityPhotosAdded), self::ID, $locale));
         }
     }
 

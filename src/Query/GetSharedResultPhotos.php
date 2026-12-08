@@ -223,12 +223,13 @@ SQL;
 
     /**
      * summaryOfCompetition()'s listing as SQL - a WITH chain whose last part `photo` holds the event's Community photos -
-     * for a reader that counts more beside it in the same statement (GetEventPhotos::summary(): the Official uploads).
-     * Bind :competitionId and :now.
+     * for a reader that counts or lists more beside it in the same statement (GetEventPhotos: the uploads). `$forEveryone`
+     * = the card's view, for nobody in particular (ResultPhotosVisibility::sqlShownToEveryone(), nobody's blocks -
+     * GetEventPhotos::cardFacts()). Bind :competitionId and :now.
      */
-    public function communityOfCompetitionListing(bool $withHidden = false): string
+    public function communityOfCompetitionListing(bool $withHidden = false, bool $forEveryone = false): string
     {
-        return $this->communityListing($withHidden);
+        return $this->communityListing($withHidden, $forEveryone);
     }
 
     /**
@@ -252,43 +253,6 @@ SQL;
             $offset,
             select: $withHidden ? ",\n    photo.hidden_from_event" : '',
         )[0];
-    }
-
-    /**
-     * What an event's preview card shows (docs/features/galleries.md §5.3): the covers of its newest Community finishes
-     * (at most PhotoCollageCard::MAX_PHOTOS) and how many photos the tab has - for nobody in particular
-     * (ResultPhotosVisibility::sqlShownToEveryone(), nobody's blocks), so a kept card is the same for whoever asks. A
-     * guest's Community tab lists exactly this (a guest has no allow list and no blocks): its page links the card version
-     * of what it shows. One statement.
-     *
-     * @return array{covers: list<string>, count: int}
-     */
-    public function cardOfCompetition(string $competitionId): array
-    {
-        if (Uuid::isValid($competitionId) === false) {
-            return ['covers' => [], 'count' => 0];
-        }
-
-        $maxPhotos = PhotoCollageCard::MAX_PHOTOS;
-        $order = self::NEWEST_FIRST;
-        $query = $this->communityListing(false, forEveryone: true) . <<<SQL
-SELECT photo.path, (SELECT COUNT(*) FROM photo) AS total
-FROM photo
-WHERE photo.position = 1
-ORDER BY {$order}
-LIMIT {$maxPhotos}
-SQL;
-
-        /** @var list<array{path: string, total: int|string}> $rows */
-        $rows = $this->database->fetchAllAssociative($query, [
-            'competitionId' => strtolower($competitionId),
-            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-        ]);
-
-        return [
-            'covers' => array_map(static fn (array $row): string => $row['path'], $rows),
-            'count' => $rows === [] ? 0 : (int) $rows[0]['total'],
-        ];
     }
 
     /**
@@ -364,6 +328,51 @@ SQL;
             ['ownerId' => strtolower($gallery->ownerId), ...$source->parameters($gallery)],
             $source->order(),
         ];
+    }
+
+    /**
+     * A row of the photo columns the lists select (photos(); GetEventPhotos::community() for an event's finishes)
+     *
+     * @param array<string, mixed> $row
+     */
+    public static function photoFromRow(array $row): SharedResultPhoto
+    {
+        /**
+         * @var array{
+         *     time_id: string,
+         *     path: string,
+         *     position: int|string,
+         *     finished_puzzle_photo: string,
+         *     extra_photos: null|string,
+         *     solved_at: string,
+         *     solved_at_precision: null|string,
+         *     player_id: string,
+         *     player_name: null|string,
+         *     player_code: string,
+         *     player_avatar: null|string,
+         *     player_country: null|string,
+         *     puzzle_id: string,
+         *     puzzle_name: string,
+         *     hidden_from_event?: bool,
+         * } $row
+         */
+
+        return new SharedResultPhoto(
+            timeId: $row['time_id'],
+            path: $row['path'],
+            position: (int) $row['position'],
+            resultPhotos: [$row['finished_puzzle_photo'], ...ResultPhotoPaths::fromJson($row['extra_photos'])],
+            playerId: $row['player_id'],
+            playerName: $row['player_name'],
+            playerCode: strtoupper($row['player_code']),
+            playerAvatar: $row['player_avatar'],
+            playerCountry: CountryCode::fromCode($row['player_country']),
+            puzzleId: $row['puzzle_id'],
+            puzzleName: $row['puzzle_name'],
+            solvedAt: new DateTimeImmutable($row['solved_at']),
+            solvedAtPrecision: DatePrecision::ofStored($row['solved_at_precision']),
+            hiddenFromEvent: ($row['hidden_from_event'] ?? false) === true,
+        );
     }
 
     /**
@@ -524,44 +533,7 @@ SQL;
         $total = $rows === [] ? 0 : $rows[0]['total'];
         assert(is_int($total) || is_string($total));
 
-        $photos = array_map(static function (array $row): SharedResultPhoto {
-            /**
-             * @var array{
-             *     time_id: string,
-             *     path: string,
-             *     position: int|string,
-             *     finished_puzzle_photo: string,
-             *     extra_photos: null|string,
-             *     solved_at: string,
-             *     solved_at_precision: null|string,
-             *     player_id: string,
-             *     player_name: null|string,
-             *     player_code: string,
-             *     player_avatar: null|string,
-             *     player_country: null|string,
-             *     puzzle_id: string,
-             *     puzzle_name: string,
-             *     hidden_from_event?: bool,
-             * } $row
-             */
-
-            return new SharedResultPhoto(
-                timeId: $row['time_id'],
-                path: $row['path'],
-                position: (int) $row['position'],
-                resultPhotos: [$row['finished_puzzle_photo'], ...ResultPhotoPaths::fromJson($row['extra_photos'])],
-                playerId: $row['player_id'],
-                playerName: $row['player_name'],
-                playerCode: strtoupper($row['player_code']),
-                playerAvatar: $row['player_avatar'],
-                playerCountry: CountryCode::fromCode($row['player_country']),
-                puzzleId: $row['puzzle_id'],
-                puzzleName: $row['puzzle_name'],
-                solvedAt: new DateTimeImmutable($row['solved_at']),
-                solvedAtPrecision: DatePrecision::ofStored($row['solved_at_precision']),
-                hiddenFromEvent: ($row['hidden_from_event'] ?? false) === true,
-            );
-        }, $rows);
+        $photos = array_map(self::photoFromRow(...), $rows);
 
         return [$photos, (int) $total];
     }

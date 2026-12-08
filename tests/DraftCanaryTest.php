@@ -679,6 +679,11 @@ final class DraftCanaryTest extends WebTestCase
             OrganizationFixture::COMPETITION_DRAFT_NIGHT => EventPhotoSeeding::pathOf($connection, EventPhotoSeeding::official($connection, OrganizationFixture::COMPETITION_DRAFT_NIGHT, PlayerFixture::PLAYER_WITH_STRIPE, 1)),
             OrganizationFixture::SERIES_QUIET_PINES_DRAFT => EventPhotoSeeding::pathOf($connection, EventPhotoSeeding::official($connection, OrganizationFixture::EDITION_QUIET_PINES_1, PlayerFixture::PLAYER_WITH_STRIPE, 1)),
         ];
+        // A player's Community upload (E3): on its tab once published, nowhere while a draft
+        $communityPaths = [
+            OrganizationFixture::COMPETITION_DRAFT_NIGHT => EventPhotoSeeding::pathOf($connection, EventPhotoSeeding::community($connection, OrganizationFixture::COMPETITION_DRAFT_NIGHT, PlayerFixture::PLAYER_ADMIN)),
+            OrganizationFixture::SERIES_QUIET_PINES_DRAFT => EventPhotoSeeding::pathOf($connection, EventPhotoSeeding::community($connection, OrganizationFixture::EDITION_QUIET_PINES_1, PlayerFixture::PLAYER_ADMIN)),
+        ];
 
         foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
             if ($viewer !== null) {
@@ -692,11 +697,16 @@ final class DraftCanaryTest extends WebTestCase
                 self::assertStringContainsString($officialPaths[$id], (string) $browser->getResponse()->getContent(), 'published: its Official photo');
                 $card = (string) parse_url((string) $browser->getCrawler()->filter('meta[property="og:image"]')->attr('content'), PHP_URL_PATH);
                 self::assertStringStartsWith('/event-photos-card/', $card);
+                $browser->request('GET', $url . '?view=community');
+                self::assertStringContainsString($communityPaths[$id], (string) $browser->getResponse()->getContent(), 'published: its Community upload');
 
                 $this->setDraft($table, $id, true);
                 $browser->request('GET', $url);
                 self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $url);
                 self::assertStringNotContainsString($officialPaths[$id], (string) $browser->getResponse()->getContent());
+                $browser->request('GET', $url . '?view=community');
+                self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $url);
+                self::assertStringNotContainsString($communityPaths[$id], (string) $browser->getResponse()->getContent());
                 $browser->request('GET', $card);
                 self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $card);
             }

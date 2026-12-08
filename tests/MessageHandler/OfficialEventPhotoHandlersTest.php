@@ -147,8 +147,7 @@ final class OfficialEventPhotoHandlersTest extends KernelTestCase
         // Somebody else's upload is not found for this player
         $this->assertRefused(new AddEventPhoto(Uuid::uuid7()->toString(), self::EVENT, self::TEAM, EventPhotoKind::Official, $this->stashed(PlayerFixture::PLAYER_REGULAR, ExifPhotos::jpeg(64, 48, null)), rightsConfirmed: true), EventPhotoUploadNotFound::class);
 
-        // Community uploads come with E3
-        $this->assertRefused(new AddEventPhoto(Uuid::uuid7()->toString(), self::EVENT, self::TEAM, EventPhotoKind::Community, $this->stashed(self::TEAM, ExifPhotos::jpeg(64, 48, null)), rightsConfirmed: true), EventPhotosNotManageable::class);
+        // Community uploads (E3): CommunityEventPhotoHandlersTest
 
         self::assertSame(0, $this->photos());
     }

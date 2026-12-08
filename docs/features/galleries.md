@@ -1,6 +1,6 @@
 # Galleries: shareable photo walls, albums and event photos
 
-Status: **G0, G1, E1, E2, G2 and G3 built** (2026-12-07/08, "As built" sections at the end); E3 and later phases planned, Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
+Status: **G0, G1, E1, E2, G2, G3 and E3 built** (2026-12-07/08, "As built" sections at the end); later phases planned, Jan's answers folded in (section 11), revised after three reviews (privacy, architecture, platforms; see "Review log" at the end). This is the design of record; each phase updates it as built. Its basis is Jan's decisions from 2026-12-07, the brainstorm canvas "Galleries that people can share" (claude.ai artifact `XGnSLqT4MoSTQnD5MSiDHF`, artboards `Main`, `ShareCard`, `Album-Web`, `Album-iOS`, `Album-Android`, `New-iOS`) and four research briefs read against `main` at `375332d57` (claims re-checked at `c463385bb`).
 
 The feature extends result photos (`docs/features/result-photos.md`, phases 1-3 built) and changes none of its rules. A result's photos are still shown to others only while the result's "Show to others" switch is on.
 
@@ -243,7 +243,7 @@ Further rules:
   - a blocked uploader, either way, is excluded, except in the organiser team's manage mode, where the upload is listed credited "A puzzler" with no id so the organiser can still hide it;
   - the organiser team is not an admin: private uploaders are masked for them by the same rule.
 - **Official photos** carry no player credit, only the event's name.
-- **The hold before a reveal (D16, Q 11).** `Services\EventPhotos\EventPhotosHold` answers one question: does any round of this event still keep a puzzle's picture back (`RoundPuzzleReveal::sqlImageHidden()` true for any of its round puzzles, one EXISTS; secret before the reveal, `Manual`/`Stopwatch` reveal not yet pressed, unboxed before the first publish)? An upload made while it does is stored with `held_for_reveal = true` and is read only for the organiser team and its own uploader **while the hold is still on** (`held_for_reveal AND <hold EXISTS>`), so it appears to everybody the moment nothing is kept back. An upload made with no hold on is never pulled back later, even if a secret round is added afterwards (photos vanishing would itself be a hint). (A held upload that was released, however, is held again when the hold comes back after the reveal - open for Jan, "As built (E2)", review fixes.) Counts, `hasPhotos`, the card and the tab summary for everybody else leave held uploads out. The uploader sees their own held photo as normal, with no mark. The team sees the mark "Shown to everybody once every puzzle is revealed", and the organiser tools line names the round that holds them, with links to Reveal now / Publish results (an event that never reveals would otherwise hold them for ever).
+- **The hold before a reveal (D16, Q 11).** `Services\EventPhotos\EventPhotosHold` answers one question: does any round of this event still keep a puzzle's picture back (`RoundPuzzleReveal::sqlImageHidden()` true for any of its round puzzles, one EXISTS; secret before the reveal, `Manual`/`Stopwatch` reveal not yet pressed, unboxed before the first publish)? An upload made while it does is stored with `held_for_reveal = true` and is read only for the organiser team and its own uploader **while the hold is still on** (`held_for_reveal AND <hold EXISTS>`), so it appears to everybody the moment nothing is kept back. An upload made with no hold on is never pulled back later, even if a secret round is added afterwards (photos vanishing would itself be a hint). (A held upload that was released, however, is held again when the hold comes back after the reveal - **Jan accepted this on 2026-12-08**: no fix, revisited only if an organiser hits it; Official and Community uploads alike, "As built (E2)" review fixes, "As built (E3)".) Counts, `hasPhotos`, the card and the tab summary for everybody else leave held uploads out. The uploader sees their own held photo as normal, with no mark. The team sees the mark "Shown to everybody once every puzzle is revealed", and the organiser tools line names the round that holds them, with links to Reveal now / Publish results (an event that never reveals would otherwise hold them for ever).
 - **Draft rule:** event photo pages throw `DraftNotVisible` before any redirect. The partner-finder precedent orders this check before the edition 301. The team sees a preview, but nothing an organiser uploads is published before the event is approved (`public-page.md` A-F7).
 - **Unpublishing** hides the photos automatically, through the same rule. Photos never block Unpublish (`UnpublishBlockers` unchanged).
 
@@ -1910,7 +1910,7 @@ refused (GET and handler); a hidden gallery 404s for others and shows a banner t
   name, no picture, no country. A block outranks the allow list, so this also applies to a friend who blocks a private
   player (`PlayerBlocklistTest` and the canary `testTheBlocklistShowsHerMaskedToAStrangerWhoBlockedHer` pin it). The
   unblock form keeps the player id in its action (the same id is in the shared gallery's image paths - G1's accepted
-  limit, §3.5).
+  limit, §3.5). *E3 changed both: no code on a masked row, unblock by the block's own id ("As built (E3)").*
 - Flag off: the branch with `GALLERIES=0` and the base commit (`93584ab56`) served the same walk clone: the owner's and
   a private player's profiles (one with an album On my profile), the hub, Edit profile and the blocklist (a masked
   entry), a player's photos, guest and signed in - identical after normalising per-request values; the first try
@@ -1987,3 +1987,187 @@ working there); the shared-cache lock also covers a private owner's profile albu
 `GalleryAccess::hasShownSharedGallery()` in `GalleryAccessCanaryTest`, which also pins "Report gallery" by id: a link
 never without its proof, Chosen / profile exactly when the album opens); `gallery_sharing` in `NativeTitlesTest`. The
 allow list page's own list (`GetPrivateProfileViewers`, members only, older) has the same shape - `docs/TODO.md`.
+
+## As built (E3, 2026-12-08)
+
+Community uploads and their moderation, behind `EVENT_PHOTOS` + the kill switch `EVENT_COMMUNITY_UPLOADS` (both off in
+production; code default 0, no `.env` line, `.env.test` 1). **Keep `EVENT_COMMUNITY_UPLOADS` off in production until the
+event-photo lines (with their (E3) bullets) are in the legal texts in force, and never in a store review week** (UGC,
+§10.3). No legal text changed: E2's proposal already carries the (E3) bullets; one sentence was added to it (below).
+
+**Built:**
+- Write side: `AddEventPhoto` / `RecordEventPhoto` take `EventPhotoKind::Community` for any signed-in player - always open
+  while the event is publicly visible (Q 3: no closed state, no word about secret puzzles), refused otherwise and with the
+  kill switch off (`EventCommunityUploadsClosed`, a 404, the upload let go). The E2 flow unchanged: the browser's UUIDv7
+  `photo_id` (idempotent attach), `PhotoStash::restore()` for this player, **always** `toJpeg()` + the bytes re-read,
+  `competitions/<event>/community/<uuid7>.jpg` (no player id), the stash token let go. The cap
+  `COMMUNITY_PER_PLAYER_PER_EVENT` = 50 (every stored row) - a cheap count before the work and again in `RecordEventPhoto`
+  under the event's lock, together with the visibility and the switch. `held_for_reveal` = `EventPhotosHold::isOn()` as
+  for Official photos.
+- The hold (D16, Q 11) for Community uploads: `GetEventPhotos::sqlUploads()` lists for anybody but the team the
+  viewer's own uploads always (also hidden or held - their tile has **no mark of the hold**, their count includes it) and
+  others' only when not hidden, not held while the hold is on and with no block either way; the team (manage mode) every
+  upload, held ones marked "Shown to everybody once every puzzle is revealed", and the organiser tools line over the
+  Community tab ("N photos wait until the puzzles of X are out: until then only the event's team and the players who
+  added them see them", Reveal / Publish links). `hasPhotos` (`GetCompetitionEvents`) and the card count every upload
+  everybody sees (`EventPhotosHold::sqlShownToEverybody()`, no kind filter any more).
+- Read side: `GetEventPhotos::community()` is **one statement** - the finishes' listing (`GetSharedResultPhotos::
+  communityOfCompetitionListing()`) + an `upload` part, `UNION ALL`, newest first (a finish by its solve, an upload by its
+  upload), paged per photo; rows become `SharedResultPhoto` (`GetSharedResultPhotos::photoFromRow()`, extracted) or
+  `Results\CommunityEventPhoto`. `summary()` folds the upload counts into its one statement (+ hidden and held for the
+  team): a guest's page is still the event + 2. `cardFacts()`'s Community part is `communityCard()` - finishes' covers
+  and uploads everybody sees in the tab's order (`cardOfCompetition()` removed); the page computes the og:image version
+  from its own rows as before (an upload counts as a cover).
+- Masking (Q 4): the outer select nulls the uploader's id, name, code, avatar and country when they are masked for the
+  viewer - `PrivateProfileAccess::sqlIsPrivate('uploader')`, or (manage mode) a block either way - never for their own
+  photo. The tile credits "A puzzler" with no link, no id in any `data-*`, the image URLs carry none. Blocks are read
+  from `user_block` **both ways** for the viewer id given (not `HiddenPlayers`, which holds only the blocker's side and
+  nothing without a request) - the same SQL for the page and for `seenBy()`.
+- Pages (`templates/event_photos/`): the Community tab gets `_upload.html.twig` with `kind: 'community'` (own route
+  `event_photo_attach_community`, own session token `event_photos_upload_<id>`, the player's rights text, the cap text,
+  a private uploader's note "people who may not see it see your photos credited as “A puzzler”"; rights asked once per
+  player and event - `hasCommunityFrom()`, one statement more for a signed-in viewer while uploads are open), a guest's
+  "Sign in to add your photos", the mixed grid (`items`: finish groups and `_community_upload_tile.html.twig` in one
+  `rp-grid`), the team note naming photos too, and the footer "Sign in to report a photo" (guests) + "Are you in a
+  photo and have no account? Write to support@…" on both tabs. Each upload: its own viewer (per-item `data-report-url`),
+  the credit and date, a ⋯ menu - Delete (uploader), Hide / Show again (team), Report photo + Block this player
+  (anybody else signed in; a guest: Report → sign in), every form back to the same address with `replace`; the uploader
+  sees their hidden photo marked "Hidden from the event by the organiser. It stays in your uploads."
+- Official photos get "Report photo" in the viewer for a signed-in viewer off the team (TODO ticked).
+- Routes: `event_photo_attach_community` (`/en/event-photos/{id}/community/attach`, JSON, limiter
+  `event_photo_upload_community` 30/h per player), `event_photo_hide` / `event_photo_unhide`
+  (`/en/event-photos/photo/{photoId}/hide|unhide`, team, `HideEventPhoto` / `ShowEventPhotoAgain` under the event's
+  lock, idempotent, Community only - `EventPhotosManagement::communityPhotoOf()`), `event_photo_delete` now also the
+  uploader's (their token), `admin_remove_event_photo`.
+- Uploader delete (§4.2): `DeleteEventPhotoHandler` - a Community photo by its uploader or an admin only (the team
+  hides); while a pending report names it (`ContentReportRepository::hasPendingAbout()`) the row stays with
+  `removed_by_uploader_at` (gone for everybody, its uploader too; every reader drops it) and the object with it;
+  `ResolveContentReportHandler` deletes both once the last pending report about it is resolved or dismissed.
+- Reports (§4.3): `ReportedContentType::EventPhoto`, `report_content` takes `event_photo`; ONE rule
+  `GetEventPhotos::seenBy(photoId, viewerId)` (publicly visible, not removed, not hidden, not held while on, not their
+  own, no block either way) is checked before the form renders and again in `ReportContentHandler`; the copy names the
+  photo + kind, the event and the uploader (admins), `photo_path` the stored path, `reported_player_id` the Community
+  uploader (null for Official). `ContentReportReason::Privacy` "Shows me without my consent" on every form while
+  `EVENT_PHOTOS` is on (form option `privacy_reason`; off = the form as before). Admin: `GetContentReports` reads the
+  photo live (`ReportedEventPhoto`), the dashboard shows it with "Open the event's photos" and **Remove photo** →
+  `RemoveEventPhotoByModerators` (row deleted, `DeleteEventPhotoFiles` after the commit, `ModerationActionType::
+  EventPhotoRemoved` on the uploader's history with the path; no purge, Q 8 - TODO kept).
+- Block from content: `block_by_content` takes `event_photo` (gated per type: `EVENT_PHOTOS` for it, `GALLERIES` for a
+  gallery), the uploader by `seenBy()`, back to the page (`return`) else the event's photos; an Official photo = 404. The
+  blocklist's masked row shows with `galleries or event_photos`.
+- Notification (Q 9, §4.8): `NotificationType::EventCommunityPhotosAdded`, `notification.target_competition_id`
+  (generated migration `Version20261208102106` against a scratch database, Doctrine's full index swapped for the
+  partial `custom_notification_fk_target_competition_id`, mirrored in `tests/bootstrap.php`, registered in
+  `docs/database-indexes.md`). `EventPhotoNotifications::added()` from `RecordEventPhotoHandler` (its transaction, the
+  event's lock): every `GetCompetitionOrganisers::playerIds()` player but the uploader, one unread per event
+  (`NotificationRepository::hasUnreadEventCommunityPhotosAdded()`), no actor. A `GetNotifications` UNION branch (`FROM
+  page notification`) reuses the participant link's event columns (`PlayerNotification::isEventCommunityPhotosNotification()`,
+  no new column in the other 18 branches); the row "New community photos at {event}" → `event_photos_by_id?view=community`.
+  `PushCategory::Events`; `PushComposer::forNotification()` answers null (an arm in `compose()` keeps the match
+  exhaustive).
+- Translations (6 locales): `event_photos.community.*` (upload, rights, notes, menu, held line…), `event_photos.page.
+  report_sign_in|report_without_account`, `event_photos.notification.added`, `content_report.*.event_photo`,
+  `content_report.reason.privacy`.
+- Tests: `CommunityEventPhotoHandlersTest` (stored plain JPEG + no id in the path + idempotent, public event / rights /
+  cap, the kill switch, the hold for uploader / team / stranger / guest / card / `hasPhotos` and its release, blocks both
+  ways + the team's masked view, a private uploader masked, the team's hide, the uploader's delete, the evidence kept
+  until the report is resolved, the moderators' removal, reports, one notification per event), `CommunityEventPhotosControllerTest`
+  (upload + delete, a guest's view, a private uploader's id nowhere for a guest / stranger / team, hide + the uploader's
+  mark, report with "Shows me…" + block a masked uploader and her masked blocklist row, admin Remove photo, the
+  organiser's bell row, kill switch off, an event no longer public refuses a valid page's attach, the guest page's card
+  with uploads, the open upload's one statement), cases in `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`,
+  `CopyPhotosPrivacyCanaryTest`, `HtmlEscapingCanaryTest`, `PushComposerTest` (never pushed); coverage lists
+  (`BlocklistQueryCoverageTest` `GetEventPhotos`, `DraftVisibilityCoverageTest` / `SeriesPickQueryCoverageTest`
+  `GetContentReports`, `ConvertCompetitionForeignKeyCoverageTest` `notification.target_competition_id` CASCADES - an
+  event with Community uploads is refused anyway).
+
+**Acceptance (§10.3 E3):** an upload while a puzzle is hidden is seen by its uploader (no hint) and the team (marked)
+only, and by everybody right after the reveal (handler test + walk); a blocked uploader is invisible both ways for
+players and visible, masked, to the organiser in manage mode (`BlocklistCanaryTest`); a masked uploader's id is absent
+from the HTML and image URLs (`PrivateProfileCanaryTest`, controller test, walk); the organiser gets one unread
+notification per event, naming no uploader (handler + controller tests, walk); admin removal deletes the row and queues
+the object (`DeleteEventPhotoFiles`; the cached copy expires on its own, Q 8).
+
+**Verified:**
+- Statements: a guest's Photos page is still the event + 2 (`EventPhotosControllerTest` / `OfficialEventPhotosControllerTest`
+  pins unchanged); a signed-in viewer's Community tab with uploads open + 1 (`hasCommunityFrom()` -
+  `CommunityEventPhotosControllerTest::testTheOpenUploadCostsOneStatement`).
+- The guest view = the everyone view for uploads too (a guest has no blocks, no allow list, no own uploads), so the page's
+  og:image version is the card's (`testTheGuestPagesCardIsTheCurrentCardWithUploads`: an upload beside a finish, the
+  guest page's card URL answers the kept, cacheable card).
+- §4.6: `ConvertCompetitionToSeries` already refuses any `event_photo` row (Community included); the new notification
+  FK cascades with the event.
+- §4.7: `DeletePlayerHandler` (G0) already deletes the player's Community rows and their objects; the library export's
+  `event_photos` section (E2) lists them - not one its uploader deleted while a report waits
+  (`GetExportableEventPhotos` drops `removed_by_uploader_at` rows, E2).
+
+**Browser walk (web, 2026-12-08, a clone of the dev database, migrations on the clone only; five walk-only players
+seeded in the clone - an uploader, a private uploader, a stranger, an organiser (maintainer of Riverside Puzzle Open)
+and an admin; Riverside's Pairs round made unboxed with its results unpublished; headless Chrome driven over CDP,
+`--disable-web-security` for the presigned PUT as in E2, the server with `ONLINE_MEDIA_PUBLIC_ENDPOINT` = Garage's
+host port and a null mailer):**
+- The uploader ticked the rights box and picked 3 photos at once: all three uploaded and attached, stored `held_for_reveal`,
+  shown to the uploader as normal (no mark, "3 photos players shared"); a guest and a signed-in stranger saw "No photos
+  here yet." (nothing in the HTML); the organiser saw them marked, the held line naming Pairs with "Publish the results of
+  Pairs", and one bell row "New community photos at Riverside Puzzle Open".
+- Results published: the stranger saw all three, no mark, with ⋯ Report photo / Block this player.
+- The organiser hid one ("2 photos … · 1 photo hidden", the tile dimmed and badged); the uploader on a 390 px phone saw
+  it with "Hidden from the event by the organiser. It stays in your uploads." and only Delete in its menu.
+- The stranger reported one with "Shows me without my consent" (7 reasons) → the admin's dashboard showed the photo,
+  "Community photo of Riverside Puzzle Open", Remove photo → the row gone, an `event_photo_removed` action on the
+  uploader, "The photo is gone" in the report; the guest page then listed the one photo left.
+- The private uploader (phone) read the private note, uploaded one photo credited to herself; the stranger (phone) and
+  the organiser saw it credited "A puzzler", her id and name nowhere in the HTML.
+- Not like production: no Messenger consumer ran for the clone, so the removed photo's object was not deleted in the dev
+  storage (the handler test pins the queued `DeleteEventPhotoFiles`); the walk's objects stay under
+  `competitions/0de70000-0000-7000-8000-000000000001/community/`.
+
+**Deviations from this doc (the code wins):**
+- §4.2 `RemoveEventPhotoByModerators(photoId, adminId, ?reportId)` "resolves the report if given": it takes a reason, and
+  the report stays pending until the admin marks it (the result's Remove photo and G3's Hide gallery precedent).
+- Paths: `event_photo_attach_community` is `/en/event-photos/{id}/community/attach` (§6.1 had one attach route), and
+  the uploader's Delete uses `event_photo_delete` with their own token `event_photos_upload_<id>` (the team's is
+  `event_photos_manage_<id>`).
+- §4.3 "The ⋯ menu … has Block this player": a Bootstrap dropdown under each upload tile (Delete / Hide / Report /
+  Block), not inside the photo viewer - Block is a POST form; the viewer's ⋯ keeps "Report photo" only.
+- `ContentReportReason::Privacy` is offered only while `EVENT_PHOTOS` is on ("on every form" otherwise changes every
+  report form with the flags off).
+- The team's manage mode lists uploads of a player in a block relation with the team member masked and with Hide /
+  Show again only (no Report / Block - `seenBy()` refuses them); the team as a player sees them nowhere else.
+- The per-player cap counts every stored row, also a hidden one and one kept as evidence (deleting is the way to make
+  room).
+- `GetNotifications`' new branch reuses the participant link's event columns (`participant_link_competition_*`) instead
+  of four new columns in every branch.
+- The Community tab pages per photo over finishes and uploads together (30), as E1's finishes did.
+- §3.3 "a public uploader shows avatar and name": the tile credits the name (a profile link) and the date under the
+  square - no avatar (the tiles of shared finishes on the Community tab carry no avatar either).
+- **Blocking a masked uploader changes G3's blocklist row** (the review of E3): "Block this player" from an upload
+  credited "A puzzler" put G3's masked row on the blocker's blocklist - "Hidden Puzzler" + the player's code, and an
+  unblock form carrying the player's id - the first place the blocker met the code and id of somebody they knew only
+  as "A puzzler" (an event photo's path carries no id). Now a masked row shows "Hidden Puzzler" only - no code, no
+  name, picture or country - and "Unblock" goes by the `user_block` row's own id (`GetUserBlocks::forPlayer()`
+  `block_id`, no `blocked_id` any more; `unblock_user` `/{_locale}/unblock-user/{blockId}`, `UnblockUser(blockerId,
+  blockId)` - an unknown block, somebody else's and an admin one answer the same 404). `user_block` does not record
+  where a block came from, so this holds for every masked row, the gallery ones too (G3 showed the code there; its
+  owner had shared it anyway). A public player's row keeps its code. Guard: `BlocklistCanaryTest`
+  `testBlockingAMaskedUploaderLeavesNeitherIdNorCodeOnTheBlocklist`.
+- Review of E3, the smaller points: the team's manage mode marks a team member's own held upload like any other (the
+  held line counted it, the tile did not); an event back to draft after uploads offers its team no Report photo /
+  Block this player (both would not find the photo); the attach with Community uploads off lets the player's upload go
+  before its 404; the event page's inviting Photos card asks for the visitor's photos while Community uploads are on
+  and the event is public (`event_photos.event_card.text_invite_upload`, `EventPhotosEntry` `uploads`); a guest's ⋯
+  menu names the support e-mail for people without an account right under "Report photo" (§4.3 - the sign-in page
+  itself is not changed).
+- Re-hold (E2's open point): **Jan accepted it on 2026-12-08** - a released held photo is held again if a hold comes
+  back; no fix, revisited only if an organiser hits it. Community uploads use the same formula (§3.3, TODO).
+- Legal: the proposal file of E2 gained one (E3) sentence (1b): a Community photo its uploader deletes while a report
+  about it is reviewed disappears for everybody at once and its file is kept until the report is resolved.
+
+**Not walked here (native, for the orchestrator):** a player uploading 3 photos on iOS (Photo Library multi-select)
+and Android (`FileChooserDelegate`), the app backgrounded during it, no pull-to-refresh while it runs; the upload
+tile's ⋯ dropdown in both WebViews (taps, Android Back closes it first); Report photo from the ⋯ and from the viewer as
+the modal over the page; Block this player (the confirm, the page replaced - Back must not show the photo); the
+uploader's Delete confirm; the organiser's Hide / Show again (the screen stack stays one page); the bell row → the
+Community tab; a private uploader's note and the "A puzzler" credit; the Official tab's "Report photo" in the viewer;
+after blocking a masked uploader, the blocklist (edit-profile and `blocked_users`) with its "Hidden Puzzler" row and
+Unblock (the confirm, the row gone); a guest's ⋯ menu with the support e-mail line wrapping under Report photo.

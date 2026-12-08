@@ -222,6 +222,7 @@ final class EventDetailController extends AbstractController
                 event: $competitionEvent,
                 mayOpen: $this->eventPhotosEntry->isEnabled()
                     && ($isPubliclyVisible || $this->isGranted(CompetitionEditVoter::COMPETITION_EDIT, $competitionId)),
+                isPubliclyVisible: $isPubliclyVisible,
                 photosUrl: $this->generateUrl('event_photos', ['slug' => (string) $competition->slug]),
                 now: $now,
             ),

@@ -13,7 +13,8 @@ use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
 use SpeedPuzzling\Web\Value\EventPhotoLimits;
 
 /**
- * Event photos for tests (docs/features/galleries.md E2): an Official row written straight to the table (with a
+ * Event photos for tests (docs/features/galleries.md E2, E3): an Official or a Community row written straight to the
+ * table (with a
  * production-shaped path), a background upload waiting in the player's stash (what the browser does before the attach),
  * and a round of the event that keeps a puzzle's picture back (EventPhotosHold).
  */
@@ -36,6 +37,40 @@ final class EventPhotoSeeding
         );
 
         return $id;
+    }
+
+    /**
+     * A Community upload written straight to the table (E3) - `$hidden` = hidden from the event by its team, `$held` =
+     * uploaded while a round kept a picture back
+     */
+    public static function community(Connection $connection, string $competitionId, string $uploaderId, bool $held = false, bool $hidden = false, int $secondsAgo = 60): string
+    {
+        $id = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            'INSERT INTO event_photo (id, competition_id, kind, community_uploader_id, path, upload_metadata, sort, rights_confirmed_at, created_at, held_for_reveal, hidden_at)
+             VALUES (:id, :competition, \'community\', :uploader, :path, NULL, NULL, ' . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . " - make_interval(secs => :ago), :held, " . ($hidden ? TestClock::SQL_NOW : 'NULL') . ')',
+            [
+                'id' => $id,
+                'competition' => $competitionId,
+                'uploader' => $uploaderId,
+                'path' => EventPhotoLimits::pathForCommunity($competitionId),
+                'ago' => $secondsAgo,
+                'held' => $held ? 'true' : 'false',
+            ],
+        );
+
+        return $id;
+    }
+
+    /**
+     * `$blocker` blocks `$blocked` (their profile's "Block this player")
+     */
+    public static function block(Connection $connection, string $blocker, string $blocked): void
+    {
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => $blocker, 'blocked' => $blocked],
+        );
     }
 
     public static function pathOf(Connection $connection, string $photoId): string

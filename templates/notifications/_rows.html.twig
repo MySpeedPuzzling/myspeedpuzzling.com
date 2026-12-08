@@ -431,6 +431,23 @@
                     </form>
                 {% endif %}
             </td>
+        {% elseif notification.isEventCommunityPhotosNotification %}
+            {# New Community photos at an event the reader organises (docs/features/galleries.md §4.8) - one while unread,
+               naming no uploader; leads to the event's Community tab #}
+            <td class="text-center" style="width: 60px;">
+                <i class="bi bi-images text-primary fs-3" aria-hidden="true"></i>
+            </td>
+
+            <td class="align-middle fs-sm text-muted" data-testid="event-photos-notification">
+                <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
+                {{ 'event_photos.notification.added'|trans({'%event%': '<b>' ~ notification.participantLinkCompetitionName|e ~ '</b>'})|raw }}
+            </td>
+
+            <td class="" style="width: 80px;">
+                <a href="{{ path('event_photos_by_id', {competitionId: notification.participantLinkCompetitionId, view: 'community'}) }}" class="btn btn-sm btn-outline-primary" aria-label="{{ 'event_photos.event_card.open'|trans }}" data-testid="event-photos-notification-open">
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </td>
         {% elseif notification.isOfficialResultNotification %}
             {# The official results of a round the player has a result in were published #}
             {% if notification.roundCompetitionSlug is null %}

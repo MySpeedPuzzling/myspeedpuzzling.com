@@ -445,6 +445,8 @@ function createCustomIndexes(): void
         // Participant linking notifications (Version20261118000200)
         'target_participant_link_request_id' => 'idx_bf5476ca15541f44',
         'target_competition_participant_id' => 'idx_bf5476ca12667544',
+        // Event Community photos notifications (Version20261208102106, docs/features/galleries.md §4.8)
+        'target_competition_id' => 'idx_bf5476cac743dc3b',
     ];
 
     foreach ($notificationPartialIndexes as $column => $replacedIndex) {

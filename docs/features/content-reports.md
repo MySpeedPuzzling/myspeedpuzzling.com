@@ -14,6 +14,7 @@ another.
 | A result's photo (since 2026-12-07) | "Report photo" in the photo viewer's ⋯ / ⋮ menu (`result_photos/_viewer.html.twig`; the same viewer on the puzzle's and the player's "See all" photo grids - result-photos.md "As built: phase 3"), only for somebody else's result shown to others | whoever tracked it |
 | A marketplace listing | the flag on the marketplace card (`marketplace/_listing_card.html.twig`) and on the seller's list (`sell-swap/_item_card.html.twig`) | the seller |
 | A gallery's words - title, description (since 2026-12-08, `GALLERIES`, docs/features/galleries.md "As built (G3)") | "Report gallery" in the footer of the gallery page (`gallery/page.html.twig`), next to "Block this player"; its photos are reported as their results ("Report photo") | the gallery's owner |
+| A photo uploaded to an event - Community or Official (since 2026-12-08, `EVENT_PHOTOS`, docs/features/galleries.md "As built (E3)") | "Report photo" in the ⋯ menu under each Community upload and in the photo viewer's ⋯ / ⋮ menu (Community and Official tabs of `event_photos/page.html.twig`), only for a photo the player sees that is not their own; a guest's leads to sign in, and the page's footer names the support e-mail for people in a photo without an account | the Community uploader (nobody for an Official photo - it is the event's) |
 | A chat | "Report conversation" in the chat (`report_conversation`, its own `ConversationReport` row, unchanged) - e-mailed since 2026-12-07, see "Chat reports" | the other participant |
 | A feature-request comment | unchanged: `FeatureRequestCommentReport` (no admin queue yet - see Open) | |
 
@@ -26,7 +27,7 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
 
 ## Flow
 
-- `GET|POST /{_locale}/report/{player|result|listing|gallery}/{id}` (`ReportContentController`, route `report_content`): the form
+- `GET|POST /{_locale}/report/{player|result|listing|gallery|event_photo}/{id}` (`ReportContentController`, route `report_content`): the form
   opens in the shared modal (`modal-frame`) - links need no id, so the player menu works in the header and the compact
   bar; a full page otherwise (`?return=` through `ReturnUrl`). Reason (`ContentReportReason`; "Inappropriate picture"
   for a profile and a result, not a listing) + optional details ≤ 1000. `?photo=1..5` on a result (the viewer sends the
@@ -47,11 +48,28 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
   `HideGalleryByModerators` / `ShowGalleryAgainByModerators`, moderation actions `gallery_hidden` /
   `gallery_shown_again` on the owner's history; the report stays pending, as with Remove photo). A hidden gallery
   answers the one 404 to everybody but its owner, who sees a banner.
+- **An event photo** (`type=event_photo`, galleries E3): the reporter must see it as the event's Photos page shows it to
+  them - `GetEventPhotos::seenBy()`: a publicly visible event, not removed, not hidden by its team, not held for a reveal
+  while the hold is on, not their own, no block either way with its uploader (read from `user_block` for the reporter's
+  id, so the handler asks the same) - else the 404 an unknown id gets, checked **before the form renders** and again in
+  the handler. The copy names the photo id + kind, the event and the uploader (admins only); `photo_path` = the stored
+  path. Admin: the photo as it is now (`ReportedEventPhoto`: hidden by the team, deleted by its uploader while the report
+  waits) with "Open the event's photos" and **Remove photo** (`admin_remove_event_photo` → `RemoveEventPhotoByModerators`:
+  row deleted, `DeleteEventPhotoFiles` after the commit, moderation action `event_photo_removed` on the uploader's
+  history - nobody for an Official photo; the report stays pending, as with the result's Remove photo). No cache purge
+  (galleries.md Q 8): a copy already served can be delivered from the images cache / Cloudflare to somebody who has its
+  address until it expires (`docs/TODO.md` "Purge by URL on removal"). **The uploader's delete keeps the evidence**: while
+  a report about the photo waits, Delete hides it for everybody (`removed_by_uploader_at`) and keeps the row and object;
+  resolving or dismissing the last pending report deletes both (`ResolveContentReportHandler`).
+- **"Shows me without my consent"** (`ContentReportReason::Privacy`) is offered on every report form while
+  `EVENT_PHOTOS` is on (off = the form as before); admins handle it with the same 24 h promise.
 - **Block this player from a gallery** (`block_by_content`, `POST /{_locale}/block/gallery/{id}` + the proof): the
   server finds the owner and blocks them (`BlockUser`) - also a private owner with no profile to block from (App Store
   1.2); only from a gallery the player may see (the report's rule), so a bare uuid never names an owner on the
-  blocklist page, which shows a private owner masked for the blocker as "Hidden Puzzler" + code (no name, picture or
-  country).
+  blocklist page, which shows a private owner masked for the blocker as "Hidden Puzzler" (no code, name, picture or
+  country; "Unblock" goes by the block's own id - E3). **From a Community upload** (`/{_locale}/block/event_photo/{id}`, E3): the uploader - also one credited "A
+  puzzler" - by the report's rule (`seenBy()`), back to the page it came from; an Official photo has nobody to block
+  (404). The blocklist's masked row shows with `GALLERIES` or `EVENT_PHOTOS` on.
 - `ReportContentHandler`: loads the reported thing (404 `ReportedContentNotFound` when it is gone **or the reporter's
   own**), stores a `content_report` row with a **plain-text copy of what was reported** (`contentSnapshot`: name/bio/
   links, puzzle + time + comment + photo path, listing type/price/comment) - no foreign key to the subject, so a sold or

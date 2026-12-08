@@ -55,6 +55,32 @@ readonly final class ContentReportRepository
         return (int) $count > 0;
     }
 
+    /**
+     * Whether a report of anybody about this subject still waits for the moderators (an uploader's delete keeps an
+     * event photo as evidence while one does - docs/features/galleries.md §4.2)
+     */
+    public function hasPendingAbout(ReportedContentType $type, string $subjectId, null|string $exceptReportId = null): bool
+    {
+        $query = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(r.id)')
+            ->from(ContentReport::class, 'r')
+            ->where('r.subjectType = :type')
+            ->andWhere('LOWER(r.subjectId) = :subject')
+            ->andWhere('r.status = :pending')
+            ->setParameter('type', $type)
+            ->setParameter('subject', strtolower($subjectId))
+            ->setParameter('pending', ReportStatus::Pending);
+
+        if ($exceptReportId !== null) {
+            // The report being resolved right now (its new status is not flushed yet)
+            $query->andWhere('r.id <> :except')->setParameter('except', $exceptReportId);
+        }
+
+        $count = $query->getQuery()->getSingleScalarResult();
+
+        return (int) $count > 0;
+    }
+
     public function countFromSince(string $reporterId, DateTimeImmutable $since): int
     {
         $count = $this->entityManager->createQueryBuilder()

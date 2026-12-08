@@ -194,8 +194,30 @@
                                         &middot; <a href="{{ path('gallery_link', {token: report.gallery.shareToken}) }}" target="_blank" rel="noopener noreferrer" data-turbo="false">Open the gallery</a>
                                     {% endif %}
                                 {% endif %}
+                            {% elseif report.subjectType.value == 'event_photo' %}
+                                {# docs/features/galleries.md §7: the photo as it is now - Remove photo deletes it #}
+                                {% if report.eventPhoto is null %}
+                                    <span class="text-muted">The photo is gone (removed, or its event deleted).</span>
+                                {% else %}
+                                    <span data-testid="content-report-event-photo-state">{{ report.eventPhoto.kind.value|capitalize }} photo of {{ report.eventPhoto.competitionName }}{{ report.eventPhoto.hiddenByTeam ? ' · hidden by the event\'s team' }}{{ report.eventPhoto.removedByUploader ? ' · deleted by its uploader, kept until this report is resolved' }}</span>
+                                    &middot; <a href="{{ path('event_photos_by_id', {competitionId: report.eventPhoto.competitionId, view: report.eventPhoto.kind.value}) }}" target="_blank" rel="noopener">Open the event's photos</a>
+                                {% endif %}
                             {% endif %}
                         </p>
+
+                        {% if report.subjectType.value == 'event_photo' and report.eventPhoto is not null %}
+                            <div class="d-flex flex-wrap gap-2 align-items-start mb-2" data-testid="content-report-event-photo">
+                                <a href="{{ report.eventPhoto.path|thumbnail('puzzle_large') }}" target="_blank" rel="noopener" style="width: 7rem;">
+                                    <img src="{{ report.eventPhoto.path|thumbnail('puzzle_small') }}" alt="Reported photo" class="img-fluid rounded border border-3 border-danger" loading="lazy">
+                                </a>
+                                <form action="{{ path('admin_remove_event_photo', {photoId: report.eventPhoto.photoId}) }}" method="post" onsubmit="return confirm('Remove this photo from the event and delete it?')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\AdminRemoveEventPhotoController::CSRF_TOKEN_ID')) }}">
+                                    <input type="hidden" name="tab" value="{{ active_tab }}">
+                                    <input type="hidden" name="reason" value="Reported: {{ report.reason.value }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="remove-event-photo">Remove photo</button>
+                                </form>
+                            </div>
+                        {% endif %}
 
                         {% if report.subjectType.value == 'gallery' and report.gallery is not null %}
                             <form action="{{ path('admin_hide_gallery', {galleryId: report.subjectId}) }}" method="post" class="mb-2" onsubmit="return confirm('{{ report.gallery.hidden ? 'Show this gallery again?' : 'Hide this gallery? Only its owner will see it.' }}')">

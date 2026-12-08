@@ -15,6 +15,8 @@ enum ModerationActionType: string
     // A gallery hidden by the moderators and shown again (docs/features/galleries.md §4.3) - the owner keeps it
     case GalleryHidden = 'gallery_hidden';
     case GalleryShownAgain = 'gallery_shown_again';
+    // A photo uploaded to an event removed by the moderators (docs/features/galleries.md §4.2) - row and object go
+    case EventPhotoRemoved = 'event_photo_removed';
     case MuteLifted = 'mute_lifted';
     case BanLifted = 'ban_lifted';
 }

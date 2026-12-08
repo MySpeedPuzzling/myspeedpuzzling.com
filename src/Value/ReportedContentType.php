@@ -19,4 +19,6 @@ enum ReportedContentType: string
     // A player's gallery (album or photo wall): its words - title, description (docs/features/galleries.md §4.3); its
     // photos are reported as their results (`result`, ?photo=N)
     case Gallery = 'gallery';
+    // A photo uploaded to an event's Photos page, Official or Community (docs/features/galleries.md §4.3)
+    case EventPhoto = 'event_photo';
 }

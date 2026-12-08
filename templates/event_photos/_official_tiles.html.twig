@@ -1,17 +1,19 @@
 {#
     The Official tab's photos for everybody but the team (docs/features/galleries.md §3.3, E2): the event's own photos in
-    the team's order, one viewer over the page (photo_viewer_controller.js - no "Open the result", nothing to report until
-    E3), credited to nobody - no uploader, no player id anywhere. A photo held for a reveal never reaches this list
-    (GetEventPhotos::official()).
+    the team's order, one viewer over the page (photo_viewer_controller.js - no "Open the result"; "Report photo" for a
+    signed-in viewer, each photo its own report address - E3), credited to nobody - no uploader, no player id anywhere.
+    A photo held for a reveal never reaches this list (GetEventPhotos::official()).
 
     Variables: official_photos (list<OfficialEventPhoto>), event_name
 #}
 {%- set alt = 'event_photos.official.alt'|trans({'%event%': event_name}) -%}
+{%- set may_report = logged_user.profile is not null -%}
 <div class="rp-grid ep-official-grid" data-testid="event-photos-official-grid"
      data-controller="photo-viewer"
      data-photo-viewer-platform-value="{{ is_ios() ? 'ios' : (is_android() ? 'android' : 'web') }}"
      data-photo-viewer-texts-value="{{ {
          more: 'result_photos.viewer.more'|trans,
+         report: 'result_photos.viewer.report'|trans,
          close: 'forms.close'|trans,
          previous: 'result_photos.viewer.previous'|trans,
          next: 'result_photos.viewer.next'|trans,
@@ -20,7 +22,7 @@
     {%- for photo in official_photos -%}
         <figure class="rp-grid-item mb-0" data-testid="event-photos-official-item">
             <div class="rp-tile">
-                <a class="rp-tile-link" href="{{ photo.path|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ photo.path|thumbnail('puzzle_small') }}" data-alt="{{ alt }}">
+                <a class="rp-tile-link" href="{{ photo.path|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ photo.path|thumbnail('puzzle_small') }}" data-alt="{{ alt }}" data-report-url="{{ may_report ? path('report_content', {type: 'event_photo', subjectId: photo.id}) : '' }}">
                     <img alt="{{ alt }}" src="{{ photo.path|thumbnail('puzzle_small') }}" srcset="{{ photo.path|thumbnail('puzzle_small') }} 200w, {{ photo.path|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 128px" loading="lazy" decoding="async">
                 </a>
             </div>

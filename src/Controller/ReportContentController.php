@@ -9,7 +9,9 @@ use SpeedPuzzling\Web\Exceptions\ReportedContentNotFound;
 use SpeedPuzzling\Web\FormData\ContentReportFormData;
 use SpeedPuzzling\Web\FormType\ContentReportFormType;
 use SpeedPuzzling\Web\Message\ReportContent;
+use SpeedPuzzling\Web\Query\GetEventPhotos;
 use SpeedPuzzling\Web\Query\GetGallery;
+use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
@@ -27,8 +29,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Turbo\TurboBundle;
 
 /**
- * "Report" on a player's profile, a result (or one of its photos: `?photo=N`), a marketplace listing or a gallery
- * (`?proof=`, docs/features/galleries.md §4.3) (docs/features/content-reports.md) - opened in the
+ * "Report" on a player's profile, a result (or one of its photos: `?photo=N`), a marketplace listing, a gallery
+ * (`?proof=`, docs/features/galleries.md §4.3) or an event photo (E3) (docs/features/content-reports.md) - opened in the
  * shared modal (`modal-frame`), a full page otherwise. The reported thing is checked by the handler (404 when it is gone
  * or the reporter's own). A gallery is checked before anything renders, too: the form of a gallery the reporter may
  * not see (a link without the proof of its current token, somebody else's chosen album…) is the 404 an unknown id gets.
@@ -42,6 +44,8 @@ final class ReportContentController extends AbstractController
         readonly private GalleriesFeature $galleriesFeature,
         readonly private GetGallery $getGallery,
         readonly private GalleryReportProof $galleryReportProof,
+        readonly private EventPhotosFeature $eventPhotosFeature,
+        readonly private GetEventPhotos $getEventPhotos,
     ) {
     }
 
@@ -50,7 +54,7 @@ final class ReportContentController extends AbstractController
         name: 'report_content',
         requirements: [
             '_locale' => 'en|cs|es|ja|fr|de',
-            'type' => 'player|result|listing|gallery',
+            'type' => 'player|result|listing|gallery|event_photo',
             'subjectId' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ],
         methods: ['GET', 'POST'],
@@ -71,6 +75,10 @@ final class ReportContentController extends AbstractController
             $galleryProof = $this->checkGallery($subjectId, $player->playerId, $request->query->getString('proof'));
         }
 
+        if ($subjectType === ReportedContentType::EventPhoto) {
+            $this->checkEventPhoto($subjectId, $player->playerId);
+        }
+
         $data = new ContentReportFormData();
         // "Report photo" in the photo viewer (docs/features/result-photos.md §5): the photo's place, carried through the
         // form's action and a refused submit
@@ -80,7 +88,12 @@ final class ReportContentController extends AbstractController
             $data->reason = ContentReportReason::InappropriatePhoto;
         }
 
-        $form = $this->createForm(ContentReportFormType::class, $data, ['subject_type' => $subjectType]);
+        $form = $this->createForm(ContentReportFormType::class, $data, [
+            'subject_type' => $subjectType,
+            // "Shows me without my consent" comes with event photos (docs/features/galleries.md §4.3) - off, the form
+            // is the one it was
+            'privacy_reason' => $this->eventPhotosFeature->isEnabled(),
+        ]);
         $form->handleRequest($request);
 
         $isModalRequest = $request->headers->get('Turbo-Frame') === 'modal-frame';
@@ -144,6 +157,23 @@ final class ReportContentController extends AbstractController
         }
 
         return $proof;
+    }
+
+    /**
+     * An event photo the reporter does not see on the event's Photos page (or event photos off): the 404 an unknown id
+     * gets, before anything renders - the handler asks the same (GetEventPhotos::seenBy())
+     *
+     * @throws ReportedContentNotFound
+     */
+    private function checkEventPhoto(string $photoId, string $reporterId): void
+    {
+        if ($this->eventPhotosFeature->isEnabled() === false) {
+            throw $this->createNotFoundException();
+        }
+
+        if ($this->getEventPhotos->seenBy($photoId, $reporterId) === null) {
+            throw new ReportedContentNotFound();
+        }
     }
 
     private static function photoPosition(Request $request): null|int

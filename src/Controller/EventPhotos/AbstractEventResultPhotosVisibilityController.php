@@ -40,6 +40,36 @@ abstract class AbstractEventResultPhotosVisibilityController extends AbstractCon
     }
 
     /**
+     * The session token of a player's own Community actions on the event's page (docs/features/galleries.md E3): the
+     * upload's attach and the uploader's Delete - any signed-in player, not only the team
+     */
+    public static function uploadTokenId(string $competitionId): string
+    {
+        return 'event_photos_upload_' . strtolower($competitionId);
+    }
+
+    /**
+     * A signed-in player's own action on the event's page (uploadTokenId()) - not found for a guest or with event photos
+     * off
+     *
+     * @return string the acting player's id
+     */
+    protected function assertSignedIn(string $competitionId, Request $request): string
+    {
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+        if ($this->eventPhotosFeature->isEnabled() === false || $profile === null) {
+            throw $this->createNotFoundException();
+        }
+
+        if ($this->isCsrfTokenValid(self::uploadTokenId($competitionId), $request->request->getString('_token')) === false) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $profile->playerId;
+    }
+
+    /**
      * Event photos off: not found, before anything is read
      */
     protected function assertEnabled(): void

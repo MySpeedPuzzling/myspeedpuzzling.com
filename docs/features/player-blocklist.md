@@ -129,7 +129,9 @@ favourites are never touched — that would be a tell — they are filtered on r
   After blocking from a profile the visitor lands on their own profile (the blocked one is a 404
   for them from now on).
 - **Blocked players**: a section of edit-profile listing `source = self` rows with *Unblock*;
-  `/en/blocked-users` remains as the standalone list linked from messaging.
+  `/en/blocked-users` remains as the standalone list linked from messaging. *Unblock* posts the block's own id
+  (`/en/unblock-user/{blockId}`), never the blocked player's; a private player masked for the blocker (blocked from a
+  gallery or an anonymous event photo) is listed as "Hidden Puzzler" with no code (galleries.md "As built (E3)").
 - Copy promises only what a self-service block does (*you* stop seeing *them*), and points people
   who need the other direction to support.
 

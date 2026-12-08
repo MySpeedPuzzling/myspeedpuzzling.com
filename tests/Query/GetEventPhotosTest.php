@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
+use SpeedPuzzling\Web\Results\CommunityEventPhoto;
 use SpeedPuzzling\Web\Results\SharedResultPhoto;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
@@ -49,7 +50,7 @@ final class GetEventPhotosTest extends KernelTestCase
         self::assertSame(0, $query->summary(self::EVENT, false)->official, 'Official uploads come with E2');
 
         $team = $query->community(self::EVENT, true, 50, 0);
-        $hidden = array_map(static fn (SharedResultPhoto $photo): string => basename($photo->path, '.jpg') . ($photo->hiddenFromEvent ? ' (hidden)' : ''), $team);
+        $hidden = array_map(static fn (SharedResultPhoto|CommunityEventPhoto $photo): string => basename($photo->path, '.jpg') . ($photo instanceof SharedResultPhoto && $photo->hiddenFromEvent ? ' (hidden)' : ''), $team);
         sort($hidden);
         self::assertSame(['wjpc-admin-cover (hidden)', 'wjpc-admin-second (hidden)', 'wjpc-john-cover'], $hidden);
         self::assertSame(3, $query->summary(self::EVENT, true)->community, 'The team\'s pages list the hidden finishes too');
@@ -145,12 +146,12 @@ final class GetEventPhotosTest extends KernelTestCase
     }
 
     /**
-     * @param list<SharedResultPhoto> $photos
+     * @param list<SharedResultPhoto|CommunityEventPhoto> $photos
      * @return list<string>
      */
     private static function paths(array $photos): array
     {
-        return array_map(static fn (SharedResultPhoto $photo): string => basename($photo->path, '.jpg'), $photos);
+        return array_map(static fn (SharedResultPhoto|CommunityEventPhoto $photo): string => basename($photo->path, '.jpg'), $photos);
     }
 
     private function photos(string $timeId, string $prefix, int $count): void

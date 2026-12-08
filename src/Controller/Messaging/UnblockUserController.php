@@ -15,6 +15,10 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
+/**
+ * "Unblock" on the blocklist (blocked-users, edit-profile) - by the block's own id: the page carries no id of a player
+ * masked for the blocker (UnblockUser)
+ */
 final class UnblockUserController extends AbstractController
 {
     public const string CSRF_TOKEN_ID = 'unblock_player';
@@ -27,13 +31,13 @@ final class UnblockUserController extends AbstractController
     }
 
     #[Route(
-        path: '/{_locale}/unblock-user/{playerId}',
+        path: '/{_locale}/unblock-user/{blockId}',
         requirements: ['_locale' => 'en|cs|es|ja|fr|de'],
         name: 'unblock_user',
         methods: ['POST'],
     )]
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
-    public function __invoke(Request $request, string $playerId): Response
+    public function __invoke(Request $request, string $blockId): Response
     {
         $loggedPlayer = $this->retrieveLoggedUserProfile->getProfile();
         assert($loggedPlayer !== null);
@@ -44,7 +48,7 @@ final class UnblockUserController extends AbstractController
 
         $this->messageBus->dispatch(new UnblockUser(
             blockerId: $loggedPlayer->playerId,
-            blockedId: $playerId,
+            blockId: $blockId,
         ));
 
         $this->addFlash('success', $this->translator->trans('blocklist.unblocked'));

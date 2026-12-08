@@ -187,6 +187,32 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
     }
 
     /**
+     * Galleries E3: the owner's Community upload at an event - its page, for a guest, another player, the owner (their
+     * own upload with its menu) and the event's team (manage mode), carries the event's photo, never the copy's
+     */
+    public function testTheEventsCommunityTabCarriesNothingOfThem(): void
+    {
+        $browser = self::createClient();
+        $secrets = $this->ownerWithPhotos();
+        $connection = self::getContainer()->get(\Doctrine\DBAL\Connection::class);
+        $upload = \SpeedPuzzling\Web\Tests\EventPhotoSeeding::pathOf($connection, \SpeedPuzzling\Web\Tests\EventPhotoSeeding::community($connection, \SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture::COMPETITION_WJPC_2024, self::OWNER));
+        $page = '/en/events/wjpc-2024/photos?view=community';
+
+        foreach ([null, self::OTHER, self::OWNER, \SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            $browser->getCookieJar()->clear();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            $browser->request('GET', $page);
+            self::assertResponseIsSuccessful($page);
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString($upload, $content, 'No canary: the upload is not on the page');
+            $this->assertCarriesNoPhoto($content, $secrets, $page);
+        }
+    }
+
+    /**
      * Galleries G2: an album of the owner, shared by link, holding their finish of a puzzle whose copy has photos
      * (TIME_34, PUZZLE_500_03 = ITEM_12) - its token page, for whoever opens it, and the owner's own album pages carry
      * the result's photo, never the copy's

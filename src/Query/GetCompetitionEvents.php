@@ -12,7 +12,6 @@ use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\CompetitionReference;
 use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosHold;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
-use SpeedPuzzling\Web\Value\EventPhotoKind;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
@@ -95,16 +94,15 @@ SQL;
      * Whether the event's Photos page has something to show (docs/features/galleries.md §5.1) - in E1 a shared finish
      * photo: a result of `c` with a cover shown to everybody (ResultPhotosVisibility::sqlShownToEveryone(): switched on,
      * not imported, the puzzle not hidden, nobody of it private), not "needs verification", not hidden by the team, of a
-     * puzzle no round of the event keeps back - or an Official photo everybody sees (E2: not one held for a reveal that
-     * still holds, EventPhotosHold). For nobody in particular: the card may lead one viewer to a tab whose
+     * puzzle no round of the event keeps back - or an uploaded photo everybody sees, Official (E2) or Community (E3): not
+     * hidden, not removed, not one held for a reveal that still holds (EventPhotosHold). For nobody in particular: the card may lead one viewer to a tab whose
      * finishes are then filtered out for them (blocks) - the page says so (accepted, §5.1). Bind :now.
      */
     private static function sqlHasPhotos(): string
     {
         $shown = ResultPhotosVisibility::sqlShownToEveryone('photo_pst', 'photo_puzzle');
         $kept = RoundPuzzleReveal::sqlCompetitionKeepsPictureJoin('photo_puzzle', 'c.id', 'photo_picture');
-        $official = EventPhotoKind::Official->value;
-        $officialShown = EventPhotosHold::sqlShownToEverybody('photo_ep');
+        $uploadShown = EventPhotosHold::sqlShownToEverybody('photo_ep');
 
         return <<<SQL
 
@@ -128,8 +126,7 @@ SQL;
         SELECT 1
         FROM event_photo photo_ep
         WHERE photo_ep.competition_id = c.id
-            AND photo_ep.kind = '{$official}'
-            AND {$officialShown}
+            AND {$uploadShown}
     )
 SQL;
     }

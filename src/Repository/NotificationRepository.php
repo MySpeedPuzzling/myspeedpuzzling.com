@@ -146,6 +146,29 @@ readonly final class NotificationRepository
         return (int) $count > 0;
     }
 
+    /**
+     * The organiser has an unread "new community photos at …" of this event already (docs/features/galleries.md §4.8):
+     * one while unread per organiser and event, however many photos players add. custom_notification_unread finds the
+     * organiser's unread ones.
+     */
+    public function hasUnreadEventCommunityPhotosAdded(string $playerId, string $competitionId): bool
+    {
+        $count = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(n.id)')
+            ->from(Notification::class, 'n')
+            ->where('n.player = :player')
+            ->andWhere('n.type = :type')
+            ->andWhere('n.readAt IS NULL')
+            ->andWhere('n.targetCompetition = :competition')
+            ->setParameter('player', $playerId)
+            ->setParameter('type', NotificationType::EventCommunityPhotosAdded)
+            ->setParameter('competition', $competitionId)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $count > 0;
+    }
+
     public function hasUnreadTeamRenamedNotification(Player $player, PuzzlingTeam $team, Player $renamedBy): bool
     {
         $count = $this->entityManager->createQueryBuilder()

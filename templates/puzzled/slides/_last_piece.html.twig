@@ -6,6 +6,7 @@
 {%- set image = picture is not null ? picture.image|thumbnail('puzzle_medium') : null -%}
 {%- set hole = puzzled_cell(2, 1, 4, 3, 23) -%}
 {%- set personality = recap.personality.value -%}
+{%- set emblem = puzzled_emblem(personality) -%}
 <div class="pz-ask2">
     <p class="pz-k">{{ 'puzzled.story.last_piece.kicker'|trans }}</p>
     <p class="pz-mid pz-mid--small">{{ 'puzzled.story.last_piece.title'|trans }}</p>
@@ -33,7 +34,12 @@
 </button>
 <div class="pz-personality" aria-live="polite" tabindex="-1" data-puzzled-last-piece-target="personality">
     <p class="pz-k">{{ 'puzzled.story.last_piece.personality'|trans }}</p>
-    <img class="pz-emblem" {{ eager ? 'src' : 'data-src' }}="{{ asset('img/puzzled/emblems/' ~ personality ~ '.svg') }}" alt="" width="208" height="208">
+    {%- if emblem is not null -%}
+        <img class="pz-emblem" {{ eager ? 'src' : 'data-src' }}="{{ asset(emblem) }}" alt="" width="208" height="208">
+    {%- else -%}
+        {# No emblem ships for this personality (cut at the image gate): a plain disc, the name says it #}
+        <span class="pz-emblem pz-emblem--plain" aria-hidden="true"></span>
+    {%- endif -%}
     <p class="pz-mid">{{ ('puzzled.personality.' ~ personality ~ '.name')|trans }}</p>
     <p class="pz-t">{{ ('puzzled.personality.' ~ personality ~ '.line')|trans }}</p>
     {%- if recap.personalityOneIn is not null -%}

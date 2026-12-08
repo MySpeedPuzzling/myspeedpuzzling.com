@@ -251,8 +251,8 @@ final class PuzzledGateTest extends WebTestCase
             if ($flag && ($request['shared_when_on'] ?? false)) {
                 // Signed in or not: the card is the same bytes for everybody, its URL never changes them
                 self::assertTrue($response->headers->hasCacheControlDirective('public'), $url . ' ' . $response->headers->get('Cache-Control'));
-                self::assertTrue($response->headers->hasCacheControlDirective('immutable'), $url);
-                self::assertSame('31536000', $response->headers->getCacheControlDirective('max-age'), $url);
+                self::assertFalse($response->headers->hasCacheControlDirective('immutable'), $url);
+                self::assertSame('3600', $response->headers->getCacheControlDirective('max-age'), $url);
                 self::assertFalse($response->headers->hasCacheControlDirective('private'), $url);
             } else {
                 self::assertTrue($response->headers->hasCacheControlDirective('private'), $url);

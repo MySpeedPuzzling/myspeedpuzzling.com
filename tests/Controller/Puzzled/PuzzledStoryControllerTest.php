@@ -61,7 +61,8 @@ final class PuzzledStoryControllerTest extends WebTestCase
         // One progress bar per slide
         self::assertCount(12, $crawler->filter('.pz-bars i'));
         self::assertStringContainsString('Fred Friend', $crawler->filter('[data-testid="puzzled-slide-together"]')->text());
-        self::assertCount(1, $crawler->filter('[data-testid="puzzled-slide-last_piece"] img.pz-emblem'));
+        // The emblem, or the plain disc of a personality that ships without one - never a broken image
+        self::assertCount(1, $crawler->filter('[data-testid="puzzled-slide-last_piece"] .pz-emblem'));
         // The guess: three "about" answers, one right
         self::assertCount(3, $crawler->filter('[data-testid="puzzled-slide-pieces"] [data-correct]'));
         self::assertCount(1, $crawler->filter('[data-testid="puzzled-slide-pieces"] [data-correct="1"]'));
@@ -162,11 +163,12 @@ final class PuzzledStoryControllerTest extends WebTestCase
         $crawler = $this->adminPreviewOf('storypreview');
 
         self::assertCount(1, $crawler->filter('[data-testid="puzzled-admin-preview"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="puzzled-share-slot"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-share"]'));
+        self::assertStringNotContainsString('/puzzled/2026/card/', (string) $this->browser->getResponse()->getContent());
         self::assertCount(0, $crawler->filter('.pz-qr'));
     }
 
-    public function testTheOwnStoryHasTheShareSlotAndThePhoneCode(): void
+    public function testTheOwnStoryHasTheShareButtonsAndThePhoneCode(): void
     {
         $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
         self::ensureKernelShutdown();
@@ -177,11 +179,40 @@ final class PuzzledStoryControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="puzzled-admin-preview"]'));
-        self::assertCount(1, $crawler->filter('[data-testid="puzzled-share-slot"]'));
+        $share = $crawler->filter('[data-testid="puzzled-share"]');
+        self::assertCount(1, $share);
+        // The viewer's own signed Story card - the apps' share bridge downloads it without cookies
+        self::assertMatchesRegularExpression('~^https?://[^/]+/en/puzzled/2026/card/story/[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{32}\.(png|jpg)$~', (string) $share->attr('data-puzzled-share-image-url-value'));
         self::assertCount(1, $crawler->filter('.pz-qr svg'));
         self::assertSame('share', self::slides($crawler)[count(self::slides($crawler)) - 1]);
         // No white flash: the background is there before any stylesheet
         self::assertStringContainsString('<html lang="en" style="background:#0c0e15">', (string) $this->browser->getResponse()->getContent());
+    }
+
+    /**
+     * A card URL handed out before the owner went private never shows their name again - not even from the kept file
+     */
+    public function testAnOldCardIsGoneOnceTheOwnerGoesPrivate(): void
+    {
+        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+        self::ensureKernelShutdown();
+        $this->browser = self::createClient();
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $url = (string) $this->browser->request('GET', '/en/puzzled/2026')
+            ->filter('[data-testid="puzzled-share"]')
+            ->attr('data-puzzled-share-image-url-value');
+
+        $this->browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE player SET is_private = true WHERE id = :id',
+            ['id' => PlayerFixture::PLAYER_REGULAR],
+        );
+
+        $this->browser->request('GET', $url);
+        self::assertResponseStatusCodeSame(404);
     }
 
     private function adminPreviewOf(string $code): Crawler

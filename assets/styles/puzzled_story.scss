@@ -1224,6 +1224,14 @@ body {
         margin: 3cqw 0 4cqw;
         object-fit: contain;
     }
+
+    .pz-emblem--plain {
+        width: 30cqw;
+        height: 30cqw;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #ffb3a7, #fe696a 55%, #4e54c8);
+        box-shadow: 0 0 0 1.2cqw rgba(255, 255, 255, .18);
+    }
 }
 
 .pz-solved {

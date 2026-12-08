@@ -24,14 +24,16 @@ use Symfony\Component\Routing\Attribute\Route;
  * fetches it WITHOUT cookies, so the session is never asked: who may get it is decided by the card's owner alone
  * (PuzzledFeature::isOwnCardServed() - while the flag is off only an admin's own card, a non-admin's card is a 404 even
  * with a valid signature). Any part changed, an old card version, the wrong extension: 404. A GET never computes a
- * recap (the story did): the card shows what the story showed.
+ * recap (the story did): the card shows what the story showed. The facts are read on every request and an outdated
+ * URL is a 404 even when its file is still kept (a player who went private never keeps their name on an old card).
  *
- * Headers: `public, max-age=31536000, immutable` only while the flag is on (the URL's bytes never change); while the
- * feature is dark `private, no-store`, so no shared cache keeps one. Never indexed.
+ * Headers: `public, max-age=3600` only while the flag is on (an old card leaves shared caches within the hour); while
+ * the feature is dark `private, no-store`, so no shared cache keeps one. Never indexed.
  */
 final class PuzzledCardController extends AbstractController
 {
     public const int YEAR = 2026;
+    public const int SHARED_CACHE_SECONDS = 3600;
 
     public function __construct(
         readonly private PuzzledCardSignature $signature,
@@ -70,27 +72,26 @@ final class PuzzledCardController extends AbstractController
             throw new NotFoundHttpException();
         }
 
-        $kept = $this->puzzledCards->kept($owner->playerId, $signed['cardVersion'], $ext);
+        $recap = $this->getYearRecap->forOwner($owner->playerId, self::YEAR);
 
-        if ($kept === null) {
-            $recap = $this->getYearRecap->forOwner($owner->playerId, self::YEAR);
-
-            if ($recap === null) {
-                throw new NotFoundHttpException();
-            }
-
-            $facts = PuzzledCardFacts::of($recap, $owner);
-
-            // An old URL (the year was recomputed, the name changed…) is no card - the story hands out the new one
-            if (
-                $this->puzzledCards->versionOf($facts, $cardVariant, $locale) !== $signed['cardVersion']
-                || PuzzledCards::extensionOf($facts, $cardVariant) !== $ext
-            ) {
-                throw new NotFoundHttpException();
-            }
-
-            $kept = $this->puzzledCards->get($facts, $cardVariant, $locale);
+        if ($recap === null) {
+            throw new NotFoundHttpException();
         }
+
+        $facts = PuzzledCardFacts::of($recap, $owner);
+
+        // An old URL (the player went private, the name changed, the year was recomputed…) is no card - checked BEFORE
+        // a kept file is served, so an old image (a real name, old covers) never outlives the facts it showed. The
+        // story hands out the new URL.
+        if (
+            $this->puzzledCards->versionOf($facts, $cardVariant, $locale) !== $signed['cardVersion']
+            || PuzzledCards::extensionOf($facts, $cardVariant) !== $ext
+        ) {
+            throw new NotFoundHttpException();
+        }
+
+        $kept = $this->puzzledCards->kept($owner->playerId, $signed['cardVersion'], $ext)
+            ?? $this->puzzledCards->get($facts, $cardVariant, $locale);
 
         $isPng = str_starts_with($kept->content, "\x89PNG");
 
@@ -102,9 +103,10 @@ final class PuzzledCardController extends AbstractController
         ]);
 
         if ($this->puzzledFeature->isOn()) {
+            // One hour, never immutable: a shared cache (Cloudflare) keeps an old card at most that long after its
+            // owner went private - a miss costs little, the kept file is served without drawing it again
             $response->setPublic();
-            $response->setMaxAge(31536000);
-            $response->setImmutable();
+            $response->setMaxAge(self::SHARED_CACHE_SECONDS);
             // The session is never read here, but a signed-in browser carries its cookie: the card is the same bytes
             // for everybody, so Symfony must not turn it private
             $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');

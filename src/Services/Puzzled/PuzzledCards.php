@@ -20,7 +20,7 @@ use SpeedPuzzling\Web\Value\PuzzledCardVariant;
  * A player's "Puzzled" share images, kept on local disk like the gallery cards (CardCache, kind `puzzled`, 48 h):
  * `cards/puzzled/<playerId>/<version>.<png|jpg>`. The version is a hash of everything the card draws (versionOf()) -
  * a recompute that changes a number, a new name, privacy switched, another emblem or a new drawing gives a new version
- * and a new URL at once, so a URL's bytes never change (`immutable`). Covers are read from storage the way the
+ * and a new URL at once, so a URL's bytes never change. Covers are read from storage the way the
  * result share card reads its photo; one that cannot be read becomes a colour tile, never a failed card.
  */
 readonly final class PuzzledCards

@@ -8,7 +8,6 @@ use Imagick;
 use ImagickDraw;
 use ImagickPixel;
 use Intervention\Image\ImageManager;
-use Intervention\Image\Interfaces\ExceptionInterface as ImageException;
 use NumberFormatter;
 use Psr\Log\LoggerInterface;
 use Sentry\Tracing\SpanContext;
@@ -56,12 +55,14 @@ readonly final class PuzzledCardRenderer
     /**
      * Bump when the cards are drawn differently: every card gets a new version (and URL) at once
      */
-    public const int VERSION = 1;
+    public const int VERSION = 2;
 
     public const int SAFE_TOP = 250;
     public const int SAFE_BOTTOM = 340;
     public const int STORY_MAX_BYTES = 1_500_000;
     public const int OG_MAX_BYTES = 300_000;
+    // The largest a cover is ever drawn (the single tier's big piece on the 1080 px Story is well below it)
+    public const int COVER_MAX_EDGE = 1400;
     public const float MIN_CONTRAST = 4.5;
 
     public const string BRAND = 'Puzzled 2026';
@@ -641,10 +642,17 @@ readonly final class PuzzledCardRenderer
                 try {
                     $native = $this->imageManager->decodeBinary($bytes)->core()->native();
                     assert($native instanceof Imagick);
-                    $tiles[] = clone $native;
+                    $tile = clone $native;
+                    $native->clear();
+                    // Up to nine covers are held at once: each shrinks right away to the largest size a card draws it
+                    // at, so a huge original never costs its full decoded size per tile
+                    if ($tile->getImageWidth() > self::COVER_MAX_EDGE || $tile->getImageHeight() > self::COVER_MAX_EDGE) {
+                        $tile->thumbnailImage(self::COVER_MAX_EDGE, self::COVER_MAX_EDGE, true);
+                    }
+                    $tiles[] = $tile;
 
                     continue;
-                } catch (ImageException $exception) {
+                } catch (\Throwable $exception) {
                     $this->logger->warning('A cover of a Puzzled card could not be decoded', [
                         'playerId' => $facts->playerId,
                         'path' => $path,

@@ -69,7 +69,19 @@ export default class PuzzledShareController extends Controller {
         if (this.native) {
             // Warms the server's copy, so the shell's own download is quick
             this.prefetch().catch(() => {});
-            await sendToNative('share', 'share', { imageUrl: this.imageUrlValue, title: this.textValue });
+            let sent = false;
+
+            try {
+                sent = await sendToNative('share', 'share', { imageUrl: this.imageUrlValue, title: this.textValue });
+            } catch {
+                sent = false;
+            }
+
+            // The bridge could not be reached (its chunk did not load…): the web's buttons instead, never a dead tap
+            if (sent === false) {
+                this.native = false;
+                this.fallBack(true);
+            }
 
             return;
         }
@@ -117,6 +129,8 @@ export default class PuzzledShareController extends Controller {
         try {
             // Safari: the ClipboardItem is made right in the tap, its data a Promise
             const png = this.prefetch().then(() => this.asPng(this.blob));
+            // Handled below through write(); this only keeps an early failure from being an unhandled rejection
+            png.catch(() => {});
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
             this.say(this.copiedImageValue);
         } catch {

@@ -108,7 +108,9 @@ final class CommunityFactsTest extends WebTestCase
         $this->setPeriod('cz', 'month', ['puzzlers' => 5]);
         $crawler = $browser->request('GET', '/en/puzzlers?scope=cz');
         self::assertCount(1, $crawler->filter('#community-facts-month #fact-month-puzzles'));
-        self::assertSelectorTextContains('#community-facts-month .community-facts-small', 'A small community.');
+        // The note sits under the panels (it names its own 30-day window), so it shows whatever period is open
+        self::assertCount(1, $crawler->filter('.community-facts-small'));
+        self::assertSelectorTextContains('.community-facts-small', 'A small community.');
         self::assertCount(0, $crawler->filter('#community-facts-week .community-fact'));
     }
 
@@ -192,7 +194,8 @@ final class CommunityFactsTest extends WebTestCase
         $sql = $this->executedSql($browser);
         $count = static fn (string $fragment): int => count(array_filter($sql, static fn (string $statement): bool => str_contains($statement, $fragment)));
 
-        self::assertSame(1, $count('FROM community_period_stats'));
+        // The facts statement; the Most active statement reads its window start from the same table in a subquery
+        self::assertSame(1, $count('busiest_weekday, busiest_puzzles'));
         self::assertSame(1, $count('LEFT JOIN competition_series cs ON cs.id = c.series_id'));
         self::assertSame(1, $count("'all_time' AS period"));
     }

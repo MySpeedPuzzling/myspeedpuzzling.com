@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Worktrees and the Docker VM (`docs/worktrees.md`, 2026-12-09)
+
+- [ ] Docker Desktop: 12 CPUs / 16 GB memory (Jan, Settings → Resources; restarts Docker). Today 8 / 8 = 1 slot for
+      heavy jobs; 12 / 16 = 3. CPUs are not reserved, memory is held until Docker restarts.
+- [ ] Seed a new worktree's test database from the main checkout's template (`CREATE DATABASE … TEMPLATE`) while the
+      migrations and fixtures are the same, instead of building it on the first test run.
+
 ## Home feed + Community (`docs/features/home-feed/README.md`, decided 2026-12-08)
 
 - [ ] Phase 1 - Community: the state of the puzzling world (`phase-1-community.md`, branch `home-feed-p1-community`)

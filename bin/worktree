@@ -4,7 +4,7 @@
 #
 # What it does for you, so a worktree is never the bottleneck of the Mac:
 # - caps every container (CPUs, memory) and runs the heavy jobs (phpstan, tests, checks) in a few host-wide slots,
-#   so ten sessions queue instead of thrashing the Docker VM's swap;
+#   so ten sessions queue instead of thrashing the Docker VM's swap (a single `phpunit` file skips the queue);
 # - seeds the PHPStan result cache from the freshest sibling checkout, so the first analysis of a new worktree takes
 #   seconds instead of ~8 CPU-minutes;
 # - shares the main checkout's vendor/ (read-only) while composer.lock is the same, its own vendor/ otherwise;
@@ -64,7 +64,7 @@ docker_vm_setting() {
 }
 
 # Heavy jobs at once: one per 4 VM CPUs and per 4 GB of VM memory beyond 3 GB for the stack itself (a ParaTest worker
-# takes ~500 MB, a PHPStan worker up to ~300 MB) - whichever is lower. 8 CPUs / 8 GB = 1 slot, 12 CPUs / 16 GB = 3.
+# takes ~500 MB, a PHPStan worker up to ~600 MB) - whichever is lower. 8 CPUs / 8 GB = 1 slot, 12 CPUs / 16 GB = 3.
 slots() {
     if [ -n "${WORKTREE_SLOTS:-}" ]; then
         echo "$WORKTREE_SLOTS"
@@ -153,7 +153,9 @@ seed_phpstan_cache() {
     rm -rf "$target.seeding"
     cp -c -R "$best/var/phpstan" "$target.seeding" 2>/dev/null || cp -R "$best/var/phpstan" "$target.seeding"
     mv "$target.seeding" "$target"
-    echo "bin/worktree: PHPStan result cache seeded from ${best#"$MAIN"/} ($(date -r "$best_time" '+%Y-%m-%d %H:%M'))" >&2
+    local source="${best#"$MAIN"/}"
+    [ "$best" = "$MAIN" ] && source="the main checkout"
+    echo "bin/worktree: PHPStan result cache seeded from $source ($(date -r "$best_time" '+%Y-%m-%d %H:%M'))" >&2
 }
 
 CONTAINER_NAME=""
@@ -248,8 +250,11 @@ case "$command" in
         ;;
 
     phpunit)
+        # One process, capped, but no slot: a single test file must not wait behind another worktree's whole suite
         require_postgres
-        heavy phpunit sh -c 'export DATABASE_URL="$TEST_DATABASE_URL"; exec vendor/bin/phpunit "$@"' phpunit "$@"
+        prepare_vendor
+        prepare_assets
+        container phpunit sh -c 'export DATABASE_URL="$TEST_DATABASE_URL"; exec vendor/bin/phpunit "$@"' phpunit "$@"
         ;;
 
     cs)

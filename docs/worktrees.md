@@ -28,10 +28,11 @@ script refuses to run there.
 
 - **Caps every container**: 4 CPUs and 4 GB (`WORKTREE_CPUS`, `WORKTREE_MEMORY`). PHPStan reads the cgroup quota and
   starts 4 workers; ParaTest gets `--processes=4` (`WORKTREE_TEST_PROCESSES`).
-- **Slots**: `phpstan`, `test`, `phpunit` and `checks` wait for one of a few host-wide slots (`/usr/bin/lockf` on
+- **Slots**: `phpstan`, `test` and `checks` wait for one of a few host-wide slots (`/usr/bin/lockf` on
   `var/worktree-slots/slot-N.lock` of the main checkout). Default, read from Docker Desktop's settings file: one per
   4 VM CPUs and per 4 GB of VM memory above 3 GB, whichever is lower (8 CPUs / 8 GB = 1 slot, 12 CPUs / 16 GB = 3);
-  `WORKTREE_SLOTS` overrides it. Memory is the tighter limit: a ParaTest container with 4 workers took 2.3-2.7 GB, and
+  `WORKTREE_SLOTS` overrides it. `phpunit` (one process, capped) skips the queue: a single test file must not wait
+  behind another worktree's 13-minute suite. Memory is the tighter limit: a ParaTest container with 4 workers took 2.3-2.7 GB, and
   two of them pushed the 8 GB VM 3.2 GB into its 3.5 GB swap (2026-12-09). Ten sessions then queue instead of pushing the VM
   into swap, which makes every one of them slower. A waiting job says so once.
 - **PHPStan result cache seeding**: the first `phpstan`/`checks` of a worktree copies `var/phpstan` from the freshest
@@ -54,6 +55,7 @@ script refuses to run there.
 |---|---|
 | Cold - no result cache (what every new worktree did) | 122 s, ~8 CPU-minutes, ~1 GiB |
 | Seeded from main's cache one day and five commits old | 30 s (1,382 files re-analysed) |
+| Fresh worktree off main, seeded, PHPStan 2.4.0 (2026-12-09) | 22 s incl. the first container warmup (0 files re-analysed); rerun 6 s |
 | Warm, nothing changed | 5 s |
 | Warm + one new service class | 13 s (1 file re-analysed) |
 | Any run with a list of files | no cache at all: "Result cache not used because only files were passed" |
@@ -61,8 +63,8 @@ script refuses to run there.
 Of 13 worktree result caches written on 2026-12-08, 12 had done a full analysis that same day.
 
 - Xdebug loaded in debug mode (the compose `web` service had `XDEBUG_MODE: debug`) made the tests **2.3x** slower
-  (`tests/Value`: 13.8 s vs 5.8 s). `compose.override.yml` now defaults it to `off`:
-  `XDEBUG_MODE=debug docker compose up -d web` to debug.
+  (`tests/Value`: 13.8 s vs 5.8 s). Jan's local, gitignored `compose.override.yml` now sets
+  `XDEBUG_MODE: ${XDEBUG_MODE:-off}` for `web`: `XDEBUG_MODE=debug docker compose up -d web` to debug.
 - PHPStan's `parallel.loadLimit` does nothing in 2.3.7/2.4.0: it never reads the system load (it reported 8 usable
   cores at a load of 60). Its cgroup CPU quota detection does work, which is why the script caps with `--cpus`.
 - ParaTest counts CPUs without the quota (still 8 under `--cpus=3`), hence the explicit `--processes`.

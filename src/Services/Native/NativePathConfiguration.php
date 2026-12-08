@@ -66,6 +66,17 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * Full-screen stories (Puzzled 2026, docs/features/feature_flags.md "PUZZLED_2026"): a full-screen modal over the
+     * tab - tapping and swiping belong to the story, so no swipe-down dismiss and no pull-to-refresh; the shell's own
+     * close (iOS) and system Back (Android) end it. Matched by the whole path, so the public pages and card images
+     * under the same prefix stay default pushes. Android: the plain web fragment in the modal context (full screen),
+     * not the bottom sheet; `modal_style` and `modal_dismiss_gesture_enabled` are iOS properties.
+     */
+    public const array FULL_SCREEN_STORY_ROUTES = [
+        'puzzled_story',
+    ];
+
+    /**
      * iOS: the custom view controller of the search screen (SceneController → SearchScreen)
      */
     public const string IOS_SEARCH_VIEW_CONTROLLER = 'search';
@@ -79,7 +90,7 @@ final readonly class NativePathConfiguration
     /**
      * Every page shown as a modal (base.html.twig renders them without the web header in the apps).
      */
-    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES];
+    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
 
     /**
      * Pages where pulling down would throw away what the player is typing or timing.
@@ -375,6 +386,12 @@ final readonly class NativePathConfiguration
                     'properties' => $android
                         ? ['context' => 'modal', 'pull_to_refresh_enabled' => false, 'uri' => self::ANDROID_SEARCH_URI, 'fallback_uri' => self::ANDROID_DEFAULT_URI]
                         : ['context' => 'modal', 'pull_to_refresh_enabled' => false, 'modal_style' => 'full', 'view_controller' => self::IOS_SEARCH_VIEW_CONTROLLER],
+                ],
+                [
+                    'patterns' => $this->exactPatternsFor(self::FULL_SCREEN_STORY_ROUTES),
+                    'properties' => $android
+                        ? ['context' => 'modal', 'pull_to_refresh_enabled' => false, 'uri' => self::ANDROID_DEFAULT_URI]
+                        : ['context' => 'modal', 'pull_to_refresh_enabled' => false, 'modal_style' => 'full', 'modal_dismiss_gesture_enabled' => false],
                 ],
                 // iOS swaps the root without an animation (`animated: false`): a sign-out from the menu sheet on another
                 // tab lands at Home right after the auth-state restart already replaced Home's root, and the landing can

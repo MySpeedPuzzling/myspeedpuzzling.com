@@ -10,7 +10,7 @@ Checks per emblem:
   no-text     the shipped SVG has no text, font, image, foreignObject, script or external reference
   centred     the icon alone (no plate), rendered at 1024: the bbox centre of its opaque pixels is within 2 % of the
               canvas centre; the whole emblem (plate included) as well
-  icon-size   the icon's opaque bbox, longer side, is 50-60 % of the canvas
+  icon-size   the icon's opaque bbox, longer side, is 66-72 % of the canvas
   in-plate    the icon's farthest opaque point stays PLATE_CLEAR px inside the plate
   outline     every stroke of the outline layer is navy #2b3445; the outline renders at OUTLINE_PX on every emblem
               (one weight across the nine); no stroke is wider; interior lines >= 0.55 x the outline
@@ -54,7 +54,7 @@ import pieces  # noqa: E402
 
 SVG_MAX, WEBP_MAX = 30 * 1024, 60 * 1024
 CENTRE_TOL = 0.02
-SIDE_RANGE = (0.50, 0.60)
+SIDE_RANGE = (0.66, 0.72)
 SIDE_SPREAD = 5.0            # percentage points between the smallest and the largest icon
 INTERIOR_MIN = 0.55
 GAP_AREA = 400               # px^2 at 1024: a 16 px channel running 25 px; corner wedges and caps stay below 320
@@ -233,6 +233,8 @@ def geometry_sources():
     src.update({f"pair{i}": p for i, p in enumerate(g["pair"]["paths"])})
     src.update({f"grid{i}": p for i, p in enumerate(g["grid2x2"]["cells"])})
     src["gridlines"] = g["grid2x2"]["lines"]
+    src.update({f"g3cell{i}": p for i, p in enumerate(g["grid3x3"]["cells"])})
+    src["g3lines"] = g["grid3x3"]["lines"]
     out = {k: _ops_points(v) for k, v in src.items()}
     # the pair's shared seam: pair0 from its corner (100, 0) to its corner (100, 100), as an open path
     toks = re.findall(r"[MLCZ]|-?[0-9.]+", g["pair"]["paths"][0])
@@ -363,7 +365,7 @@ def main(argv=None):
         if max(off) > CENTRE_TOL * kit.CANVAS:
             bad(f"icon off centre by {r['icon_centre_off_pct']} %")
         if not SIDE_RANGE[0] * 100 <= r["icon_side_pct"] <= SIDE_RANGE[1] * 100:
-            bad(f"icon longer side {r['icon_side_pct']} % outside 50-60 %")
+            bad(f"icon longer side {r['icon_side_pct']} % outside 66-72 %")
         ys, xs = np.nonzero(ia)
         far = float(np.sqrt((xs + 0.5 - c) ** 2 + (ys + 0.5 - c) ** 2).max())
         r["icon_farthest_px"] = round(far, 1)
@@ -396,7 +398,7 @@ def main(argv=None):
     sides = [r["icon_side_pct"] for r in report.values() if "icon_side_pct" in r]
     if sides and max(sides) - min(sides) > SIDE_SPREAD:
         fails.append(f"icon sizes not consistent: {min(sides)}-{max(sides)} % (spread > {SIDE_SPREAD} points)")
-    print(f"icon longer side {min(sides)}-{max(sides)} % (range 50-60 %, spread <= {SIDE_SPREAD:g}); "
+    print(f"icon longer side {min(sides)}-{max(sides)} % (range 66-72 %, spread <= {SIDE_SPREAD:g}); "
           f"plate radius {plate_px:.0f} px, "
           f"limit {plate_px - kit.PLATE_CLEAR:.0f} px")
     placed = {k: r["pieces"] for k, r in report.items() if r.get("pieces")}

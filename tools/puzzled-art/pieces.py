@@ -24,12 +24,17 @@ def _load():
 
 
 def source(key):
-    """A path string of geometry.json by key: 'single', 'pair0', 'pair1', 'grid0'..'grid3', 'gridlines'."""
+    """A path string of geometry.json by key: 'single', 'pair0', 'pair1', 'grid0'..'grid3', 'gridlines' (2 x 2),
+    'g3cell0'..'g3cell8', 'g3lines' (3 x 3, row-major)."""
     g = _load()
     if key == "single":
         return g["singlePiece"]["path"]
     if key.startswith("pair"):
         return g["pair"]["paths"][int(key[4:])]
+    if key == "g3lines":
+        return g["grid3x3"]["lines"]
+    if key.startswith("g3cell"):
+        return g["grid3x3"]["cells"][int(key[6:])]
     if key == "gridlines":
         return g["grid2x2"]["lines"]                  # the inner cut lines of the 2x2 grid (open path)
     if key.startswith("grid"):
@@ -54,6 +59,19 @@ def parse(d):
     return p
 
 
+def place(key, scale=1.0, ang=0.0, origin=(50.0, 50.0), at=(50.0, 50.0)):
+    """piece() without logging it: for a shape BUILT from a piece's own commands (e.g. a board's silhouette that
+    follows an empty cell's cut line), which is not itself drawn as that piece."""
+    a = math.radians(ang)
+    ca, sa = math.cos(a), math.sin(a)
+
+    def f(x, y):
+        dx, dy = (x - origin[0]) * scale, (y - origin[1]) * scale
+        return at[0] + dx * ca - dy * sa, at[1] + dx * sa + dy * ca
+
+    return parse(source(key)).mapped(f, scale)
+
+
 def piece(key, scale=1.0, ang=0.0, origin=(50.0, 50.0), at=(50.0, 50.0), name=None):
     """The geometry.json path `key`, scaled by `scale` and rotated by `ang` degrees (clockwise on screen) about
     `origin` (in the source's units), then moved so that `origin` lands on `at`."""
@@ -67,6 +85,7 @@ def piece(key, scale=1.0, ang=0.0, origin=(50.0, 50.0), at=(50.0, 50.0), name=No
         return ax + dx * ca - dy * sa, ay + dx * sa + dy * ca
 
     p = parse(source(key)).mapped(f, scale)
+    p.src_map, p.src_scale = f, scale          # for details placed in the piece's own units (its highlight)
     USED.append((name or key, key, {"scale": scale, "ang": ang, "origin": origin, "at": at}, p))
     return p
 

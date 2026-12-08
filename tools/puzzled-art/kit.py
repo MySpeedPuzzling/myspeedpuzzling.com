@@ -8,6 +8,7 @@ every jigsaw piece of an emblem comes from `geometry.json` (pieces.py), the proj
 """
 import os
 import re
+import math
 import sys
 from pathlib import Path as FsPath
 
@@ -44,10 +45,11 @@ def check_layout():
 CANVAS = 1024
 # The icon's stroked bounding box, longer side, as a share of the canvas. Optical sizing: a square icon gets
 # SIDE_SQUARE; a tall or wide one grows with its aspect (longer / shorter side) ** SIDE_ASPECT_EXP, so all nine carry
-# about the same visual weight; always within [SIDE_MIN, SIDE_MAX] (qa.py checks 50-60 %).
-SIDE_SQUARE, SIDE_ASPECT_EXP, SIDE_MIN, SIDE_MAX = 0.555, 0.40, 0.53, 0.59
-PLATE_R = 0.455             # the round plate behind the icon, radius as a share of the canvas (466 px)
-PLATE_CLEAR = 22            # px: the icon's farthest opaque point stays this far inside the plate edge
+# about the same visual weight; always within [SIDE_MIN, SIDE_MAX] (qa.py checks 66-72 %; round 3 scaled the art
+# about 1.2x inside the plate so that inner details survive at 48 px).
+SIDE_SQUARE, SIDE_ASPECT_EXP, SIDE_MIN, SIDE_MAX = 0.685, 0.40, 0.66, 0.72
+PLATE_R = 0.48              # the round plate behind the icon, radius as a share of the canvas (492 px)
+PLATE_CLEAR = 16            # px: the icon's farthest opaque point stays this far inside the plate edge
 OUTLINE_PX = 32.0           # the navy outline (4.5 units in the icon box) on every emblem, whatever its size
                             # (3.1 % of the canvas; 1.5 px at 48 px); every other stroke scales with it
 
@@ -143,17 +145,42 @@ def _scale_strokes(inner, f):
     return re.sub(r'stroke-width="([0-9.]+)"', lambda m: f'stroke-width="{float(m.group(1)) * f:.4f}"', inner)
 
 
-def placement(icon):
+def placement(icon, raw=None):
     """(px per icon unit, stroke factor): the fitted icon (bbox longer side 80 units, centred on 50/50) scaled to its
-    optical size; every stroke rescaled so the 4.5-unit outline renders at OUTLINE_PX."""
+    optical size, then, if a corner of it would come closer than PLATE_CLEAR to the plate's edge, scaled down just
+    enough to stay inside (measured on the rendered icon); every stroke rescaled so the 4.5-unit outline renders at
+    OUTLINE_PX."""
     s = icon_side(icon) * CANVAS / illus.FIT
+    if raw is not None:
+        limit = PLATE_R * CANVAS - PLATE_CLEAR - 0.5
+        for _ in range(3):
+            far = _farthest(raw, s)
+            if far <= limit:
+                break
+            s *= limit / far
+            s = math.floor(s * 1e4) / 1e4
     return s, OUTLINE_PX / (SW * s)
+
+
+def _icon_svg(raw, s):
+    t = CANVAS / 2 - 50.0 * s                      # the fitted icon is centred on (50, 50) of its 100-unit box
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} '
+            f'{CANVAS}"><g transform="translate({t:.4f} {t:.4f}) scale({s:.6f})">'
+            f'{_scale_strokes(icon_inner(raw), OUTLINE_PX / (SW * s))}</g></svg>')
+
+
+def _farthest(raw, s):
+    import numpy as np
+    a = np.asarray(raster.render_rgba(_icon_svg(raw, s).encode(), CANVAS))[:, :, 3] > 127
+    ys, xs = np.nonzero(a)
+    c = CANVAS / 2
+    return float(np.sqrt((xs + 0.5 - c) ** 2 + (ys + 0.5 - c) ** 2).max())
 
 
 def master_svg(key, icon, plate=True):
     """The emblem master: the plate (a soft same-hue disc, no outline) + the fitted icon scaled to the canvas."""
     raw = svg_text(icon, "pz-" + key)
-    s, f = placement(icon)
+    s, f = placement(icon, raw)
     t = CANVAS / 2 - 50.0 * s                      # the fitted icon is centred on (50, 50) of its 100-unit box
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{CANVAS}" height="{CANVAS}" '
              f'viewBox="0 0 {CANVAS} {CANVAS}">']

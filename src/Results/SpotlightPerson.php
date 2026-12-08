@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CountryCode;
 
 /**
- * One person in a list of the Players page spotlight (Most active this month, Most followed, New faces), with the
+ * One person in a list of the Players page spotlight (Most followed, New faces), with the
  * precomputed numbers each list shows (docs/features/players-page/README.md).
  */
 readonly final class SpotlightPerson
@@ -23,8 +23,6 @@ readonly final class SpotlightPerson
         public int $rank,
         public DateTimeImmutable $registeredAt,
         public int $solvedTotal,
-        public int $solvesThisMonth,
-        public int $piecesThisMonth,
         public int $favoritesCount,
     ) {
     }
@@ -39,8 +37,6 @@ readonly final class SpotlightPerson
      *     list_rank: int|string,
      *     registered_at: string,
      *     solved_total: int|string,
-     *     solves_this_month: int|string,
-     *     pieces_this_month: int|string,
      *     favorites_count: int|string,
      * } $row
      */
@@ -55,8 +51,6 @@ readonly final class SpotlightPerson
             rank: (int) $row['list_rank'],
             registeredAt: new DateTimeImmutable($row['registered_at']),
             solvedTotal: (int) $row['solved_total'],
-            solvesThisMonth: (int) $row['solves_this_month'],
-            piecesThisMonth: (int) $row['pieces_this_month'],
             favoritesCount: (int) $row['favorites_count'],
         );
     }

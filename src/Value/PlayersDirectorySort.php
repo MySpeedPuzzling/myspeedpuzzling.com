@@ -10,7 +10,7 @@ namespace SpeedPuzzling\Web\Value;
  */
 enum PlayersDirectorySort: string
 {
-    // Most puzzles solved this month, ties by pieces this month
+    // Most results in the chosen period (PlayersDirectoryCriteria::$period, kind), ties by their pieces
     case Active = 'active';
     // Most recent result first, nobody without a result before anyone with one
     case Recent = 'recent';

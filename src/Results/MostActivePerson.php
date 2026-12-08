@@ -7,10 +7,11 @@ namespace SpeedPuzzling\Web\Results;
 use SpeedPuzzling\Web\Value\CountryCode;
 
 /**
- * A person on a roll this week (docs/features/players-page/README.md, "This week"): results and pieces of the last
- * 7 days, plus chips for what happened to them in those days. A summary of a person, never single results.
+ * One person in the Community page's Most active list of one period (docs/features/home-feed/phase-1-community.md):
+ * their finished results in the period (solo and every pair/team result they took part in), the pieces, and for the
+ * two recent periods chips for their moments inside it. A summary of a person, never single results.
  */
-readonly final class PlayerOnARoll
+readonly final class MostActivePerson
 {
     public const int CHIPS = 2;
 
@@ -23,7 +24,8 @@ readonly final class PlayerOnARoll
         public null|string $playerName,
         public null|CountryCode $playerCountry,
         public null|string $playerAvatar,
-        // Results solved in the last 7 days (community_player_stats.solves7d) and their pieces
+        // Equal counts and pieces share a rank (1, 2, 2, 4)
+        public int $rank,
         public int $puzzles,
         public int $pieces,
         public array $chips,
@@ -37,9 +39,10 @@ readonly final class PlayerOnARoll
      *     player_name: null|string,
      *     player_country: null|string,
      *     player_avatar: null|string,
-     *     solves7d: int|string,
-     *     pieces7d: int|string,
-     *     moments: string,
+     *     list_rank: int|string,
+     *     puzzles: int|string,
+     *     pieces: int|string,
+     *     moments: null|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -50,9 +53,10 @@ readonly final class PlayerOnARoll
             playerName: $row['player_name'],
             playerCountry: CountryCode::fromCode($row['player_country']),
             playerAvatar: $row['player_avatar'],
-            puzzles: (int) $row['solves7d'],
-            pieces: (int) $row['pieces7d'],
-            chips: PlayerMomentChip::mostNotable(PlayerMomentChip::listFromJson($row['moments']), self::CHIPS),
+            rank: (int) $row['list_rank'],
+            puzzles: (int) $row['puzzles'],
+            pieces: (int) $row['pieces'],
+            chips: $row['moments'] === null ? [] : PlayerMomentChip::mostNotable(PlayerMomentChip::listFromJson($row['moments']), self::CHIPS),
         );
     }
 }

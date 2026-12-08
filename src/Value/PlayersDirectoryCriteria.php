@@ -6,9 +6,10 @@ namespace SpeedPuzzling\Web\Value;
 
 /**
  * What the directory of puzzlers shows (docs/features/players-page/README.md, "Browse all"): the scope, four filters,
- * the order and how many cards. All of it lives in the URL - `?scope=cz&active=1&events=1&swaps=1&instagram=1&
- * sort=recent&limit=48` - so a list can be shared and the browser's back button works. Anything unknown falls back to
- * the default instead of an error, like CommunityScope.
+ * the order, the period and kind of results each card counts (the Community page's Most active full list,
+ * docs/features/home-feed/phase-1-community.md) and how many cards. All of it lives in the URL - `?scope=cz&active=1&
+ * events=1&swaps=1&instagram=1&sort=recent&period=week&kind=solo&limit=48` - so a list can be shared and the browser's
+ * back button works. Anything unknown falls back to the default instead of an error, like CommunityScope.
  */
 readonly final class PlayersDirectoryCriteria
 {
@@ -20,7 +21,7 @@ readonly final class PlayersDirectoryCriteria
     public function __construct(
         public CommunityScope $scope,
         public PlayersDirectorySort $sort = PlayersDirectorySort::Active,
-        // solved something this calendar month
+        // solved something in the last 30 days (CommunityPeriod::Month)
         public bool $activeThisMonth = false,
         // a participant of a public event
         public bool $competesInEvents = false,
@@ -29,6 +30,9 @@ readonly final class PlayersDirectoryCriteria
         // links their Instagram
         public bool $onInstagram = false,
         public int $limit = self::PAGE_SIZE,
+        // What each card counts and Most active ranks by: results in this period, all of them or solo only
+        public CommunityPeriod $period = CommunityPeriod::Month,
+        public MostActiveKind $kind = MostActiveKind::All,
     ) {
     }
 
@@ -46,6 +50,8 @@ readonly final class PlayersDirectoryCriteria
             swapsPuzzles: self::flag($query['swaps'] ?? null),
             onInstagram: self::flag($query['instagram'] ?? null),
             limit: self::limit($query['limit'] ?? null),
+            period: CommunityPeriod::fromQuery($query['period'] ?? null),
+            kind: MostActiveKind::fromQuery($query['kind'] ?? null),
         );
     }
 
@@ -92,6 +98,14 @@ readonly final class PlayersDirectoryCriteria
 
         if ($this->sort->isDefault() === false) {
             $parameters['sort'] = $this->sort->value;
+        }
+
+        if ($this->period->isDefault() === false) {
+            $parameters['period'] = $this->period->value;
+        }
+
+        if ($this->kind->isDefault() === false) {
+            $parameters['kind'] = $this->kind->value;
         }
 
         if ($this->limit !== self::PAGE_SIZE) {

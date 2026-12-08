@@ -123,6 +123,12 @@ class Notification implements EntityWithEvents
         #[JoinColumn(onDelete: 'CASCADE')]
         #[Immutable]
         public null|CompetitionParticipant $targetCompetitionParticipant = null,
+        // EventCommunityPhotosAdded: the event players added Community photos to (docs/features/galleries.md §4.8) - no
+        // actor: the organiser is never told who uploaded
+        #[ManyToOne]
+        #[JoinColumn(onDelete: 'CASCADE')]
+        #[Immutable]
+        public null|Competition $targetCompetition = null,
     ) {
         // The phone's push (docs/features/mobile-apps/push-notifications.md) - after the flush, asynchronously
         $this->recordThat(new NotificationCreated($this->id, $this->player->id, $this->type));

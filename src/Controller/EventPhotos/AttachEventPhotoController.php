@@ -131,7 +131,7 @@ final class AttachEventPhotoController extends AbstractController
      * whose answer got lost is answered "added" when tried again, never added twice (AddEventPhotoHandler). A UUIDv7
      * only, else the server makes one.
      */
-    private static function photoIdFromBrowser(string $photoId): null|string
+    public static function photoIdFromBrowser(string $photoId): null|string
     {
         if (Uuid::isValid($photoId) === false) {
             return null;

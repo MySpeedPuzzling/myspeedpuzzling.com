@@ -294,6 +294,13 @@ return App::config([
                 'limit' => 300,
                 'interval' => '1 hour',
             ],
+            // Community event photos (AttachCommunityEventPhotoController, docs/features/galleries.md §4.3), per player:
+            // a player's photos of a day at an event - photo_upload (2000/h) stays the outer ceiling
+            'event_photo_upload_community' => [
+                'policy' => 'sliding_window',
+                'limit' => 30,
+                'interval' => '1 hour',
+            ],
             // Spreadsheet imports (docs/features/data-import/upload.md): every new upload - direct or with the fallback
             // form - is up to 25 MB in our bucket. 10 an hour per player (the design's number, README "Security and
             // privacy"); signing a still running upload again does not count.

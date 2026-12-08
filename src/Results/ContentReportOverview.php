@@ -36,6 +36,8 @@ readonly final class ContentReportOverview
         public array $resultPhotos = [],
         // A reported gallery as it is now (docs/features/galleries.md §4.3) - null when it is gone or not a gallery
         public null|ReportedGallery $gallery = null,
+        // A reported event photo as it is now (docs/features/galleries.md §7) - null when it is gone or not an event photo
+        public null|ReportedEventPhoto $eventPhoto = null,
     ) {
     }
 }

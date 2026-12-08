@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
 use SpeedPuzzling\Web\Exceptions\ReportedContentNotFound;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\ReportContent;
+use SpeedPuzzling\Web\Query\GetEventPhotos;
 use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Repository\ContentReportRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -32,7 +33,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * "Report" on a profile, a result (or one of its photos) or a marketplace listing (docs/features/content-reports.md): stores the report with a
+ * "Report" on a profile, a result (or one of its photos), a marketplace listing, a gallery or an event photo
+ * (docs/features/content-reports.md): stores the report with a
  * copy of what was reported and e-mails the moderation address, so somebody looks at it soon (Apple 1.2: the developer
  * acts on reports). A second report of the same thing by the same player while the first waits changes nothing.
  */
@@ -54,6 +56,7 @@ readonly final class ReportContentHandler
         private LoggerInterface $logger,
         private GetGallery $getGallery,
         private GalleryReportProof $galleryReportProof,
+        private GetEventPhotos $getEventPhotos,
     ) {
     }
 
@@ -131,6 +134,7 @@ readonly final class ReportContentHandler
                 ReportedContentType::Result => $this->result($subjectId, $reporter, $photoPosition),
                 ReportedContentType::Listing => [...$this->listing($subjectId, $reporter), null],
                 ReportedContentType::Gallery => [...$this->gallery($subjectId, $reporter, $galleryProof), null],
+                ReportedContentType::EventPhoto => $this->eventPhoto($subjectId, $reporter),
             };
         } catch (PlayerNotFound | PuzzleSolvingTimeNotFound | SellSwapListItemNotFound) {
             throw new ReportedContentNotFound();
@@ -251,6 +255,34 @@ readonly final class ReportContentHandler
             'Title' => $gallery->title,
             'Description' => $gallery->description,
         ])];
+    }
+
+    /**
+     * A photo uploaded to an event (docs/features/galleries.md §4.3): the reporter must see it as the event's Photos page
+     * shows it to them (GetEventPhotos::seenBy() - a publicly visible event, not hidden, not held for a reveal, not their
+     * own, no block either way with its uploader), else it is not found. The copy names the event and the kind; the
+     * reported player is the Community uploader (nobody for an Official photo - it is the event's). The path is kept,
+     * so the moderators see the photo even after its uploader deleted it (the row stays while the report waits).
+     *
+     * @return array{null|Player, string, string}
+     * @throws PlayerNotFound
+     */
+    private function eventPhoto(string $photoId, Player $reporter): array
+    {
+        $photo = $this->getEventPhotos->seenBy($photoId, $reporter->id->toString());
+
+        if ($photo === null) {
+            throw new ReportedContentNotFound();
+        }
+
+        $uploader = $photo->uploaderId !== null ? $this->playerRepository->get($photo->uploaderId) : null;
+
+        return [$uploader, self::lines([
+            'Event photo' => sprintf('%s (%s)', $photo->photoId, $photo->kind->value),
+            'Event' => sprintf('%s (%s)', $photo->competitionName, $photo->competitionId),
+            'Uploaded by' => $uploader !== null ? self::playerLabel($uploader) : '(Official - the event\'s team)',
+            'Photo' => $photo->path,
+        ]), $photo->path];
     }
 
     private static function playerLabel(Player $player): string

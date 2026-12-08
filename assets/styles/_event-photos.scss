@@ -261,3 +261,38 @@
     overflow-wrap: anywhere;
     color: $gray-700;
 }
+
+// A player's upload on the Community tab (E3): the credit and its ⋯ menu on one line under the square - the credit is cut
+// with an ellipsis, the menu never (the caption hides its overflow, so the menu lives beside it, not in it)
+.ep-upload-meta {
+    display: flex;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+}
+
+.ep-upload-caption {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-overflow: ellipsis;
+}
+
+.ep-upload-menu .btn {
+    margin-top: 2px;
+    font-size: .875rem;
+    line-height: 1;
+}
+
+.ep-upload-menu form {
+    margin: 0;
+}
+
+.ep-upload-note {
+    margin-top: 2px;
+    font-size: .6875rem;
+    line-height: 1.3;
+}
+
+.ep-upload-guest {
+    margin-bottom: 1rem;
+}

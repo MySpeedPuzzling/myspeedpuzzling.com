@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Query;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\ContentReportOverview;
+use SpeedPuzzling\Web\Results\ReportedEventPhoto;
 use SpeedPuzzling\Web\Results\ReportedGallery;
+use SpeedPuzzling\Web\Value\EventPhotoKind;
 use SpeedPuzzling\Web\Value\ContentReportReason;
 use SpeedPuzzling\Web\Value\GalleryVisibility;
 use SpeedPuzzling\Web\Value\ReportedContentType;
@@ -46,7 +48,14 @@ SELECT
     reported_gallery.id IS NOT NULL AS gallery_exists,
     reported_gallery.hidden_by_moderators_at IS NOT NULL AS gallery_hidden,
     reported_gallery.visibility AS gallery_visibility,
-    reported_gallery.share_token AS gallery_token
+    reported_gallery.share_token AS gallery_token,
+    reported_photo.id AS event_photo_id,
+    reported_photo.path AS event_photo_path,
+    reported_photo.kind AS event_photo_kind,
+    reported_photo.competition_id AS event_photo_competition_id,
+    reported_photo.competition_name AS event_photo_competition_name,
+    reported_photo.hidden_at IS NOT NULL AS event_photo_hidden,
+    reported_photo.removed_by_uploader_at IS NOT NULL AS event_photo_removed
 FROM content_report cr
 LEFT JOIN player reporter ON reporter.id = cr.reporter_id
 LEFT JOIN player reported ON reported.id = cr.reported_player_id
@@ -59,6 +68,12 @@ LEFT JOIN LATERAL (
     SELECT g.id, g.hidden_by_moderators_at, g.visibility, g.share_token FROM gallery g
     WHERE cr.subject_type = 'gallery' AND g.id = CAST(cr.subject_id AS UUID)
 ) reported_gallery ON true
+LEFT JOIN LATERAL (
+    SELECT ep.id, ep.path, ep.kind, ep.competition_id, c.name AS competition_name, ep.hidden_at, ep.removed_by_uploader_at
+    FROM event_photo ep
+    JOIN competition c ON c.id = ep.competition_id
+    WHERE cr.subject_type = 'event_photo' AND ep.id = CAST(cr.subject_id AS UUID)
+) reported_photo ON true
 SQL;
 
     public function __construct(
@@ -127,6 +142,13 @@ SQL;
              *     gallery_hidden: bool,
              *     gallery_visibility: null|string,
              *     gallery_token: null|string,
+             *     event_photo_id: null|string,
+             *     event_photo_path: null|string,
+             *     event_photo_kind: null|string,
+             *     event_photo_competition_id: null|string,
+             *     event_photo_competition_name: null|string,
+             *     event_photo_hidden: null|bool,
+             *     event_photo_removed: null|bool,
              * } $row
              */
 
@@ -157,6 +179,15 @@ SQL;
                     hidden: $row['gallery_hidden'],
                     visibility: GalleryVisibility::from((string) $row['gallery_visibility']),
                     shareToken: (string) $row['gallery_token'],
+                ) : null,
+                eventPhoto: $row['event_photo_id'] !== null ? new ReportedEventPhoto(
+                    photoId: $row['event_photo_id'],
+                    path: (string) $row['event_photo_path'],
+                    kind: EventPhotoKind::from((string) $row['event_photo_kind']),
+                    competitionId: (string) $row['event_photo_competition_id'],
+                    competitionName: (string) $row['event_photo_competition_name'],
+                    hiddenByTeam: $row['event_photo_hidden'] === true,
+                    removedByUploader: $row['event_photo_removed'] === true,
                 ) : null,
             );
         }, $rows);

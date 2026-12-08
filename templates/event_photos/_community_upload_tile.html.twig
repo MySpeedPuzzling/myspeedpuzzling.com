@@ -1,0 +1,90 @@
+{#
+    One photo a player uploaded to the event's Community tab (docs/features/galleries.md §3.3, §4.3, §6.5; E3): its
+    square, its own viewer ("Report photo" in the viewer's ⋯ for whoever may report it), the uploader's credit under it
+    - their name and profile, or "A puzzler" when they are masked for this viewer (a private profile they may not see;
+    in the team's manage mode also a player in a block relation with them): no name, no id, no link, nothing in any
+    `data-*` (the stored path carries no player id either) - and a ⋯ menu:
+    - the uploader: Delete (their own token; while a report waits the photo stays as evidence, gone for everybody);
+    - the event's team: Hide from the event / Show again (the team's token);
+    - anybody else signed in: Report photo (the shared modal) and Block this player (block_by_content - also a masked
+      uploader, App Store 1.2); a guest: Report leads to sign in (the report's address as `return`).
+    Marks: the team sees "Hidden from the event" and "Shown to everybody once every puzzle is revealed"; the uploader
+    sees their own hidden photo marked ("Hidden from the event by the organiser…") - and their own held photo with no
+    mark at all (D16: nothing tells them it waits).
+
+    Variables: photo (CommunityEventPhoto), competition_id, event_name, is_team, back (this very page's address)
+#}
+{%- set viewer_id = logged_user.profile is not null ? logged_user.profile.playerId : null -%}
+{%- set credit = photo.isMasked ? 'event_photos.community.by_puzzler'|trans : player_display_name(photo.uploaderName, photo.uploaderCode) -%}
+{%- set alt = 'event_photos.community.alt'|trans({'%event%': event_name, '%player%': credit}) -%}
+{%- set report_url = path('report_content', {type: 'event_photo', subjectId: photo.id}) -%}
+{%- set may_report = not photo.mine and not photo.hidden and not photo.held and not photo.blocked -%}
+<figure class="rp-grid-item ep-team-item ep-upload-item mb-0{{ photo.hidden ? ' ep-team-item-hidden' }}"
+        data-testid="event-photos-upload-item"
+        {% if photo.hidden %}data-hidden-from-event {% endif %}{% if photo.held %}data-held-for-reveal {% endif %}data-controller="photo-viewer"
+        data-photo-viewer-platform-value="{{ is_ios() ? 'ios' : (is_android() ? 'android' : 'web') }}"
+        data-photo-viewer-texts-value="{{ {
+            more: 'result_photos.viewer.more'|trans,
+            report: 'result_photos.viewer.report'|trans,
+            close: 'forms.close'|trans,
+            previous: 'result_photos.viewer.previous'|trans,
+            next: 'result_photos.viewer.next'|trans,
+        }|json_encode }}"
+>
+    <div class="rp-tile">
+        <a class="rp-tile-link" href="{{ photo.path|thumbnail('puzzle_large') }}" data-photo-viewer-target="item" data-action="photo-viewer#open" data-thumb="{{ photo.path|thumbnail('puzzle_small') }}" data-alt="{{ alt }}" data-report-url="{{ viewer_id is not null and may_report ? report_url : '' }}">
+            <img alt="{{ alt }}" src="{{ photo.path|thumbnail('puzzle_small') }}" srcset="{{ photo.path|thumbnail('puzzle_small') }} 200w, {{ photo.path|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 180px, 128px" loading="lazy" decoding="async">
+        </a>
+        {%- if is_team and photo.hidden -%}
+            <span class="ep-team-badge" data-testid="event-photos-upload-hidden-badge">{{ 'event_photos.community.hidden_badge'|trans }}</span>
+        {%- elseif photo.held -%}
+            <span class="ep-team-badge ep-held-badge" data-testid="event-photos-held-badge">{{ 'event_photos.official.held_badge'|trans }}</span>
+        {%- endif -%}
+    </div>
+    <div class="ep-upload-meta">
+        <figcaption class="rp-grid-caption ep-upload-caption">
+            {%- if photo.isMasked -%}
+                <span data-testid="event-photos-upload-masked">{{ credit }}</span>
+            {%- else -%}
+                <a href="{{ path('player_profile', {playerId: photo.uploaderId}) }}">{{ credit }}</a>
+            {%- endif -%}
+            <span class="text-muted"> · {{ result_date(photo.uploadedAt) }}</span>
+        </figcaption>
+        <div class="dropdown ep-upload-menu">
+            <button type="button" class="btn btn-link btn-sm p-0 text-muted" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'event_photos.community.menu'|trans }}" data-testid="event-photos-upload-menu">
+                <i class="bi {{ is_android() ? 'bi-three-dots-vertical' : 'bi-three-dots' }}" aria-hidden="true"></i>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end">
+                {%- if photo.mine -%}
+                    <form method="post" action="{{ path('event_photo_delete', {photoId: photo.id}) }}" data-turbo-action="replace" data-turbo-confirm="{{ 'event_photos.community.delete_confirm'|trans }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('event_photos_upload_' ~ competition_id|lower) }}">
+                        <input type="hidden" name="return" value="{{ back }}">
+                        <button type="submit" class="dropdown-item text-danger" data-testid="event-photos-upload-delete"><i class="bi bi-trash3 me-2" aria-hidden="true"></i>{{ 'event_photos.community.delete'|trans }}</button>
+                    </form>
+                {%- endif -%}
+                {%- if is_team -%}
+                    <form method="post" action="{{ path(photo.hidden ? 'event_photo_unhide' : 'event_photo_hide', {photoId: photo.id}) }}" data-turbo-action="replace">
+                        <input type="hidden" name="_token" value="{{ csrf_token('event_photos_manage_' ~ competition_id|lower) }}">
+                        <input type="hidden" name="return" value="{{ back }}">
+                        <button type="submit" class="dropdown-item{{ photo.hidden ? '' : ' text-danger' }}" data-testid="event-photos-upload-{{ photo.hidden ? 'show' : 'hide' }}"><i class="bi bi-{{ photo.hidden ? 'eye' : 'eye-slash' }} me-2" aria-hidden="true"></i>{{ (photo.hidden ? 'event_photos.community.show_again' : 'event_photos.community.hide')|trans }}</button>
+                    </form>
+                {%- endif -%}
+                {%- if may_report -%}
+                    {%- if viewer_id is null -%}
+                        <a class="dropdown-item" href="{{ path('login', {return: report_url}) }}" rel="nofollow" data-testid="event-photos-upload-report"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'event_photos.community.report'|trans }}</a>
+                    {%- else -%}
+                        <a class="dropdown-item" href="{{ report_url }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="event-photos-upload-report"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'event_photos.community.report'|trans }}</a>
+                        <form method="post" action="{{ path('block_by_content', {type: 'event_photo', subjectId: photo.id}) }}" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Blocklist\\BlockByContentController::CSRF_TOKEN_ID')) }}">
+                            <input type="hidden" name="return" value="{{ back }}">
+                            <button type="submit" class="dropdown-item" data-testid="event-photos-upload-block"><i class="bi bi-slash-circle me-2" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>
+                        </form>
+                    {%- endif -%}
+                {%- endif -%}
+            </div>
+        </div>
+    </div>
+    {%- if photo.mine and photo.hidden and not is_team -%}
+        <p class="ep-upload-note small text-muted mb-0" data-testid="event-photos-upload-hidden-own">{{ 'event_photos.community.hidden_own'|trans }}</p>
+    {%- endif -%}
+</figure>

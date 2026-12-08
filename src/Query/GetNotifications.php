@@ -2104,6 +2104,125 @@ SELECT * FROM (
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
     WHERE notification.target_participant_link_request_id IS NOT NULL
         OR notification.target_competition_participant_id IS NOT NULL
+
+    UNION ALL
+
+    -- New Community photos at an event the reader organises (docs/features/galleries.md §4.8): target = the event, no
+    -- actor - nobody is named, so nothing of it can be hidden or masked
+    SELECT
+        notification.id AS notification_id,
+        notification.notified_at,
+        notification.read_at,
+        notification.type AS notification_type,
+        NULL::uuid AS target_player_id,
+        NULL::varchar AS target_player_name,
+        NULL::varchar AS target_player_code,
+        NULL::varchar AS target_player_country,
+        NULL::varchar AS target_player_avatar,
+        NULL::boolean AS target_player_is_private,
+        NULL::uuid AS puzzle_id,
+        NULL::varchar AS puzzle_name,
+        NULL::varchar AS manufacturer_name,
+        NULL::int AS pieces_count,
+        NULL::int AS time,
+        NULL::int AS pieces_placed,
+        NULL::int AS finished_later_seconds,
+        NULL::boolean AS first_attempt,
+        NULL::boolean AS unboxed,
+        NULL::varchar AS puzzle_image,
+        NULL::numeric AS puzzle_image_ratio,
+        NULL::varchar AS team_id,
+        NULL::varchar AS team_name,
+        NULL::uuid AS guest_link_request_id,
+        NULL::varchar AS guest_link_guest_name,
+        NULL::json AS players,
+        -- Lending fields (NULL)
+        NULL::uuid AS transfer_id,
+        NULL::varchar AS transfer_type,
+        NULL::uuid AS from_player_id,
+        NULL::varchar AS from_player_name,
+        NULL::varchar AS from_player_avatar,
+        NULL::uuid AS to_player_id,
+        NULL::varchar AS to_player_name,
+        NULL::varchar AS to_player_avatar,
+        NULL::uuid AS owner_player_id,
+        NULL::varchar AS owner_player_name,
+        NULL::uuid AS lending_puzzle_id,
+        NULL::varchar AS lending_puzzle_name,
+        NULL::varchar AS lending_puzzle_image,
+        NULL::numeric AS lending_puzzle_image_ratio,
+        NULL::varchar AS lending_manufacturer_name,
+        NULL::int AS lending_pieces_count,
+        -- Puzzle report fields (NULL)
+        NULL::uuid AS change_request_id,
+        NULL::uuid AS change_request_puzzle_id,
+        NULL::varchar AS change_request_puzzle_name,
+        NULL::varchar AS change_request_puzzle_image,
+        NULL::varchar AS change_request_rejection_reason,
+        NULL::uuid AS merge_request_id,
+        NULL::uuid AS merge_request_puzzle_id,
+        NULL::varchar AS merge_request_puzzle_name,
+        NULL::varchar AS merge_request_puzzle_image,
+        NULL::varchar AS merge_request_rejection_reason,
+        -- Rating notification fields (NULL)
+        NULL::uuid AS sold_swapped_item_id,
+        NULL::varchar AS rating_puzzle_name,
+        NULL::varchar AS rating_puzzle_image,
+        NULL::varchar AS rating_other_player_name,
+        NULL::uuid AS rating_other_player_id,
+        -- Conversation request fields (NULL)
+        NULL::uuid AS conversation_id,
+        NULL::uuid AS conversation_initiator_id,
+        NULL::varchar AS conversation_initiator_name,
+        NULL::varchar AS conversation_initiator_avatar,
+        NULL::boolean AS conversation_is_marketplace,
+        NULL::varchar AS conversation_puzzle_name,
+        NULL::varchar AS conversation_puzzle_image,
+        -- Official results fields (NULL)
+        NULL::uuid AS round_id,
+        NULL::varchar AS round_name,
+        NULL::varchar AS round_slug,
+        NULL::varchar AS round_competition_name,
+        NULL::varchar AS round_competition_slug,
+        NULL::varchar AS round_series_slug,
+        -- Partner finder request fields (NULL)
+        NULL::uuid AS partner_request_id,
+        NULL::varchar AS partner_request_kind,
+        NULL::varchar AS partner_request_note,
+        NULL::boolean AS partner_request_replied,
+        NULL::varchar AS partner_competition_name,
+        NULL::varchar AS partner_competition_slug,
+        NULL::varchar AS partner_series_slug,
+        NULL::boolean AS partner_reader_listed,
+        -- Borrow request fields (NULL)
+        NULL::uuid AS borrow_request_id,
+        NULL::int AS borrow_items_total,
+        NULL::int AS borrow_items_yes,
+        -- Listing request fields (NULL)
+        NULL::uuid AS listing_request_id,
+        NULL::int AS listing_items_total,
+        NULL::int AS listing_items_yes,
+        -- Spreadsheet import fields (NULL)
+        NULL::uuid AS import_id,
+        NULL::varchar AS import_file_name,
+        NULL::int AS import_rows_added,
+        NULL::int AS import_rows_already_yours,
+        NULL::int AS import_rows_not_added,
+        NULL::int AS import_results_taken_back,
+        NULL::varchar AS import_taken_back_reason,
+        -- Participant link fields: the event (its id, name and address) - read by the event's Community photos
+        -- notification too (PlayerNotification::isEventCommunityPhotosNotification())
+        competition.id AS participant_link_competition_id,
+        competition.name AS participant_link_competition_name,
+        competition.slug AS participant_link_competition_slug,
+        competition_series.slug AS participant_link_series_slug,
+        NULL::uuid AS participant_link_participant_id,
+        NULL::varchar AS participant_link_participant_name,
+        false AS participant_link_not_me
+    FROM page notification
+    INNER JOIN competition ON competition.id = notification.target_competition_id
+    LEFT JOIN competition_series ON competition_series.id = competition.series_id
+    WHERE notification.target_competition_id IS NOT NULL
 ) AS combined_notifications
 -- The page's own order: notified_at alone ties (a burst of notifications in one second), and a tie must not move a row
 -- past the one more asked for "Show more"

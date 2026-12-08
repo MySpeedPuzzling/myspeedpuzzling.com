@@ -3172,18 +3172,21 @@ competition_referees:
     "result": "Signaler"
     "listing": "Signaler l'annonce"
     "gallery": "Signaler la galerie"
+    "event_photo": "Signaler la photo"
   "title":
     "player": "Signaler ce joueur"
     "result": "Signaler ce résultat"
     "listing": "Signaler cette annonce"
     "photo": "Signaler cette photo"
     "gallery": "Signaler cette galerie"
+    "event_photo": "Signaler cette photo"
   "intro":
     "player": "Dites-nous ce qui ne va pas dans le profil de ce joueur - son nom, sa photo, sa description ou ses liens."
     "result": "Dites-nous ce qui ne va pas dans ce résultat ou son commentaire."
     "listing": "Dites-nous ce qui ne va pas dans cette annonce."
     "photo": "Dites-nous ce qui ne va pas avec cette photo - nous verrons de quelle photo du résultat il s'agit."
     "gallery": "Dites-nous ce qui ne va pas dans cette galerie : son titre ou sa description. Pour signaler une de ses photos, utilisez « Signaler la photo » dans la visionneuse."
+    "event_photo": "Dites-nous ce qui ne va pas avec cette photo d'un événement."
   "form":
     "reason": "Pourquoi le signalez-vous ?"
     "details": "Autre chose à nous dire ? (facultatif)"
@@ -3194,6 +3197,7 @@ competition_referees:
     "inappropriate_photo": "Image inappropriée"
     "spam": "Spam ou arnaque"
     "impersonation": "Se fait passer pour quelqu'un d'autre"
+    "privacy": "Me montre sans mon consentement"
     "other": "Autre chose"
   "what_happens": "Nous examinons chaque signalement. Si quelque chose enfreint nos règles, nous le supprimons et pouvons restreindre ou fermer le compte. Vous ne voulez plus voir ce joueur ? Vous pouvez aussi le bloquer depuis son profil."
   "submit": "Envoyer le signalement"
@@ -5353,6 +5357,8 @@ event_photos:
         share_title: "Photos de %event%"
         not_public: "Seuls vous et l'équipe de l'événement voyez cette page. Les photos apparaîtront ici une fois l'événement publié et approuvé."
         footer: "Les photos appartiennent aux joueurs qui les ont prises. Chaque joueur peut cesser de montrer les siennes à tout moment."
+        report_sign_in: "Connectez-vous pour signaler une photo."
+        report_without_account: "Vous êtes sur une photo et n'avez pas de compte ? Écrivez à %email%."
     tabs:
         aria: "Photos de l'événement"
         official: "Officielles"
@@ -5404,6 +5410,21 @@ event_photos:
         hidden_count: "1 photo masquée|%count% photos masquées"
         hide: "Masquer de l'événement"
         show_again: "Afficher à nouveau"
+        upload_title: "Ajoutez vos photos de l'événement"
+        rights: "J'ai pris ces photos ou j'ai le droit de les publier, et les personnes qui y figurent le savent."
+        private_note: "Votre profil est privé : les personnes qui ne peuvent pas le voir voient vos photos signées « Un puzzleur »."
+        sign_in: "Connectez-vous pour ajouter vos photos de l'événement"
+        limit: "Vous avez ajouté %count% photos à cet événement, le maximum pour un joueur."
+        by_puzzler: "Un puzzleur"
+        alt: "Photo de %event% par %player%"
+        hidden_own: "Masquée de l'événement par l'organisateur. Elle reste dans vos photos envoyées."
+        team_note_uploads: "Vous voyez cette page en tant qu'équipe de l'événement : vous pouvez masquer une photo ou un puzzle terminé de l'événement. Cela ne change rien ailleurs."
+        empty_hint_upload: "Ajoutez vos photos de l'événement, ou ajoutez une photo à votre résultat de cet événement et montrez-la aux autres."
+        menu: "Plus"
+        delete: "Supprimer"
+        delete_confirm: "Supprimer votre photo de l'événement ?"
+        report: "Signaler la photo"
+        held_line: "1 photo attend que les puzzles de %rounds% soient dévoilés : d'ici là, seuls l'équipe de l'événement et le joueur qui l'a ajoutée la voient.|%count% photos attendent que les puzzles de %rounds% soient dévoilés : d'ici là, seuls l'équipe de l'événement et les joueurs qui les ont ajoutées les voient."
     card:
         photos: "1 photo|%count% photos"
     event_card:
@@ -5413,6 +5434,8 @@ event_photos:
         open: "Voir les photos"
     menu:
         photos: "Photos"
+    notification:
+        added: "Nouvelles photos de la communauté à %event%"
     page_editor:
         hint: "Pour les photos de l'événement, utilisez la page Photos : les photos de puzzles terminés partagées par les joueurs y apparaissent d'elles-mêmes."
         link: "Ouvrir Photos"

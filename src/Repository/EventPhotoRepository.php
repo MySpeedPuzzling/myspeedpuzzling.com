@@ -105,6 +105,40 @@ readonly final class EventPhotoRepository
     }
 
     /**
+     * How many Community photos the player uploaded to the event - every row, also a hidden, held or removed one (the cap
+     * counts what is stored: deleting is the way to make room, docs/features/galleries.md §2.4)
+     */
+    public function countCommunityFrom(string $competitionId, string $playerId): int
+    {
+        if (Uuid::isValid($competitionId) === false || Uuid::isValid($playerId) === false) {
+            return 0;
+        }
+
+        $count = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(photo.id)')
+            ->from(EventPhoto::class, 'photo')
+            ->where('photo.competition = :competition')
+            ->andWhere('photo.communityUploader = :player')
+            ->andWhere('photo.kind = :community')
+            ->setParameter('competition', $competitionId)
+            ->setParameter('player', $playerId)
+            ->setParameter('community', EventPhotoKind::Community)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $count;
+    }
+
+    /**
+     * Whether the player uploaded a Community photo to the event before - they confirmed "I may publish these photos"
+     * then, and are not asked again (docs/features/galleries.md §4.4)
+     */
+    public function hasCommunityFrom(string $competitionId, string $playerId): bool
+    {
+        return $this->countCommunityFrom($competitionId, $playerId) > 0;
+    }
+
+    /**
      * The event's official photos in the team's order (no place yet = last, then by upload)
      *
      * @return list<EventPhoto>

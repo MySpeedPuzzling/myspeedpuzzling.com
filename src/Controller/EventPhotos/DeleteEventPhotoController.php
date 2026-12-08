@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\EventPhotos;
 
 use SpeedPuzzling\Web\Message\DeleteEventPhoto;
 use SpeedPuzzling\Web\Repository\EventPhotoRepository;
+use SpeedPuzzling\Web\Value\EventPhotoKind;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -13,8 +14,11 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
- * The event's team removes one of its Official photos (docs/features/galleries.md §4.2) - a POST with the page's token,
- * back to the page it came from. Anybody else (and every request with event photos off): not found.
+ * Removes an event photo (docs/features/galleries.md §4.2) - a POST with the page's token, back to the page it came from:
+ * - Official: the event's team (the team's token); anybody else not found;
+ * - Community (E3): its uploader (their own token - uploadTokenId(); DeleteEventPhotoHandler keeps the row as evidence
+ *   while a report about it waits); anybody else not found.
+ * Every request with event photos off: not found.
  */
 final class DeleteEventPhotoController extends AbstractEventResultPhotosVisibilityController
 {
@@ -40,11 +44,13 @@ final class DeleteEventPhotoController extends AbstractEventResultPhotosVisibili
     public function __invoke(string $photoId, Request $request): Response
     {
         $this->assertEnabled();
-        $competitionId = $this->eventPhotoRepository->get($photoId)->competition->id->toString();
-        $playerId = $this->assertTeam($competitionId, $request);
+        $photo = $this->eventPhotoRepository->get($photoId);
+        $competitionId = $photo->competition->id->toString();
+        $official = $photo->kind === EventPhotoKind::Official;
+        $playerId = $official ? $this->assertTeam($competitionId, $request) : $this->assertSignedIn($competitionId, $request);
 
         $this->messageBus->dispatch(new DeleteEventPhoto($photoId, $playerId));
 
-        return $this->back($competitionId, $request, 'official');
+        return $this->back($competitionId, $request, $official ? 'official' : 'community');
     }
 }

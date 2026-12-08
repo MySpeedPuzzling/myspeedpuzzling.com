@@ -43,7 +43,9 @@ final readonly class PushComposer
     {
         $type = $notification->notificationType;
 
-        if ($type === null) {
+        // "New community photos at …" stays in the app's list: no push in v1 (docs/features/galleries.md §4.8, Q 9) -
+        // every Notification records NotificationCreated, and no composition is how a type says "no push"
+        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded) {
             return null;
         }
 
@@ -217,6 +219,13 @@ final readonly class PushComposer
                 $type === NotificationType::ParticipantLinkRequested && $n->participantLinkCompetitionId !== null
                     ? $this->path('participants_sheet', ['competitionId' => $n->participantLinkCompetitionId, 'tab' => 'people', 'filter' => 'asks'])
                     : $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
+            ],
+            // Never pushed (forNotification() answers null first) - the text the list shows, should that ever change
+            NotificationType::EventCommunityPhotosAdded => [
+                $this->trans('event_photos.notification.added', ['%event%' => $n->participantLinkCompetitionName ?? '']),
+                $n->participantLinkCompetitionId !== null
+                    ? $this->path('event_photos_by_id', ['competitionId' => $n->participantLinkCompetitionId, 'view' => 'community'])
+                    : $notifications,
             ],
         };
 

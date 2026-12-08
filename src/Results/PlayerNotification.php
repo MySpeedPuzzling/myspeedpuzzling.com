@@ -423,6 +423,15 @@ readonly final class PlayerNotification
         ], true);
     }
 
+    /**
+     * "New community photos at {event}" (docs/features/galleries.md §4.8): the event's id, name and address ride on the
+     * participant link fields - no uploader is named
+     */
+    public function isEventCommunityPhotosNotification(): bool
+    {
+        return $this->participantLinkCompetitionId !== null && $this->notificationType === NotificationType::EventCommunityPhotosAdded;
+    }
+
     public function isBorrowRequestNotification(): bool
     {
         return $this->borrowRequestId !== null && in_array($this->notificationType, [

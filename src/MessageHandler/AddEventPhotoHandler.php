@@ -9,6 +9,7 @@ use ImagickException;
 use League\Flysystem\Filesystem;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Exceptions\EventCommunityUploadsClosed;
 use SpeedPuzzling\Web\Exceptions\EventPhotoLimitReached;
 use SpeedPuzzling\Web\Exceptions\EventPhotoNotFound;
 use SpeedPuzzling\Web\Exceptions\EventPhotoRejected;
@@ -20,6 +21,7 @@ use SpeedPuzzling\Web\Message\RecordEventPhoto;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\EventPhotoRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosFeature;
 use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosManagement;
 use SpeedPuzzling\Web\Services\ImageMetadata;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
@@ -37,10 +39,12 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  * Adds a photo uploaded in the background to an event (docs/features/galleries.md §4.2, §4.4) - outside any transaction
  * (AddEventPhoto is HandledOutsideTransaction: object storage is read and written here):
  *
- * 1. Validates before anything is read: the kind (E2: Official only - the team's, EventPhotosManagement), then whether
- *    this photo was added already (the browser makes the photo's id once and sends it with every attach of it - a
+ * 1. Validates before anything is read: the kind - Official = the team's (EventPhotosManagement); Community (E3) = any
+ *    player while Community uploads are on (EVENT_COMMUNITY_UPLOADS) and the event is publicly visible, always open
+ *    otherwise (Q 3: no closed state, no word about secret puzzles) -, then whether this photo was added already (the browser makes the photo's id once and sends it with every attach of it - a
  *    lost answer's Retry is answered "added", never added twice, also at the cap), the rights confirmation, the cap
- *    (a cheap count; RecordEventPhoto checks it again under the event's lock).
+ *    (Official: per event, Community: per player and event - a cheap count; RecordEventPhoto checks it again under the
+ *    event's lock).
  * 2. Restores the upload for this player (PhotoStash::restore() - somebody else's token is not found) and checks it like
  *    every photo of the site (FinishedPuzzlePhoto::constraint()).
  * 3. **Always** converts it to a plain JPEG (ImageOptimizer::toJpeg(): the first frame, oriented, at most PHOTO_SIZE px,
@@ -67,6 +71,7 @@ readonly final class AddEventPhotoHandler
         private PlayerRepository $playerRepository,
         private EventPhotoRepository $eventPhotoRepository,
         private EventPhotosManagement $eventPhotosManagement,
+        private EventPhotosFeature $eventPhotosFeature,
         private PhotoStash $photoStash,
         private ValidatorInterface $validator,
         private ImageOptimizer $imageOptimizer,
@@ -79,7 +84,8 @@ readonly final class AddEventPhotoHandler
     }
 
     /**
-     * @throws EventPhotosNotManageable not the event's team (or Community, which comes with E3)
+     * @throws EventPhotosNotManageable not the event's team (Official)
+     * @throws EventCommunityUploadsClosed Community uploads off, or the event not publicly visible (Community)
      * @throws EventPhotoRightsNotConfirmed
      * @throws EventPhotoLimitReached
      * @throws EventPhotoUploadNotFound
@@ -91,12 +97,11 @@ readonly final class AddEventPhotoHandler
         $player = $this->playerRepository->get($message->playerId);
 
         try {
-            if ($message->kind !== EventPhotoKind::Official) {
-                // Community uploads (any signed-in player, the hold for the uploader, masking) come with E3
-                throw new EventPhotosNotManageable();
+            if ($message->kind === EventPhotoKind::Official) {
+                $this->eventPhotosManagement->assertManages($player, $competition);
+            } elseif ($this->eventPhotosFeature->areCommunityUploadsEnabled() === false || $competition->isPubliclyVisible() === false) {
+                throw new EventCommunityUploadsClosed();
             }
-
-            $this->eventPhotosManagement->assertManages($player, $competition);
 
             if ($this->isAddedAlready($message)) {
                 // Sent again: the first attach stored it, its answer got lost on the way (a dropped connection) - added
@@ -109,10 +114,10 @@ readonly final class AddEventPhotoHandler
                 throw new EventPhotoRightsNotConfirmed();
             }
 
-            if ($this->eventPhotoRepository->countOfKind($message->competitionId, $message->kind) >= EventPhotoLimits::OFFICIAL_PER_EVENT) {
+            if ($this->isFull($message)) {
                 throw new EventPhotoLimitReached();
             }
-        } catch (EventPhotosNotManageable | EventPhotoLimitReached $refused) {
+        } catch (EventPhotosNotManageable | EventCommunityUploadsClosed | EventPhotoLimitReached $refused) {
             // Nothing this upload can become - let it go (rights not confirmed: the player may tick and send it again)
             $this->photoStash->discard($message->stashToken, $message->playerId);
 
@@ -143,7 +148,9 @@ readonly final class AddEventPhotoHandler
             throw $rejected;
         }
 
-        $path = EventPhotoLimits::pathForOfficial($message->competitionId);
+        $path = $message->kind === EventPhotoKind::Official
+            ? EventPhotoLimits::pathForOfficial($message->competitionId)
+            : EventPhotoLimits::pathForCommunity($message->competitionId);
         $this->filesystem->write($path, $jpeg, ['mimetype' => 'image/jpeg']);
 
         try {
@@ -159,7 +166,7 @@ readonly final class AddEventPhotoHandler
         } catch (\Throwable $notRecorded) {
             $this->deleteObject($path);
 
-            if ($notRecorded instanceof EventPhotoLimitReached) {
+            if ($notRecorded instanceof EventPhotoLimitReached || $notRecorded instanceof EventCommunityUploadsClosed) {
                 $this->photoStash->discard($message->stashToken, $message->playerId);
             }
 
@@ -167,6 +174,18 @@ readonly final class AddEventPhotoHandler
         }
 
         $this->photoStash->discard($message->stashToken, $message->playerId);
+    }
+
+    /**
+     * The cap, counted cheaply before the work: Official per event, Community per player and event - every stored row
+     */
+    private function isFull(AddEventPhoto $message): bool
+    {
+        if ($message->kind === EventPhotoKind::Official) {
+            return $this->eventPhotoRepository->countOfKind($message->competitionId, $message->kind) >= EventPhotoLimits::OFFICIAL_PER_EVENT;
+        }
+
+        return $this->eventPhotoRepository->countCommunityFrom($message->competitionId, $message->playerId) >= EventPhotoLimits::COMMUNITY_PER_PLAYER_PER_EVENT;
     }
 
     /**

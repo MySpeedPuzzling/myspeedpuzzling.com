@@ -5,7 +5,7 @@
     picture, no country ("As built (G3)"; with galleries on).
 #}
 <div class="list-group">
-    {% for user in blocked_users %}{% set masked = galleries and user.blocked_is_private %}
+    {% for user in blocked_users %}{% set masked = (galleries or event_photos) and user.blocked_is_private %}
         <div class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2">
             <div class="d-flex align-items-center min-width-0">
                 <div class="me-2 me-sm-3 flex-shrink-0">

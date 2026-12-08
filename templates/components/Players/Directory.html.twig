@@ -11,13 +11,10 @@
     Props: criteria (PlayersDirectoryCriteria), scopeFixed (bool - a country page: no "Where", no country on cards)
 #}
 {%- set last_month_start = this.lastMonthStart -%}
-{%- set count_period -%}
-    {%- if criteria.period.value == 'last_month' -%}
-        {{ last_month_start|format_date(pattern: 'LLLL', timezone: false) }}
-    {%- else -%}
-        {{ ('players.directory.card.period.' ~ criteria.period.value)|trans }}
-    {%- endif -%}
-{%- endset -%}
+{#- A plain string (no capture): it is a trans parameter below, escaped once there -#}
+{%- set count_period = criteria.period.value == 'last_month'
+    ? last_month_start|format_date(pattern: 'LLLL', timezone: false)
+    : ('players.directory.card.period.' ~ criteria.period.value)|trans -%}
 {%- set count_label = criteria.kind.value == 'solo' ? 'players.directory.card.solo'|trans({'%period%': count_period}) : count_period -%}
 {%- set page = computed.page -%}
 {%- set filters = [

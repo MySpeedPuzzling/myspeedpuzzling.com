@@ -42,6 +42,7 @@ const { default: OverlayController } = await import('../assets/controllers/site_
 
 
 const requests = [];
+let answerWithoutChips = false;
 const RESULTS = '<section role="group" data-site-search-group="puzzles"><a href="/en/puzzle/1" role="option" data-site-search-option data-site-search-hit id="">One</a><a href="/en/puzzle/2" role="option" data-site-search-option data-site-search-hit>Two</a></section>';
 const NONE = '<div class="ss-none"><p data-site-search-none>No matches for “zz”</p><a href="/en/puzzle-add">Add a puzzle</a></div>';
 const SUGGESTIONS = '<section class="ss-people"><a href="/en/player-profile/1" data-site-search-option>Fav</a></section>';
@@ -55,15 +56,16 @@ globalThis.fetch = window.fetch = async (url) => {
     const q = target.searchParams.get('q');
     const requested = target.searchParams.get('type') ?? 'all';
     const shown = q && q.startsWith('all') ? 'all' : requested;
-    const body = q ? (q.startsWith('zz') ? NONE : FILTERS(shown) + RESULTS) : SUGGESTIONS;
+    // One kind of results only (a players-only answer): the server sends no chips row
+    const body = q ? (q.startsWith('zz') ? NONE : (answerWithoutChips ? '' : FILTERS(shown)) + RESULTS) : SUGGESTIONS;
     return { ok: true, text: async () => body };
 };
 
 const KEY = 'msp-recent-searches:player-1';
 
-function panelMarkup(mode) {
+function panelMarkup(mode, type = '') {
     return `
-<div class="ss ss-mode-${mode}" data-controller="site-search" data-site-search-mode-value="${mode}"
+<div class="ss ss-mode-${mode}" data-controller="site-search" data-site-search-mode-value="${mode}"${type ? ` data-site-search-type-value="${type}"` : ''}
      data-site-search-results-url-value="/en/search/results" data-site-search-recent-key-value="${KEY}"
      data-site-search-remove-label-value="Remove “%query%”" data-site-search-results-label-value="Results: %count%"
      data-action="barcode-scanner:scanned->site-search#scanned">
@@ -98,7 +100,7 @@ const application = Application.start(document.documentElement);
 application.register('site-search', PanelController);
 application.register('site-search-overlay', OverlayController);
 
-async function page({ mode = 'overlay', recent = null } = {}) {
+async function page({ mode = 'overlay', recent = null, type = '' } = {}) {
     document.body.removeAttribute('data-controller');
     document.body.innerHTML = '';
     await tick();
@@ -114,7 +116,7 @@ async function page({ mode = 'overlay', recent = null } = {}) {
              <div class="ss-backdrop" id="backdrop" data-action="click->site-search-overlay#close"></div>
              <div class="ss-sheet" data-site-search-overlay-target="sheet" data-action="site-search:close->site-search-overlay#close">${panelMarkup(mode)}</div>
            </div>`
-        : panelMarkup(mode);
+        : panelMarkup(mode, type);
     document.body.setAttribute('data-controller', 'site-search-overlay');
     await tick();
     return { getControllerForElementAndIdentifier: (element, identifier) => application.getControllerForElementAndIdentifier(element, identifier), stop() {} };
@@ -577,6 +579,36 @@ const scenarios = {
         $('.ss').dispatchEvent(new window.CustomEvent('barcode-scanner:scanned', { detail: { code: '4005556123456' } }));
         assert.deepEqual(fills, ['ravensburger', '4005556123456'], 'the scanned code goes into the native field');
         assert.equal(JSON.parse(window.localStorage.getItem(KEY))[0], '4005556123456', 'and is a recent search');
+        app.stop();
+    },
+    'native from the Community page: starts on Players, a cleared search goes back to it, an answer without chips keeps it': async () => {
+        const app = await page({ mode: 'native', type: 'players' });
+        const panel = app.getControllerForElementAndIdentifier($('.ss'), 'site-search');
+
+        panel.setQuery('ann', { fromNative: true });
+        await wait(rules.DEBOUNCE_MS + 30);
+        assert.ok(requests.includes('/en/search/results?q=ann&type=players'), JSON.stringify(requests));
+
+        // A chip picked, then the field cleared: the next search starts on Players again
+        $('.ss-filter[data-type="all"]').click();
+        await wait(rules.DEBOUNCE_MS + 30);
+        panel.setQuery('', { fromNative: true });
+        requests.length = 0;
+        panel.setQuery('bob', { fromNative: true });
+        await wait(rules.DEBOUNCE_MS + 30);
+        assert.ok(requests.includes('/en/search/results?q=bob&type=players'), JSON.stringify(requests));
+
+        // Only players came back (no chips row): the next text still asks for Players
+        answerWithoutChips = true;
+        try {
+            panel.setQuery('carl', { fromNative: true });
+            await wait(rules.DEBOUNCE_MS + 30);
+            panel.setQuery('carla', { fromNative: true });
+            await wait(rules.DEBOUNCE_MS + 30);
+            assert.ok(requests.includes('/en/search/results?q=carla&type=players'), JSON.stringify(requests));
+        } finally {
+            answerWithoutChips = false;
+        }
         app.stop();
     },
 };

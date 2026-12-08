@@ -25,6 +25,8 @@
              data-tab-period="{{ option.value }}"
              {{- option != period ? ' hidden' }}
         >
+            {% set window = community_period_window(option, people.periodStart(option)) %}
+            <p class="community-window">{{ window }}</p>
             {% if list is empty %}
                 <p class="community-most-active-empty">{{ ('players.most_active.empty.' ~ option.value)|trans }}</p>
             {% else %}
@@ -59,7 +61,7 @@
                    href="{{ scopeFixed and country is not null
                         ? path('players_per_country', {countryCode: country.name}|merge(see_all_parameters)) ~ '#players-directory'
                         : path('players_directory', (country is null ? {} : {scope: country.name})|merge(see_all_parameters)) }}"
-                >{{ 'players.most_active.full_list'|trans }}<span class="visually-hidden"> - {{ include('players/_period_window.html.twig', {period: option, period_start: null}) }}</span> <span aria-hidden="true">→</span></a>
+                >{{ 'players.most_active.full_list'|trans }}<span class="visually-hidden"> - {{ window }}</span> <span aria-hidden="true">→</span></a>
             {% endif %}
         </div>
     {% endfor %}

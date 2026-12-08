@@ -44,7 +44,6 @@ $community-card-radius: .75rem;
     min-width: 0;
     max-width: 100%;
     min-height: 44px;
-    margin-left: auto;
     padding: .375rem .875rem;
     border: 1px solid $gray-300;
     border-radius: 99px;
@@ -119,24 +118,13 @@ $community-card-radius: .75rem;
     padding: .375rem 1rem .5rem;
 }
 
-.community-scope-other-label {
-    font-size: .75rem;
-    color: $community-muted;
-}
-
-// Android: M3 filter chips under the title, one tap each, "More" opens the scope sheet
+// Android: M3 filter chips under the title, one tap each, "More" opens the scope sheet. The row wraps rather than
+// scrolls, so "More" and the selected chip are never off-screen (the 16 dp row gap keeps the 48 dp targets apart)
 .community-scope-chips {
     display: flex;
-    gap: 8px;
-    margin: 0 -1rem;
-    padding: 8px 1rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
+    flex-wrap: wrap;
+    gap: 16px 8px;
+    padding: 8px 0;
 }
 
 .community-scope-chip {
@@ -147,7 +135,8 @@ $community-card-radius: .75rem;
     gap: 8px;
     height: 32px;
     padding: 0 16px;
-    border: 1px solid $gray-500;
+    // M3 outline: 3:1 on white
+    border: 1px solid $gray-600;
     border-radius: 8px;
     color: $gray-800;
     font-size: .875rem;
@@ -193,7 +182,8 @@ $community-card-radius: .75rem;
     padding: .5rem .75rem;
     border-radius: 10px;
     background: rgba(118, 118, 128, .12);
-    color: $community-muted;
+    // 4.5:1 on the grey field
+    color: $gray-700;
     font-size: 1rem;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
@@ -201,6 +191,14 @@ $community-card-radius: .75rem;
     &:hover {
         color: $gray-800;
     }
+}
+
+// Android shells without top-bar: an M3 search bar (a pill), not the iOS field
+.community-header-android .community-search-row {
+    min-height: 48px;
+    padding-inline: 1rem;
+    border-radius: 28px;
+    background: $gray-100;
 }
 
 .community-search-clear {
@@ -303,19 +301,13 @@ a.community-period-option {
     }
 }
 
-// Android: M3 single-select filter chips with a check, their own row
+// Android: M3 single-select filter chips with a check, their own row - wrapping, so the selected chip is never
+// scrolled off-screen
 .community-period-android {
     display: flex;
-    gap: 8px;
-    margin: 0 -1rem;
-    padding: 8px 1rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
+    flex-wrap: wrap;
+    gap: 16px 8px;
+    padding: 8px 0;
 
     .community-period-option {
         position: relative;
@@ -325,7 +317,7 @@ a.community-period-option {
         gap: 8px;
         height: 32px;
         padding: 0 16px;
-        border: 1px solid $gray-500;
+        border: 1px solid $gray-600;
         border-radius: 8px;
         background: none;
         color: $gray-800;
@@ -369,9 +361,9 @@ a.community-period-option {
     gap: 1rem;
 }
 
-// Every panel keeps the strip's height, so switching periods or locales never jolts the page
+// Every panel keeps the window line and the strip's height, so switching periods or locales never jolts the page
 .community-facts-panel {
-    min-height: 6.75rem;
+    min-height: 8.25rem;
 }
 
 // Phones and tablets: one sideways strip, a card always peeking; desktop: a wrapping grid
@@ -396,6 +388,11 @@ a.community-period-option {
     &:focus-visible {
         outline: 2px solid $primary;
         outline-offset: 2px;
+    }
+
+    // Tablets and landscape phones: cards of a phone's size, four or five showing with one peeking
+    @include media-breakpoint-up(md) {
+        grid-auto-columns: 11rem;
     }
 
     @include media-breakpoint-up(lg) {
@@ -425,12 +422,31 @@ a.community-period-option {
 }
 
 .community-fact-value {
+    min-width: 0;
+    overflow: hidden;
     color: $gray-900;
-    font-size: 1.625rem;
+    // Shrinks on a 320 px phone, where a card is 116 px wide ("514.768" in German, "514,8 tis." in Czech)
+    font-size: clamp(1.25rem, 6.8vw, 1.625rem);
     font-weight: $font-weight-semibold;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    text-overflow: clip;
+
+    @include media-breakpoint-up(sm) {
+        font-size: 1.625rem;
+    }
+}
+
+// The period's window in words above its cards and its Most active list ("In the last 30 days", "In November")
+.community-window {
+    margin: 0 0 .5rem;
+    color: $community-muted;
+    font-size: .8125rem;
+
+    &::first-letter {
+        text-transform: uppercase;
+    }
 }
 
 .community-fact-caption {
@@ -506,6 +522,8 @@ a.community-period-option {
 .community-most-active-list,
 .community-people-list {
     display: grid;
+    // A row never grows past the list: its one-line chips ellipsize instead
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
     margin: 0;
     padding: 0;
@@ -678,7 +696,8 @@ a.community-period-option {
 
 .community-sheet-count {
     flex: none;
-    color: $community-muted;
+    // 4.5:1 on the sheet's grey list
+    color: $gray-700;
     font-size: .875rem;
     font-variant-numeric: tabular-nums;
 }

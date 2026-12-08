@@ -1510,7 +1510,7 @@ competition_referees:
     "label": "Période"
     "week": "Semaine"
     "month": "Mois"
-    "all_time": "Tout"
+    "all_time": "Total"
     "window":
       "week": "ces 7 derniers jours"
       "month": "ces 30 derniers jours"
@@ -1551,14 +1551,14 @@ competition_referees:
     "world_share":
       "value": "%share% %"
       "caption": "des puzzles du monde"
-      "sentence": "%share% % des puzzles du monde %window% ont été terminés en %country%"
+      "sentence": "%share% % des puzzles du monde %window% ont été terminés dans le pays %country%"
     "upcoming_events": "{1}1 événement à venir|]1,Inf[%number% événements à venir|{0}Aucun événement à venir"
     "empty": "Aucun puzzle terminé %window% pour l’instant."
     "below_floor":
-      "week": "Moins de 5 puzzleurs de %country% ont été actifs ces 7 derniers jours."
-      "month": "Moins de 5 puzzleurs de %country% ont été actifs ces 30 derniers jours."
-      "last_month": "Moins de 5 puzzleurs de %country% ont été actifs en %month%."
-      "all_time": "Jusqu’ici, moins de 5 puzzleurs de %country% ont terminé un puzzle."
+      "week": "Moins de 5 puzzleurs du pays %country% ont été actifs ces 7 derniers jours."
+      "month": "Moins de 5 puzzleurs du pays %country% ont été actifs ces 30 derniers jours."
+      "last_month": "Moins de 5 puzzleurs du pays %country% ont été actifs en %month%."
+      "all_time": "Jusqu’ici, moins de 5 puzzleurs du pays %country% ont terminé un puzzle."
   "most_active":
     "title": "Les plus actifs"
     "title_country": "Les plus actifs : %country%"

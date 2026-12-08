@@ -73,7 +73,7 @@
                     </a>
                     <div class="dropdown-divider"></div>
                     <form method="get" action="{{ path('players') }}" class="community-scope-other">
-                        <label class="community-scope-other-label" for="players-scope-select">{{ 'players.scope.another'|trans }}</label>
+                        <label class="visually-hidden" for="players-scope-select">{{ 'players.scope.another'|trans }}</label>
                         {{ include('players/_country_select.html.twig', {
                             id: 'players-scope-select',
                             name: 'scope',
@@ -91,23 +91,23 @@
     </div>
 
     {% if platform == 'android' %}
-        {# M3 filter chips, one tap each; "More" opens the scope sheet (a native modal: system Back closes it) #}
+        {# M3 filter chips, one tap each - a selected chip shows the check in place of its globe/flag; the row wraps, so
+           "More" (the scope sheet, a native modal: system Back closes it) is never scrolled off-screen #}
         <nav class="community-scope-chips" aria-label="{{ 'players.scope.label'|trans }}">
             <a href="{{ path('players') }}" class="community-scope-chip"{% if scope.isWorld %} aria-current="page"{% endif %}>
-                {%- if scope.isWorld %}<i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i>{% endif -%}
-                <i class="bi bi-globe2" aria-hidden="true"></i>{{ 'players.scope.world'|trans }}
+                {%- if scope.isWorld %}<i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i>{% else %}<i class="bi bi-globe2" aria-hidden="true"></i>{% endif -%}
+                {{ 'players.scope.world'|trans }}
             </a>
             {% if home_country is not null %}
                 {% set is_home = scope.country == home_country %}
                 <a href="{{ path('players', {scope: home_country.name}) }}" class="community-scope-chip"{% if is_home %} aria-current="page"{% endif %}{% if pushed_country and not is_home %} data-turbo-action="replace"{% endif %}>
-                    {%- if is_home %}<i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i>{% endif -%}
-                    <i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i><span class="community-scope-chip-name">{{ home_country.localizedName(locale) }}</span>
+                    {%- if is_home %}<i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i>{% else %}<i class="shadow-custom fi fi-{{ home_country.name }}" aria-hidden="true"></i>{% endif -%}
+                    <span class="community-scope-chip-name">{{ home_country.localizedName(locale) }}</span>
                 </a>
             {% endif %}
             {% if scope.country is not null and scope.country != home_country %}
                 <a href="{{ path('players', {scope: scope.country.name}) }}" class="community-scope-chip" aria-current="page">
-                    <i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i>
-                    <i class="shadow-custom fi fi-{{ scope.country.name }}" aria-hidden="true"></i><span class="community-scope-chip-name">{{ scope.country.localizedName(locale) }}</span>
+                    <i class="bi bi-check2 community-scope-chip-check" aria-hidden="true"></i><span class="community-scope-chip-name">{{ scope.country.localizedName(locale) }}</span>
                 </a>
             {% endif %}
             <a href="{{ path('players_scope', scope.queryValue is null ? {} : {from: scope.queryValue}) }}" class="community-scope-chip" data-testid="community-scope-more">

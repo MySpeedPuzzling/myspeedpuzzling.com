@@ -23,7 +23,6 @@ readonly final class GetSpotlightPeople
     // Rows per list: five shown, five more behind "Show more"
     public const int LIMIT = 10;
 
-
     // New faces: registered within this many days, with at least one result
     public const int NEW_FACES_DAYS = 14;
 

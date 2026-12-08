@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\MostActivePeople;
@@ -105,7 +106,9 @@ SELECT
     top.player_avatar,
     top.puzzles,
     top.pieces,
-    {$moments} AS moments
+    {$moments} AS moments,
+    -- The window the cron counted the list in (the world's row of community_period_stats): Last month's label
+    (SELECT cps.period_start FROM community_period_stats cps WHERE cps.scope = 'world' AND cps.period = '{$period->value}') AS period_start
 FROM (
     SELECT people.*, people.{$puzzles} AS puzzles, people.{$pieces} AS pieces
     FROM people
@@ -148,6 +151,7 @@ ORDER BY period, list_position
 SQL;
 
         $byPeriod = [];
+        $periodStarts = [];
 
         foreach ($this->database->executeQuery($query, $parameters)->fetchAllAssociative() as $row) {
             /**
@@ -163,13 +167,19 @@ SQL;
              *     puzzles: int|string,
              *     pieces: int|string,
              *     moments: null|string,
+             *     period_start: null|string,
              * } $row
              */
             $period = $row['period'];
-            unset($row['period'], $row['list_position']);
+
+            if ($row['period_start'] !== null) {
+                $periodStarts[$period] ??= new DateTimeImmutable($row['period_start']);
+            }
+
+            unset($row['period'], $row['list_position'], $row['period_start']);
             $byPeriod[$period][] = MostActivePerson::fromDatabaseRow($row);
         }
 
-        return new MostActivePeople($byPeriod);
+        return new MostActivePeople($byPeriod, $periodStarts);
     }
 }

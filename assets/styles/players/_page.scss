@@ -47,6 +47,7 @@
 
 .players-person-main {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
     min-width: 0;
 }
@@ -67,6 +68,11 @@
 }
 
 .players-person-chip {
+    // A pill stays one line: a long chip ("Nouveau meilleur temps en 500 pièces") ellipsizes rather than wrapping inside
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-size: .75rem;
     padding: .0625rem .5rem;
     border-radius: 99px;

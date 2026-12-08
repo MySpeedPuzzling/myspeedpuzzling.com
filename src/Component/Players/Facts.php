@@ -67,7 +67,8 @@ final class Facts
     }
 
     /**
-     * A big number shortened for a card: 13.6M, 236K (in the page's locale); below ten thousand the whole number.
+     * A big number shortened for a card: 13.6M, 515K (in the page's locale); below ten thousand the whole number. A
+     * leading part of three digits drops its decimal ("515 tis.", not "514,8 tis."), so the value fits a 320 px card.
      */
     public function compactNumber(int $number): string
     {
@@ -75,7 +76,13 @@ final class Facts
             return PlainNumber::format($number);
         }
 
-        $formatted = MessageFormatter::formatMessage(Locale::getDefault(), '{0, number, ::compact-short .#}', [$number]);
+        $locale = Locale::getDefault();
+        $formatted = MessageFormatter::formatMessage($locale, '{0, number, ::compact-short .#}', [$number]);
+
+        // Three or more digits before the decimal ("514,8 tis.", "1361.2万"): whole units only
+        if (is_string($formatted) && preg_match('/\d{3}[.,]\d/u', $formatted) === 1) {
+            $formatted = MessageFormatter::formatMessage($locale, '{0, number, ::compact-short precision-integer}', [$number]);
+        }
 
         return is_string($formatted) ? $formatted : PlainNumber::format($number);
     }

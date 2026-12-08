@@ -1858,7 +1858,7 @@ competition_referees:
     "title": "最もアクティブ"
     "title_country": "%country%で最もアクティブ"
     "value": "{0}パズルなし|]0,Inf[%count%個のパズル"
-    "kind_label": "数える結果"
+    "kind_label": "集計対象"
     "all": "すべて"
     "solo": "ソロ"
     "full_list": "すべて見る"

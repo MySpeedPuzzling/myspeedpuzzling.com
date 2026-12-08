@@ -73,11 +73,11 @@
         {% if country is null %}
             <a href="{{ path('ladder') }}">{{ 'players.spotlight.fastest_world'|trans }} <span aria-hidden="true">→</span></a>
         {% elseif is_member %}
-            <a href="{{ path('ladder_country', {countryCode: country.name}) }}">{{ 'players.spotlight.fastest_country'|trans({'%country%': country.value}) }} <span aria-hidden="true">→</span></a>
+            <a href="{{ path('ladder_country', {countryCode: country.name}) }}">{{ 'players.spotlight.fastest_country'|trans({'%country%': country.localizedName(app.request.locale)}) }} <span aria-hidden="true">→</span></a>
         {% else %}
             {# The country leaderboard is for members: the lock says so up front and the tap opens the members modal #}
             <a href="{{ path('ladder_country', {countryCode: country.name}) }}" data-bs-toggle="modal" data-bs-target="#membersExclusiveModal">
-                {{- 'players.spotlight.fastest_country'|trans({'%country%': country.value}) }}
+                {{- 'players.spotlight.fastest_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
                 <i class="ci-locked" aria-hidden="true"></i><span class="visually-hidden">{{ 'players.spotlight.members_only'|trans }}</span>
             </a>
         {% endif %}
@@ -88,7 +88,7 @@
                 {%- if country is null -%}
                     {{ 'players.spotlight.browse_world'|trans }}
                 {%- else -%}
-                    {{ 'players.spotlight.browse_country'|trans({'%country%': country.value}) }}
+                    {{ 'players.spotlight.browse_country'|trans({'%country%': country.localizedName(app.request.locale)}) }}
                 {%- endif %} <span aria-hidden="true">→</span>
             </a>
         {% endif %}

@@ -158,9 +158,19 @@ route; web: dropdown at every width).
 - **Busiest day**:
   - Week: the **date** with the most puzzles ("Sat 5 Dec", its own caption key).
   - Month and Last month: the **weekday** ranked by its average per occurrence in the window (a 30/31-day window has
-    some weekdays five times; raw counts would favour them).
+    some weekdays five times; raw counts would favour them). As built, Month's weekday looks at the **last 28 full
+    days** (today, not over yet, left out): every weekday exactly four times. The 30-day window starts at the run's time
+    of day, so its first date holds no finished day and must not count as an occurrence. Its sentence still says "in
+    the last 30 days" (the panel's window); the 28 days are inside it.
   - All time: not shown (always the weekend).
-  - Clock: UTC days for the World, the country's main time zone (`CountryCode::defaultTimezone()`) for a country.
+  - The day of a result is **its own finished day as entered** - `finished_at` is a calendar day at 00:00 and is never
+    converted (player-timezone.md); converting it moved every result west of UTC to the day before. Only a result
+    without `finished_at` falls back to its `tracked_at` moment, on the scope's calendar: UTC for the World, the
+    country's main time zone (`CountryCode::defaultTimezone()`) for a country. "Today" for leaving it out is the UTC
+    date, so for a country west of UTC the last of the 28 days can still be running for a few hours.
+  - Only results known to their day count (`day_at`): an import known to its month stands on the 1st
+    (date-precision.md) and would make that weekday the busiest. Puzzles, pieces and hours of Last month still count
+    it.
 - **Favourite piece count**: the piece count with the most puzzles finished in the period, with its share.
 - **Country rank / share** (country only): rank among countries by puzzles finished in the period, and its share of the
   World's puzzles.
@@ -628,8 +638,10 @@ Where the build differs from the plan above, and why:
 - **Most active renders before the first cron run.** The All lists read columns that already exist (`solves7d`,
   `solves30d`, `solves_last_month`, `solved_total`); only the tie-break on `pieces30d` is 0 for those minutes. The
   Solo columns of the full list are 0 until the run.
-- **"Small community" note from the period facts**: shown under Month for a country with 5-14 active people
-  (`CommunityPeriodFacts::isSmallCommunity()`, the same people as `active30d`). The "growing +N %" variant is gone - it
+- **"Small community" note from the period facts**: shown under the period panels, on every period, for a country with
+  5-14 people active in the last 30 days (`CommunityPeriodFacts::isSmallCommunity()` of the Month row, the same people
+  as `active30d`) - its text names its own window, and a note inside the Month panel only made a period switch move
+  the page. The "growing +N %" variant is gone - it
   needed `community_scope_stats` (a 7th statement on the country page) - and the note never shows below the privacy
   floor.
 - **The scope sheet** is `/native/{_locale}/community/scope` (route `players_scope`), so its exact path pattern can't
@@ -638,6 +650,18 @@ Where the build differs from the plan above, and why:
   the shells yet** (gate before the PR leaves draft).
 - **Countries and Cup keep their windows and their captions as they were**: the Cup's tabs name the month ("December
   so far" / "November final"), the country tiles end with "Active: solved a puzzle in the last 30 days."
+- **The window in words is visible** (review 2026-12-08): every Facts panel and every Most active panel starts with a
+  muted line ("In the last 30 days", "In November", "Since 2019") from `community_period_window()`
+  (`CommunityPeriodTwigExtension`, a plain string - handed to `trans` it is escaped once, so "jusqu'ici" never reaches
+  a screen reader as `jusqu&#039;ici`). Last month's start comes from the stored row (Most active reads the world's
+  `community_period_stats.period_start` in its one statement), the app's clock only before the first run.
+- **Cards at 320 px**: the value shrinks (`clamp(1.25rem, 6.8vw, 1.625rem)` below 576 px) and a compact number with
+  three digits before its decimal drops the decimal ("515 tis.", "1361万"); German has no short form for thousands and
+  prints "514.768". From 768 px the strip's cards are 11 rem wide (four or five showing, one peeking).
+- **Android chip rows wrap** (scope and period): "More" and the selected chip are never scrolled off-screen; a selected
+  chip shows the check in place of its globe/flag (one leading glyph each); outlines `$gray-600` (3:1). Shells without
+  `top-bar` get an M3 pill search bar, not the iOS field.
+- **Moment chips in a Most active row** stay one-line pills (ellipsized, full text in `title` and for screen readers).
 - **Review (store) accounts** are counted as new puzzlers - they have no marker (a handful).
 - **Statement budget**: Community page 5 (guest), country page 6, the sheet 1, the directory 2 - as planned.
 - **Translations**: `players.most_active.title_country` reads "Am aktivsten: %country%" / "Les plus actifs : %country%"

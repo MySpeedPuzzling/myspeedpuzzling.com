@@ -6,7 +6,8 @@
     A country with fewer than 5 people active in a period gets one calm line for that period and no number at all -
     not in a hidden panel, an attribute or an accessible name (CommunityPeriodFacts::isBelowPrivacyFloor()).
     Until the cron computed the scope (the first minutes after a deploy) only the switch renders. A country with 5-14
-    active people gets the "small community" note under its Month panel (encouragement, not privacy).
+    people active in the last 30 days gets the "small community" note under the panels, on every period (encouragement,
+    not privacy).
 #}
 {% set facts = this.facts %}
 {% set country = scope.country %}
@@ -28,7 +29,7 @@
         {% set upcoming_events = this.upcomingEvents %}
         {% for option in this.periods %}
             {% set row = facts.forPeriod(option) %}
-            {% set window = include('players/_period_window.html.twig', {period: option, period_start: row.periodStart}) %}
+            {% set window = community_period_window(option, row.periodStart) %}
             <div class="community-facts-panel"
                  id="community-facts-{{ option.value }}"
                  role="tabpanel"
@@ -37,6 +38,9 @@
                  data-tab-period="{{ option.value }}"
                  {{- option != period ? ' hidden' }}
             >
+                {# The window in words, visible on every panel (the same height on each): the cards' captions don't
+                   repeat it, and "Month" (30 days) is not December #}
+                <p class="community-window">{{ window }}</p>
                 {% if row.belowPrivacyFloor %}
                     <p class="community-facts-note">
                         {%- if option.value == 'last_month' -%}
@@ -98,16 +102,18 @@
                         {% endfor %}
                     </ul>
                 {% endif %}
-
-                {# A small country is a community at its start (a tone note, from 5 active people - the privacy floor - to 14) #}
-                {% if option.value == 'month' and row.smallCommunity %}
-                    <p class="community-facts-small">
-                        <strong>{{ 'players.spotlight.small.title'|trans }}</strong>
-                        {{ 'players.spotlight.small.active'|trans({'%count%': row.puzzlers, '%country%': country.localizedName(app.request.locale)}) }}
-                    </p>
-                {% endif %}
             </div>
         {% endfor %}
+
+        {# A small country is a community at its start (a tone note, from 5 active people - the privacy floor - to 14).
+           Outside the period panels: its text names its own window (30 days), and a period switch must not move the page #}
+        {% set month_row = facts.forPeriod(enum('SpeedPuzzling\\Web\\Value\\CommunityPeriod').Month) %}
+        {% if month_row is not null and month_row.smallCommunity %}
+            <p class="community-facts-small">
+                <strong>{{ 'players.spotlight.small.title'|trans }}</strong>
+                {{ 'players.spotlight.small.active'|trans({'%count%': month_row.puzzlers, '%country%': country.localizedName(app.request.locale)}) }}
+            </p>
+        {% endif %}
 
         {% if upcoming_events > 0 %}
             <p class="community-facts-events">

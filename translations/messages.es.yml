@@ -1480,7 +1480,7 @@ competition_referees:
     "label": "Periodo"
     "week": "Semana"
     "month": "Mes"
-    "all_time": "Todo"
+    "all_time": "Total"
     "window":
       "week": "en los últimos 7 días"
       "month": "en los últimos 30 días"

@@ -205,6 +205,11 @@ final class PlayersControllerTest extends WebTestCase
         self::assertSame('/en/puzzlers/all', $crawler->filter('#community-most-active-month .community-see-all')->attr('href'));
         self::assertSame('/en/puzzlers/all?period=all_time', $crawler->filter('#community-most-active-all_time .community-see-all')->attr('href'));
 
+        // Last month names the closed month (September at the frozen clock), visibly and in "See all"'s hidden text
+        self::assertSame('in September', trim($crawler->filter('#community-most-active-last_month .community-window')->text()));
+        self::assertSame('in September', trim($crawler->filter('#community-facts-last_month .community-window')->text()));
+        self::assertSame('- in September', trim($crawler->filter('#community-most-active-last_month .community-see-all .visually-hidden')->text()));
+
         $crawler = $browser->request('GET', '/en/puzzlers?scope=cz');
         self::assertSame('/en/puzzlers/all?scope=cz&period=all_time', $crawler->filter('#community-most-active-all_time .community-see-all')->attr('href'));
     }

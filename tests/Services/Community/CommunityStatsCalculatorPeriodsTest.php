@@ -17,6 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * Countries no fixture player lives in (Iceland, Portugal, New Zealand) keep the numbers exact; the world is compared
  * before and after. The clock is frozen at TestClock::FROZEN_NOW (Wednesday 2026-10-14 12:00 UTC): the week is
  * 7-14 Oct, the month 14 Sep - 14 Oct, last month September 2026 (five Tuesdays and Wednesdays, four Sundays).
+ * Results are stored as production stores them: finished_at a calendar day at 00:00 (never converted), tracked_at the
+ * moment. Month's busiest weekday looks at the last 28 full days (16 Sep - 13 Oct).
  */
 final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
 {
@@ -176,7 +178,7 @@ final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
         }
 
         // Today is not over: it is in no weekday's average
-        foreach (range(1, 5) as $ignored) {
+        for ($i = 0; $i < 5; $i++) {
             $this->addResult(tracker: $iceland, at: '2026-10-14 00:00:00', seconds: 1000);
         }
 
@@ -197,7 +199,7 @@ final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
         }
 
         // An import known to September only stands on Tuesday 1 September
-        foreach (range(1, 10) as $ignored) {
+        for ($i = 0; $i < 10; $i++) {
             $this->addResult(tracker: $iceland, at: '2026-09-01 00:00:00', seconds: 1000, precision: 'month');
         }
 

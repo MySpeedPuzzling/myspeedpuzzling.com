@@ -1521,7 +1521,7 @@ competition_referees:
     "label": "Období"
     "week": "Týden"
     "month": "Měsíc"
-    "all_time": "Vše"
+    "all_time": "Celkem"
     "window":
       "week": "za posledních 7 dní"
       "month": "za posledních 30 dní"
@@ -1552,7 +1552,7 @@ competition_referees:
       "sentence": "Nejrušnější den: %date%"
     "busiest_weekday":
       "caption": "nejrušnější den v týdnu"
-      "sentence": "%day% byl nejrušnější den v týdnu %window%"
+      "sentence": "Nejrušnější den v týdnu %window%: %day%"
     "favourite_pieces":
       "caption": "nejoblíbenější počet dílků · %share% % puzzlí"
       "sentence": "%pieces% dílků byl nejoblíbenější počet dílků %window%: %share% % puzzlí"

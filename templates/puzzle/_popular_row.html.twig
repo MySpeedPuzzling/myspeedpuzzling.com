@@ -30,7 +30,14 @@
             </span>
         </span>
 
-        <a class="popular-row-name" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>
+        {#- In an app with the long-press menu (bridge component `link-menu`, native-chrome.md "Link menu") the row's own
+            actions - the ⋯ menu's first two - join the shell's Open / Copy / Share. Both shells read this attribute: iOS
+            from the pressed link's address, Android from the long-pressed link itself. -#}
+        <a class="popular-row-name" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"
+            {%- if native_bridge_component('link-menu') %} data-native-link-menu-actions="{{ [
+                {title: 'add_solving'|trans, url: path('puzzle_add', {puzzleId: puzzle.puzzleId}), icon: 'add'},
+                {title: 'start_solving'|trans, url: path('stopwatch_puzzle', {puzzleId: puzzle.puzzleId}), icon: 'stopwatch'},
+            ]|json_encode }}"{% endif %}>{{ puzzle.puzzleName }}</a>
 
         {# The brand links its hub (the catalogue's cross-links, docs/features/seo) - quiet, like the text around it #}
         <span class="popular-row-meta">

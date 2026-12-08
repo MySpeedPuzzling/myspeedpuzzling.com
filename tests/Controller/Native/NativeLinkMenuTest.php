@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Services\Native\NativePathConfiguration;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The long-press link menu (docs/features/mobile-apps/native-chrome.md "Link menu", bridge component `link-menu`):
@@ -112,6 +113,36 @@ final class NativeLinkMenuTest extends WebTestCase
         // The testers' builds and the web: nothing
         foreach ([self::ANDROID_WITHOUT_MENU, 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'] as $userAgent) {
             self::assertStringNotContainsString('native-link-menu', $this->page($page, $userAgent));
+        }
+    }
+
+    /**
+     * A popular row's name link carries the ⋯ menu's first two actions for the shell's menu - only in a shell with the
+     * component (`puzzle/_popular_row.html.twig`)
+     */
+    public function testAPopularRowGivesTheShellItsActions(): void
+    {
+        foreach ([self::IOS_WITH_MENU, self::ANDROID_WITH_MENU] as $userAgent) {
+            $crawler = new Crawler($this->page('/en/puzzle', $userAgent));
+            $links = $crawler->filter('a.popular-row-name[data-native-link-menu-actions]');
+            self::assertGreaterThan(0, $links->count());
+            self::assertCount($crawler->filter('a.popular-row-name')->count(), $links);
+
+            $link = $links->first();
+            $puzzleId = (string) preg_replace('#^/en/puzzle/#', '', (string) $link->attr('href'));
+            /** @var list<array{title: string, url: string, icon: string}> $actions */
+            $actions = json_decode((string) $link->attr('data-native-link-menu-actions'), true, flags: JSON_THROW_ON_ERROR);
+
+            self::assertSame([
+                ['title' => 'Add solving', 'url' => "/en/puzzle-add/{$puzzleId}", 'icon' => 'add'],
+                ['title' => 'Start solving', 'url' => "/en/puzzle-stopwatch/{$puzzleId}", 'icon' => 'stopwatch'],
+            ], $actions);
+        }
+
+        foreach ([self::ANDROID_WITHOUT_MENU, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'] as $userAgent) {
+            $crawler = new Crawler($this->page('/en/puzzle', $userAgent));
+            self::assertGreaterThan(0, $crawler->filter('a.popular-row-name')->count());
+            self::assertCount(0, $crawler->filter('[data-native-link-menu-actions]'));
         }
     }
 

@@ -2151,6 +2151,24 @@ inlined into every page would cost ~8 KB per page; the path configuration is fet
 
 Shared and copied addresses drop the app's flow parameters `return` and `return_title` (links of the site only).
 
+**A link's own actions (2026-12-08, Jan: "add the long press" for the puzzle rows):** a link may carry
+`data-native-link-menu-actions` - JSON `[{title, url, icon}]`, rendered by the server only for a shell advertising
+`link-menu`, titles from the site's translations (no new native strings). Today only a popular row of `/puzzle`
+(`puzzle/_popular_row.html.twig`, its name link stretched over the row): **Add solving** and **Start solving**, the
+first two of its ⋯ menu (which stays - it holds the collection actions, and older builds have nothing else).
+
+| | iOS | Android |
+|---|---|---|
+| Where the actions come from | WebKit gives the shell only the address: `UIController` asks the page (`callAsyncJavaScript`, `LinkMenu.pageActionsScript`, the first link with that address and the attribute) before it answers WebKit; no answer or a failed script = no actions | `native_link_menu_controller.js` sends them with `show` as `actions` (absolute URLs of the page's site, at most 3) |
+| Looks like | A group of their own between Open and Copy Link / Share… (`plus.circle`, `stopwatch`) | Rows under Open (`add_circle_outline`, `timer`), as Open, Copy link, Share |
+| Picked | `Navigator.route(url)`, as Open | `navigator.route(url)` - the same route decisions as a visit |
+
+Both shells check them again (`LinkMenu.pageActions()` / `LinkMenuUrls.pageActions()`): a non-empty title of at most
+60 characters, an http(s) address of the app's own site, at most three; icons only from the shell's own set (`add`,
+`stopwatch`), anything else gets none. A build with `link-menu` but without this code shows the plain three items.
+Tests: `NativeLinkMenuTest::testAPopularRowGivesTheShellItsActions`, iOS `LinkMenuTests`, Android `LinkMenuUrlsTest`,
+iOS walk `LinkMenuWalkTests::testAPopularRowOffersItsActions`.
+
 **Unchanged on purpose:** a long press on a button, a tab, a menu row or a link the page excludes does what it did
 before (on iOS WebKit treats a long press without a menu as a tap when the finger lifts - the same with the old build,
 compared on the simulator). One difference: on iOS a long press on a link the *path configuration* refuses (a plain

@@ -64,9 +64,14 @@ final class UIController: WKUIController {
             completionHandler(LinkMenu.none)
             return
         }
-        completionHandler(LinkMenu.configuration(for: url, open: { [weak self] in self?.open($0) }, share: { [weak self, weak webView] in
-            self?.share($0, from: webView)
-        }))
+        // The link's own actions live in the page (a puzzle row's Add solving, Start solving): asked for before the menu
+        // shows - WebKit waits for the answer, and every path answers once (no link or a failed script: no actions)
+        webView.callAsyncJavaScript(LinkMenu.pageActionsScript, arguments: ["href": url.absoluteString], in: nil, in: .defaultClient) { [weak self, weak webView] result in
+            let actions = LinkMenu.pageActions(json: (try? result.get()) as? String, pageURL: webView?.url, baseURL: Environment.baseURL)
+            completionHandler(LinkMenu.configuration(for: url, actions: actions, open: { [weak self] in self?.open($0) }, share: { [weak self, weak webView] in
+                self?.share($0, from: webView)
+            }))
+        }
     }
 
     /// A tap on the lifted link opens it, as Open does

@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -16,6 +17,7 @@ import dev.hotwire.core.bridge.Message
 import dev.hotwire.core.config.Hotwire
 import dev.hotwire.navigation.destinations.HotwireDestination
 import java.net.URI
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -26,7 +28,9 @@ import org.json.JSONObject
  * sends `show` only for those, `_native-app.scss`); this checks the address: http(s) only, and for the app's own site
  * the path configuration's `link_menu: false` (NativePathConfiguration). Open replies to the page, which clicks the
  * link - the same visit as a tap. Copy link: the system clipboard (Android 13+ confirms it itself, older ones get a
- * toast). Share: the system share sheet (ShareComponent's).
+ * toast). Share: the system share sheet (ShareComponent's). A link's own actions (`actions` [{title, url, icon}] - a
+ * puzzle row's Add solving and Start solving) come after Open, checked by LinkMenuUrls.pageActions() and routed by the
+ * navigator as any visit.
  */
 class LinkMenuComponent(
     name: String,
@@ -43,6 +47,7 @@ class LinkMenuComponent(
         }
         val url = data.optString("url")
         val title = data.optString("title").trim()
+        val actions = LinkMenuUrls.pageActions(pageActionsOf(data.optJSONArray("actions")), BuildConfig.BASE_URL)
         val fragment = delegate.destination.fragment
         val activity = fragment.activity ?: return
         val offered = LinkMenuUrls.offersMenu(url, BuildConfig.BASE_URL) {
@@ -53,10 +58,19 @@ class LinkMenuComponent(
 
         // The long press landed: the system's own long-press tick, as a native list's context menu gives
         fragment.view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        show(activity, url, title)
+        show(activity, url, title, actions)
     }
 
-    private fun show(activity: Activity, url: String, title: String) {
+    private fun pageActionsOf(array: JSONArray?): List<LinkMenuUrls.PageAction> {
+        if (array == null) return emptyList()
+        return (0 until array.length()).mapNotNull { index ->
+            array.optJSONObject(index)?.let {
+                LinkMenuUrls.PageAction(it.optString("title"), it.optString("url"), it.optString("icon"))
+            }
+        }
+    }
+
+    private fun show(activity: Activity, url: String, title: String, actions: List<LinkMenuUrls.PageAction>) {
         val shareable = LinkMenuUrls.shareable(url, BuildConfig.BASE_URL)
         val sheet = BottomSheetDialog(activity)
         val view = LayoutInflater.from(activity).inflate(R.layout.msp_link_menu, null)
@@ -74,6 +88,19 @@ class LinkMenuComponent(
                 replyTo("show", """{"action":"open"}""")
             }
         }
+        // The link's own actions under Open, in the page's order - a tap routes as a visit would
+        val list = view as LinearLayout
+        var at = list.indexOfChild(view.findViewById(R.id.msp_link_menu_open)) + 1
+        actions.forEach { action ->
+            val row = LayoutInflater.from(activity).inflate(R.layout.msp_link_menu_row, list, false) as TextView
+            row.text = action.title
+            row.setCompoundDrawablesRelativeWithIntrinsicBounds(iconOf(action.icon), 0, 0, 0)
+            row.setOnClickListener {
+                sheet.dismiss()
+                delegate.destination.navigator.route(action.url)
+            }
+            list.addView(row, at++)
+        }
         view.findViewById<TextView>(R.id.msp_link_menu_copy).setOnClickListener {
             sheet.dismiss()
             copy(activity, shareable, title)
@@ -89,6 +116,13 @@ class LinkMenuComponent(
     }
 
     private var shown: BottomSheetDialog? = null
+
+    /** The icons a page may name - anything else gets none (the shell draws only its own) */
+    private fun iconOf(icon: String): Int = when (icon) {
+        "add" -> R.drawable.ic_link_menu_add
+        "stopwatch" -> R.drawable.ic_link_menu_stopwatch
+        else -> 0
+    }
 
     private fun copy(activity: Activity, link: String, title: String) {
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
@@ -108,6 +142,21 @@ class LinkMenuComponent(
 object LinkMenuUrls {
     /** Query parameters of the app's own flow (where Back returns to), never part of an address worth sharing */
     val FLOW_QUERY_PARAMETERS = setOf("return", "return_title")
+
+    /** At most this many of a link's own actions */
+    const val MAX_PAGE_ACTIONS = 3
+    private const val MAX_ACTION_TITLE = 60
+
+    data class PageAction(val title: String, val url: String, val icon: String)
+
+    /** A link's own actions as the page sent them: a title and an http(s) address of the app's own site, at most three */
+    fun pageActions(actions: List<PageAction>, baseUrl: String): List<PageAction> = actions
+        .map { it.copy(title = it.title.trim()) }
+        .filter { action ->
+            action.title.isNotEmpty() && action.title.length <= MAX_ACTION_TITLE &&
+                parse(action.url)?.scheme?.lowercase() in setOf("http", "https") && isOwnSite(action.url, baseUrl)
+        }
+        .take(MAX_PAGE_ACTIONS)
 
     /** Whether a long-pressed link gets the menu: http(s) only; the site's own links where the path configuration allows */
     fun offersMenu(url: String, baseUrl: String, linkMenuOff: (String) -> Boolean): Boolean {

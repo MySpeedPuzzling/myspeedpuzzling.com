@@ -2529,9 +2529,10 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [x] `PruneEventPhotoFilesHandler`: console command `myspeedpuzzling:prune-event-photo-files` (E2)
 - [ ] The daily lily cron of `myspeedpuzzling:prune-event-photo-files` - the orchestrator adds it after the E2 merge (the
       line is in the E2 PR body and in galleries.md "As built (E2)")
-- [ ] Event photos go public only once the event-photo lines are in the legal texts in force (galleries.md §7, §10.3):
-      Jan approves the proposal of the E2 session, then the 6 locales of `privacy_policy.content_v2` /
-      `terms_of_service.*_v2`; `EVENT_PHOTOS` stays off in production until then
+- [x] Event photos go public only once the event-photo lines are in the legal texts in force (galleries.md §7, §10.3):
+      Jan approved the lines on 2026-12-08, in the 6 locales of `privacy_policy.content_v2` /
+      `terms_of_service.general_v2` (PR "Legal texts: galleries and event photos"); switching `EVENT_PHOTOS` on in
+      production after its deploy stays Jan's call
 - [ ] Gallery items and event hides of a result removed by `AutoRemoveCertainDuplicateHandler` (or brought back by its Undo
       or the graveyard restore) do not come back - only "Keep this one" moves them (accepted, §4.7)
 - [ ] Purge by URL on removal for result and event photos (Q 8: cache expiry accepted for v1; `ImageCachePurgeList`) -
@@ -2568,9 +2569,9 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [x] G3: chosen people and the profile for albums - widen `GalleryVisibility::offeredForAlbums()` (the handlers refuse
       the rest until then), the "Show these photos to others?" prompt after adding private finishes to a shared album
       and the readiness count on the owner's bar ("As built (G2)") - built in G3 ("As built (G3)")
-- [ ] The privacy policy and terms lines for galleries (photo link, the four visibilities, chosen people, the profile,
-      reports and the moderators' hide) - the G3 session's proposal for Jan (named in the G3 PR, fitted to the E2
-      event-photo proposal); in the texts in force before `GALLERIES` goes on in production
+- [x] The privacy policy and terms lines for galleries (photo link, the four visibilities, chosen people, the profile,
+      reports and the moderators' hide) - Jan approved them on 2026-12-08, in the V2 texts (6 locales, PR "Legal
+      texts: galleries and event photos", galleries.md §7)
 - [ ] `docs/features/mobile-apps/store/privacy-answers.md`: row P3 gains galleries ("Report gallery", "Report photo",
       "Block this player" from a gallery) and the Notes for Review of the first submission after `GALLERIES` is on name
       the 3-gallery cap and the gallery report / block / hide - Jan decides the store answers

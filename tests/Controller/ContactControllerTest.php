@@ -324,4 +324,52 @@ final class ContactControllerTest extends WebTestCase
             });
         }
     }
+
+    /**
+     * Jan 2026-12-08: the lines for galleries and event photos (docs/features/galleries.md §7) are in the texts in
+     * force, in every locale - privacy sections 16, 19, 21 and 23, the Terms, and what stays after a deletion
+     *
+     * @return iterable<string, array{string, list<string>, list<string>, string}>
+     */
+    public static function galleryAndEventPhotoLines(): iterable
+    {
+        yield 'en' => ['en', ['<strong>Event photos:</strong>', '<strong>Galleries</strong>', '“Share my photos”', '“Shared with you”', 'our network provider (Cloudflare)', 'including galleries, photo links and uploading photos to events (Art. 6(1)(b) GDPR)', 'or photos from an event)', 'The photos you uploaded to events\' Community tabs are deleted with your account.', 'Last updated: 8 December 2026', 'or “A puzzler” to people who may not see a private profile'], ['remove a photo when a person in it asks you to.', 'until you stop sharing or reset it.'], 'the Official photos you published for an event\'s organisers belong to the event'];
+        yield 'cs' => ['cs', ['<strong>Fotky z akce:</strong>', '<strong>Galerie</strong>', '„Sdílet moje fotky“', '„Sdíleno s tebou“', 'náš poskytovatel sítě (Cloudflare)', 'včetně galerií, odkazů na fotky a nahrávání fotek do akcí (čl. 6 odst. 1 písm. b) GDPR)', 'nebo fotky z akce)', 'Poslední aktualizace: 8. prosince 2026', 'nebo „Puzzler“ pro ty, kdo nesmí vidět soukromý profil'], ['fotku odstraňte, když vás o to požádá někdo, kdo je na ní.', 'dokud sdílení nezastavíte nebo odkaz neobnovíte.'], 'oficiální fotky, které jste zveřejnili za organizátory akce, patří k akci'];
+        yield 'de' => ['de', ['<strong>Fotos der Veranstaltung:</strong>', '<strong>Galerien</strong>', '„Meine Fotos teilen“', '„Mit dir geteilt“', 'unser Netzwerkanbieter (Cloudflare)', 'einschließlich der Galerien, der Fotolinks und des Hochladens von Fotos zu Veranstaltungen (Art. 6 Abs. 1 lit. b DSGVO)', 'oder Fotos von einer Veranstaltung)', 'Zuletzt aktualisiert: 8. Dezember 2026', 'oder „Ein Puzzler“ für alle, die ein privates Profil nicht sehen dürfen'], ['entfernen Sie ein Foto, wenn eine Person darauf Sie darum bittet.', 'bis Sie das Teilen beenden oder den Link erneuern.'], 'die offiziellen Fotos, die Sie für die Veranstalter einer Veranstaltung veröffentlicht haben, gehören zur Veranstaltung'];
+        yield 'es' => ['es', ['<strong>Fotos del evento:</strong>', '<strong>galerías</strong>', '«Compartir mis fotos»', '«Compartido contigo»', 'nuestro proveedor de red (Cloudflare)', 'incluidas las galerías, los enlaces de fotos y la subida de fotos a eventos (art. 6.1.b del RGPD)', 'o fotos de un evento)', 'Última actualización: 8 de diciembre de 2026', 'o «Un puzzler» a quienes no pueden ver un perfil privado'], ['elimina una foto cuando te lo pida una persona que aparece en ella.', 'hasta que dejes de compartir o renueves el enlace.'], 'las fotos oficiales que publicaste para los organizadores de un evento pertenecen al evento'];
+        yield 'fr' => ['fr', ['<strong>Photos de l\'événement :</strong>', '<strong>galeries</strong>', '« Partager mes photos »', '« Partagé avec vous »', 'notre fournisseur réseau (Cloudflare)', 'y compris les galeries, les liens de photos et l\'envoi de photos aux événements (article 6, paragraphe 1, point b) du RGPD)', 'ou des photos d\'un événement)', 'Dernière mise à jour : 8 décembre 2026', 'ou « Un puzzleur » pour ceux qui n\'ont pas le droit de voir un profil privé'], ['retirez une photo lorsqu\'une personne qui y figure vous le demande.', 'jusqu\'à ce que vous arrêtiez le partage ou renouveliez le lien.'], 'les photos officielles que vous avez publiées pour les organisateurs d\'un événement appartiennent à l\'événement'];
+        yield 'ja' => ['ja', ['<strong>イベントの写真:</strong>', '<strong>ギャラリー</strong>', '「写真を共有」', '「あなたと共有」', 'ネットワークプロバイダー（Cloudflare）', '機能（ギャラリー、写真のリンク、イベントへの写真のアップロードを含む）の提供です（GDPR第6条1項(b)）', '（完成したパズルの写真やイベントの写真など）', '最終更新: 2026年12月8日', '非公開プロフィールを見ることができない人には「パズラー」と表示されます'], ['写真に写っている人から求められた場合は、その写真を削除してください。', '共有を停止するかリンクを再発行するまで'], 'イベントの主催者として公開した公式写真は、イベントに属するため'];
+    }
+
+    /**
+     * @param list<string> $privacyLines
+     * @param list<string> $termsLines
+     */
+    #[DataProvider('galleryAndEventPhotoLines')]
+    public function testTheTextsInForceCarryTheGalleryAndEventPhotoLines(string $locale, array $privacyLines, array $termsLines, string $deletionLine): void
+    {
+        self::legalDraftsOn();
+        $browser = self::createClient();
+        $router = $browser->getContainer()->get('router');
+
+        $browser->request('GET', $router->generate('privacy_policy', ['_locale' => $locale]));
+        $this->assertResponseIsSuccessful();
+        $html = html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5);
+
+        foreach ($privacyLines as $line) {
+            self::assertStringContainsString($line, $html, "{$locale}: privacy policy");
+        }
+
+        $browser->request('GET', $router->generate('terms_of_service', ['_locale' => $locale]));
+        $this->assertResponseIsSuccessful();
+        $html = html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5);
+
+        foreach ($termsLines as $line) {
+            self::assertStringContainsString($line, $html, "{$locale}: terms");
+        }
+
+        $browser->request('GET', $router->generate('data_deletion', ['_locale' => $locale]));
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString($deletionLine, html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5), "{$locale}: data deletion");
+    }
 }

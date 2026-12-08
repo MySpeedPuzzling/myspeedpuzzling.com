@@ -725,6 +725,8 @@ It is shown in a sheet or dialog, never inline, and needs an explicit tap. The c
 
   Galleries (G1-G3) do not wait for these texts, as with result photos. **E2 and E3 ship only once the event-photo lines are in the texts in force.**
 
+  **In the V2 texts since 2026-12-08** (Jan approved the lines that day, PR "Legal texts: galleries and event photos"; 6 locales): privacy section 21 "Event photos" bullet (Official / Community, the uploader's confirmation, metadata removed, "A puzzler" for a masked uploader, held while a puzzle is secret, organiser removal and hide, report, removal on request without an account); section 23 "Photos you upload" (gallery report + block + moderators' hide, a paragraph on the photo link and galleries - four visibilities, pairs/teams, links without an account, the private-profile warning, stop/reset, chosen people under "Shared with you", noindex - and one on event photos and removal - cached copies, a deleted Community photo kept while its report is reviewed); section 16 (Official photos stay with the event, Community uploads deleted with the account) and the ungated `data_deletion.content` (Official photos stay); section 19 (photos from an event); section 23's legal basis (Art. 6(1)(b)); Terms "Organising events" and "Your content". The policy quotes the masked uploader exactly as the Community tab shows it, `event_photos.community.by_puzzler` (en "A puzzler", cs "Puzzler", de "Ein Puzzler", es "Un puzzler", fr "Un puzzleur", ja "パズラー") - a change of that key changes the policy too.
+
 ---
 
 ## 8. Membership, flags

@@ -174,7 +174,8 @@ final class PuzzledCardRendererTest extends KernelTestCase
             self::assertSame(40.0, $nameText->size);
             self::assertStringEndsWith('…', $nameText->text);
             $kept = mb_substr($nameText->text, 0, -1);
-            self::assertStringStartsWith($kept, $name);
+            self::assertNotSame('', $kept);
+            self::assertTrue(str_starts_with($name, $kept), "\"{$nameText->text}\" is not the start of the name");
             self::assertTrue(str_ends_with($kept, '-') || mb_substr($name, mb_strlen($kept), 1) === ' ', "\"{$nameText->text}\" cuts a word");
         } else {
             self::assertFalse($nameText->shortened);
@@ -225,7 +226,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
         self::assertSame('#PZCARD', $drawn[0]);
         self::assertContains(PuzzledCardRenderer::SITE, $drawn);
-        self::assertSame(1, count(array_filter($drawn, static fn (string $text): bool => str_contains($text, 'PZCARD'))));
+        self::assertCount(1, array_filter($drawn, static fn (string $text): bool => str_contains($text, 'PZCARD')));
     }
 
     public function testEveryTabCarriesItsOwnPicture(): void

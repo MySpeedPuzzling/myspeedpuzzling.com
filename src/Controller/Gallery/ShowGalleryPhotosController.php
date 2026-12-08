@@ -84,6 +84,11 @@ final class ShowGalleryPhotosController extends AbstractController
 
         $readiness = $this->getGalleryShareReadiness->of($gallery->galleryId, $owner->playerId);
 
+        // Nothing only the owner sees any more (answered in another tab, an old link): the album's page, never "0 photos"
+        if ($readiness->hasSwitchable() === false) {
+            return $this->redirectToRoute('my_gallery', ['galleryId' => $gallery->galleryId]);
+        }
+
         return GalleryOwnerRequest::ownersOnly($this->render($isModal ? 'gallery/_show_photos_modal.html.twig' : 'gallery/show_photos_page.html.twig', [
             'gallery' => $gallery,
             'gallery_id' => $gallery->galleryId,

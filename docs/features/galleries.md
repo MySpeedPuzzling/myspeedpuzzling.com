@@ -1898,11 +1898,14 @@ refused (GET and handler); a hidden gallery 404s for others and shows a banner t
 **Verified:**
 - Statements: the profile +0 without a galleries row and +1 with one, guest and signed in (`PlayerProfileQueryBudgetTest`,
   the pinned numbers unchanged, dated comment); `my_galleries` baseline + 3; `my_gallery` +0 (the readiness comes from
-  its items); the gallery page +1 for the owner of an album only.
+  its items); the gallery page +1 for the owner of an album only (`GalleryPagesQueryBudgetTest`: baseline + 4).
 - §4.3 "verify the blocklist page's masking when building": it did not mask - `GetUserBlocks::forPlayer()` read the raw
   name, code, avatar and country. It now selects `PrivateProfileAccess::sqlIsPrivate()`; with galleries on a masked
-  entry shows the name the gallery showed (else "Hidden Puzzler") without code and country. The unblock form keeps the
-  player id in its action (the same id is in the shared gallery's image paths - G1's accepted limit, §3.5).
+  entry is the site's masked row - "Hidden Puzzler" + the code (as the favourites list and a masked profile's title), no
+  name, no picture, no country. A block outranks the allow list, so this also applies to a friend who blocks a private
+  player (`PlayerBlocklistTest` and the canary `testTheBlocklistShowsHerMaskedToAStrangerWhoBlockedHer` pin it). The
+  unblock form keeps the player id in its action (the same id is in the shared gallery's image paths - G1's accepted
+  limit, §3.5).
 - Flag off: the branch with `GALLERIES=0` and the base commit (`93584ab56`) served the same walk clone: the owner's and
   a private player's profiles (one with an album On my profile), the hub, Edit profile and the blocklist (a masked
   entry), a player's photos, guest and signed in - identical after normalising per-request values; the first try
@@ -1916,8 +1919,10 @@ them (the owner's own three switched, the friend-added pair result untouched); t
 owner's profile row, the gallery page on a phone with Report / Block; a stranger: the one 404; a private member: chose
 a stranger → "won't see it" → Add to my list → the stranger's "Shared with you"; the friend reported the gallery
 (whole page from the token page) → the admin's section with Hide gallery → the friend 404, the owner's banner → Show
-again; the friend blocked a private owner from her link album → home, the album 404, the blocklist entry "Walk
-Private" without code; a guest: no row on her profile, `player_galleries` 404; the allow-listed stranger: her row.
+again; the friend blocked a private owner from her link album (the native confirm asks; Cancel stays) → home, the
+album 404, her blocklist entry "Hidden Puzzler #WALKPRIVATE"; "Add to gallery" in the modal on a phone with a private
+finish into the shared album → the modal turned into the prompt (a sheet, "1 photo · 1 finish") → Keep them only mine
+closed it and wrote nothing; a guest: no row on her profile, `player_galleries` 404; the allow-listed stranger: her row.
 Screenshots in the PR.
 
 **Deviations from this doc (the code wins):**
@@ -1934,6 +1939,8 @@ Screenshots in the PR.
   gallery" modal the modal itself turns into the prompt (a frame answer; the "added" flash shows when it is answered).
 - Choosing Chosen people (New gallery or the sharing card) lands on `gallery_sharing`, not on the prompt; the prompt is
   then on `my_gallery`'s line.
+- `gallery_show_photos` GET with nothing left to switch redirects to `my_gallery` (never "0 photos"); changing a
+  working link to Chosen people or the profile asks first ("The link stops working at once"), like Stop sharing.
 - The owner's profile row lists their On-my-profile and Chosen albums (Chosen marked) even without a photo shown;
   others see only albums showing them a photo - the EXISTS does not count photos, so a profile can read a row that
   shows nothing (accepted: +1 statement, no row).
@@ -1941,6 +1948,8 @@ Screenshots in the PR.
   `GalleriesFeature` through service closures (`GalleryAccess` → `RetrieveLoggedUserProfile` → `GetPlayerProfile`).
 - `admin_hide_gallery` is one route with `hide=1|0` (no separate show route); the hide does not resolve or link the report
   (`ModerationAction.report` is a chat report; the Remove photo precedent).
+- "Block this player" on the gallery page asks with a native confirm (`onclick`), not `data-turbo-confirm`: on the web
+  the token page is no Turbo document, where Turbo's confirm never asks.
 - `block_by_content` answers home (the gallery is a 404 for the blocker afterwards and a token page's `Referer` is the
   origin only). E3 adds `event_photo`.
 - G1's loose end decided: sharing a moderator-hidden photo wall changes nothing and says so ("Moderators hid your photo

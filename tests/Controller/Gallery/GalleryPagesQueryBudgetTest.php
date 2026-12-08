@@ -109,6 +109,10 @@ final class GalleryPagesQueryBudgetTest extends WebTestCase
         $albumToken = $this->connection()->fetchOne('SELECT share_token FROM gallery WHERE id = :id', ['id' => $albumId]);
         self::assertIsString($albumToken);
         self::assertSame(3, $this->measure($browser, '/en/gallery/' . $albumToken));
+
+        // 2026-12-08 (G3): its owner pays one more - the readiness of the bar ("N photos are only yours", §5.4)
+        TestingLogin::asPlayer($browser, self::OWNER);
+        self::assertSame(self::SIGNED_IN_BASELINE + 4, $this->measure($browser, '/en/gallery/' . $albumToken), 'The album\'s page for its owner');
     }
 
     /**

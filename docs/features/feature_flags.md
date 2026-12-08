@@ -94,6 +94,14 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   the viewer's "Add to gallery" (`result_photos/_tiles.html.twig`, `result_photos/_viewer.html.twig` - an attribute only
   while on), "Add to gallery" on the result (`puzzle_result/_body.html.twig`), and the members' benefit `galleries` in
   `membership/_benefits.html.twig` (`visible: galleries`).
+- **Gated by `GALLERIES` (G3, chosen people / profile / prompt / reports, 2026-12-08):** `GallerySharing\*Controller`,
+  `Gallery\ShowGalleryPhotosController`, `Gallery\PlayerGalleriesController`, `Blocklist\BlockByContentController` and
+  `report_content`'s `gallery` type (all 404 before any read, `GalleriesFlagOffTest`); `GetPlayerProfile::byId()`'s
+  `has_profile_galleries` (`false` with the flag off - no EXISTS in the statement) and so the profile's galleries row
+  (`player_profile.html.twig`, inline on the photo row's line); "Shared with you" lives on `my_galleries` (404 off); the
+  blocklist's masked row of a private player ("Hidden Puzzler" + code, `_blocked_players_list.html.twig`,
+  `galleries and …` - Edit profile and the blocklist page are byte-identical with the flag off). Admin "Hide gallery"
+  shows only on a gallery report (none can exist with the flag off).
 - **Gated by `EVENT_PHOTOS` (E1, 2026-12-07):** `src/Controller/EventPhotos/*` (every route 404s with the flag off,
   before any read), `EventUrlRedirectSubscriber` (no lookup for the photos routes), `EventPhotosEntry` (the event and
   edition pages' Photos card and their `withPhotos` column), Twig global `event_photos` in

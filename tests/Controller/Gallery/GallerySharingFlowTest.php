@@ -239,6 +239,39 @@ final class GallerySharingFlowTest extends WebTestCase
         self::assertCount(0, $manage->filter('[data-testid="my-gallery-readiness"]'));
     }
 
+    /**
+     * "Add to gallery" in the page's modal (`Turbo-Frame: modal-frame`): a private finish into a shared album turns the
+     * modal into "Show these photos to others?"; its answer through the frame closes the modal and refreshes the page
+     */
+    public function testAddingAPrivateFinishInTheModalTurnsItIntoThePrompt(): void
+    {
+        $browser = $this->browser();
+        [$first] = $this->ownFinishesOf(self::JANE);
+        $this->photo($first, 'first', false);
+        $album = $this->create(self::JANE, 'Shared already', GalleryVisibility::Profile);
+
+        TestingLogin::asPlayer($browser, self::JANE);
+        $token = (string) $this->page($browser, '/en/my-galleries/' . $album)->filter('[data-testid="my-gallery-delete"]')->closest('form')?->filter('input[name="_token"]')->attr('value');
+        $frame = ['HTTP_TURBO_FRAME' => 'modal-frame', 'HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html'];
+
+        $prompt = $browser->request('POST', '/en/my-galleries/' . $album . '/add', ['_token' => $token, 'results' => [$first]], server: $frame);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $prompt->filter('turbo-frame#modal-frame [data-testid="gallery-show-photos"]'), 'The modal turned into the prompt');
+        self::assertSame('1 photo · 1 finish', trim($prompt->filter('[data-testid="gallery-show-photos-counts"]')->text()));
+        self::assertSame('modal-frame', $prompt->filter('[data-testid="gallery-show-photos-show"]')->closest('form')?->attr('data-turbo-frame'));
+
+        $browser->request('POST', '/en/my-galleries/' . $album . '/show-photos', ['_token' => $token, 'decision' => 'show'], server: $frame);
+        self::assertResponseIsSuccessful();
+        $stream = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('<turbo-stream action="update" target="modal-frame">', $stream, 'The modal closes');
+        self::assertStringContainsString('<turbo-stream action="refresh">', $stream, 'The page refreshes with the flash');
+        self::assertSame(1, $this->rowCount('SELECT COUNT(*) FROM result_media WHERE photos_public AND puzzle_solving_time_id = :id', ['id' => $first]));
+
+        // Nothing left to ask: the same add in the modal closes it as before
+        $browser->request('POST', '/en/my-galleries/' . $album . '/add', ['_token' => $token, 'results' => [$first]], server: $frame);
+        self::assertStringContainsString('<turbo-stream action="refresh">', (string) $browser->getResponse()->getContent());
+    }
+
     public function testAGalleryIsReportedWithItsProofAndModeratorsHideIt(): void
     {
         $browser = $this->browser();

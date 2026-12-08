@@ -1899,6 +1899,31 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Galleries G3 (§4.3 "Block from content"): a stranger who blocked her (from a gallery she shared by link - she has
+     * no profile they could block her from) sees her on their blocklist as a masked row - "Hidden Puzzler" and her code,
+     * never her name or picture - like every masked row of the site
+     */
+    public function testTheBlocklistShowsHerMaskedToAStrangerWhoBlockedHer(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE player SET avatar = 'avatars/jane-avatar.jpg' WHERE id = :id", ['id' => self::OWNER]);
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_random_uuid(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['blocker' => self::STRANGERS['member'], 'blocked' => self::OWNER],
+        );
+        TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+
+        foreach (['/en/blocked-users', '/en/edit-profile'] as $url) {
+            $content = $this->get($browser, $url);
+            self::assertStringContainsString('data-testid="blocked-player-masked"', $content, "No canary: {$url} lists no masked row");
+            self::assertStringContainsString('Hidden Puzzler', $content, $url);
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
+            self::assertStringNotContainsString('jane-avatar', $content, $url);
+        }
+    }
+
+    /**
      * Galleries G3 (§3.2): her album "On my profile" and her album for chosen people open for her allow list only - a
      * stranger she chose is not on her list, so being chosen never unmasks her ("X won't see it"); `player_galleries`
      * 404s for strangers like her photos; her profile row, "Shared with you" and the gallery page name her for the friend

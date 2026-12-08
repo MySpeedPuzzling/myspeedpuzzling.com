@@ -26,8 +26,8 @@
 {% block native_title %}{{ gallery.title }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
-{% macro visibility_form(gallery_id, csrf, visibility, label, class, testid, reuse = false) %}
-    <form method="post" action="{{ path('gallery_visibility', {galleryId: gallery_id}) }}" class="d-inline"{% if visibility == 'only_me' %} data-turbo-confirm="{{ 'photo_wall.stop_confirm'|trans }}"{% endif %}>
+{% macro visibility_form(gallery_id, csrf, visibility, label, class, testid, reuse = false, ends_link = false) %}
+    <form method="post" action="{{ path('gallery_visibility', {galleryId: gallery_id}) }}" class="d-inline"{% if visibility == 'only_me' or ends_link %} data-turbo-confirm="{{ 'photo_wall.stop_confirm'|trans }}"{% endif %}>
         <input type="hidden" name="_token" value="{{ csrf }}">
         <input type="hidden" name="visibility" value="{{ visibility }}">
         {% if reuse %}<input type="hidden" name="reuseOldLink" value="1">{% endif %}
@@ -124,7 +124,7 @@
             <div class="d-flex flex-wrap align-items-center gap-2 mt-3" data-testid="my-gallery-change-to">
                 <span class="fs-sm text-muted">{{ 'gallery.manage.change_to'|trans }}</span>
                 {% if visibility != 'chosen' %}
-                    {{ _self.visibility_form(gallery.galleryId, csrf, 'chosen', 'gallery.visibility.chosen'|trans, 'btn btn-outline-primary btn-sm', 'my-gallery-to-chosen') }}
+                    {{ _self.visibility_form(gallery.galleryId, csrf, 'chosen', 'gallery.visibility.chosen'|trans, 'btn btn-outline-primary btn-sm', 'my-gallery-to-chosen', false, gallery.linkWorks()) }}
                 {% endif %}
                 {% if visibility != 'link' and visibility != 'only_me' %}
                     {% if needs_warning %}
@@ -134,7 +134,7 @@
                     {% endif %}
                 {% endif %}
                 {% if visibility != 'profile' %}
-                    {{ _self.visibility_form(gallery.galleryId, csrf, 'profile', 'gallery.visibility.profile'|trans, 'btn btn-outline-primary btn-sm', 'my-gallery-to-profile') }}
+                    {{ _self.visibility_form(gallery.galleryId, csrf, 'profile', 'gallery.visibility.profile'|trans, 'btn btn-outline-primary btn-sm', 'my-gallery-to-profile', false, gallery.linkWorks()) }}
                 {% endif %}
             </div>
 

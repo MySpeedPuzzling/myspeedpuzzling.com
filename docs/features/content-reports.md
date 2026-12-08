@@ -50,7 +50,8 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
 - **Block this player from a gallery** (`block_by_content`, `POST /{_locale}/block/gallery/{id}` + the proof): the
   server finds the owner and blocks them (`BlockUser`) - also a private owner with no profile to block from (App Store
   1.2); only from a gallery the player may see (the report's rule), so a bare uuid never names an owner on the
-  blocklist page, which shows a masked owner by the name the gallery showed, without code or country.
+  blocklist page, which shows a private owner masked for the blocker as "Hidden Puzzler" + code (no name, picture or
+  country).
 - `ReportContentHandler`: loads the reported thing (404 `ReportedContentNotFound` when it is gone **or the reporter's
   own**), stores a `content_report` row with a **plain-text copy of what was reported** (`contentSnapshot`: name/bio/
   links, puzzle + time + comment + photo path, listing type/price/comment) - no foreign key to the subject, so a sold or

@@ -152,10 +152,11 @@
                     <span class="text-muted">{{ 'gallery.page.report_without_account'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')}) }}</span>
                 {% else %}
                     <a class="text-muted" href="{{ report_url }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="gallery-report"><i class="bi bi-flag me-1" aria-hidden="true"></i>{{ 'gallery.page.report'|trans }}</a>
-                    <form method="post" action="{{ path('block_by_content', {type: 'gallery', subjectId: gallery.galleryId}) }}" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" class="d-inline">
+                    <form method="post" action="{{ path('block_by_content', {type: 'gallery', subjectId: gallery.galleryId}) }}" class="d-inline">
                         <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Blocklist\\BlockByContentController::CSRF_TOKEN_ID')) }}">
                         <input type="hidden" name="proof" value="{{ report_proof }}">
-                        <button type="submit" class="btn btn-link btn-sm text-muted p-0 fs-sm" data-testid="gallery-block"><i class="bi bi-slash-circle me-1" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>
+                        {# A native confirm: on the web this page is no Turbo document, where data-turbo-confirm would never ask #}
+                        <button type="submit" class="btn btn-link btn-sm text-muted p-0 fs-sm" onclick="return confirm('{{ 'blocklist.block_confirm'|trans|e('js') }}')" data-testid="gallery-block"><i class="bi bi-slash-circle me-1" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>
                     </form>
                 {% endif %}
             </div>

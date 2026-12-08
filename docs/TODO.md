@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Home feed + Community (`docs/features/home-feed/README.md`, decided 2026-12-08)
+
+- [ ] Phase 1 - Community: the state of the puzzling world (`phase-1-community.md`, branch `home-feed-p1-community`)
+- [ ] Phase 2 - Feed v1 on a `feed_event` log · Phase 3 - reactions + share card · Phase 4 - comments · Phase 5 -
+  puzzle Q&A · later: community posts, challenges (plans in the README)
+
 ## Puzzle database starting view, direction A (`docs/features/puzzle-overview/popular-puzzles.md`, 2026-12-07)
 
 - [x] Long press on a row in the apps: Open, Add solving, Start solving, Copy link, Share (the `link-menu` of #668 +

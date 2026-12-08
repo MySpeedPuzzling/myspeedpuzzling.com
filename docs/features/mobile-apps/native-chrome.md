@@ -54,6 +54,7 @@ Every message the web sends carries `metadata.url` (the bridge library adds it).
 | `top-bar-lift` (Android only) | none (a name: `native_bridge_component('top-bar-lift')` in `base.html.twig` → `html.native-top-bar-lift`) | - | - | - ("Glass top bar" below: a docked strip takes the lifted bar's grey) |
 | `overlay` (Android only) | `native_overlay_controller.js` (in `base.html.twig`) | `change` | `{open: bool}` - search bar, modal, offcanvas, dropdown or `<dialog>` open over the page | `change` (the last one) on system Back → the page closes its topmost overlay ([rc-fixes.md](rc-fixes.md)) |
 | `search` | `native_search_controller.js` (`/native/{locale}/search`, [site-search.md](../site-search.md)) | `connect`; `fill` | `connect` → `{placeholder, scanTitle, scanLocked, query}`; `fill` → `{query}` (a recent search or a scanned code for the native field) | `connect` → `{action: query\|submit\|scan, query?}` - the native field's text, Search, the scan button |
+| `link-menu` | iOS: none (a name: `native_bridge_component('link-menu')` in `base.html.twig` → `html.native-link-menu`); Android: `native_link_menu_controller.js` (in `base.html.twig`) | Android: `show` | `{url, title}` - a long-pressed link the page counts as a navigation | `show` → `{action: open}` - Open in the sheet: the page clicks the link ("Link menu" below) |
 
 ### Path-configuration properties
 
@@ -62,7 +63,7 @@ landing - "Open RC issues #8, #9, #11"), `pull_to_refresh_enabled`, Android
 `uri`, `open_externally` (`true`: the shell opens the URL in the system browser - WP13), `form_result` and `add_form`
 (`true`: the add flow, WP13), iOS `animated` (`false` on the sign-out landing - "QA fixes" below), iOS
 `view_controller` (`search`: the native search screen) and Android `fallback_uri` (`hotwire://fragment/web` for a shell
-without `hotwire://fragment/search`) - [site-search.md](../site-search.md).
+without `hotwire://fragment/search`) - [site-search.md](../site-search.md). `link_menu` (`false`: a link to this URL gets no long-press menu - "Link menu" below).
 
 ### Endpoints
 
@@ -2104,6 +2105,72 @@ Streams - the rows are appended next to the ones on screen, outside the board's 
   pairs push the private player's masked pair below the first window: her id nowhere on the apps' pairs board nor in the
   stream answer that reveals her pair - the friend she allowed sees her name only there). The web's HTML is byte-identical (no Twig
   changed; the board diffed before / after for a web user agent - the PR). No app build needed.
+
+## Link menu (2026-12-08, needs new builds)
+
+Jan asked for "more native functions to the mobile apps (like tap and hold on links)". A long press on a link to a page
+now opens the shell's own menu - **Open, Copy link, Share** - the way apps do it, never the browser's sheet (Safari's
+"Open / Add to Reading List / Copy / Share" or a page preview) and never Android's drag shadow; both stay off as decided
+in the night of 2026-12-04 (polish.md "Long press"). Bridge component `link-menu`; builds without it (the testers'
+1.0.0 builds, the web) get nothing new - their HTML, CSS classes and path configuration behaviour are unchanged.
+
+| | iOS | Android |
+|---|---|---|
+| Looks like | The system context menu: the link (or its picture) lifts, Open (`arrow.up.right.square`), Copy Link (`doc.on.doc`), Share… (`square.and.arrow.up`) - the order and words of Apple's own link menus, no page preview | A Material 3 bottom sheet with a drag handle: the link's text and its address (no scheme, middle-ellipsized), a divider, Open (`arrow_forward`; `open_in_new` for another site), Copy link, Share as 56 dp list rows - what Chrome and Gmail show for a long-pressed link |
+| Haptic | The context menu's own | `LONG_PRESS` on the web view when the sheet opens |
+| Open | `Navigator.route(url)` - the route decisions of a tap: a page of the site pushed, another site in the in-app browser; a tap on the lifted link opens it too | The sheet replies to the page, which clicks the link - the very Turbo visit (or Custom Tab) of a tap |
+| Copy | `UIPasteboard.general.url` | The clipboard; Android 13+ shows its own confirmation, older ones a "Link copied" toast |
+| Share | `UIActivityViewController` with the URL | The system chooser (`shareLink()`, ShareComponent's) |
+| Code | `LinkMenu.swift` (`LinkMenuCapability`, decisions), `UIController` (WKUIDelegate `contextMenuConfigurationForElement` / `willCommitWithAnimator`), `allowsLinkPreview = true` in `AppDelegate` | `LinkMenuComponent.kt` (`LinkMenuUrls`), `msp_link_menu.xml`, `MspLinkMenuRow` style |
+
+**Which links - two halves, both on the server (tunable without a binary):**
+
+1. **The page decides what is a navigation** (`_native-app.scss`, under `html.native-link-menu`, rendered only for a
+   shell advertising `link-menu`): `a[href]` except `.btn`, `.nav-link`, `.dropdown-item`, `.page-link`,
+   `[role=button]`, `[download]`, `[data-turbo-method]`, `[data-turbo-stream]`, `[data-turbo-confirm]`,
+   `[data-bs-toggle]`, `[data-action]` (a Stimulus action), `[data-turbo-frame]` other than `_top` (a frame or modal
+   loader), `#…`, `javascript:`, `mailto:`, `tel:`, and anything carrying or inside `data-native-link-menu="off"` (the
+   opt-out for a page). Those links get `-webkit-touch-callout: default` (WebKit asks the shell only where the callout
+   is on - every other link keeps it off, so iOS shows nothing there) and `--native-link-menu: 1` (Android's
+   `native_link_menu_controller.js` reads it on the WebView's `contextmenu` event and only then keeps the event and
+   sends `show`). Pictures inside such links get `pointer-events: none`: on iOS 26.1 WebKit asked the shell for a
+   picture inside a link and then never showed the menu - pressed through to the link, the picture lifts as it should.
+2. **The server decides which URLs** (path configuration `link_menu: false`, `NativePathConfiguration::linkMenuOffPatterns()`,
+   checked by both shells for links to the app's own site): the sign-in funnel (`MODAL_ROUTES`), `logout`,
+   `sign_in_link_check`, everything under `/native/`, the system-browser pages and downloads (`EXTERNAL_ROUTES`,
+   `DOWNLOAD_ROUTES`, `BROWSER_HANDOFF_ROUTES`, `DOWNLOAD_QUERIES`), every GET route with a secret in its path (a
+   variable matching `token|ticket|secret|signature|hash` - claim links, competitor pages, password reset, account
+   deletion, e-mail preferences, newsletter links - found from the router, `routesWithSecretInPath()`), and any URL with
+   `token`, `ticket`, `signature`, `code`, `_hash` or `_expiration` in its query (signed unsubscribe links). The shells
+   also refuse anything but http(s).
+
+Why this split: whether a link is a navigation is only known in the DOM (`data-turbo-method`, a button's class) - the
+shell sees a URL; whether a URL is safe to share is a property of the URL, and per-URL behaviour already lives in the
+path configuration, which the shells read natively (a stale or broken page cannot switch the check off). A URL rule
+inlined into every page would cost ~8 KB per page; the path configuration is fetched once per launch.
+
+Shared and copied addresses drop the app's flow parameters `return` and `return_title` (links of the site only).
+
+**Unchanged on purpose:** a long press on a button, a tab, a menu row or an excluded link does what it did before (on
+iOS WebKit treats a long press without a menu as a tap when the finger lifts - the same with the old build, compared on
+the simulator); text outside links stays selectable (Copy / Look Up / Translate); a picture outside a link is left to
+WebKit as before (the shell answers nil - the puzzle page's picture: nothing in either build, compared); a scroll that starts on a link scrolls; Android's tab bar keeps its tooltip.
+
+Tests: `NativeLinkMenuTest` (URLs on and off in both path configurations, the secret routes found by themselves, the
+class and the Android controller only for a shell with the component), `NativeContractTest` (`link-menu`,
+`link_menu`), iOS `LinkMenuTests` (decisions + the bundled path configuration), Android `LinkMenuUrlsTest`, iOS UI walk
+`LinkMenuWalkTests` (needs the site: `MSP_SITE_TESTS=1`).
+
+Walked 2026-12-08 against a local server with the fixtures: **iOS** simulator iPhone 16e, iOS 26.1 - a puzzle row's
+title and its picture, a player's name, Instagram in the menu sheet → the menu; Copy Link put the canonical URL on the
+pasteboard (`simctl pbpaste`); Share… → the share sheet; Open → the player's page pushed, Instagram in the in-app
+browser; the "What next?" button, the Home tab, a scroll starting on a row, Log out on the You page → no menu; text in
+the stats box → the selection menu. **Android** emulator Pixel 8, Android 16 - a puzzle row, a player's name, an
+external link → the sheet; Copy link → the system's clipboard preview; Share → the chooser; Open → the puzzle page
+pushed / the Custom Tab; links to `/logout` and `/en/claim/…` (path configuration), a `.btn` link and a
+`data-turbo-method` link → nothing; a paragraph → text selection; a scroll starting on a row → no `contextmenu` at all;
+a long press on a tab → its tooltip. Not checked: haptics (no simulator has them), Android 12 and older (the toast),
+iPad (portrait phone app).
 
 ## Verified
 

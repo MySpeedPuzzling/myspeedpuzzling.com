@@ -49,4 +49,45 @@ final class UIController: WKUIController {
         // The system prompt (NSCameraUsageDescription) still asks the player once; this only skips WebKit's own
         decisionHandler(origin.host == Environment.baseURL.host ? .grant : .prompt)
     }
+
+    /// The long-press link menu (LinkMenu.swift). WebKit asks only where the page left the callout on - in a shell with
+    /// `link-menu`, links that are navigations (`_native-app.scss`); a picture outside a link keeps WebKit's own menu
+    func webView(_ webView: WKWebView, contextMenuConfigurationForElement elementInfo: WKContextMenuElementInfo, completionHandler: @escaping (UIContextMenuConfiguration?) -> Void) {
+        guard let url = elementInfo.linkURL else {
+            completionHandler(nil)
+            return
+        }
+        let offered = LinkMenu.offersMenu(for: url, baseURL: Environment.baseURL) {
+            Hotwire.config.pathConfiguration.properties(for: $0)["link_menu"] as? Bool == false
+        }
+        guard offered else {
+            completionHandler(LinkMenu.none)
+            return
+        }
+        completionHandler(LinkMenu.configuration(for: url, open: { [weak self] in self?.open($0) }, share: { [weak self, weak webView] in
+            self?.share($0, from: webView)
+        }))
+    }
+
+    /// A tap on the lifted link opens it, as Open does
+    func webView(_ webView: WKWebView, contextMenuForElement elementInfo: WKContextMenuElementInfo, willCommitWithAnimator animator: UIContextMenuInteractionCommitAnimating) {
+        guard let url = elementInfo.linkURL else { return }
+        animator.addCompletion { [weak self] in self?.open(url) }
+    }
+
+    /// As a tap: the navigator's route decisions - a page of the site pushed in the app, another site in the in-app browser
+    private func open(_ url: URL) {
+        (presenter as? Navigator)?.route(url)
+    }
+
+    /// From the screen in front - the tab's stack, or its sheet when one is open
+    private func share(_ url: URL, from webView: WKWebView?) {
+        guard let presenter = (presenter as? Navigator)?.activeNavigationController else { return }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        if let webView {
+            sheet.popoverPresentationController?.sourceView = webView
+            sheet.popoverPresentationController?.sourceRect = CGRect(x: webView.bounds.midX, y: webView.bounds.midY, width: 0, height: 0)
+        }
+        presenter.present(sheet, animated: true)
+    }
 }

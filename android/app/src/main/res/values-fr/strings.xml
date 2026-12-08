@@ -25,4 +25,10 @@
     <string name="store_billing_error_already_owned">Ton compte Google Play a déjà cette adhésion.</string>
     <string name="store_billing_error_invalid_request">Une erreur s\'est produite. Recharge la page et réessaie.</string>
     <string name="store_billing_error_unknown">L\'achat n\'a pas pu être finalisé. Réessaie.</string>
+
+    <!-- The long-press link menu (LinkMenuComponent.kt) -->
+    <string name="link_menu_open">Ouvrir</string>
+    <string name="link_menu_copy">Copier le lien</string>
+    <string name="link_menu_share">Partager</string>
+    <string name="link_menu_copied">Lien copié</string>
 </resources>

@@ -27,4 +27,10 @@
     <string name="store_billing_error_already_owned">Your Google Play account already has this membership.</string>
     <string name="store_billing_error_invalid_request">Something went wrong. Please reload the page and try again.</string>
     <string name="store_billing_error_unknown">The purchase could not be completed. Please try again.</string>
+
+    <!-- The long-press link menu (LinkMenuComponent.kt) -->
+    <string name="link_menu_open">Open</string>
+    <string name="link_menu_copy">Copy link</string>
+    <string name="link_menu_share">Share</string>
+    <string name="link_menu_copied">Link copied</string>
 </resources>

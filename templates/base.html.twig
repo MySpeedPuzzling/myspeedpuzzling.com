@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app.request.locale }}"{% if is_native_app() %} class="native-app{% if native_bridge_component('top-bar-lift') %} native-top-bar-lift{% endif %}"{% if native_bridge_component('button') %} style="--header-height:0px"{% endif %}{% endif %}>
+<html lang="{{ app.request.locale }}"{% if is_native_app() %} class="native-app{% if native_bridge_component('top-bar-lift') %} native-top-bar-lift{% endif %}{% if native_bridge_component('link-menu') %} native-link-menu{% endif %}"{% if native_bridge_component('button') %} style="--header-height:0px"{% endif %}{% endif %}>
     <head>
         <meta charset="UTF-8">
         {# A page whose title says it all drops the site name (puzzle pages - Google shows the site name on its own) #}
@@ -631,6 +631,11 @@
             {# overlay: system Back (Android) closes the search bar, a modal or a dropdown first (native_overlay_controller.js) #}
             {% if native_bridge_component('overlay') %}
                 <div hidden data-controller="native-overlay"></div>
+            {% endif %}
+            {# link-menu: a long press on a link opens the shell's menu - Open, Share, Copy link (native-chrome.md "Link menu").
+               iOS asks WebKit itself (its context menu, no page script); Android hears the page's contextmenu event #}
+            {% if native_bridge_component('link-menu') and is_android() %}
+                <div hidden data-controller="native-link-menu"></div>
             {% endif %}
             {# JS error beacon (docs/features/mobile-apps/native-chrome.md "JS error beacon"): no browser Sentry, so
                uncaught errors and unhandled rejections of the apps' pages go to POST /native/js-error

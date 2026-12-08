@@ -90,6 +90,29 @@ html.native-app {
         user-select: none;
     }
 
+    // Link menu (2026-12-08, native-chrome.md "Link menu"): in a shell advertising `link-menu` (the server renders
+    // html.native-link-menu) a long press on a link that goes to a page opens the shell's own menu - Open, Share, Copy
+    // link - never the browser's sheet. This selector is the page's half of the rule: a link is a navigation, not a
+    // button, a tab, a menu row, a form action (`data-turbo-method`), a frame or modal loader, a Stimulus action or an
+    // anchor on the page; `data-native-link-menu="off"` on a link or around it opts out. Which URLs get the menu is the
+    // server's other half (path configuration `link_menu: false`, NativePathConfiguration). iOS: WebKit asks the app's
+    // context-menu delegate only where the callout is on; Android: native_link_menu_controller.js reads the property.
+    // Older shells never get the class: their links keep the callout off above.
+    &.native-link-menu a[href]:not(.btn, .nav-link, .dropdown-item, .page-link, [role="button"], [download], [data-turbo-method], [data-turbo-stream], [data-turbo-confirm], [data-bs-toggle], [data-action], [data-turbo-frame]:not([data-turbo-frame="_top"]), [href^="#"], [href^="javascript:"], [href^="mailto:"], [href^="tel:"], [data-native-link-menu="off"], [data-native-link-menu="off"] *) {
+        --native-link-menu: 1;
+
+        &,
+        img {
+            -webkit-touch-callout: default;
+        }
+
+        // The press lands on the link, not on its picture: WebKit asked the shell for a picture inside a link and then
+        // never showed the menu (iOS 26.1 simulator, the puzzle list's covers) - the link lifts its picture just the same
+        img {
+            pointer-events: none;
+        }
+    }
+
     // Pressed state for rows, cards and list items - the same quiet feedback a native list gives (buttons keep their
     // opacity above). Instant on press, a short fade on release; Chromium and WebKit hold :active back while a touch
     // scrolls, so a scroll that starts on a row does not flash it.

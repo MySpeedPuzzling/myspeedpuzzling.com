@@ -25,4 +25,10 @@
     <string name="store_billing_error_already_owned">Tu cuenta de Google Play ya tiene esta membresía.</string>
     <string name="store_billing_error_invalid_request">Algo salió mal. Vuelve a cargar la página e inténtalo de nuevo.</string>
     <string name="store_billing_error_unknown">No se pudo completar la compra. Inténtalo de nuevo.</string>
+
+    <!-- The long-press link menu (LinkMenuComponent.kt) -->
+    <string name="link_menu_open">Abrir</string>
+    <string name="link_menu_copy">Copiar enlace</string>
+    <string name="link_menu_share">Compartir</string>
+    <string name="link_menu_copied">Enlace copiado</string>
 </resources>

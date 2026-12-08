@@ -52,6 +52,8 @@ class MspApplication : Application() {
             BridgeComponentFactory("shown-again", ::ShownAgainCapability), // = ShownAgainCapability.NAME
             // A link to another tab's start URL switches to that tab (TabLinks.kt, native-chrome.md "Links to a tab")
             BridgeComponentFactory("tab-links", ::TabLinksCapability), // = TabLinksCapability.NAME
+            // A long press on a link: Open, Copy link, Share (LinkMenuComponent.kt, native-chrome.md "Link menu")
+            BridgeComponentFactory("link-menu", ::LinkMenuComponent), // = LinkMenuComponent.NAME
         )
         // In-app purchases (store-billing-bridge.md) only in a build with store billing on - `-Pmsp.storeBilling=false`
         // makes the library-only bundle, whose user agent must not offer them

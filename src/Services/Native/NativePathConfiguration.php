@@ -309,6 +309,27 @@ final readonly class NativePathConfiguration
         'edit_time',
     ];
 
+    /**
+     * The long-press link menu (Open / Share / Copy link, bridge component `link-menu`, docs/features/mobile-apps/
+     * native-chrome.md "Link menu") is not offered for a link to these URLs - property `link_menu: false`, read by the
+     * shells for links to the app's own site. The sign-in funnel (MODAL_ROUTES), the system-browser pages,
+     * downloads and the app-only `/native/` pages: signing out and the e-mailed sign-in link's check, any GET page whose
+     * path carries a secret (`LINK_MENU_SECRET_VARIABLE` - claim links, competitor pages, password reset, e-mail
+     * preferences...) and any URL with a secret in its query (`LINK_MENU_SECRET_QUERY`, signed unsubscribe links among
+     * them). Whether a link is a navigation at all (not a button, a form action or a modal) the page decides with CSS
+     * (`_native-app.scss`): only the server's own rules, no new binary, decide either.
+     */
+    public const array LINK_MENU_OFF_ROUTES = [
+        'logout',
+        'sign_in_link_check',
+    ];
+
+    /** A path variable carrying a secret: its route's links get no menu */
+    public const string LINK_MENU_SECRET_VARIABLE = '/token|ticket|secret|signature|hash/i';
+
+    /** A query parameter carrying a secret (UriSigner's `_hash` / `_expiration` too) - not anchored: anywhere in the query */
+    public const string LINK_MENU_SECRET_QUERY = '[?&](?:token|ticket|signature|code|_hash|_expiration)=';
+
     private const string ANDROID_DEFAULT_URI = 'hotwire://fragment/web';
 
     private const string ANDROID_MODAL_URI = 'hotwire://fragment/web/modal/sheet';
@@ -369,9 +390,58 @@ final readonly class NativePathConfiguration
                     ],
                     'properties' => ['open_externally' => true],
                 ],
+                ['patterns' => $this->linkMenuOffPatterns(), 'properties' => ['link_menu' => false]],
                 ...$this->tabRules(),
             ],
         ];
+    }
+
+    /**
+     * Property `link_menu: false` (LINK_MENU_OFF_ROUTES): the URLs of the app's own site whose links get no long-press
+     * menu.
+     *
+     * @return list<string>
+     */
+    private function linkMenuOffPatterns(): array
+    {
+        return array_values(array_unique([
+            '^/native(?:[/?].*)?$',
+            ...$this->patternsFor([...self::MODAL_ROUTES, ...self::LINK_MENU_OFF_ROUTES]),
+            ...$this->exactPatternsFor([...self::EXTERNAL_ROUTES, ...self::DOWNLOAD_ROUTES, ...self::BROWSER_HANDOFF_ROUTES, ...$this->routesWithSecretInPath()]),
+            ...$this->exactPatternsFor(array_keys(self::DOWNLOAD_QUERIES), self::DOWNLOAD_QUERIES),
+            self::LINK_MENU_SECRET_QUERY,
+        ]));
+    }
+
+    /**
+     * Canonical names of the GET routes with a path variable carrying a secret (LINK_MENU_SECRET_VARIABLE) - from the
+     * router, so a new claim or confirmation link is covered without a list to forget. The framework's own `_*` routes
+     * (the dev profiler) are skipped.
+     *
+     * @return list<string>
+     */
+    public function routesWithSecretInPath(): array
+    {
+        $names = [];
+
+        foreach ($this->router->getRouteCollection()->all() as $name => $route) {
+            $methods = $route->getMethods();
+
+            if (str_starts_with($name, '_') || ($methods !== [] && !in_array('GET', $methods, true))) {
+                continue;
+            }
+
+            foreach ($route->compile()->getPathVariables() as $variable) {
+                if (is_string($variable) && preg_match(self::LINK_MENU_SECRET_VARIABLE, $variable) === 1) {
+                    $canonicalName = $route->getDefault('_canonical_route');
+                    $names[] = is_string($canonicalName) ? $canonicalName : $name;
+
+                    break;
+                }
+            }
+        }
+
+        return array_values(array_unique($names));
     }
 
     /**

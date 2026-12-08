@@ -50,3 +50,8 @@
 /* The native search screen (SearchScreen) - the page sends its own texts once it is loaded */
 "search.placeholder" = "Puzzles, jugadores, eventos, EAN…";
 "search.scan" = "Escanear un código de barras";
+
+/* The long-press link menu (LinkMenu.swift) */
+"link_menu.open" = "Abrir";
+"link_menu.copy" = "Copiar enlace";
+"link_menu.share" = "Compartir…";

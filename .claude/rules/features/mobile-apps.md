@@ -140,7 +140,7 @@ progress: `STATUS.md` there.
   `system-browser` + path property `open_externally` (files, print sheets, Turbo-less pages open in the system browser;
   a signed-in one via `POST /native/browser-ticket` → `/native/browser/t/{ticket}`, single use, 60 s, stateless
   firewall `native_browser` - a new download or Turbo-less layout must go into `NativePathConfiguration::EXTERNAL_ROUTES`
-  / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`). `app-settings` (the app's page in the system settings - the scanner's "camera not allowed"
+  / `DOWNLOAD_ROUTES`, `NativeNoDeadTapsTest`), `share` (`native_bridge.js` `sendToNative()`), `link-menu` (long press on a link: Open / Copy / Share; links = `html.native-link-menu` selector in `_native-app.scss`, URLs = path property `link_menu: false`). `app-settings` (the app's page in the system settings - the scanner's "camera not allowed"
   message) and, Android only, `overlay` (system Back closes the page's open search bar / modal / dropdown first; the
   shell's callback is enabled only while one is open, so predictive back stays) - docs/features/mobile-apps/rc-fixes.md. `search`
   (native search screen: iOS `SearchScreen`, Android `MspSearchFragment`, page `native_search` - docs/features/site-search.md). The apps' bridge
@@ -153,15 +153,13 @@ progress: `STATUS.md` there.
   their `turbo-cache-control` meta, so a new app layout keeps it (`NativeSnapshotCacheTest`). **JS error beacon** (native-chrome.md): inline ES5 listener at the end of
   `base.html.twig` (apps only) → `POST /native/js-error` (`NativeJsErrorController`, max 5 per page, cleaned by
   `NativeJsError` - never a query, token, path or page text, the route name only); first report of an error an hour =
-  warning → Sentry (fingerprint message + file, `NativeJsErrorSentryGrouping`, budget 30/h), the rest info (Loki).
-  Quiet while the page is left or hidden; a ChunkLoadError is always info (Play's pre-launch robot leaves pages
-  mid-load); build hashes and chunk numbers are cut from the message. **Navigation timing** (native-chrome.md): the
+  warning → Sentry (`NativeJsErrorSentryGrouping`, 30/h), the rest info (Loki).
+  Quiet while the page is left or hidden; a ChunkLoadError is always info; build hashes and chunk numbers are cut from the message. **Navigation timing** (native-chrome.md): the
   next inline ES5 script → `POST /native/nav-timing` (`NativeNavTimingController`, cleaned by `NativeNavTiming`):
   Turbo visits from `turbo:load`'s timing + cold loads (PerformanceNavigationTiming), each with `hidden_ms` (flagged,
   never dropped), batches of 10 (pagehide, 3 s hidden, or 10 gathered);
   one info line per sample on channel `native_timing` (own handler, excluded from Sentry) - labels only: route name,
-  platform, version/build, `NetworkRegion` continent from the profile; never IP, player, path. Read with LogQL
-  `quantile_over_time` (recipe in the doc). **Portrait only** (iOS in `AppDelegate`, the
+  platform, version/build, `NetworkRegion` continent from the profile; never IP, player, path. **Portrait only** (iOS in `AppDelegate`, the
   plist keeps all four for upload validation; Android `screenOrientation`, large screens still turn).
   `NATIVE_APP_MIN_VERSION_IOS/_ANDROID` + `NATIVE_APP_MIN_BUILD_IOS/_ANDROID` = the "please update" page (off; GET pages
   only, the shells' and widgets' JSON exempt - `ALWAYS_ALLOWED_ROUTES`). Sentry tags

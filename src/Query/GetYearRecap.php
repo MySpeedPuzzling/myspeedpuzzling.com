@@ -1,0 +1,545 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Results\Puzzled\RecapColourChip;
+use SpeedPuzzling\Web\Results\Puzzled\RecapColours;
+use SpeedPuzzling\Web\Results\Puzzled\RecapCommunity;
+use SpeedPuzzling\Web\Results\Puzzled\RecapCoPuzzler;
+use SpeedPuzzling\Web\Results\Puzzled\RecapEvent;
+use SpeedPuzzling\Web\Results\Puzzled\RecapPodiumPuzzle;
+use SpeedPuzzling\Web\Results\Puzzled\RecapPuzzle;
+use SpeedPuzzling\Web\Results\Puzzled\RecapPuzzleOnDay;
+use SpeedPuzzling\Web\Results\Puzzled\RecapSpeed;
+use SpeedPuzzling\Web\Results\Puzzled\RecapStreak;
+use SpeedPuzzling\Web\Results\Puzzled\RecapTheme;
+use SpeedPuzzling\Web\Results\Puzzled\YearRecap;
+use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\Puzzled\PersonalityCalculator;
+use SpeedPuzzling\Web\Value\Puzzled\RankDistribution;
+use SpeedPuzzling\Web\Value\PuzzledTier;
+
+/**
+ * A player's "Puzzled" year for its owner's story (docs/features/puzzled-2026.md): the stored payload of
+ * player_year_recap and the community snapshot, resolved at read time for the current viewer (the owner, or an admin's
+ * preview):
+ *
+ * - puzzles: names, brands, pictures - a deleted, merged-away or secret puzzle is left out, a secret picture has no image;
+ * - co-puzzlers: players the viewer hides are left out (HiddenPlayers); a private player the viewer may not see is
+ *   masked - the row carries the number of shared solves only (PrivateProfileAccess), up to 5 rows;
+ * - events: only publicly visible ones (IsCompetitionPubliclyVisible - no draft, nothing unapproved);
+ * - the personality and "about 1 in N" against the community snapshot (PersonalityCalculator);
+ * - "more puzzles than N %": only from 50 % and when the owner did not opt out of rankings;
+ * - the streak: never when the owner turned streaks off - also for a recap stored before (a frozen year is never
+ *   recomputed).
+ *
+ * Returns null while nothing is stored (EnsureYearRecap computes it first).
+ */
+readonly final class GetYearRecap
+{
+    private const int CO_PUZZLERS = 5;
+    private const int PERCENTILE_FROM = 50;
+
+    public function __construct(
+        private Connection $database,
+        private ClockInterface $clock,
+        private HiddenPlayers $hiddenPlayers,
+        private PrivateProfileAccess $privateProfileAccess,
+        private PersonalityCalculator $personalityCalculator,
+    ) {
+    }
+
+    public function forOwner(string $ownerId, int $year): null|YearRecap
+    {
+        if (Uuid::isValid($ownerId) === false) {
+            return null;
+        }
+
+        /** @var false|array{streak_opted_out: bool, ranking_opted_out: bool, payload: string, computed_at: string} $row */
+        $row = $this->database->executeQuery(
+            'SELECT owner.streak_opted_out, owner.ranking_opted_out, recap.payload, recap.computed_at
+            FROM player_year_recap recap
+            INNER JOIN player owner ON owner.id = recap.player_id
+            WHERE recap.player_id = :ownerId AND recap.year = :year',
+            ['ownerId' => $ownerId, 'year' => $year],
+        )->fetchAssociative();
+
+        if ($row === false) {
+            return null;
+        }
+
+        $payload = self::map(json_decode($row['payload'], true));
+        $counts = self::map($payload['counts'] ?? null);
+        $solves = self::int($counts['solves'] ?? null);
+        $community = $this->community($year);
+        $puzzles = $this->puzzles($this->puzzleIdsOf($payload, $community));
+
+        $habits = self::map($payload['habits'] ?? null);
+        $distributions = [];
+
+        foreach (self::map($community['habits'] ?? null) as $habit => $stored) {
+            $distributions[(string) $habit] = RankDistribution::fromArray(self::map($stored));
+        }
+        $personality = $habits === [] ? null : $this->personalityCalculator->pick($solves, $habits, $distributions);
+
+        return new YearRecap(
+            playerId: strtolower($ownerId),
+            year: $year,
+            tier: PuzzledTier::fromSolves($solves),
+            computedAt: new DateTimeImmutable($row['computed_at'], new DateTimeZone('UTC')),
+            solves: $solves,
+            pieces: self::int($counts['pieces'] ?? null),
+            seconds: self::int($counts['seconds'] ?? null),
+            distinctPuzzles: self::int($counts['distinctPuzzles'] ?? null),
+            brands: self::int($counts['brands'] ?? null),
+            activeDays: self::int($counts['activeDays'] ?? null),
+            firstTries: self::int($counts['firstTries'] ?? null),
+            months: self::months($payload['months'] ?? null),
+            bestMonth: self::intOrNull($payload['bestMonth'] ?? null),
+            streak: $row['streak_opted_out'] ? null : self::streak(self::map($payload['streak'] ?? null)),
+            covers: array_values(array_filter(array_map(
+                static fn (mixed $puzzleId): null|RecapPuzzle => is_string($puzzleId) ? ($puzzles[$puzzleId] ?? null) : null,
+                self::list($payload['covers'] ?? null),
+            ))),
+            first: self::puzzleOnDay(self::map($payload['first'] ?? null), $puzzles),
+            last: self::puzzleOnDay(self::map($payload['last'] ?? null), $puzzles),
+            biggest: $puzzles[self::string(self::map($payload['biggest'] ?? null)['puzzleId'] ?? null)] ?? null,
+            speed: self::speed(self::map($payload['speed'] ?? null), $puzzles),
+            coPuzzlers: $this->coPuzzlers(self::list($payload['coPuzzlers'] ?? null)),
+            events: $this->events(self::list($payload['events'] ?? null)),
+            colours: self::colours(self::map($payload['colours'] ?? null)),
+            themes: self::themes(self::list($payload['themes'] ?? null)),
+            personality: $personality,
+            personalityOneIn: $personality === null ? null : self::oneIn(self::map($community['personalities'] ?? null), $personality->value),
+            percentile: $row['ranking_opted_out'] || $solves === 0 ? null : self::percentile(self::map($community['solveCounts'] ?? null), $solves),
+            community: self::communityOf($community, $puzzles),
+        );
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function community(int $year): array
+    {
+        $payload = $this->database->executeQuery(
+            'SELECT payload FROM year_recap_community WHERE year = :year',
+            ['year' => $year],
+        )->fetchOne();
+
+        return is_string($payload) ? self::map(json_decode($payload, true)) : [];
+    }
+
+    /**
+     * @param array<mixed> $payload
+     * @param array<mixed> $community
+     * @return list<string>
+     */
+    private function puzzleIdsOf(array $payload, array $community): array
+    {
+        $ids = self::list($payload['covers'] ?? null);
+
+        foreach (['first', 'last', 'biggest', 'speed'] as $fact) {
+            $ids[] = self::map($payload[$fact] ?? null)['puzzleId'] ?? null;
+        }
+
+        foreach (self::list($community['podium'] ?? null) as $entry) {
+            $ids[] = self::map($entry)['puzzleId'] ?? null;
+        }
+
+        return array_values(array_unique(array_filter($ids, static fn (mixed $id): bool => is_string($id) && Uuid::isValid($id))));
+    }
+
+    /**
+     * @param list<string> $puzzleIds
+     * @return array<string, RecapPuzzle>
+     */
+    private function puzzles(array $puzzleIds): array
+    {
+        if ($puzzleIds === []) {
+            return [];
+        }
+
+        /** @var list<array{id: string, name: string, image: null|string, pieces_count: int, brand_name: null|string, picture_hidden: bool}> $rows */
+        $rows = $this->database->executeQuery(
+            'SELECT p.id, p.name, p.image, p.pieces_count, m.name AS brand_name,
+                (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now) AS picture_hidden
+            FROM puzzle p
+            LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
+            WHERE p.id IN (:puzzleIds)
+                AND (p.hide_until IS NULL OR p.hide_until <= :now)',
+            ['puzzleIds' => $puzzleIds, 'now' => $this->now()],
+            ['puzzleIds' => ArrayParameterType::STRING],
+        )->fetchAllAssociative();
+
+        $puzzles = [];
+
+        foreach ($rows as $row) {
+            $puzzles[$row['id']] = new RecapPuzzle(
+                puzzleId: $row['id'],
+                name: $row['name'],
+                brandName: $row['brand_name'],
+                image: $row['picture_hidden'] ? null : $row['image'],
+                piecesCount: $row['pieces_count'],
+            );
+        }
+
+        return $puzzles;
+    }
+
+    /**
+     * @param list<mixed> $stored
+     * @return list<RecapCoPuzzler>
+     */
+    private function coPuzzlers(array $stored): array
+    {
+        /** @var array<string, int> $counts */
+        $counts = [];
+
+        foreach ($stored as $entry) {
+            $entry = self::map($entry);
+            $playerId = $entry['playerId'] ?? null;
+
+            if (is_string($playerId) && Uuid::isValid($playerId)) {
+                $counts[strtolower($playerId)] = self::int($entry['solves'] ?? null);
+            }
+        }
+
+        if ($counts === []) {
+            return [];
+        }
+
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('pl');
+        $notHidden = $this->hiddenPlayers->sqlExclude('pl.id');
+
+        /** @var list<array{id: string, name: null|string, code: string, avatar: null|string, is_private: bool}> $rows */
+        $rows = $this->database->executeQuery(
+            "SELECT pl.id, pl.name, pl.code, pl.avatar, {$isPrivate} AS is_private
+            FROM player pl
+            WHERE pl.id IN (:playerIds){$notHidden}",
+            ['playerIds' => array_keys($counts)],
+            ['playerIds' => ArrayParameterType::STRING],
+        )->fetchAllAssociative();
+
+        $players = [];
+
+        foreach ($rows as $row) {
+            $players[strtolower($row['id'])] = $row;
+        }
+
+        $coPuzzlers = [];
+
+        // The stored order: most shared solves first
+        foreach ($counts as $playerId => $solves) {
+            $player = $players[$playerId] ?? null;
+
+            if ($player === null) {
+                continue;
+            }
+
+            $coPuzzlers[] = $player['is_private']
+                ? RecapCoPuzzler::masked($solves)
+                : new RecapCoPuzzler($player['id'], $player['code'], $player['name'], $player['avatar'], $solves, false);
+
+            if (count($coPuzzlers) === self::CO_PUZZLERS) {
+                break;
+            }
+        }
+
+        return $coPuzzlers;
+    }
+
+    /**
+     * @param list<mixed> $stored
+     * @return list<RecapEvent>
+     */
+    private function events(array $stored): array
+    {
+        /** @var array<string, array{date: DateTimeImmutable, solves: int}> $attended */
+        $attended = [];
+
+        foreach ($stored as $entry) {
+            $entry = self::map($entry);
+            $competitionId = $entry['competitionId'] ?? null;
+            $date = self::date($entry['date'] ?? null);
+
+            if (is_string($competitionId) && Uuid::isValid($competitionId) && $date !== null) {
+                $attended[strtolower($competitionId)] = ['date' => $date, 'solves' => self::int($entry['solves'] ?? null)];
+            }
+        }
+
+        if ($attended === []) {
+            return [];
+        }
+
+        $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+
+        /** @var list<array{id: string, name: string, slug: null|string, series_slug: null|string, location_country_code: null|string}> $rows */
+        $rows = $this->database->executeQuery(
+            "SELECT c.id, c.name, c.slug, cs.slug AS series_slug, c.location_country_code
+            FROM competition c
+            LEFT JOIN competition_series cs ON cs.id = c.series_id
+            WHERE c.id IN (:competitionIds)
+                AND {$visible}",
+            ['competitionIds' => array_keys($attended)],
+            ['competitionIds' => ArrayParameterType::STRING],
+        )->fetchAllAssociative();
+
+        $competitions = [];
+
+        foreach ($rows as $row) {
+            $competitions[strtolower($row['id'])] = $row;
+        }
+
+        $events = [];
+
+        foreach ($attended as $competitionId => $attendance) {
+            $competition = $competitions[$competitionId] ?? null;
+
+            if ($competition !== null) {
+                $events[] = new RecapEvent(
+                    competitionId: $competition['id'],
+                    name: $competition['name'],
+                    slug: $competition['slug'],
+                    seriesSlug: $competition['series_slug'],
+                    countryCode: $competition['location_country_code'],
+                    date: $attendance['date'],
+                    solves: $attendance['solves'],
+                );
+            }
+        }
+
+        return $events;
+    }
+
+    /**
+     * @param array<mixed> $community
+     * @param array<string, RecapPuzzle> $puzzles
+     */
+    private static function communityOf(array $community, array $puzzles): null|RecapCommunity
+    {
+        $totals = self::map($community['totals'] ?? null);
+
+        if ($totals === []) {
+            return null;
+        }
+
+        $podium = [];
+
+        foreach (self::list($community['podium'] ?? null) as $entry) {
+            $entry = self::map($entry);
+            $puzzle = $puzzles[self::string($entry['puzzleId'] ?? null)] ?? null;
+
+            if ($puzzle !== null) {
+                $podium[] = new RecapPodiumPuzzle($puzzle, self::int($entry['players'] ?? null));
+            }
+        }
+
+        return new RecapCommunity(
+            puzzlers: self::int($totals['puzzlers'] ?? null),
+            solves: self::int($totals['solves'] ?? null),
+            pieces: self::int($totals['pieces'] ?? null),
+            podium: $podium,
+        );
+    }
+
+    /**
+     * @param array<mixed> $personalities
+     */
+    private static function oneIn(array $personalities, string $personality): null|int
+    {
+        $sharing = self::int($personalities[$personality] ?? null);
+        $everybody = array_sum(array_map(self::int(...), $personalities));
+
+        if ($sharing === 0 || $everybody === 0) {
+            return null;
+        }
+
+        return max(1, (int) round($everybody / $sharing));
+    }
+
+    /**
+     * @param array<mixed> $solveCounts
+     */
+    private static function percentile(array $solveCounts, int $solves): null|int
+    {
+        if ($solveCounts === []) {
+            return null;
+        }
+
+        $distribution = RankDistribution::fromArray($solveCounts);
+
+        if ($distribution->people === 0) {
+            return null;
+        }
+
+        $percentile = (int) floor(100 * $distribution->countBelow((float) $solves) / $distribution->people);
+
+        return $percentile >= self::PERCENTILE_FROM ? $percentile : null;
+    }
+
+    /**
+     * @param array<mixed> $stored
+     */
+    private static function streak(array $stored): null|RecapStreak
+    {
+        $from = self::date($stored['from'] ?? null);
+        $to = self::date($stored['to'] ?? null);
+        $days = self::int($stored['days'] ?? null);
+
+        return $from !== null && $to !== null && $days > 1 ? new RecapStreak($days, $from, $to) : null;
+    }
+
+    /**
+     * @param array<mixed> $stored
+     * @param array<string, RecapPuzzle> $puzzles
+     */
+    private static function puzzleOnDay(array $stored, array $puzzles): null|RecapPuzzleOnDay
+    {
+        $puzzle = $puzzles[self::string($stored['puzzleId'] ?? null)] ?? null;
+        $date = self::date($stored['date'] ?? null);
+
+        return $puzzle !== null && $date !== null ? new RecapPuzzleOnDay($puzzle, $date) : null;
+    }
+
+    /**
+     * @param array<mixed> $stored
+     * @param array<string, RecapPuzzle> $puzzles
+     */
+    private static function speed(array $stored, array $puzzles): null|RecapSpeed
+    {
+        $puzzle = $puzzles[self::string($stored['puzzleId'] ?? null)] ?? null;
+        $date = self::date($stored['date'] ?? null);
+        $seconds = self::int($stored['seconds'] ?? null);
+
+        if ($puzzle === null || $date === null || $seconds <= 0) {
+            return null;
+        }
+
+        return new RecapSpeed(
+            puzzle: $puzzle,
+            pieces: self::int($stored['pieces'] ?? null),
+            seconds: $seconds,
+            date: $date,
+            previousBestSeconds: self::intOrNull($stored['previousBest'] ?? null),
+            isNewBest: ($stored['isNewBest'] ?? false) === true,
+        );
+    }
+
+    /**
+     * @param array<mixed> $stored
+     */
+    private static function colours(array $stored): null|RecapColours
+    {
+        $stripes = array_values(array_filter(self::list($stored['stripes'] ?? null), static fn (mixed $hex): bool => is_string($hex) && preg_match('/^#[0-9a-f]{6}$/', $hex) === 1));
+
+        if ($stripes === []) {
+            return null;
+        }
+
+        $families = [];
+
+        foreach (self::map($stored['families'] ?? null) as $family => $share) {
+            if (is_string($family) && (is_float($share) || is_int($share))) {
+                $families[$family] = (float) $share;
+            }
+        }
+
+        $chips = [];
+
+        foreach (self::list($stored['chips'] ?? null) as $chip) {
+            $chip = self::map($chip);
+            $hex = self::string($chip['hex'] ?? null);
+
+            if (preg_match('/^#[0-9a-f]{6}$/', $hex) === 1) {
+                $chips[] = new RecapColourChip(self::string($chip['family'] ?? null), $hex, self::int($chip['stripes'] ?? null));
+            }
+        }
+
+        /** @var list<string> $stripes */
+        return new RecapColours($stripes, $families, $chips);
+    }
+
+    /**
+     * @param list<mixed> $stored
+     * @return list<RecapTheme>
+     */
+    private static function themes(array $stored): array
+    {
+        $themes = [];
+
+        foreach ($stored as $theme) {
+            $theme = self::map($theme);
+            $tag = self::string($theme['tag'] ?? null);
+
+            if ($tag !== '') {
+                $themes[] = new RecapTheme($tag, self::int($theme['puzzles'] ?? null));
+            }
+        }
+
+        return $themes;
+    }
+
+    /**
+     * @return null|list<int>
+     */
+    private static function months(mixed $stored): null|array
+    {
+        $months = array_map(self::int(...), self::list($stored));
+
+        return count($months) === 12 && array_sum($months) > 0 ? $months : null;
+    }
+
+    private function now(): string
+    {
+        return $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function map(mixed $value): array
+    {
+        return is_array($value) ? $value : [];
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private static function list(mixed $value): array
+    {
+        return is_array($value) ? array_values($value) : [];
+    }
+
+    private static function int(mixed $value): int
+    {
+        return is_int($value) ? $value : 0;
+    }
+
+    private static function intOrNull(mixed $value): null|int
+    {
+        return is_int($value) ? $value : null;
+    }
+
+    private static function string(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+
+    private static function date(mixed $value): null|DateTimeImmutable
+    {
+        if (is_string($value) === false || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+
+        return new DateTimeImmutable($value, new DateTimeZone('UTC'));
+    }
+}

@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Query;
+
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\ComputePlayerYearRecap;
+use SpeedPuzzling\Web\Message\ComputeYearRecapCommunity;
+use SpeedPuzzling\Web\Query\GetYearRecap;
+use SpeedPuzzling\Web\Results\Puzzled\RecapEvent;
+use SpeedPuzzling\Web\Results\Puzzled\RecapPuzzle;
+use SpeedPuzzling\Web\Results\Puzzled\YearRecap;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestingViewer;
+use SpeedPuzzling\Web\Value\PuzzledTier;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * The owner's "Puzzled" story (docs/features/puzzled-2026.md, PLAN §8): blocked people never show, a private
+ * co-puzzler is masked and leaves no trace of who they are, only publicly visible events, secret puzzles and the
+ * owner's opt-outs are honoured at read time.
+ */
+final class GetYearRecapTest extends KernelTestCase
+{
+    private const int YEAR = 2023;
+    private const string OWNER = PlayerFixture::PLAYER_REGULAR;
+
+    private Connection $database;
+    private string $friendId;
+    private string $secretFriendId;
+    private string $blockedId;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->database = self::getContainer()->get(Connection::class);
+
+        $this->friendId = YearRecapSeeding::player($this->database, 'recapfriend', name: 'Friendly Fern');
+        $this->secretFriendId = YearRecapSeeding::player($this->database, 'recapsecretfriend', private: true, name: 'Quiet Quentin');
+        $this->blockedId = YearRecapSeeding::player($this->database, 'recapblocked', name: 'Blocked Bob');
+
+        $this->database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::OWNER, 'blocked' => $this->blockedId],
+        );
+
+        $owner = self::OWNER;
+        // Solves with people: 3 with the blocked one, 2 with the private one, 1 with the friend
+        foreach (['2023-02-01', '2023-02-02', '2023-02-03'] as $day) {
+            YearRecapSeeding::result($this->database, $owner, PuzzleFixture::PUZZLE_1000_01, $day . ' 10:00:00', team: [$this->blockedId]);
+        }
+
+        foreach (['2023-03-01', '2023-03-02'] as $day) {
+            YearRecapSeeding::result($this->database, $owner, PuzzleFixture::PUZZLE_1000_02, $day . ' 10:00:00', team: [$this->secretFriendId]);
+        }
+
+        YearRecapSeeding::result($this->database, $owner, PuzzleFixture::PUZZLE_1000_03, '2023-04-01 10:00:00', team: [$this->friendId]);
+
+        // Events: a public one, an unapproved one, a draft
+        YearRecapSeeding::result($this->database, $owner, PuzzleFixture::PUZZLE_500_01, '2023-05-01 10:00:00', seconds: 2400, competitionId: CompetitionFixture::COMPETITION_WJPC_2024);
+        YearRecapSeeding::result($this->database, $owner, PuzzleFixture::PUZZLE_500_02, '2023-05-02 10:00:00', seconds: 2300, competitionId: CompetitionFixture::COMPETITION_UNAPPROVED);
+        YearRecapSeeding::result($this->database, $owner, PuzzleFixture::PUZZLE_500_03, '2023-05-03 10:00:00', seconds: 2200, competitionId: CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024);
+        $this->database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024]);
+
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new ComputeYearRecapCommunity(self::YEAR));
+        $bus->dispatch(new ComputePlayerYearRecap(self::OWNER, self::YEAR));
+
+        TestingViewer::signIn(self::getContainer(), self::OWNER);
+    }
+
+    public function testNothingStoredIsNull(): void
+    {
+        self::assertNull(self::getContainer()->get(GetYearRecap::class)->forOwner(self::OWNER, 2019));
+    }
+
+    public function testTheOwnersYear(): void
+    {
+        $recap = $this->recap();
+
+        self::assertSame(PuzzledTier::Full, $recap->tier);
+        self::assertSame(9, $recap->solves);
+        self::assertNotNull($recap->personality);
+        self::assertNotNull($recap->personalityOneIn);
+        self::assertNotNull($recap->community);
+        self::assertSame(2200, $recap->speed?->seconds);
+        self::assertSame(PuzzleFixture::PUZZLE_500_03, $recap->speed->puzzle->puzzleId);
+        self::assertSame(PuzzleFixture::PUZZLE_1000_01, $recap->covers[0]->puzzleId);
+        // The owner has more solves than each of the three people they puzzled with
+        self::assertSame(75, $recap->percentile);
+        self::assertSame(3, $recap->streak?->days);
+        self::assertSame('2023-05-01', $recap->streak->from->format('Y-m-d'));
+    }
+
+    public function testABlockedCoPuzzlerIsAbsentAndAPrivateOneMasked(): void
+    {
+        $recap = $this->recap();
+
+        self::assertCount(2, $recap->coPuzzlers);
+
+        [$masked, $friend] = $recap->coPuzzlers;
+        self::assertTrue($masked->isMasked);
+        self::assertSame(2, $masked->solves);
+        self::assertNull($masked->playerId);
+        self::assertNull($masked->code);
+        self::assertNull($masked->name);
+
+        self::assertFalse($friend->isMasked);
+        self::assertSame($this->friendId, $friend->playerId);
+        self::assertSame('recapfriend', $friend->code);
+        self::assertSame(1, $friend->solves);
+
+        $everything = serialize($recap) . var_export($recap, true);
+
+        foreach ([$this->secretFriendId, 'recapsecretfriend', 'Quiet Quentin', $this->blockedId, 'recapblocked', 'Blocked Bob'] as $trace) {
+            self::assertStringNotContainsStringIgnoringCase($trace, $everything);
+        }
+    }
+
+    public function testOnlyPubliclyVisibleEvents(): void
+    {
+        self::assertSame(
+            [CompetitionFixture::COMPETITION_WJPC_2024],
+            array_map(static fn (RecapEvent $event): string => $event->competitionId, $this->recap()->events),
+        );
+    }
+
+    public function testASecretPuzzleIsLeftOutAtReadTime(): void
+    {
+        $this->database->executeStatement("UPDATE puzzle SET hide_until = '2099-01-01' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_1000_01]);
+
+        $recap = $this->recap();
+
+        self::assertNotContains(PuzzleFixture::PUZZLE_1000_01, array_map(static fn (RecapPuzzle $puzzle): string => $puzzle->puzzleId, $recap->covers));
+        self::assertNotSame([], $recap->covers);
+    }
+
+    public function testTheOwnersOptOutsApplyAtReadTime(): void
+    {
+        $this->database->executeStatement('UPDATE player SET streak_opted_out = true, ranking_opted_out = true WHERE id = :id', ['id' => self::OWNER]);
+
+        $recap = $this->recap();
+
+        self::assertNull($recap->streak);
+        self::assertNull($recap->percentile);
+    }
+
+    private function recap(): YearRecap
+    {
+        $recap = self::getContainer()->get(GetYearRecap::class)->forOwner(self::OWNER, self::YEAR);
+        self::assertNotNull($recap);
+
+        return $recap;
+    }
+}

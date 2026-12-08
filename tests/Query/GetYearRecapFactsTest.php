@@ -1,0 +1,248 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Query;
+
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Query\GetYearRecapFacts;
+use SpeedPuzzling\Web\Services\Puzzled\RecapFacts;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * "Puzzled" facts of a player's year (docs/features/puzzled-2026.md, PLAN §3): the canonical filters of
+ * .claude/rules/queries.md, team membership, imported results, secret puzzles, the streak opt-out, colours and tiers.
+ * 2023 - a year the fixtures have no results in.
+ */
+final class GetYearRecapFactsTest extends KernelTestCase
+{
+    private const int YEAR = 2023;
+
+    private Connection $database;
+    private GetYearRecapFacts $query;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->database = self::getContainer()->get(Connection::class);
+        $this->query = self::getContainer()->get(GetYearRecapFacts::class);
+    }
+
+    public function testAYearWithoutResultsIsTheCommunityTier(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recapnone');
+
+        $facts = $this->query->forPlayer($playerId, self::YEAR);
+
+        self::assertSame(RecapFacts::VERSION, $facts['version']);
+        self::assertSame('community', $facts['tier']);
+        self::assertSame(['solves' => 0], $facts['counts']);
+        self::assertArrayNotHasKey('covers', $facts);
+        self::assertArrayNotHasKey('months', $facts);
+        self::assertArrayNotHasKey('speed', $facts);
+        self::assertArrayNotHasKey('habits', $facts);
+    }
+
+    public function testTierBoundaries(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recaptiers');
+        $expected = [1 => 'single', 2 => 'short', 3 => 'short', 4 => 'short', 5 => 'full', 6 => 'full'];
+
+        foreach ($expected as $solves => $tier) {
+            YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, sprintf('2023-03-%02d 10:00:00', $solves));
+            $facts = $this->query->forPlayer($playerId, self::YEAR);
+
+            self::assertSame($tier, $facts['tier'], $solves . ' solves');
+            self::assertSame($solves >= 5, array_key_exists('habits', $facts), $solves . ' solves');
+        }
+    }
+
+    public function testAnUnfinishedResultAddsItsPiecesButIsNoSolve(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recapunfinished');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-02-01 10:00:00', seconds: 3000);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2023-02-02 10:00:00', seconds: 3600, piecesPlaced: 420);
+
+        $facts = $this->query->forPlayer($playerId, self::YEAR);
+
+        self::assertSame(1, YearRecapSeeding::at($facts, 'counts', 'solves'));
+        self::assertSame(500 + 420, YearRecapSeeding::at($facts, 'counts', 'pieces'));
+        self::assertSame(3000 + 3600, YearRecapSeeding::at($facts, 'counts', 'seconds'));
+        self::assertSame([PuzzleFixture::PUZZLE_500_01], $facts['covers']);
+        self::assertSame(['puzzleId' => PuzzleFixture::PUZZLE_500_01, 'pieces' => 500], $facts['biggest']);
+        // Still an active day of the calendar
+        self::assertSame(2, YearRecapSeeding::at($facts, 'counts', 'activeDays'));
+    }
+
+    public function testASuspiciousTimeIsLeftOut(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recapsuspicious');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-02-01 10:00:00', seconds: 3000);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2023-02-02 10:00:00', seconds: 600, suspicious: true);
+
+        $facts = $this->query->forPlayer($playerId, self::YEAR);
+
+        self::assertSame(1, YearRecapSeeding::at($facts, 'counts', 'solves'));
+        self::assertSame(500, YearRecapSeeding::at($facts, 'counts', 'pieces'));
+        self::assertSame(3000, YearRecapSeeding::at($facts, 'speed', 'seconds'));
+        self::assertSame(1, YearRecapSeeding::at($facts, 'counts', 'activeDays'));
+    }
+
+    public function testATeamResultCountsForEveryRegisteredMember(): void
+    {
+        $tracker = YearRecapSeeding::player($this->database, 'recaptracker');
+        $member = YearRecapSeeding::player($this->database, 'recapmember');
+        YearRecapSeeding::result($this->database, $tracker, PuzzleFixture::PUZZLE_1000_01, '2023-05-05 18:00:00', seconds: 5400, team: [$member, null]);
+        YearRecapSeeding::result($this->database, $tracker, PuzzleFixture::PUZZLE_1000_02, '2023-05-06 18:00:00', seconds: 5000, team: [$member]);
+
+        $memberFacts = $this->query->forPlayer($member, self::YEAR);
+        $trackerFacts = $this->query->forPlayer($tracker, self::YEAR);
+
+        foreach ([$memberFacts, $trackerFacts] as $facts) {
+            self::assertSame(2, YearRecapSeeding::at($facts, 'counts', 'solves'));
+            self::assertSame(2000, YearRecapSeeding::at($facts, 'counts', 'pieces'));
+            self::assertSame(2, YearRecapSeeding::at($facts, 'counts', 'activeDays'));
+            self::assertSame(['days' => 2, 'from' => '2023-05-05', 'to' => '2023-05-06'], $facts['streak']);
+        }
+
+        // Co-puzzlers: registered people only (the guest has no id), each with the solves shared
+        self::assertSame([['playerId' => $tracker, 'solves' => 2]], $memberFacts['coPuzzlers']);
+        self::assertSame([['playerId' => $member, 'solves' => 2]], $trackerFacts['coPuzzlers']);
+        // Team results are no own solo time
+        self::assertArrayNotHasKey('speed', $memberFacts);
+    }
+
+    public function testAnImportedResultCountsAsASolveButNeverAsATime(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recapimported');
+        // A claimed slot of an imported team (no tracker) and a claimed imported solo result
+        YearRecapSeeding::result($this->database, null, PuzzleFixture::PUZZLE_1000_01, '2023-06-10 12:00:00', seconds: 4000, team: [$playerId, null], competitionId: CompetitionFixture::COMPETITION_WJPC_2024, createdVia: 'event_import');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-06-11 12:00:00', seconds: 1200, competitionId: CompetitionFixture::COMPETITION_WJPC_2024, createdVia: 'event_import');
+        // An imported team nobody has claimed is nobody's
+        YearRecapSeeding::result($this->database, null, PuzzleFixture::PUZZLE_1000_02, '2023-06-10 12:00:00', seconds: 3900, team: [null, null], competitionId: CompetitionFixture::COMPETITION_WJPC_2024, createdVia: 'event_import');
+        // The player's own tracked 500
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2023-07-01 12:00:00', seconds: 2400);
+
+        $facts = $this->query->forPlayer($playerId, self::YEAR);
+
+        self::assertSame(3, YearRecapSeeding::at($facts, 'counts', 'solves'));
+        self::assertSame(2400, YearRecapSeeding::at($facts, 'speed', 'seconds'));
+        self::assertSame(PuzzleFixture::PUZZLE_500_02, YearRecapSeeding::at($facts, 'speed', 'puzzleId'));
+        self::assertSame([['competitionId' => CompetitionFixture::COMPETITION_WJPC_2024, 'date' => '2023-06-10', 'solves' => 2]], $facts['events']);
+    }
+
+    public function testASecretPuzzleIsLeftOutEverywhere(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recapsecret');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-02-01 10:00:00', seconds: 3000);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_9000, '2023-02-03 10:00:00', seconds: 90000);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_03, '2023-02-04 10:00:00', seconds: 1000);
+        $this->database->executeStatement("UPDATE puzzle SET hide_until = '2099-01-01' WHERE id IN (:a, :b)", ['a' => PuzzleFixture::PUZZLE_9000, 'b' => PuzzleFixture::PUZZLE_500_03]);
+
+        $facts = $this->query->forPlayer($playerId, self::YEAR);
+
+        self::assertSame(1, YearRecapSeeding::at($facts, 'counts', 'solves'));
+        self::assertSame(500, YearRecapSeeding::at($facts, 'counts', 'pieces'));
+        self::assertSame([PuzzleFixture::PUZZLE_500_01], $facts['covers']);
+        self::assertSame(PuzzleFixture::PUZZLE_500_01, YearRecapSeeding::at($facts, 'biggest', 'puzzleId'));
+        self::assertSame(PuzzleFixture::PUZZLE_500_01, YearRecapSeeding::at($facts, 'last', 'puzzleId'));
+        self::assertSame(3000, YearRecapSeeding::at($facts, 'speed', 'seconds'));
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_9000, (string) json_encode($facts));
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_500_03, (string) json_encode($facts));
+    }
+
+    public function testTheStreakIsLeftOutForAPlayerWhoTurnedStreaksOff(): void
+    {
+        $withStreak = YearRecapSeeding::player($this->database, 'recapstreak');
+        $optedOut = YearRecapSeeding::player($this->database, 'recapnostreak', streakOptedOut: true);
+
+        foreach ([$withStreak, $optedOut] as $playerId) {
+            foreach (['2023-04-01', '2023-04-02', '2023-04-03', '2023-04-10', '2023-04-11'] as $day) {
+                YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, $day . ' 10:00:00');
+            }
+        }
+
+        self::assertSame(['days' => 3, 'from' => '2023-04-01', 'to' => '2023-04-03'], $this->query->forPlayer($withStreak, self::YEAR)['streak']);
+        self::assertArrayNotHasKey('streak', $this->query->forPlayer($optedOut, self::YEAR));
+    }
+
+    public function testDatesKnownOnlyToTheMonthOrYear(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recapprecision');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-01-01 00:00:00', precision: 'year');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2023-03-01 00:00:00', precision: 'month');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2023-05-20 10:00:00');
+
+        $facts = $this->query->forPlayer($playerId, self::YEAR);
+
+        self::assertSame(3, YearRecapSeeding::at($facts, 'counts', 'solves'));
+        // The year-only result has no month, the month-only one has no day
+        self::assertSame([0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0], $facts['months']);
+        self::assertSame(['puzzleId' => PuzzleFixture::PUZZLE_1000_01, 'date' => '2023-05-20'], $facts['first']);
+        self::assertSame(['puzzleId' => PuzzleFixture::PUZZLE_1000_01, 'date' => '2023-05-20'], $facts['last']);
+        self::assertSame(1, YearRecapSeeding::at($facts, 'counts', 'activeDays'));
+    }
+
+    public function testSpeedIsComparedWithTheOwnEarlierBest(): void
+    {
+        $improved = YearRecapSeeding::player($this->database, 'recapfaster');
+        YearRecapSeeding::result($this->database, $improved, PuzzleFixture::PUZZLE_500_01, '2022-06-01 10:00:00', seconds: 3000);
+        YearRecapSeeding::result($this->database, $improved, PuzzleFixture::PUZZLE_500_02, '2023-06-01 10:00:00', seconds: 2800);
+        YearRecapSeeding::result($this->database, $improved, PuzzleFixture::PUZZLE_500_03, '2023-07-01 10:00:00', seconds: 2700);
+
+        $notYet = YearRecapSeeding::player($this->database, 'recapnotyet');
+        YearRecapSeeding::result($this->database, $notYet, PuzzleFixture::PUZZLE_500_01, '2022-06-01 10:00:00', seconds: 2000);
+        YearRecapSeeding::result($this->database, $notYet, PuzzleFixture::PUZZLE_500_02, '2023-06-01 10:00:00', seconds: 2500);
+
+        $speed = $this->query->forPlayer($improved, self::YEAR)['speed'];
+        self::assertSame(['pieces' => 500, 'puzzleId' => PuzzleFixture::PUZZLE_500_03, 'seconds' => 2700, 'date' => '2023-07-01', 'previousBest' => 3000, 'isNewBest' => true], $speed);
+
+        $speed = $this->query->forPlayer($notYet, self::YEAR)['speed'];
+        self::assertSame(2500, YearRecapSeeding::at($speed, 'seconds'));
+        self::assertSame(2000, YearRecapSeeding::at($speed, 'previousBest'));
+        self::assertFalse(YearRecapSeeding::at($speed, 'isNewBest'));
+    }
+
+    public function testColoursOneStripePerSolveFromTheLargestRealColour(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recapcolours');
+        YearRecapSeeding::colours($this->database, PuzzleFixture::PUZZLE_500_01, [
+            ['hex' => '#f0f0f0', 'share' => 0.5, 'family' => 'white'],
+            ['hex' => '#2255aa', 'share' => 0.3, 'family' => 'blue'],
+            ['hex' => '#aa2222', 'share' => 0.2, 'family' => 'red'],
+        ], ['white' => 0.5, 'blue' => 0.3, 'red' => 0.2]);
+        YearRecapSeeding::colours($this->database, PuzzleFixture::PUZZLE_500_02, [
+            ['hex' => '#cc3311', 'share' => 0.6, 'family' => 'red'],
+            ['hex' => '#111111', 'share' => 0.4, 'family' => 'black'],
+        ], ['red' => 0.6, 'black' => 0.4]);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2023-03-02 10:00:00');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-03-01 10:00:00');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2023-03-03 10:00:00');
+        // No analysis: no stripe
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2023-03-04 10:00:00');
+
+        $colours = $this->query->forPlayer($playerId, self::YEAR)['colours'];
+
+        self::assertSame(['#2255aa', '#cc3311', '#cc3311'], YearRecapSeeding::at($colours, 'stripes'));
+        self::assertSame(['family' => 'red', 'hex' => '#cc3311', 'stripes' => 2], YearRecapSeeding::at($colours, 'chips', 0));
+        self::assertSame(['family' => 'blue', 'hex' => '#2255aa', 'stripes' => 1], YearRecapSeeding::at($colours, 'chips', 1));
+        self::assertEqualsWithDelta(round((0.2 + 0.6 + 0.6) / 3, 4), YearRecapSeeding::at($colours, 'families', 'red'), 0.0001);
+    }
+
+    public function testThemesCountDistinctPuzzlesOfCertainTags(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recapthemes');
+        YearRecapSeeding::tag($this->database, PuzzleFixture::PUZZLE_500_01, 'holiday.christmas');
+        YearRecapSeeding::tag($this->database, PuzzleFixture::PUZZLE_500_02, 'holiday.christmas');
+        YearRecapSeeding::tag($this->database, PuzzleFixture::PUZZLE_500_02, 'scene.winter', uncertain: true);
+        YearRecapSeeding::tag($this->database, PuzzleFixture::PUZZLE_500_01, 'style.watercolour');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-12-01 10:00:00');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-12-02 10:00:00');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2023-12-03 10:00:00');
+
+        self::assertSame([['tag' => 'holiday.christmas', 'puzzles' => 2]], $this->query->forPlayer($playerId, self::YEAR)['themes']);
+    }
+}

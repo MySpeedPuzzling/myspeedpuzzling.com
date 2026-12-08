@@ -1,0 +1,34 @@
+{# Puzzled 2026: the share buttons of the share slide (assets/puzzled/puzzled_share_controller.js, PLAN §6.4). Sits in
+   the slide's `.pz-actions` grid (its buttons are grid items: the wrapper is `display:contents`).
+
+   Variables: cardUrls (null|{story, og} - PuzzledCardUrls::forOwner(), the signed URLs of the viewer's OWN cards),
+   isAdminPreview (bool). Renders nothing for an admin's `?as=` preview or without URLs - a preview never shares.
+
+   - In the apps (the shell advertises the `share` bridge component): one Share button, the native share sheet gets
+     the image URL (the shell downloads it without cookies - the URL is signed, PuzzledCardSignature).
+   - On the web with file sharing (navigator.canShare({files})): one Share button; the image is fetched as soon as the
+     slide is on screen, so Safari still counts the tap as the user's when navigator.share() is called.
+   - Elsewhere (and without JavaScript): Save image (a download link), Copy image (where the browser can write images
+     to the clipboard), Copy link. Copy link copies the site's address only - the story's URL is personal; once the
+     opt-in public page exists (M4) it copies that page's address instead. #}
+{%- if not (isAdminPreview ?? false) and (cardUrls ?? null) is not null -%}
+    {%- set extension = cardUrls.story|split('.')|last -%}
+    <div style="display:contents"
+         data-testid="puzzled-share"
+         data-controller="puzzled-share"
+         data-puzzled-share-image-url-value="{{ cardUrls.story }}"
+         data-puzzled-share-file-name-value="puzzled-2026"
+         data-puzzled-share-text-value="{{ 'puzzled.share.text'|trans }}"
+         data-puzzled-share-site-url-value="{{ app.request.schemeAndHttpHost }}"
+         data-puzzled-share-native-share-value="{{ native_bridge_component('share') ? 'true' : 'false' }}"
+         data-puzzled-share-copied-image-value="{{ 'puzzled.share.copied_image'|trans }}"
+         data-puzzled-share-copied-link-value="{{ 'puzzled.share.copied_link'|trans }}"
+         data-puzzled-share-preparing-value="{{ 'puzzled.share.preparing'|trans }}"
+         data-puzzled-share-failed-value="{{ 'puzzled.share.failed'|trans }}">
+        <button type="button" class="pz-btn" style="display:none" data-puzzled-share-target="share" data-action="puzzled-share#share">{{ 'puzzled.share.button'|trans }}</button>
+        <a class="pz-btn" href="{{ cardUrls.story }}" download="puzzled-2026.{{ extension }}" data-puzzled-share-target="save">{{ 'puzzled.share.save'|trans }}</a>
+        <button type="button" class="pz-btn pz-btn--ghost" style="display:none" data-puzzled-share-target="copyImage" data-action="puzzled-share#copyImage">{{ 'puzzled.share.copy_image'|trans }}</button>
+        <button type="button" class="pz-btn pz-btn--ghost" data-puzzled-share-target="copyLink" data-action="puzzled-share#copyLink">{{ 'puzzled.share.copy_link'|trans }}</button>
+        <p class="pz-s" role="status" aria-live="polite" data-puzzled-share-target="status"></p>
+    </div>
+{%- endif -%}

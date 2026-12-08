@@ -37,6 +37,16 @@ readonly final class PuzzledFeature
     }
 
     /**
+     * A player's own card image, asked by its signed URL (PuzzledCardSignature) - decided by the card's OWNER, never
+     * the session: the apps' share bridge downloads it without cookies. While the flag is off only an admin's card is
+     * served (the admin's own story shares it); once on, every owner's. A card is the same bytes for whoever asks.
+     */
+    public function isOwnCardServed(PlayerProfile $owner): bool
+    {
+        return $this->puzzled2026 || $owner->isAdmin;
+    }
+
+    /**
      * The opt-in public page of a player (and its cards): while the flag is on, or to an admin. Whether the owner
      * opted in and whether their profile allows it is the page's own check on top.
      */

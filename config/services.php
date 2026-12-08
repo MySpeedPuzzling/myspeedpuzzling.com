@@ -271,6 +271,8 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$displayImagePreset', '%displayImagePreset%')
         ->bind('$insightsPublic', '%insightsPublic%')
         ->bind('$puzzled2026', '%puzzled2026%')
+        // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
+        ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/emblems')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

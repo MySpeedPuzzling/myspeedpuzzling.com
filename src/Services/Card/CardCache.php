@@ -37,16 +37,17 @@ readonly final class CardCache
     }
 
     /**
-     * @param string $subjectId the gallery's or the event's id - never a share token, which must not sit in a file name
-     * @throws \InvalidArgumentException not an id or not a version
+     * @param string $subjectId the gallery's, the event's or the player's id - never a share token, which must not sit in a file name
+     * @param string $extension the image format: `jpg`, or `png` (a Puzzled Story without puzzle pictures)
+     * @throws \InvalidArgumentException not an id, not a version or not an image extension
      */
-    public static function pathOf(CardKind $kind, string $subjectId, string $version): string
+    public static function pathOf(CardKind $kind, string $subjectId, string $version, string $extension = 'jpg'): string
     {
-        if (Uuid::isValid($subjectId) === false || CardVersion::looksValid($version) === false) {
+        if (Uuid::isValid($subjectId) === false || CardVersion::looksValid($version) === false || in_array($extension, ['jpg', 'png'], true) === false) {
             throw new \InvalidArgumentException('A card is kept under an id and a version.');
         }
 
-        return sprintf('%s/%s/%s/%s.jpg', self::DIRECTORY, $kind->value, strtolower($subjectId), $version);
+        return sprintf('%s/%s/%s/%s.%s', self::DIRECTORY, $kind->value, strtolower($subjectId), $version, $extension);
     }
 
     public function read(string $path): null|KeptResultImage

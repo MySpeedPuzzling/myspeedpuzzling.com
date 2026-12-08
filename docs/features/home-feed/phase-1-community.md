@@ -75,9 +75,11 @@ server-side (never the JS `html.native-app` class - it flashes). The guideline b
   list and a filter field), then the four period chips as single-select filter chips with a check on the selected one
   [M3 chips; the proposal's Android mockup; the popular-puzzles precedent `.popular-switch-android` - four long labels
   don't fit 360 dp as segmented buttons].
-- **Search**: the top app bar's search icon on the Community tab root opens the native search screen with
-  `?type=players` (`MspSearchFragment`) [M3: search lives in the top app bar]; no field in the page. See open question 4
-  for how the icon gets the players type without a shell change.
+- **Search**: the same field-shaped row as on iOS under the chip row, opening the native search screen with
+  `?type=players` (`MspSearchFragment`, which takes the page's `placeholder` from `connect` - checked in
+  `SearchComponent.kt` / `MspSearchFragment.kt`, no shell change). If open question 4 decides that the top app bar's
+  search icon on this tab root opens the players search too [M3: search lives in the top app bar], the in-page row goes
+  away on Android; if the icon stays global, the row stays.
 - **Back**: the country bottom sheet is an overlay - the `overlay` bridge component closes it on system Back before the
   page leaves [Android back navigation; native-chrome.md].
 - **Fact strips / Most active**: as iOS, M3 cards (filled, 12 dp radius), list items with ripple.
@@ -118,13 +120,18 @@ server-side (never the JS `html.native-app` class - it flashes). The guideline b
   when at least one of its registered people is from that country; a result of unregistered people only counts in the
   World. Relay results: follow `CountsAsSolve` / the relay rule (`IsRelayResult`) - confirm in the build that a relay
   result is not a solve here.
+  Found while planning: `resultsSql()`'s member branch has `member.player_id <> t.player_id`, which is NULL for a
+  tracker-less (imported) result, so the **registered members of an imported team result get no person-result** today
+  (no country, no Most active credit). Phase 1 keeps that (imported results: World facts only) and pins it with a test
+  case; changing it would also change the existing Spotlight/Cup numbers - a separate decision.
 - **Pieces placed**: `CountsAsSolve::piecesPuzzled()` per result once (unfinished results' pieces placed count).
 - **Hours puzzling**: `CountsAsSolve::secondsPuzzled()` per result once - clock time, not person-hours.
 - **Countries puzzling** (World only): distinct countries among the people with a finished result in the period.
 - **New puzzlers**: players registered in the period (accounts, `player.registered_at`; private ones counted - an
-  aggregate). For a country: by the profile country now.
+  aggregate; matches the proposal's "614 new puzzlers in 30 days" ≈ 21 a day). For a country: by the profile country
+  now. Today's "New faces" list (public, with a result) stays a list of people - open question 14.
 - **Busiest day**: the weekday with the most puzzles finished in the period; the World by UTC days, a country by its
-  main time zone (`CountryCode::defaultTimezone()`). Week shows the day name and its count, longer periods the weekday.
+  main time zone (`CountryCode::defaultTimezone()`) - open question 13. Week shows the day name and its count, longer periods the weekday.
 - **Favourite piece count**: the piece count with the most puzzles finished in the period, with its share ("500 · 41 %").
 - **Country rank / share** (country only): rank among countries by puzzles finished in the period, and its share of the
   World's puzzles.
@@ -229,6 +236,13 @@ counts that allow it, and the busiest day / favourite piece count for All time h
 - `PlayersController` - passes `period` (`CommunityPeriod::fromQuery()`); nothing else.
 - `templates/players/_scope_switch.html.twig` → the header's picker (sheet / dropdown); the guest country guess
   (`players_scope_guess_controller.js`) keeps working (it fills the "your country" row of the sheet).
+- **Native search with the Players chip** (web-side only, both shells already take the page's `placeholder` in
+  `connect`): today `NativeSearchController` applies `?type=` only when `q` is non-empty, and
+  `site_search_controller.js` takes the type from the filters row, which renders only with two or more result kinds - so
+  `native_search?type=players` opened empty would start on All. Change `NativeSearchController`,
+  `site_search/native.html.twig` (carry the type when empty, "Search puzzlers" as the placeholder sent by
+  `native_search_controller.js`), `site_search_controller.js` (type from a data attribute, not only the filters row);
+  keep `SiteSearchQueryBudgetTest` green.
 - `templates/components/Players/Search.html.twig` / `_search.html.twig` - web: as today; apps: a field-shaped link to
   `native_search?type=players`, and when the page has `?search=` (site search's "all players" link) the results still
   render with a "Results for …" line and a clear ✕ - that link must keep working in the apps.
@@ -326,7 +340,8 @@ Changed values (keys kept):
 | `menu.players` | Players → Community | Komunita | Community | Comunidad | Communauté | コミュニティ |
 | `puzzlers.title` (H1) | Speed Puzzlers → Community | Komunita | Community | Comunidad | Communauté | コミュニティ |
 | `puzzlers.meta.title` (`<title>`) | Speed Puzzlers Worldwide → see open question 9 | | | | | |
-| `site_search.browse.players` | Players → Community (the chip opens this page) | | | | | |
+| `puzzlers.meta.description` | names "most active this month", "on a roll this week" → rewritten for facts by period + Most active | | | | | |
+| `site_search.browse.players` | Players → Community (the chip opens this page) - open question 15 | | | | | |
 | `players.directory.back` "Back to Players" | Back to Community | | | | | |
 | `onboarding.guide.favorites.*` "Main menu → **Players**" | Main menu → **Community** | | | | | |
 
@@ -359,9 +374,13 @@ Words to keep: never "rival"; "puzzlers" in es "puzzleros", fr "puzzleurs" (popu
   favourite piece count; country rank; a second run writes nothing new; stale scope deleted.
 - `tests/Query/GetCommunityFactsTest.php`, `tests/Query/GetMostActivePeopleTest.php` - order, ties, solo vs all,
   public-only, hidden filtered inside the ranking (ranks close up), chips only from the period.
-- `tests/Controller/PlayersPageTest` (or extend the existing page test) - header, all four panels present, `?period=`
+- `tests/Controller/PlayersControllerTest.php` extended - header, all four panels present, `?period=`
   initial panel, apps markup (iOS/Android user agents) without the in-page field, `?search=` in the apps still lists.
-- `tests/Controller/HubControllerTest` (existing) - none of the three blocks; feed present.
+- `tests/Controller/HubControllerTest.php` (exists) - none of the three blocks; feed present.
+- Existing page tests rewritten or deleted with their sections: `PlayersSpotlightTest.php`, `PlayersThisWeekTest.php`
+  (→ Facts / MostActive tests), `PlayersControllerTest.php`, `PlayersPerCountryControllerTest.php`,
+  `PlayersPageLocalesTest.php`, `PlayersSearchPageTest.php` (apps variant), `PlayersDirectoryControllerTest.php`
+  (period + kind).
 - Canary and budget tests from the two tables above; `RefreshedPageRowIdsTest` ids; `NativeTitlesTest` unchanged.
 - Browser check (headless, iframe wrapper at 390 px, iOS + Android user agents and the web at 390 and 1280 px), all
   6 locales for the switch labels (de "Letzter Monat" → the month name, fr "Mois dernier", ja "先月" - fit at 360 dp).
@@ -437,3 +456,10 @@ Words to keep: never "rival"; "puzzlers" in es "puzzleros", fr "puzzleurs" (popu
     Recommended - one list page, the filters stay) or a page of its own?
 12. **Remember the period?** Always open on Month (Recommended, nothing stored), or remember the last period per
     viewer (localStorage, per device)?
+13. **Busiest day's clock**: UTC days for the World and the country's main time zone for a country (Recommended), or
+    UTC everywhere, or each result's player's own time zone (costlier, more correct)?
+14. **"New puzzlers"**: every registration in the period (Recommended, the proposal's number), or only players with
+    at least one result (like New faces), or only public ones?
+15. **How far the rename goes**: Jan decided the nav label and the page title. Also rename the site search's browse
+    chip "Players" (`site_search.browse.players`), the directory's "Back to Players" (`players.directory.back`) and the
+    Getting started guide's "Main menu → Players" (Recommended - all three name this page), or leave them?

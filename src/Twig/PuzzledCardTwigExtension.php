@@ -7,21 +7,23 @@ namespace SpeedPuzzling\Web\Twig;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Results\Puzzled\YearRecap;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardUrls;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
  * `puzzled_card_urls(owner, recap)`: the signed URLs of the owner's own Puzzled cards in the page's language
- * ({story, og}, PuzzledCardUrls), null without a recap. For the owner's own story only - the share slide passes null
- * for an admin's `?as=` preview: `{{ include('puzzled/_share_buttons.html.twig', {cardUrls: isAdminPreview ? null :
- * puzzled_card_urls(owner, recap), isAdminPreview: isAdminPreview}) }}`.
+ * ({story, og}, PuzzledCardUrls). Null without a recap, and null unless the owner IS the signed-in viewer - an admin's
+ * `?as=` preview never gets a signed URL of somebody else's card, whatever the template passes:
+ * `{{ include('puzzled/_share_buttons.html.twig', {cardUrls: puzzled_card_urls(owner, recap), isAdminPreview: isAdminPreview}) }}`.
  */
 final class PuzzledCardTwigExtension extends AbstractExtension
 {
     public function __construct(
         readonly private PuzzledCardUrls $puzzledCardUrls,
         readonly private RequestStack $requestStack,
+        readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
 
@@ -40,7 +42,11 @@ final class PuzzledCardTwigExtension extends AbstractExtension
      */
     public function cardUrls(PlayerProfile $owner, null|YearRecap $recap): null|array
     {
-        if ($recap === null) {
+        if ($recap === null || $recap->playerId !== $owner->playerId) {
+            return null;
+        }
+
+        if ($this->retrieveLoggedUserProfile->getProfile()?->playerId !== $owner->playerId) {
             return null;
         }
 

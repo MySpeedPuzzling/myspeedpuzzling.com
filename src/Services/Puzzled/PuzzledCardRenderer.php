@@ -28,11 +28,14 @@ use function Sentry\trace;
  * PuzzledCardFacts only - nothing of who looks. Texts come from the translator in the card's locale ("Puzzled 2026" is
  * the brand, never translated), in Rubik with Noto Sans JP / Droid for what Rubik lacks (PuzzledCardFonts).
  *
- * **Story** (1080×1920, Instagram / WhatsApp status): the story's coral → indigo gradient; one centred column inside
- * the safe zone - nothing but background in the top SAFE_TOP and the bottom SAFE_BOTTOM px, where Instagram puts its
- * buttons. From the top: the name (or `#CODE`), "Puzzled 2026", the cover mosaic cut along JigsawGeometry's grid lines,
- * the identity row, three big numbers, `myspeedpuzzling.com · #CODE`. The ink of every line is white or navy, whichever
- * contrasts more with the gradient behind it (≥ 4.5:1 - white fails on coral). A PNG; a JPEG as soon as a puzzle
+ * **Story** (1080×1920, Instagram / WhatsApp status): the story's coral → indigo gradient, eased (storyStops(): a
+ * lighter coral at the top, the turn between STORY_EASE_FROM and STORY_EASE_TO, a deeper indigo at the bottom - in the
+ * middle of a straight coral → indigo neither white nor navy reaches 4.5:1). One column inside the safe zone - nothing
+ * but background in the top SAFE_TOP and the bottom SAFE_BOTTOM px, where Instagram puts its buttons: the name (or
+ * `#CODE`) and "Puzzled 2026" from the top on the coral, the identity row, three big numbers and
+ * `myspeedpuzzling.com · #CODE` from the bottom on the indigo, the cover mosaic (cut along JigsawGeometry's grid lines)
+ * centred in the space between. The ink of every line is white or navy, whichever contrasts more with the gradient
+ * behind it (≥ 4.5:1 - white fails on coral, so the title is navy). A PNG; a JPEG as soon as a puzzle
  * picture is drawn (a PNG of photos is several MB, over the 1.5 MB limit).
  *
  * **og** (1200×630 JPEG < OG_MAX_BYTES, a link preview): the covers as a 3×3 puzzle on the left, the emblem (or the

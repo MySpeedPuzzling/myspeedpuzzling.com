@@ -25,7 +25,7 @@
         {%- if names is empty -%}
             {{ 'puzzled.story.together.most_often_one'|trans({'%first%': 'puzzled.story.together.puzzlers'|trans({'%count%': masked})}) }}
         {%- else -%}
-            {%- set others = names|slice(1)|join(', ') -%}
+            {%- set others = names|slice(1)|join('puzzled.story.together.separator'|trans) -%}
             {%- if masked > 0 -%}
                 {%- set more = 'puzzled.story.together.more_puzzlers'|trans({'%count%': masked}) -%}
                 {%- set others = others == '' ? more : 'puzzled.story.together.names_and_more'|trans({'%names%': others, '%more%': more}) -%}

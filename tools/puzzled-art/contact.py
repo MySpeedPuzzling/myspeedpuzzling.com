@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Review contact sheet of the emblems (written OUTSIDE the repository; the files are copied next to it).
 
-    $PY -B tools/puzzled-art/contact.py --dest .claude/worktrees/puzzled-lab/art/round1
+    $PY -B tools/puzzled-art/contact.py --dest /tmp/puzzled-contact
     $PY -B tools/puzzled-art/contact.py --src tools/puzzled-art/work/preview --dest <dir>
 
 Writes <dest>/index.html (the SVGs; index-webp.html: the WebPs) with all nine at 512, 160 and 48 px on the three

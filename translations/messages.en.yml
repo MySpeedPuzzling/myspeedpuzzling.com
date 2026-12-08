@@ -19083,7 +19083,10 @@ puzzled:
         hours:
             kicker: "On the clock, about"
             unit: "hour|hours"
-            days: "That is %days% days and %hours% hours, if you had done it all in one go."
+            days: "That is %days% and %hours%, if you had done it all in one go."
+            days_only: "That is %days%, if you had done it all in one go."
+            day_count: "1 day|%count% days"
+            hour_count: "1 hour|%count% hours"
             untimed: "Puzzles without a time count too. They just keep their secret."
         calendar:
             kicker: "Your %year%, month by month"
@@ -19123,6 +19126,7 @@ puzzled:
             kicker: "Better together"
             kicker_places: "People and places"
             title: "You puzzled with friends this year"
+            separator: ", "
             puzzlers: "a puzzler|%count% puzzlers"
             more_puzzlers: "1 more puzzler|%count% more puzzlers"
             names_and_more: "%names% and %more%"

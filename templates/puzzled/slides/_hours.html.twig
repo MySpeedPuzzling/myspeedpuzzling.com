@@ -8,6 +8,11 @@
     <div class="pz-hill"></div>
 </div>
 {%- if plan.hoursDays >= 1 -%}
-    <p class="pz-t pz-pop" style="--d:2.4s">{{ 'puzzled.story.hours.days'|trans({'%days%': plan.hoursDays, '%hours%': plan.hoursRest}) }}</p>
+    {%- set days = 'puzzled.story.hours.day_count'|trans({'%count%': plan.hoursDays}) -%}
+    {%- if plan.hoursRest > 0 -%}
+        <p class="pz-t pz-pop" style="--d:2.4s">{{ 'puzzled.story.hours.days'|trans({'%days%': days, '%hours%': 'puzzled.story.hours.hour_count'|trans({'%count%': plan.hoursRest})}) }}</p>
+    {%- else -%}
+        <p class="pz-t pz-pop" style="--d:2.4s">{{ 'puzzled.story.hours.days_only'|trans({'%days%': days}) }}</p>
+    {%- endif -%}
 {%- endif -%}
 <p class="pz-s">{{ 'puzzled.story.hours.untimed'|trans }}</p>

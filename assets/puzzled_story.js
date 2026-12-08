@@ -4,14 +4,15 @@
  * interactive as soon as this file runs. Nothing of the site's `app` bundle (no Turbo - the native apps get Turbo from
  * `live_entry_native`, which their WebView needs to finish a visit - no Bootstrap, no other controllers).
  *
- * The controllers live in assets/controllers/ marked lazy, so the site's own bundle never loads them.
+ * The controllers live in assets/puzzled/, outside assets/controllers/: the site's bundle (its controller context)
+ * never sees them, and this bundle carries them itself - the page needs runtime.js and puzzled_story.js, nothing else.
  */
 
 import './styles/puzzled_story.scss';
 import { Application } from '@hotwired/stimulus';
-import PuzzledStoryController from './controllers/puzzled_story_controller.js';
-import PuzzledGuessController from './controllers/puzzled_guess_controller.js';
-import PuzzledLastPieceController from './controllers/puzzled_last_piece_controller.js';
+import PuzzledStoryController from './puzzled/story_controller.js';
+import PuzzledGuessController from './puzzled/guess_controller.js';
+import PuzzledLastPieceController from './puzzled/last_piece_controller.js';
 
 const application = Application.start();
 application.register('puzzled-story', PuzzledStoryController);

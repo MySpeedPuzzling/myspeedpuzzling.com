@@ -67,6 +67,42 @@ final class PuzzledStoryControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="puzzled-slide-pieces"] [data-correct="1"]'));
     }
 
+    /**
+     * Private co-puzzlers the viewer may not see are counted together, never listed as "a puzzler, a puzzler"; an
+     * event known only to its year prints the year, one known to its month the month - never a day
+     */
+    public function testTogetherCountsMaskedPeopleAndPrintsNoInventedDay(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'storymask');
+        $visible = YearRecapSeeding::player($this->database, 'storyvera', name: 'Vera Visible');
+        $hidden = [
+            YearRecapSeeding::player($this->database, 'storyhid1', private: true, name: 'Hidden One'),
+            YearRecapSeeding::player($this->database, 'storyhid2', private: true, name: 'Hidden Two'),
+        ];
+
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2026-02-02 10:00:00', team: [$visible]);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2026-03-03 10:00:00', team: [$hidden[0]]);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-04-04 10:00:00', team: [$hidden[1]]);
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_02, '2026-01-01 00:00:00', competitionId: CompetitionFixture::COMPETITION_WJPC_2024, precision: 'year');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_03, '2026-03-01 00:00:00', competitionId: CompetitionFixture::COMPETITION_CZECH_NATIONALS_2024, precision: 'month');
+
+        $together = $this->adminPreviewOf('storymask')->filter('[data-testid="puzzled-slide-together"]');
+        $text = $together->text();
+
+        self::assertStringContainsString('Most often with Vera Visible, then 2 more puzzlers.', $text);
+        self::assertStringNotContainsString('Hidden', $text);
+        // One plain piece stands for both of them
+        self::assertCount(2, $together->filter('.pz-avs span'));
+
+        $tickets = $together->filter('.pz-tix div')->each(static fn (Crawler $ticket): string => $ticket->text());
+        self::assertCount(2, $tickets);
+        $byName = array_combine(array_map(static fn (string $ticket): string => str_contains($ticket, 'WJPC') ? 'year' : 'month', $tickets), $tickets);
+        self::assertStringContainsString('2026 ·', $byName['year']);
+        self::assertStringNotContainsString('January', $byName['year']);
+        self::assertStringContainsString('March ·', $byName['month']);
+        self::assertDoesNotMatchRegularExpression('/\b1\b.*March|March \d/', $byName['month']);
+    }
+
     public function testAMissingFactSkipsItsSlide(): void
     {
         $playerId = YearRecapSeeding::player($this->database, 'storyplain');

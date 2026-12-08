@@ -1,15 +1,19 @@
-/* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 
 /**
  * Puzzled 2026: the story engine (docs/features/puzzled-2026.md "The story page", templates/puzzled/story.html.twig).
- * Registered by its own entry (assets/puzzled_story.js); lazy for the site's bundle, which never uses it.
+ * Registered by its own entry (assets/puzzled_story.js) - the site's bundle never sees it.
  *
  * - progress bars, one per slide; a slide plays for `duration` seconds, then the next one comes;
  * - tap the left 30 % = back, the rest = next; hold = pause; horizontal swipe; keys ← / → / Space; the arrows beside
  *   the frame on desktop; a visible Pause/Play button (WCAG 2.2.2);
  * - a waiting slide (`data-wait`: the guess, the last piece) stops the timer until its own controller reports
- *   `puzzled:resolved`;
+ *   `puzzled:resolved`. Next on it (tap, swipe, →, the arrow) never skips its payoff: the first Next asks the slide to
+ *   resolve itself (`puzzled:resolve` - the guess shows the true number, the last piece snaps in and reveals the
+ *   personality), only the next one moves on. A resolved slide stays resolved when you come back;
+ * - pause: the Pause/Play button (and Space) pauses until Play, across slides; a hold pauses only while held and its
+ *   release never resumes a story paused with the button; a hidden tab pauses and resumes the same way;
+ * - focus never stays inside a slide that turns inert: it moves to the new slide;
  * - numbers count up (`data-count`) - the server already wrote the final number, so without JavaScript or with reduced
  *   motion it simply stays;
  * - pictures of later slides carry `data-src` / `data-href`: the current and the next slide's are loaded while the
@@ -34,7 +38,9 @@ export default class extends Controller {
         this.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         this.current = -1;
         this.paused = false;
-        this.pausedByVisibility = false;
+        // Why the story is paused: 'button' (Pause/Play, Space) - only Play resumes; 'hold' / 'hidden' - resumed by
+        // the release / the tab coming back, never over a button pause
+        this.pauseReason = null;
         this.holdTimer = null;
         this.held = false;
         this.down = null;
@@ -55,6 +61,16 @@ export default class extends Controller {
     }
 
     next() {
+        const slide = this.slideTargets[this.current];
+
+        // An unresolved waiting slide resolves first - its payoff is never skipped
+        if (slide && slide.hasAttribute('data-wait') && slide.dataset.resolved !== '1' && slide.dataset.resolving !== '1') {
+            slide.dataset.resolving = '1';
+            slide.dispatchEvent(new CustomEvent('puzzled:resolve'));
+
+            return;
+        }
+
         this.show(this.current + 1);
     }
 
@@ -67,7 +83,7 @@ export default class extends Controller {
     }
 
     togglePause() {
-        this.setPause(!this.paused);
+        this.setPause(!this.paused, 'button');
     }
 
     show(index) {
@@ -80,18 +96,24 @@ export default class extends Controller {
 
         const first = this.current === -1;
         this.current = i;
+        const slide = slides[i];
+        const active = document.activeElement;
+        const focusWasInside = active instanceof Element && slides.some((other, j) => j !== i && other.contains(active));
 
-        slides.forEach((slide, j) => {
+        slides.forEach((other, j) => {
             if (j !== i) {
-                slide.classList.remove('pz-on');
-                slide.inert = true;
-                slide.setAttribute('aria-hidden', 'true');
+                other.classList.remove('pz-on');
+                other.inert = true;
+                other.setAttribute('aria-hidden', 'true');
             }
         });
 
-        const slide = slides[i];
         slide.inert = false;
         slide.removeAttribute('aria-hidden');
+
+        if (focusWasInside) {
+            slide.focus({ preventScroll: true });
+        }
 
         // The first slide is already playing from the server's markup (`pz-on`): never restart it, no blink
         if (!(first && slide.classList.contains('pz-on'))) {
@@ -174,7 +196,10 @@ export default class extends Controller {
         clearTimeout(this.holdTimer);
         this.holdTimer = setTimeout(() => {
             this.held = true;
-            this.setPause(true);
+
+            if (!this.paused) {
+                this.setPause(true, 'hold');
+            }
         }, 220);
     }
 
@@ -189,8 +214,7 @@ export default class extends Controller {
         this.down = null;
 
         if (this.held) {
-            this.held = false;
-            this.setPause(false);
+            this.endHold();
 
             return;
         }
@@ -226,7 +250,15 @@ export default class extends Controller {
         this.down = null;
 
         if (this.held) {
-            this.held = false;
+            this.endHold();
+        }
+    }
+
+    // A hold ends: it resumes only what the hold itself paused - never a story paused with the button
+    endHold() {
+        this.held = false;
+
+        if (this.paused && this.pauseReason === 'hold') {
             this.setPause(false);
         }
     }
@@ -252,16 +284,19 @@ export default class extends Controller {
 
     onVisibility() {
         if (document.hidden && !this.paused) {
-            this.pausedByVisibility = true;
-            this.setPause(true);
-        } else if (!document.hidden && this.pausedByVisibility) {
-            this.pausedByVisibility = false;
+            this.setPause(true, 'hidden');
+        } else if (!document.hidden && this.paused && this.pauseReason === 'hidden') {
             this.setPause(false);
         }
     }
 
-    setPause(paused) {
+    /**
+     * @param {boolean} paused
+     * @param {null|'button'|'hold'|'hidden'} reason why it pauses (ignored when it plays)
+     */
+    setPause(paused, reason = null) {
         this.paused = paused;
+        this.pauseReason = paused ? reason : null;
         this.frameTarget.classList.toggle('pz-paused', paused);
 
         if (this.hasPauseTarget) {

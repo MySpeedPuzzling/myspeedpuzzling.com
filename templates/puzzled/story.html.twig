@@ -131,8 +131,9 @@
                              data-g1="{{ look.g1 }}"
                              data-g2="{{ look.g2 }}"
                              {% if waiting %}data-wait{% endif %}
-                             {% if slide == 'pieces' and plan.guess is not null %}data-controller="puzzled-guess" data-puzzled-guess-right-text-value="{{ 'puzzled.story.pieces.right'|trans }}" data-puzzled-guess-close-text-value="{{ 'puzzled.story.pieces.close'|trans }}"{% endif %}
-                             {% if slide == 'last_piece' %}data-controller="puzzled-last-piece" data-puzzled-last-piece-cols-value="4" data-puzzled-last-piece-col-value="2" data-puzzled-last-piece-row-value="1"{% endif %}
+                             {% if slide == 'pieces' and plan.guess is not null %}data-controller="puzzled-guess" data-action="puzzled:resolve->puzzled-guess#reveal"{% endif %}
+                             {% if slide == 'last_piece' %}data-controller="puzzled-last-piece" data-action="puzzled:resolve->puzzled-last-piece#reveal" data-puzzled-last-piece-cols-value="4" data-puzzled-last-piece-col-value="2" data-puzzled-last-piece-row-value="1"{% endif %}
+                             tabindex="-1"
                              aria-label="{{ 'puzzled.story.status'|trans({'%current%': loop.index, '%total%': loop.length}) }}"
                              {% if not loop.first %}inert aria-hidden="true"{% endif %}>
                         {{ include('puzzled/slides/_' ~ slide ~ '.html.twig', {eager: loop.index0 < 2}) }}

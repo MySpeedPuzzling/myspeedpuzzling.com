@@ -1144,7 +1144,7 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/puzzled/2026');
         self::assertResponseIsSuccessful();
 
-        self::assertSame((string) ($before + 2000), $crawler->filter('[data-testid="puzzled-slide-community"] .pz-odo')->attr('data-count'));
+        self::assertSame((string) ($before + 2000), $crawler->filter('[data-testid="puzzled-slide-community"] .pz-odo [data-count]')->attr('data-count'));
         $content = (string) $this->browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::PALS, $content);
         self::assertStringNotContainsString(self::CREW, $content);

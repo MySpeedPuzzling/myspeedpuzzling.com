@@ -3,7 +3,7 @@
 {%- import 'puzzled/_macros.html.twig' as pz -%}
 <p class="pz-k pz-pop">{{ 'puzzled.story.first_last.kicker'|trans }}</p>
 <p class="pz-mid pz-mid--small pz-pop" style="--d:.1s">{{ 'puzzled.story.first_last.title'|trans }}</p>
-<div class="pz-ends">
+<div class="pz-ends pz-centred">
     {%- for end in [recap.first, recap.last] -%}
         <figure style="--r:{{ loop.first ? '-4deg' : '4deg' }}">
             {{ pz.cover(end.puzzle, 'puzzle_medium', 'pz-cover', eager) }}

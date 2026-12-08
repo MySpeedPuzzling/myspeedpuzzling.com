@@ -1,9 +1,10 @@
 {# Pieces of the year: first a guess (three "about" answers - the truth and its rounded halves/doubles, StoryPlan::guess()),
    then the number counts up and pieces rain down. Without a quiz (a total too small to round three ways) the number
    comes at once. #}
+{%- import 'puzzled/_macros.html.twig' as pz -%}
 {%- set reveal -%}
-    <p class="pz-k" data-puzzled-guess-target="message">{{ 'puzzled.story.pieces.placed'|trans }}</p>
-    <p class="pz-big{{ recap.pieces >= 1000000 ? ' pz-big--long' }}" data-count="{{ recap.pieces }}">{{ recap.pieces|format_number }}</p>
+    <p class="pz-k" data-puzzled-guess-target="message"{% if plan.guess is not null %} aria-live="polite" tabindex="-1"{% endif %}>{{ 'puzzled.story.pieces.placed'|trans }}</p>
+    {{ pz.count(recap.pieces, 'pz-big' ~ (recap.pieces >= 1000000 ? ' pz-big--long')) }}
     <p class="pz-mid">{{ 'puzzled.story.pieces.unit'|trans({'%count%': recap.pieces}) }}</p>
     {%- if plan.squareMetres >= 1 -%}
         {%- set size = plan.squareMetres >= 15 ? 'flat' : (plan.squareMetres >= 4 ? 'table_tennis' : 'table') -%}
@@ -16,12 +17,12 @@
         <p class="pz-mid">{{ 'puzzled.story.pieces.question'|trans({'%year%': year}) }}</p>
         <div class="pz-opts" role="group" aria-label="{{ 'puzzled.story.pieces.question'|trans({'%year%': year}) }}">
             {%- for option in plan.guess -%}
-                <button type="button" data-puzzled-guess-target="option" data-action="puzzled-guess#answer" data-correct="{{ option.correct ? '1' : '0' }}">{{ 'puzzled.story.pieces.about'|trans({'%pieces%': option.pieces|format_number}) }}</button>
+                <button type="button" data-puzzled-guess-target="option" data-action="puzzled-guess#answer" data-correct="{{ option.correct ? '1' : '0' }}" data-message="{{ ('puzzled.story.pieces.feedback.' ~ option.feedback)|trans }}">{{ 'puzzled.story.pieces.about'|trans({'%pieces%': option.pieces|format_number}) }}</button>
             {%- endfor -%}
         </div>
         <p class="pz-s">{{ 'puzzled.story.pieces.tap'|trans }}</p>
     </div>
-    <div class="pz-reveal" aria-live="polite">{{ reveal }}</div>
+    <div class="pz-reveal">{{ reveal }}</div>
     <div class="pz-rain" data-puzzled-guess-target="rain" aria-hidden="true"></div>
 {%- else -%}
     {{ reveal }}

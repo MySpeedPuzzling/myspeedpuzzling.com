@@ -9,6 +9,12 @@
     {%- endif -%}
 {% endmacro %}
 
+{# A number that counts up (the story controller, `data-count`): screen readers get the final value once, never the
+   digits running - the animated one is hidden from them #}
+{% macro count(value, class) %}
+    <p class="{{ class }}"><span aria-hidden="true" data-count="{{ value }}">{{ value|format_number }}</span><span class="pz-visually-hidden">{{ value|format_number }}</span></p>
+{%- endmacro %}
+
 {# A few jigsaw pieces tumbling in (see you, single, invite) #}
 {% macro tumble(colours) %}
     <div class="pz-pieces" aria-hidden="true">

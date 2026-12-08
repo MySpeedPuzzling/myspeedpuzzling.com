@@ -110,6 +110,28 @@ final class StoryPlanTest extends TestCase
         self::assertSame(StoryPlan::roughly($pieces), $right[0]['pieces']);
     }
 
+    /**
+     * The line after a pick says how it relates to the truth - the coordinator picked "About 26,000" of 51,999 pieces
+     * and was told "Close!". The right answer (52,000, rounded above the truth) is still "right".
+     */
+    public function testTheGuessFeedbackFollowsTheChoice(): void
+    {
+        $guess = StoryPlan::guess(51999);
+        self::assertNotNull($guess);
+
+        self::assertSame(
+            [[26000, 'more'], [52000, 'right'], [100000, 'less']],
+            array_map(static fn (array $answer): array => [$answer['pieces'], $answer['feedback']], $guess),
+        );
+
+        foreach ([76434, 500, 1001, 7] as $pieces) {
+            foreach (StoryPlan::guess($pieces) ?? [] as $answer) {
+                $expected = $answer['correct'] ? 'right' : ($answer['pieces'] < $pieces ? 'more' : 'less');
+                self::assertSame($expected, $answer['feedback'], "{$pieces}: {$answer['pieces']}");
+            }
+        }
+    }
+
     public function testRoughly(): void
     {
         self::assertSame(76000, StoryPlan::roughly(76434));
@@ -160,7 +182,7 @@ final class StoryPlanTest extends TestCase
             biggest: $has ? self::puzzle('a') : null,
             speed: null,
             coPuzzlers: [],
-            events: $together && $has ? [new \SpeedPuzzling\Web\Results\Puzzled\RecapEvent('c', 'Cup', 'cup', null, 'cz', new DateTimeImmutable('2026-01-02'), 1)] : [],
+            events: $together && $has ? [new \SpeedPuzzling\Web\Results\Puzzled\RecapEvent('c', 'Cup', 'cup', null, 'cz', new DateTimeImmutable('2026-01-02'), \SpeedPuzzling\Web\Value\DatePrecision::Day, 1)] : [],
             colours: $colours && $has ? new RecapColours(['#ff0000'], ['red' => 1.0], []) : null,
             themes: [],
             personality: $personality && $solves >= 5 ? PuzzledPersonality::Zen : null,

@@ -5,13 +5,13 @@
 {%- set community = recap.community -%}
 {%- set own = recap.solves > 0 -%}
 <p class="pz-k pz-pop">{{ (own ? 'puzzled.story.community.kicker' : 'puzzled.story.community.kicker_guest')|trans({'%count%': community.puzzlers, '%puzzlers%': community.puzzlers|format_number}) }}</p>
-<p class="pz-odo" data-count="{{ community.pieces }}">{{ community.pieces|format_number }}</p>
+{{ pz.count(community.pieces, 'pz-odo') }}
 <p class="pz-mid pz-mid--small pz-pop" style="--d:.2s">{{ 'puzzled.story.community.pieces'|trans({'%year%': year}) }}</p>
 {%- if recap.percentile is not null -%}
     <p class="pz-t pz-pop" style="--d:1.4s">{{ 'puzzled.story.community.percentile'|trans({'%percent%': recap.percentile}) }}</p>
 {%- endif -%}
 {%- if community.podium is not empty -%}
-    <p class="pz-k pz-pop" style="--d:1.5s;margin-top:5cqw">{{ 'puzzled.story.community.podium'|trans }}</p>
+    <p class="pz-k pz-pop pz-floor" style="--d:1.5s">{{ 'puzzled.story.community.podium'|trans }}</p>
     {#- Second, first, third - the winner in the middle, highest -#}
     {%- set order = community.podium|length >= 3 ? [1, 0, 2] : (community.podium|length == 2 ? [1, 0] : [0]) -%}
     {%- set heights = {0: '21cqw', 1: '16cqw', 2: '12cqw'} -%}

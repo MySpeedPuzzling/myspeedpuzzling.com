@@ -31,7 +31,7 @@
         <path d="{{ hole }}" fill="none" stroke="#fff" stroke-width="3"/>
     </svg>
 </button>
-<div class="pz-personality" aria-live="polite">
+<div class="pz-personality" aria-live="polite" tabindex="-1" data-puzzled-last-piece-target="personality">
     <p class="pz-k">{{ 'puzzled.story.last_piece.personality'|trans }}</p>
     <img class="pz-emblem" {{ eager ? 'src' : 'data-src' }}="{{ asset('img/puzzled/emblems/' ~ personality ~ '.svg') }}" alt="" width="208" height="208">
     <p class="pz-mid">{{ ('puzzled.personality.' ~ personality ~ '.name')|trans }}</p>

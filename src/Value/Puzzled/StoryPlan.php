@@ -45,7 +45,7 @@ readonly final class StoryPlan
 
     /**
      * @param list<string> $slides
-     * @param null|list<array{pieces: int, correct: bool}> $guess three "about" answers in ascending order, null = no quiz
+     * @param null|list<array{pieces: int, correct: bool, feedback: 'right'|'more'|'less'}> $guess three "about" answers in ascending order, null = no quiz
      */
     public function __construct(
         public PuzzledTier $tier,
@@ -146,7 +146,10 @@ readonly final class StoryPlan
      * digits ("about"). Which neighbours depends on the number, so the truth is not always in the middle. Null when the
      * rounded answers would not be three different numbers.
      *
-     * @return null|list<array{pieces: int, correct: bool}>
+     * `feedback` is what picking the answer says, against the true number: `right` ("Spot on!"), `more` - the truth is
+     * more than the answer ("Even more than that!") - or `less` ("A little less than that!"). Never "wrong".
+     *
+     * @return null|list<array{pieces: int, correct: bool, feedback: 'right'|'more'|'less'}>
      */
     public static function guess(int $pieces): null|array
     {
@@ -163,7 +166,16 @@ readonly final class StoryPlan
         $answers = [];
 
         foreach ($factors as $factor) {
-            $answers[] = ['pieces' => self::roughly($pieces * $factor), 'correct' => $factor === 1];
+            $answer = self::roughly($pieces * $factor);
+            $answers[] = [
+                'pieces' => $answer,
+                'correct' => $factor === 1,
+                'feedback' => match (true) {
+                    $factor === 1 => 'right',
+                    $answer < $pieces => 'more',
+                    default => 'less',
+                },
+            ];
         }
 
         $values = array_column($answers, 'pieces');

@@ -1,16 +1,16 @@
-/* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 
 /**
  * Puzzled 2026: the last piece (templates/puzzled/slides/_last_piece.html.twig). The player drags the piece into the
  * hole of the board - or taps it, or presses Enter/Space on it (it is a button) - it snaps in, pieces burst out and the
- * personality is revealed; then the waiting slide resolves (`puzzled:resolved`).
+ * personality is revealed; then the waiting slide resolves (`puzzled:resolved`). Next on the unplaced piece
+ * (`puzzled:resolve` from the story) places it the same way - nobody loses the reveal by skipping.
  *
  * The board is a `cols × rows` grid of 100-unit cells (puzzled_grid_lines); the hole is cell (col, row) and the piece's
  * SVG shows that cell with 35 units around it (viewBox 170 wide), so the scale that fits it into the hole is known.
  */
 export default class extends Controller {
-    static targets = ['piece', 'board', 'hole'];
+    static targets = ['piece', 'board', 'hole', 'personality'];
 
     static values = {
         cols: { type: Number, default: 4 },
@@ -121,12 +121,18 @@ export default class extends Controller {
         this.place();
     }
 
+    // The story's Next on the unplaced piece
+    reveal() {
+        this.place();
+    }
+
     place() {
         if (this.solved) {
             return;
         }
 
         this.solved = true;
+        this.element.dataset.resolving = '1';
         const piece = this.pieceTarget;
         const slide = this.element;
         const hole = this.holeBox();
@@ -149,7 +155,13 @@ export default class extends Controller {
             this.burst(hole.cx - slideRect.left, hole.cy - slideRect.top);
 
             setTimeout(() => {
+                const focusWasOnPiece = document.activeElement === piece;
                 slide.classList.add('pz-solved');
+
+                if (focusWasOnPiece && this.hasPersonalityTarget) {
+                    this.personalityTarget.focus({ preventScroll: true });
+                }
+
                 slide.dispatchEvent(new CustomEvent('puzzled:resolved', { bubbles: true }));
             }, this.reduce ? 0 : 500);
         }, this.reduce ? 0 : 330);

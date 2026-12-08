@@ -1,26 +1,37 @@
-/* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 
 /**
  * Puzzled 2026: "Quick guess" before the pieces of the year (templates/puzzled/slides/_pieces.html.twig). Three "about"
  * answers; the right one grows, the number counts up (the story controller, on `puzzled:resolved`) and pieces rain to
- * the floor. Any answer resolves the waiting slide - wrong is "Close!", never a fail.
+ * the floor. Any answer resolves the waiting slide, and its line says how the choice relates to the truth - written by
+ * the server on each option (`data-message`, StoryPlan::guess() feedback): "Spot on!", "Even more than that!",
+ * "A little less than that!" - never a fail.
+ *
+ * Next without an answer (`puzzled:resolve` from the story) reveals the true number with the neutral line the reveal
+ * already carries.
  */
 export default class extends Controller {
     static targets = ['option', 'message', 'rain'];
 
-    static values = {
-        rightText: String,
-        closeText: String,
-    };
-
     answer(event) {
-        if (this.element.classList.contains('pz-answered') || this.answered) {
+        this.resolve(event.currentTarget);
+    }
+
+    // The story's Next on the unanswered guess
+    reveal() {
+        this.resolve(null);
+    }
+
+    /**
+     * @param {null|HTMLElement} chosen the option picked, null = revealed without an answer
+     */
+    resolve(chosen) {
+        if (this.answered) {
             return;
         }
 
         this.answered = true;
-        const chosen = event.currentTarget;
+        this.element.dataset.resolving = '1';
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         this.optionTargets.forEach((option) => {
@@ -28,18 +39,24 @@ export default class extends Controller {
             option.setAttribute('aria-pressed', String(option === chosen));
         });
 
-        if (this.hasMessageTarget) {
-            this.messageTarget.textContent = chosen.dataset.correct === '1' ? this.rightTextValue : this.closeTextValue;
-        }
-
         setTimeout(() => {
             this.element.classList.add('pz-answered');
+
+            // The line is the live region: it gets its words once it is shown, and focus (the options are gone)
+            if (this.hasMessageTarget) {
+                if (chosen !== null && chosen.dataset.message) {
+                    this.messageTarget.textContent = chosen.dataset.message;
+                }
+
+                this.messageTarget.focus({ preventScroll: true });
+            }
+
             this.element.dispatchEvent(new CustomEvent('puzzled:resolved', { bubbles: true }));
 
             if (!reduce) {
                 this.rain();
             }
-        }, reduce ? 0 : 650);
+        }, reduce || chosen === null ? 0 : 650);
     }
 
     rain() {
@@ -51,6 +68,7 @@ export default class extends Controller {
         const target = this.rainTarget;
         target.replaceChildren();
 
+        // They fall into the rain box below the text (the stylesheet) and pile up on its floor
         for (let k = 0; k < 34; k++) {
             const piece = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             piece.setAttribute('viewBox', '0 0 100 100');
@@ -59,14 +77,14 @@ export default class extends Controller {
             use.setAttribute('href', '#pz-pc');
             use.setAttribute('fill', colours[k % colours.length]);
             piece.appendChild(use);
-            piece.style.left = (Math.random() * 92) + 'cqw';
-            piece.style.top = '0';
+            piece.style.left = (Math.random() * 92) + '%';
+            piece.style.bottom = (Math.floor(k / 9) * 6 + Math.random() * 3) + 'cqw';
             target.appendChild(piece);
 
-            const endY = 48 - (Math.floor(k / 9) * 7) - Math.random() * 4;
             piece.animate([
-                { opacity: 1, transform: `translateY(-90cqw) rotate(${Math.random() * 360}deg)` },
-                { opacity: 1, transform: `translateY(${endY}cqw) rotate(${Math.random() * 80 - 40}deg)` },
+                { opacity: 0, transform: `translateY(-70cqw) rotate(${Math.random() * 360}deg)` },
+                { opacity: 1, offset: 0.15 },
+                { opacity: 1, transform: `translateY(0) rotate(${Math.random() * 80 - 40}deg)` },
             ], { duration: 900 + Math.random() * 500, delay: k * 45, easing: 'cubic-bezier(.4,0,.6,1.3)', fill: 'both' });
         }
     }

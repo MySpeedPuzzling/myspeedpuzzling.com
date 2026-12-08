@@ -19070,8 +19070,10 @@ puzzled:
             question: "How many pieces did you place in %year%?"
             about: "About %pieces%"
             tap: "Tap an answer"
-            right: "Spot on. You placed"
-            close: "Close! You placed"
+            feedback:
+                right: "Spot on! You placed"
+                more: "Even more than that! You placed"
+                less: "A little less than that! You placed"
             placed: "You placed"
             unit: "piece|pieces"
             area:
@@ -19121,7 +19123,9 @@ puzzled:
             kicker: "Better together"
             kicker_places: "People and places"
             title: "You puzzled with friends this year"
-            someone: "a puzzler"
+            puzzlers: "a puzzler|%count% puzzlers"
+            more_puzzlers: "1 more puzzler|%count% more puzzlers"
+            names_and_more: "%names% and %more%"
             most_often_one: "Most often with %first%."
             most_often: "Most often with %first%, then %others%."
             events: "1 event|%count% events"

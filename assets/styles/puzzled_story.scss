@@ -430,6 +430,12 @@ body {
         outline: 3px solid $sun;
         outline-offset: 2px;
     }
+
+    // Focus moved here by the story (a new slide, the guess's line, the personality) - not a control, no ring
+    &:focus,
+    [tabindex="-1"]:focus {
+        outline: none;
+    }
 }
 
 .pz-k {
@@ -663,12 +669,48 @@ body {
     }
 }
 
+// A slide's picture (biggest, single, the stopwatch) takes the free height between the text and the footer, centred,
+// as big as the space allows - no empty lower half on a tall phone
+.pz-fill {
+    flex: 1 1 0;
+    min-height: 56cqw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 4cqw;
+    container-type: size;
+
+    .pz-zoom,
+    .pz-single-cover {
+        width: min(92cqw, 88cqh);
+        margin: 0;
+    }
+
+    .pz-dial {
+        width: min(86cqw, 96cqh);
+        height: min(86cqw, 96cqh);
+        margin: 0;
+    }
+}
+
+// Something set at the floor of the slide (the podium of the community), centred in the free space (the first and last)
+.pz-floor {
+    margin-top: auto !important;
+    padding-top: 5cqw;
+}
+
+.pz-ends.pz-centred {
+    margin-block: auto;
+}
+
+// The pieces fall into the space left below the text (in the flow, to the frame's edges and floor) - never over a word
 .pz-rain {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 60cqw;
+    display: none;
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 24cqw;
+    margin: 2cqw -7cqw -8cqw;
+    overflow: hidden;
     pointer-events: none;
 
     svg {
@@ -678,25 +720,41 @@ body {
     }
 }
 
-// Hours: the sky wheel
+.pz-answered .pz-rain {
+    display: block;
+}
+
+// Hours: the sky wheel - the sky takes the free height of the slide; the sun rides a wheel whose hub sits on the hill,
+// so it rises over the hill, crosses the whole sky (the moon follows) and stops at the top: one turn per day
 .pz-sky {
     position: relative;
-    flex: none;
-    height: 56cqw;
+    flex: 1 1 0;
+    min-height: 56cqw;
+    max-height: 125cqw;
     margin-top: 4cqw;
     border-radius: 4cqw;
     overflow: hidden;
-    background: linear-gradient(#26305a, #3d2f6e);
+    container-type: size;
+    background:
+        radial-gradient(circle at 14% 18%, rgba(255, 255, 255, .8) 0 .5cqw, transparent .7cqw),
+        radial-gradient(circle at 78% 12%, rgba(255, 255, 255, .7) 0 .45cqw, transparent .65cqw),
+        radial-gradient(circle at 88% 38%, rgba(255, 255, 255, .6) 0 .4cqw, transparent .6cqw),
+        radial-gradient(circle at 30% 44%, rgba(255, 255, 255, .55) 0 .4cqw, transparent .6cqw),
+        radial-gradient(circle at 62% 30%, rgba(255, 255, 255, .5) 0 .35cqw, transparent .55cqw),
+        radial-gradient(circle at 8% 58%, rgba(255, 255, 255, .45) 0 .35cqw, transparent .55cqw),
+        radial-gradient(circle at 46% 8%, rgba(255, 255, 255, .6) 0 .4cqw, transparent .6cqw),
+        radial-gradient(ellipse 140% 60% at 50% 100%, rgba(255, 138, 91, .28), transparent 75%),
+        linear-gradient(#1d2550, #3d2f6e 70%, #5b3a78);
 }
 
 .pz-wheel {
     position: absolute;
     left: 50%;
-    top: 54cqw;
-    width: 80cqw;
-    height: 80cqw;
-    margin-left: -40cqw;
-    margin-top: -40cqw;
+    top: calc(100cqh - 10cqw);
+    width: calc(2 * (100cqh - 32cqw));
+    height: calc(2 * (100cqh - 32cqw));
+    margin-left: calc(-1 * (100cqh - 32cqw));
+    margin-top: calc(-1 * (100cqh - 32cqw));
 }
 
 .pz-on .pz-wheel {
@@ -712,42 +770,45 @@ body {
 .pz-sun,
 .pz-moon {
     position: absolute;
-    width: 13cqw;
-    height: 13cqw;
+    width: 18cqw;
+    height: 18cqw;
     border-radius: 50%;
-    left: 33.5cqw;
+    left: 50%;
+    margin-left: -9cqw;
 }
 
 .pz-sun {
-    top: -6cqw;
+    top: -9cqw;
     background: $sun;
-    box-shadow: 0 0 6cqw $sun;
+    box-shadow: 0 0 8cqw 2cqw rgba(255, 200, 87, .75);
 }
 
 .pz-moon {
-    bottom: -6cqw;
+    bottom: -9cqw;
     background: #eef0f6;
-    box-shadow: inset -3cqw -2cqw 0 #c9cde0;
+    box-shadow: inset -4cqw -3cqw 0 #c9cde0;
 }
 
 .pz-hill {
     position: absolute;
     left: -10%;
     right: -10%;
-    bottom: -12cqw;
-    height: 26cqw;
+    bottom: -14cqw;
+    height: 30cqw;
     border-radius: 50%;
     background: #171c33;
 }
 
 // Calendar: the months strip
 .pz-months {
-    flex: none;
+    flex: 1 1 0;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
     gap: 1.4cqw;
     align-items: end;
-    height: 62cqw;
+    min-height: 56cqw;
+    max-height: 120cqw;
     margin-top: 6cqw;
 
     > div {
@@ -812,9 +873,10 @@ body {
 
 // Colours: the barcode of the year
 .pz-code {
-    flex: none;
+    flex: 1 1 0;
     display: flex;
-    height: 62cqw;
+    min-height: 56cqw;
+    max-height: 115cqw;
     margin-top: 5cqw;
     border-radius: 3cqw;
     overflow: hidden;

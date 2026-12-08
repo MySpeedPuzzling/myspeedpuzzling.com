@@ -48,6 +48,21 @@ final class LeagueDivisionPuzzlesTest extends TestCase
         self::assertFalse($resolution->decisions['d']['p1']->notAssigned, 'p1 is shown in a division - assigned');
     }
 
+    public function testAResultCountsOnlyForAPuzzleOfANightSharedWithThatDivision(): void
+    {
+        // p1: a night of c only; p2: a night shared by c and e - a d team's time on either (a make-up, a substitute
+        // elsewhere) never puts it into d
+        $nights = [new LeagueNightPuzzles('r1', ['c'], ['p1']), new LeagueNightPuzzles('r2', ['c', 'e'], ['p2'])];
+
+        $resolution = LeagueDivisionPuzzles::resolve(['c', 'd', 'e'], $nights, [['d', 'p1'], ['d', 'p2'], ['e', 'p2']], []);
+
+        self::assertSame([], $resolution->shownIn('d'));
+        self::assertSame(['p1'], $resolution->shownIn('c'));
+        self::assertSame(['p2'], $resolution->shownIn('e'));
+        self::assertNull($resolution->decisions['d']['p2']->automatic);
+        self::assertSame([], $resolution->notAssigned, 'p2 is shown in e');
+    }
+
     public function testTheOrganisersChoiceWinsOverNightsAndResults(): void
     {
         $nights = [new LeagueNightPuzzles('r1', ['c'], ['p1']), new LeagueNightPuzzles('r2', ['c', 'd'], ['p2'])];
@@ -144,6 +159,16 @@ final class LeagueDivisionPuzzlesTest extends TestCase
         // At most three rows
         $top = LeagueDivisionPuzzles::topTimes([...$times, self::time('c', 'p1', 'fourth', 2900, 4)]);
         self::assertSame([[1, 'fourth', 2900], [2, 'fast', 3000], [3, 'tie-early', 3500]], self::rows($top['c']['p1']));
+    }
+
+    public function testATeamTheViewerMayNotSeeIsRankedThenSkipped(): void
+    {
+        $times = [self::time('c', 'p1', 'a', 3000, 1), self::time('c', 'p1', 'blocked', 3100, 1), self::time('c', 'p1', 'b', 3200, 1), self::time('c', 'p1', 'd', 3300, 1)];
+
+        $top = LeagueDivisionPuzzles::topTimes($times, skipped: ['blocked' => true]);
+
+        // The next moves up, the places stay the league's
+        self::assertSame([[1, 'a', 3000], [3, 'b', 3200], [4, 'd', 3300]], self::rows($top['c']['p1']));
     }
 
     public function testATeamsBestTimeOnEqualTimesIsItsEarlierNight(): void

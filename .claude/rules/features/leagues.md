@@ -130,10 +130,11 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   team), private masked via `OfficialEntrantsView::entrant()` (stricter than the event list: organiser's name only);
   guest view = raw setting, no blocklist. Canaries: "Fresh Starters" + `LeagueFixture::addRosterPerson()`.
 - **Puzzles this season (2026-12):** per division a block in the table part (`league/_puzzles.html.twig`, page +
-  fragment only, `with_puzzles`) - resolver `LeagueDivisionPuzzles` (night of one division > results on a shared night
-  > the organiser's `league_division_puzzle` choice wins; "not assigned yet" otherwise), hidden round puzzles left out
-  by the event pages' rule, top 3 teams per puzzle (finished, best per team, `league.puzzle_top_times`); data = columns
-  of `GetLeagueStructure` (no statement more). README "Puzzles per division".
+  fragment only, `with_puzzles`) - resolver `LeagueDivisionPuzzles`: a night of one division, then results of a
+  division sharing the night, the organiser's `league_division_puzzle` choice wins, else "not assigned yet". Hidden
+  round puzzles are left out by the event pages' rule for everybody (organiser tab + internal API too). Top 3 teams
+  per puzzle (finished, best per team, rank then skip hidden teams, `league.puzzle_top_times`); data = columns of
+  `GetLeagueStructure` (no statement more). README "Puzzles per division".
 - **No-viewer exemption:** the JSON and embed are the guest view for everybody (no blocklist/allow list) - documented in
   `BlocklistCanaryTest`; the page and fragment apply them.
 - **Guards:** `LeaguePublicPagesTest`, `LeaguePagesQueryBudgetTest` (guest cold 4, warm 1), canaries in

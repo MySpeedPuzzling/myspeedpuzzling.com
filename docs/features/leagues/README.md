@@ -327,18 +327,21 @@ night is shared by several divisions (a "pick 1 of 10" rotation), so the league 
 
 - **Resolver** `Services\Leagues\LeagueDivisionPuzzles::resolve()` (pure, static, `LeagueDivisionPuzzlesTest`), per
   division over the league's nights (regular + make-up): (1) a puzzle of a night mapped to this division only = shown
-  (`night`); (2) a puzzle of a shared night = shown once a team of this division has a cell on it (`results` - publicly
+  (`night`); (2) a puzzle of a night this division shares with others = shown once a team of this division has a cell on it
+  (`results`; a time from a division not sharing the night never moves it - publicly
   only the cells the public view has: published nights of public events); (3) the organiser's Shown / Not shown wins
   (`choice`); a choice for a puzzle no night holds any more is ignored; (4) a shared-night puzzle shown nowhere with a
   division still without a choice = "not assigned yet" (organiser page + an overview warning; publicly in no division).
   Order: first night, then the round's puzzle order (`position NULLS LAST, name`). A league without divisions shows every puzzle.
 - **Hidden puzzles** are never revealed: the round puzzle rule of the event pages (`RoundPuzzleReveal::sqlHidden()` /
   `sqlImageHidden()` + `hide_mode` + the puzzle's `hide_until` / `hide_image_until`, parity with `RoundPuzzlesVisibleNow`
-  in `LeaguePuzzlesPagesTest`) - hidden = left out publicly; image kept = name without picture or link. An organiser
-  reading the event as organiser sees it on their page.
+  in `LeaguePuzzlesPagesTest` for every reveal mode, `SecretPuzzleRoutesTest`) - hidden = left out (a puzzle any of
+  its rounds hides); picture kept = name without picture or link. Organisers included: the "Puzzles" tab, the overview
+  warning and the internal API leave a secret out too until its reveal (an early reveal would be a disaster).
 - **Fastest teams** (`LeagueDivisionPuzzles::topTimes()`): finished cells only, the round score the league counts
   (`StandingRoundScore::$scoreSeconds`), one row per team (its best), ties share a place, the earlier night first, at
-  most 3; only teams the viewer's table has (blocklist), team names only (never people). `league.puzzle_top_times`
+  most 3; every team ranks, then one the viewer may not see (blocklist) is left out and the next moves up keeping its
+  place (like the table and the sides' best teams); team names only (never people). `league.puzzle_top_times`
   (default true, not in `rules`) switches them off.
 - **Storage**: `league_division_puzzle` (league, division, puzzle - all `ON DELETE CASCADE`, `shown`, unique (division,
   puzzle)); a row = an explicit choice, no row = automatic. Write `SetLeagueDivisionPuzzles` (under `LeagueLock`; the

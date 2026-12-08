@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
@@ -234,10 +235,84 @@ final class LeaguePuzzlesPagesTest extends WebTestCase
         self::assertCount(0, $card->filter('a'));
         self::assertCount(0, $card->filter('img'));
 
-        // The organiser of the event knows its puzzles: their page lists it
+        // Not even the event's organiser is shown it before the reveal (every surface showing a round's puzzles)
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $crawler = $this->browser->request('GET', self::PUZZLES);
-        self::assertCount(1, $crawler->filter(sprintf('[data-league-puzzle-row="%s"]', PuzzleFixture::PUZZLE_1000_05)));
+        self::assertCount(0, $crawler->filter(sprintf('[data-league-puzzle-row="%s"]', PuzzleFixture::PUZZLE_1000_05)));
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_1000_05, (string) $this->browser->getResponse()->getContent());
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, int, int}> setup, week 5 puzzles shown, of them without a picture
+     */
+    public static function hidingRules(): iterable
+    {
+        $a5 = "'" . LeagueFixture::round('a', 'competitive', 5) . "'";
+        $secret = static fn (string $puzzle, string $set): string => "UPDATE competition_round_puzzle SET hide_until_round_starts = true, {$set} WHERE round_id = {$a5} AND puzzle_id = '{$puzzle}'";
+
+        yield 'scheduled reveal still ahead' => [[$secret(PuzzleFixture::PUZZLE_1000_05, "reveal_mode = 'scheduled', reveal_at = " . TestClock::SQL_NOW . " + INTERVAL '1 day', hide_mode = 'entirely'")], 2, 0];
+        yield 'scheduled reveal past' => [[$secret(PuzzleFixture::PUZZLE_1000_05, "reveal_mode = 'scheduled', reveal_at = " . TestClock::SQL_NOW . " - INTERVAL '1 hour', hide_mode = 'entirely'")], 3, 0];
+        yield 'stopwatch reveal never started' => [[$secret(PuzzleFixture::PUZZLE_5000, "reveal_mode = 'stopwatch', reveal_at = NULL, hide_mode = 'entirely'")], 2, 0];
+        yield 'stopwatch reveal never started, picture only' => [[$secret(PuzzleFixture::PUZZLE_5000, "reveal_mode = 'stopwatch', reveal_at = NULL, hide_mode = 'image_only'")], 3, 1];
+        yield 'automatic reveal after a start still ahead' => [[
+            $secret(PuzzleFixture::PUZZLE_1000_05, "reveal_mode = 'automatic', hide_mode = 'entirely'"),
+            "UPDATE competition_round SET starts_at = " . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE id = {$a5}",
+        ], 2, 0];
+        yield 'unboxed round before its first publish' => [["UPDATE competition_round SET unboxed = true, results_first_published_at = NULL WHERE id = {$a5}"], 3, 3];
+        yield 'unboxed puzzle before the first publish' => [["UPDATE competition_round_puzzle SET unboxed = true WHERE round_id = {$a5} AND puzzle_id = '" . PuzzleFixture::PUZZLE_5000 . "'"], 3, 1];
+        yield 'the puzzle hidden site-wide' => [["UPDATE puzzle SET hide_until = " . TestClock::SQL_NOW . " + INTERVAL '3 days' WHERE id = '" . PuzzleFixture::PUZZLE_1000_05 . "'"], 2, 0];
+        yield 'the puzzle\'s picture hidden site-wide' => [["UPDATE puzzle SET hide_image_until = " . TestClock::SQL_NOW . " + INTERVAL '3 days' WHERE id = '" . PuzzleFixture::PUZZLE_5000 . "'"], 3, 1];
+    }
+
+    /**
+     * Parity with the event pages' rule (RoundPuzzlesVisibleNow) for every way a round puzzle is kept back - for the
+     * public block and the organiser's page alike (organisers included, like every surface showing a round's puzzles).
+     *
+     * @param list<string> $setup
+     */
+    #[DataProvider('hidingRules')]
+    public function testTheBlockFollowsTheEventPagesRuleForEveryReveal(array $setup, int $shownCount, int $withoutPicture): void
+    {
+        foreach ($setup as $statement) {
+            $this->database->executeStatement($statement);
+        }
+
+        $this->changed();
+        $weekFive = [PuzzleFixture::PUZZLE_5000, PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_1000_05];
+        $expected = [];
+
+        foreach (self::getContainer()->get(RoundPuzzlesVisibleNow::class)->forRound(LeagueFixture::round('a', 'competitive', 5), TestClock::now())->puzzles as $puzzle) {
+            $expected[$puzzle->puzzleId] = $puzzle->imageHidden;
+        }
+
+        ksort($expected);
+        self::assertSame([$shownCount, $withoutPicture], [count($expected), count(array_filter($expected))], 'No canary: the rule hides something else than this case means to');
+        $crawler = $this->browser->request('GET', self::PAGE);
+        $shown = [];
+
+        foreach (self::panel($crawler, 0)->filter('[data-league-puzzle]') as $card) {
+            $card = new Crawler($card);
+            $puzzleId = (string) $card->attr('data-league-puzzle');
+
+            if (in_array($puzzleId, $weekFive, true)) {
+                $shown[$puzzleId] = $card->filter('a')->count() === 0;
+            }
+        }
+
+        ksort($shown);
+        self::assertSame($expected, $shown);
+
+        $content = (string) $this->browser->getResponse()->getContent();
+        foreach (array_diff($weekFive, array_keys($expected)) as $hiddenId) {
+            self::assertStringNotContainsString($hiddenId, $content);
+        }
+
+        // The organiser's page lists exactly the same puzzles
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', self::PUZZLES);
+        $listed = array_values(array_intersect($weekFive, $crawler->filter('[data-league-puzzle-row]')->each(static fn (Crawler $row): string => (string) $row->attr('data-league-puzzle-row'))));
+        sort($listed);
+        self::assertSame(array_keys($expected), $listed);
     }
 
     public function testEnterTimesOnlyNextToNightsTheOrganiserMayEdit(): void

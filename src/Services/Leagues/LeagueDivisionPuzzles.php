@@ -84,7 +84,8 @@ final class LeagueDivisionPuzzles
             foreach ($divisionIds as $divisionId) {
                 $automatic = match (true) {
                     isset($night[$puzzleId][$divisionId]) => LeagueDivisionPuzzleSource::Night,
-                    isset($played[$puzzleId][$divisionId]) => LeagueDivisionPuzzleSource::Results,
+                    // Only a division sharing a night of the puzzle - a time from anywhere else never moves it
+                    isset($played[$puzzleId][$divisionId], $shared[$puzzleId][$divisionId]) => LeagueDivisionPuzzleSource::Results,
                     default => null,
                 };
                 $decision = new LeagueDivisionPuzzleDecision($automatic, $choices[$divisionId . '|' . $puzzleId] ?? null);
@@ -118,11 +119,14 @@ final class LeagueDivisionPuzzles
     /**
      * The fastest teams of each division on each puzzle: finished results only, a team once (its best - on equal times
      * its earlier night), fastest first, equal times share the place and the earlier night comes first; at most $limit.
+     * Teams the viewer may not see ($skipped - a blocked member) are ranked like the others, then left out so the next
+     * moves up, keeping its place (like the table and the sides' best teams).
      *
      * @param list<LeaguePuzzleTime> $times
+     * @param array<string, true> $skipped team ids
      * @return array<string, array<string, list<LeaguePuzzleTopTime>>> division id => puzzle id => top times
      */
-    public static function topTimes(array $times, int $limit = self::TOP_TIMES): array
+    public static function topTimes(array $times, int $limit = self::TOP_TIMES, array $skipped = []): array
     {
         /** @var array<string, array<string, array<string, LeaguePuzzleTime>>> $best division => puzzle => team => its best */
         $best = [];
@@ -153,6 +157,7 @@ final class LeagueDivisionPuzzles
                     $rows[] = new LeaguePuzzleTopTime($previous !== null && $previous->seconds === $seconds ? $previous->place : $index + 1, $time->entrantId, $seconds);
                 }
 
+                $rows = array_values(array_filter($rows, static fn (LeaguePuzzleTopTime $row): bool => !isset($skipped[$row->entrantId])));
                 $top[(string) $divisionId][(string) $puzzleId] = array_slice($rows, 0, max(0, $limit));
             }
         }

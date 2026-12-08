@@ -1442,6 +1442,8 @@ final class BlocklistCanaryTest extends WebTestCase
             ['puzzle' => PuzzleFixture::PUZZLE_500_01, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
         );
         $fastest = static fn (Crawler $crawler): array => $crawler->filter('[data-league-table]')->eq(1)->filter('[data-league-puzzle-top-team]')->each(static fn (Crawler $team): string => trim($team->text()));
+        $rows = static fn (Crawler $crawler): array => $crawler->filter('[data-league-table]')->eq(1)->filter('[data-league-puzzle-top-row]')->each(static fn (Crawler $row): string => $row->attr('data-league-puzzle-top-place') . ' ' . trim($row->filter('[data-league-puzzle-top-team]')->text()));
+        $guestRows = [];
 
         foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
             foreach ([null, PlayerFixture::PLAYER_REGULAR, null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
@@ -1454,9 +1456,15 @@ final class BlocklistCanaryTest extends WebTestCase
                 self::assertResponseIsSuccessful();
                 $teams = $fastest($crawler);
 
+                if ($viewer === null) {
+                    $guestRows = $rows($crawler);
+                }
+
                 if ($viewer === PlayerFixture::PLAYER_REGULAR) {
                     self::assertNotContains('Tea & Tiles', $teams, 'The blocker is shown the team of a player they blocked among the fastest: ' . $url);
                     self::assertNotSame([], $teams, 'No canary: the other teams have no fastest time - ' . $url);
+                    // Ranked first, then left out: the others keep the league's places
+                    self::assertSame([], array_diff($rows($crawler), $guestRows), 'The places were renumbered for the blocker: ' . $url);
                 } else {
                     self::assertContains('Tea & Tiles', $teams, 'No canary (or the blocker\'s view reached others): ' . $url);
                 }

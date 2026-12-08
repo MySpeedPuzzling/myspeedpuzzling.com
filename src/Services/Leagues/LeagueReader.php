@@ -403,7 +403,8 @@ readonly class LeagueReader
             }
         }
 
-        $puzzles = self::seasonPuzzles($structure, $roundsById, $asOrganiser, $cellDrafts, $divisionIds, $organiser, $viewTeams);
+        $removedTeams = array_map(static fn (array $team): true => true, array_filter($teams, static fn (array $team): bool => $team['removed']));
+        $puzzles = self::seasonPuzzles($structure, $roundsById, $cellDrafts, $divisionIds, $organiser, $viewTeams, $removedTeams);
 
         return new LeagueView(
             leagueId: $leagueId,
@@ -465,38 +466,33 @@ readonly class LeagueReader
      *
      * @param LeagueStructure $structure
      * @param array<string, LeagueStructureRound> $roundsById the rounds this view shows
-     * @param array<string, bool> $asOrganiser competition id => read as organiser
      * @param list<array{week: string, round: string, division: null|string, team: string, score: \SpeedPuzzling\Web\Results\StandingRoundScore, makeUp: bool, substitute: bool, pieces: null|int, puzzle: null|string, ref: string, hidden: bool}> $cellDrafts
      * @param list<string> $divisionIds
      * @param array<string, LeagueViewTeam> $viewTeams
+     * @param array<array-key, true> $removedTeams team id => true
      */
-    private static function seasonPuzzles(array $structure, array $roundsById, array $asOrganiser, array $cellDrafts, array $divisionIds, bool $organiser, array $viewTeams): LeagueSeasonPuzzles
+    private static function seasonPuzzles(array $structure, array $roundsById, array $cellDrafts, array $divisionIds, bool $organiser, array $viewTeams, array $removedTeams): LeagueSeasonPuzzles
     {
         $divisionKeys = $divisionIds !== [] ? $divisionIds : [''];
         /** @var array<string, array{divisionIds: list<string>, puzzleIds: list<string>}> $nights */
         $nights = [];
         /** @var array<string, int> $nightOrder */
         $nightOrder = [];
+        // The event pages' rule for everybody, organisers included (an early reveal would be a disaster): a puzzle hidden
+        // by any round holding it is left out, its picture kept back when any round keeps it
         $hiddenSomewhere = [];
         $imageHiddenSomewhere = [];
-        $readable = [];
         /** @var array<string, array{name: string, pieces: int, brand: null|string, image: null|string}> $display */
         $display = [];
 
         foreach ($structure['rounds'] as $round) {
             $roundId = strtolower($round['round_id']);
             $nightOrder[$roundId] ??= count($nightOrder);
-            $readsAsOrganiser = $asOrganiser[strtolower($round['competition_id'])] ?? false;
 
             foreach ($round['puzzles'] as $puzzle) {
                 $puzzleId = $puzzle['puzzle_id'];
-
-                if ($readsAsOrganiser) {
-                    $readable[$puzzleId] = true;
-                } else {
-                    $hiddenSomewhere[$puzzleId] = ($hiddenSomewhere[$puzzleId] ?? false) || $puzzle['hidden'];
-                    $imageHiddenSomewhere[$puzzleId] = ($imageHiddenSomewhere[$puzzleId] ?? false) || $puzzle['image_hidden'];
-                }
+                $hiddenSomewhere[$puzzleId] = ($hiddenSomewhere[$puzzleId] ?? false) || $puzzle['hidden'];
+                $imageHiddenSomewhere[$puzzleId] = ($imageHiddenSomewhere[$puzzleId] ?? false) || $puzzle['image_hidden'];
 
                 $display[$puzzleId] ??= ['name' => $puzzle['name'], 'pieces' => $puzzle['pieces'], 'brand' => $puzzle['brand'], 'image' => null];
                 $display[$puzzleId]['image'] ??= $puzzle['image'];
@@ -514,7 +510,7 @@ readonly class LeagueReader
         $hiddenPuzzleIds = [];
 
         foreach ($hiddenSomewhere as $puzzleId => $hidden) {
-            if ($hidden && !isset($readable[$puzzleId])) {
+            if ($hidden) {
                 $hiddenPuzzleIds[(string) $puzzleId] = true;
             }
         }
@@ -540,19 +536,28 @@ readonly class LeagueReader
         if ($organiser === false && $structure['show_top_times']) {
             $times = [];
 
+            $skipped = [];
+
+            // Every team of the league ranks (removed teams do not); one the viewer may not see is skipped after ranking
             foreach ($cellDrafts as $draft) {
-                if ($draft['puzzle'] !== null && $draft['hidden'] === false && isset($viewTeams[$draft['team']])) {
-                    $times[] = new LeaguePuzzleTime((string) $draft['division'], $draft['puzzle'], $draft['team'], $draft['score'], $nightOrder[$draft['round']] ?? PHP_INT_MAX);
+                if ($draft['puzzle'] === null || isset($removedTeams[$draft['team']])) {
+                    continue;
+                }
+
+                $times[] = new LeaguePuzzleTime((string) $draft['division'], $draft['puzzle'], $draft['team'], $draft['score'], $nightOrder[$draft['round']] ?? PHP_INT_MAX);
+
+                if ($draft['hidden'] || !isset($viewTeams[$draft['team']])) {
+                    $skipped[$draft['team']] = true;
                 }
             }
 
-            $topTimes = LeagueDivisionPuzzles::topTimes($times);
+            $topTimes = LeagueDivisionPuzzles::topTimes($times, skipped: $skipped);
         }
 
         $puzzles = [];
 
         foreach ($resolution->order as $puzzleId) {
-            $imageHidden = ($imageHiddenSomewhere[$puzzleId] ?? false) && !isset($readable[$puzzleId]);
+            $imageHidden = $imageHiddenSomewhere[$puzzleId] ?? false;
             $puzzles[$puzzleId] = new LeagueSeasonPuzzle(
                 $puzzleId,
                 $display[$puzzleId]['name'] ?? '',

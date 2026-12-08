@@ -45,10 +45,14 @@ final class NativeContractTest extends WebTestCase
         'view_controller' => ['search'],
         // The long-press link menu (native-chrome.md "Link menu"): the site's URLs whose links get none
         'link_menu' => [false],
+        // iOS sheets: the menu sheet at half height, the Puzzled 2026 story full screen and not swiped away
+        // (NativePathConfiguration::FULL_SCREEN_STORY_ROUTES)
+        'modal_style' => ['medium', 'full'],
+        'modal_dismiss_gesture_enabled' => [false],
     ];
 
     /** Path-configuration properties only one shell reads */
-    private const array IOS_ONLY_PROPERTIES = ['animated', 'view_controller'];
+    private const array IOS_ONLY_PROPERTIES = ['animated', 'view_controller', 'modal_style', 'modal_dismiss_gesture_enabled'];
     private const array ANDROID_ONLY_PROPERTIES = ['uri', 'fallback_uri'];
 
     /**

@@ -209,6 +209,11 @@ return static function (ContainerConfigurator $configurator): void {
     // Insights (docs/features/feature_flags.md): the page and its links only while 1, admins always.
     $parameters->set('insightsPublic', '%env(bool:INSIGHTS_PUBLIC)%');
 
+    // Puzzled 2026, the year-in-review story (docs/features/feature_flags.md "PUZZLED_2026"): ships dark - every other
+    // player gets a 404 until Jan switches it on at the launch, admins always see it (PuzzledFeature). No .env line.
+    $parameters->set('env(PUZZLED_2026)', '0');
+    $parameters->set('puzzled2026', '%env(bool:PUZZLED_2026)%');
+
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
 
@@ -265,6 +270,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$onlineRoundsForOrganisers', '%onlineRoundsForOrganisers%')
         ->bind('$displayImagePreset', '%displayImagePreset%')
         ->bind('$insightsPublic', '%insightsPublic%')
+        ->bind('$puzzled2026', '%puzzled2026%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

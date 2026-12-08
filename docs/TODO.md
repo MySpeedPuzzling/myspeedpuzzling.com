@@ -2554,6 +2554,9 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Official photos: arranging moves photos within one page of the tab (30) - a photo cannot be dragged to another page
       (galleries.md "As built (E2)"); a "Move to the start" action if organisers with hundreds of photos ask
 - [ ] Official photos have no "Report photo" in the viewer until E3 adds `ReportedContentType::EventPhoto`
+- [ ] A held photo that was released is held again when the hold comes back after a reveal (a secret or unboxed round
+      added later, a reveal set back to manual) - `held_for_reveal` is never cleared. Jan decides: record the release
+      (`released_at`) or the rounds that held it at upload (galleries.md §3.3, "As built (E2)" review fixes); E3 too
 
 ## Apps' guest Home (docs/features/mobile-apps/guest-home.md)
 

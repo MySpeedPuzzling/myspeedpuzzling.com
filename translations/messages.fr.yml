@@ -5401,7 +5401,7 @@ event_photos:
         photos: "1 photo|%count% photos"
     event_card:
         title: "Photos"
-        text_photos: "Photos de cet événement : celles de son équipe et les photos de puzzles terminés partagées par les joueurs."
+        text_photos: "Photos de cet événement."
         text_invite: "Les photos de puzzles terminés que les joueurs partagent de cet événement apparaissent ici."
         open: "Voir les photos"
     menu:

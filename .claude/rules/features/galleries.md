@@ -115,7 +115,9 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
 - **Official uploads (E2)**: the team (`COMPETITION_EDIT`, re-checked in every handler through `EventPhotosManagement`)
   on the Official tab: `_upload.html.twig` + `event_photos_upload_controller.js` (queue of 3, a place held until the
   attach answers, Retry, the cap / an old page / 429 stop the queue, leave warning via `beforeunload` +
-  `turbo:before-visit`; background uploads only - `DIRECT_PHOTO_UPLOADS` off = a note) → `event_photo_attach` (JSON,
+  `turbo:before-visit`; background uploads only - `DIRECT_PHOTO_UPLOADS` off = a note; each photo's `photo_id` = a
+  UUIDv7 made once in the browser, so the attach is idempotent: a lost answer's Retry gets 201, never a second photo)
+  → `event_photo_attach` (JSON,
   `X-CSRF-Token` = the session token `event_photos_manage_<id>`, limiter `event_photo_upload_official` 300/h, non-team
   = 404 + upload let go) → `AddEventPhoto` (`HandledOutsideTransaction`: restore the stash for this player, always
   `toJpeg()` 2000 px q85, re-read the bytes - one frame, `ImageMetadata::isCarriedBy()` false - else
@@ -130,5 +132,5 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   held photo is the team's alone while the hold is on (marked "Shown to everybody once every puzzle is revealed",
   `_organiser_tools.html.twig` names the round with Reveal the puzzles → `manage_round_puzzles` / Publish the results →
   `results_desk`); for everybody else it is in no count, tab, `hasPhotos` or card. Released by the reveal itself (no
-  write), never pulled back later. Guards: `OfficialEventPhotoHandlersTest`, `OfficialEventPhotosControllerTest`,
+  write), never pulled back later (but a released held photo is held again if the hold comes back - open, TODO). Guards: `OfficialEventPhotoHandlersTest`, `OfficialEventPhotosControllerTest`,
   `EventPhotosUploadScriptTest`, `DraftCanaryTest` (draft Official photos).

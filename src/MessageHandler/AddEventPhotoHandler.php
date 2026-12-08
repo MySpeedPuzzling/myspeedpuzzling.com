@@ -10,6 +10,7 @@ use League\Flysystem\Filesystem;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\EventPhotoLimitReached;
+use SpeedPuzzling\Web\Exceptions\EventPhotoNotFound;
 use SpeedPuzzling\Web\Exceptions\EventPhotoRejected;
 use SpeedPuzzling\Web\Exceptions\EventPhotoRightsNotConfirmed;
 use SpeedPuzzling\Web\Exceptions\EventPhotosNotManageable;
@@ -36,8 +37,10 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  * Adds a photo uploaded in the background to an event (docs/features/galleries.md §4.2, §4.4) - outside any transaction
  * (AddEventPhoto is HandledOutsideTransaction: object storage is read and written here):
  *
- * 1. Validates before anything is read: the kind (E2: Official only - the team's, EventPhotosManagement), the rights
- *    confirmation, the cap (a cheap count; RecordEventPhoto checks it again under the event's lock).
+ * 1. Validates before anything is read: the kind (E2: Official only - the team's, EventPhotosManagement), then whether
+ *    this photo was added already (the browser makes the photo's id once and sends it with every attach of it - a
+ *    lost answer's Retry is answered "added", never added twice, also at the cap), the rights confirmation, the cap
+ *    (a cheap count; RecordEventPhoto checks it again under the event's lock).
  * 2. Restores the upload for this player (PhotoStash::restore() - somebody else's token is not found) and checks it like
  *    every photo of the site (FinishedPuzzlePhoto::constraint()).
  * 3. **Always** converts it to a plain JPEG (ImageOptimizer::toJpeg(): the first frame, oriented, at most PHOTO_SIZE px,
@@ -94,6 +97,13 @@ readonly final class AddEventPhotoHandler
             }
 
             $this->eventPhotosManagement->assertManages($player, $competition);
+
+            if ($this->isAddedAlready($message)) {
+                // Sent again: the first attach stored it, its answer got lost on the way (a dropped connection) - added
+                $this->photoStash->discard($message->stashToken, $message->playerId);
+
+                return;
+            }
 
             if ($message->rightsConfirmed === false) {
                 throw new EventPhotoRightsNotConfirmed();
@@ -205,6 +215,37 @@ readonly final class AddEventPhotoHandler
         }
 
         return $jpeg;
+    }
+
+    /**
+     * The photo's id is the browser's (AttachEventPhotoController): a row with it is this very photo, added by an earlier
+     * attach of it - when it is this event's, of this kind, by this player. Any other row with that id was never sent
+     * by our script (a forged request): refused, never written over.
+     *
+     * @throws EventPhotoUploadNotFound
+     */
+    private function isAddedAlready(AddEventPhoto $message): bool
+    {
+        try {
+            $photo = $this->eventPhotoRepository->get($message->photoId);
+        } catch (EventPhotoNotFound) {
+            return false;
+        }
+
+        $uploader = $photo->kind === EventPhotoKind::Official ? $photo->officialUploader : $photo->communityUploader;
+
+        if (
+            $photo->kind === $message->kind
+            && strtolower($photo->competition->id->toString()) === strtolower($message->competitionId)
+            && $uploader !== null
+            && strtolower($uploader->id->toString()) === strtolower($message->playerId)
+        ) {
+            return true;
+        }
+
+        $this->photoStash->discard($message->stashToken, $message->playerId);
+
+        throw new EventPhotoUploadNotFound();
     }
 
     private function summarise(string $file): null|UploadedImageMetadata

@@ -5,6 +5,7 @@ import { compressedOrOriginal, shouldCompress } from '../image_compression.js';
 import { PhotoUpload, photoType, reportPhotoUpload } from '../photo_upload.js';
 import { readPhotoMetadata } from '../photo_metadata.js';
 import { probePhoto } from '../photo_readability.js';
+import { uuidv7 } from '../uuid_v7.js';
 
 /**
  * The event team's upload of Official photos (templates/event_photos/_upload.html.twig, docs/features/galleries.md §4.4).
@@ -15,6 +16,9 @@ import { probePhoto } from '../photo_readability.js';
  * - A queue of CONCURRENCY: a place is taken from the start of a photo until its attach is answered, and the attach
  *   (POST of the token, AttachEventPhotoController) lets the server's copy of the upload go at once - so a 200-photo
  *   upload never holds more than CONCURRENCY tokens of the player's stash (PhotoStash::MAX_PER_PLAYER evicts the oldest).
+ * - Each photo gets its id once, when it is picked (a UUIDv7, assets/uuid_v7.js), sent with every attach of it: an attach
+ *   the server stored but whose answer got lost (a dropped connection) is answered "added" again on Retry - never a
+ *   second copy of the photo (AddEventPhotoHandler).
  * - A tile per photo (Waiting, a progress, Added, Failed + why), one summary line "38 of 40 uploaded, 2 failed" and
  *   Retry for what can be tried again. The event's cap, a page that is too old or too many photos in an hour stop the
  *   queue: what is left waits for Retry.
@@ -153,7 +157,7 @@ export default class extends Controller {
         this.stoppedBy = null;
 
         for (const file of photos) {
-            const entry = { key: this.nextKey++, file, original: file, state: 'waiting', error: null, retryable: false, upload: null, token: null, metadata: null, previewUrl: null, tile: null };
+            const entry = { key: this.nextKey++, photoId: uuidv7(), file, original: file, state: 'waiting', error: null, retryable: false, upload: null, token: null, metadata: null, previewUrl: null, tile: null };
             entry.tile = this.buildTile(entry);
             this.queueTarget.append(entry.tile);
             this.entries.push(entry);
@@ -269,6 +273,7 @@ export default class extends Controller {
         this.renderTile(entry);
 
         const body = new FormData();
+        body.append('photo_id', entry.photoId);
         body.append('photo_token', entry.token);
         body.append('rights', this.rightsAccepted() ? '1' : '0');
 

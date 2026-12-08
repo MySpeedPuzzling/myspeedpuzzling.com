@@ -17,6 +17,8 @@ use Symfony\Component\Process\Process;
  */
 final class EventPhotosUploadScriptTest extends TestCase
 {
+    private const string UUID_V7 = '/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/';
+
     public function testAQueueOfThreeAttachesEachPhotoAndNeverHoldsMoreThanThreeTokens(): void
     {
         ['queue' => $queue] = $this->scenarios(['queue']);
@@ -27,8 +29,12 @@ final class EventPhotosUploadScriptTest extends TestCase
         // Seven picked, one of them no photo: six tiles, three uploads at once, three waiting
         self::assertSame(['uploads' => 3, 'field' => 'event_official', 'startUrl' => '/en/photo-upload', 'tiles' => 6, 'waiting' => 3], $queue['started']);
 
-        // Two up: both attached at once (the page's token as X-CSRF-Token, the rights), still only three places taken
-        self::assertSame(['uploads' => 3, 'attaches' => 2, 'first' => ['body' => ['photo_token' => 'tok-a', 'rights' => '1'], 'csrf' => 'page-csrf']], $queue['whileAttaching']);
+        // Two up: both attached at once (the photo's own id, the page's token as X-CSRF-Token, the rights), still only
+        // three places taken
+        $photoId = self::at($queue, 'whileAttaching', 'first', 'body', 'photo_id');
+        self::assertIsString($photoId);
+        self::assertMatchesRegularExpression(self::UUID_V7, $photoId);
+        self::assertSame(['uploads' => 3, 'attaches' => 2, 'first' => ['body' => ['photo_id' => $photoId, 'photo_token' => 'tok-a', 'rights' => '1'], 'csrf' => 'page-csrf']], $queue['whileAttaching']);
 
         // One answered: its place goes to the next photo. Leaving now asks first - the browser and a Turbo visit alike
         self::assertSame(['uploads' => 4, 'busyLeave' => ['unloadPrevented' => true, 'visitPrevented' => true, 'asked' => 1]], $queue['afterFirst']);
@@ -63,6 +69,44 @@ final class EventPhotosUploadScriptTest extends TestCase
         self::assertFalse(self::at($failures, 'end', 'retry'), 'Nothing left that a retry could help');
         self::assertTrue(self::at($failures, 'end', 'show'));
         self::assertSame([], self::at($failures, 'end', 'visits'));
+    }
+
+    /**
+     * The attach was stored but its answer got lost (the connection dropped): Retry sends the same token with the same
+     * photo id - the server answers "added" for a photo it has (AddEventPhotoHandler), so it is never uploaded or added
+     * twice
+     */
+    public function testAnAttachWhoseAnswerGotLostIsSentAgainAsTheSamePhoto(): void
+    {
+        ['lostAnswer' => $lost] = $this->scenarios(['lostAnswer']);
+
+        self::assertSame([['state' => 'failed', 'text' => 'Not uploaded']], self::at($lost, 'afterLost', 'tiles'));
+        self::assertTrue(self::at($lost, 'afterLost', 'retry'));
+
+        $bodies = self::list(self::at($lost, 'bodies'));
+        self::assertCount(2, $bodies);
+        self::assertSame($bodies[0], $bodies[1], 'The same photo id and token again');
+        self::assertIsString($bodies[0]['photo_id'] ?? null);
+        self::assertMatchesRegularExpression(self::UUID_V7, $bodies[0]['photo_id']);
+        self::assertSame(1, self::at($lost, 'uploads'), 'Never uploaded again');
+        self::assertSame([['state' => 'added', 'text' => 'Added']], self::at($lost, 'tiles'));
+        self::assertSame('1 of 1 uploaded', self::at($lost, 'summary'));
+        self::assertSame(1, self::at($lost, 'visits'));
+    }
+
+    /**
+     * An upload that expired before its attach is uploaded anew on Retry - and attached with the photo's same id;
+     * another photo has its own
+     */
+    public function testAPhotoUploadedAnewKeepsItsId(): void
+    {
+        ['goneReupload' => $gone] = $this->scenarios(['goneReupload']);
+
+        self::assertSame(3, self::at($gone, 'uploads'));
+        $bodies = self::list(self::at($gone, 'bodies'));
+        self::assertSame(['tok-a', 'tok-b', 'tok-a2'], array_column($bodies, 'photo_token'));
+        self::assertSame($bodies[0]['photo_id'], $bodies[2]['photo_id']);
+        self::assertNotSame($bodies[0]['photo_id'], $bodies[1]['photo_id']);
     }
 
     public function testAPhotoTheServerRefusesIsNeverRetried(): void

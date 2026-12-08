@@ -250,6 +250,58 @@ const scenarios = {
         return { afterFailures, retried, end: { tiles: tiles(element), summary: summary(element), retry: shown(element, 'retry'), show: shown(element, 'show'), visits: world.visits } };
     },
 
+    // The attach was stored, but its answer never came (the connection dropped): Retry sends the same token with the
+    // same photo id, the server answers "added" (AddEventPhotoHandler) - one upload, one photo
+    async lostAnswer() {
+        reset();
+        const element = mount(true);
+        await settle();
+        pick(element, ['a.jpg']);
+        await settle();
+        world.uploads[0].finish('tok-a');
+        await settle();
+        attaches()[0].reject(new Error('connection reset'));
+        await settle();
+        const afterLost = { tiles: tiles(element), retry: shown(element, 'retry') };
+
+        element.querySelector('[data-event-photos-upload-target="retry"]').click();
+        await settle();
+        answer(attaches()[1], 201, { photoId: attaches()[1].body.photo_id });
+        await settle();
+
+        return {
+            afterLost,
+            bodies: attaches().map((call) => call.body),
+            uploads: world.uploads.length,
+            tiles: tiles(element),
+            summary: summary(element),
+            visits: world.visits.length,
+        };
+    },
+
+    // The upload expired before its attach: Retry uploads the photo anew - and attaches it with the same photo id, so a
+    // photo is never two even when an answer got lost on the way
+    async goneReupload() {
+        reset();
+        const element = mount(true);
+        await settle();
+        pick(element, ['a.jpg', 'b.jpg']);
+        await settle();
+        world.uploads[0].finish('tok-a');
+        world.uploads[1].finish('tok-b');
+        await settle();
+        answer(attaches()[0], 422, { error: 'gone' });
+        answer(attaches()[1], 201, { photoId: attaches()[1].body.photo_id });
+        await settle();
+
+        element.querySelector('[data-event-photos-upload-target="retry"]').click();
+        await settle();
+        world.uploads[2].finish('tok-a2');
+        await settle();
+
+        return { uploads: world.uploads.length, bodies: attaches().map((call) => call.body) };
+    },
+
     // The server refuses to start a photo that is too large: said, never retried; storage down: Retry offered
     async refused() {
         reset();

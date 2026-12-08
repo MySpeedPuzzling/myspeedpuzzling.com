@@ -60,18 +60,47 @@ final class EventPhotoSeeding
     }
 
     /**
-     * A puzzle of the round kept secret until the organiser reveals it (a manual reveal not made yet) - the event's hold
-     * is on. Answers the round puzzle's id.
+     * A puzzle of the round whose picture is kept back - the event's hold is on. Answers the round puzzle's id. The kinds
+     * of RoundPuzzleReveal::sqlImageHidden():
+     * - `manual`: a secret until the organiser reveals it (a manual reveal not made yet - stopwatch is the same here);
+     * - `scheduled`: a secret revealed at a moment an hour ahead;
+     * - `unboxed`: not secret, but the round is unboxed and its results were never published (the picture waits for the
+     *   first publish - publishResults()).
+     *
+     * @param 'manual'|'scheduled'|'unboxed' $kind
      */
-    public static function keepAPictureBack(Connection $connection, string $roundId, string $puzzleId): string
+    public static function keepAPictureBack(Connection $connection, string $roundId, string $puzzleId, string $kind = 'manual'): string
     {
         $id = Uuid::uuid7()->toString();
+
+        if ($kind === 'unboxed') {
+            $connection->executeStatement('UPDATE competition_round SET unboxed = true, results_first_published_at = NULL WHERE id = :round', ['round' => $roundId]);
+        }
+
         $connection->executeStatement(
-            "INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, unboxed, hide_until_round_starts, reveal_mode, hides_everywhere) VALUES (:id, :round, :puzzle, false, true, 'manual', false)",
-            ['id' => $id, 'round' => $roundId, 'puzzle' => $puzzleId],
+            'INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, unboxed, hide_until_round_starts, reveal_mode, reveal_at, hides_everywhere)
+             VALUES (:id, :round, :puzzle, false, :secret, :mode, ' . ($kind === 'scheduled' ? TestClock::SQL_NOW . " + INTERVAL '1 hour'" : 'NULL') . ', false)',
+            [
+                'id' => $id,
+                'round' => $roundId,
+                'puzzle' => $puzzleId,
+                'secret' => $kind === 'unboxed' ? 'false' : 'true',
+                'mode' => $kind === 'scheduled' ? 'scheduled' : ($kind === 'unboxed' ? 'automatic' : 'manual'),
+            ],
         );
 
         return $id;
+    }
+
+    /**
+     * The round's results published for the first time - an unboxed round lets its pictures out
+     */
+    public static function publishResults(Connection $connection, string $roundId): void
+    {
+        $connection->executeStatement(
+            'UPDATE competition_round SET results_first_published_at = ' . TestClock::SQL_NOW . " - INTERVAL '1 minute' WHERE id = :round",
+            ['round' => $roundId],
+        );
     }
 
     /**

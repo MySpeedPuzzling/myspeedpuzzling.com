@@ -5902,7 +5902,7 @@ event_photos:
         photos: "1 photo|%count% photos"
     event_card:
         title: "Photos"
-        text_photos: "Photos from this event: from its team and the finish photos players shared."
+        text_photos: "Photos from this event."
         text_invite: "Finish photos players share from this event appear here."
         open: "See photos"
     menu:

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\EventPhotos;
 
 use Psr\Log\LoggerInterface;
+use Ramsey\Uuid\Rfc4122\FieldsInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\EventPhotoLimitReached;
 use SpeedPuzzling\Web\Exceptions\EventPhotoRejected;
@@ -35,7 +36,9 @@ use Symfony\Component\Routing\Requirement\Requirement;
  *
  * The event's team only (CompetitionEditVoter::COMPETITION_EDIT - also of a draft, its photos show once it is public):
  * anybody else gets "not found" and their upload is let go. The page's token comes as the `X-CSRF-Token` header (the
- * team's page, signed in - a session token like Hide / Show again). Answers JSON: 201 `{photoId}`, or `{error}` - 422
+ * team's page, signed in - a session token like Hide / Show again). The photo's id is the browser's (`photo_id`, a
+ * UUIDv7 made once per photo): an attach sent again after its answer got lost is answered 201 again, the photo added
+ * once. Answers JSON: 201 `{photoId}`, or `{error}` - 422
  * `rights` / `limit` / `unreadable` / `gone`, 429 `too_many` (`event_photo_upload_official`, per player), 503
  * `not_saved` (object storage or the database failed - nothing stored, the upload kept: "Try again" sends it once more).
  */
@@ -91,7 +94,7 @@ final class AttachEventPhotoController extends AbstractController
 
         $browserMetadata = BrowserImageSummary::fromJson($request->request->getString('photo_metadata'))
             ?? (PhotoStash::isToken($token) ? $this->photoStash->browserMetadata($token, $profile->playerId) : null);
-        $photoId = Uuid::uuid7()->toString();
+        $photoId = self::photoIdFromBrowser($request->request->getString('photo_id')) ?? Uuid::uuid7()->toString();
 
         try {
             $this->messageBus->dispatch(new AddEventPhoto(
@@ -121,6 +124,22 @@ final class AttachEventPhotoController extends AbstractController
         }
 
         return new JsonResponse(['photoId' => $photoId], Response::HTTP_CREATED);
+    }
+
+    /**
+     * The id the browser made for this photo once (assets/uuid_v7.js) and sends with every attach of it - so an attach
+     * whose answer got lost is answered "added" when tried again, never added twice (AddEventPhotoHandler). A UUIDv7
+     * only, else the server makes one.
+     */
+    private static function photoIdFromBrowser(string $photoId): null|string
+    {
+        if (Uuid::isValid($photoId) === false) {
+            return null;
+        }
+
+        $fields = Uuid::fromString(strtolower($photoId))->getFields();
+
+        return $fields instanceof FieldsInterface && $fields->getVersion() === 7 ? strtolower($photoId) : null;
     }
 
     private static function refuse(string $error, int $status): JsonResponse

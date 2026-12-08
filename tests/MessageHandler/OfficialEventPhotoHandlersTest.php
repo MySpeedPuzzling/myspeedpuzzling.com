@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
 use SpeedPuzzling\Web\Message\ReorderOfficialEventPhotos;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
+use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosHold;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
@@ -173,19 +174,67 @@ final class OfficialEventPhotoHandlersTest extends KernelTestCase
         self::assertNull(self::getContainer()->get(PhotoStash::class)->restore($token, self::TEAM));
         self::assertCount(1, $this->storedObjects());
 
-        // A record that fails after the object was written (here: the id taken) leaves no object behind
+        // A record that fails after the object was written (here: the database refuses the row) leaves no object behind
         $this->connection()->executeStatement('DELETE FROM event_photo WHERE competition_id = :event AND id <> :last', ['event' => self::EVENT, 'last' => $last]);
+        $this->connection()->executeStatement("ALTER TABLE event_photo ADD CONSTRAINT test_refuses_this_event CHECK (competition_id <> '" . self::EVENT . "') NOT VALID");
         $before = $this->storedObjects();
         $token = $this->stashed(self::TEAM, ExifPhotos::jpeg(64, 48, null));
 
         try {
-            $this->dispatch(new AddEventPhoto($last, self::EVENT, self::TEAM, EventPhotoKind::Official, $token, rightsConfirmed: true));
-            self::fail('The second row with the same id was expected to fail');
+            $this->dispatch(new AddEventPhoto(Uuid::uuid7()->toString(), self::EVENT, self::TEAM, EventPhotoKind::Official, $token, rightsConfirmed: true));
+            self::fail('The refused row was expected to fail');
         } catch (HandlerFailedException) {
         }
 
         self::assertSame($before, $this->storedObjects(), 'The object it wrote was deleted again');
         self::assertNotNull(self::getContainer()->get(PhotoStash::class)->restore($token, self::TEAM), 'Not stored: the upload is kept for "Try again"');
+    }
+
+    /**
+     * The browser makes a photo's id once and sends it with every attach of it: an attach sent again after its answer got
+     * lost (the first one stored it) is "added" again - one row, one object, the upload let go - also for the photo that
+     * filled the event and for a fresh upload of the same photo. An id that is another photo's is refused, never written.
+     */
+    public function testAnAttachSentAgainIsTheSamePhoto(): void
+    {
+        self::bootKernel();
+        $this->connection()->executeStatement(
+            "INSERT INTO event_photo (id, competition_id, kind, official_uploader_id, path, sort, rights_confirmed_at, created_at, held_for_reveal)
+             SELECT gen_uuid_v7(), :event, 'official', :team, 'competitions/' || :event || '/photos/' || gen_uuid_v7() || '.jpg', n, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ", false
+             FROM generate_series(1, :count) n",
+            ['event' => self::EVENT, 'team' => self::TEAM, 'count' => EventPhotoLimits::OFFICIAL_PER_EVENT - 1],
+        );
+
+        // The 500th photo - the event is full now
+        $photoId = Uuid::uuid7()->toString();
+        $token = $this->stashed(self::TEAM, ExifPhotos::jpeg(64, 48, null));
+        $this->dispatch(new AddEventPhoto($photoId, self::EVENT, self::TEAM, EventPhotoKind::Official, $token, rightsConfirmed: true));
+        $objects = $this->storedObjects();
+        self::assertCount(1, $objects);
+
+        // Its answer got lost: the same attach again - added, not "the event is full", not "gone"
+        $this->dispatch(new AddEventPhoto($photoId, self::EVENT, self::TEAM, EventPhotoKind::Official, $token, rightsConfirmed: true));
+
+        // The photo uploaded anew under its same id: added already, the new upload let go
+        $again = $this->stashed(self::TEAM, ExifPhotos::jpeg(64, 48, null));
+        $this->dispatch(new AddEventPhoto($photoId, self::EVENT, self::TEAM, EventPhotoKind::Official, $again, rightsConfirmed: true));
+        self::assertNull(self::getContainer()->get(PhotoStash::class)->restore($again, self::TEAM));
+
+        self::assertSame(EventPhotoLimits::OFFICIAL_PER_EVENT, $this->photos());
+        self::assertSame($objects, $this->storedObjects(), 'Nothing stored twice');
+
+        // Another event's photo id (a forged request): refused before anything is stored, the upload let go
+        $organiser = PlayerFixture::PLAYER_WITH_STRIPE;
+        $theirs = Uuid::uuid7()->toString();
+        $this->dispatch(new AddEventPhoto($theirs, OfficialResultsFixture::COMPETITION_RESULTS_CUP, $organiser, EventPhotoKind::Official, $this->stashed($organiser, ExifPhotos::jpeg(64, 48, null)), rightsConfirmed: true));
+        $this->connection()->executeStatement('DELETE FROM event_photo WHERE competition_id = :event AND id <> :photo', ['event' => self::EVENT, 'photo' => $photoId]);
+        $before = $this->storedObjects();
+        $forged = $this->stashed(self::TEAM, ExifPhotos::jpeg(64, 48, null));
+        $this->assertRefused(new AddEventPhoto($theirs, self::EVENT, self::TEAM, EventPhotoKind::Official, $forged, rightsConfirmed: true), EventPhotoUploadNotFound::class);
+        self::assertSame($before, $this->storedObjects());
+        self::assertNull(self::getContainer()->get(PhotoStash::class)->restore($forged, self::TEAM));
+        self::assertSame(1, $this->photos());
+        self::assertSame(1, $this->photos(OfficialResultsFixture::COMPETITION_RESULTS_CUP));
     }
 
     /**
@@ -218,14 +267,28 @@ final class OfficialEventPhotoHandlersTest extends KernelTestCase
     }
 
     /**
-     * §3.3 / D16: uploaded while a round keeps a puzzle's picture back = held - the team sees it, marked; nobody else, in
-     * no count, no tab, no hasPhotos, no card - until the reveal, with nothing written then
+     * @return iterable<string, array{'manual'|'scheduled'|'unboxed'}>
      */
-    public function testAPhotoUploadedWhileARoundKeepsAPictureBackWaitsForTheReveal(): void
+    public static function holdKinds(): iterable
+    {
+        yield 'a manual reveal not made yet' => ['manual'];
+        yield 'a secret revealed at a moment ahead' => ['scheduled'];
+        yield 'an unboxed round before its first publish' => ['unboxed'];
+    }
+
+    /**
+     * §3.3 / D16: uploaded while a round keeps a puzzle's picture back = held - the team sees it, marked; nobody else, in
+     * no count, no tab, no hasPhotos, no card - until the reveal (an unboxed round: its first publish), with nothing
+     * written then
+     *
+     * @param 'manual'|'scheduled'|'unboxed' $kind
+     */
+    #[DataProvider('holdKinds')]
+    public function testAPhotoUploadedWhileARoundKeepsAPictureBackWaitsForTheReveal(string $kind): void
     {
         self::bootKernel();
         $connection = $this->connection();
-        $roundPuzzle = EventPhotoSeeding::keepAPictureBack($connection, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, PuzzleFixture::PUZZLE_1000_03);
+        $roundPuzzle = EventPhotoSeeding::keepAPictureBack($connection, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, PuzzleFixture::PUZZLE_1000_03, $kind);
         $photoId = Uuid::uuid7()->toString();
 
         $this->dispatch(new AddEventPhoto($photoId, self::EVENT, self::TEAM, EventPhotoKind::Official, $this->stashed(self::TEAM, ExifPhotos::jpeg(64, 48, null)), rightsConfirmed: true));
@@ -249,8 +312,19 @@ final class OfficialEventPhotoHandlersTest extends KernelTestCase
         self::assertNotContains($path, (array) $photos->cardFacts(self::EVENT)?->covers);
         self::assertFalse($events->byId(self::EVENT, withPhotos: true)->hasPhotos);
 
-        // Revealed: everybody sees it - nothing was written
-        EventPhotoSeeding::reveal($connection, $roundPuzzle);
+        // The team's line names the round, and how it lets the pictures out
+        self::assertSame(
+            [['id' => CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, 'name' => 'Qualification Round', 'unboxed' => $kind === 'unboxed']],
+            self::getContainer()->get(EventPhotosHold::class)->holdingRounds(self::EVENT),
+        );
+
+        // Revealed (an unboxed round: published): everybody sees it - nothing was written
+        if ($kind === 'unboxed') {
+            EventPhotoSeeding::publishResults($connection, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+        } else {
+            EventPhotoSeeding::reveal($connection, $roundPuzzle);
+        }
+
         $others = $photos->summary(self::EVENT, team: false);
         self::assertSame([1, 1, [$path]], [$others->official, $others->officialForEverybody, $others->officialCovers]);
         self::assertFalse($photos->official(self::EVENT, true, 30, 0)[0]->held, 'No mark any more');

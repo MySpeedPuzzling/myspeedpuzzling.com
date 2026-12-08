@@ -243,7 +243,7 @@ Further rules:
   - a blocked uploader, either way, is excluded, except in the organiser team's manage mode, where the upload is listed credited "A puzzler" with no id so the organiser can still hide it;
   - the organiser team is not an admin: private uploaders are masked for them by the same rule.
 - **Official photos** carry no player credit, only the event's name.
-- **The hold before a reveal (D16, Q 11).** `Services\EventPhotos\EventPhotosHold` answers one question: does any round of this event still keep a puzzle's picture back (`RoundPuzzleReveal::sqlImageHidden()` true for any of its round puzzles, one EXISTS; secret before the reveal, `Manual`/`Stopwatch` reveal not yet pressed, unboxed before the first publish)? An upload made while it does is stored with `held_for_reveal = true` and is read only for the organiser team and its own uploader **while the hold is still on** (`held_for_reveal AND <hold EXISTS>`), so it appears to everybody the moment nothing is kept back. An upload made with no hold on is never pulled back later, even if a secret round is added afterwards (photos vanishing would itself be a hint). Counts, `hasPhotos`, the card and the tab summary for everybody else leave held uploads out. The uploader sees their own held photo as normal, with no mark. The team sees the mark "Shown to everybody once every puzzle is revealed", and the organiser tools line names the round that holds them, with links to Reveal now / Publish results (an event that never reveals would otherwise hold them for ever).
+- **The hold before a reveal (D16, Q 11).** `Services\EventPhotos\EventPhotosHold` answers one question: does any round of this event still keep a puzzle's picture back (`RoundPuzzleReveal::sqlImageHidden()` true for any of its round puzzles, one EXISTS; secret before the reveal, `Manual`/`Stopwatch` reveal not yet pressed, unboxed before the first publish)? An upload made while it does is stored with `held_for_reveal = true` and is read only for the organiser team and its own uploader **while the hold is still on** (`held_for_reveal AND <hold EXISTS>`), so it appears to everybody the moment nothing is kept back. An upload made with no hold on is never pulled back later, even if a secret round is added afterwards (photos vanishing would itself be a hint). (A held upload that was released, however, is held again when the hold comes back after the reveal - open for Jan, "As built (E2)", review fixes.) Counts, `hasPhotos`, the card and the tab summary for everybody else leave held uploads out. The uploader sees their own held photo as normal, with no mark. The team sees the mark "Shown to everybody once every puzzle is revealed", and the organiser tools line names the round that holds them, with links to Reveal now / Publish results (an event that never reveals would otherwise hold them for ever).
 - **Draft rule:** event photo pages throw `DraftNotVisible` before any redirect. The partner-finder precedent orders this check before the edition 301. The team sees a preview, but nothing an organiser uploads is published before the event is approved (`public-page.md` A-F7).
 - **Unpublishing** hides the photos automatically, through the same rule. Photos never block Unpublish (`UnpublishBlockers` unchanged).
 
@@ -1589,7 +1589,7 @@ stranger seeded in the clone; Riverside Puzzle Open, the fixture-made event of t
   held - marked "Shown to everybody once every puzzle is revealed", the line "2 photos wait until the puzzles of Pairs
   are out …" with "Reveal the puzzles of Pairs"; a guest and a signed-in stranger see 11 photos, no mark, no upload, no
   Delete; the event page's Photos card says "Photos from this event: from its team and the finish photos players
-  shared"; after the reveal the guest sees all 13 (nothing written).
+  shared" (the review made it neutral since: "Photos from this event."); after the reveal the guest sees all 13 (nothing written).
 - The card in English and Japanese (`/event-photos-card/<id>-ja-<version>.jpg`): the first Official photos in the team's
   order, "2026年12月5日", "写真 11 枚" drawn in Japanese.
 - Phone width (390 px): the team's tab in English and German (Delete labels under each tile); "or drop them here"
@@ -1622,5 +1622,29 @@ stranger seeded in the clone; Riverside Puzzle Open, the fixture-made event of t
   are the event's.
 - No "Add photos from the event" checklist item (E1's finding stands: no after-the-event checklist); the ⋯ menu's
   "Photos" now opens the Official tab, where the upload is (TODO kept).
-- `event_photos.event_card.text_photos` (6 locales) now names both tabs ("Photos from this event: from its team and
-  the finish photos players shared").
+- `event_photos.event_card.text_photos` (6 locales) is neutral now - "Photos from this event." (E1 said "Finish photos
+  players shared"; naming the team would claim Official photos most events never have, and a "has Official" flag would
+  have to leave held photos out or the card itself hints at the hold - review fix).
+
+**Review fixes (2026-12-08):**
+- **The attach is idempotent.** The script makes each photo's id once when it is picked (a UUIDv7, `assets/uuid_v7.js`)
+  and sends it as `photo_id` with every attach of that photo - also after the photo was uploaded anew. The controller
+  takes it when it is a UUIDv7 (else it makes one); `AddEventPhotoHandler` asks first - right after the team check,
+  before the rights and the cap - whether a row with that id is already this event's photo of this kind by this player:
+  then it lets the upload go and answers "added" (201 again), so an attach that was stored but whose answer got lost
+  (a dropped connection) is never added twice on Retry, not even when it was the photo that filled the event. A row
+  with that id that is anything else (only a forged request) is refused as `gone`, nothing written. Pinned by
+  `OfficialEventPhotoHandlersTest::testAnAttachSentAgainIsTheSamePhoto`, the attach in
+  `OfficialEventPhotosControllerTest` and the harness scenarios `lostAnswer` / `goneReupload`.
+- The hold is tested with each kind of `RoundPuzzleReveal::sqlImageHidden()`: a manual reveal not made, a scheduled
+  secret ahead, an unboxed round before its first publish (released by the publish; the team's line then links the
+  round's results desk - `OfficialEventPhotosControllerTest::testAnUnboxedRoundsHeldPhotoWaitsForItsFirstPublish`).
+- The event page card's text is neutral ("Photos from this event."), above.
+- **Open for Jan - a released photo can be held again.** `held_for_reveal` is never cleared, so "held AND the hold is on"
+  becomes true again when the hold comes back after a reveal (a secret or unboxed round added later, a reveal set back
+  to manual): photos everybody saw vanish again until that round is out too - the very hint §3.3 avoids for photos
+  uploaded with no hold on. Rare (the rounds of an event are usually all set up before it starts, and then the hold is
+  on without a gap until the last reveal), so E2 keeps §3.3's formula. A fix needs a design choice: record the release
+  (e.g. `released_at`, written by whatever ends the hold - the reveal, Reveal now, the first publish - or lazily), or
+  store at upload the rounds that held the photo and hold it only while one of those still does (a schema change
+  either way). It applies to E3's Community uploads too. `docs/TODO.md`.

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\EventPhotos;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Rfc4122\FieldsInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
@@ -73,17 +75,38 @@ final class OfficialEventPhotosControllerTest extends WebTestCase
         self::assertSame(1, $this->officialCount());
         self::assertNull(self::getContainer()->get(PhotoStash::class)->restore($stashToken, self::TEAM));
 
-        // Sent again (its answer got lost): no second photo, a calm answer
+        // Sent again without the photo's id (a page of before): no second photo, a calm answer
         $this->attach($browser, $token, $stashToken);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(['error' => 'gone'], $this->json($browser));
         self::assertSame(1, $this->officialCount());
 
+        // The script sends the photo's own id: sent again after its answer got lost = "added" again, one photo
+        $photoId = Uuid::uuid7()->toString();
+        $stashToken = EventPhotoSeeding::stashed(self::getContainer(), self::TEAM, ExifPhotos::jpeg(64, 48, null));
+        $this->attach($browser, $token, $stashToken, photoId: $photoId);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(['photoId' => $photoId], $this->json($browser));
+        $this->attach($browser, $token, $stashToken, photoId: $photoId);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(['photoId' => $photoId], $this->json($browser));
+        self::assertSame(2, $this->officialCount());
+
+        // An id that is no UUIDv7: the server makes one
+        $this->attach($browser, $token, EventPhotoSeeding::stashed(self::getContainer(), self::TEAM, ExifPhotos::jpeg(64, 48, null)), photoId: Uuid::uuid4()->toString());
+        self::assertResponseStatusCodeSame(201);
+        $made = $this->json($browser)['photoId'] ?? null;
+        self::assertIsString($made);
+        $fields = Uuid::fromString($made)->getFields();
+        self::assertInstanceOf(FieldsInterface::class, $fields);
+        self::assertSame(7, $fields->getVersion());
+        self::assertSame(3, $this->officialCount());
+
         // The rights are asked once per player and event
         $crawler = $browser->request('GET', self::PAGE . '?view=official');
         self::assertCount(0, $crawler->filter('[data-testid="event-photos-rights"]'));
         self::assertSame('true', $crawler->filter('[data-controller="event-photos-upload"]')->attr('data-event-photos-upload-rights-confirmed-value'));
-        self::assertCount(1, $crawler->filter('[data-testid="event-photos-official-item"]'));
+        self::assertCount(3, $crawler->filter('[data-testid="event-photos-official-item"]'));
     }
 
     /**
@@ -277,6 +300,39 @@ final class OfficialEventPhotosControllerTest extends WebTestCase
     }
 
     /**
+     * An unboxed round holds a photo until its results are first published: the team's line points at the round's results
+     * desk (Publish the results), not at its puzzles; a guest sees nothing of it until the publish
+     */
+    public function testAnUnboxedRoundsHeldPhotoWaitsForItsFirstPublish(): void
+    {
+        $browser = $this->browser();
+        $connection = $this->connection();
+        EventPhotoSeeding::official($connection, self::EVENT, self::TEAM, 1);
+        EventPhotoSeeding::keepAPictureBack($connection, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, PuzzleFixture::PUZZLE_1000_03, 'unboxed');
+        $held = EventPhotoSeeding::official($connection, self::EVENT, self::TEAM, 2, held: true);
+        $path = EventPhotoSeeding::pathOf($connection, $held);
+
+        $crawler = $browser->request('GET', self::PAGE . '?view=official');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($path, (string) $browser->getResponse()->getContent());
+        self::assertCount(1, $crawler->filter('[data-testid="event-photos-official-item"]'));
+
+        TestingLogin::asPlayer($browser, self::TEAM);
+        $crawler = $browser->request('GET', self::PAGE . '?view=official');
+        self::assertCount(1, $crawler->filter('[data-held-for-reveal] [data-testid="event-photos-held-badge"]'));
+        $line = $crawler->filter('[data-testid="event-photos-held-line"]');
+        self::assertCount(1, $line);
+        self::assertSame('/en/manage-round-results/' . CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, $line->filter('[data-testid="event-photos-held-publish"]')->attr('href'));
+        self::assertCount(0, $line->filter('[data-testid="event-photos-held-reveal"]'));
+
+        EventPhotoSeeding::publishResults($connection, CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+        $browser->getCookieJar()->clear();
+        $crawler = $browser->request('GET', self::PAGE . '?view=official');
+        self::assertStringContainsString($path, (string) $browser->getResponse()->getContent());
+        self::assertCount(2, $crawler->filter('[data-testid="event-photos-official-item"]'));
+    }
+
+    /**
      * The team previews a draft's Official tab and may upload to it (its photos show once the event is public)
      */
     public function testTheTeamUploadsToADraftWhichStaysHidden(): void
@@ -298,9 +354,15 @@ final class OfficialEventPhotosControllerTest extends WebTestCase
         self::assertStringNotContainsString(EventPhotoSeeding::pathOf($connection, $photo), (string) $browser->getResponse()->getContent());
     }
 
-    private function attach(KernelBrowser $browser, string $pageToken, string $stashToken, bool $rights = true): void
+    private function attach(KernelBrowser $browser, string $pageToken, string $stashToken, bool $rights = true, null|string $photoId = null): void
     {
-        $browser->request('POST', self::ATTACH, ['photo_token' => $stashToken, 'rights' => $rights ? '1' : '0'], server: ['HTTP_X_CSRF_TOKEN' => $pageToken, 'HTTP_ACCEPT' => 'application/json']);
+        $fields = ['photo_token' => $stashToken, 'rights' => $rights ? '1' : '0'];
+
+        if ($photoId !== null) {
+            $fields['photo_id'] = $photoId;
+        }
+
+        $browser->request('POST', self::ATTACH, $fields, server: ['HTTP_X_CSRF_TOKEN' => $pageToken, 'HTTP_ACCEPT' => 'application/json']);
     }
 
     /**

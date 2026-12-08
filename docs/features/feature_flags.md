@@ -183,6 +183,10 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
   `env(LEGAL_TEXTS_V2)` - no `.env` line needed), injected into `PrivacyPolicyController` and
   `TermsOfServiceController`, passed to the templates as `legal_texts_v2`. Not a Twig global.
 - **Production:** **ON** (`1`) on production and sandbox since 2026-12-03 (Jan approved the texts; lily.srv `33bc1e9`).
+- **Galleries and event photos (2026-12-08, Jan approved the lines):** privacy sections 16, 19, 21 ("Event photos"),
+  23 ("Photos you upload": photo link, galleries, event photos and removal; the legal basis) and the Terms' "Organising
+  events" / "Your content" in the V2 keys, 6 locales; the ungated `data_deletion.content` names the Official photos that
+  stay with an event (galleries.md §7).
 - **Default:** **OFF** (`0`, the code's default - tests and a bare dev setup): both pages render the texts in force (`privacy_policy.content`, `terms_of_service.content`
   - the ones on main before the apps work, only the contact address is the one support address since 2026-12-02) in
   all 6 locales. `1` renders the drafts

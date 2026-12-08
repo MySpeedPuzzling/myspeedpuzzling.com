@@ -233,6 +233,52 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * Galleries G3: a gallery's title in its new places - the profile's galleries row and `player_galleries` (an album
+     * "On my profile"), "Shared with you" (chosen), the people's page ("Who can see …"), the report form's admin
+     * dashboard (the report's copy) - and a chosen person's name in "X won't see it"
+     */
+    public function testGalleryTitleOnTheProfileInSharedWithYouAndInReports(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $connection->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id', ['path' => 'players/p/x.jpg', 'id' => PuzzleSolvingTimeFixture::TIME_08]);
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . \SpeedPuzzling\Web\Tests\TestClock::SQL_NOW . ') ON CONFLICT (puzzle_solving_time_id) DO UPDATE SET photos_public = true', ['id' => PuzzleSolvingTimeFixture::TIME_08]);
+        $profileAlbum = Uuid::uuid7()->toString();
+        $bus->dispatch(new CreateGallery($profileAlbum, PlayerFixture::PLAYER_REGULAR, 'Profile ' . self::PAYLOAD, "Line\n" . self::PAYLOAD, GalleryVisibility::Profile, resultIds: [PuzzleSolvingTimeFixture::TIME_08]));
+        $chosenAlbum = Uuid::uuid7()->toString();
+        $bus->dispatch(new CreateGallery($chosenAlbum, PlayerFixture::PLAYER_REGULAR, 'Chosen ' . self::PAYLOAD, null, GalleryVisibility::Chosen, resultIds: [PuzzleSolvingTimeFixture::TIME_08]));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\ShareGalleryWith($chosenAlbum, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES));
+        $connection->executeStatement('UPDATE player SET name = :name WHERE id = :id', ['name' => 'Mike ' . self::PAYLOAD, 'id' => PlayerFixture::PLAYER_WITH_FAVORITES]);
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\ReportContent(PlayerFixture::PLAYER_WITH_FAVORITES, \SpeedPuzzling\Web\Value\ReportedContentType::Gallery, $chosenAlbum, \SpeedPuzzling\Web\Value\ContentReportReason::Offensive, self::PAYLOAD));
+
+        foreach (['/en/player-profile/' . PlayerFixture::PLAYER_REGULAR, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/galleries'] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertStringContainsString('Profile ', (string) $browser->getResponse()->getContent(), 'No canary: ' . $url);
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), $url);
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $browser->request('GET', '/en/my-galleries');
+        self::assertStringContainsString('Chosen ', (string) $browser->getResponse()->getContent(), 'No canary: Shared with you');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'Shared with you');
+
+        $connection->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', '/en/my-galleries/' . $chosenAlbum . '/people');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('data-testid="gallery-sharing-wont-see"', (string) $browser->getResponse()->getContent(), 'No canary: "won\'t see it"');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the people\'s page');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', '/admin/moderation');
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the moderation dashboard');
+    }
+
+    /**
      * @param array<string, mixed> $context
      */
     #[DataProvider('provideEmails')]

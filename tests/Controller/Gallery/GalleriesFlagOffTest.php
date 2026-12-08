@@ -51,6 +51,11 @@ final class GalleriesFlagOffTest extends WebTestCase
             '/en/my-galleries/new',
             '/en/my-photos/select',
             '/en/add-to-gallery?results=' . $albumId,
+            // G3
+            '/en/my-galleries/' . $albumId . '/people',
+            '/en/my-galleries/' . $albumId . '/show-photos',
+            '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR . '/galleries',
+            '/en/report/gallery/' . $albumId,
             ] as $url
         ) {
             $browser->request('GET', $url);
@@ -71,6 +76,14 @@ final class GalleriesFlagOffTest extends WebTestCase
             '/en/my-galleries/' . $albumId . '/remove/' . $albumId,
             '/en/my-galleries/' . $albumId . '/order',
             '/en/my-galleries/' . $albumId . '/cover/' . $albumId,
+            // G3
+            '/en/my-galleries/' . $albumId . '/people',
+            '/en/my-galleries/' . $albumId . '/people/' . PlayerFixture::PLAYER_ADMIN . '/add',
+            '/en/my-galleries/' . $albumId . '/people/' . PlayerFixture::PLAYER_ADMIN . '/remove',
+            '/en/my-galleries/' . $albumId . '/people/' . PlayerFixture::PLAYER_ADMIN . '/allow-profile',
+            '/en/my-galleries/' . $albumId . '/show-photos',
+            '/en/block/gallery/' . $albumId,
+            '/en/report/gallery/' . $albumId,
             ] as $url
         ) {
             $browser->request('POST', $url);

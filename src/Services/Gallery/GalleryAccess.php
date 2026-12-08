@@ -85,8 +85,10 @@ final class GalleryAccess implements ResetInterface
         $opens = self::opensFor($gallery, linkReached: true);
 
         // Granted for who the viewer is (chosen, a private owner's allow list): never through a shared cache
-        if ($opens && $gallery->isOwnedBy($viewerId) === false
-            && ($gallery->visibility === GalleryVisibility::Chosen || ($gallery->visibility === GalleryVisibility::Profile && $gallery->ownerIsPrivate))) {
+        if (
+            $opens && $gallery->isOwnedBy($viewerId) === false
+            && ($gallery->visibility === GalleryVisibility::Chosen || ($gallery->visibility === GalleryVisibility::Profile && $gallery->ownerIsPrivate))
+        ) {
             $this->shownShared = true;
         }
 

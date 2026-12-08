@@ -6,10 +6,12 @@ namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\BlockUser;
 use SpeedPuzzling\Web\Message\ChangeGalleryVisibility;
 use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Message\ResetGalleryLink;
 use SpeedPuzzling\Web\Message\ResetPhotoWallLink;
+use SpeedPuzzling\Web\Message\ShareGalleryWith;
 use SpeedPuzzling\Web\Message\SharePhotoWall;
 use SpeedPuzzling\Web\Message\StopSharingPhotoWall;
 use SpeedPuzzling\Web\Query\GetGallery;
@@ -29,13 +31,14 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * with you", event photos) here.**
  *
  * The owner is John (public, PLAYER_REGULAR) with TIME_08 (PUZZLE_500_02) shown to others - on his photo wall (G1) and
- * in an album of his shared by link (G2).
+ * in an album of his shared by link (G2), with chosen people or on his profile (G3: CHOSEN is Michael).
  */
 final class GalleryAccessCanaryTest extends WebTestCase
 {
     private const string OWNER = PlayerFixture::PLAYER_REGULAR;
     private const string OWNER_NAME = PlayerFixture::PLAYER_REGULAR_NAME;
     private const string STRANGER = PlayerFixture::PLAYER_ADMIN;
+    private const string CHOSEN = PlayerFixture::PLAYER_WITH_FAVORITES;
 
     public function testEveryStateThatMustNotOpenIsTheOne404PageOnEverySurface(): void
     {
@@ -239,6 +242,90 @@ final class GalleryAccessCanaryTest extends WebTestCase
         $this->as($browser, null);
         $browser->request('GET', '/en/gallery/' . $token);
         self::assertStringContainsString('players/p/john-cover.jpg', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * G3, the full matrix of §3.2 for "Chosen people" and "On my profile" on `/g/`, the page and the card - for a guest,
+     * a stranger and the chosen person: a block either way, a private owner with and without the allow list, the choice
+     * after a switch to Only me, moderators' hide. Every view sends `no-store`; the card is the guests' rule for everybody
+     * (never a chosen gallery's, a profile gallery's only of a public owner).
+     */
+    public function testChosenPeopleAndTheProfileFollowTheMatrixOnEverySurface(): void
+    {
+        $browser = $this->browser();
+        $this->seed();
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $album = $this->album();
+        $token = $this->albumToken($album);
+        $card = $this->cardPath($browser, $token);
+
+        // On my profile, public owner: everybody, the card too
+        $bus->dispatch(new ChangeGalleryVisibility($album, self::OWNER, GalleryVisibility::Profile));
+        $this->assertMatrix($browser, $token, $card, 'profile, public owner', guest: true, stranger: true, chosen: true, cardOpens: true);
+
+        // Chosen people: the chosen person only, never a card
+        $bus->dispatch(new ChangeGalleryVisibility($album, self::OWNER, GalleryVisibility::Chosen));
+        $this->assertMatrix($browser, $token, $card, 'chosen, nobody chosen yet', guest: false, stranger: false, chosen: false, cardOpens: false);
+        $bus->dispatch(new ShareGalleryWith($album, self::OWNER, self::CHOSEN));
+        $this->assertMatrix($browser, $token, $card, 'chosen', guest: false, stranger: false, chosen: true, cardOpens: false);
+
+        // A block either way outranks the choice
+        foreach ([[self::OWNER, self::CHOSEN], [self::CHOSEN, self::OWNER]] as [$blocker, $blocked]) {
+            $bus->dispatch(new BlockUser($blocker, $blocked));
+            $this->assertMatrix($browser, $token, $card, "chosen, {$blocker} blocked {$blocked}", guest: false, stranger: false, chosen: false, cardOpens: false);
+            $this->connection()->executeStatement('DELETE FROM user_block WHERE blocker_id = :blocker', ['blocker' => $blocker]);
+        }
+
+        // A private owner: being chosen never unmasks - only with the allow list too
+        $this->connection()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
+        $this->assertMatrix($browser, $token, $card, 'chosen, private owner', guest: false, stranger: false, chosen: false, cardOpens: false);
+        $this->connection()->executeStatement(
+            'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (gen_random_uuid(), :owner, :viewer, ' . TestClock::SQL_NOW . ')',
+            ['owner' => self::OWNER, 'viewer' => self::CHOSEN],
+        );
+        $this->assertMatrix($browser, $token, $card, 'chosen, private owner, on the list', guest: false, stranger: false, chosen: true, cardOpens: false);
+
+        // On the profile of a private owner: the allow list only, no card (it is the guests')
+        $bus->dispatch(new ChangeGalleryVisibility($album, self::OWNER, GalleryVisibility::Profile));
+        $this->assertMatrix($browser, $token, $card, 'profile, private owner', guest: false, stranger: false, chosen: true, cardOpens: false);
+        $this->connection()->executeStatement('DELETE FROM private_profile_viewer WHERE owner_id = :owner', ['owner' => self::OWNER]);
+        $this->connection()->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+
+        // The choice is kept through Only me, and means nothing there
+        $bus->dispatch(new ChangeGalleryVisibility($album, self::OWNER, GalleryVisibility::OnlyMe));
+        $this->assertMatrix($browser, $token, $card, 'only me with a chosen row', guest: false, stranger: false, chosen: false, cardOpens: false);
+
+        // Hidden by moderators
+        $bus->dispatch(new ChangeGalleryVisibility($album, self::OWNER, GalleryVisibility::Chosen));
+        $this->connection()->executeStatement('UPDATE gallery SET hidden_by_moderators_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $album]);
+        $this->assertMatrix($browser, $token, $card, 'chosen, hidden by moderators', guest: false, stranger: false, chosen: false, cardOpens: false);
+        $this->connection()->executeStatement('UPDATE gallery SET hidden_by_moderators_at = NULL WHERE id = :id', ['id' => $album]);
+
+        // The canary still sings
+        $this->assertMatrix($browser, $token, $card, 'chosen again', guest: false, stranger: false, chosen: true, cardOpens: false);
+    }
+
+    private function assertMatrix(KernelBrowser $browser, string $token, string $card, string $state, bool $guest, bool $stranger, bool $chosen, bool $cardOpens): void
+    {
+        foreach ([[null, $guest], [self::STRANGER, $stranger], [self::CHOSEN, $chosen]] as [$viewer, $opens]) {
+            $this->as($browser, $viewer);
+            $who = $viewer ?? 'guest';
+
+            foreach (['/g/' . $token, '/en/gallery/' . $token] as $url) {
+                $browser->request('GET', $url);
+                self::assertSame($opens ? ($url === '/en/gallery/' . $token ? 200 : 302) : 404, $browser->getResponse()->getStatusCode(), "{$state}: {$url} ({$who})");
+                self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'), "{$state}: {$url} ({$who})");
+            }
+
+            if ($opens) {
+                self::assertStringContainsString('players/p/john-cover.jpg', $this->pageOf($browser, $token), "{$state}: no canary ({$who})");
+            } else {
+                self::assertStringNotContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), "{$state}: the 404 names the owner ({$who})");
+            }
+
+            $browser->request('GET', $card);
+            self::assertSame($cardOpens ? 200 : 404, $browser->getResponse()->getStatusCode(), "{$state}: the card ({$who})");
+        }
     }
 
     private function assertOpen(KernelBrowser $browser, string $token, string $card): void

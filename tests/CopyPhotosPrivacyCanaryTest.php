@@ -205,7 +205,15 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
         self::assertIsString($token);
         $tokenPage = '/en/gallery/' . $token;
 
-        foreach ([[null, [$tokenPage]], [self::OTHER, [$tokenPage]], [self::OWNER, [$tokenPage, '/en/my-galleries', '/en/my-galleries/' . $album, '/en/my-galleries/' . $album . '/add-photos']]] as [$viewer, $pages]) {
+        // G3: on the owner's profile (its row, `player_galleries`), for chosen people ("Shared with you"), the people's
+        // page and the prompt
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\ChangeGalleryVisibility($album, self::OWNER, \SpeedPuzzling\Web\Value\GalleryVisibility::Profile));
+        $chosen = Uuid::uuid7()->toString();
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\CreateGallery($chosen, self::OWNER, 'Chosen', null, \SpeedPuzzling\Web\Value\GalleryVisibility::Chosen, resultIds: [\SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture::TIME_34]));
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\ShareGalleryWith($chosen, self::OWNER, self::OTHER));
+        $profilePages = ['/en/player-profile/' . self::OWNER, '/en/player-profile/' . self::OWNER . '/galleries'];
+
+        foreach ([[null, [$tokenPage, ...$profilePages]], [self::OTHER, [$tokenPage, ...$profilePages, '/en/my-galleries']], [self::OWNER, [$tokenPage, '/en/my-galleries', '/en/my-galleries/' . $album, '/en/my-galleries/' . $album . '/add-photos', '/en/my-galleries/' . $chosen . '/people', '/en/my-galleries/' . $album . '/show-photos', ...$profilePages]]] as [$viewer, $pages]) {
             $browser->getCookieJar()->clear();
             if ($viewer !== null) {
                 TestingLogin::asPlayer($browser, $viewer);

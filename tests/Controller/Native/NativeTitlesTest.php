@@ -52,6 +52,8 @@ final class NativeTitlesTest extends WebTestCase
         'photo_wall' => [],
         // The bulk picker (galleries G2), one tap from My galleries and the own photo grid
         'photos_select' => [],
+        // A player's galleries (galleries G3): "See all" of the profile's galleries row
+        'player_galleries' => ['playerId' => PlayerFixture::PLAYER_REGULAR],
         // An event's Photos page (galleries E1): "Photos" in the bar, the event's name under it
         'event_photos' => ['slug' => 'wjpc-2024'],
     ];

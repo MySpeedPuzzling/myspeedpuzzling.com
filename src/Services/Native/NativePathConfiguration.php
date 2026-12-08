@@ -165,6 +165,8 @@ final readonly class NativePathConfiguration
         'my_gallery',
         'gallery_pick',
         'photos_select',
+        // Galleries G3: the people an album is shared with (a typed-form page: the player picker)
+        'gallery_sharing',
         // Events: the wizard, the organisers' editors and the drag editors
         'event_wizard_basics',
         'event_wizard_basics_edit',

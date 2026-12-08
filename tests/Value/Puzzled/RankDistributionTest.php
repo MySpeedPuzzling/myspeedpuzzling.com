@@ -23,6 +23,8 @@ final class RankDistributionTest extends TestCase
         self::assertSame(4, $distribution->countBelow(0.7));
         self::assertSame(1.0, $distribution->percentRank(0.7));
         self::assertSame(5, $distribution->countBelow(2.0));
+        // Past every stored value (a recap newer than the snapshot): rank 1, never 5 / 4
+        self::assertSame(1.0, $distribution->percentRank(2.0));
     }
 
     public function testAPopulationOfOneRanksZero(): void

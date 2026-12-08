@@ -152,6 +152,7 @@ final class BlocklistQueryCoverageTest extends TestCase
         'GetTableLayoutForRound' => self::ORGANISER,
         'GetUserBlocks' => 'The blocklist itself.',
         'GetYearRecapFacts' => 'Puzzled (docs/features/puzzled-2026.md): reads only the player\'s own streak opt-out from `player`; the co-puzzlers it stores are raw ids of a stored payload, resolved per viewer by GetYearRecap (HiddenPlayers + PrivateProfileAccess) - never shown from here.',
+        'YearRecapPersonResults' => 'Puzzled (docs/features/puzzled-2026.md): the SQL source of the stored facts - joins `player` only so a deleted member id of a team snapshot is nobody; returns person ids for the community distributions and one player\'s own results, never shown (GetYearRecap resolves people per viewer).',
         'GetUserPuzzleStatuses' => self::BILATERAL,
         'GetUserSolvedPuzzles' => self::OWN_DATA,
         'GetXpLaunchVerification' => self::AGGREGATE,

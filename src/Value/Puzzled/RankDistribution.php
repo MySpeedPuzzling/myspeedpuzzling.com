@@ -92,7 +92,10 @@ readonly final class RankDistribution
     }
 
     /**
-     * Postgres' percent_rank() of $value in this population (the value's owner is one of the people).
+     * Postgres' percent_rank() of $value in this population (the value's owner is one of the people), never above 1.
+     *
+     * The value may come from a newer recap than the snapshot - a player past every stored value: they would be one
+     * more person, everybody stored has less, and percent_rank says 1 (never people / (people - 1)).
      */
     public function percentRank(float $value): float
     {
@@ -100,6 +103,6 @@ readonly final class RankDistribution
             return 0.0;
         }
 
-        return $this->countBelow($value) / ($this->people - 1);
+        return min($this->countBelow($value), $this->people - 1) / ($this->people - 1);
     }
 }

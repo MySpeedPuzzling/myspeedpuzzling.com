@@ -18,6 +18,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingViewer;
+use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\PuzzledPersonality;
 use SpeedPuzzling\Web\Value\PuzzledTier;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -151,6 +153,49 @@ final class GetYearRecapTest extends KernelTestCase
         // A third one: 3 of 7 (42) - not said at all
         $this->addBusyPuzzlers(1);
         self::assertNull($this->recap()->percentile);
+    }
+
+    public function testARecapNewerThanTheSnapshotIsNeverPastEverybody(): void
+    {
+        // The snapshot: the owner (9 solves, 1 in 9 on a weekend, 3 of 9 at an event), one busy puzzler (12 solves,
+        // 4 of 12 on a weekend, no event) and the three co-puzzlers
+        $this->addBusyPuzzlers(1);
+
+        // Then somebody puzzles 25 times at an event, 5 of them on a weekend - a recap newer than the snapshot
+        $newcomer = YearRecapSeeding::player($this->database, 'recapnewcomer');
+        $weekdays = [2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 16, 17, 18, 19, 20, 23, 24, 25, 26, 27];
+        $weekends = [7, 8, 14, 15, 21];
+
+        foreach ([...$weekdays, ...$weekends] as $day) {
+            YearRecapSeeding::result($this->database, $newcomer, PuzzleFixture::PUZZLE_500_01, sprintf('2023-01-%02d 10:00:00', $day), competitionId: CompetitionFixture::COMPETITION_WJPC_2024);
+        }
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ComputePlayerYearRecap($newcomer, self::YEAR));
+        $recap = self::getContainer()->get(GetYearRecap::class)->forOwner($newcomer, self::YEAR);
+
+        self::assertNotNull($recap);
+        self::assertSame(25, $recap->solves);
+        // More solves than all 5 people stored: "more than 99 %", never 100
+        self::assertSame(99, $recap->percentile);
+        // Weekends (0.2): above the owner, below the busy one - 1 of 1, rank 1.0. Events (1.0): above both stored -
+        // also 1.0, never 2 / 1; the tie goes to the earlier personality
+        self::assertSame(PuzzledPersonality::Weekender, $recap->personality);
+    }
+
+    public function testDatesKeepTheirPrecision(): void
+    {
+        $this->database->executeStatement(
+            "UPDATE puzzle_solving_time SET finished_at_precision = 'month', finished_at = '2023-05-01 00:00:00' WHERE player_id = :owner AND competition_id = :competition AND finished_at < '2024-01-01'",
+            ['owner' => self::OWNER, 'competition' => CompetitionFixture::COMPETITION_WJPC_2024],
+        );
+        $this->database->executeStatement('UPDATE player_year_recap SET facts_version = 0 WHERE player_id = :owner', ['owner' => self::OWNER]);
+        self::getContainer()->get('doctrine')->getManager()->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ComputePlayerYearRecap(self::OWNER, self::YEAR));
+
+        $recap = $this->recap();
+
+        self::assertSame(DatePrecision::Month, $recap->events[0]->datePrecision);
+        self::assertSame(DatePrecision::Day, $recap->speed?->datePrecision);
     }
 
     public function testTheOwnersOptOutsApplyAtReadTime(): void

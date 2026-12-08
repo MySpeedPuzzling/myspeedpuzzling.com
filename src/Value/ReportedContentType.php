@@ -16,4 +16,7 @@ enum ReportedContentType: string
     case Result = 'result';
     // A sell/swap listing on the marketplace
     case Listing = 'listing';
+    // A player's gallery (album or photo wall): its words - title, description (docs/features/galleries.md §4.3); its
+    // photos are reported as their results (`result`, ?photo=N)
+    case Gallery = 'gallery';
 }

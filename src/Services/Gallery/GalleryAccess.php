@@ -74,23 +74,38 @@ final class GalleryAccess implements ResetInterface
             return false;
         }
 
-        if ($gallery->isOwnedBy($viewerId)) {
-            return true;
+        // Reached by id a link is its owner's and the admins' only: knowing the uuid never opens it
+        if ($gallery->visibility === GalleryVisibility::Link && $resolvedBy === GalleryResolvedBy::Id && $gallery->isOwnedBy($viewerId) === false) {
+            return $gallery->hiddenByModerators === false
+                && $gallery->blockedEitherWay === false
+                && $viewerId !== null
+                && $this->security->isGranted(AdminAccessVoter::ADMIN_ACCESS);
         }
 
-        if ($gallery->hiddenByModerators || $gallery->blockedEitherWay) {
+        $opens = self::opensFor($gallery, linkReached: true);
+
+        // Granted for who the viewer is (chosen, a private owner's allow list): never through a shared cache
+        if ($opens && $gallery->isOwnedBy($viewerId) === false
+            && ($gallery->visibility === GalleryVisibility::Chosen || ($gallery->visibility === GalleryVisibility::Profile && $gallery->ownerIsPrivate))) {
+            $this->shownShared = true;
+        }
+
+        return $opens;
+    }
+
+    /**
+     * Whether the player the row was read for may report the gallery or block its owner from it (§4.3) - from the row
+     * alone, for `$gallery->viewerId` (never this request's viewer: the report's handler runs for its reporter): a
+     * `link` gallery only with a valid GalleryReportProof of its current token (knowing the uuid never opens it, a reset
+     * closes it), `chosen` / `profile` by the matrix. Never the owner (no report of one's own gallery), never a guest.
+     */
+    public static function mayReport(GalleryView $gallery, bool $proofValid): bool
+    {
+        if ($gallery->viewerId === null || $gallery->isOwnedBy($gallery->viewerId)) {
             return false;
         }
 
-        return match ($gallery->visibility) {
-            GalleryVisibility::OnlyMe => false,
-            GalleryVisibility::Chosen => $this->chosenMayView($gallery, $viewerId),
-            GalleryVisibility::Link => match ($resolvedBy) {
-                GalleryResolvedBy::Token => $gallery->ownerIsPrivate === false || $gallery->linkSharedWhilePrivate,
-                GalleryResolvedBy::Id => $viewerId !== null && $this->security->isGranted(AdminAccessVoter::ADMIN_ACCESS),
-            },
-            GalleryVisibility::Profile => $this->profileAudienceMayView($gallery, $viewerId),
-        };
+        return self::opensFor($gallery, linkReached: $proofValid);
     }
 
     /**
@@ -145,31 +160,33 @@ final class GalleryAccess implements ResetInterface
         $this->shownShared = false;
     }
 
-    private function chosenMayView(GalleryView $gallery, null|string $viewerId): bool
+    /**
+     * The matrix of §3.2 for the viewer the row was read for. `$linkReached`: the viewer came by the current token (or
+     * its proof) - a `link` gallery opens only so.
+     */
+    private static function opensFor(GalleryView $gallery, bool $linkReached): bool
     {
-        // Being chosen never reveals a private profile: a private owner's gallery opens only for their allow list too
-        if ($viewerId === null || $gallery->viewerChosen === false || ($gallery->ownerIsPrivate && $gallery->viewerOnAllowList === false)) {
-            return false;
-        }
+        $viewerId = $gallery->viewerId;
 
-        $this->shownShared = true;
-
-        return true;
-    }
-
-    private function profileAudienceMayView(GalleryView $gallery, null|string $viewerId): bool
-    {
-        if ($gallery->ownerIsPrivate === false) {
+        if ($gallery->isOwnedBy($viewerId)) {
             return true;
         }
 
-        if ($viewerId === null || $gallery->viewerOnAllowList === false) {
+        if ($gallery->hiddenByModerators || $gallery->blockedEitherWay) {
             return false;
         }
 
-        $this->shownShared = true;
-
-        return true;
+        return match ($gallery->visibility) {
+            GalleryVisibility::OnlyMe => false,
+            // Being chosen never reveals a private profile: a private owner's gallery opens only for their allow list too
+            GalleryVisibility::Chosen => $viewerId !== null
+                && $gallery->viewerChosen
+                && ($gallery->ownerIsPrivate === false || $gallery->viewerOnAllowList),
+            GalleryVisibility::Link => $linkReached
+                && ($gallery->ownerIsPrivate === false || $gallery->linkSharedWhilePrivate),
+            GalleryVisibility::Profile => $gallery->ownerIsPrivate === false
+                || ($viewerId !== null && $gallery->viewerOnAllowList),
+        };
     }
 
     private static function sameViewer(null|string $readFor, null|string $viewerId): bool

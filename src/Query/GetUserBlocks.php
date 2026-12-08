@@ -6,22 +6,27 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 
 readonly final class GetUserBlocks
 {
     public function __construct(
         private Connection $database,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
     /**
      * The blocks the player made themselves - never the admin-imposed ones, which they must not
-     * learn about (see docs/features/player-blocklist.md).
+     * learn about (see docs/features/player-blocklist.md). `blocked_is_private` = the blocked player is masked for the
+     * viewer (PrivateProfileAccess) - somebody blocked from what they shared (a gallery, docs/features/galleries.md §4.3
+     * "Block from content") whose profile the blocker never saw: the list shows them without their code and country.
      *
-     * @return array<array{blocked_id: string, blocked_name: null|string, blocked_code: string, blocked_avatar: null|string, blocked_country: null|string, blocked_at: string}>
+     * @return array<array{blocked_id: string, blocked_name: null|string, blocked_code: string, blocked_avatar: null|string, blocked_country: null|string, blocked_at: string, blocked_is_private: bool}>
      */
     public function forPlayer(string $playerId): array
     {
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('p');
         $query = <<<SQL
 SELECT
     ub.blocked_id,
@@ -29,7 +34,8 @@ SELECT
     p.code AS blocked_code,
     p.avatar AS blocked_avatar,
     p.country AS blocked_country,
-    ub.blocked_at
+    ub.blocked_at,
+    {$isPrivate} AS blocked_is_private
 FROM user_block ub
 JOIN player p ON ub.blocked_id = p.id
 WHERE ub.blocker_id = :playerId
@@ -37,7 +43,7 @@ WHERE ub.blocker_id = :playerId
 ORDER BY ub.blocked_at DESC
 SQL;
 
-        /** @var array<array{blocked_id: string, blocked_name: null|string, blocked_code: string, blocked_avatar: null|string, blocked_country: null|string, blocked_at: string}> */
+        /** @var array<array{blocked_id: string, blocked_name: null|string, blocked_code: string, blocked_avatar: null|string, blocked_country: null|string, blocked_at: string, blocked_is_private: bool}> */
         return $this->database
             ->executeQuery($query, ['playerId' => $playerId])
             ->fetchAllAssociative();

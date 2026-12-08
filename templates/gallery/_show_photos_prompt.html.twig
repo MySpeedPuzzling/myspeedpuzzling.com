@@ -1,0 +1,32 @@
+{#
+    "Show these photos to others?" (docs/features/galleries.md §4.1 "The prompt", §6.7: a sheet on iOS, a dialog on
+    Android, a modal on the web) - the body and the two buttons, shared by the page's modal (`modal-frame`,
+    ShowGalleryPhotosController), the static dialog of `my_gallery` and the full page. Counts only group (a): the
+    owner's own tracked finishes with "Show to others" off; (b) and (c) are one line each, never counted. "Keep them only
+    mine" writes nothing (a stored "off" would change what "Show all older photos" does in Edit profile).
+
+    Variables: gallery_id, readiness (GalleryShareReadiness), in_modal (bool: a dialog with ×), in_frame (bool: the
+    answer goes through `modal-frame`, which closes and refreshes the page), csrf
+#}
+<div class="modal-header">
+    <h5 class="modal-title" id="gallery-show-photos-title">{{ 'gallery.show_photos.title'|trans }}</h5>
+    {% if in_modal|default(true) %}<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>{% endif %}
+</div>
+<div class="modal-body" data-testid="gallery-show-photos">
+    <p class="fw-medium mb-2" data-testid="gallery-show-photos-counts">{{ 'gallery.show_photos.photos'|trans({'%count%': readiness.switchablePhotos}) }} · {{ 'gallery.show_photos.finishes'|trans({'%count%': readiness.switchableFinishes()}) }}</p>
+    <p class="mb-2">{{ 'gallery.show_photos.everywhere'|trans }}</p>
+    {% if readiness.othersDecide %}<p class="fs-sm text-muted mb-1" data-testid="gallery-show-photos-others">{{ 'gallery.show_photos.others_decide'|trans }}</p>{% endif %}
+    {% if readiness.waiting %}<p class="fs-sm text-muted mb-1" data-testid="gallery-show-photos-waiting">{{ 'gallery.show_photos.waiting'|trans }}</p>{% endif %}
+</div>
+<div class="modal-footer flex-wrap">
+    <form method="post" action="{{ path('gallery_show_photos', {galleryId: gallery_id}) }}"{% if in_frame|default(false) %} data-turbo-frame="modal-frame"{% endif %}>
+        <input type="hidden" name="_token" value="{{ csrf }}">
+        <input type="hidden" name="decision" value="keep">
+        <button type="submit" class="btn btn-outline-secondary" data-testid="gallery-show-photos-keep">{{ 'gallery.show_photos.keep'|trans }}</button>
+    </form>
+    <form method="post" action="{{ path('gallery_show_photos', {galleryId: gallery_id}) }}"{% if in_frame|default(false) %} data-turbo-frame="modal-frame"{% endif %}>
+        <input type="hidden" name="_token" value="{{ csrf }}">
+        <input type="hidden" name="decision" value="show">
+        <button type="submit" class="btn btn-primary" data-testid="gallery-show-photos-show">{{ 'gallery.show_photos.show'|trans }}</button>
+    </form>
+</div>

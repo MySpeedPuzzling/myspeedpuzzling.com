@@ -10,11 +10,17 @@
       - Add photos (`gallery_pick`), Edit (modal), Delete.
     The token is only in the link field and the Share / Open targets - never in this page's address (D15).
 
+    G3: Chosen people (→ `gallery_sharing`) and On my profile next to the link, "Change to" the other ways, and while it
+    is shared the readiness line - "N photos are only yours and stay out of it" + Show them → "Show these photos to
+    others?" (§4.1; `prompt` opens it at once).
+
     Variables: gallery (GalleryView), items (list<GalleryManageItem>), shown_photos (int), share_url (null|string),
-    owner (PlayerProfile)
+    owner (PlayerProfile), readiness (GalleryShareReadiness), prompt (bool)
 #}
 {% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Services\\Gallery\\GalleryOwnerRequest::CSRF_TOKEN_ID')) %}
 {% set needs_warning = owner.isPrivateProfile and not gallery.linkWorks() %}
+{% set visibility = gallery.visibility.value %}
+{% set offers_prompt = gallery.visibility.isShared() and not gallery.hiddenByModerators and readiness.hasSwitchable() %}
 
 {% block title %}{{ gallery.title }}{% endblock %}
 {% block native_title %}{{ gallery.title }}{% endblock %}
@@ -83,6 +89,21 @@
                         <button type="submit" class="btn btn-outline-secondary btn-sm" data-testid="my-gallery-reset">{{ 'photo_wall.reset'|trans }}</button>
                     </form>
                 </div>
+            {% elseif visibility == 'chosen' %}
+                <p class="mb-2" data-testid="my-gallery-state"><i class="bi bi-people me-1" aria-hidden="true"></i><strong>{{ 'gallery.manage.chosen_state'|trans }}</strong></p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-primary btn-sm" href="{{ path('gallery_sharing', {galleryId: gallery.galleryId}) }}" data-testid="my-gallery-people"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>{{ 'gallery.manage.choose_people'|trans }}</a>
+                    {{ _self.visibility_form(gallery.galleryId, csrf, 'only_me', 'photo_wall.stop'|trans, 'btn btn-outline-secondary btn-sm', 'my-gallery-stop') }}
+                </div>
+            {% elseif visibility == 'profile' %}
+                <p class="mb-2" data-testid="my-gallery-state">
+                    <i class="bi bi-person-badge me-1" aria-hidden="true"></i><strong>{{ 'gallery.manage.profile_state'|trans }}</strong>
+                    {% if owner.isPrivateProfile %}<span class="d-block fs-sm text-muted">{{ 'gallery.manage.profile_private_note'|trans }}</span>{% endif %}
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-secondary btn-sm" href="{{ path('player_profile', {playerId: owner.playerId}) }}" data-testid="my-gallery-open-profile">{{ 'gallery.manage.open_profile'|trans }}</a>
+                    {{ _self.visibility_form(gallery.galleryId, csrf, 'only_me', 'photo_wall.stop'|trans, 'btn btn-outline-secondary btn-sm', 'my-gallery-stop') }}
+                </div>
             {% else %}
                 <p class="mb-2" data-testid="my-gallery-state">
                     <i class="bi bi-lock me-1" aria-hidden="true"></i>{{ gallery.linkStopped() ? 'photo_wall.stopped_state'|trans : 'gallery.manage.only_me_state'|trans }}
@@ -98,7 +119,33 @@
                     {% endif %}
                 </div>
             {% endif %}
-            <p class="text-muted fs-sm mt-3 mb-0">{{ 'gallery.manage.sharing_note'|trans }}</p>
+
+            {# The other ways to share (the link of "Only me" is its Share by link above) #}
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3" data-testid="my-gallery-change-to">
+                <span class="fs-sm text-muted">{{ 'gallery.manage.change_to'|trans }}</span>
+                {% if visibility != 'chosen' %}
+                    {{ _self.visibility_form(gallery.galleryId, csrf, 'chosen', 'gallery.visibility.chosen'|trans, 'btn btn-outline-primary btn-sm', 'my-gallery-to-chosen') }}
+                {% endif %}
+                {% if visibility != 'link' and visibility != 'only_me' %}
+                    {% if needs_warning %}
+                        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#gallery-private-warning" data-testid="my-gallery-to-link">{{ 'gallery.visibility.link'|trans }}</button>
+                    {% else %}
+                        {{ _self.visibility_form(gallery.galleryId, csrf, 'link', 'gallery.visibility.link'|trans, 'btn btn-outline-primary btn-sm', 'my-gallery-to-link') }}
+                    {% endif %}
+                {% endif %}
+                {% if visibility != 'profile' %}
+                    {{ _self.visibility_form(gallery.galleryId, csrf, 'profile', 'gallery.visibility.profile'|trans, 'btn btn-outline-primary btn-sm', 'my-gallery-to-profile') }}
+                {% endif %}
+            </div>
+
+            {% if offers_prompt %}
+                <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2 fs-sm mt-3 mb-0 py-2" data-testid="my-gallery-readiness">
+                    <span class="me-auto"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'gallery.manage.readiness'|trans({'%count%': readiness.switchablePhotos}) }}</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#gallery-show-photos" data-testid="my-gallery-show-photos">{{ 'gallery.show_photos.show'|trans }}</button>
+                </div>
+            {% endif %}
+
+            <p class="text-muted fs-sm mt-3 mb-0">{{ (visibility in ['chosen', 'profile'] ? 'gallery.manage.sharing_note_others' : 'gallery.manage.sharing_note')|trans }}</p>
         </div>
     </div>
 
@@ -161,6 +208,17 @@
         <input type="hidden" name="_token" value="{{ csrf }}">
         <button type="submit" class="btn btn-link text-danger px-0" data-testid="my-gallery-delete"><i class="bi bi-trash me-1" aria-hidden="true"></i>{{ 'gallery.manage.delete'|trans }}</button>
     </form>
+
+    {# "Show these photos to others?" (§4.1): from the readiness line, or at once after sharing / adding (`prompt`) #}
+    {% if offers_prompt %}
+        <div class="modal fade" id="gallery-show-photos" tabindex="-1" aria-labelledby="gallery-show-photos-title" aria-hidden="true"{% if prompt %} data-controller="autoshow-modal"{% endif %} data-testid="my-gallery-show-photos-dialog">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    {{ include('gallery/_show_photos_prompt.html.twig', {gallery_id: gallery.galleryId, readiness: readiness, in_modal: true, csrf: csrf}, with_context = false) }}
+                </div>
+            </div>
+        </div>
+    {% endif %}
 
     {# The warning for a private player (§6.6): a dialog, an explicit tap - its form says the player read it #}
     {% if owner.isPrivateProfile %}

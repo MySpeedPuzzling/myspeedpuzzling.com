@@ -4,10 +4,11 @@
     "My galleries" (docs/features/galleries.md §6.3, MyGalleriesController): the photo wall as the first card - "My
     photos" with the state of its link (Shared by link / Paused / Not shared) - leading to "Share my photos"; then the
     player's galleries (G2) - each with its cover, count and state -, "New gallery" (or the lock at the cap) and "Select
-    photos" (`photos_select`). A first-run explainer while there is no gallery. "Shared with you" comes with G3.
+    photos" (`photos_select`). A first-run explainer while there is no gallery. "Shared with you" (G3): the albums other
+    players chose this player for - their links into the token page load the whole document on the web (no GA there).
 
     Variables: wall (null|GalleryView - null while the player never shared their photos), galleries
-    (list<GalleryOverview>), lock (GalleryLock)
+    (list<GalleryOverview>), lock (GalleryLock), shared_with_you (list<SharedGalleryOverview>)
 #}
 {% set title = 'gallery.my.title'|trans %}
 
@@ -59,8 +60,9 @@
             <h3 class="h6">{{ 'gallery.my.explainer_title'|trans }}</h3>
             <p class="fs-sm mb-2">{{ 'gallery.my.explainer_text'|trans }}</p>
             <ul class="fs-sm mb-3 ps-3">
-                <li><strong>{{ 'gallery.visibility.only_me'|trans }}</strong> - {{ 'gallery.visibility_hint.only_me'|trans }}</li>
-                <li><strong>{{ 'gallery.visibility.link'|trans }}</strong> - {{ 'gallery.visibility_hint.link'|trans }}</li>
+                {% for visibility in ['only_me', 'chosen', 'link', 'profile'] %}
+                    <li><strong>{{ ('gallery.visibility.' ~ visibility)|trans }}</strong> - {{ ('gallery.visibility_hint.' ~ visibility)|trans }}</li>
+                {% endfor %}
             </ul>
             <p class="fs-sm text-muted mb-0">{{ 'gallery.my.explainer_free'|trans({'%free%': constant('SpeedPuzzling\\Web\\Value\\GalleryLimits::FREE')}) }}</p>
         </div>
@@ -85,6 +87,10 @@
                                 <span class="badge bg-warning text-dark mt-1">{{ 'photo_wall.paused_badge'|trans }}</span>
                             {% elseif gallery.linkWorks() %}
                                 <span class="badge bg-success mt-1"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'photo_wall.shared_state'|trans }}</span>
+                            {% elseif gallery.visibility.value == 'chosen' %}
+                                <span class="badge bg-info text-dark mt-1"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'gallery.visibility.chosen'|trans }}</span>
+                            {% elseif gallery.visibility.value == 'profile' %}
+                                <span class="badge bg-info text-dark mt-1"><i class="bi bi-person-badge me-1" aria-hidden="true"></i>{{ 'gallery.visibility.profile'|trans }}</span>
                             {% else %}
                                 <span class="badge bg-secondary text-dark mt-1"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'gallery.visibility.only_me'|trans }}</span>
                             {% endif %}
@@ -93,5 +99,13 @@
                 </div>
             {% endfor %}
         </div>
+    {% endif %}
+
+    {% if shared_with_you is not empty %}
+        <section class="mt-5" aria-labelledby="galleries-shared-with-you-title" data-testid="my-galleries-shared-with-you">
+            <h2 class="h5 mb-1" id="galleries-shared-with-you-title"><i class="bi bi-people me-2" aria-hidden="true"></i>{{ 'gallery.my.shared_with_you_title'|trans }}</h2>
+            <p class="fs-sm text-muted mb-3">{{ 'gallery.my.shared_with_you_text'|trans }}</p>
+            {{ include('gallery/_cards.html.twig', {galleries: shared_with_you, show_owner: true}, with_context = false) }}
+        </section>
     {% endif %}
 {% endblock %}

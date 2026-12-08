@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{#
+    A player's galleries (`player_galleries`, docs/features/galleries.md §6.3, PlayerGalleriesController): the albums
+    their profile's row shows this viewer, with the player header. noindex.
+
+    Variables: player (PlayerProfile), galleries (list<SharedGalleryOverview>), is_owner
+#}
+{% set player_name = player_display_name(player.playerName, player.code) %}
+
+{% block title %}{{ 'gallery.profile.page_title'|trans({'%player%': player_name}) }}{% endblock %}
+{% block native_title %}{{ 'gallery.profile.native_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+
+{% block content %}
+    <twig:PlayerHeader player="{{ player }}" :compact="true" />
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-3">
+        <h1 class="h4 mb-0 me-auto">{{ 'gallery.profile.title'|trans }}</h1>
+        {% if is_owner %}
+            <a class="btn btn-outline-primary btn-sm" href="{{ path('my_galleries') }}">{{ 'gallery.my.title'|trans }}</a>
+        {% endif %}
+    </div>
+
+    {% if galleries is empty %}
+        <p class="text-muted" data-testid="player-galleries-empty">{{ 'gallery.profile.empty'|trans }}</p>
+    {% else %}
+        {{ include('gallery/_cards.html.twig', {galleries: galleries, show_owner: false, owner_view: is_owner}, with_context = false) }}
+    {% endif %}
+{% endblock %}

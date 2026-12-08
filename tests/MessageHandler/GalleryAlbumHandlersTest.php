@@ -165,27 +165,31 @@ final class GalleryAlbumHandlersTest extends KernelTestCase
         self::assertSame(2, $this->albums(self::JANE));
     }
 
-    public function testChosenPeopleAndTheProfileAreNotOfferedYet(): void
+    /**
+     * G3: an album is also "Chosen people" or "On my profile" - neither needs a private owner's warning (they show it to
+     * nobody new: the chosen people and the profile's audience both need the allow list), and leaving the link for them
+     * ends it. The profile never turns into a link: entering the link takes a new token (D15).
+     */
+    public function testChosenPeopleAndTheProfileAreOfferedAndNeverTurnIntoALink(): void
     {
         foreach ([GalleryVisibility::Chosen, GalleryVisibility::Profile] as $visibility) {
-            try {
-                $this->create(self::JOHN, 'G3', $visibility);
-                self::fail($visibility->value . ' comes with G3');
-            } catch (HandlerFailedException $exception) {
-                self::assertInstanceOf(\InvalidArgumentException::class, $exception->getPrevious());
-            }
+            $galleryId = $this->create(self::JANE, 'G3 ' . $visibility->value, $visibility);
+            self::assertSame($visibility->value, $this->gallery($galleryId)['visibility'], 'A private owner needs no warning for ' . $visibility->value);
         }
 
-        $galleryId = $this->create(self::JOHN, 'Album');
+        $galleryId = $this->create(self::JOHN, 'Album', GalleryVisibility::Link);
+        $linkToken = $this->gallery($galleryId)['share_token'];
 
-        try {
-            $this->bus()->dispatch(new ChangeGalleryVisibility($galleryId, self::JOHN, GalleryVisibility::Profile));
-            self::fail('profile comes with G3');
-        } catch (HandlerFailedException $exception) {
-            self::assertInstanceOf(\InvalidArgumentException::class, $exception->getPrevious());
-        }
+        $this->bus()->dispatch(new ChangeGalleryVisibility($galleryId, self::JOHN, GalleryVisibility::Profile));
+        self::assertSame('profile', $this->gallery($galleryId)['visibility']);
+        self::assertNull($this->gallery($galleryId)['link_stopped_at'], 'Only a stop to Only me lets the old link be used again');
 
-        self::assertSame('only_me', $this->gallery($galleryId)['visibility']);
+        $this->bus()->dispatch(new ChangeGalleryVisibility($galleryId, self::JOHN, GalleryVisibility::Link, reuseOldLink: true));
+        self::assertSame('link', $this->gallery($galleryId)['visibility']);
+        self::assertNotSame($linkToken, $this->gallery($galleryId)['share_token'], 'A token shown on the profile never silently becomes a link');
+
+        $this->bus()->dispatch(new ChangeGalleryVisibility($galleryId, self::JOHN, GalleryVisibility::Chosen));
+        self::assertSame('chosen', $this->gallery($galleryId)['visibility']);
     }
 
     public function testOnlyTheOwnersOwnFinishesWithAPhotoGoInOnceEach(): void

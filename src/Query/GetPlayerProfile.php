@@ -5,16 +5,22 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\Connection;
+use Closure;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Component\PlayerHeader;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Results\ComparisonLineUp;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
+use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Value\GallerySource;
+use SpeedPuzzling\Web\Value\GalleryVisibility;
 use SpeedPuzzling\Web\Value\MailboxFullRule;
 use SpeedPuzzling\Web\Value\MspRatingTimeline;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 
 /**
  * @phpstan-import-type PlayerProfileRow from PlayerProfile
@@ -27,6 +33,19 @@ readonly final class GetPlayerProfile
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
         private GetPlayerRatingRanking $getPlayerRatingRanking,
+        /**
+         * Closures, not the services: GalleryAccess -> RetrieveLoggedUserProfile -> this class (and the flag is read only
+         * when a profile is)
+         *
+         * @var Closure(): GalleriesFeature
+         */
+        #[AutowireServiceClosure(GalleriesFeature::class)]
+        private Closure $galleriesFeature,
+        /**
+         * @var Closure(): GalleryAccess
+         */
+        #[AutowireServiceClosure(GalleryAccess::class)]
+        private Closure $galleryAccess,
     ) {
     }
 
@@ -54,6 +73,7 @@ readonly final class GetPlayerProfile
         // The header's "Artist" link (docs/features/artists/README.md "P6") - its template shows it only where the
         // profile is not hidden from the viewer
         $artistPages = GetArtistMaintainers::sqlPagesOf('player.id');
+        $hasProfileGalleries = $this->sqlHasProfileGalleries($isPrivate);
 
         $query = <<<SQL
 SELECT
@@ -122,7 +142,8 @@ SELECT
         THEN {$mspRatingRankBefore}
     END AS msp_rating_rank_before,
     header_skill.skill_tier,
-    {$artistPages} AS artist_pages
+    {$artistPages} AS artist_pages,
+    {$hasProfileGalleries} AS has_profile_galleries
 FROM player
 LEFT JOIN user_account ON user_account.user_id = player.user_id
 LEFT JOIN membership ON membership.player_id = player.id
@@ -148,6 +169,54 @@ SQL;
         }
 
         return PlayerProfile::fromDatabaseRow($row, $this->clock->now());
+    }
+
+    /**
+     * The profile's galleries row (docs/features/galleries.md §6.3, 5.1): folded into this statement - the `artistPages`
+     * precedent - so a profile without one pays no statement for it. The viewer is inlined (a validated uuid, as
+     * PrivateProfileAccess does): the statement's parameters drop nulls. `false` while galleries are off.
+     */
+    private function sqlHasProfileGalleries(string $isPrivate): string
+    {
+        if (($this->galleriesFeature)()->isEnabled() === false) {
+            return 'false';
+        }
+
+        $viewerId = ($this->galleryAccess)()->viewerId();
+        $viewer = $viewerId !== null && Uuid::isValid($viewerId) ? "'{$viewerId}'::uuid" : 'NULL::uuid';
+        $album = GallerySource::Album->value;
+        $profile = GalleryVisibility::Profile->value;
+        $chosen = GalleryVisibility::Chosen->value;
+
+        return <<<SQL
+CASE
+        WHEN player.id = {$viewer} THEN EXISTS (
+            SELECT 1 FROM gallery profile_gallery
+            WHERE profile_gallery.owner_id = player.id
+                AND profile_gallery.source = '{$album}'
+                AND profile_gallery.visibility IN ('{$profile}', '{$chosen}')
+                AND profile_gallery.hidden_by_moderators_at IS NULL
+        )
+        WHEN {$isPrivate} THEN false
+        WHEN EXISTS (
+            SELECT 1 FROM user_block
+            WHERE (user_block.blocker_id = player.id AND user_block.blocked_id = {$viewer})
+                OR (user_block.blocker_id = {$viewer} AND user_block.blocked_id = player.id)
+        ) THEN false
+        ELSE EXISTS (
+            SELECT 1 FROM gallery profile_gallery
+            WHERE profile_gallery.owner_id = player.id
+                AND profile_gallery.source = '{$album}'
+                AND profile_gallery.hidden_by_moderators_at IS NULL
+                AND (
+                    profile_gallery.visibility = '{$profile}'
+                    OR (profile_gallery.visibility = '{$chosen}' AND EXISTS (
+                        SELECT 1 FROM gallery_viewer WHERE gallery_viewer.gallery_id = profile_gallery.id AND gallery_viewer.viewer_id = {$viewer}
+                    ))
+                )
+        )
+    END
+SQL;
     }
 
     /**

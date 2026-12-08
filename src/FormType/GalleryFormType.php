@@ -15,8 +15,8 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * An album's words and - on New - who sees it (docs/features/galleries.md §6.2 `_form`): the visibilities G2 offers,
- * radio rows with a hint each (GalleryVisibility::offeredForAlbums(); chosen people and the profile come with G3)
+ * An album's words and - on New - who sees it (docs/features/galleries.md §6.2 `_form`): the four visibilities as
+ * radio rows with a hint each (GalleryVisibility::offeredForAlbums())
  *
  * @extends AbstractType<GalleryFormData>
  */

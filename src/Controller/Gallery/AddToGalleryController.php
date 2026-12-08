@@ -8,6 +8,9 @@ use SpeedPuzzling\Web\Services\Gallery\GalleryOwnerRequest;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\GalleryFull;
 use SpeedPuzzling\Web\Message\AddResultsToGallery;
+use SpeedPuzzling\Web\Query\GetGallery;
+use SpeedPuzzling\Web\Query\GetGalleryShareReadiness;
+use SpeedPuzzling\Web\Results\GalleryShareReadiness;
 use SpeedPuzzling\Web\Results\GalleryItemsAdded;
 use SpeedPuzzling\Web\Value\GalleryResultIds;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,6 +27,8 @@ use Symfony\UX\Turbo\TurboBundle;
  * Adds finishes to an album (docs/features/galleries.md §4.1 `AddResultsToGallery`, §6.4): from the "Add to gallery"
  * modal (the modal closes, the page it was opened on refreshes with the flash) or from `gallery_pick` (back to the
  * gallery). The flash says how many went in and how many were skipped (already there, not the player's own, no photo).
+ * Finishes only the owner sees that went into a shared album open "Show these photos to others?" (§4.1 "The prompt"):
+ * in the modal itself, or on the album's page (`?prompt=1`).
  */
 final class AddToGalleryController extends AbstractController
 {
@@ -32,6 +37,8 @@ final class AddToGalleryController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private LoggerInterface $logger,
+        readonly private GetGallery $getGallery,
+        readonly private GetGalleryShareReadiness $getGalleryShareReadiness,
     ) {
     }
 
@@ -53,6 +60,7 @@ final class AddToGalleryController extends AbstractController
 
         $this->galleryOwnerRequest->checkWrite($request, $owner);
         $resultIds = GalleryResultIds::from($request->request->all()['results'] ?? null);
+        $readiness = null;
 
         try {
             $envelope = $this->messageBus->dispatch(new AddResultsToGallery($galleryId, $owner->playerId, $resultIds));
@@ -64,6 +72,8 @@ final class AddToGalleryController extends AbstractController
             if ($added->skipped > 0) {
                 $this->addFlash('info', $this->translator->trans('gallery.flash.skipped', ['%count%' => $added->skipped]));
             }
+
+            $readiness = $added->added > 0 ? $this->promptOf($galleryId, $owner->playerId) : null;
         } catch (HandlerFailedException $exception) {
             if (!$exception->getPrevious() instanceof GalleryFull) {
                 throw $exception;
@@ -73,12 +83,38 @@ final class AddToGalleryController extends AbstractController
             $this->addFlash('warning', $this->translator->trans('gallery.flash.full'));
         }
 
-        if ($request->headers->get('Turbo-Frame') === 'modal-frame' && $request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
-            $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+        if ($request->headers->get('Turbo-Frame') === 'modal-frame') {
+            // The modal turns into the prompt (a frame's answer - its flash shows when the prompt is answered)
+            if ($readiness !== null) {
+                return GalleryOwnerRequest::ownersOnly($this->render('gallery/_show_photos_modal.html.twig', [
+                    'gallery_id' => strtolower($galleryId),
+                    'readiness' => $readiness,
+                ]));
+            }
 
-            return $this->render('gallery/_saved_stream.html.twig', ['visit' => null]);
+            if ($request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
+                $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+                return $this->render('gallery/_saved_stream.html.twig', ['visit' => null]);
+            }
         }
 
-        return $this->redirectToRoute('my_gallery', ['galleryId' => strtolower($galleryId)], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('my_gallery', $readiness !== null ? ['galleryId' => strtolower($galleryId), 'prompt' => 1] : ['galleryId' => strtolower($galleryId)], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * The prompt's counts when the album is shared and holds finishes only the owner sees - else null
+     */
+    private function promptOf(string $galleryId, string $ownerId): null|GalleryShareReadiness
+    {
+        $gallery = $this->getGallery->byId($galleryId);
+
+        if ($gallery === null || $gallery->visibility->isShared() === false || $gallery->hiddenByModerators) {
+            return null;
+        }
+
+        $readiness = $this->getGalleryShareReadiness->of($gallery->galleryId, $ownerId);
+
+        return $readiness->hasSwitchable() ? $readiness : null;
     }
 }

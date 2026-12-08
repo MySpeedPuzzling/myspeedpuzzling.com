@@ -18,9 +18,10 @@ use Symfony\Component\Routing\Attribute\Route;
  * "My galleries" (docs/features/galleries.md §6.3) - from the user menu and the apps' You page: the photo wall's card
  * ("My photos · Shared by link / Not shared / Paused" → "Share my photos"), then the player's albums (G2) with "New
  * gallery" - the lock at the cap (never-member / lapsed words) - and "Select photos"; a first-run explainer while there
- * is none. "Shared with you" comes with G3.
+ * is none; "Shared with you" - the albums other players chose this player for (GetPlayerGalleries::sharedWith(), G3).
  *
- * Statements (GalleryPagesQueryBudgetTest): the wall, the albums (+ the membership only for a non-member at the cap).
+ * Statements (GalleryPagesQueryBudgetTest): the wall, the albums, "Shared with you" (+ the membership only for a
+ * non-member at the cap).
  */
 final class MyGalleriesController extends AbstractController
 {
@@ -64,6 +65,7 @@ final class MyGalleriesController extends AbstractController
             'wall' => $this->getGallery->photoWallOf($owner->playerId),
             'galleries' => $galleries,
             'lock' => $this->galleryMembershipCap->lockOf($owner->playerId, count($galleries), $owner->activeMembership),
+            'shared_with_you' => $this->getPlayerGalleries->sharedWith($owner->playerId),
         ]);
 
         $response->headers->set('Cache-Control', 'private, no-store');

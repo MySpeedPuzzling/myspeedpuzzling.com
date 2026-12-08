@@ -27,13 +27,13 @@ enum GalleryVisibility: string
     }
 
     /**
-     * What an album may be set to now (docs/features/galleries.md §10.3): G2 offers "Only me" and "Anyone with the
-     * link"; chosen people and the profile come with G3 - refused by the handlers too, not only left out of the form
+     * What an album may be set to (docs/features/galleries.md §2.2, §10.3 G3): all four - the photo wall keeps its own
+     * rules ("Anyone with the link" or nothing, Gallery::changeVisibility())
      *
      * @return list<self>
      */
     public static function offeredForAlbums(): array
     {
-        return [self::OnlyMe, self::Link];
+        return [self::OnlyMe, self::Chosen, self::Link, self::Profile];
     }
 }

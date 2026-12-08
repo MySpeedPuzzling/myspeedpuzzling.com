@@ -103,7 +103,6 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Entity/GalleryItem.php' => self::WRITE . ' A result put into an album by its id (docs/features/galleries.md) - the album shows it only while it is shown to others (ResultPhotosVisibility leaves a suspicious one out).',
         'Entity/EventHiddenResult.php' => self::WRITE . ' An event team hides one result from the event\'s Community photos, by its id - no figure.',
         'Services/Gallery/AlbumItemsSource.php' => 'An album\'s candidates only (docs/features/galleries.md §2.3) - GetSharedResultPhotos lists them through ResultPhotosVisibility, which leaves a suspicious result out.',
-        'Query/GetPlayerGalleries.php' => 'The owner\'s own albums: an item count and a cover photo for the owner only (docs/features/galleries.md §6.3) - their own results, a suspicious one included, never shown to others from here.',
     ];
 
     public function testEveryReadOfSolvingResultsIsADecision(): void

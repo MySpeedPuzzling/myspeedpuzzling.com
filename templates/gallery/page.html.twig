@@ -15,8 +15,13 @@
     A private owner shared their name and picture, never their profile: no link to it, and the tiles carry no result
     link (`open_results: false` - the profile and the results stay masked for strangers).
 
+    G3: the owner's bar says who sees it (the link, the people chosen, the profile's audience), how many photos are only
+    theirs (an album's readiness, §5.4) and that moderators hid it; the footer has "Report gallery" (its
+    GalleryReportProof, never the token - a guest goes to sign in with the report's address as `return`) and, signed in,
+    "Block this player" (block_by_content, the id + the proof).
+
     Variables: gallery (GalleryView), photos (SharedResultPhotosStrip: a page + the count), page, card (GalleryCardFacts),
-    is_owner, can_share
+    is_owner, can_share, readiness (null|GalleryShareReadiness - the owner of an album), report_proof (null|string)
 #}
 {% set no_analytics = true %}
 {% set hide_comparison_launcher = true %}
@@ -46,15 +51,31 @@
 {% block content %}
     <div class="gallery-page" data-testid="gallery-page">
         {% if is_owner %}
-            {# The owner also opens their stopped or Paused page (GalleryAccess) - then the bar says nobody else does #}
-            <div class="alert {{ gallery.linkWorks() ? 'alert-info' : 'alert-warning' }} d-flex flex-wrap align-items-center gap-2 py-2 fs-sm" data-testid="gallery-owner-bar">
-                {% if gallery.linkWorks() %}
-                    <span class="me-auto"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar'|trans }}</span>
-                {% elseif gallery.linkPaused() %}
-                    <span class="me-auto"><span class="badge bg-warning text-dark me-1">{{ 'photo_wall.paused_badge'|trans }}</span>{{ 'photo_wall.paused_text'|trans }}</span>
-                {% else %}
-                    <span class="me-auto"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar_off'|trans }}</span>
-                {% endif %}
+            {# The owner also opens their stopped, Paused or hidden page (GalleryAccess) - then the bar says nobody else does #}
+            {% set visibility = gallery.visibility.value %}
+            {% set seen_by_others = not gallery.hiddenByModerators and (gallery.linkWorks() or visibility in ['chosen', 'profile']) %}
+            {% if gallery.hiddenByModerators %}
+                <div class="alert alert-danger py-2 fs-sm" data-testid="gallery-hidden-banner"><i class="bi bi-shield-exclamation me-1" aria-hidden="true"></i>{{ 'gallery.manage.hidden_by_moderators'|trans }}</div>
+            {% endif %}
+            <div class="alert {{ seen_by_others ? 'alert-info' : 'alert-warning' }} d-flex flex-wrap align-items-center gap-2 py-2 fs-sm" data-testid="gallery-owner-bar">
+                <span class="me-auto">
+                    {% if gallery.hiddenByModerators %}
+                        <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar_off'|trans }}
+                    {% elseif gallery.linkWorks() %}
+                        <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar'|trans }}
+                    {% elseif gallery.linkPaused() %}
+                        <span class="badge bg-warning text-dark me-1">{{ 'photo_wall.paused_badge'|trans }}</span>{{ 'photo_wall.paused_text'|trans }}
+                    {% elseif visibility == 'chosen' %}
+                        <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar_chosen'|trans }}
+                    {% elseif visibility == 'profile' %}
+                        <i class="bi bi-person-badge me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar_profile'|trans }}
+                    {% else %}
+                        <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ 'gallery.page.owner_bar_off'|trans }}
+                    {% endif %}
+                    {% if seen_by_others and readiness is not null and readiness.hasSwitchable() %}
+                        <span class="d-block" data-testid="gallery-owner-readiness">{{ 'gallery.manage.readiness'|trans({'%count%': readiness.switchablePhotos}) }}</span>
+                    {% endif %}
+                </span>
                 <a class="btn btn-sm btn-outline-primary" href="{{ is_wall ? path('photo_wall') : path('my_gallery', {galleryId: gallery.galleryId}) }}">{{ 'gallery.page.manage'|trans }}</a>
             </div>
         {% endif %}
@@ -79,7 +100,7 @@
                     </p>
                 </div>
             </div>
-            {% if (is_owner and gallery.linkWorks()) or (not is_owner and can_share) %}
+            {% if can_share %}
                 {{ include('_share_link_button.html.twig', {
                     url: share_url,
                     title: gallery_title,
@@ -119,6 +140,25 @@
             </nav>
         {% endif %}
 
-        <p class="text-muted fs-sm mt-4 mb-0">{{ 'gallery.page.footer'|trans }}</p>
+        <p class="text-muted fs-sm mt-4 mb-0">{{ (gallery.visibility.value == 'link' ? 'gallery.page.footer' : 'gallery.page.footer_shared')|trans }}</p>
+
+        {% if report_proof is not null %}
+            {# Report gallery / Block this player (§4.3, §7): the id + the proof, never the token; a guest signs in first and
+               comes back to the report, never to this page #}
+            {% set report_url = path('report_content', {type: 'gallery', subjectId: gallery.galleryId, proof: report_proof}) %}
+            <div class="d-flex flex-wrap align-items-center gap-3 mt-2 fs-sm" data-testid="gallery-moderation">
+                {% if app.user is null %}
+                    <a class="text-muted" href="{{ path('login', {return: report_url}) }}" rel="nofollow" data-testid="gallery-report"><i class="bi bi-flag me-1" aria-hidden="true"></i>{{ 'gallery.page.report'|trans }}</a>
+                    <span class="text-muted">{{ 'gallery.page.report_without_account'|trans({'%email%': constant('SpeedPuzzling\\Web\\Value\\SupportContact::EMAIL')}) }}</span>
+                {% else %}
+                    <a class="text-muted" href="{{ report_url }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="gallery-report"><i class="bi bi-flag me-1" aria-hidden="true"></i>{{ 'gallery.page.report'|trans }}</a>
+                    <form method="post" action="{{ path('block_by_content', {type: 'gallery', subjectId: gallery.galleryId}) }}" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}" class="d-inline">
+                        <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Blocklist\\BlockByContentController::CSRF_TOKEN_ID')) }}">
+                        <input type="hidden" name="proof" value="{{ report_proof }}">
+                        <button type="submit" class="btn btn-link btn-sm text-muted p-0 fs-sm" data-testid="gallery-block"><i class="bi bi-slash-circle me-1" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

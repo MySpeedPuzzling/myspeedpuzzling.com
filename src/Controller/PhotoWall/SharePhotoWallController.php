@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\PhotoWall;
 
 use SpeedPuzzling\Web\Exceptions\PrivateOwnerMustConfirmLink;
 use SpeedPuzzling\Web\Message\SharePhotoWall;
+use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,6 +30,7 @@ final class SharePhotoWallController extends AbstractController
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private GetGallery $getGallery,
     ) {
     }
 
@@ -78,7 +80,9 @@ final class SharePhotoWallController extends AbstractController
             return $this->redirectToRoute('photo_wall', status: Response::HTTP_SEE_OTHER);
         }
 
-        $this->addFlash('success', $this->translator->trans('photo_wall.flash.shared'));
+        // Hidden by moderators (G3): sharing changes nothing for others - the page says so instead of "shared"
+        $hidden = $this->getGallery->photoWallOf($owner->playerId)?->hiddenByModerators === true;
+        $this->addFlash($hidden ? 'warning' : 'success', $this->translator->trans($hidden ? 'photo_wall.hidden_by_moderators' : 'photo_wall.flash.shared'));
 
         return $this->redirectToRoute('photo_wall', status: Response::HTTP_SEE_OTHER);
     }

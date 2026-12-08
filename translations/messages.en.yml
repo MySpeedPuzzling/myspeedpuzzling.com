@@ -3710,16 +3710,19 @@ content_report:
         player: "Report"
         result: "Report"
         listing: "Report this listing"
+        gallery: "Report gallery"
     title:
         player: "Report this player"
         result: "Report this result"
         listing: "Report this listing"
         photo: "Report this photo"
+        gallery: "Report this gallery"
     intro:
         player: "Tell us what is wrong with this player's profile - their name, picture, description or links."
         result: "Tell us what is wrong with this result or its comment."
         listing: "Tell us what is wrong with this listing."
         photo: "Tell us what is wrong with this photo - we will see which photo of the result you mean."
+        gallery: "Tell us what is wrong with this gallery - its title or description. To report one of its photos, use “Report photo” in the photo viewer."
     form:
         reason: "Why are you reporting it?"
         details: "Anything else we should know? (optional)"
@@ -18708,6 +18711,8 @@ gallery:
         explainer_title: "Make a gallery of your finishes"
         explainer_text: "Pick your favourite finished puzzles, put them in your order and choose who sees them:"
         explainer_free: "Free players make up to %free% galleries, members as many as they like."
+        shared_with_you_title: "Shared with you"
+        shared_with_you_text: "Galleries other players chose to show you."
     page:
         photo_wall_title: "Puzzle photos by %player%"
         photo_wall_native_title: "Photos"
@@ -18721,6 +18726,11 @@ gallery:
         manage: "Manage"
         empty: "No photos here yet."
         footer: "Shared by link. This page is not found in search."
+        owner_bar_chosen: "Only the people you chose see this page."
+        owner_bar_profile: "Everybody who sees your profile sees this page."
+        footer_shared: "This page is not found in search."
+        report: "Report gallery"
+        report_without_account: "Are you in a photo and have no account? Write to %email%."
     link_gone:
         title: "This link doesn't work"
         text: "The person who shared it may have reset it or stopped sharing."
@@ -18736,9 +18746,13 @@ gallery:
     visibility:
         only_me: "Only me"
         link: "Anyone with the link"
+        chosen: "Chosen people"
+        profile: "On my profile"
     visibility_hint:
         only_me: "A private gallery."
         link: "Not on your profile, not in search."
+        chosen: "Players you pick, like a shared collection."
+        profile: "Shown with your Photos row."
     form:
         new_title: "New gallery"
         edit_title: "Edit gallery"
@@ -18774,6 +18788,8 @@ gallery:
         full: "A gallery holds at most 500 finishes."
         removed: "Removed from the gallery. The photos stay on your result."
         cover: "The cover is changed."
+        chosen: "Only the people you choose see the gallery now."
+        on_profile: "The gallery is on your profile now."
     manage:
         edit: "Edit"
         shown_photos: "1 photo shown to others|%count% photos shown to others"
@@ -18795,6 +18811,14 @@ gallery:
         remove_confirm: "Remove this finish from the gallery? The photos stay on your result."
         delete: "Delete gallery"
         delete_confirm: "Delete this gallery? Your photos stay on your results, and its link stops working."
+        chosen_state: "Shared with the people you choose"
+        choose_people: "Choose people"
+        profile_state: "On your profile"
+        profile_private_note: "Your profile is private: only the people on your list see it."
+        open_profile: "Open my profile"
+        change_to: "Change who sees it:"
+        readiness: "1 photo is only yours and stays out of it.|%count% photos are only yours and stay out of it."
+        sharing_note_others: "Others see only the photos you show to others. Greyed finishes below stay only yours."
     item:
         not_yours: "No longer your result"
         no_photo: "No photo any more"
@@ -18816,6 +18840,22 @@ gallery:
         native_title: "Select photos"
         in_gallery: "In the gallery"
         add: "Add to this gallery"
+    profile:
+        title: "Galleries"
+        native_title: "Galleries"
+        page_title: "Galleries of %player%"
+        empty: "No galleries here yet."
+        owner_empty: "Choose “On my profile” for a gallery to show it here."
+    show_photos:
+        title: "Show these photos to others?"
+        photos: "1 photo|%count% photos"
+        finishes: "1 finish|%count% finishes"
+        everywhere: "This shows them to others everywhere: your profile, the puzzles’ pages and the events’ photos. Not only in this gallery."
+        others_decide: "Finishes of a pair or team show once the player who added them shows them and nobody of them keeps their profile private."
+        waiting: "Finishes that need verification or whose puzzle is not revealed yet show once that changes."
+        show: "Show them"
+        keep: "Keep them only mine"
+        done: "{0}Nothing changed.|{1}1 finish now shows its photos to others.|]1,Inf[%count% finishes now show their photos to others."
 photo_wall:
     title: "Share my photos"
     native_title: "Share my photos"
@@ -18857,6 +18897,25 @@ photo_wall:
     edit_profile:
         stop_working: "If your profile turns private, 1 link you share stops working until you confirm it.|If your profile turns private, %count% links you share stop working until you confirm them."
         paused: "1 link you share is paused until you confirm it.|%count% links you share are paused until you confirm them."
+    hidden_by_moderators: "Moderators hid your photo link. Only you see it."
+gallery_sharing:
+    title: "Who can see “%name%”"
+    native_title: "Who can see it"
+    intro: "Only you and the people on this list see this gallery. Nobody is told when you add them - they find it in My galleries under “Shared with you” and on your profile."
+    status:
+        chosen: "Only you and the people below see this gallery."
+        other: "Right now the gallery is “%visibility%”. The people below see it once you choose “Chosen people”."
+    switch: "Show it to them only"
+    private_profile: "Your profile is private. The people here open this gallery only when they are also on the list of who can see your profile."
+    add_help: "Search by name or player code. Nobody gets a notification."
+    added: "Added to the list."
+    removed: "Removed. They can no longer open this gallery."
+    limit_reached: "This gallery is shared with %limit% people, the most there can be. Remove somebody to add another."
+    limit_note: "A gallery can be shared with up to %limit% people."
+    empty: "Nobody yet. Add the people who should see this gallery."
+    wont_see: "%name% won’t see it: your profile is private and %name% is not on your list."
+    add_to_list: "Add to my list"
+    allowed: "Added to your list. They now see your profile and this gallery."
 result_photos:
     label: "Photos of the finished puzzle"
     drop: "Drop photos here or"

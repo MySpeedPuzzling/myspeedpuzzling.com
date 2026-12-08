@@ -265,3 +265,24 @@
     background: rgba(255, 255, 255, .96);
     box-shadow: 0 -.25rem 1rem rgba(0, 0, 0, .08);
 }
+
+// Galleries G3 (docs/features/galleries.md §6.3): a profile's galleries row - one line of small cards that scrolls
+// sideways on a phone, like the photo row above it
+.gallery-row-strip {
+    display: flex;
+    gap: .75rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: .25rem;
+    -webkit-overflow-scrolling: touch;
+}
+
+.gallery-row-card {
+    flex: 0 0 8.5rem;
+    min-width: 0;
+    scroll-snap-align: start;
+
+    @include media-breakpoint-up(md) {
+        flex-basis: 10rem;
+    }
+}

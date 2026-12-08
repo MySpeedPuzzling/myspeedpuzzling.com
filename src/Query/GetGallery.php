@@ -67,6 +67,19 @@ readonly final class GetGallery
     }
 
     /**
+     * By its id, read for a given player - a report's or a block's handler decides for its reporter, not for whoever this
+     * request's viewer is (GalleryAccess::mayReport()); null for an unknown id
+     */
+    public function byIdFor(string $galleryId, null|string $viewerId): null|GalleryView
+    {
+        if (Uuid::isValid($galleryId) === false || ($viewerId !== null && Uuid::isValid($viewerId) === false)) {
+            return null;
+        }
+
+        return $this->one('g.id = CAST(:subject AS UUID)', $galleryId, $viewerId === null ? null : strtolower($viewerId));
+    }
+
+    /**
      * The player's photo wall - null while they never shared it (the first "Share my photos" creates the row)
      */
     public function photoWallOf(string $ownerId): null|GalleryView

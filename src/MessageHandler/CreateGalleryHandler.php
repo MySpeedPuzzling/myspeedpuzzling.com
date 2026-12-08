@@ -28,7 +28,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * not cleared after a rollback):
  * - the cap: free players (and lapsed members) up to GalleryLimits::FREE albums, members unlimited (Q 7) - the photo
  *   wall never counts; a lapsed member keeps every album, only one more is refused;
- * - G2 offers "Only me" and "Anyone with the link" (GalleryVisibility::offeredForAlbums());
+ * - an album is Only me, Chosen people, Anyone with the link or On my profile (GalleryVisibility::offeredForAlbums());
  * - a private owner shares by link only after the warning (D5);
  * - the first results go through the rules of AddResultsToGallery.
  */
@@ -57,7 +57,7 @@ readonly final class CreateGalleryHandler
         $description = GalleryLimits::description($message->description);
 
         if (in_array($message->visibility, GalleryVisibility::offeredForAlbums(), true) === false) {
-            throw new \InvalidArgumentException('Chosen people and the profile are not offered yet.');
+            throw new \InvalidArgumentException('An album is never shown this way.');
         }
 
         $cap = $this->galleryMembershipCap->capOf($owner->id->toString());

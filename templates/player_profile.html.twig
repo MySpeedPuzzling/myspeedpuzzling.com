@@ -178,7 +178,7 @@
                     see_all_url: path('player_photos', {playerId: player.playerId}), share_url: galleries and is_own_profile ? path('photo_wall') : null,
                 }, with_context = false) }}
             </div>
-        {% endif %}
+        {% endif %}{% if galleries and (is_own_profile or profile_galleries is not empty) %}{{ include('gallery/_profile_row.html.twig', {player: player, galleries: profile_galleries, is_own_profile: is_own_profile}, with_context = false) }}{% endif %}
 
         <ul class="nav nav-fill nav-tabs mt-2" role="tablist" {{ stimulus_controller('tabs') }}>
             <li class="nav-item">

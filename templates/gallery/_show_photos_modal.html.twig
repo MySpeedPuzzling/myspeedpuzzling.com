@@ -1,0 +1,16 @@
+{#
+    "Show these photos to others?" in the page's modal (`modal-frame`): after "Add to gallery" put private finishes into
+    a shared album (AddToGalleryController), or opened by the link of the owner's bar (ShowGalleryPhotosController).
+    Variables: gallery_id, readiness
+#}
+<turbo-frame id="modal-frame">
+    <div data-modal-size=""{{ is_android() ? '' : ' data-modal-sheet' }}>
+        {{ include('gallery/_show_photos_prompt.html.twig', {
+            gallery_id: gallery_id,
+            readiness: readiness,
+            in_modal: true,
+            in_frame: true,
+            csrf: csrf_token(constant('SpeedPuzzling\\Web\\Services\\Gallery\\GalleryOwnerRequest::CSRF_TOKEN_ID')),
+        }, with_context = false) }}
+    </div>
+</turbo-frame>

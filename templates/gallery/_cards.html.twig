@@ -1,0 +1,33 @@
+{#
+    Albums somebody else meets (docs/features/galleries.md §6.3): the profile's row, `player_galleries` and "Shared with
+    you" - the cover and the count this viewer is shown (GetPlayerGalleries), each opening the gallery page by its token.
+    On the web a token page is never part of a Turbo document that loads GA (`data-turbo="false"`, "As built (G1)").
+
+    Variables: galleries (list<SharedGalleryOverview>), show_owner (bool: "by <owner>" under the title), owner_view
+    (bool, optional: the owner's own row - a "Chosen people" album says so)
+#}
+<div class="row g-3" data-testid="gallery-cards">
+    {% for gallery in galleries %}
+        <div class="col-6 col-md-4 col-lg-3">
+            <a class="card h-100 text-decoration-none gallery-card" href="{{ path('gallery', {token: gallery.shareToken}) }}" {% if is_web() %}data-turbo="false" {% endif %}data-testid="gallery-card">
+                <span class="gallery-card-cover">
+                    {% if gallery.coverPath %}
+                        <img src="{{ gallery.coverPath|thumbnail('puzzle_small') }}" srcset="{{ gallery.coverPath|thumbnail('puzzle_small') }} 200w, {{ gallery.coverPath|thumbnail('puzzle_medium') }} 400w" sizes="(min-width: 768px) 220px, 45vw" alt="" loading="lazy" decoding="async">
+                    {% else %}
+                        <i class="bi bi-images text-muted fs-1" aria-hidden="true"></i>
+                    {% endif %}
+                </span>
+                <span class="card-body p-2">
+                    <span class="d-block fw-medium text-body text-truncate" data-testid="gallery-card-title">{{ gallery.title }}</span>
+                    {% if show_owner|default(false) %}
+                        <span class="d-block fs-sm text-muted text-truncate">{{ 'gallery.page.by'|trans({'%player%': player_display_name(gallery.ownerName, gallery.ownerCode)}) }}</span>
+                    {% endif %}
+                    <span class="d-block fs-sm text-muted">{{ 'gallery.page.photos'|trans({'%count%': gallery.photos}) }}</span>
+                    {% if owner_view|default(false) and gallery.visibility.value == 'chosen' %}
+                        <span class="badge bg-info text-dark mt-1"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'gallery.visibility.chosen'|trans }}</span>
+                    {% endif %}
+                </span>
+            </a>
+        </div>
+    {% endfor %}
+</div>

@@ -1899,6 +1899,148 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Galleries G3 (§4.3 "Block from content"): a stranger who blocked her (from a gallery she shared by link - she has
+     * no profile they could block her from) sees her on their blocklist as a masked row - "Hidden Puzzler" and her code,
+     * never her name or picture - like every masked row of the site
+     */
+    public function testTheBlocklistShowsHerMaskedToAStrangerWhoBlockedHer(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE player SET avatar = 'avatars/jane-avatar.jpg' WHERE id = :id", ['id' => self::OWNER]);
+        $connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_random_uuid(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['blocker' => self::STRANGERS['member'], 'blocked' => self::OWNER],
+        );
+        TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+
+        foreach (['/en/blocked-users', '/en/edit-profile'] as $url) {
+            $content = $this->get($browser, $url);
+            self::assertStringContainsString('data-testid="blocked-player-masked"', $content, "No canary: {$url} lists no masked row");
+            self::assertStringContainsString('Hidden Puzzler', $content, $url);
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $url);
+            self::assertStringNotContainsString('jane-avatar', $content, $url);
+        }
+    }
+
+    /**
+     * Galleries G3 (§3.2): her album "On my profile" and her album for chosen people open for her allow list only - a
+     * stranger she chose is not on her list, so being chosen never unmasks her ("X won't see it"); `player_galleries`
+     * 404s for strangers like her photos; her profile row, "Shared with you" and the gallery page name her for the friend
+     * only and carry not even her id for anybody else. A public player's profile album with their pair with her counts
+     * the pair for nobody but the friend (cover and count).
+     */
+    public function testHerProfileAndChosenAlbumsOpenForTheFriendOnly(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $connection = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $this->galleryPhotos($connection, PuzzleSolvingTimeFixture::TIME_37, 'jane', self::OWNER);
+        $this->galleryPhotos($connection, PuzzleSolvingTimeFixture::TIME_12, 'pair');
+        $profileAlbum = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\CreateGallery($profileAlbum, self::OWNER, 'Hers on her profile', null, \SpeedPuzzling\Web\Value\GalleryVisibility::Profile, false, [PuzzleSolvingTimeFixture::TIME_37]));
+        $chosenAlbum = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\CreateGallery($chosenAlbum, self::OWNER, 'Hers for chosen people', null, \SpeedPuzzling\Web\Value\GalleryVisibility::Chosen, false, [PuzzleSolvingTimeFixture::TIME_37]));
+
+        foreach ([self::FRIEND, ...array_values(self::STRANGERS)] as $chosen) {
+            $bus->dispatch(new \SpeedPuzzling\Web\Message\ShareGalleryWith($chosenAlbum, self::OWNER, $chosen));
+        }
+
+        $his = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\CreateGallery($his, PlayerFixture::PLAYER_REGULAR, 'His with her', null, \SpeedPuzzling\Web\Value\GalleryVisibility::Profile, false, [PuzzleSolvingTimeFixture::TIME_12]));
+        $tokens = $connection->fetchFirstColumn('SELECT share_token FROM gallery WHERE id IN (:a, :b)', ['a' => $profileAlbum, 'b' => $chosenAlbum]);
+        self::assertCount(2, $tokens);
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->getCookieJar()->clear();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+            $label = $viewer ?? 'guest';
+
+            $profile = $this->get($browser, '/en/player-profile/' . self::OWNER);
+            self::assertStringNotContainsString('Hers on', $profile, "her profile row for {$label}");
+            self::assertStringNotContainsString('data-testid="profile-galleries"', $profile, "her profile row for {$label}");
+            $browser->request('GET', '/en/player-profile/' . self::OWNER . '/galleries');
+            self::assertResponseStatusCodeSame(404, "player_galleries for {$label}");
+
+            foreach ($tokens as $token) {
+                \assert(is_string($token));
+                $browser->request('GET', '/en/gallery/' . $token);
+                self::assertResponseStatusCodeSame(404, "her album for {$label}");
+                self::assertStringNotContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent());
+            }
+
+            if ($viewer !== null) {
+                $mine = $this->get($browser, '/en/my-galleries');
+                self::assertStringNotContainsString('Hers for chosen people', $mine, "Shared with you of {$label}, chosen but not on her list");
+                self::assertStringNotContainsString(self::OWNER, $mine, "her id in Shared with you of {$label}");
+            }
+
+            $johns = $this->get($browser, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
+            self::assertStringNotContainsString('His with her', $johns, "a profile album showing {$label} nothing is no card");
+            self::assertStringNotContainsString('pair-cover.jpg', $johns, "their pair with her as a cover for {$label}");
+        }
+
+        // The friend: her row, "Shared with you", both pages - and John's album with the pair
+        $browser->getCookieJar()->clear();
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString('Hers on her profile', $this->get($browser, '/en/player-profile/' . self::OWNER), 'No canary: the friend does not see her row.');
+        self::assertStringContainsString('Hers for chosen people', $this->get($browser, '/en/my-galleries'), 'No canary: Shared with you.');
+
+        foreach ($tokens as $token) {
+            \assert(is_string($token));
+            self::assertStringContainsString('jane-cover.jpg', $this->get($browser, '/en/gallery/' . $token));
+        }
+
+        self::assertStringContainsString('pair-cover.jpg', $this->get($browser, '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR), 'No canary: the friend does not see the pair on his row.');
+    }
+
+    /**
+     * Galleries G3 (§3.2): anybody may choose a private player for an album by her code (the search finds her id, masked) -
+     * the owner's "Who can see it" lists her as a masked row then: "Hidden Puzzler" and her code, never her name, picture
+     * or country, nor a profile link. The same on a collection's "Who can see this collection". Her friend sees her.
+     */
+    public function testTheOwnersPeoplePagesShowHerMaskedToAStrangerWhoChoseHer(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $connection->executeStatement("UPDATE player SET avatar = 'avatars/jane-avatar.jpg', country = 'is' WHERE id = :id", ['id' => self::OWNER]);
+
+        foreach ([...array_values(self::STRANGERS), self::FRIEND] as $chooser) {
+            $album = Uuid::uuid7()->toString();
+            $bus->dispatch(new \SpeedPuzzling\Web\Message\CreateGallery($album, $chooser, 'Chosen', null, \SpeedPuzzling\Web\Value\GalleryVisibility::Chosen));
+            $bus->dispatch(new \SpeedPuzzling\Web\Message\ShareGalleryWith($album, $chooser, self::OWNER));
+            $bus->dispatch(new \SpeedPuzzling\Web\Message\ShareCollectionWith($chooser, null, self::OWNER));
+            $browser->getCookieJar()->clear();
+            TestingLogin::asPlayer($browser, $chooser);
+            $isFriend = $chooser === self::FRIEND;
+
+            foreach (['/en/my-galleries/' . $album . '/people' => 'gallery', '/en/who-can-see-collection/main' => 'collection'] as $url => $page) {
+                $crawler = new Crawler($this->get($browser, $url));
+                $row = $crawler->filter('[data-testid="' . $page . '-sharing-list"] li');
+                self::assertCount(1, $row, "{$url} for {$chooser}");
+                $html = $row->html();
+
+                if ($isFriend) {
+                    self::assertStringContainsString(self::OWNER_NAME, $html, "No canary: {$url} - the friend sees her");
+                    continue;
+                }
+
+                self::assertCount(1, $row->filter('[data-testid="' . $page . '-sharing-masked"]'), "{$url} for {$chooser}");
+                self::assertStringContainsString('Hidden Puzzler', $html, $url);
+                self::assertStringContainsString('#PLAYER2', $html, $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), "{$url} names her for {$chooser}");
+                self::assertStringNotContainsString('jane-avatar', $html, $url);
+                self::assertStringNotContainsString('fi-is', $html, $url);
+                self::assertStringNotContainsString('/player-profile/' . self::OWNER, $html, "{$url}: a profile link");
+            }
+        }
+    }
+
+    /**
      * @param string $folder the path's folder - production stores `players/<the player who added it>/…`
      */
     private function galleryPhotos(Connection $connection, string $timeId, string $prefix, string $folder = 'p'): void

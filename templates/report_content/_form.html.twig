@@ -1,9 +1,10 @@
 {#
     The "Report" form (ReportContentController) - shared by the modal and the full page.
     Variables: report_form, subject_type (ReportedContentType), subject_id, return_url (ReturnUrl|null), in_modal,
-    photo (null or the reported photo's place, "Report photo" in the photo viewer)
+    photo (null or the reported photo's place, "Report photo" in the photo viewer), proof (null or a gallery's
+    GalleryReportProof - docs/features/galleries.md §4.3)
 #}
-{% set action_params = {type: subject_type.value, subjectId: subject_id}|merge(return_url is not null ? {return: return_url ~ ''} : {})|merge(photo|default(null) is not null ? {photo: photo} : {}) %}
+{% set action_params = {type: subject_type.value, subjectId: subject_id}|merge(return_url is not null ? {return: return_url ~ ''} : {})|merge(photo|default(null) is not null ? {photo: photo} : {})|merge(proof|default(null) is not null ? {proof: proof} : {}) %}
 <p class="text-muted small">{{ (photo|default(null) is not null ? 'content_report.intro.photo' : 'content_report.intro.' ~ subject_type.value)|trans }}</p>
 
 {{ form_start(report_form, {

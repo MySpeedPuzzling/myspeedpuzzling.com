@@ -34,6 +34,8 @@ readonly final class ContentReportOverview
         public null|string $photoPath = null,
         /** @var list<string> a reported result's photos as they are now, the cover first */
         public array $resultPhotos = [],
+        // A reported gallery as it is now (docs/features/galleries.md §4.3) - null when it is gone or not a gallery
+        public null|ReportedGallery $gallery = null,
     ) {
     }
 }

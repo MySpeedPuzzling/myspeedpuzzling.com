@@ -100,6 +100,7 @@ use SpeedPuzzling\Web\Value\SkillTier;
  *     default_collection_id?: null|string,
  *     show_new_result_photos?: bool,
  *     artist_pages?: null|string,
+ *     has_profile_galleries?: bool,
  *  }
  */
 readonly final class PlayerProfile
@@ -287,6 +288,13 @@ readonly final class PlayerProfile
          * @var list<MaintainedArtistPage>
          */
         public array $artistPages = [],
+        /**
+         * GetPlayerProfile::byId() only: the profile shows the viewer a galleries row (docs/features/galleries.md §6.3) -
+         * an album "On my profile", or "Chosen people" naming the viewer, not hidden by moderators, while the profile is
+         * unmasked for them and no block stands between the two; for the owner any of theirs on the profile. Only then
+         * is the row read (GetPlayerGalleries::onProfile()).
+         */
+        public bool $hasProfileGalleries = false,
     ) {
     }
 
@@ -524,6 +532,7 @@ readonly final class PlayerProfile
             defaultCollectionId: $row['default_collection_id'] ?? null,
             showNewResultPhotos: (bool) ($row['show_new_result_photos'] ?? false),
             artistPages: MaintainedArtistPage::listFromJson($row['artist_pages'] ?? null),
+            hasProfileGalleries: ($row['has_profile_galleries'] ?? false) === true,
         );
     }
 

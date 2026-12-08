@@ -14,11 +14,14 @@ use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
 use SpeedPuzzling\Web\Exceptions\ReportedContentNotFound;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\ReportContent;
+use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Repository\ContentReportRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Repository\SellSwapListItemRepository;
+use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
+use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\ReportedContentType;
 use SpeedPuzzling\Web\Value\ReportStatus;
@@ -49,6 +52,8 @@ readonly final class ReportContentHandler
         private MailerInterface $mailer,
         private UrlGeneratorInterface $urlGenerator,
         private LoggerInterface $logger,
+        private GetGallery $getGallery,
+        private GalleryReportProof $galleryReportProof,
     ) {
     }
 
@@ -59,7 +64,7 @@ readonly final class ReportContentHandler
     public function __invoke(ReportContent $message): void
     {
         $reporter = $this->playerRepository->get($message->reporterId);
-        [$reportedPlayer, $snapshot, $photoPath] = $this->subject($message->subjectType, $message->subjectId, $reporter, $message->photoPosition);
+        [$reportedPlayer, $snapshot, $photoPath] = $this->subject($message->subjectType, $message->subjectId, $reporter, $message->photoPosition, $message->galleryProof);
 
         if ($this->contentReportRepository->hasPendingFrom($message->reporterId, $message->subjectType, $message->subjectId)) {
             return;
@@ -118,13 +123,14 @@ readonly final class ReportContentHandler
      * @return array{null|Player, string, null|string} the reported player, the copy of what was reported, the reported photo
      * @throws ReportedContentNotFound
      */
-    private function subject(ReportedContentType $type, string $subjectId, Player $reporter, null|int $photoPosition): array
+    private function subject(ReportedContentType $type, string $subjectId, Player $reporter, null|int $photoPosition, null|string $galleryProof): array
     {
         try {
             return match ($type) {
                 ReportedContentType::Player => [...$this->player($subjectId, $reporter), null],
                 ReportedContentType::Result => $this->result($subjectId, $reporter, $photoPosition),
                 ReportedContentType::Listing => [...$this->listing($subjectId, $reporter), null],
+                ReportedContentType::Gallery => [...$this->gallery($subjectId, $reporter, $galleryProof), null],
             };
         } catch (PlayerNotFound | PuzzleSolvingTimeNotFound | SellSwapListItemNotFound) {
             throw new ReportedContentNotFound();
@@ -211,6 +217,39 @@ readonly final class ReportContentHandler
             'Puzzle' => sprintf('%s (%d pieces)', $item->puzzle->name, $item->puzzle->piecesCount),
             'Listing' => sprintf('%s, %s, price %s', $item->listingType->value, $item->condition->value, $item->price ?? '-'),
             'Comment' => $item->comment,
+        ])];
+    }
+
+    /**
+     * A gallery's words (docs/features/galleries.md §4.3): the reporter must be able to see it (GalleryAccess::mayReport()
+     * - a link only with the proof of its current token, chosen / profile by the matrix, never blocked either way, never
+     * hidden, never their own), else it is not found - the same answer as an unknown id. The copy holds its words and
+     * owner, never its token.
+     *
+     * @return array{Player, string}
+     * @throws PlayerNotFound
+     */
+    private function gallery(string $galleryId, Player $reporter, null|string $proof): array
+    {
+        $gallery = $this->getGallery->byIdFor($galleryId, $reporter->id->toString());
+
+        if ($gallery === null) {
+            throw new ReportedContentNotFound();
+        }
+
+        $proofValid = $proof !== null && $this->galleryReportProof->isValid($proof, $gallery->galleryId, $gallery->shareToken);
+
+        if (GalleryAccess::mayReport($gallery, $proofValid) === false) {
+            throw new ReportedContentNotFound();
+        }
+
+        $owner = $this->playerRepository->get($gallery->ownerId);
+
+        return [$owner, self::lines([
+            'Gallery of' => self::playerLabel($owner),
+            'Gallery' => sprintf('%s (%s, %s)', $gallery->galleryId, $gallery->source->value, $gallery->visibility->value),
+            'Title' => $gallery->title,
+            'Description' => $gallery->description,
         ])];
     }
 

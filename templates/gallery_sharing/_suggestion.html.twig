@@ -1,0 +1,8 @@
+{# One favourite offered with a single tap on "Who can see <album>". Variables: suggestion (PlayerIdentification), gallery_id, csrf #}
+<form action="{{ path('gallery_sharing_add', {galleryId: gallery_id, playerId: suggestion.playerId}) }}" method="post">
+    <input type="hidden" name="_token" value="{{ csrf }}">
+    <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill collection-sharing-target d-inline-flex align-items-center gap-1" data-testid="gallery-sharing-suggestion">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+        <span class="text-truncate collection-sharing-name">{{ player_display_name(suggestion.playerName, suggestion.playerCode) }}</span>
+    </button>
+</form>

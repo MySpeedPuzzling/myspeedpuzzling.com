@@ -184,8 +184,28 @@
                                 <a href="{{ path('puzzle_result_detail', {timeId: report.subjectId}) }}" target="_blank" rel="noopener">Open the result</a>
                             {% elseif report.subjectType.value == 'listing' and report.reportedPlayerId is not null %}
                                 <a href="{{ path('sell_swap_list_detail', {playerId: report.reportedPlayerId}) }}" target="_blank" rel="noopener">Open the seller's list</a>
+                            {% elseif report.subjectType.value == 'gallery' %}
+                                {# docs/features/galleries.md §7: the gallery as it is now - its words are in the copy above #}
+                                {% if report.gallery is null %}
+                                    <span class="text-muted">The gallery was deleted.</span>
+                                {% else %}
+                                    <span data-testid="content-report-gallery-state">{{ report.gallery.hidden ? 'Hidden by moderators' : 'Shown' }} · {{ report.gallery.visibility.value|replace({'_': ' '}) }}</span>
+                                    {% if report.gallery.visibility.value in ['link', 'profile'] %}
+                                        &middot; <a href="{{ path('gallery_link', {token: report.gallery.shareToken}) }}" target="_blank" rel="noopener noreferrer" data-turbo="false">Open the gallery</a>
+                                    {% endif %}
+                                {% endif %}
                             {% endif %}
                         </p>
+
+                        {% if report.subjectType.value == 'gallery' and report.gallery is not null %}
+                            <form action="{{ path('admin_hide_gallery', {galleryId: report.subjectId}) }}" method="post" class="mb-2" onsubmit="return confirm('{{ report.gallery.hidden ? 'Show this gallery again?' : 'Hide this gallery? Only its owner will see it.' }}')">
+                                <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Admin\\AdminHideGalleryController::CSRF_TOKEN_ID')) }}">
+                                <input type="hidden" name="tab" value="{{ active_tab }}">
+                                <input type="hidden" name="hide" value="{{ report.gallery.hidden ? '0' : '1' }}">
+                                <input type="hidden" name="reason" value="Reported: {{ report.reason.value }}">
+                                <button type="submit" class="btn btn-sm {{ report.gallery.hidden ? 'btn-outline-secondary' : 'btn-outline-danger' }}" data-testid="{{ report.gallery.hidden ? 'show-gallery-again' : 'hide-gallery' }}">{{ report.gallery.hidden ? 'Show again' : 'Hide gallery' }}</button>
+                            </form>
+                        {% endif %}
 
                         {% if report.status.value == 'pending' %}
                             <div class="d-flex flex-wrap gap-2 align-items-end">

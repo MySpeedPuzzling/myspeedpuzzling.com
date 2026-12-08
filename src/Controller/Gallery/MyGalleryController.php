@@ -8,9 +8,11 @@ use SpeedPuzzling\Web\Services\Gallery\GalleryOwnerRequest;
 use SpeedPuzzling\Web\Exceptions\GalleryNotFound;
 use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Query\GetGalleryManageItems;
+use SpeedPuzzling\Web\Results\GalleryShareReadiness;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
 use SpeedPuzzling\Web\Value\GallerySource;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -18,10 +20,13 @@ use Symfony\Component\Routing\Attribute\Route;
  * The owner's page of an album (docs/features/galleries.md §6.1 `my_gallery`, §6.2 `manage`): every item - those not
  * shown to others greyed with the reason (GalleryItemState) -, drag to arrange, the cover, Remove, Add photos, the
  * sharing card (Share by link / the link with Share and Copy / Stop / Reset / Use the old link again, the private
- * warning), Edit and Delete. Keyed by the gallery id, never the token (D15); only its owner opens it - an admin passes
- * GalleryAccess::canView() by id, never canEdit().
+ * warning; G3: Chosen people → `gallery_sharing`, On my profile, the readiness line with "Show them"), Edit and Delete.
+ * Keyed by the gallery id, never the token (D15); only its owner opens it - an admin passes GalleryAccess::canView() by
+ * id, never canEdit(). `?prompt=1` (after sharing it or adding finishes only the owner sees) opens "Show these photos
+ * to others?" at once (§4.1).
  *
- * Statements (GalleryPagesQueryBudgetTest): the gallery (GetGallery::byId()) and its items.
+ * Statements (GalleryPagesQueryBudgetTest): the gallery (GetGallery::byId()) and its items - the readiness is counted
+ * from the items (GalleryShareReadiness::fromItems(), the prompt's own rule).
  */
 final class MyGalleryController extends AbstractController
 {
@@ -46,7 +51,7 @@ final class MyGalleryController extends AbstractController
         requirements: ['galleryId' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'],
         methods: ['GET'],
     )]
-    public function __invoke(string $galleryId): Response
+    public function __invoke(Request $request, string $galleryId): Response
     {
         $this->galleryOwnerRequest->ensureEnabled();
         $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
@@ -75,6 +80,8 @@ final class MyGalleryController extends AbstractController
             'shown_photos' => $shownPhotos,
             'share_url' => $gallery->linkWorks() ? $this->generateUrl('gallery_link', ['token' => $gallery->shareToken], 0) : null,
             'owner' => $owner,
+            'readiness' => GalleryShareReadiness::fromItems($items),
+            'prompt' => $request->query->getBoolean('prompt'),
         ]));
     }
 }

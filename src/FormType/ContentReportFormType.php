@@ -35,7 +35,8 @@ final class ContentReportFormType extends AbstractType
 
         $reasons = array_values(array_filter(
             ContentReportReason::cases(),
-            static fn (ContentReportReason $reason): bool => $reason !== ContentReportReason::InappropriatePhoto || $type !== ReportedContentType::Listing,
+            // A gallery's words are reported here, its photos as their results (docs/features/galleries.md §4.3)
+            static fn (ContentReportReason $reason): bool => $reason !== ContentReportReason::InappropriatePhoto || in_array($type, [ReportedContentType::Listing, ReportedContentType::Gallery], true) === false,
         ));
 
         $builder->add('reason', EnumType::class, [

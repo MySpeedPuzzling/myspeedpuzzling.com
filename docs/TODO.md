@@ -2534,10 +2534,11 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Purge by URL on removal for result and event photos (Q 8: cache expiry accepted for v1; `ImageCachePurgeList`)
 - [ ] App share sheets: link and card together need a new binary (iOS `[url, file]`, Android `EXTRA_TEXT` + `EXTRA_STREAM`)
 - [ ] The bar's Share (top-bar) on the gallery and `photo_wall` pages waits for the next app binary (Q 2) - G1 has the in-page Share only
-- [ ] G3 (moderator hiding): `SharePhotoWallHandler` counts a hidden wall that is still `link` as "already works" and
+- [x] G3 (moderator hiding): `SharePhotoWallHandler` counts a hidden wall that is still `link` as "already works" and
       returns, so `photo_wall` would flash "Your photos are shared by link." while the link 404s - decide what sharing a
-      hidden wall answers ("As built (G1)", review fixes)
-- [ ] "Report gallery" and the owner's readiness count on the gallery page come with G3 (G1: no report on a photo wall,
+      hidden wall answers ("As built (G1)", review fixes) - G3: nothing changes, the flash and a banner on `photo_wall` say
+      "Moderators hid your photo link. Only you see it." ("As built (G3)")
+- [x] "Report gallery" and the owner's readiness count on the gallery page come with G3 (G1: no report on a photo wall,
       a masked private owner's wall offers no "Report photo" either - "As built (G1)")
 - [ ] The card's texts are not in `CardVersion`: a reworded `gallery.card.*` translation shows only on cards drawn after
       the facts change (or after the 48 h cache) - bump `CardVersion::DRAWING` with such a change
@@ -2558,9 +2559,24 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] A held photo that was released is held again when the hold comes back after a reveal (a secret or unboxed round
       added later, a reveal set back to manual) - `held_for_reveal` is never cleared. Jan decides: record the release
       (`released_at`) or the rounds that held it at upload (galleries.md §3.3, "As built (E2)" review fixes); E3 too
-- [ ] G3: chosen people and the profile for albums - widen `GalleryVisibility::offeredForAlbums()` (the handlers refuse
+- [x] G3: chosen people and the profile for albums - widen `GalleryVisibility::offeredForAlbums()` (the handlers refuse
       the rest until then), the "Show these photos to others?" prompt after adding private finishes to a shared album
-      and the readiness count on the owner's bar ("As built (G2)")
+      and the readiness count on the owner's bar ("As built (G2)") - built in G3 ("As built (G3)")
+- [ ] The privacy policy and terms lines for galleries (photo link, the four visibilities, chosen people, the profile,
+      reports and the moderators' hide) - the G3 session's proposal for Jan (named in the G3 PR, fitted to the E2
+      event-photo proposal); in the texts in force before `GALLERIES` goes on in production
+- [ ] `docs/features/mobile-apps/store/privacy-answers.md`: row P3 gains galleries ("Report gallery", "Report photo",
+      "Block this player" from a gallery) and the Notes for Review of the first submission after `GALLERIES` is on name
+      the 3-gallery cap and the gallery report / block / hide - Jan decides the store answers
+- [ ] "Show these photos to others?" (`ShowResultsPhotosToOthers`) holds the gallery's lock, not each result's
+      `result-photos-<id>`: answering it while saving that result's edit form elsewhere could race on `result_media`
+      ("As built (G3)")
+- [ ] The blocklist page's unblock form of a masked private player still carries their id in its action (the same id is
+      in the shared gallery's image paths, §3.5) - an unblock by the block's own id would drop it
+- [x] `NativeTitlesTest` opens `gallery_sharing` (an album of the signed-in member, review 2026-12-08)
+- [ ] The private allow list page (`private_profile_viewers`, `GetPrivateProfileViewers`) still names a private player
+      added by their code (members only, before galleries) - mask it like `GetGalleryViewers` / `GetCollectionViewers`
+      ("As built (G3)", review 2026-12-08)
 - [ ] `photos_select` / `gallery_pick` keep a selection per page (60 finishes): picks on another page are not carried
       over - a selection across pages needs the ids kept client-side ("As built (G2)")
 - [ ] Android: long-press to start the selection on `photos_select` (G2 shows the checks at once, on every platform)

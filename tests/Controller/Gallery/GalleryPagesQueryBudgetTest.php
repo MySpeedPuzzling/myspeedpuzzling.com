@@ -75,11 +75,12 @@ final class GalleryPagesQueryBudgetTest extends WebTestCase
             '/en/my-photos/select' => $this->measure($browser, '/en/my-photos/select'),
         ];
         // 2026-12-08 (G2): My galleries reads the player's albums too (+1); the membership only for a non-member at the cap
-        $base = $signedIn['/en/my-galleries'] - 2;
+        // 2026-12-08 (G3): and "Shared with you" - the albums other players chose this one for (+1)
+        $base = $signedIn['/en/my-galleries'] - 3;
         self::assertSame([
             '/en/gallery/' . $token => $base + 3,
             '/en/share-my-photos' => $base + 2,
-            '/en/my-galleries' => $base + 2,
+            '/en/my-galleries' => $base + 3,
             '/en/my-galleries/' . $albumId => $base + 2,
             '/en/my-galleries/' . $albumId . '/add-photos' => $base + 2,
             '/en/my-photos/select' => $base + 1,
@@ -108,6 +109,10 @@ final class GalleryPagesQueryBudgetTest extends WebTestCase
         $albumToken = $this->connection()->fetchOne('SELECT share_token FROM gallery WHERE id = :id', ['id' => $albumId]);
         self::assertIsString($albumToken);
         self::assertSame(3, $this->measure($browser, '/en/gallery/' . $albumToken));
+
+        // 2026-12-08 (G3): its owner pays one more - the readiness of the bar ("N photos are only yours", §5.4)
+        TestingLogin::asPlayer($browser, self::OWNER);
+        self::assertSame(self::SIGNED_IN_BASELINE + 4, $this->measure($browser, '/en/gallery/' . $albumToken), 'The album\'s page for its owner');
     }
 
     /**

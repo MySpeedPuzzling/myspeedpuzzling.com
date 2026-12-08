@@ -3171,16 +3171,19 @@ competition_referees:
     "player": "Signaler"
     "result": "Signaler"
     "listing": "Signaler l'annonce"
+    "gallery": "Signaler la galerie"
   "title":
     "player": "Signaler ce joueur"
     "result": "Signaler ce résultat"
     "listing": "Signaler cette annonce"
     "photo": "Signaler cette photo"
+    "gallery": "Signaler cette galerie"
   "intro":
     "player": "Dites-nous ce qui ne va pas dans le profil de ce joueur - son nom, sa photo, sa description ou ses liens."
     "result": "Dites-nous ce qui ne va pas dans ce résultat ou son commentaire."
     "listing": "Dites-nous ce qui ne va pas dans cette annonce."
     "photo": "Dites-nous ce qui ne va pas avec cette photo - nous verrons de quelle photo du résultat il s'agit."
+    "gallery": "Dites-nous ce qui ne va pas dans cette galerie : son titre ou sa description. Pour signaler une de ses photos, utilisez « Signaler la photo » dans la visionneuse."
   "form":
     "reason": "Pourquoi le signalez-vous ?"
     "details": "Autre chose à nous dire ? (facultatif)"
@@ -18450,6 +18453,8 @@ gallery:
         explainer_title: "Créez une galerie de vos puzzles terminés"
         explainer_text: "Choisissez vos puzzles terminés préférés, mettez-les dans votre ordre et décidez qui les voit :"
         explainer_free: "Sans abonnement, vous avez jusqu'à %free% galeries ; les membres, autant qu'ils veulent."
+        shared_with_you_title: "Partagé avec vous"
+        shared_with_you_text: "Les galeries que d’autres joueurs ont choisi de vous montrer."
     page:
         photo_wall_title: "Photos de puzzles de %player%"
         photo_wall_native_title: "Photos"
@@ -18463,6 +18468,11 @@ gallery:
         manage: "Gérer"
         empty: "Pas encore de photos ici."
         footer: "Partagé par lien. Cette page n'apparaît pas dans les moteurs de recherche."
+        owner_bar_chosen: "Seules les personnes que vous avez choisies voient cette page."
+        owner_bar_profile: "Toute personne qui voit votre profil voit cette page."
+        footer_shared: "Cette page n’apparaît pas dans les recherches."
+        report: "Signaler la galerie"
+        report_without_account: "Vous êtes sur une photo et n’avez pas de compte ? Écrivez à %email%."
     link_gone:
         title: "Ce lien ne fonctionne pas"
         text: "La personne qui l'a partagé l'a peut-être renouvelé ou a arrêté le partage."
@@ -18478,9 +18488,13 @@ gallery:
     visibility:
         only_me: "Moi seulement"
         link: "Toute personne ayant le lien"
+        chosen: "Personnes choisies"
+        profile: "Sur mon profil"
     visibility_hint:
         only_me: "Une galerie privée."
         link: "Ni sur votre profil, ni dans la recherche."
+        chosen: "Les joueurs que vous choisissez, comme pour une collection partagée."
+        profile: "Affichée avec votre rangée de photos."
     form:
         new_title: "Nouvelle galerie"
         edit_title: "Modifier la galerie"
@@ -18516,6 +18530,8 @@ gallery:
         full: "Une galerie contient au plus 500 puzzles terminés."
         removed: "Retiré de la galerie. Les photos restent sur votre résultat."
         cover: "La couverture a changé."
+        chosen: "Seules les personnes que vous choisissez voient maintenant la galerie."
+        on_profile: "La galerie est maintenant sur votre profil."
     manage:
         edit: "Modifier"
         shown_photos: "{1}1 photo visible par les autres|[0,Inf[%count% photos visibles par les autres"
@@ -18537,6 +18553,14 @@ gallery:
         remove_confirm: "Retirer ce puzzle de la galerie ? Les photos restent sur votre résultat."
         delete: "Supprimer la galerie"
         delete_confirm: "Supprimer cette galerie ? Vos photos restent sur vos résultats et son lien ne fonctionne plus."
+        chosen_state: "Partagée avec les personnes que vous choisissez"
+        choose_people: "Choisir des personnes"
+        profile_state: "Sur votre profil"
+        profile_private_note: "Votre profil est privé : seules les personnes de votre liste la voient."
+        open_profile: "Ouvrir mon profil"
+        change_to: "Changer qui la voit :"
+        readiness: "{1}1 photo n’est qu’à vous et reste en dehors.|[0,Inf[%count% photos ne sont qu’à vous et restent en dehors."
+        sharing_note_others: "Les autres ne voient que les photos que vous montrez aux autres. Les puzzles grisés ci-dessous restent à vous seul."
     item:
         not_yours: "Ce n'est plus votre résultat"
         no_photo: "Plus de photo"
@@ -18558,6 +18582,22 @@ gallery:
         native_title: "Choisir des photos"
         in_gallery: "Dans la galerie"
         add: "Ajouter à cette galerie"
+    profile:
+        title: "Galeries"
+        native_title: "Galeries"
+        page_title: "Galeries de %player%"
+        empty: "Pas encore de galerie ici."
+        owner_empty: "Choisissez « Sur mon profil » pour une galerie afin de l’afficher ici."
+    show_photos:
+        title: "Montrer ces photos aux autres ?"
+        photos: "{1}1 photo|[0,Inf[%count% photos"
+        finishes: "{1}1 puzzle terminé|[0,Inf[%count% puzzles terminés"
+        everywhere: "Les autres les verront alors partout : sur votre profil, sur les pages des puzzles et dans les photos des événements. Pas seulement dans cette galerie."
+        others_decide: "Les puzzles d’un duo ou d’une équipe apparaîtront quand le joueur qui les a ajoutés les montrera et qu’aucun d’eux n’aura de profil privé."
+        waiting: "Les puzzles en attente de vérification ou dont le puzzle n’est pas encore dévoilé apparaîtront quand cela changera."
+        show: "Les montrer"
+        keep: "Les garder pour moi"
+        done: "{0}Rien n’a changé.|{1}1 puzzle terminé montre maintenant ses photos aux autres.|]1,Inf[%count% puzzles terminés montrent maintenant leurs photos aux autres."
 photo_wall:
     title: "Partager mes photos"
     native_title: "Partager mes photos"
@@ -18599,6 +18639,25 @@ photo_wall:
     edit_profile:
         stop_working: "{1}Si votre profil devient privé, 1 lien que vous partagez cesse de fonctionner jusqu'à ce que vous le confirmiez.|[0,Inf[Si votre profil devient privé, %count% liens que vous partagez cessent de fonctionner jusqu'à ce que vous les confirmiez."
         paused: "{1}1 lien que vous partagez est en pause jusqu'à ce que vous le confirmiez.|[0,Inf[%count% liens que vous partagez sont en pause jusqu'à ce que vous les confirmiez."
+    hidden_by_moderators: "Les modérateurs ont masqué votre lien de photos. Vous seul le voyez."
+gallery_sharing:
+    title: "Qui peut voir « %name% »"
+    native_title: "Qui la voit"
+    intro: "Seuls vous et les personnes de cette liste voyez cette galerie. Personne n’est prévenu quand vous l’ajoutez : on la trouve dans Mes galeries, sous « Partagé avec vous », et sur votre profil."
+    status:
+        chosen: "Seuls vous et les personnes ci-dessous voyez cette galerie."
+        other: "La galerie est actuellement « %visibility% ». Les personnes ci-dessous la verront quand vous choisirez « Personnes choisies »."
+    switch: "La montrer seulement à elles"
+    private_profile: "Votre profil est privé. Les personnes ici n’ouvrent cette galerie que si elles sont aussi sur la liste de qui peut voir votre profil."
+    add_help: "Cherchez par nom ou code de joueur. Personne n’est prévenu."
+    added: "Ajouté à la liste."
+    removed: "Retiré. Cette personne ne peut plus ouvrir cette galerie."
+    limit_reached: "Cette galerie est partagée avec %limit% personnes, le maximum possible. Retirez quelqu’un pour en ajouter un autre."
+    limit_note: "Une galerie peut être partagée avec %limit% personnes au plus."
+    empty: "Personne pour l’instant. Ajoutez les personnes qui doivent voir cette galerie."
+    wont_see: "%name% ne la verra pas : votre profil est privé et %name% n’est pas sur votre liste."
+    add_to_list: "Ajouter à ma liste"
+    allowed: "Ajouté à votre liste. Cette personne voit maintenant votre profil et cette galerie."
 result_photos:
     label: "Photos du puzzle terminé"
     drop: "Dépose tes photos ici ou"

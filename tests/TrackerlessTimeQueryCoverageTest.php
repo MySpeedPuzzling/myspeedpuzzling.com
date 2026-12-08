@@ -210,7 +210,6 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Entity/EventHiddenResult.php' => 'An event team hides one result from the event\'s Community photos, by its id - only results with a finish photo are listed there, which an imported result never has.',
         'Services/Gallery/AlbumItemsSource.php' => 'An album lists only results its owner may edit (sqlEditableBy - a tracker or a member) and ResultPhotosVisibility refuses an imported result - an unclaimed one never shows.',
         'Query/GetGalleryPickerResults.php' => 'The owner\'s own results (tracked by them or a pair/team they are in - sqlPlayerResults), imported ones excluded - an unclaimed result is nobody\'s.',
-        'Query/GetPlayerGalleries.php' => 'The owner\'s albums: an item count and a cover photo of their items, which only ever hold results the owner could edit when added (D3) - no player is read.',
     ];
 
     public function testEveryReadOfSolvingTimesDecidesAboutATimeWithoutTracker(): void

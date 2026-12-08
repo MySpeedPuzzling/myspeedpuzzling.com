@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Entity\ResultPhoto;
+use SpeedPuzzling\Web\Exceptions\ReportedContentNotFound;
 use SpeedPuzzling\Web\FormData\ContentReportFormData;
 use SpeedPuzzling\Web\FormType\ContentReportFormType;
 use SpeedPuzzling\Web\Message\ReportContent;
+use SpeedPuzzling\Web\Query\GetGallery;
+use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
+use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
+use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\ContentReportReason;
 use SpeedPuzzling\Web\Value\ReportedContentType;
@@ -22,10 +27,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\Turbo\TurboBundle;
 
 /**
- * "Report" on a player's profile, a result (or one of its photos: `?photo=N`) or a marketplace listing
- * (docs/features/content-reports.md) - opened in the
+ * "Report" on a player's profile, a result (or one of its photos: `?photo=N`), a marketplace listing or a gallery
+ * (`?proof=`, docs/features/galleries.md §4.3) (docs/features/content-reports.md) - opened in the
  * shared modal (`modal-frame`), a full page otherwise. The reported thing is checked by the handler (404 when it is gone
- * or the reporter's own).
+ * or the reporter's own). A gallery is checked before anything renders, too: the form of a gallery the reporter may
+ * not see (a link without the proof of its current token, somebody else's chosen album…) is the 404 an unknown id gets.
  */
 final class ReportContentController extends AbstractController
 {
@@ -33,6 +39,9 @@ final class ReportContentController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private TranslatorInterface $translator,
+        readonly private GalleriesFeature $galleriesFeature,
+        readonly private GetGallery $getGallery,
+        readonly private GalleryReportProof $galleryReportProof,
     ) {
     }
 
@@ -41,7 +50,7 @@ final class ReportContentController extends AbstractController
         name: 'report_content',
         requirements: [
             '_locale' => 'en|cs|es|ja|fr|de',
-            'type' => 'player|result|listing',
+            'type' => 'player|result|listing|gallery',
             'subjectId' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ],
         methods: ['GET', 'POST'],
@@ -56,6 +65,12 @@ final class ReportContentController extends AbstractController
         }
 
         $subjectType = ReportedContentType::from($type);
+        $galleryProof = null;
+
+        if ($subjectType === ReportedContentType::Gallery) {
+            $galleryProof = $this->checkGallery($subjectId, $player->playerId, $request->query->getString('proof'));
+        }
+
         $data = new ContentReportFormData();
         // "Report photo" in the photo viewer (docs/features/result-photos.md §5): the photo's place, carried through the
         // form's action and a refused submit
@@ -81,6 +96,7 @@ final class ReportContentController extends AbstractController
                 reason: $data->reason,
                 details: $data->details,
                 photoPosition: $photo,
+                galleryProof: $galleryProof,
             ));
 
             if ($isModalRequest) {
@@ -100,6 +116,7 @@ final class ReportContentController extends AbstractController
             'subject_id' => $subjectId,
             'return_url' => $returnUrl,
             'photo' => $photo,
+            'proof' => $galleryProof,
         ];
 
         if ($isModalRequest) {
@@ -107,6 +124,26 @@ final class ReportContentController extends AbstractController
         }
 
         return $this->render('report_content/page.html.twig', $context);
+    }
+
+    /**
+     * @return string the proof, carried through the form's action
+     * @throws ReportedContentNotFound
+     */
+    private function checkGallery(string $galleryId, string $reporterId, string $proof): string
+    {
+        if ($this->galleriesFeature->isEnabled() === false) {
+            throw $this->createNotFoundException();
+        }
+
+        $gallery = $this->getGallery->byIdFor($galleryId, $reporterId);
+        $proofValid = $gallery !== null && $proof !== '' && $this->galleryReportProof->isValid($proof, $gallery->galleryId, $gallery->shareToken);
+
+        if ($gallery === null || GalleryAccess::mayReport($gallery, $proofValid) === false) {
+            throw new ReportedContentNotFound();
+        }
+
+        return $proof;
     }
 
     private static function photoPosition(Request $request): null|int

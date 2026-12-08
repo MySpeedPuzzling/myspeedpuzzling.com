@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\CollectionViewerOverview;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 
 /**
  * The people a collection is shared with, as its OWNER manages them ("Who can see this collection",
@@ -17,13 +18,15 @@ readonly final class GetCollectionViewers
 {
     public function __construct(
         private Connection $database,
+        private PrivateProfileAccess $privateProfileAccess,
     ) {
     }
 
     /**
      * Newest first. `seesProfile` = the owner's profile is public, or the viewer is on its allow list - a chosen
      * viewer of a private profile opens the collection only then (the page says so). An admin-imposed block is
-     * invisible to the owner everywhere else, so it does not thin out this list either.
+     * invisible to the owner everywhere else, so it does not thin out this list either. A viewer who is private to the
+     * owner (chosen by their code) is a masked row: no name, country or picture (PrivateProfileAccess).
      *
      * @return list<CollectionViewerOverview>
      */
@@ -37,13 +40,16 @@ readonly final class GetCollectionViewers
             ? 'collection_viewer.collection_id IS NULL'
             : 'collection_viewer.collection_id = :collectionId';
 
+        $isPrivate = $this->privateProfileAccess->sqlIsPrivate('viewer');
+
         $query = <<<SQL
 SELECT
     viewer.id AS player_id,
     viewer.code AS player_code,
-    viewer.name AS player_name,
-    viewer.country AS player_country,
-    viewer.avatar AS player_avatar,
+    CASE WHEN {$isPrivate} THEN NULL ELSE viewer.name END AS player_name,
+    CASE WHEN {$isPrivate} THEN NULL ELSE viewer.country END AS player_country,
+    CASE WHEN {$isPrivate} THEN NULL ELSE viewer.avatar END AS player_avatar,
+    {$isPrivate} AS is_private,
     (
         owner.is_private = false
         OR EXISTS (
@@ -75,6 +81,7 @@ SQL;
              *     player_name: null|string,
              *     player_country: null|string,
              *     player_avatar: null|string,
+             *     is_private: bool,
              *     sees_profile: bool,
              * } $row
              */

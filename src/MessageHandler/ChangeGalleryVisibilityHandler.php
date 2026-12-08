@@ -16,7 +16,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 /**
  * docs/features/galleries.md §4.1 `ChangeGalleryVisibility` for albums (the photo wall has SharePhotoWall /
  * StopSharingPhotoWall). Everything is checked before anything changes:
- * - G2 offers "Only me" and "Anyone with the link" only (GalleryVisibility::offeredForAlbums());
+ * - an album is Only me, Chosen people, Anyone with the link or On my profile (GalleryVisibility::offeredForAlbums());
  * - a private owner shares by link only after the warning - a link that works already (confirmed before) needs nothing;
  * - entering `link` takes a new token, unless the owner reuses the old one right after a stop (D15); leaving it for
  *   `only_me` remembers the stop (Gallery::changeVisibility()).
@@ -39,7 +39,7 @@ readonly final class ChangeGalleryVisibilityHandler
         $gallery = $this->galleryRepository->getAlbumOwnedBy($message->galleryId, $message->ownerId);
 
         if (in_array($message->visibility, GalleryVisibility::offeredForAlbums(), true) === false) {
-            throw new \InvalidArgumentException('Chosen people and the profile are not offered yet.');
+            throw new \InvalidArgumentException('An album is never shown this way.');
         }
 
         $ownerIsPrivate = $gallery->owner->isPrivate;

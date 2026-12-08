@@ -13,6 +13,7 @@ another.
 | A result's comment | under the comment in the result detail (`puzzle_result/_body.html.twig`), only for somebody else's result | whoever tracked it (null for an imported event result) |
 | A result's photo (since 2026-12-07) | "Report photo" in the photo viewer's ⋯ / ⋮ menu (`result_photos/_viewer.html.twig`; the same viewer on the puzzle's and the player's "See all" photo grids - result-photos.md "As built: phase 3"), only for somebody else's result shown to others | whoever tracked it |
 | A marketplace listing | the flag on the marketplace card (`marketplace/_listing_card.html.twig`) and on the seller's list (`sell-swap/_item_card.html.twig`) | the seller |
+| A gallery's words - title, description (since 2026-12-08, `GALLERIES`, docs/features/galleries.md "As built (G3)") | "Report gallery" in the footer of the gallery page (`gallery/page.html.twig`), next to "Block this player"; its photos are reported as their results ("Report photo") | the gallery's owner |
 | A chat | "Report conversation" in the chat (`report_conversation`, its own `ConversationReport` row, unchanged) - e-mailed since 2026-12-07, see "Chat reports" | the other participant |
 | A feature-request comment | unchanged: `FeatureRequestCommentReport` (no admin queue yet - see Open) | |
 
@@ -25,7 +26,7 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
 
 ## Flow
 
-- `GET|POST /{_locale}/report/{player|result|listing}/{id}` (`ReportContentController`, route `report_content`): the form
+- `GET|POST /{_locale}/report/{player|result|listing|gallery}/{id}` (`ReportContentController`, route `report_content`): the form
   opens in the shared modal (`modal-frame`) - links need no id, so the player menu works in the header and the compact
   bar; a full page otherwise (`?return=` through `ReturnUrl`). Reason (`ContentReportReason`; "Inappropriate picture"
   for a profile and a result, not a listing) + optional details ≤ 1000. `?photo=1..5` on a result (the viewer sends the
@@ -34,6 +35,23 @@ Signed-in players only (the form is `IS_AUTHENTICATED_REMEMBERED`); guests find 
   moderators see which one even after the player rearranged them. The same reporter + result while pending = nothing
   new, whichever photo (per result, as before). Valid → `ReportContent`; modal = toast + modal closed, page = flash +
   redirect; invalid = 422.
+- **A gallery** (`type=gallery`, galleries G3): the reporter must be able to see it - `GalleryAccess::mayReport()`, the
+  gallery matrix decided for the reporter (not the request's viewer): a gallery "Anyone with the link" only with
+  `?proof=` (`GalleryReportProof`, an HMAC of its id + current token that the gallery page renders - never the token;
+  a reset closes it), "Chosen people" / "On my profile" by who the reporter is, never blocked either way, never hidden,
+  never their own - else the 404 an unknown id gets, checked **before the form renders** (GET too) and again in the
+  handler. No "Inappropriate picture" for a gallery (its words). A guest's "Report gallery" goes to sign in with the
+  report's address as `return`. The copy keeps the owner, the gallery id, source and visibility, title and description,
+  never the token; the admin section reads the gallery live (`ReportedGallery`: hidden or not, who sees it, "Open the
+  gallery" for link / profile ones) and offers **Hide gallery** / **Show again** (`admin_hide_gallery` →
+  `HideGalleryByModerators` / `ShowGalleryAgainByModerators`, moderation actions `gallery_hidden` /
+  `gallery_shown_again` on the owner's history; the report stays pending, as with Remove photo). A hidden gallery
+  answers the one 404 to everybody but its owner, who sees a banner.
+- **Block this player from a gallery** (`block_by_content`, `POST /{_locale}/block/gallery/{id}` + the proof): the
+  server finds the owner and blocks them (`BlockUser`) - also a private owner with no profile to block from (App Store
+  1.2); only from a gallery the player may see (the report's rule), so a bare uuid never names an owner on the
+  blocklist page, which shows a private owner masked for the blocker as "Hidden Puzzler" + code (no name, picture or
+  country).
 - `ReportContentHandler`: loads the reported thing (404 `ReportedContentNotFound` when it is gone **or the reporter's
   own**), stores a `content_report` row with a **plain-text copy of what was reported** (`contentSnapshot`: name/bio/
   links, puzzle + time + comment + photo path, listing type/price/comment) - no foreign key to the subject, so a sold or

@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Query;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\ContentReportOverview;
+use SpeedPuzzling\Web\Results\ReportedGallery;
 use SpeedPuzzling\Web\Value\ContentReportReason;
+use SpeedPuzzling\Web\Value\GalleryVisibility;
 use SpeedPuzzling\Web\Value\ReportedContentType;
 use SpeedPuzzling\Web\Value\ReportStatus;
 use SpeedPuzzling\Web\Value\ResultPhotoPaths;
@@ -15,7 +17,7 @@ use SpeedPuzzling\Web\Value\ResultPhotoPaths;
 /**
  * The admins' list of "Report"s on profiles, results and listings (moderation dashboard,
  * docs/features/content-reports.md) - admin tooling, sees everyone: a reported result's photos too, whether shown to
- * others or not
+ * others or not; a reported gallery's state now (hidden, who sees it, its current link for the admins' "Open")
  */
 readonly final class GetContentReports
 {
@@ -40,7 +42,11 @@ SELECT
     resolver.name AS resolved_by_name,
     cr.photo_path,
     reported_time.finished_puzzle_photo AS result_cover,
-    CASE WHEN reported_time.finished_puzzle_photo IS NOT NULL THEN (SELECT json_agg(rp.path ORDER BY rp.position) FROM result_photo rp WHERE rp.puzzle_solving_time_id = reported_time.id) END AS result_extra_photos
+    CASE WHEN reported_time.finished_puzzle_photo IS NOT NULL THEN (SELECT json_agg(rp.path ORDER BY rp.position) FROM result_photo rp WHERE rp.puzzle_solving_time_id = reported_time.id) END AS result_extra_photos,
+    reported_gallery.id IS NOT NULL AS gallery_exists,
+    reported_gallery.hidden_by_moderators_at IS NOT NULL AS gallery_hidden,
+    reported_gallery.visibility AS gallery_visibility,
+    reported_gallery.share_token AS gallery_token
 FROM content_report cr
 LEFT JOIN player reporter ON reporter.id = cr.reporter_id
 LEFT JOIN player reported ON reported.id = cr.reported_player_id
@@ -49,6 +55,10 @@ LEFT JOIN LATERAL (
     SELECT pst.id, pst.finished_puzzle_photo FROM puzzle_solving_time pst
     WHERE cr.subject_type = 'result' AND pst.id = CAST(cr.subject_id AS UUID)
 ) reported_time ON true
+LEFT JOIN LATERAL (
+    SELECT g.id, g.hidden_by_moderators_at, g.visibility, g.share_token FROM gallery g
+    WHERE cr.subject_type = 'gallery' AND g.id = CAST(cr.subject_id AS UUID)
+) reported_gallery ON true
 SQL;
 
     public function __construct(
@@ -113,6 +123,10 @@ SQL;
              *     photo_path: null|string,
              *     result_cover: null|string,
              *     result_extra_photos: null|string,
+             *     gallery_exists: bool,
+             *     gallery_hidden: bool,
+             *     gallery_visibility: null|string,
+             *     gallery_token: null|string,
              * } $row
              */
 
@@ -139,6 +153,11 @@ SQL;
                 adminNote: $row['admin_note'],
                 photoPath: $row['photo_path'],
                 resultPhotos: $resultPhotos,
+                gallery: $row['gallery_exists'] ? new ReportedGallery(
+                    hidden: $row['gallery_hidden'],
+                    visibility: GalleryVisibility::from((string) $row['gallery_visibility']),
+                    shareToken: (string) $row['gallery_token'],
+                ) : null,
             );
         }, $rows);
     }

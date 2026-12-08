@@ -19,6 +19,8 @@ readonly final class CollectionViewerOverview
         public null|string $playerAvatar,
         // The owner's profile is public, or this person is on its allow list - otherwise they can not open it yet
         public bool $seesProfile,
+        // Private to the owner (PrivateProfileAccess): name, country and picture are null - a masked row
+        public bool $isPrivate = false,
     ) {
     }
 
@@ -29,6 +31,7 @@ readonly final class CollectionViewerOverview
      *     player_name: null|string,
      *     player_country: null|string,
      *     player_avatar: null|string,
+     *     is_private?: bool,
      *     sees_profile: bool,
      * } $row
      */
@@ -41,6 +44,7 @@ readonly final class CollectionViewerOverview
             playerCountry: CountryCode::fromCode($row['player_country']),
             playerAvatar: $row['player_avatar'],
             seesProfile: $row['sees_profile'],
+            isPrivate: $row['is_private'] ?? false,
         );
     }
 }

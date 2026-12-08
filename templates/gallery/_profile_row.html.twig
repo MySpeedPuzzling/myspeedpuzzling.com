@@ -1,0 +1,42 @@
+{#
+    A profile's galleries row (docs/features/galleries.md §6.3), under its photo row: "Galleries · N · See all" and a
+    strip of the albums this viewer is shown - "On my profile" ones and "Chosen people" ones naming them
+    (GetPlayerGalleries::onProfile(), read only when GetPlayerProfile::byId() found one: PlayerProfile::
+    $hasProfileGalleries). The owner's own row also says what is on it and offers "New gallery" / "My galleries" - also a
+    private owner, whose photo row stays hidden for them. Each card opens the gallery page by its token; on the web that
+    page is never part of a Turbo document that loads GA (`data-turbo="false"`).
+
+    Variables: player (PlayerProfile), galleries (list<SharedGalleryOverview>), is_own_profile (bool)
+#}
+<section class="rp-strip gallery-row mb-4" aria-labelledby="profile-galleries-title" data-testid="profile-galleries">
+    <div class="rp-strip-head">
+        <h2 class="rp-strip-title" id="profile-galleries-title">{{ 'gallery.profile.title'|trans }}{% if galleries is not empty %} <span class="rp-strip-count">{{ galleries|length }}</span>{% endif %}</h2>
+        {% if is_own_profile %}
+            <a class="rp-strip-all rp-strip-share" href="{{ path('gallery_new') }}" data-turbo-frame="modal-frame" data-testid="profile-galleries-new"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'gallery.my.new'|trans }}</a><a class="rp-strip-all" href="{{ path('my_galleries') }}" data-testid="profile-galleries-mine">{{ 'gallery.my.title'|trans }}</a>
+        {% elseif galleries|length > 0 %}
+            <a class="rp-strip-all" href="{{ path('player_galleries', {playerId: player.playerId}) }}" data-testid="profile-galleries-all">{{ 'result_photos.strip.see_all'|trans }}</a>
+        {% endif %}
+    </div>
+    {% if galleries is empty %}
+        <p class="fs-sm text-muted mb-0" data-testid="profile-galleries-empty">{{ 'gallery.profile.owner_empty'|trans }}</p>
+    {% else %}
+        <div class="gallery-row-strip" data-testid="profile-galleries-strip">
+            {% for gallery in galleries %}
+                <a class="gallery-row-card text-decoration-none" href="{{ path('gallery', {token: gallery.shareToken}) }}" {% if is_web() %}data-turbo="false" {% endif %}data-testid="profile-gallery">
+                    <span class="gallery-card-cover rounded">
+                        {% if gallery.coverPath %}
+                            <img src="{{ gallery.coverPath|thumbnail('puzzle_small') }}" alt="" loading="lazy" decoding="async">
+                        {% else %}
+                            <i class="bi bi-images text-muted fs-3" aria-hidden="true"></i>
+                        {% endif %}
+                    </span>
+                    <span class="d-block fs-sm fw-medium text-body text-truncate mt-1" data-testid="profile-gallery-title">{{ gallery.title }}</span>
+                    <span class="d-block fs-xs text-muted">
+                        {{- 'gallery.page.photos'|trans({'%count%': gallery.photos}) -}}
+                        {%- if is_own_profile and gallery.visibility.value == 'chosen' %} · <i class="bi bi-people" aria-hidden="true"></i> {{ 'gallery.visibility.chosen'|trans }}{% endif -%}
+                    </span>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>

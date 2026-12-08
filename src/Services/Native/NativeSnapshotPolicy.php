@@ -164,6 +164,8 @@ final readonly class NativeSnapshotPolicy
         'my_gallery' => 'the owner\'s album: arranging, the cover, Remove and its link change it - a copy would undo them',
         'gallery_pick' => 'selection state: a copy would show finishes picked or added before',
         'photos_select' => 'selection state: a copy would show finishes picked before',
+        'gallery_sharing' => 'the people an album is shared with: Add / Remove / Add to my list change it - a copy would show somebody removed',
+        'gallery_show_photos' => 'the "Show these photos to others?" prompt: answered, a copy would ask again about photos already shown',
     ];
 
     public function __construct(

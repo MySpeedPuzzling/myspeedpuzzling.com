@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\FormData\GalleryFormData;
 use SpeedPuzzling\Web\FormType\GalleryFormType;
 use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Query\GetGalleryEligibleResults;
+use SpeedPuzzling\Web\Query\GetGalleryShareReadiness;
 use SpeedPuzzling\Web\Query\GetPlayerGalleries;
 use SpeedPuzzling\Web\Services\Gallery\GalleryMembershipCap;
 use SpeedPuzzling\Web\Value\GalleryResultIds;
@@ -45,6 +46,7 @@ final class NewGalleryController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
         readonly private LoggerInterface $logger,
+        readonly private GetGalleryShareReadiness $getGalleryShareReadiness,
     ) {
     }
 
@@ -91,7 +93,13 @@ final class NewGalleryController extends AbstractController
                 ));
 
                 $this->addFlash('success', $this->translator->trans('gallery.flash.created', ['%title%' => trim((string) $data->title)]));
-                $target = $this->generateUrl('my_gallery', ['galleryId' => $galleryId]);
+                // Chosen people: on to choosing them; finishes only the owner sees in a shared album: the prompt (§4.1)
+                $target = match (true) {
+                    $data->visibility === GalleryVisibility::Chosen => $this->generateUrl('gallery_sharing', ['galleryId' => $galleryId]),
+                    $resultIds !== [] && $data->visibility->isShared() && $this->getGalleryShareReadiness->of($galleryId, $owner->playerId)->hasSwitchable()
+                        => $this->generateUrl('my_gallery', ['galleryId' => $galleryId, 'prompt' => 1]),
+                    default => $this->generateUrl('my_gallery', ['galleryId' => $galleryId]),
+                };
 
                 if ($isModal && $request->getPreferredFormat() === TurboBundle::STREAM_FORMAT) {
                     $request->setRequestFormat(TurboBundle::STREAM_FORMAT);

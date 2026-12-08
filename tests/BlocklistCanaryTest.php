@@ -668,6 +668,69 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * Galleries G3 (docs/features/galleries.md §3.2: blocks outrank every choice): a blocked player's albums "On my
+     * profile" and "Chosen people" are on no profile row, no `player_galleries` and in no "Shared with you" of the
+     * blocker - nor the blocker's for the blocked player -, while a bystander chosen for both has them (a pair with a
+     * blocked player inside somebody's album: GetPlayerGalleriesTest, the gallery page's rule)
+     */
+    public function testAlbumsOfABlockedPlayerAreOnNoProfileRowAndInNoSharedWithYouEitherWay(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $photo = static function (string $timeId, string $path) use ($connection): void {
+            $connection->executeStatement('UPDATE puzzle_solving_time SET finished_puzzle_photo = :path WHERE id = :id', ['path' => $path, 'id' => $timeId]);
+            $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ') ON CONFLICT (puzzle_solving_time_id) DO UPDATE SET photos_public = true', ['id' => $timeId]);
+        };
+        /** @param list<string> $chosen */
+        $album = static function (string $ownerId, string $title, \SpeedPuzzling\Web\Value\GalleryVisibility $visibility, string $timeId, array $chosen = []) use ($bus): void {
+            $id = Uuid::uuid7()->toString();
+            $bus->dispatch(new \SpeedPuzzling\Web\Message\CreateGallery($id, $ownerId, $title, null, $visibility, resultIds: [$timeId]));
+
+            foreach ($chosen as $viewerId) {
+                $bus->dispatch(new \SpeedPuzzling\Web\Message\ShareGalleryWith($id, $ownerId, $viewerId));
+            }
+        };
+        $photo(PuzzleSolvingTimeFixture::TIME_24, 'players/blocked/row-blocked.jpg');
+        $photo(PuzzleSolvingTimeFixture::TIME_18, 'players/blocker/row-blocker.jpg');
+        $album(self::BLOCKED, 'Blocked profile album', \SpeedPuzzling\Web\Value\GalleryVisibility::Profile, PuzzleSolvingTimeFixture::TIME_24);
+        $album(self::BLOCKED, 'Blocked chosen album', \SpeedPuzzling\Web\Value\GalleryVisibility::Chosen, PuzzleSolvingTimeFixture::TIME_24, [self::BLOCKER, self::BYSTANDER]);
+        $album(self::BLOCKER, 'Blocker profile album', \SpeedPuzzling\Web\Value\GalleryVisibility::Profile, PuzzleSolvingTimeFixture::TIME_18);
+        $album(self::BLOCKER, 'Blocker chosen album', \SpeedPuzzling\Web\Value\GalleryVisibility::Chosen, PuzzleSolvingTimeFixture::TIME_18, [self::BLOCKED, self::BYSTANDER]);
+        $this->block();
+
+        // The bystander chosen by both: every album on both rows and in "Shared with you" - the canary sings
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $browser->request('GET', '/en/my-galleries');
+        $shared = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('Blocked chosen album', $shared, 'No canary: Shared with you');
+        self::assertStringContainsString('Blocker chosen album', $shared, 'No canary: Shared with you');
+        $browser->request('GET', '/en/player-profile/' . self::BLOCKED . '/galleries');
+        self::assertStringContainsString('Blocked profile album', (string) $browser->getResponse()->getContent(), 'No canary: player_galleries');
+
+        // The blocker: the blocked player's profile pages are not there, nor their chosen album in "Shared with you"
+        $browser->getCookieJar()->clear();
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', '/en/player-profile/' . self::BLOCKED . '/galleries');
+        self::assertResponseStatusCodeSame(404);
+        $browser->request('GET', '/en/my-galleries');
+        self::assertStringNotContainsString('Blocked chosen album', (string) $browser->getResponse()->getContent());
+
+        // The blocked player: the blocker's profile shows no row (their profile itself stays - the blocker's side only),
+        // `player_galleries` lists nothing and "Shared with you" has nothing of the blocker
+        $browser->getCookieJar()->clear();
+        TestingLogin::asPlayer($browser, self::BLOCKED);
+
+        foreach (['/en/player-profile/' . self::BLOCKER, '/en/player-profile/' . self::BLOCKER . '/galleries', '/en/my-galleries'] as $url) {
+            $browser->request('GET', $url);
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString('Blocker profile album', $content, $url);
+            self::assertStringNotContainsString('Blocker chosen album', $content, $url);
+            self::assertStringNotContainsString('data-testid="profile-gallery"', $content, $url);
+        }
+    }
+
+    /**
      * The favorite puzzlers page is the owner's alone, so there is no bystander to compare with: the blocker sees the
      * follower until the block, and never after it.
      */

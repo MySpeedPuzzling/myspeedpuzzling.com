@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller;
 
 use SpeedPuzzling\Web\Query\GetAffiliateSupporters;
 use SpeedPuzzling\Web\Query\GetGettingStartedProgress;
+use SpeedPuzzling\Web\Query\GetPlayerGalleries;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerReviewCounts;
 use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
@@ -27,6 +28,7 @@ final class PlayerProfileController extends AbstractController
         readonly private GetGettingStartedProgress $getGettingStartedProgress,
         readonly private GetPlayerReviewCounts $getPlayerReviewCounts,
         readonly private GetSharedResultPhotos $getSharedResultPhotos,
+        readonly private GetPlayerGalleries $getPlayerGalleries,
     ) {
     }
 
@@ -77,8 +79,14 @@ final class PlayerProfileController extends AbstractController
             ? SharedResultPhotosStrip::none()
             : $this->getSharedResultPhotos->stripOfPlayer($player->playerId, SharedResultPhotosPage::STRIP_LIMIT);
 
+        // The galleries row (docs/features/galleries.md §6.3): read only when the profile's own statement found one for
+        // this viewer (PlayerProfile::$hasProfileGalleries) - +0 statements otherwise; the owner's row with "New gallery"
+        // and "My galleries" needs none
+        $profileGalleries = $player->hasProfileGalleries ? $this->getPlayerGalleries->onProfile($player->playerId) : [];
+
         return $this->render('player_profile.html.twig', [
             'result_photos' => $resultPhotos,
+            'profile_galleries' => $profileGalleries,
             'getting_started' => $gettingStarted,
             'review_counts' => $reviewCounts,
             'player' => $player,

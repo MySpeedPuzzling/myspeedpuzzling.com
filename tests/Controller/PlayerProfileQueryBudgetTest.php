@@ -32,6 +32,9 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         // history (the results' artist filter, its options and the text search - docs/features/artists/README.md "P5")
         // + 1 since 2026-12-07 in every case but the masked one and the private owner's: the photo row, its first photos
         // and the count in one statement (docs/features/result-photos.md "As built: phase 3")
+        // + 0 since 2026-12-08 (galleries G3): whether the profile has a galleries row for the viewer rides on the profile's
+        // own statement (GetPlayerProfile::byId() `has_profile_galleries`) - the row itself is read only when it has one:
+        // testAGalleriesRowCostsOneStatement()
         yield 'regular, guest' => [PlayerFixture::PLAYER_REGULAR, null, 14];
         yield 'regular, signed-in other' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES, 19];
         yield 'regular, owner' => [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_REGULAR, 20];
@@ -55,6 +58,33 @@ final class PlayerProfileQueryBudgetTest extends WebTestCase
         }
 
         self::assertSame($statements, $this->measure($browser, '/en/player-profile/' . $profileId), ($viewerId ?? 'guest') . ' on ' . $profileId);
+    }
+
+    /**
+     * Galleries G3 (docs/features/galleries.md §5.1, §5.2): a profile with an album "On my profile" costs one statement
+     * more - its row (GetPlayerGalleries::onProfile()) - for a guest and for a signed-in viewer alike
+     */
+    public function testAGalleriesRowCostsOneStatement(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        PlayerProfileRenderCharacterizationTest::ratingsWorld();
+        $url = '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR;
+        $connection = self::getContainer()->get(\Doctrine\DBAL\Connection::class);
+        $connection->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/p/budget.jpg' WHERE id = :id", ['id' => \SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture::TIME_08]);
+        $connection->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . \SpeedPuzzling\Web\Tests\TestClock::SQL_NOW . ') ON CONFLICT (puzzle_solving_time_id) DO UPDATE SET photos_public = true', ['id' => \SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture::TIME_08]);
+        $without = $this->measure($browser, $url);
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\CreateGallery(
+            \Ramsey\Uuid\Uuid::uuid7()->toString(),
+            PlayerFixture::PLAYER_REGULAR,
+            'On the profile',
+            null,
+            \SpeedPuzzling\Web\Value\GalleryVisibility::Profile,
+            resultIds: [\SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture::TIME_08],
+        ));
+
+        self::assertSame($without + 1, $this->measure($browser, $url), 'guest');
+        self::assertStringContainsString('On the profile', (string) $browser->getResponse()->getContent(), 'No canary: the row is not there');
     }
 
     private function measure(KernelBrowser $browser, string $url): int

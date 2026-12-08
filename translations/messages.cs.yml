@@ -3179,16 +3179,19 @@ recap_progress:
     "player": "Nahlásit"
     "result": "Nahlásit"
     "listing": "Nahlásit inzerát"
+    "gallery": "Nahlásit galerii"
   "title":
     "player": "Nahlásit hráče"
     "result": "Nahlásit výsledek"
     "listing": "Nahlásit inzerát"
     "photo": "Nahlásit fotku"
+    "gallery": "Nahlásit galerii"
   "intro":
     "player": "Dejte nám vědět, co je špatně na profilu tohoto hráče - jméno, obrázek, popis nebo odkazy."
     "result": "Dejte nám vědět, co je špatně na tomto výsledku nebo jeho komentáři."
     "listing": "Dejte nám vědět, co je s tímto inzerátem špatně."
     "photo": "Dejte nám vědět, co je s touto fotkou špatně - uvidíme, kterou fotku výsledku myslíte."
+    "gallery": "Dejte nám vědět, co je s touto galerií špatně - její název nebo popis. Fotku z ní nahlásíte přes „Nahlásit fotku“ v prohlížeči fotek."
   "form":
     "reason": "Proč to nahlašujete?"
     "details": "Chcete nám ještě něco sdělit? (nepovinné)"
@@ -18452,6 +18455,8 @@ gallery:
         explainer_title: "Udělej si galerii svých složení"
         explainer_text: "Vyber svoje oblíbená složená puzzle, seřaď je po svém a zvol, kdo je uvidí:"
         explainer_free: "Bez členství můžeš mít až %free% galerie, členové kolik chtějí."
+        shared_with_you_title: "Sdíleno s tebou"
+        shared_with_you_text: "Galerie, které ti ostatní hráči vybrali ukázat."
     page:
         photo_wall_title: "Fotky puzzle od %player%"
         photo_wall_native_title: "Fotky"
@@ -18465,6 +18470,11 @@ gallery:
         manage: "Spravovat"
         empty: "Zatím tu nejsou žádné fotky."
         footer: "Sdíleno odkazem. Tahle stránka se nezobrazuje ve vyhledávání."
+        owner_bar_chosen: "Tuhle stránku vidí jen lidé, které jsi vybral(a)."
+        owner_bar_profile: "Tuhle stránku vidí každý, kdo vidí tvůj profil."
+        footer_shared: "Tahle stránka se nezobrazuje ve vyhledávání."
+        report: "Nahlásit galerii"
+        report_without_account: "Jsi na fotce a nemáš účet? Napiš na %email%."
     link_gone:
         title: "Tento odkaz nefunguje"
         text: "Ten, kdo ho sdílel, ho možná obnovil nebo sdílení zastavil."
@@ -18480,9 +18490,13 @@ gallery:
     visibility:
         only_me: "Jen já"
         link: "Kdokoli s odkazem"
+        chosen: "Vybraní lidé"
+        profile: "Na mém profilu"
     visibility_hint:
         only_me: "Soukromá galerie."
         link: "Není na tvém profilu ani ve vyhledávání."
+        chosen: "Hráči, které vybereš, jako u sdílené sbírky."
+        profile: "Zobrazí se u řady tvých fotek."
     form:
         new_title: "Nová galerie"
         edit_title: "Upravit galerii"
@@ -18518,6 +18532,8 @@ gallery:
         full: "Galerie pojme nejvýš 500 složení."
         removed: "Odebráno z galerie. Fotky zůstávají u výsledku."
         cover: "Obálka je změněná."
+        chosen: "Galerii teď vidí jen lidé, které vybereš."
+        on_profile: "Galerie je teď na tvém profilu."
     manage:
         edit: "Upravit"
         shown_photos: "1 fotka viditelná pro ostatní|%count% fotky viditelné pro ostatní|%count% fotek viditelných pro ostatní"
@@ -18539,6 +18555,14 @@ gallery:
         remove_confirm: "Odebrat tohle složení z galerie? Fotky zůstanou u výsledku."
         delete: "Smazat galerii"
         delete_confirm: "Smazat tuhle galerii? Fotky zůstanou u výsledků a její odkaz přestane fungovat."
+        chosen_state: "Sdíleno s lidmi, které vybereš"
+        choose_people: "Vybrat lidi"
+        profile_state: "Na tvém profilu"
+        profile_private_note: "Tvůj profil je soukromý: uvidí ji jen lidé na tvém seznamu."
+        open_profile: "Otevřít můj profil"
+        change_to: "Změnit, kdo ji uvidí:"
+        readiness: "1 fotka je jen tvoje a zůstává mimo.|%count% fotky jsou jen tvoje a zůstávají mimo.|%count% fotek je jen tvých a zůstává mimo."
+        sharing_note_others: "Ostatní uvidí jen fotky, které ukazuješ ostatním. Zašedlá složení níž zůstávají jen tvoje."
     item:
         not_yours: "Už to není tvůj výsledek"
         no_photo: "Už bez fotky"
@@ -18560,6 +18584,22 @@ gallery:
         native_title: "Vybrat fotky"
         in_gallery: "V galerii"
         add: "Přidat do téhle galerie"
+    profile:
+        title: "Galerie"
+        native_title: "Galerie"
+        page_title: "Galerie hráče %player%"
+        empty: "Zatím tu nejsou žádné galerie."
+        owner_empty: "Zvol u galerie „Na mém profilu“ a ukáže se tady."
+    show_photos:
+        title: "Ukázat tyhle fotky ostatním?"
+        photos: "1 fotka|%count% fotky|%count% fotek"
+        finishes: "1 složení|%count% složení|%count% složení"
+        everywhere: "Ukážeš je tím ostatním všude: na svém profilu, na stránkách puzzle a ve fotkách z akcí. Nejen v této galerii."
+        others_decide: "Složení ve dvojici nebo týmu se ukážou, až je ukáže hráč, který je přidal, a nikdo z nich nebude mít soukromý profil."
+        waiting: "Složení, která čekají na ověření nebo jejichž puzzle ještě není odhalené, se ukážou, až se to změní."
+        show: "Ukázat je"
+        keep: "Nechat jen pro mě"
+        done: "{0}Nic se nezměnilo.|{1}1 složení teď ukazuje fotky ostatním.|[2,Inf[%count% složení teď ukazuje fotky ostatním."
 photo_wall:
     title: "Sdílet moje fotky"
     native_title: "Sdílet moje fotky"
@@ -18601,6 +18641,25 @@ photo_wall:
     edit_profile:
         stop_working: "Když bude tvůj profil soukromý, 1 odkaz, který sdílíš, přestane fungovat, dokud ho nepotvrdíš.|Když bude tvůj profil soukromý, %count% odkazy, které sdílíš, přestanou fungovat, dokud je nepotvrdíš.|Když bude tvůj profil soukromý, %count% odkazů, které sdílíš, přestane fungovat, dokud je nepotvrdíš."
         paused: "1 odkaz, který sdílíš, je pozastavený, dokud ho nepotvrdíš.|%count% odkazy, které sdílíš, jsou pozastavené, dokud je nepotvrdíš.|%count% odkazů, které sdílíš, je pozastavených, dokud je nepotvrdíš."
+    hidden_by_moderators: "Moderátoři tvůj odkaz na fotky skryli. Vidíš ho jen ty."
+gallery_sharing:
+    title: "Kdo uvidí „%name%“"
+    native_title: "Kdo ji uvidí"
+    intro: "Tuhle galerii vidíš jen ty a lidé na tomto seznamu. Nikomu nepřijde upozornění, když ho přidáš - najde ji v Mých galeriích pod „Sdíleno s tebou“ a na tvém profilu."
+    status:
+        chosen: "Tuhle galerii vidíš jen ty a lidé níž."
+        other: "Galerie je teď „%visibility%“. Lidé níž ji uvidí, až zvolíš „Vybraní lidé“."
+    switch: "Ukázat ji jen jim"
+    private_profile: "Tvůj profil je soukromý. Lidé tady galerii otevřou, jen když jsou i na seznamu těch, kdo vidí tvůj profil."
+    add_help: "Hledej podle jména nebo kódu hráče. Nikomu nepřijde upozornění."
+    added: "Přidáno na seznam."
+    removed: "Odebráno. Galerii už neotevře."
+    limit_reached: "Tahle galerie je sdílená s %limit% lidmi, víc to nejde. Někoho odeber, abys mohl(a) přidat dalšího."
+    limit_note: "Galerii můžeš sdílet až s %limit% lidmi."
+    empty: "Zatím nikdo. Přidej lidi, kteří mají galerii vidět."
+    wont_see: "%name% ji neuvidí: tvůj profil je soukromý a %name% není na tvém seznamu."
+    add_to_list: "Přidat na můj seznam"
+    allowed: "Přidáno na tvůj seznam. Teď vidí tvůj profil i tuhle galerii."
 result_photos:
     label: "Fotky složeného puzzle"
     drop: "Přetáhni sem fotky, nebo"

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\GalleryVisibility;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -37,7 +41,7 @@ final class NativeTitlesTest extends WebTestCase
 
     /**
      * Static pages one tap further than the More page (from Events, Guides, a result) - route => parameters. Guides
-     * are English-only routes. Plus the member's own Edit time.
+     * are English-only routes. Plus the member's own Edit time and "Who can see it" of an album of theirs.
      */
     private const array ONE_TAP_FURTHER = [
         'organizations' => [],
@@ -52,6 +56,8 @@ final class NativeTitlesTest extends WebTestCase
         'photo_wall' => [],
         // The bulk picker (galleries G2), one tap from My galleries and the own photo grid
         'photos_select' => [],
+        // A player's galleries (galleries G3): "See all" of the profile's galleries row
+        'player_galleries' => ['playerId' => PlayerFixture::PLAYER_REGULAR],
         // An event's Photos page (galleries E1): "Photos" in the bar, the event's name under it
         'event_photos' => ['slug' => 'wjpc-2024'],
     ];
@@ -71,13 +77,17 @@ final class NativeTitlesTest extends WebTestCase
 
         $tooLong = [];
 
+        // An album of the signed-in member, for its "Who can see it" (galleries G3)
+        $album = Uuid::uuid7()->toString();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new CreateGallery($album, PlayerFixture::PLAYER_WITH_STRIPE, 'Native titles', null, GalleryVisibility::Chosen));
+
         foreach ([null, PlayerFixture::PLAYER_WITH_STRIPE] as $player) {
             if ($player !== null) {
                 TestingLogin::asPlayer($browser, $player);
             }
 
             foreach (self::LOCALES as $locale) {
-                foreach ($this->pagesOfTheTabBar($browser, $locale, $player !== null) as $path) {
+                foreach ($this->pagesOfTheTabBar($browser, $locale, $player !== null ? $album : null) as $path) {
                     $title = $this->nativeTitle($browser, $path);
 
                     if ($title !== null && self::width($title) > self::MAX_WIDTH) {
@@ -120,8 +130,11 @@ final class NativeTitlesTest extends WebTestCase
         self::assertSame(6, self::width('Zpět ×'));
     }
 
-    /** @return list<string> the tab roots (after their start redirect), every page the More page links and ONE_TAP_FURTHER */
-    private function pagesOfTheTabBar(KernelBrowser $browser, string $locale, bool $signedIn): array
+    /**
+     * @param null|string $album the signed-in member's album, null for a guest
+     * @return list<string> the tab roots (after their start redirect), every page the More page links and ONE_TAP_FURTHER
+     */
+    private function pagesOfTheTabBar(KernelBrowser $browser, string $locale, null|string $album): array
     {
         $router = self::getContainer()->get(RouterInterface::class);
         $paths = [];
@@ -157,8 +170,9 @@ final class NativeTitlesTest extends WebTestCase
             $paths[] = $router->generate($route, $isGuide ? $parameters : [...$parameters, '_locale' => $locale]);
         }
 
-        if ($signedIn) {
+        if ($album !== null) {
             $paths[] = $router->generate('edit_time', ['_locale' => $locale, 'timeId' => PuzzleSolvingTimeFixture::TIME_05]);
+            $paths[] = $router->generate('gallery_sharing', ['_locale' => $locale, 'galleryId' => $album]);
         }
 
         return array_values(array_unique($paths));

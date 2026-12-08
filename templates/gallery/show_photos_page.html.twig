@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{# "Show these photos to others?" as a page of its own - the modal's link opened without the modal (no script, a new tab). Variables: gallery (GalleryView), readiness #}
+{% block title %}{{ 'gallery.show_photos.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('my_gallery', {galleryId: gallery.galleryId}), fallbackTitle: gallery.title}) }}
+    <div class="modal-content border rounded mx-auto" style="max-width: 32rem;">
+        {{ include('gallery/_show_photos_prompt.html.twig', {
+            gallery_id: gallery.galleryId,
+            readiness: readiness,
+            in_modal: false,
+            csrf: csrf_token(constant('SpeedPuzzling\\Web\\Services\\Gallery\\GalleryOwnerRequest::CSRF_TOKEN_ID')),
+        }, with_context = false) }}
+    </div>
+{% endblock %}

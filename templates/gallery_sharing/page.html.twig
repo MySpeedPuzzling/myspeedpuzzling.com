@@ -1,0 +1,143 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Who can see <album>" (docs/features/galleries.md §6.2 `gallery_sharing`, GallerySharingController): the people an
+    album "Chosen people" is shared with - the collection_sharing page's picker and favourites. Where the album stands
+    right now (the list counts only while it is "Chosen people", with a button to switch to it), and for a private owner
+    "X won't see it: your profile is private and X is not on your list" with "Add to my list" (§3.2) - never an unmask
+    behind their back. Owner-only, keyed by the gallery id: the token is nowhere on this page.
+
+    Variables: gallery (GalleryView), owner (PlayerProfile), viewers (list<GalleryViewerOverview>), limit,
+    limit_reached, suggestions (list<PlayerIdentification>), form
+#}
+{% set hide_comparison_launcher = true %}
+{% set csrf = csrf_token(constant('SpeedPuzzling\\Web\\Services\\Gallery\\GalleryOwnerRequest::CSRF_TOKEN_ID')) %}
+{% set is_chosen = gallery.visibility.value == 'chosen' %}
+
+{% block title %}{{ 'gallery_sharing.title'|trans({'%name%': gallery.title}) }}{% endblock %}
+{% block native_title %}{{ 'gallery_sharing.native_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<div class="collection-sharing" data-testid="gallery-sharing">
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('my_gallery', {galleryId: gallery.galleryId}), fallbackTitle: gallery.title}) }}
+
+    <h1 class="h3 mb-1 text-break"><i class="bi bi-people me-2" aria-hidden="true"></i>{{ 'gallery_sharing.title'|trans({'%name%': gallery.title}) }}</h1>
+    <p class="text-muted mb-3">{{ 'gallery_sharing.intro'|trans }}</p>
+
+    {% if is_chosen %}
+        <div class="d-flex align-items-start gap-2 fs-sm mb-3 text-body" data-testid="gallery-sharing-status">
+            <i class="bi bi-people-fill text-primary mt-1" aria-hidden="true"></i>
+            <span>{{ 'gallery_sharing.status.chosen'|trans }}</span>
+        </div>
+    {% else %}
+        <div class="alert alert-info d-flex flex-column flex-sm-row align-items-sm-center gap-2 fs-sm" data-testid="gallery-sharing-status">
+            <div class="flex-grow-1"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'gallery_sharing.status.other'|trans({'%visibility%': ('gallery.visibility.' ~ gallery.visibility.value)|trans}) }}</div>
+            <form method="post" action="{{ path('gallery_visibility', {galleryId: gallery.galleryId}) }}" class="flex-shrink-0">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <input type="hidden" name="visibility" value="chosen">
+                <input type="hidden" name="return" value="sharing">
+                <button type="submit" class="btn btn-sm btn-outline-primary collection-sharing-target" data-testid="gallery-sharing-switch">{{ 'gallery_sharing.switch'|trans }}</button>
+            </form>
+        </div>
+    {% endif %}
+
+    {% if owner.isPrivateProfile %}
+        <div class="alert alert-warning fs-sm" data-testid="gallery-sharing-private-profile">
+            <i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'gallery_sharing.private_profile'|trans }}
+            <a href="{{ path('private_profile_viewers') }}">{{ 'collection_sharing.private_profile_link'|trans }}</a>
+        </div>
+    {% endif %}
+
+    <div class="card card-body shadow-sm mb-4">
+        <h2 class="h5">{{ 'collection_sharing.add_title'|trans }}</h2>
+
+        {% if limit_reached %}
+            <p class="fs-sm mb-0" data-testid="gallery-sharing-limit">{{ 'gallery_sharing.limit_reached'|trans({'%limit%': limit}) }}</p>
+        {% else %}
+            {{ form_start(form) }}
+                <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
+                    {{ form_row(form.players, {help: 'gallery_sharing.add_help'}) }}
+                </div>
+                <button type="submit" class="btn btn-primary collection-sharing-target" data-testid="gallery-sharing-submit">{{ 'collection_sharing.add_submit'|trans }}</button>
+            {{ form_end(form) }}
+
+            {% if suggestions is not empty %}
+                {% set shown_first = 8 %}
+                <div class="border-top mt-3 pt-3">
+                    <p class="fs-sm text-muted mb-2">{{ 'collection_sharing.suggestions'|trans }}</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for suggestion in suggestions|slice(0, shown_first) %}
+                            {{ include('gallery_sharing/_suggestion.html.twig', {suggestion: suggestion, gallery_id: gallery.galleryId, csrf: csrf}, with_context = false) }}
+                        {% endfor %}
+                    </div>
+                    {% if suggestions|length > shown_first %}
+                        <details class="mt-2 collection-sharing-more">
+                            <summary class="fs-sm text-primary collection-sharing-target d-inline-flex align-items-center">{{ 'collection_sharing.suggestions_more'|trans({'%count%': suggestions|length - shown_first}) }}</summary>
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                {% for suggestion in suggestions|slice(shown_first) %}
+                                    {{ include('gallery_sharing/_suggestion.html.twig', {suggestion: suggestion, gallery_id: gallery.galleryId, csrf: csrf}, with_context = false) }}
+                                {% endfor %}
+                            </div>
+                        </details>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <h2 class="h5">{{ 'collection_sharing.list_title'|trans({'%count%': viewers|length}) }}</h2>
+
+    {% if viewers is empty %}
+        <div class="text-center py-4 text-muted" data-testid="gallery-sharing-empty">
+            <i class="bi bi-people fs-1 d-block mb-3" aria-hidden="true"></i>
+            <p class="mb-0">{{ 'gallery_sharing.empty'|trans }}</p>
+        </div>
+    {% else %}
+        <ul class="list-group" data-testid="gallery-sharing-list">
+            {% for viewer in viewers %}
+                {# A person private to the owner (chosen by their code) is a masked row: no name, picture, country or profile link #}
+                {% set viewer_name = viewer.isPrivate ? ('secret_puzzler_name'|trans ~ ' #' ~ viewer.playerCode|upper) : player_display_name(viewer.playerName, viewer.playerCode) %}
+                <li class="list-group-item d-flex align-items-center justify-content-between py-3 gap-2" data-testid="gallery-sharing-person">
+                    <div class="d-flex align-items-center min-width-0">
+                        <div class="me-2 me-sm-3 flex-shrink-0">
+                            {{ include('messaging/_avatar.html.twig', {avatar: viewer.playerAvatar, size: 44}) }}
+                        </div>
+                        <div class="min-width-0">
+                            {% if viewer.isPrivate %}
+                                <span class="fw-bold d-block text-truncate" data-testid="gallery-sharing-masked">{{ 'secret_puzzler_name'|trans }}</span>
+                            {% else %}
+                                <a class="fw-bold d-block text-truncate" href="{{ path('player_profile', {playerId: viewer.playerId}) }}">{{ viewer_name }}</a>
+                            {% endif %}
+                            <span class="fs-sm text-muted">
+                                #{{ viewer.playerCode|upper }}
+                                {% if viewer.playerCountry is not null %}
+                                    <span class="fi fi-{{ viewer.playerCountry.name }} shadow-custom ms-1" style="font-size: 0.75rem;"></span>
+                                {% endif %}
+                            </span>
+                            {% if not viewer.seesProfile %}
+                                <span class="d-block fs-xs text-warning" data-testid="gallery-sharing-wont-see">
+                                    <i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'gallery_sharing.wont_see'|trans({'%name%': viewer_name}) }}
+                                </span>
+                                {% if owner.activeMembership %}
+                                    <form method="post" action="{{ path('gallery_sharing_allow_profile', {galleryId: gallery.galleryId, playerId: viewer.playerId}) }}" class="mt-1">
+                                        <input type="hidden" name="_token" value="{{ csrf }}">
+                                        <button type="submit" class="btn btn-link btn-sm p-0 fs-xs" data-testid="gallery-sharing-allow">{{ 'gallery_sharing.add_to_list'|trans }}</button>
+                                    </form>
+                                {% else %}
+                                    <a class="d-inline-block mt-1 fs-xs" href="{{ path('private_profile_viewers') }}" data-testid="gallery-sharing-allow">{{ 'gallery_sharing.add_to_list'|trans }}</a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    <form action="{{ path('gallery_sharing_remove', {galleryId: gallery.galleryId, playerId: viewer.playerId}) }}" method="post" class="flex-shrink-0">
+                        <input type="hidden" name="_token" value="{{ csrf }}">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary collection-sharing-target" aria-label="{{ 'collection_sharing.remove_label'|trans({'%name%': viewer_name}) }}" data-testid="gallery-sharing-remove">{{ 'collection_sharing.remove'|trans }}</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="fs-xs text-muted mt-2">{{ 'gallery_sharing.limit_note'|trans({'%limit%': limit}) }}</p>
+    {% endif %}
+</div>
+{% endblock %}

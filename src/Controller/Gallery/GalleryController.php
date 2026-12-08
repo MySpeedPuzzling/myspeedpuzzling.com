@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\Gallery;
 
 use SpeedPuzzling\Web\Query\GetGallery;
+use SpeedPuzzling\Web\Query\GetGalleryShareReadiness;
 use SpeedPuzzling\Web\Query\GetSharedResultPhotos;
 use SpeedPuzzling\Web\Services\Gallery\GalleriesFeature;
 use SpeedPuzzling\Web\Services\Gallery\GalleryAccess;
+use SpeedPuzzling\Web\Services\Gallery\GalleryReportProof;
 use SpeedPuzzling\Web\Value\GalleryResolvedBy;
+use SpeedPuzzling\Web\Value\GallerySource;
 use SpeedPuzzling\Web\Value\SharedResultPhotosPage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,7 +24,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * link. The owner sees exactly what a guest with the link sees, plus the bar with Manage.
  *
  * Statements (GalleryPagesQueryBudgetTest): the gallery, a page of its photos with their count, the card's facts (the
- * og:image's version) - the card is drawn by GalleryCardController from the same facts.
+ * og:image's version) - the card is drawn by GalleryCardController from the same facts; for the owner of an album also
+ * its readiness (the bar's "N photos are only yours", §5.4). Everybody else gets "Report gallery" (with its
+ * GalleryReportProof - never the token) and, signed in, "Block this player" (§4.3).
  */
 final class GalleryController extends AbstractController
 {
@@ -30,6 +35,8 @@ final class GalleryController extends AbstractController
         readonly private GetGallery $getGallery,
         readonly private GalleryAccess $galleryAccess,
         readonly private GetSharedResultPhotos $getSharedResultPhotos,
+        readonly private GetGalleryShareReadiness $getGalleryShareReadiness,
+        readonly private GalleryReportProof $galleryReportProof,
     ) {
     }
 
@@ -66,15 +73,20 @@ final class GalleryController extends AbstractController
         }
 
         $card = $this->getSharedResultPhotos->cardFactsOfGallery($gallery);
+        $isOwner = $gallery->isOwnersView();
 
         return GalleryLinkHeaders::apply($this->render('gallery/page.html.twig', [
             'gallery' => $gallery,
             'photos' => $photos,
             'page' => SharedResultPhotosPage::fromRequest($requested->number, $photos->count),
             'card' => $card,
-            'is_owner' => $gallery->isOwnersView(),
-            // Others share only what anybody with the link may open: a link (G1), or a public owner's profile gallery (G3)
+            'is_owner' => $isOwner,
+            // Anybody shares only what anybody with the link may open: a link (G1), or a public owner's profile gallery (G3)
             'can_share' => $this->galleryAccess->isOpenToGuests($gallery),
+            'readiness' => $isOwner && $gallery->source === GallerySource::Album
+                ? $this->getGalleryShareReadiness->of($gallery->galleryId, $gallery->ownerId)
+                : null,
+            'report_proof' => $isOwner ? null : $this->galleryReportProof->of($gallery->galleryId, $gallery->shareToken),
         ]));
     }
 }

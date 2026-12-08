@@ -43,6 +43,10 @@
     <h1 class="h3 mb-1">{{ title }}</h1>
     <p class="text-muted mb-3">{{ 'photo_wall.lead'|trans }}</p>
 
+    {% if wall.hiddenByModerators %}
+        <div class="alert alert-danger fs-sm" data-testid="photo-wall-hidden"><i class="bi bi-shield-exclamation me-1" aria-hidden="true"></i>{{ 'photo_wall.hidden_by_moderators'|trans }}</div>
+    {% endif %}
+
     <div class="card mb-4" data-testid="photo-wall-sharing">
         <div class="card-body">
             {% if wall.linkPaused() %}

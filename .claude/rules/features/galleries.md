@@ -7,6 +7,10 @@ paths:
   - "src/Services/Card/**"
   - "src/Controller/Gallery/**"
   - "src/Controller/PhotoWall/**"
+  - "src/Controller/GallerySharing/**"
+  - "src/Controller/Blocklist/BlockByContentController.php"
+  - "src/**/*ResultsPhotosToOthers*"
+  - "templates/gallery_sharing/**"
   - "templates/gallery/**"
   - "templates/photo_wall/**"
   - "templates/_share_link_button.html.twig"
@@ -142,8 +146,7 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   skipped) / `RemoveResultFromGallery` / `ReorderGallery` / `PickGalleryCover` (lock `gallery-<id>`), all through
   `GalleryRepository::getAlbumOwnedBy()` (somebody else's id and the photo wall = `GalleryNotFound`). Items:
   `GalleryItemsAppender` + `GetGalleryEligibleResults` (the owner's own - tracker or member -, with a cover, not
-  imported; D3). Visibility: only `GalleryVisibility::offeredForAlbums()` (only_me, link) until G3 - refused in the
-  handlers too. **The cap** (`GalleryMembershipCap`: `capOf()` for the handler, `lockOf()` → `GalleryLock` Open /
+  imported; D3). Visibility: `GalleryVisibility::offeredForAlbums()` = all four since G3 (the wall: link or nothing). **The cap** (`GalleryMembershipCap`: `capOf()` for the handler, `lockOf()` → `GalleryLock` Open /
   NeverMember / Lapsed = a membership row that ended) is on wherever `GALLERIES` is (Q 7); the lock
   (`gallery/_lock.html.twig`) links membership only behind `sells_membership()`; the benefit `galleries` in
   `_benefits.html.twig` is `visible: galleries`. Owner routes: `my_gallery` (`GetGalleryManageItems`: every item with a
@@ -163,3 +166,26 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   `GalleryAccessCanaryTest`, `BlocklistCanaryTest`, `CopyPhotosPrivacyCanaryTest`, `PrivateProfileCanaryTest`,
   `HtmlEscapingCanaryTest`, `NativeAppPurchaseCanaryTest`, `GalleriesFlagOffTest`. New gallery from "Add to gallery":
   a private owner's warning names N (`GetGalleryEligibleResults::countsForNewGallery()`, D5).
+- **Chosen people, profile, prompt, reports (G3)**: `ShareGalleryWith` / `StopSharingGalleryWith` (lock `gallery-<id>`,
+  ≤ 200, no block check on write) + `GetGalleryViewers` (a person private to the owner = masked row, as in
+  `GetCollectionViewers`); `gallery_sharing` `/{_locale}/my-galleries/{id}/people`
+  (+ `/people/{playerId}/add|remove|allow-profile`; "X won't see it" + Add to my list = `AllowPrivateProfileViewer`
+  behind the allow list's members gate - never an unmask). "Shared with you" = `GetPlayerGalleries::sharedWith()`.
+  Profile: `GetPlayerProfile::byId()` `has_profile_galleries` EXISTS (viewer inlined, `GalleryAccess` / `GalleriesFeature`
+  via service closures - circular otherwise; `false` with the flag off) → only then `GetPlayerGalleries::onProfile()` (+1);
+  the row `gallery/_profile_row.html.twig` sits inline on the photo row's `{% endif %}` line (Live Component ids hash
+  template lines); `player_galleries` has the profile's gates. Their covers/counts = the guest listing's conditions
+  (`ProfileGalleriesParityTest`). Prompt: `ResultPhotosPublicSwitch` is the one writer of "Show to others"
+  (`SetResultPhotosPublicHandler` uses it); `ShowResultsPhotosToOthers` switches only group (a) of
+  `GalleryShareReadiness` (built from `GetGalleryManageItems` states: OnlyYou / others decide / waiting), read by the
+  handler itself; `gallery_show_photos` (GET prompt, POST `decision=show|keep` - keep writes nothing); `?prompt=1` on
+  `my_gallery` opens it (`autoshow-modal`). Reports: `ReportedContentType::Gallery` + `?proof=` (`GalleryReportProof`);
+  ONE matrix `GalleryAccess::mayReport()` / `canView()` (`opensFor()`), checked before the form renders and in the
+  handler, read for the reporter (`GetGallery::byIdFor()`); admin `admin_hide_gallery` (`hide=1|0`) →
+  `HideGalleryByModerators` / `ShowGalleryAgainByModerators` (`ModerationActionType::GalleryHidden|GalleryShownAgain`);
+  `block_by_content` (`/{_locale}/block/gallery/{id}` + proof, the same rule) → `BlockUser`, home. The blocklist page
+  shows a private blocked player as a masked row ("Hidden Puzzler" + code; `GetUserBlocks` `blocked_is_private`, only
+  with galleries on). Never kept in the apps:
+  `gallery_sharing`, `gallery_show_photos`; no pull-to-refresh: `gallery_sharing`. Guards: `GallerySharingHandlersTest`,
+  `GallerySharingFlowTest`, `ProfileGalleriesParityTest`, the G3 matrix of `GalleryAccessCanaryTest`, cases in the
+  Blocklist / PrivateProfile / CopyPhotos / HtmlEscaping canaries, `PlayerProfileQueryBudgetTest`.

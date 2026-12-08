@@ -12,6 +12,11 @@ Checks per emblem:
               canvas centre; the whole emblem (plate included) as well
   icon-size   the icon's opaque bbox, longer side, is 66-72 % of the canvas
   in-plate    the icon's farthest opaque point stays PLATE_CLEAR px inside the plate
+  canvas-box  EXEMPTION, the Marathoner only (an icon flagged canvas_box): its board is deliberately bigger than the
+              plate and clipped to it ("the puzzle is bigger than the frame", review round 3, option b), so the
+              icon-alone centring, icon-size and in-plate rules cannot hold and it is left out of the size spread.
+              Instead: nothing of it lies outside the plate, and the shapes it lists as inside_plate (the gap and the
+              loose piece) stay PLATE_CLEAR px inside the plate with their outline. Every other check applies.
   outline     every stroke of the outline layer is navy #2b3445; the outline renders at OUTLINE_PX on every emblem
               (one weight across the nine); no stroke is wider; interior lines >= 0.55 x the outline
   pieces      geometry.json is read here independently; every piece an emblem places must appear in its drawing as
@@ -20,8 +25,9 @@ Checks per emblem:
               construction exists in the tool's code
   knobs       every outlined geometry.json shape keeps a visible fill in its knobs and sockets: its narrowest
               neck (in px) is wider than the line drawn over it by at least half the outline
-  seam        a pair's shared seam is drawn once, as exactly the pieces' own cut line (the slice of pair0 between
-              its two corners on x = 100, through the same similarity)
+  seam        a pair's shared seam is drawn once, as exactly the pieces' own cut line: the slice of the parent piece's
+              geometry.json path between its two corners on the cut (pair0: x = 100; grid3x3 cell 4: x = 200), found
+              in the drawing through the SAME similarity as the parent piece itself
   palette     every colour of the shipped SVG is navy, a neutral (CIE chroma < 10: white, paper, greys, the black
               side shade) or a tint of a house hue (coral, sky, lavender, teal-aqua, sun yellow): hue within 20 deg of
               it and not darker than its floor (no mustard, no burnt orange, no muddy deep tones)
@@ -236,20 +242,28 @@ def geometry_sources():
     src.update({f"g3cell{i}": p for i, p in enumerate(g["grid3x3"]["cells"])})
     src["g3lines"] = g["grid3x3"]["lines"]
     out = {k: _ops_points(v) for k, v in src.items()}
-    # the pair's shared seam: pair0 from its corner (100, 0) to its corner (100, 100), as an open path
-    toks = re.findall(r"[MLCZ]|-?[0-9.]+", g["pair"]["paths"][0])
+    # shared seams, in their parent piece's own coordinates: pair0 from its corner (100, 0) to (100, 100); grid3x3
+    # cell 4 from its corner (200, 100) to (200, 200) (its cut line with cell 5)
+    out["pairseam"] = _ops_points(_slice(g["pair"]["paths"][0], (100.0, 0.0), (100.0, 100.0)))
+    out["g3seam45"] = _ops_points(_slice(g["grid3x3"]["cells"][4], (200.0, 100.0), (200.0, 200.0)))
+    return out
+
+
+SEAM_OF = {"pair0": "pairseam", "g3cell4": "g3seam45"}       # parent piece source -> its seam source
+
+
+def _slice(d, a, b):
+    """The open sub-path of an absolute M/L/C path from its vertex a to its vertex b."""
     cmds, cur = [], None
-    for t in toks:
+    for t in re.findall(r"[MLCZ]|-?[0-9.]+", d):
         if t.isalpha():
             cur = [t]
             cmds.append(cur)
         else:
             cur.append(float(t))
-    i0 = next(i for i, c in enumerate(cmds) if c[-2:] == [100.0, 0.0])
-    i1 = next(i for i, c in enumerate(cmds) if c[-2:] == [100.0, 100.0])
-    seam = "M100 0" + "".join(c[0] + " ".join(f"{v:g}" for v in c[1:]) for c in cmds[i0 + 1:i1 + 1])
-    out["pairseam"] = _ops_points(seam)
-    return out
+    i0 = next(i for i, c in enumerate(cmds) if c[-2:] == list(a))
+    i1 = next(i for i, c in enumerate(cmds) if c[-2:] == list(b))
+    return f"M{a[0]:g} {a[1]:g}" + "".join(c[0] + " ".join(f"{v:g}" for v in c[1:]) for c in cmds[i0 + 1:i1 + 1])
 
 
 def similarity(src_pts, pts):
@@ -332,9 +346,14 @@ def main(argv=None):
             if len(found.get(src, ())) < want:
                 bad(f"{want} piece(s) from geometry.json {src} placed, but only {len(found.get(src, ()))} found in "
                     f"the drawing as an exact scaled/rotated/translated copy")
-        for name, *_ in pieces.SUBPATHS:
-            if len(found.get("pairseam", ())) < 1:
-                bad(f"the seam '{name}' is not the pair's own cut line")
+        srcs = {name: src for name, src, _, _ in pieces.USED}
+        for name, parent, *_ in pieces.SUBPATHS:
+            psrc = srcs.get(parent)
+            seam_src = SEAM_OF.get(psrc)
+            same = any(abs(complex(*u[:2]) - complex(*v[:2])) < 2e-3 and abs(complex(*u[2:]) - complex(*v[2:])) < 0.05
+                       for u in found.get(seam_src, ()) for v in found.get(psrc, ()))
+            if not seam_src or not same:
+                bad(f"the seam '{name}' is not the own cut line of '{parent}' ({psrc}) in the same place")
         del pieces.SUBPATHS[:]
         offenders = palette_offenders(svg)
         if offenders:
@@ -362,15 +381,31 @@ def main(argv=None):
         r["icon_side_pct"] = round(max(w, h) / kit.CANVAS * 100, 1)
         r["icon_bbox_px"] = [int(w), int(h)]
         r["icon_area_pct"] = round(float(ia.mean()) * 100, 1)
-        if max(off) > CENTRE_TOL * kit.CANVAS:
-            bad(f"icon off centre by {r['icon_centre_off_pct']} %")
-        if not SIDE_RANGE[0] * 100 <= r["icon_side_pct"] <= SIDE_RANGE[1] * 100:
-            bad(f"icon longer side {r['icon_side_pct']} % outside 66-72 %")
         ys, xs = np.nonzero(ia)
         far = float(np.sqrt((xs + 0.5 - c) ** 2 + (ys + 0.5 - c) ** 2).max())
         r["icon_farthest_px"] = round(far, 1)
-        if far > plate_px - kit.PLATE_CLEAR:
-            bad(f"icon leaves the plate: farthest point {far:.0f} px > {plate_px - kit.PLATE_CLEAR:.0f} px")
+        if getattr(icon, "canvas_box", False):
+            # EXEMPTION (see the docstring, "canvas-box"): the Marathoner's board is bigger than the plate on
+            # purpose and clipped to it, so centring, icon size and in-plate are replaced by: nothing outside the
+            # plate, and its listed inner shapes (the gap, the loose piece) PLATE_CLEAR inside it with their outline
+            r["canvas_box"] = True
+            if far > plate_px + 1.0:
+                bad(f"canvas-box icon reaches outside the plate: farthest point {far:.0f} px > {plate_px:.0f} px")
+            px = kit.CANVAS / 100.0
+            for shape in getattr(icon, "inside_plate", []):
+                pts = [(cmd[k], cmd[k + 1]) for cmd in shape.c if cmd[0] in "MLC" for k in range(1, len(cmd), 2)]
+                inner = max(math.hypot(x - 50.0, y - 50.0) for x, y in pts) * px + kit.OUTLINE_PX / 2
+                r.setdefault("inside_plate_px", []).append(round(inner, 1))
+                if inner > plate_px - kit.PLATE_CLEAR:
+                    bad(f"an inner shape of the canvas-box icon reaches {inner:.0f} px > "
+                        f"{plate_px - kit.PLATE_CLEAR:.0f} px")
+        else:
+            if max(off) > CENTRE_TOL * kit.CANVAS:
+                bad(f"icon off centre by {r['icon_centre_off_pct']} %")
+            if not SIDE_RANGE[0] * 100 <= r["icon_side_pct"] <= SIDE_RANGE[1] * 100:
+                bad(f"icon longer side {r['icon_side_pct']} % outside 66-72 %")
+            if far > plate_px - kit.PLATE_CLEAR:
+                bad(f"icon leaves the plate: farthest point {far:.0f} px > {plate_px - kit.PLATE_CLEAR:.0f} px")
         # outline: one navy, one weight
         st = outline_strokes(master)
         widths = [w_ for kind, w_, _ in st if kind == "stroke"]
@@ -395,10 +430,12 @@ def main(argv=None):
         print(f"{key:<15}{r['icon_side_pct']:>7}{'x'.join(map(str, r['icon_bbox_px'])):>11}{r['icon_area_pct']:>8}"
               f"{str(r['icon_centre_off_pct']):>14}{r['icon_farthest_px']:>8}{r['outline_px']:>9}"
               f"{r['interior_min_px']:>9}{r['svg_kb']:>8}{r['webp_kb']:>8}{r['png_kb']:>8}")
-    sides = [r["icon_side_pct"] for r in report.values() if "icon_side_pct" in r]
+    sides = [r["icon_side_pct"] for r in report.values() if "icon_side_pct" in r and not r.get("canvas_box")]
     if sides and max(sides) - min(sides) > SIDE_SPREAD:
         fails.append(f"icon sizes not consistent: {min(sides)}-{max(sides)} % (spread > {SIDE_SPREAD} points)")
-    print(f"icon longer side {min(sides)}-{max(sides)} % (range 66-72 %, spread <= {SIDE_SPREAD:g}); "
+    print(f"icon longer side {min(sides)}-{max(sides)} % (range 66-72 %, spread <= {SIDE_SPREAD:g}; canvas-box "
+          f"exempt: {', '.join(k for k, r in report.items() if r.get('canvas_box')) or '-'}, its inner shapes at "
+          f"{[r.get('inside_plate_px') for r in report.values() if r.get('canvas_box')]} px); "
           f"plate radius {plate_px:.0f} px, "
           f"limit {plate_px - kit.PLATE_CLEAR:.0f} px")
     placed = {k: r["pieces"] for k, r in report.items() if r.get("pieces")}

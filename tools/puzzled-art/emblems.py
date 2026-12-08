@@ -14,9 +14,8 @@ fill, and never a socket filled navy.
 import math
 
 import pieces
-from kit import (NAVY, Icon, Path, SW, arc, circle, clip_in, clock, fit, join, light, line, polyline,  # noqa: F401
+from kit import (NAVY, PLATE_R, Icon, Path, SW, arc, circle, clip_in, clock, fit, join, light, line, polyline,  # noqa: F401
                  reverse, rot, round_poly, rrect)
-from icons.draw import replay_arrow
 
 
 def ellipse(cx, cy, rx, ry):
@@ -44,12 +43,16 @@ def sparkle(cx, cy, r, k=0.36):
     return p.Z()
 
 
+PIECE_MID = (55.8, 44.2)     # the middle of geometry.json's single piece WITH its knobs (top and right): centring it
+
 HL_SEG = {   # one short straight highlight per piece, along its top edge, in the source's units: (edge y, x from, x to)
     "single": (20.0, 20.0, 42.8),               # top edge up to the knob's neck
     "pair0": (0.0, 0.0, 100.0),
     "pair1": (0.0, 100.0, 200.0),
     "board": (0.0, 0.0, 300.0),
     "grid8": (200.0, 200.0, 238.0),             # up to the socket's neck
+    "g3cell4": (100.0, 100.0, 138.0),           # grid3x3 cell 4: top edge up to its socket's neck
+    "g3cell5": (100.0, 200.0, 238.0),           # grid3x3 cell 5: top edge up to its knob's neck
 }
 
 
@@ -73,54 +76,97 @@ def perfectionist():
                     "short straight highlight; a coral 'again' arrow (a 270 deg loop with a filled triangle head) at "
                     "its top right, clear of the piece by a stroke width; a white shine at the top left")
     pc = pieces.piece("single", scale=0.80, at=(42.0, 58.0), name="polished piece")
-    loop = replay_arrow(94.0, 16.0, 12.5, 23.0, 240.0, 510.0, 5.5, 40.0)
+    w = LOOP_W
+    loop = loop_arrow(LOOP_C[0], LOOP_C[1], LOOP_R_IN, LOOP_R_IN + w, 245.0, 490.0, 0.6 * w, 2.0 * w)
     lit_piece(ic, pc, "acc", "piece-in")
     ic.fill("face", loop, "coral")
-    shine = sparkle(12.0, 22.0, 8.0)
+    shine = sparkle(67.0, 35.0, 12.0)
+    ic.clip_out("shine", shine)
     ic.fill("accent", shine, "#ffffff")
     ic.line(loop)
-    ic.line(pc)
+    ic.line(pc, clip="shine")
     ic.line(shine, width=3.4)
     return ic
 
 
+LOOP_W = 13.6                    # the arrow band: 1.3 x round 3's 10.5
+LOOP_R_IN = 14.0
+LOOP_C = (100.0, 10.0)
+
+
+def loop_arrow(cx, cy, r_in, r_out, a0, a1, barb, depth):
+    """A thick circular 'again' arrow as ONE closed outline (the muscle_memory badge's construction, replay_arrow):
+    the annular band from clock angle a0 clockwise to a1, then an isosceles head whose base is the radius at a1
+    (perpendicular to the band's end tangent), standing `barb` beyond both edges of the band, and whose tip lies
+    `depth` along that tangent from the band's middle - straight, not bent onto the curve."""
+    from shapely.geometry import Polygon
+    from icons.draw import shapely_path
+    rm = (r_in + r_out) / 2
+    n = max(8, int(abs(a1 - a0) / 3))
+    t = math.radians(a1)
+    mx, my = clock(cx, cy, rm, a1)
+    tip = (mx + depth * math.cos(t), my + depth * math.sin(t))
+    pts = [clock(cx, cy, r_out, a0 + (a1 - a0) * i / n) for i in range(n + 1)]
+    pts += [clock(cx, cy, r_out + barb, a1), tip, clock(cx, cy, r_in - barb, a1)]
+    pts += [clock(cx, cy, r_in, a1 - (a1 - a0) * i / n) for i in range(n + 1)]
+    return shapely_path(Polygon(pts).buffer(1.2, join_style="round").buffer(-1.2, join_style="round"))
+
+
 # =============================================================================================== weekender
 def weekender():
-    ic = Icon("pz-weekender", "The Weekend Puzzler - the weekend columns of a calendar under the sun", symmetric=False,
-              notes="a wide calendar page (sky header, two navy binder rings, white page) with a 7-column grid of "
-                    "chunky day cells; the last two columns (Saturday, Sunday) in coral; a round yellow sun with "
-                    "separate rounded rays, clear of the page, above its top-right corner")
-    x0, x1, y0, yh, y1, rc = 8.0, 80.0, 32.0, 45.0, 88.0, 8.0
+    ic = Icon("pz-weekender", "The Weekend Puzzler - a weekend calendar block with a piece, under a rising sun",
+              symmetric=False,
+              notes="a wide calendar page (sky header, two navy binder rings, white page): pale weekday cells and ONE "
+                    "tall coral weekend block over all rows carrying a big white jigsaw piece (geometry.json, about "
+                    "a third of the page's width, unoutlined); a yellow sun rising behind the page's top-right "
+                    "corner, its eight rays plain navy strokes - the corner hides the lower ones")
+    x0, x1, y0, yh, y1, rc = WK_PAGE
     page_outline = round_poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], [rc, rc, rc, rc])
     ic.clip_out("page", page_outline)
-    sx, sy, sr = 88.0, 17.0, 10.0
-    rays = [rrect(*clock(sx, sy, sr + 8.5, a), 6.6, 9.5, 3.3, a) for a in (270, 315, 0, 45, 90, 135)]
+    sx, sy, sr = WK_SUN
     sun = circle(sx, sy, sr)
-    for r_ in rays:
-        ic.fill("face", r_, "yellow")
-    ic.fill("accent", sun, "acc")
+    # the sun sits BEHIND the page: drawn first in the face layer, so the page's own fill hides its lower left
+    ic.fill("face", sun, "acc")
     clip_in(ic, "sun-in", sun)
-    light(ic, "accent", sun, tl={"thresh": 0.5}, glint=False, shade=False, clip="sun-in")
+    light(ic, "face", sun, tl={"thresh": 0.5}, glint=False, shade=False, clip="sun-in")
     head = round_poly([(x0, yh), (x0, y0), (x1, y0), (x1, yh)], [0, rc, rc, 0])
     page = round_poly([(x0, yh), (x1, yh), (x1, y1), (x0, y1)], [0, 0, rc, rc])
     ic.fill("face", page, "paper")
     ic.fill("face", head, "sky")
-    cols, rows = 7, 3
-    gx0, gx1, gy0, gy1, gap = x0 + 5.0, x1 - 5.0, yh + 5.0, y1 - 5.5, 2.4
-    cw = (gx1 - gx0 - gap * (cols - 1)) / cols
+    gx0, gx1, gy0, gy1, gap, bw = x0 + 5.0, x1 - 5.0, yh + 5.0, y1 - 5.5, 2.4, WK_BLOCK_W
+    cols, rows = 5, 3
+    cw = (gx1 - bw - gap - gx0 - gap * (cols - 1)) / cols
     ch = (gy1 - gy0 - gap * (rows - 1)) / rows
     for j in range(rows):
         for i in range(cols):
-            cell = rrect(gx0 + cw / 2 + i * (cw + gap), gy0 + ch / 2 + j * (ch + gap), cw, ch, 1.8)
-            ic.fill("face", cell, "coral" if i >= cols - 2 else "#dfe6f3")
-    for r_ in rays:
-        ic.line(r_, width=3.0)
-    ic.line(sun)
+            ic.fill("face", rrect(gx0 + cw / 2 + i * (cw + gap), gy0 + ch / 2 + j * (ch + gap), cw, ch, 1.8), "#dfe6f3")
+    bx = gx1 - bw / 2
+    ic.fill("face", rrect(bx, (gy0 + gy1) / 2, bw, gy1 - gy0, 2.4), "coral")     # the weekend: one block
+    pr = pieces.piece("single", scale=WK_PIECE, origin=PIECE_MID, at=(bx, (gy0 + gy1) / 2), name="weekend piece")
+    ic.fill("face", pr, "#ffffff", opacity=0.96, cls="asym")
+    ic.line(sun, clip="page")
+    for a in WK_RAYS:                                          # eight rays; the page hides the ones behind it
+        r0, r1 = sr + WK_RAY_GAP, sr + WK_RAY_GAP + WK_RAY_LEN
+        if a in WK_HIDDEN:
+            continue
+        ic.line(line(*clock(sx, sy, r0, a), *clock(sx, sy, r1, a)), width=WK_RAY_W)
     ic.line(page_outline)
     ic.line(line(x0, yh, x1, yh))
-    for rx in (26.0, 62.0):
+    for rx in WK_RINGS:
         ic.ink(rrect(rx, y0, 5.6, 12.0, 2.8))
     return ic
+
+
+WK_PAGE = (4.0, 86.0, 34.0, 47.0, 90.0, 8.0)        # x0, x1, y0 (top), yh (header line), y1, corner radius
+WK_SUN = (84.0, 32.0, 12.5)
+WK_RAY_W, WK_RAY_LEN = 3.6, 7.0
+WK_RAY_GAP = 9.4                 # sun outline half (16 px) + one outline width of air (32 px) + the ray's cap (13 px)
+                                 # at this drawing's ~6.6 px per unit (strokes do not scale with fit)
+WK_RAYS = tuple(22.5 + 45.0 * k for k in range(8))
+WK_HIDDEN = (202.5, 247.5)       # these two lie wholly behind the page; the other six wholly outside it, clear
+                                 # of its outline (qa.py's outline gap check)
+WK_RINGS = (20.0, 46.0)
+WK_BLOCK_W, WK_PIECE = 32.0, 0.36
 
 
 # =============================================================================================== explorer
@@ -171,30 +217,35 @@ def ticket_stub(xs, y0, x1, y1, rc, rn):
 
 def event_regular():
     ic = Icon("pz-event-regular", "The Event Regular - two admission tickets", symmetric=False,
-              notes="two admission tickets fanned from the left: the front one in the accent with a white print of "
-                    "the project's jigsaw piece (geometry.json) and a perforated pale stub; a sky ticket behind it, "
-                    "turned further up, showing its whole stub and notch - you keep coming back")
-    x0, y0, x1, y1, rc, rn = 10.0, 34.0, 86.0, 66.0, 5.0, 6.0
+              notes="two admission tickets fanned from the left: the front one in the accent with a big white print "
+                    "of the project's jigsaw piece (geometry.json) and a perforated pale stub; a sky ticket behind "
+                    "it, turned further up, its left notch wholly above the front ticket, showing its whole stub - "
+                    "you keep coming back")
+    x0, y0, x1, y1, rc, rn = 10.0, 28.0, 86.0, 72.0, 5.0, 6.5
     xs = x1 - 20.0
-    cx, cy = 48.0, 50.0
-    fa, ba, piv = -3.0, -22.0, (16.0, 66.0)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    fa, piv = -3.0, (16.0, 70.0)
+    bdx, bdy, ba = EV_BACK
     F = lambda x, y: rot(x, y + 12.0, fa, *piv)                    # noqa: E731
-    B = lambda x, y: rot(x + 21.0, y + 4.0, ba, *piv)               # noqa: E731
+    B = lambda x, y: rot(x + bdx, y + bdy, ba, *piv)                # noqa: E731
     front = ticket_shape(x0, y0, x1, y1, rc, rn).mapped(F)
     fstub = ticket_stub(xs, y0, x1, y1, rc, rn).mapped(F)
     back = ticket_shape(x0, y0, x1, y1, rc, rn).mapped(B)
     bstub = ticket_stub(xs, y0, x1, y1, rc, rn).mapped(B)
-    # what hides the back ticket: the front ticket WITH its notches filled, so no sliver of the back ticket shows
-    # through a notch and the back outline never meets the front outline inside a notch
-    cover = rrect(cx, cy, x1 - x0, y1 - y0, rc).mapped(F)
+    # what hides the back ticket: the front ticket WITH its notches filled, grown by (a hair less than) half the
+    # rendered outline, so the back ticket's lines end on the OUTER edge of the front outline, not on its middle
+    e = EV_COVER_GROW
+    cover = rrect(cx, cy, x1 - x0 + 2 * e, y1 - y0 + 2 * e, rc + e).mapped(F)
     ic.clip_out("cover", cover)
     ic.fill("face", back, "sky", clip="cover")
     ic.fill("face", bstub, "sky-pale", clip="cover")
     ic.fill("accent", front, "acc")
     ic.fill("accent", fstub, "acc-pale")
     clip_in(ic, "front-in", front)
-    light(ic, "accent", front, tl={"thresh": 0.5, "trim": 0.10}, glint=False, shade=False, clip="front-in")
-    pr = pieces.piece("single", scale=0.34, ang=fa, at=F(36.0, 52.8), name="ticket print")
+    hy = y0 + 4.2                                                # one straight highlight, ending before the perforation
+    ic.hl("accent", line(*F(x0 + rc + 1.0, hy), *F(xs - 6.0, hy)), width=2.0, clip="front-in")
+    pr = pieces.piece("single", scale=EV_PIECE, ang=fa, origin=PIECE_MID, at=F((x0 + xs) / 2, cy),
+                      name="ticket print")
     ic.fill("accent", pr, "#ffffff", opacity=0.96, cls="asym")
     ic.line(back, clip="cover")
     for k in range(5):                                           # perforations: navy dots (behind: clipped)
@@ -206,41 +257,38 @@ def event_regular():
     return ic
 
 
+EV_BACK = (21.0, 4.0, -22.0)     # the back ticket: shift x, shift y, turn (about the shared pivot)
+EV_PIECE = 0.44                  # 1.3 x round 3's 0.34
+EV_COVER_GROW = 2.0              # drawing units: the 32 px outline's half is 16 px = 2.1 units here (fit 0.82 x 9.2 px)
+
+
 # =============================================================================================== no_peeking
 def no_peeking():
-    ic = Icon("pz-no-peeking", "The No-Peeker - a puzzle box with a blindfold over its picture", symmetric=False,
-              notes="a puzzle box seen straight on: a coral lid whose picture panel (no frame line) shows a tiny "
-                    "landscape - a sun and a teal hill on a pale sky; a lavender blindfold strip tied across the "
-                    "panel carries a big closed eye (about 60 % of the lid width, three thick lashes); the sky "
-                    "bottom box shows under the lid")
+    ic = Icon("pz-no-peeking", "The No-Peeker - a puzzle box picture under a blindfold", symmetric=False,
+              notes="a puzzle box lid seen straight on: a coral frame whose picture panel (no frame line) shows one "
+                    "big teal hill on a pale sky; a tall lavender blindfold strip tied across the panel carries a "
+                    "wide closed eye (about 70 % of the strip) with three thick lashes")
     lid = rrect(50.0, 44.0, 88.0, 66.0, 6.0)                     # x 6..94, y 11..77
-    base = polyline([(11.0, 70.0), (89.0, 70.0), (89.0, 86.0), (11.0, 86.0)], closed=True)
     panel = rrect(50.0, 44.0, 74.0, 52.0, 3.0)                   # x 13..87, y 18..70: colour edge only
-    ba = 4.0                                                     # the blindfold's tilt (clockwise)
-    B = lambda x, y: rot(x, y, ba, 50.0, 46.0)                   # noqa: E731
-    band = rrect(50.0, 46.0, 96.0, 23.0, 5.0, ba)
-    hill = Path().M(10.0, 74.0).L(10.0, 64.0).C(20.0, 55.0, 38.0, 52.0, 50.0, 59.0).C(60.0, 64.0, 66.0, 68.0, 70.0, 74.0).Z()
-    sun = circle(73.0, 25.0, 5.5)
-    ic.clip_out("lid", lid)
+    ba, bh, by = 4.0, NP_BAND_H, NP_BAND_Y                                     # the blindfold's tilt (clockwise) and height
+    B = lambda x, y: rot(x, y, ba, 50.0, by)                   # noqa: E731
+    band = rrect(50.0, by, 96.0, bh, 5.0, ba)
+    hill = Path().M(10.0, 74.0).L(10.0, 66.0).C(22.0, 56.0, 42.0, 54.0, 58.0, 60.0).C(70.0, 64.0, 82.0, 69.0, 92.0, 74.0).Z()
     ic.clip_out("band", band)
-    base_u = polyline([(11.0, 77.0), (11.0, 86.0), (89.0, 86.0), (89.0, 77.0)])   # the base below the lid
     clip_in(ic, "panel", panel)
-    ic.fill("accent", base, "acc", clip="lid")
     ic.fill("face", lid, "coral")
     ic.fill("face", panel, "sky-pale")
     ic.fill("face", hill, "teal-deep", clip="panel")
-    ic.fill("face", sun, "yellow", clip="panel")
     clip_in(ic, "lid-in", lid)
     ic.hl("accent", line(12.5, 15.5, 40.0, 15.5), width=2.0, clip="lid-in")
     ic.fill("face", band, "lavender")
-    ic.line(base_u)
     ic.line(lid, clip="band")
     ic.line(band)
-    hw, sag, ey = 25.0, 8.0, -5.0                                # the eye in the band's frame (centre 50, 47)
+    hw, sag, ey = NP_EYE_HW, NP_EYE_SAG, NP_EYE_Y                 # the eye in the band's frame (centre 50, by)
     p0, p1, p2, p3 = (-hw, ey), (-hw * 0.45, ey + sag * 1.33), (hw * 0.45, ey + sag * 1.33), (hw, ey)
-    pts = [B(50.0 + x, 46.0 + y) for x, y in (p0, p1, p2, p3)]
+    pts = [B(50.0 + x, by + y) for x, y in (p0, p1, p2, p3)]
     ic.line(Path().M(*pts[0]).C(*pts[1], *pts[2], *pts[3]))
-    for t in (0.22, 0.5, 0.78):                                  # three thick lashes
+    for t in (0.24, 0.5, 0.76):                                  # three thick lashes: navy capsules on the lid line
         bx = (1 - t) ** 3 * p0[0] + 3 * (1 - t) ** 2 * t * p1[0] + 3 * (1 - t) * t ** 2 * p2[0] + t ** 3 * p3[0]
         by_ = (1 - t) ** 3 * p0[1] + 3 * (1 - t) ** 2 * t * p1[1] + 3 * (1 - t) * t ** 2 * p2[1] + t ** 3 * p3[1]
         ddx = 3 * (1 - t) ** 2 * (p1[0] - p0[0]) + 6 * (1 - t) * t * (p2[0] - p1[0]) + 3 * t ** 2 * (p3[0] - p2[0])
@@ -249,33 +297,49 @@ def no_peeking():
         nx, ny = -ddy / dl, ddx / dl
         if ny < 0:
             nx, ny = -nx, -ny
-        ic.line(line(*B(50.0 + bx + nx * 2.2, 46.0 + by_ + ny * 2.2), *B(50.0 + bx + nx * 4.9, 46.0 + by_ + ny * 4.9)),
-                width=4.0)
+        r0, r1 = 1.0, 1.0 + NP_LASH_LEN                          # from on the lid line out to its tip
+        mx, my = bx + nx * (r0 + r1) / 2, by_ + ny * (r0 + r1) / 2
+        lash = rrect(*B(50.0 + mx, by + my), NP_LASH_W, r1 - r0 + NP_LASH_W, NP_LASH_W / 2,
+                     ba + math.degrees(math.atan2(nx, -ny)) + 180.0)
+        ic.ink(lash)
     return ic
+
+
+NP_BAND_H, NP_BAND_Y = 30.0, 42.0     # 1.3 x round 3's 23; a little higher, so the hill shows below it
+NP_EYE_HW, NP_EYE_SAG, NP_EYE_Y = 33.5, 10.0, -7.5     # the eye: 67 of the strip's 96 (70 %)
+NP_LASH_W, NP_LASH_LEN = 5.6, 4.2                       # lashes: ink capsules 1.4 x as thick as round 3's 4.0 strokes,
+                                                        # 1.5 x as long overall
 
 
 # =============================================================================================== team_player
 def team_player():
     ic = Icon("pz-team-player", "The Team Player - two jigsaw pieces clicking together", symmetric=False,
-              notes="the project's pair (geometry.json): two pieces of a 2 x 1 puzzle that fit, coral and the "
-                    "accent, joined along ONE shared seam (the pieces' own cut line, drawn once), tilted up to the "
-                    "right; two small white sparkles at its outer corners - a good match")
-    s, ang, c = 0.40, -14.0, (50.0, 54.0)
-    left = pieces.piece("pair0", scale=s, ang=ang, origin=(100.0, 50.0), at=c, name="left piece")
-    right = pieces.piece("pair1", scale=s, ang=ang, origin=(100.0, 50.0), at=c, name="right piece")
-    # pair0 = M0 0 L100 0 | L100 38 C.. L100 100 | L0 100 Z: commands 2..4 are the cut line between the pieces
-    seam = pieces.sub(left, 2, 5, "seam", "left piece")
-    lit_piece(ic, left, "coral", "left-in", layer="face", seg="pair0")
-    lit_piece(ic, right, "acc", "right-in", seg="pair1")
-    P = lambda x, y: rot(c[0] + (x - 100.0) * s, c[1] + (y - 50.0) * s, ang, *c)      # noqa: E731
-    border = polyline([P(0, 0), P(200, 0), P(200, 100), P(0, 100)], closed=True)      # the pair's outer border
+              notes="two side-by-side pieces of the project's 3 x 3 puzzle (geometry.json grid3x3, middle row: "
+                    "cells 4 and 5), coral and the accent, joined along ONE shared seam (their own cut line, drawn "
+                    "once); each keeps its other knobs and sockets, so the pair reads as jigsaw pieces first; "
+                    "tilted slightly up to the right, filling three quarters of the plate's width")
+    s_, ang, c = TP_SCALE, TP_ANG, (50.0, 50.0)
+    o = (200.0, 150.0)                                           # the middle of the pair: on the seam
+    left = pieces.piece("g3cell4", scale=s_, ang=ang, origin=o, at=c, name="left piece")
+    right = pieces.piece("g3cell5", scale=s_, ang=ang, origin=o, at=c, name="right piece")
+    # cell 4 = M100 100 L138 100 C.. L162 100 L200 100 | L200 138 C.. L200 162 L200 200 | L162 200 ...: commands
+    # 4..6 are the cut line between cells 4 and 5 (x = 200), from corner (200, 100) to corner (200, 200)
+    seam = pieces.sub(left, 4, 7, "seam", "left piece")
+    lit_piece(ic, left, "coral", "left-in", layer="face", seg="g3cell4")
+    lit_piece(ic, right, "acc", "right-in", seg="g3cell5")
+    # the pair's outer border, from the cells' own commands: cell 5 from the seam's top corner round to its bottom
+    # corner, then cell 4 from there round to the top corner (the seam itself is drawn once, above)
+    L, R = left.c, right.c
+    border = Path().M(*R[0][-2:])
+    for cmd in R[1:7] + L[7:12] + [["L", *L[0][-2:]]] + L[1:4]:
+        border.c.append(list(cmd))
+    border.Z()
     ic.line(seam, width=3.4)
     ic.line(border)
-    for x, y in ((-30.0, -16.0), (230.0, 116.0)):              # two small sparkles at the outer corners
-        sp = sparkle(*P(x, y), 6.5)
-        ic.fill("accent", sp, "#ffffff")
-        ic.line(sp, width=3.2)
     return ic
+
+
+TP_SCALE, TP_ANG = 0.40, -8.0
 
 
 # =============================================================================================== zen
@@ -344,33 +408,52 @@ def steady():
 
 # =============================================================================================== marathoner
 def marathoner():
-    ic = Icon("pz-marathoner", "The Marathoner - a big puzzle, one piece to go", symmetric=False,
-              notes="a big 3 x 3 jigsaw (geometry.json grid3x3) seen from above, nearly finished: one flat sky "
-                    "board with its cut lines drawn once, its bottom-right cell empty; that cell's own piece, in "
-                    "coral and outlined at its siblings' cut-line weight, lies beside the board, flat and slightly "
-                    "turned, clear of it - the last piece of a long haul")
-    g, gx, gy = 0.25, 4.0, 4.0
+    ic = Icon("pz-marathoner", "The Marathoner - a puzzle bigger than the frame, one piece to go", symmetric=False,
+              notes="a big 3 x 3 jigsaw (geometry.json grid3x3) seen from above, larger than the plate: it runs off "
+                    "the plate's top and left edges and is cut by them, so only its bottom-right part shows; flat "
+                    "sky board, its cut lines drawn once; its bottom-right cell is empty and that cell's own piece, "
+                    "in coral, lies over the gap, slightly turned and shifted - the last piece of a long haul")
+    ic.canvas_box = True                       # drawn in canvas units: 100 = 1024 px, the plate = circle(50, 50, 48)
+    pr = PLATE_R * 100.0
+    g = MA_CELL / 100.0
+    gx = gy = 50.0 + MA_EDGE - 3.0 * MA_CELL                     # the board's top-left corner (off the plate)
     G = lambda x, y: (gx + x * g, gy + y * g)                    # noqa: E731
+    disc = circle(50.0, 50.0, pr)
     cuts = pieces.piece("g3lines", scale=g, origin=(0.0, 0.0), at=(gx, gy), name="board cut lines")
-    loose = pieces.piece("g3cell8", scale=g, ang=-10.0, origin=(250.0, 250.0),
-                         at=G(250.0 + 48.0, 250.0 + 30.0), name="last piece")
+    ldx, ldy, lang = MA_LOOSE
+    loose = pieces.piece("g3cell8", scale=g, ang=lang, origin=(250.0, 250.0), at=G(250.0 + ldx / g, 250.0 + ldy / g),
+                         name="last piece")
     # the board's silhouette: the outer square without the bottom-right cell, following that cell's own cut line
-    # (geometry.json grid3x3 cell 8 = M200 200 | L238 200 C.. L300 200 | L300 300 L200 300 | L200 262 C.. | Z)
-    hole = pieces.place("g3cell8", scale=g, origin=(0.0, 0.0), at=(gx, gy)).c
+    # (geometry.json grid3x3 cell 8 = M200 200 | L238 200 C.. L300 200 | L300 300 L200 300 | L200 262 C.. | Z);
+    # ONE closed outline at the outline weight (no line ends, so no caps at the gap's corners)
+    hole = pieces.place("g3cell8", scale=g, origin=(0.0, 0.0), at=(gx, gy))
     border = Path().M(*G(300.0, 200.0)).L(*G(300.0, 0.0)).L(*G(0.0, 0.0)).L(*G(0.0, 300.0)).L(*G(200.0, 300.0))
     sil = Path().extend(border)
-    for c in hole[6:8] + [["L", *G(200.0, 200.0)]] + hole[1:4]:
+    for c in hole.c[6:8] + [["L", *G(200.0, 200.0)]] + hole.c[1:4]:
         sil.c.append(list(c))
     sil.Z()
-    ic.fill("accent", sil, "acc")
-    clip_in(ic, "b-in", sil)
-    ic.hl("accent", line(*G(19.0, 19.0), *G(150.0, 19.0)), width=2.0, clip="b-in")
-    lit_piece(ic, loose, "coral", "loose-in", seg="grid8")
-    ic.line(cuts, width=2.6)                                     # every cut line once (the empty cell's edges too)
-    ic.line(border)                                              # the board's outer border, at the outline weight
-    ic.line(loose, width=3.2)                                    # a piece of the same puzzle: its siblings' weight
+    clip_in(ic, "disc", disc)
+    clip_in(ic, "board-vis", Path().extend(disc).extend(loose))  # evenodd: the plate minus the loose piece
+    ic.fill("accent", sil, "acc", clip="disc")
+    # the one highlight: inside the loose piece only, along its top edge from the corner to before its socket
+    # (canvas units: the outline is 3.125 units here, not illus.SW, so lit_piece's insets do not apply)
+    ic.fill("accent", loose, "coral")
+    clip_in(ic, "loose-in", loose)
+    f = loose.src_map
+    ins = (MA_OUTLINE / 2 + 0.7 + 0.9) / g                     # half the outline + half the highlight + a gap
+    ic.hl("accent", line(*f(200.0 + ins + 0.6 / g, 200.0 + ins), *f(238.0 - (MA_OUTLINE + 0.7) / g, 200.0 + ins)),
+          width=2.0, clip="loose-in")
+    ic.line(cuts, width=2.6, clip="board-vis")                   # every cut line once
+    ic.line(sil, clip="board-vis")                               # the board's edge and the gap, outline weight
+    ic.line(loose)
+    ic.inside_plate = [loose, hole]                              # qa.py: these stay PLATE_CLEAR inside the plate
     return ic
 
+
+MA_CELL = 28.0                   # a cell, in canvas units (287 px: 29 % of the plate's width)
+MA_EDGE = 18.0                   # the board's right and bottom edges, from the plate's centre
+MA_LOOSE = (12.0, 11.0, -12.0)     # the loose piece: shifted off its gap (x, y) and turned
+MA_OUTLINE = 32.0 / 10.24        # the 32 px outline in canvas units
 
 
 EMBLEMS = {  # PuzzledPersonality key -> drawing function (the ONE list; build.py and qa.py read it), enum order
@@ -387,5 +470,8 @@ EMBLEMS = {  # PuzzledPersonality key -> drawing function (the ONE list; build.p
 
 
 def draw(key):
-    icon, _ = fit(EMBLEMS[key]())
+    icon = EMBLEMS[key]()
+    if getattr(icon, "canvas_box", False):           # drawn in canvas units already (kit.placement): never fitted
+        return icon
+    icon, _ = fit(icon)
     return icon

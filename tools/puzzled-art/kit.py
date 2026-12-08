@@ -149,7 +149,13 @@ def placement(icon, raw=None):
     """(px per icon unit, stroke factor): the fitted icon (bbox longer side 80 units, centred on 50/50) scaled to its
     optical size, then, if a corner of it would come closer than PLATE_CLEAR to the plate's edge, scaled down just
     enough to stay inside (measured on the rendered icon); every stroke rescaled so the 4.5-unit outline renders at
-    OUTLINE_PX."""
+    OUTLINE_PX.
+
+    An icon flagged `canvas_box` (the Marathoner: a board deliberately bigger than the plate, clipped to it) is not
+    fitted: its 100-unit box IS the canvas (10.24 px per unit, the plate = circle(50, 50, 100 * PLATE_R))."""
+    if getattr(icon, "canvas_box", False):
+        s = CANVAS / 100.0
+        return s, OUTLINE_PX / (SW * s)
     s = icon_side(icon) * CANVAS / illus.FIT
     if raw is not None:
         limit = PLATE_R * CANVAS - PLATE_CLEAR - 0.5

@@ -14,15 +14,15 @@ public/img/puzzled/emblems/<key>.webp   512 x 512 (cwebp -q 90 -m 6 -alpha_q 100
 
 | key | name (en) | emblem | accent |
 |---|---|---|---|
-| perfectionist | The Polisher | a big jigsaw piece with one short straight highlight, a coral 270° "again" arrow with a filled triangle head clear of it at the top right, a white shine at the top left | lavender |
-| weekender | The Weekend Puzzler | a calendar page with a 7-column grid of day cells, the last two columns coral, a round sun with separate rays above its top-right corner, clear of the page | yellow |
+| perfectionist | The Polisher | a big jigsaw piece with one short straight highlight and a white sparkle on its top-right corner; a thick coral "again" arrow clear of it at the top right, band and isosceles head ONE closed outline (`loop_arrow`) | lavender |
+| weekender | The Weekend Puzzler | a calendar page: pale weekday cells and ONE tall coral weekend block over all rows carrying a big white jigsaw piece (unoutlined, about a third of the page's width); a sun rising behind the page's top-right corner, its rays plain navy strokes | yellow |
 | explorer | The Explorer | a plain round compass, a two-colour needle pointing straight north (coral north, sky south), a star point at north | teal |
-| event_regular | The Event Regular | two admission tickets fanned from the left, the front one with a large white jigsaw-piece print, the back one's end and stub showing | coral |
-| no_peeking | The No-Peeker | a puzzle box seen straight on: a coral lid whose picture (a sun and a teal hill, no frame line) is covered by a lavender blindfold strip carrying a big closed eye; the sky bottom box under it | sky |
-| team_player | The Team Player | the two pieces of the `pair` (2:1, as the JSON has it), one shared seam, tilted, two small sparkles at its outer corners | lavender |
+| event_regular | The Event Regular | two admission tickets fanned from the left, the front one with a big white jigsaw-piece print filling most of its body, the back one's stub showing (its left notch wholly hidden) | coral |
+| no_peeking | The No-Peeker | a puzzle box lid seen straight on: a coral frame whose picture (one big teal hill, no frame line) is covered by a tall lavender blindfold strip carrying a wide closed eye with three thick lashes | sky |
+| team_player | The Team Player | two side-by-side cells of `grid3x3` (cells 4 and 5), coral and lavender, one shared seam, each with its other knobs and sockets; tilted 8°, about 75 % of the plate's width | lavender |
 | zen | The Zen Puzzler | a teacup with two soft steam curls, one big yellow jigsaw piece (about the cup's height, turned 6°) beside it with a clear gap | teal |
 | steady | The Metronome | a coral pyramid metronome on a continuous lavender base, a solid navy rod behind a big sky weight, two small arcs trailing its tip | coral |
-| marathoner | The Marathoner | a big, nearly finished 3 x 3 jigsaw (`grid3x3`), one flat sky board with its bottom-right cell empty; that cell's own piece lies beside it in coral, slightly turned | sky |
+| marathoner | The Marathoner | a 3 x 3 jigsaw (`grid3x3`) bigger than the plate: it runs off the plate's top and left edges and is clipped to it; its bottom-right cell is empty, and that cell's own piece lies beside the gap in coral, slightly turned | sky |
 
 ## Build
 
@@ -82,7 +82,10 @@ $PY -B tools/puzzled-art/contact.py --src tools/puzzled-art/work/preview --dest 
    - Then the **icon**, sized optically. The longer side is 55.5 % of the canvas for a square icon and grows with
      the aspect (longer / shorter side) ^ 0.4 for tall or wide ones, capped at 66-72 % (round 3 scaled the art about
      1.2x inside the plate). If a corner of the icon would then come closer than 16 px to the plate's edge, the icon
-     is scaled down just enough (measured on the rendered icon; only the Marathoner needs it). Measured: 67.8-71.3 %.
+     is scaled down just enough (measured on the rendered icon). Measured: 67.8-71.2 %.
+   - **The one exception, the Marathoner** (`icon.canvas_box`): its board is deliberately bigger than the plate, so
+     it is not fitted. It is drawn straight in canvas units (100 units = 1024 px, the plate = circle(50, 50, 48))
+     and its board is clipped to the plate; the gap and the loose piece stay 16 px inside the plate.
    - Every stroke is rescaled so that the 4.5-unit outline renders at **32 px on every emblem**: one weight across
      the set, whatever the icon's size.
 3. **Optimise** with the badge kit's `lib/svgopt.py` (exact path re-encoding, merged defs, per-file id prefix).
@@ -124,8 +127,8 @@ the personality's accent and without a navy ring. On white it reads as a gentle 
 - **Objects only.**
   - No text or letters anywhere (the emblems serve 6 locales; qa rejects `<text>`, fonts, images, scripts and
     external references).
-  - **No speed dashes.** The only small marks are the ones the round-2 review asked for: the metronome's two arcs
-    trailing its rod tip, the tea's two steam curls, and the Team Player's two sparkles at its outer corners.
+  - **No speed dashes.** The only small marks are the ones a review asked for: the metronome's two arcs trailing
+    its rod tip, the tea's two steam curls, the sun's rays and the Polisher's one sparkle on its piece's corner.
   - No faces, no logo, no mascot.
   - The only eye is the No-Peeker's shut eye: a lid line with lashes, the way the badge set's Unboxed eye names
     "without looking at the box".
@@ -137,22 +140,22 @@ the personality's accent and without a navy ring. On white it reads as a gentle 
 ## Jigsaw pieces: one geometry source
 
 Every jigsaw piece in an emblem comes from **`geometry.json`**, used by the Polisher, the Event Regular (the ticket
-print), the Team Player, the Zen Puzzler and the Marathoner.
+print), the Weekend Puzzler (the weekend block), the Team Player, the Zen Puzzler and the Marathoner.
 - **Where it comes from.** `geometry.json` is exported by the PHP class `Services\Puzzled\JigsawGeometry`, the
   project's only source of piece shapes (PLAN §6.1: the approved prototype bezier). It is generated and guarded by
   `JigsawGeometryExportTest`, and copied here byte for byte as an input.
 - **What it holds:** `singlePiece.path` (0..100 viewBox, knobs top and right, sockets bottom and left), `pair` (two
   pieces that fit), `grid2x2` and `grid3x3` (9 cells, seed 7, row-major, plus its cut `lines`, viewBox 0 0 300 300).
-  - The Polisher, the ticket print and the Zen piece use `singlePiece`.
+  - The Polisher, the ticket print, the weekend block's piece and the Zen piece use `singlePiece`.
   - The Marathoner uses `grid3x3`: its cut `lines` drawn once over one flat board fill, the board's silhouette
-    following the empty cell's own cut line (`pieces.place`, not drawn as a piece), and that cell (`cells[8]`) as
-    the loose piece. The loose piece is outlined at the weight of its siblings' cut lines (3.2 units, like the set's
-    sparkles), not at the 4.5 outline: at the full outline its knobs close up navy at the size the whole board
-    allows inside the plate.
-  - The Team Player uses `pair`; its seam is drawn once, as the slice of `pair0` between its corners on x = 100
-    (`pieces.sub`), so it is exactly the pieces' own cut line.
-  - The Team Player's `pair`: those are the two pieces of a 2 × 1 puzzle: flat outer sides, one knob entering one
-    socket, so each piece has exactly one connector by design. It is not a simplification.
+    following the empty cell's own cut line (`pieces.place`, not drawn as a piece) as ONE closed outline at the
+    outline weight (no line ends at the gap's corners, so no cap nubs), and that cell (`cells[8]`) as the loose
+    piece, at the cells' own scale (287 px, 1.5 x round 3's) and the full outline. The board's only highlight is
+    the loose piece's.
+  - The Team Player uses `grid3x3` cells 4 and 5 (the middle row's right pair; with cells 3 and 4 the same 5 outer
+    connectors, but this pair has more knobs); its outer border is built from the two cells' own commands and its
+    seam is drawn once, as the slice of cell 4 between its corners on x = 200 (`pieces.sub`), so it is exactly the
+    pieces' own cut line. (`pair`, used up to round 3, has one connector per piece by design: it read as a bar.)
 - **How it is placed.** `pieces.piece()` parses the path and only scales, rotates and translates it. `illus.fit()`
   later applies one more uniform scale and translation to the whole icon.
 - **Never** the badge kit's `jigsaw_piece()` (the D06 knob template, a different shape: the two are never mixed),
@@ -184,7 +187,12 @@ print), the Team Player, the Zen Puzzler and the Marathoner.
   - knobs: every outlined geometry.json shape (a piece, the seam, the grid's cut lines) keeps a visible fill in its
     knobs and sockets: its narrowest neck, in px, is wider than the line over it by at least half the outline (so a
     knob never closes up navy, and pieces stay large enough to read at 48 px);
-  - the pair's seam is the pair's own cut line;
+  - a shared seam is its parent piece's own cut line, in the same place (`pair0` on x = 100, `grid3x3` cell 4 on
+    x = 200; found through the same similarity as the parent piece);
+  - **exemption, the Marathoner only** (`canvas_box`): the icon-alone centring, the 66-72 % size rule, the size
+    spread and the in-plate rule do not apply to a board that is clipped to the plate on purpose. Instead nothing
+    of it may lie outside the plate, and its gap and loose piece (`icon.inside_plate`) stay 16 px inside the plate
+    with their outline;
   - the SVG on disk is exactly what the code makes now.
 - **Across the set:** the pieces (and the grid's cut lines) are exact similarity copies of `geometry.json`, and the
   sizes and opaque areas are reported side by side. (Round 1's check that the nine accents are distinct is gone: the

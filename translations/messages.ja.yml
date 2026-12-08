@@ -18911,7 +18911,7 @@ puzzled:
         single: "1つでも、大切な記録"
         community: "みんなとパズルの1年"
         community_numbers: "%year%年のコミュニティ"
-        about: "約%figure%"
+        about: "%figure%"
         puzzles: "パズル"
         pieces: "ピース"
         hours: "時間（計測）"

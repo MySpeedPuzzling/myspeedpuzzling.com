@@ -304,7 +304,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
     public function testTheGridNeverHasAnEmptyPlace(): void
     {
-        // Never more places than covers - a cover is left out rather than a place drawn empty - and at most one left out
+        // Never more places than covers - a cover is left out rather than a place drawn empty (8 on the og show 6)
         foreach (range(2, 9) as $covers) {
             [$cols, $rows] = PuzzledCardRenderer::storyGrid($covers);
             self::assertContains($covers - $cols * $rows, [0, 1], "Story, {$covers} covers: {$cols}×{$rows}");
@@ -317,7 +317,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
             }
 
             [$cols, $rows] = PuzzledCardRenderer::ogGrid($covers);
-            self::assertContains($covers - $cols * $rows, [0, 1], "og, {$covers} covers: {$cols}×{$rows}");
+            self::assertContains($covers - $cols * $rows, [0, 1, 2], "og, {$covers} covers: {$cols}×{$rows}");
         }
 
         self::assertTrue(PuzzledCardRenderer::ogCutsOnePicture(1));

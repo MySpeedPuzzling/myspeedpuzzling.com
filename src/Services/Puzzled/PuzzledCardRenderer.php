@@ -43,7 +43,7 @@ use function Sentry\trace;
  * **The covers are a real jigsaw** (jigsawMosaic()): every piece is cut out of its own picture along its JigsawGeometry
  * outline, tabs included - a tab shows its piece's cover, never the neighbour's - and the cut lines are stroked over the
  * seams last. Never an empty place: as many places as covers shown (storyGrid(), ogGrid(): 2 → 2×1, 4 → 4×1 / 2×2,
- * 7 → 3×2 …; one cover: one big piece on the Story; one to three covers: the first cut 3×3 on the og's square). A card
+ * 5 → 4×1, 7 → 3×2 …; one cover: one big piece on the Story; one to three covers: the first cut 3×3 on the og's square). A card
  * without any cover is a pattern of brand tints, bold coral and indigo between pale ones, with navy cut lines. The cut
  * lines follow from the player's id, so two players' cards side by side are cut differently.
  *
@@ -68,7 +68,7 @@ readonly final class PuzzledCardRenderer
     /**
      * Bump when the cards are drawn differently: every card gets a new version (and URL) at once
      */
-    public const int VERSION = 4;
+    public const int VERSION = 5;
 
     public const int SAFE_TOP = 250;
     public const int SAFE_BOTTOM = 340;
@@ -843,8 +843,8 @@ readonly final class PuzzledCardRenderer
     }
 
     /**
-     * Cols × rows of the Story's mosaic for that many covers: never more places than covers - 7 covers show 6 (3 × 2),
-     * 9 show 8; no covers: a 3 × 2 pattern of brand tints
+     * Cols × rows of the Story's mosaic for that many covers: never more places than covers - 5 covers show 4 (4 × 1),
+     * 7 show 6 (3 × 2), 9 show 8; no covers: a 3 × 2 pattern of brand tints
      *
      * @return array{int, int}
      */
@@ -852,7 +852,8 @@ readonly final class PuzzledCardRenderer
     {
         return match (true) {
             $pictures <= 0 => [3, 2],
-            $pictures <= 5 => [$pictures, 1],
+            $pictures <= 4 => [$pictures, 1],
+            $pictures === 5 => [4, 1],
             $pictures <= 7 => [3, 2],
             default => [4, 2],
         };
@@ -868,8 +869,8 @@ readonly final class PuzzledCardRenderer
     }
 
     /**
-     * Cols × rows of the og's mosaic for that many covers, never more places than covers (5 show 4, 7 show 6); 1-3
-     * covers: ogCutsOnePicture()
+     * Cols × rows of the og's mosaic for that many covers, never more places than covers (5 show 4, 7 and 8 show 6);
+     * 1-3 covers: ogCutsOnePicture()
      *
      * @return array{int, int}
      */
@@ -879,8 +880,7 @@ readonly final class PuzzledCardRenderer
             $pictures <= 0 => [3, 3],
             $pictures <= 3 => [3, 3],
             $pictures <= 5 => [2, 2],
-            $pictures <= 7 => [3, 2],
-            $pictures === 8 => [4, 2],
+            $pictures <= 8 => [3, 2],
             default => [3, 3],
         };
     }

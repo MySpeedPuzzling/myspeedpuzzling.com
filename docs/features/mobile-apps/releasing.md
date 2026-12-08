@@ -82,8 +82,7 @@ signed with that key - until it is in `/.well-known/assetlinks.json`, links open
 falls back to the custom scheme. Check on a phone: `adb shell pm get-app-links com.myspeedpuzzling.app` → `verified`
 (re-run verification: `adb shell pm verify-app-links --re-verify com.myspeedpuzzling.app`).
 
-**Run**: Actions → *Android* → *Run workflow* → track `internal` (up to 100 testers, minutes) or `alpha` (= closed
-testing) and status `draft` (until the app has been published once - Play refuses `completed` releases of a never-published app; you then roll the draft out in Play Console) or `completed`. Job `release`: signed `bundleRelease` → `r0adkll/upload-google-play`; the bundle is also kept as the workflow artifact `android-release-bundle` (30 days) for a manual upload.
+**Run**: Actions → *Android* → *Run workflow* → track `alpha` (= closed testing, the default since 2026-12-09: Jan, "we test and build in public" - every build goes to all testers) or `internal` (a private check, minutes) and status `completed` (the default) or `draft` (until the app has been published once - Play refuses `completed` releases of a never-published app; you then roll the draft out in Play Console) or `completed`. Job `release`: signed `bundleRelease` → `r0adkll/upload-google-play`; the bundle is also kept as the workflow artifact `android-release-bundle` (30 days) for a manual upload.
 
 **R8 and the mapping file** (android-quality.md): release builds are minified, shrunk and obfuscated. The bundle carries
 the R8 mapping (`BUNDLE-METADATA/.../proguard.map`), so Play gets it with any upload, also a manual one; the workflow also

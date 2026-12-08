@@ -32,6 +32,7 @@ shapely, svgpathtools, numpy and Pillow, from `tools/badge-art/requirements.txt`
 
 ```sh
 PY=tools/badge-art/.venv/bin/python               # create it once as in tools/badge-art/README.md "Quick start"
+                                                   # (a git worktree has none: use the main checkout's venv)
 $PY -B tools/puzzled-art/build.py                  # write public/img/puzzled/emblems (only files that changed)
 $PY -B tools/puzzled-art/build.py --check          # exit 1 if any committed output would change; writes nothing
 $PY -B tools/puzzled-art/qa.py                     # the QA gate (report + work/qa.json); exit 1 on a failure
@@ -41,8 +42,9 @@ $PY -B tools/puzzled-art/contact.py --src tools/puzzled-art/work/preview --dest 
 
 - **Deterministic:** a second `build.py` run writes nothing, and `--check` compares bytes. Byte equality holds for the
   same rsvg-convert, cwebp and Pillow versions as the badges (`tools/badge-art/toolchain.json`).
-- **Review sheet:** `contact.py` writes `index.html`, plus `s512.html`, `s160.html` and `s48.html` for tight
-  screenshots. They show all nine at 512, 160 and 48 px on the three backgrounds the emblems sit on:
+- **Review sheet:** `contact.py` writes `index.html` (the SVGs) and `index-webp.html` (the WebPs), plus one page per
+  size × background × format (`s<px>-<bg>-<svg|webp>.html`) for tight screenshots. They show all nine at 512, 160
+  and 48 px on the three backgrounds the emblems sit on:
   - white;
   - the dark story background `#1b2033` → `#0d1020`;
   - the coral → indigo gradient `#fe696a` → `#4e54c8`.
@@ -115,8 +117,8 @@ the personality's accent and without a navy ring. On white it reads as a gentle 
   - The only eye is the No-Peeker's shut eye: a lid line with lashes, the way the badge set's Unboxed eye names
     "without looking at the box".
   - The hands of the Team Player are plain white shapes with cuffs, in no skin tone.
-- **Says what it is at first sight.** Each emblem was checked on the review sheet at 48 px (1× and 2×), at 160 px and
-  at 512 px on all three backgrounds.
+- **Says what it is at first sight.** Each emblem was checked on the review sheet on all three backgrounds: at
+  512 px and 160 px (SVG), and at 48 px at 1× (SVG and WebP) and 2×.
 
 ## Jigsaw pieces: one geometry source
 
@@ -127,11 +129,16 @@ Marathoner.
   `JigsawGeometryExportTest`, and copied here byte for byte as an input.
 - **What it holds:** `singlePiece.path` (0..100 viewBox, knobs top and right, sockets bottom and left), `pair` (two
   pieces that fit) and `grid2x2`.
+  - The Polisher and the Marathoner (the piece on top and the three box prints) use `singlePiece`.
+  - The Team Player uses `pair`. Those are the two pieces of a 2 × 1 puzzle: flat outer sides, one knob entering one
+    socket, so each piece has exactly one connector by design. It is not a simplification.
 - **How it is placed.** `pieces.piece()` parses the path and only scales, rotates and translates it. `illus.fit()`
   later applies one more uniform scale and translation to the whole icon.
 - **Never** the badge kit's `jigsaw_piece()` (the D06 knob template, a different shape: the two are never mixed),
   and never a hand-drawn piece. `qa.py` enforces both:
-  - every logged piece must re-derive exactly from `geometry.json`;
+  - `qa.py` reads `geometry.json` on its own (not through `pieces.py`). Every piece an emblem places must appear in
+    its drawing as a path with the source's exact command sequence, whose points are a uniform scale + rotation +
+    translation of the source's (least squares, max residual 0.02 units, no mirror);
   - the tool's code must not reference `jigsaw_piece`, `knob_geometry`, `piece_at` or `piece_metrics`.
 - **When the geometry changes:** copy the new export over `geometry.json` and run `build.py`, then `qa.py`.
 
@@ -142,11 +149,11 @@ Marathoner.
   - the SVG is < 30 KB and the WebP < 60 KB;
   - there is no text;
   - the emblem and the icon alone are centred (2 %);
-  - the icon's longer side is 50-60 % of the canvas;
+  - the icon's longer side is 50-60 % of the canvas, and the nine are within 5 points of each other;
   - the icon stays inside the plate;
   - outline: one navy, 32 px everywhere, interior lines ≥ 0.55 ×;
   - the SVG on disk is exactly what the code makes now.
-- **Across the set:** the pieces re-derive from `geometry.json`, the accents are distinct, and the sizes and opaque
-  areas are reported side by side.
+- **Across the set:** the pieces are exact similarity copies of `geometry.json`, the accents are distinct, and the
+  sizes and opaque areas are reported side by side.
 - **Not part of the gate:** the visual review. A separate reviewer scores every emblem by PLAN §7 (clear, on-style,
   geometry, clean, kind).

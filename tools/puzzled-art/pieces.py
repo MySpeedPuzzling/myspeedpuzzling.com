@@ -4,8 +4,9 @@ geometry.json is exported from the PHP class `Services\\Puzzled\\JigsawGeometry`
 PLAN §6.1, guarded by JigsawGeometryExportTest) and copied here byte for byte as an input of this tool. No other piece
 shape exists in this tool: the badge kit's `jigsaw_piece()` is never called.
 
-Every piece an emblem uses is logged in USED (source, transform); qa.py re-derives each one from geometry.json and
-checks that the emblem carries exactly that path.
+Every piece an emblem uses is logged in USED (name, source, transform, path). qa.py reads geometry.json on its own and
+checks that each logged piece appears in the emblem's drawing as an exact similarity copy (same commands, points =
+uniform scale + rotation + translation of the source's).
 """
 import json
 import math

@@ -14,10 +14,12 @@ Checks per emblem:
   in-plate    the icon's farthest opaque point stays PLATE_CLEAR px inside the plate
   outline     every stroke of the outline layer is navy #2b3445; the outline renders at OUTLINE_PX on every emblem
               (one weight across the nine); no stroke is wider; interior lines >= 0.55 x the outline
-  pieces      every jigsaw piece re-derives exactly from geometry.json (scale/rotate/translate only); no other
-              piece construction exists in the tool's code
-Across the set: the accent hues are distinct (CIE76 distance between every pair >= 15), the icon sizes and the
-opaque area are reported side by side.
+  pieces      geometry.json is read here independently; every piece an emblem places must appear in its drawing as
+              a path with the source's exact command sequence whose points are a uniform scale + rotation +
+              translation of the source's (least squares, max residual 0.02 units, no mirror); no other piece
+              construction exists in the tool's code
+Across the set: the icon sizes are consistent (spread <= 5 points), the accent hues are distinct (CIE76 distance
+between every pair >= 15); the opaque areas are reported side by side.
 """
 import argparse
 import hashlib
@@ -41,6 +43,7 @@ import pieces  # noqa: E402
 SVG_MAX, WEBP_MAX = 30 * 1024, 60 * 1024
 CENTRE_TOL = 0.02
 SIDE_RANGE = (0.50, 0.60)
+SIDE_SPREAD = 5.0            # percentage points between the smallest and the largest icon
 INTERIOR_MIN = 0.55
 DE_MIN = 15.0
 FORBIDDEN = re.compile(r"<(text|tspan|textPath|font|image|foreignObject|script|style)\b|(?:xlink:)?href=\"(?!#)",
@@ -95,6 +98,58 @@ def check_pieces_source():
     return probs
 
 
+# ----------------------------------------------------------------------------------------------- pieces (independent)
+_TOK = re.compile(r"[A-Za-z]|-?\d*\.?\d+(?:[eE][-+]?\d+)?")
+_ARGC = {"M": 2, "L": 2, "C": 6, "Q": 4, "A": 7, "H": 1, "V": 1, "Z": 0}
+
+
+def _ops_points(d):
+    """(command letters, [complex points]) of an absolute path; arcs and quadratics give no piece match."""
+    toks, ops, pts, i = _TOK.findall(d), [], [], 0
+    while i < len(toks):
+        op = toks[i]
+        n = _ARGC[op]
+        nums = [float(t) for t in toks[i + 1:i + 1 + n]]
+        i += 1 + n
+        ops.append(op)
+        if op in "MLC":
+            pts.extend(complex(nums[k], nums[k + 1]) for k in range(0, n, 2))
+    return "".join(ops), pts
+
+
+def geometry_sources():
+    """geometry.json read here on its own (not through pieces.py): name -> (ops, points)."""
+    g = json.loads(kit.GEOMETRY.read_text())
+    src = {"single": g["singlePiece"]["path"]}
+    src.update({f"pair{i}": p for i, p in enumerate(g["pair"]["paths"])})
+    src.update({f"grid{i}": p for i, p in enumerate(g["grid2x2"]["cells"])})
+    return {k: _ops_points(v) for k, v in src.items()}
+
+
+def similarity(src_pts, pts):
+    """Least-squares w = a z + b (a complex: uniform scale + rotation, no mirror); returns (a, b, max residual)."""
+    zm, wm = sum(src_pts) / len(src_pts), sum(pts) / len(pts)
+    den = sum(abs(z - zm) ** 2 for z in src_pts)
+    a = sum((w - wm) * (z - zm).conjugate() for z, w in zip(src_pts, pts)) / den
+    b = wm - a * zm
+    return a, b, max(abs(a * z + b - w) for z, w in zip(src_pts, pts))
+
+
+def pieces_in(icon_svg, sources, tol=0.02):
+    """Every path of the drawn icon (100-unit box) that is exactly a scaled/rotated/translated geometry.json piece:
+    {source: set of placements (a, b rounded)}."""
+    found = {}
+    for d in re.findall(r' d="([^"]+)"', icon_svg):
+        ops, pts = _ops_points(d)
+        for name, (sops, spts) in sources.items():
+            if ops == sops and len(pts) == len(spts):
+                a, b, res = similarity(spts, pts)
+                if res <= tol and abs(a) > 1e-6:
+                    found.setdefault(name, set()).add((round(a.real, 3), round(a.imag, 3), round(b.real, 2),
+                                                       round(b.imag, 2)))
+    return found
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", type=Path, default=kit.OUT)
@@ -104,6 +159,7 @@ def main(argv=None):
     fails, report = [], {}
     c = kit.CANVAS / 2
     plate_px = kit.PLATE_R * kit.CANVAS
+    sources = geometry_sources()
     for key in emblems.EMBLEMS:
         r = report[key] = {}
         bad = lambda msg, key=key: fails.append(f"{key}: {msg}")  # noqa: E731
@@ -139,7 +195,16 @@ def main(argv=None):
         if r["emblem_centre_off_pct"] > CENTRE_TOL * 100:
             bad(f"emblem off centre by {r['emblem_centre_off_pct']} %")
         # icon alone (the same drawing, no plate)
+        del pieces.USED[:]
         icon = emblems.draw(key)
+        logged = [(name, src) for name, src, _, _ in pieces.USED]
+        found = pieces_in(kit.svg_text(icon, "pz-" + key), sources)
+        r["pieces"] = {k: len(v) for k, v in found.items()}
+        for src in {s_ for _, s_ in logged}:
+            want = sum(1 for _, s_ in logged if s_ == src)
+            if len(found.get(src, ())) < want:
+                bad(f"{want} piece(s) from geometry.json {src} placed, but only {len(found.get(src, ()))} found in "
+                    f"the drawing as an exact scaled/rotated/translated copy")
         master = kit.master_svg(key, icon)
         if kit.shipped_svg(key, icon) != svg:
             bad("the svg on disk is not what build.py makes now (run build.py)")
@@ -172,17 +237,6 @@ def main(argv=None):
             bad(f"outline {max(widths):.2f} px, expected {kit.OUTLINE_PX} px")
         if min(widths) < INTERIOR_MIN * kit.OUTLINE_PX - 0.01:
             bad(f"an interior line is {min(widths):.2f} px < {INTERIOR_MIN} x the outline")
-    # pieces: logged during drawing above; each must re-derive from geometry.json
-    seen = set()
-    for name, src, tr, p in pieces.USED:
-        if (name, src) in seen:
-            continue
-        seen.add((name, src))
-        n = len(pieces.USED)
-        again = pieces.piece(src, tr["scale"], tr["ang"], tr["origin"], tr["at"], name)
-        del pieces.USED[n:]
-        if again.d(4) != p.d(4):
-            fails.append(f"piece {name}: does not re-derive from geometry.json {src}")
     fails.extend(check_pieces_source())
     geo_sha = hashlib.sha256(kit.GEOMETRY.read_bytes()).hexdigest()[:16]
     # accents distinct
@@ -202,9 +256,13 @@ def main(argv=None):
               f"{str(r['icon_centre_off_pct']):>14}{r['icon_farthest_px']:>8}{r['outline_px']:>9}"
               f"{r['interior_min_px']:>9}{r['svg_kb']:>8}{r['webp_kb']:>8}{r['png_kb']:>8}")
     sides = [r["icon_side_pct"] for r in report.values() if "icon_side_pct" in r]
-    print(f"icon longer side {min(sides)}-{max(sides)} % (range 50-60 %); plate radius {plate_px:.0f} px, "
+    if sides and max(sides) - min(sides) > SIDE_SPREAD:
+        fails.append(f"icon sizes not consistent: {min(sides)}-{max(sides)} % (spread > {SIDE_SPREAD} points)")
+    print(f"icon longer side {min(sides)}-{max(sides)} % (range 50-60 %, spread <= {SIDE_SPREAD:g}); "
+          f"plate radius {plate_px:.0f} px, "
           f"limit {plate_px - kit.PLATE_CLEAR:.0f} px")
-    print(f"pieces: {len(seen)} placed, all from geometry.json (sha256 {geo_sha}...)")
+    placed = {k: r["pieces"] for k, r in report.items() if r.get("pieces")}
+    print(f"pieces found in the drawings as exact similarity copies of geometry.json (sha256 {geo_sha}...): {placed}")
     print(f"accents: closest pair {dmin[1]} / {dmin[2]} dE76 {dmin[0]:.1f} (>= {DE_MIN})")
     a.json.parent.mkdir(parents=True, exist_ok=True)
     a.json.write_text(json.dumps({"emblems": report, "fails": fails, "geometry_sha256": geo_sha}, indent=1) + "\n")

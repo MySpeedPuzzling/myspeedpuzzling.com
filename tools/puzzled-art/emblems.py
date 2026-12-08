@@ -265,7 +265,7 @@ def steady():
     piv = (50.0, 64.0)
     ang = 20.0
     tip = clock(*piv, 50.0, ang)
-    wc = clock(*piv, 28.0, ang)
+    wc = clock(*piv, 22.0, ang)
     weight = round_poly([rot(x, y, ang, *wc) for x, y in ((wc[0] - 6.5, wc[1] - 5.5), (wc[0] + 6.5, wc[1] - 5.5),
                                                           (wc[0] + 9.0, wc[1] + 5.5), (wc[0] - 9.0, wc[1] + 5.5))],
                         [1.8, 1.8, 2.0, 2.0])

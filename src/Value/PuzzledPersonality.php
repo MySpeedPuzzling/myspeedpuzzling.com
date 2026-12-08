@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * The nine "Puzzled" personalities (docs/features/puzzled-2026.md, PLAN §4): each praises one habit of the year, read
+ * The nine "Puzzled" personalities (docs/features/puzzled-2026.md): each praises one habit of the year, read
  * from YearRecapPersonResults::sqlHabits(). The case order is the fixed tie order - when two habits rank equally high,
  * the earlier case wins (PersonalityCalculator). Never reorder the cases; a new one goes at the end.
  */
@@ -42,7 +42,7 @@ enum PuzzledPersonality: string
 
     /**
      * A habit the player does not have at all (ratio 0) ranks nobody: its percentile is 0, whatever the share of
-     * players without it (lab q6 - otherwise "never at an event" would rank high in a year when most were not).
+     * players without it (otherwise "never at an event" would rank high in a year when most were not).
      */
     public function zeroRanksNobody(): bool
     {

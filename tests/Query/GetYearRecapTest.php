@@ -23,7 +23,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
- * The owner's "Puzzled" story (docs/features/puzzled-2026.md, PLAN §8): blocked people never show, a private
+ * The owner's "Puzzled" story (docs/features/puzzled-2026.md): blocked people never show, a private
  * co-puzzler is masked and leaves no trace of who they are, only publicly visible events, secret puzzles and the
  * owner's opt-outs are honoured at read time.
  */
@@ -142,6 +142,17 @@ final class GetYearRecapTest extends KernelTestCase
         self::assertNotSame([], $recap->covers);
     }
 
+    public function testThePercentileShowsFromFiftyOn(): void
+    {
+        // Two people with more solves than the owner: 3 of 6 have fewer - exactly 50
+        $this->addBusyPuzzlers(2);
+        self::assertSame(50, $this->recap()->percentile);
+
+        // A third one: 3 of 7 (42) - not said at all
+        $this->addBusyPuzzlers(1);
+        self::assertNull($this->recap()->percentile);
+    }
+
     public function testTheOwnersOptOutsApplyAtReadTime(): void
     {
         $this->database->executeStatement('UPDATE player SET streak_opted_out = true, ranking_opted_out = true WHERE id = :id', ['id' => self::OWNER]);
@@ -150,6 +161,24 @@ final class GetYearRecapTest extends KernelTestCase
 
         self::assertNull($recap->streak);
         self::assertNull($recap->percentile);
+    }
+
+    /**
+     * People with 12 solves each, then the community snapshot again (an outdated version is recomputed at once)
+     */
+    private function addBusyPuzzlers(int $count): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            $playerId = YearRecapSeeding::player($this->database, 'recapbusy' . substr(Uuid::uuid7()->getHex()->toString(), -8));
+
+            for ($day = 1; $day <= 12; $day++) {
+                YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, sprintf('2023-06-%02d 10:00:00', $day));
+            }
+        }
+
+        $this->database->executeStatement('UPDATE year_recap_community SET facts_version = 0 WHERE year = :year', ['year' => self::YEAR]);
+        self::getContainer()->get('doctrine')->getManager()->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ComputeYearRecapCommunity(self::YEAR));
     }
 
     private function recap(): YearRecap

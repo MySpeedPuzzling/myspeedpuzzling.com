@@ -11,7 +11,7 @@ use SpeedPuzzling\Web\Query\GetYearRecapState;
 use SpeedPuzzling\Web\Results\Puzzled\RecapState;
 
 /**
- * The one staleness rule of "Puzzled" recaps and community snapshots (docs/features/puzzled-2026.md, PLAN §3):
+ * The one staleness rule of "Puzzled" recaps and community snapshots (docs/features/puzzled-2026.md):
  *
  * - nothing stored yet, or stored by another RecapFacts::VERSION: stale - always, also after the freeze;
  * - until the freeze (January 8 of the next year, 00:00 UTC): stale once 24 hours old;

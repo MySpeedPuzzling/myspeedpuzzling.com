@@ -87,7 +87,7 @@ SQL;
     }
 
     /**
-     * The nine habit ratios (PLAN §4) of every person of `person_results` (a CTE of one of the forms above) with 5+
+     * The nine habit ratios of every person of `person_results` (a CTE of one of the forms above) with 5+
      * solves. Only solves count; one row per person: `person_id`, `solves` and one column per PuzzledPersonality value.
      *
      * - perfectionist: share of solves that were not a first try;

@@ -19,7 +19,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The PHP personality pick (PersonalityCalculator over the stored community snapshot and a player's stored habits)
- * must pick exactly what Postgres' percent_rank() ranking picks (lab q6, with team membership and the fixed tie order):
+ * must pick exactly what Postgres' percent_rank() ranking picks (with team membership and the fixed tie order):
  * ~30 made-up players with ties, zero habits, a player without exact days, a team-only member, 4 and 5 solves.
  */
 final class PersonalityParityTest extends KernelTestCase
@@ -160,7 +160,7 @@ final class PersonalityParityTest extends KernelTestCase
     }
 
     /**
-     * Postgres' ranking (lab q6 + team membership + the fixed tie order), straight in SQL.
+     * Postgres' ranking (team membership + the fixed tie order), straight in SQL.
      *
      * @return array<string, array{pick: string, percentiles: array<string, float>}>
      */

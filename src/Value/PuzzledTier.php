@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * How much of a "Puzzled" story a year carries (docs/features/puzzled-2026.md, PLAN §3): the full story from 5 solves
+ * How much of a "Puzzled" story a year carries (docs/features/puzzled-2026.md): the full story from 5 solves
  * (with a personality), a short one for 2-4, a single-solve one, and the community story for a year without a solve.
  */
 enum PuzzledTier: string

@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * "Puzzled" facts of a player's year (docs/features/puzzled-2026.md, PLAN §3): the canonical filters of
+ * "Puzzled" facts of a player's year (docs/features/puzzled-2026.md): the canonical filters of
  * .claude/rules/queries.md, team membership, imported results, secret puzzles, the streak opt-out, colours and tiers.
  * 2023 - a year the fixtures have no results in.
  */

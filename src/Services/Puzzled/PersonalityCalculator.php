@@ -9,7 +9,7 @@ use SpeedPuzzling\Web\Value\PuzzledPersonality;
 use SpeedPuzzling\Web\Value\PuzzledTier;
 
 /**
- * A player's "Puzzled" personality (docs/features/puzzled-2026.md, PLAN §4): each of the nine habit ratios is ranked
+ * A player's "Puzzled" personality (docs/features/puzzled-2026.md): each of the nine habit ratios is ranked
  * against the community (percent_rank over every player with 5+ solves of the year), the habit ranking highest wins,
  * ties go to PuzzledPersonality's case order. A habit the player does not have at all ranks 0 where
  * PuzzledPersonality::zeroRanksNobody() says so. Only for 5+ solves.

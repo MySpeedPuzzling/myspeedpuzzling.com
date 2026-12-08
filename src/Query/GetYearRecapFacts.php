@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Services\Puzzled\RecapFacts;
 use SpeedPuzzling\Web\Value\PuzzledTier;
 
 /**
- * The raw facts of a player's year for "Puzzled" (docs/features/puzzled-2026.md, PLAN §3), stored as the payload of
+ * The raw facts of a player's year for "Puzzled" (docs/features/puzzled-2026.md), stored as the payload of
  * player_year_recap: ids and numbers only - never a name, nothing that depends on who looks (blocks, private players,
  * event visibility are resolved at read time by GetYearRecap), never custom values, the player's time zone, photos of
  * their copies or members-only numbers. A fact without data is left out, never stored empty.

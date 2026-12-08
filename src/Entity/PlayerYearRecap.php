@@ -83,7 +83,7 @@ class PlayerYearRecap
     }
 
     /**
-     * The player opens the public page of their year (off by default, PLAN D5). Turning it on again keeps the moment
+     * The player opens the public page of their year (off by default). Turning it on again keeps the moment
      * it was first turned on.
      */
     public function enablePublicPage(DateTimeImmutable $now): void

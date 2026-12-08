@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Value\Puzzled\RankDistribution;
 use SpeedPuzzling\Web\Value\PuzzledTier;
 
 /**
- * The community's year for "Puzzled" (docs/features/puzzled-2026.md, PLAN §3-4), stored as the payload of
+ * The community's year for "Puzzled" (docs/features/puzzled-2026.md), stored as the payload of
  * year_recap_community: ids and numbers only. About 1.2-1.5 s on production-sized data, so it is computed at most once
  * per 24 hours (ComputeYearRecapCommunityHandler).
  *

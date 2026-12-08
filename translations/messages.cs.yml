@@ -18961,3 +18961,12 @@ puzzled:
         failed: "Tady to nešlo. Zkus místo toho Uložit obrázek."
         preparing: "Připravuju tvůj obrázek…"
         text: "Můj puzzle rok: Puzzled 2026 na MySpeedPuzzling"
+    entry:
+        menu: "%name% - tvůj puzzle rok"
+        card: "Tvůj puzzle rok v jednom krátkém příběhu."
+    announcement:
+        title: "Tvůj %name% je připravený"
+        text: "Tvůj puzzle rok jako krátký příběh. Udělej si pár minut a ohlédni se."
+        watch: "Pustit můj rok"
+        later: "Možná později"
+        find_it_later: "Kdykoli ho najdeš ve svém menu."

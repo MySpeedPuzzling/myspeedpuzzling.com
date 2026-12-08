@@ -18959,3 +18959,12 @@ puzzled:
         failed: "Cela n'a pas fonctionné ici. Essayez plutôt Enregistrer l'image."
         preparing: "Préparation de votre image…"
         text: "Mon année en puzzles : Puzzled 2026 sur MySpeedPuzzling"
+    entry:
+        menu: "%name% - votre année puzzle"
+        card: "Votre année puzzle en une courte histoire."
+    announcement:
+        title: "Votre %name% est prêt"
+        text: "Votre année puzzle racontée en une courte histoire. Prenez quelques minutes pour regarder en arrière."
+        watch: "Voir mon année"
+        later: "Plus tard"
+        find_it_later: "Vous le retrouverez à tout moment dans votre menu."

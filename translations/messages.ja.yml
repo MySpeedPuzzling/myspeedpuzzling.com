@@ -18927,3 +18927,12 @@ puzzled:
         failed: "ここではうまくいきませんでした。代わりに「画像を保存」をお試しください。"
         preparing: "画像を準備しています…"
         text: "わたしのパズルの1年：MySpeedPuzzlingのPuzzled 2026"
+    entry:
+        menu: "%name% - あなたのパズルの1年"
+        card: "あなたのパズルの1年を、短いストーリーで。"
+    announcement:
+        title: "あなたの%name%ができました"
+        text: "あなたのパズルの1年を短いストーリーにしました。少し時間をとって振り返ってみませんか。"
+        watch: "1年を見る"
+        later: "あとで"
+        find_it_later: "メニューからいつでも見られます。"

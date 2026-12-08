@@ -220,6 +220,20 @@ final class AlbumFlowTest extends WebTestCase
         self::assertSame(['private_teammate', 'not_yours'], $manage->filter('[data-testid="my-gallery-item-state"]')->each(static fn (Crawler $badge): string => (string) $badge->attr('data-state')));
         self::assertStringContainsString('No longer your result', $manage->filter('[data-testid="my-gallery-item"]')->eq(2)->text());
         self::assertStringContainsString('the link shows 2 photos', $manage->filter('[data-testid="my-gallery-sharing"]')->text());
+
+        // An album whose only finish John was edited out of: no cover of it in My galleries nor in the modal
+        $only = $this->create(self::JOHN, 'Only the team');
+        $this->connection()->executeStatement(
+            'INSERT INTO gallery_item (id, gallery_id, puzzle_solving_time_id, sort, added_at) VALUES (gen_random_uuid(), :gallery, :result, 1, ' . TestClock::SQL_NOW . ')',
+            ['gallery' => $only, 'result' => PuzzleSolvingTimeFixture::TIME_41],
+        );
+
+        foreach (['/en/my-galleries', '/en/add-to-gallery?results=' . PuzzleSolvingTimeFixture::TIME_08] as $url) {
+            $content = (string) $browser->request('GET', $url)->html();
+            self::assertResponseIsSuccessful($url);
+            self::assertStringContainsString('Only the team', $content, $url);
+            self::assertStringNotContainsString('team-cover.jpg', $content, $url . ': a result John is no longer in, shown as a cover');
+        }
     }
 
     public function testOnlyTheOwnerOpensTheOwnersPages(): void

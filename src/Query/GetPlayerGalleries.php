@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\GalleryOverview;
+use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
 use SpeedPuzzling\Web\Value\GallerySource;
 use SpeedPuzzling\Web\Value\GalleryVisibility;
 
@@ -37,6 +38,8 @@ readonly final class GetPlayerGalleries
 
         $asked = array_values(array_filter(array_map(strtolower(...), $askedResultIds), Uuid::isValid(...)));
         $album = GallerySource::Album->value;
+        // D3 on read: a result the owner was edited out of shows no photo of theirs, not even as the cover
+        $ownersOwn = ResultPhotosVisibility::sqlEditableBy('pst', ':ownerId');
 
         $query = <<<SQL
 SELECT
@@ -53,6 +56,7 @@ SELECT
         JOIN puzzle_solving_time pst ON pst.id = gi.puzzle_solving_time_id
         WHERE gi.gallery_id = g.id
             AND pst.finished_puzzle_photo IS NOT NULL
+            AND {$ownersOwn}
         ORDER BY (gi.puzzle_solving_time_id = g.cover_solving_time_id) IS TRUE DESC, gi.sort, gi.added_at
         LIMIT 1
     ) AS cover_path,

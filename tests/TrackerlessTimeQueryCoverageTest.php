@@ -164,6 +164,8 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Services/ResultPhotos/ResultCardPhoto.php' => 'The share card\'s picture (docs/features/result-photos.md "Share card"): one result the card already shows, asked by id whether its cover is shown to others - no figure, no list, no other row; an imported result shows no photo (`created_via`).',
         'Services/ResultPhotos/ResultPhotosVisibility.php' => 'Who sees a result\'s photos (docs/features/result-photos.md §4): a condition on a row the calling query already chose - no figure, no other row; an imported result shows no photo (`created_via`).',
         'Query/GetSuggestedPlayers.php' => self::OWN,
+        'Query/GetYearRecapFacts.php' => self::OWN . ' Puzzled (docs/features/puzzled-2026.md): the person-results come from YearRecapPersonResults (marker there); the speed fact reads the player\'s own solo rows and leaves imported results out (`created_via`).',
+        'Query/GetYearRecapCommunityFacts.php' => self::COUNTS . ' Puzzled\'s community totals (docs/features/puzzled-2026.md) count every result of the year; its people come from YearRecapPersonResults, where a result nobody has claimed is nobody\'s.',
         'Query/GetSuspicionEntryFacts.php' => self::OWN,
         'Query/GetSuspiciousTimeCaseDetail.php' => self::ADMIN,
         'Query/GetModerationEscalations.php' => 'Joins a time verification case\'s time only for its puzzle (name, picture) on "Passed to the team" - no player of the time is read.',

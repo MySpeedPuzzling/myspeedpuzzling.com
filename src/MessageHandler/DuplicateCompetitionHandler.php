@@ -133,6 +133,8 @@ readonly final class DuplicateCompetitionHandler
         $copy->changeCompetitorPageSettings($source->competitorPageSettings());
         // The claim policy as the organiser chose it - null (automatic) stays automatic (participant-linking.md §3.2)
         $copy->changeParticipantClaimPolicy($source->participantClaims);
+        // How public pages show names (participant-names-privacy.md) - a copy keeps the organiser's choice
+        $copy->changeParticipantNames($source->participantNames, $source->participantNamesSetting()->order);
 
         if ($source->registrationTimezone !== null) {
             $copy->changeRegistrationSettings(

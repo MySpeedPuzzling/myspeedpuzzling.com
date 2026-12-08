@@ -33,6 +33,7 @@ use SpeedPuzzling\Web\Value\LiveResultsBeforePublishing;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
+use SpeedPuzzling\Web\Value\ParticipantNames\PublicNames;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -79,6 +80,7 @@ readonly final class GetCompetitorPage
         private PrivateProfileAccess $privateProfileAccess,
         private GetTimeProposals $getTimeProposals,
         private CompetitorHeartbeatToken $heartbeatToken,
+        private GetPublicParticipantNames $getPublicParticipantNames,
     ) {
     }
 
@@ -101,7 +103,8 @@ readonly final class GetCompetitorPage
 
         /** @var array<string, RoundRow> $rounds */
         $rounds = $competition['rounds'];
-        $rows = $this->entries($competitionId, $tag, $viewerPlayerId);
+        $names = $this->getPublicParticipantNames->forEvent($competitionId, $competition['participant_names']);
+        $rows = $this->entries($competitionId, $tag, $viewerPlayerId, $names);
 
         // The header: a person page's participant (in no round at all too), else the entrant of the latest round
         $header = null;
@@ -398,11 +401,12 @@ readonly final class GetCompetitorPage
     /**
      * The competition with its competitor page settings and its rounds in schedule order - one statement.
      *
-     * @return null|array{name: string, slug: null|string, series_name: null|string, series_slug: null|string, is_hidden: bool, competitor_pages: bool, competitor_pages_live_results: bool, time_proposals: bool, rounds: array<string, RoundRow>}
+     * @return null|array{name: string, slug: null|string, series_name: null|string, series_slug: null|string, is_hidden: bool, competitor_pages: bool, competitor_pages_live_results: bool, time_proposals: bool, participant_names: null|string, rounds: array<string, RoundRow>}
      */
     private function competition(string $competitionId): null|array
     {
         $publiclyVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        $namesShown = GetPublicParticipantNames::sqlColumn('c');
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -412,6 +416,7 @@ SELECT
     c.competitor_pages,
     c.competitor_pages_live_results,
     (c.competitor_pages AND c.time_proposals AND NOT c.is_online) AS time_proposals,
+    {$namesShown} AS participant_names,
     (NOT COALESCE({$publiclyVisible}, false)) AS is_hidden,
     cs.name AS series_name,
     cs.slug AS series_slug,
@@ -444,7 +449,7 @@ SQL,
             return null;
         }
 
-        /** @var array{name: string, slug: null|string, competitor_pages: bool, competitor_pages_live_results: bool, time_proposals: bool, is_hidden: bool, series_name: null|string, series_slug: null|string, location_country_code: null|string, series_country_code: null|string} $first */
+        /** @var array{name: string, slug: null|string, competitor_pages: bool, competitor_pages_live_results: bool, time_proposals: bool, participant_names: null|string, is_hidden: bool, series_name: null|string, series_slug: null|string, location_country_code: null|string, series_country_code: null|string} $first */
         $first = $rows[0];
         $rounds = [];
 
@@ -483,6 +488,7 @@ SQL,
             'competitor_pages' => $first['competitor_pages'],
             'competitor_pages_live_results' => $first['competitor_pages_live_results'],
             'time_proposals' => $first['time_proposals'],
+            'participant_names' => $first['participant_names'],
             'rounds' => $rounds,
         ];
     }
@@ -495,7 +501,7 @@ SQL,
      *
      * @return list<EntryRow>
      */
-    private function entries(string $competitionId, CompetitionTag $tag, null|string $viewerPlayerId): array
+    private function entries(string $competitionId, CompetitionTag $tag, null|string $viewerPlayerId, PublicNames $names): array
     {
         $private = $this->privateProfileAccess->sqlIsPrivate('player');
         $member = <<<SQL
@@ -504,6 +510,7 @@ json_build_object(
     'name', cp.name,
     'country', cp.country,
     'player_id', player.id,
+    'player_name', player.name,
     'player_code', player.code,
     'player_country', player.country,
     'player_avatar', player.avatar,
@@ -606,7 +613,7 @@ SQL,
 
         foreach ($rows as $row) {
             /** @var array{kind: string, id: string, round_id: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_puzzles: null|string, team_name: null|string, members: null|string} $row */
-            /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool}> $members */
+            /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
 
             // A line-up is its exact member set - hashed here, never stored (CompetitionLineupId)
@@ -623,12 +630,12 @@ SQL,
                 'result_pieces_placed' => $row['result_pieces_placed'],
                 'result_did_not_start' => $row['result_did_not_start'],
                 'puzzles' => RoundEntryPuzzles::fromStored($row['result_puzzles']),
-                'team_name' => $row['team_name'],
+                'team_name' => $names->teamName($row['team_name']),
                 // The organiser's record of the people nobody is linked to - "This is me" (participant-linking.md §6.4)
                 'unlinked' => array_values(array_map(
                     static fn (array $member): ParticipantClaimCandidate => new ParticipantClaimCandidate(
                         participantId: strtolower($member['participant_id']),
-                        name: $member['name'],
+                        name: $names->name($member['name']),
                         country: CountryCode::fromCode($member['country']),
                     ),
                     array_filter($members, static fn (array $member): bool => $member['player_id'] === null),
@@ -643,6 +650,8 @@ SQL,
                         $member['player_avatar'],
                         $member['player_is_private'] === true,
                         $viewerPlayerId,
+                        $names,
+                        $member['player_name'],
                     ),
                     $members,
                 ),

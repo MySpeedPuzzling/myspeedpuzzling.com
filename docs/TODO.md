@@ -49,6 +49,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Seed a new worktree's test database from the main checkout's template (`CREATE DATABASE … TEMPLATE`) while the
       migrations and fixtures are the same, instead of building it on the first test run.
 
+## Names in public results (`docs/features/competitions-management/participant-names-privacy.md`, 2026-12-08)
+
+- [ ] Imported sheet results (`event_imported_result.name`, event results import) still show the sheet's full names on events that shorten names.
+- [ ] League team names typed by organisers are shown as typed (often built from members' last names) - decide whether to offer a hint on the league teams page.
+- [ ] Live video (LiveKit) participant names follow the setting.
+- [ ] JSON surfaces (competitor state, standings JSON, studio) carry the shortened name but not the linked profile's name - add it if a client asks.
+- [ ] **Privacy, older than this feature:** the event page's who's-going list (`GetCompetitionParticipants::getConnectedParticipants()`, `templates/components/CompetitionParticipants.html.twig`) shows a linked private player's profile name and link to everybody - only her numbers are masked, while `docs/features/private-profile-allow-list.md` §2.3 lists "competition participant lists" among what only friends see. Decide with Jan; `ParticipantNamesCanaryTest` exempts that page from its "Jane Smith" check until then.
+
 ## Home feed + Community (`docs/features/home-feed/README.md`, decided 2026-12-08)
 
 - [ ] Phase 1 - Community: the state of the puzzling world (`phase-1-community.md`, branch `home-feed-p1-community`)

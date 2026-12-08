@@ -1,0 +1,226 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests;
+
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\CompetitionToolkit\PublishedStanding;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture as F;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+
+/**
+ * Names in public results (docs/features/competitions-management/participant-names-privacy.md): once an event shortens
+ * names, every public page of it shows "Gina Q." and never the last name the organiser typed - organiser pages keep the
+ * full names. The read side has no chokepoint (every public reader builds its rows itself), so **add every new public
+ * surface that lists an event's participants here.**
+ *
+ * OfficialResultsFixture: "Results Cup" ended 10 days ago; Anna Fast is linked to the public "Admin User", Hugo Slow to
+ * the public "John Doe", Gina Quick to the private "Jane Smith".
+ */
+final class ParticipantNamesCanaryTest extends WebTestCase
+{
+    use AnalyticsStudioTesting;
+
+    /** Every last name of the fixture's participants - none may show on a public page once names are shortened */
+    private const array FULL_NAMES = ['Anna Fast', 'Ben Steady', 'Cara Tied', 'Dan Unfinished', 'Eva Noshow', 'Filip Pending', 'Gina Quick', 'Hugo Slow', 'Ivan Last', 'Ben Sharp'];
+
+    public function testWithoutTheSettingEveryPageShowsTheFullNamesAsBefore(): void
+    {
+        $browser = self::createClient();
+
+        $content = $this->get($browser, '/en/events/results-cup/results/group-a');
+        self::assertStringContainsString('Anna Fast', $content);
+        self::assertStringNotContainsString('Anna F.', $content);
+        // A linked player's profile name only joins a shortened name
+        self::assertStringNotContainsString('data-profile-name', $content);
+    }
+
+    public function testAfterTheEventEveryPublicSurfaceShowsShortenedNames(): void
+    {
+        $browser = self::createClient();
+        $database = $this->shortenAfterTheEvent();
+        $database->executeStatement(
+            'UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id IN (:b, :pairs)',
+            ['b' => F::ROUND_GROUP_B, 'pairs' => F::ROUND_PAIRS],
+        );
+        $database->executeStatement('UPDATE competition SET competitor_pages = true WHERE id = :id', ['id' => F::COMPETITION_RESULTS_CUP]);
+        PublishedStanding::insert($database, F::COMPETITION_RESULTS_CUP, 'overall-solo', 'Overall solo', 'solo', [F::ROUND_GROUP_A, F::ROUND_GROUP_B]);
+        $token = $this->addDisplay($database);
+
+        $surfaces = [
+            // The round pages: solo with linked profiles, a pair's members
+            '/en/events/results-cup/results/group-a' => ['Anna F.', 'Ben St.'],
+            '/en/events/results-cup/results/group-b' => ['Gina Q.', 'Hugo S.'],
+            '/en/events/results-cup/results/pairs' => ['Cara T.', 'Dan U.'],
+            // Who's going on the event page: "Ben Sharp" has no entry, so only the list tells the two Bens apart
+            '/en/events/results-cup' => ['Ben Sh.', 'Ben St.'],
+            '/en/competitor/' . F::COMPETITION_RESULTS_CUP => ['Gina Q.', 'Ivan L.'],
+            '/en/competitor/' . F::COMPETITION_RESULTS_CUP . '/p/' . F::PARTICIPANT_BEN => ['Ben St.'],
+            '/en/events/results-cup/standings/overall-solo' => ['Anna F.', 'Gina Q.'],
+            '/analytics-studio/' . F::ROUND_GROUP_B . '/state' => ['Gina Q.'],
+            '/display/' . $token . '/state' => ['Gina Q.', 'Hugo S.'],
+            '/display/' . $token => ['Gina Q.'],
+        ];
+
+        // A guest and a signed-in stranger (PLAYER_REGULAR blocks Gina - her rows are rightly gone for him)
+        foreach ([null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+            $this->clearAnalyticsStudioCache();
+
+            foreach ($surfaces as $url => $shortNames) {
+                $content = html_entity_decode($this->get($browser, $url), ENT_QUOTES | ENT_HTML5);
+
+                foreach ($shortNames as $shortName) {
+                    self::assertStringContainsString($shortName, $content, "No canary: {$url} does not show {$shortName}.");
+                }
+
+                foreach (self::FULL_NAMES as $fullName) {
+                    self::assertStringNotContainsString($fullName, $content, "{$url} shows the full name {$fullName}.");
+                }
+
+                // The private player's profile name never joins her shortened name. Not on the event page: its who's-going
+                // list names linked players by their profile, private ones too, since before this feature (docs/TODO.md)
+                if ($url !== '/en/events/results-cup') {
+                    self::assertStringNotContainsString('Jane Smith', $content, $url);
+                }
+            }
+        }
+    }
+
+    public function testALinkedPublicProfileAddsItsNameToTheShortenedName(): void
+    {
+        $browser = self::createClient();
+        $database = $this->shortenAfterTheEvent();
+        $database->executeStatement(
+            'UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :b',
+            ['b' => F::ROUND_GROUP_B],
+        );
+
+        $content = $this->get($browser, '/en/events/results-cup/results/group-b');
+        self::assertStringContainsString('Hugo S.', $content);
+        self::assertStringContainsString('(John Doe)', $content);
+        self::assertStringContainsString('Gina Q.', $content);
+        self::assertStringNotContainsString('Jane Smith', $content);
+
+        // The private player's allowed friend sees her profile, as everywhere else
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $content = $this->get($browser, '/en/events/results-cup/results/group-b');
+        self::assertStringContainsString('Gina Q.', $content);
+        self::assertStringContainsString('(Jane Smith)', $content);
+    }
+
+    public function testBeforeTheEventEndsNamesStayFull(): void
+    {
+        $browser = self::createClient();
+        $database = $this->shortenAfterTheEvent();
+        // The event moves to the day after tomorrow - it has not ended
+        $database->executeStatement(
+            'UPDATE competition SET date_from = ' . TestClock::SQL_NOW . " + INTERVAL '2 days', date_to = " . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE id = :id",
+            ['id' => F::COMPETITION_RESULTS_CUP],
+        );
+
+        $content = $this->get($browser, '/en/events/results-cup/results/group-a');
+        self::assertStringContainsString('Anna Fast', $content);
+        self::assertStringNotContainsString('Anna F.', $content);
+    }
+
+    public function testAlwaysShortensBeforeTheEventToo(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "UPDATE competition SET participant_names = 'always', date_from = " . TestClock::SQL_NOW . " + INTERVAL '2 days', date_to = " . TestClock::SQL_NOW . " + INTERVAL '2 days' WHERE id = :id",
+            ['id' => F::COMPETITION_RESULTS_CUP],
+        );
+
+        $content = $this->get($browser, '/en/events/results-cup/results/group-a');
+        self::assertStringContainsString('Anna F.', $content);
+        self::assertStringNotContainsString('Anna Fast', $content);
+    }
+
+    public function testOrganiserPagesKeepTheFullNames(): void
+    {
+        $browser = self::createClient();
+        $this->shortenAfterTheEvent();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $content = $this->get($browser, '/en/participants-sheet-api/' . F::COMPETITION_RESULTS_CUP . '/state');
+        self::assertStringContainsString('Gina Quick', $content);
+        self::assertStringContainsString('Anna Fast', $content);
+    }
+
+    /**
+     * The public league (leagues PUB): a team's people of an event that shortens names. LeagueFixture: "Ivy Brook" is a
+     * participant of Tea & Tiles.
+     */
+    public function testThePublicLeagueShowsShortenedNames(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('pn_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/participant-names-canary'));
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE competition SET participant_names = 'always' WHERE id IN (SELECT competition_id FROM competition_participant WHERE name = 'Ivy Brook')",
+        );
+
+        foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+            $content = $this->get($browser, $url);
+            self::assertStringContainsString('Ivy B.', $content, 'No canary: ' . $url);
+            self::assertStringNotContainsString('Ivy Brook', $content, $url);
+        }
+    }
+
+    private function shortenAfterTheEvent(): Connection
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "UPDATE competition SET participant_names = 'after_event' WHERE id = :id",
+            ['id' => F::COMPETITION_RESULTS_CUP],
+        );
+        // A second Ben whose last name starts with the same letter - the two are told apart by more letters
+        $database->executeStatement(
+            "INSERT INTO competition_participant (id, competition_id, name, country, source) VALUES (:id, :competition, 'Ben Sharp', 'cz', 'manual')",
+            ['id' => Uuid::uuid7()->toString(), 'competition' => F::COMPETITION_RESULTS_CUP],
+        );
+
+        return $database;
+    }
+
+    private function addDisplay(Connection $database): string
+    {
+        $token = 'DispNames111111111111a';
+        $database->insert('competition_display', [
+            'id' => Uuid::uuid7()->toString(),
+            'competition_id' => F::COMPETITION_RESULTS_CUP,
+            'kind' => 'screen',
+            'name' => 'Hall',
+            'token' => $token,
+            'locale' => 'en',
+            'design' => '{"schema": 1, "elements": [{"id": "board001", "type": "leaderboard", "hidden": false, "when": {"phases": ["idle"]}, "props": {"rows": 10, "source": "live"}}]}',
+            'created_at' => TestClock::FROZEN_NOW,
+            'updated_at' => TestClock::FROZEN_NOW,
+            'follow_mode' => 'pinned',
+            'pinned_round_id' => F::ROUND_GROUP_B,
+            'uses_results' => true,
+            'uses_live_results' => true,
+        ], ['uses_results' => 'boolean', 'uses_live_results' => 'boolean']);
+
+        return $token;
+    }
+
+    private function get(KernelBrowser $browser, string $url): string
+    {
+        $browser->request('GET', $url);
+        self::assertResponseIsSuccessful($url);
+
+        return (string) $browser->getResponse()->getContent();
+    }
+}

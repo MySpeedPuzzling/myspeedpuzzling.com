@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Services\CompetitionToolkit\DisplayStandings;
 use SpeedPuzzling\Web\Services\LiveResultsCurrentRound;
 use SpeedPuzzling\Web\Services\OfficialResultsRanking;
 use SpeedPuzzling\Web\Services\UploaderHelper;
+use SpeedPuzzling\Web\Value\ParticipantNames\PublicNames;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DisplayFollowMode;
 use SpeedPuzzling\Web\Value\DisplayKind;
@@ -74,7 +75,7 @@ use SpeedPuzzling\Web\Value\TableLabels;
  * shows results that may be shown now.
  *
  * @phpstan-type Round array{id: string, name: string, slug: null|string, category: string, starts_at: DateTimeImmutable, minutes_limit: null|int, timezone: null|string, badge_bg: string, stopwatch_status: null|string, stopwatch_started_at: null|DateTimeImmutable, stopwatch_stopped_at: null|DateTimeImmutable, results_published_at: null|DateTimeImmutable, spotlight_ref: null|string, table_labels?: null|TableLabels}
- * @phpstan-type Display array{id: string, competition_id: string, token: string, kind: string, locale: string, design: array<string, mixed>, design_version: int, follow_mode: string, pinned_round_id: null|string, follow_round_ids: null|list<string>, uses_results: bool, uses_live_results: bool, competition_name: string, competition_slug: null|string, competition_logo: null|string, location: null|string, location_country_code: null|string, date_from: null|string, date_to: null|string, series_logo: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, organization_logo: null|string, control_message: null|string}
+ * @phpstan-type Display array{id: string, competition_id: string, token: string, kind: string, locale: string, design: array<string, mixed>, design_version: int, follow_mode: string, pinned_round_id: null|string, follow_round_ids: null|list<string>, uses_results: bool, uses_live_results: bool, competition_name: string, competition_slug: null|string, competition_logo: null|string, location: null|string, location_country_code: null|string, date_from: null|string, date_to: null|string, participant_names: null|string, series_logo: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, organization_logo: null|string, control_message: null|string}
  */
 readonly final class GetCompetitionDisplayState
 {
@@ -89,6 +90,7 @@ readonly final class GetCompetitionDisplayState
         private string $nginxProxyBaseUrl,
         private DisplayStandings $displayStandings,
         private DisplayBracket $displayBracket,
+        private GetPublicParticipantNames $getPublicParticipantNames,
     ) {
     }
 
@@ -147,7 +149,8 @@ readonly final class GetCompetitionDisplayState
         }
 
         if ($round !== null && $display['uses_results']) {
-            [$results, $spotlight] = $this->results($round, $design, $display['uses_live_results'], $display['token'], $slots, $now);
+            $names = $this->getPublicParticipantNames->forEvent($display['competition_id'], $display['participant_names']);
+            [$results, $spotlight] = $this->results($round, $design, $display['uses_live_results'], $display['token'], $slots, $now, $names);
         }
 
         // Published standings (v2 S2) - guest snapshots, cached per generation; a failure is an empty element, never a
@@ -296,6 +299,7 @@ SELECT
     c.location_country_code,
     c.date_from,
     c.date_to,
+    c.participant_names,
     cs.logo AS series_logo,
     cs.name AS series_name,
     cs.slug AS series_slug,
@@ -316,7 +320,7 @@ SQL,
             throw new CompetitionDisplayNotFound();
         }
 
-        /** @var array{id: string, competition_id: string, token: string, kind: string, locale: string, design: string, design_version: int|string, follow_mode: string, pinned_round_id: null|string, follow_round_ids: null|string, uses_results: bool, uses_live_results: bool, competition_name: string, competition_slug: null|string, competition_logo: null|string, location: null|string, location_country_code: null|string, date_from: null|string, date_to: null|string, series_logo: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, organization_logo: null|string, control_message: null|string} $row */
+        /** @var array{id: string, competition_id: string, token: string, kind: string, locale: string, design: string, design_version: int|string, follow_mode: string, pinned_round_id: null|string, follow_round_ids: null|string, uses_results: bool, uses_live_results: bool, competition_name: string, competition_slug: null|string, competition_logo: null|string, location: null|string, location_country_code: null|string, date_from: null|string, date_to: null|string, participant_names: null|string, series_logo: null|string, series_name: null|string, series_slug: null|string, series_country_code: null|string, organization_logo: null|string, control_message: null|string} $row */
         $followRoundIds = null;
 
         if ($row['follow_round_ids'] !== null) {
@@ -486,7 +490,7 @@ SQL,
      * @return array{0: null|DisplayResults, 1: null|DisplayResultRow} the results part and the chosen spotlight's row
      *                                                              (v2 L2) - one entries statement for both
      */
-    private function results(array $round, array $design, bool $usesLiveResults, string $token, array $slots, DateTimeImmutable $now): array
+    private function results(array $round, array $design, bool $usesLiveResults, string $token, array $slots, DateTimeImmutable $now, PublicNames $names): array
     {
         $demand = DisplayDesignSanitizer::resultsDemand($design);
         $views = DisplayDesignSanitizer::resultsViews($design);
@@ -518,8 +522,8 @@ SQL,
         $withPuzzles = $facts !== null && $facts['block'] && array_filter($allowedViews, static fn (array $view): bool => $view['challenge'] !== null) !== [];
 
         $entries = $round['category'] === 'solo'
-            ? $this->people($round['id'], $withDivisions, $withPuzzles)
-            : $this->teams($round['id'], $withDivisions, $withPuzzles);
+            ? $this->people($round['id'], $names, $withDivisions, $withPuzzles)
+            : $this->teams($round['id'], $names, $withDivisions, $withPuzzles);
         $results = array_map(static fn (array $entry): RoundEntryResult => $entry['result'], $entries);
         $ranks = OfficialResultsRanking::rank($results);
         $labels = $round['table_labels'] ?? null;
@@ -833,7 +837,7 @@ SQL,
      * @param bool $withPuzzles read the per-puzzle records (a challenge view)
      * @return list<array{ref: RoundEntryRef, name: string, members: list<string>, countries: list<string>, result: RoundEntryResult, table_number: null|int, entered_at: null|DateTimeImmutable, division_id: null|string, puzzles: null|RoundEntryPuzzles}>
      */
-    private function people(string $roundId, bool $withDivisions = false, bool $withPuzzles = false): array
+    private function people(string $roundId, PublicNames $names, bool $withDivisions = false, bool $withPuzzles = false): array
     {
         $going = CompetitionParticipantGoing::sql('cp');
         // Only a design with a division / challenge view reads more - every other display runs the statement as before
@@ -864,7 +868,7 @@ SQL,
             $country = CountryCode::fromCode($row['country'])?->name;
             $entries[] = [
                 'ref' => RoundEntryRef::participantRound($row['id']),
-                'name' => $row['name'],
+                'name' => $names->name($row['name']),
                 'members' => [],
                 'countries' => $country !== null ? [$country] : [],
                 'result' => RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
@@ -881,7 +885,7 @@ SQL,
     /**
      * @return list<array{ref: RoundEntryRef, name: string, members: list<string>, countries: list<string>, result: RoundEntryResult, table_number: null|int, entered_at: null|DateTimeImmutable, division_id: null|string, puzzles: null|RoundEntryPuzzles}>
      */
-    private function teams(string $roundId, bool $withDivisions = false, bool $withPuzzles = false): array
+    private function teams(string $roundId, PublicNames $publicNames, bool $withDivisions = false, bool $withPuzzles = false): array
     {
         $going = CompetitionParticipantGoing::sql('cp');
         $extra = ($withDivisions ? "\n    ct.division_id," : '') . ($withPuzzles ? "\n    ct.result_puzzles::text AS result_puzzles," : '');
@@ -917,7 +921,7 @@ SQL,
             /** @var array{id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_entered_at: null|string, members: null|string, division_id?: null|string, result_puzzles?: null|string} $row */
             /** @var list<array{name: string, country: null|string}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
-            $names = array_map(static fn (array $member): string => $member['name'], $members);
+            $names = array_map(static fn (array $member): string => $publicNames->name($member['name']), $members);
             $countries = [];
 
             foreach ($members as $member) {
@@ -931,7 +935,7 @@ SQL,
             $entries[] = [
                 'ref' => RoundEntryRef::team($row['id']),
                 // An unnamed pair/team is its members, as on the round page
-                'name' => $row['name'] ?? implode(', ', $names),
+                'name' => $publicNames->teamName($row['name']) ?? implode(', ', $names),
                 'members' => $names,
                 'countries' => $countries,
                 'result' => RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),

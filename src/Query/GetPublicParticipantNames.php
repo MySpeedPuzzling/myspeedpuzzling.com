@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Value\ParticipantNameOrder;
+use SpeedPuzzling\Web\Value\ParticipantNames\ParticipantNamesSetting;
+use SpeedPuzzling\Web\Value\ParticipantNames\PublicNames;
+use SpeedPuzzling\Web\Value\ParticipantNames\ShortenedNames;
+use SpeedPuzzling\Web\Value\ParticipantNamesShown;
+use SpeedPuzzling\Web\Value\RegistrationAvailability;
+use SpeedPuzzling\Web\Value\RoundTimezone;
+use Symfony\Contracts\Service\ResetInterface;
+
+/**
+ * The names an event's public pages show now (docs/features/competitions-management/participant-names-privacy.md).
+ *
+ * **No statement for an event showing full names**: every public reader selects the event's `participant_names` column
+ * in the statement it runs anyway (sqlColumn()) and hands it here - NULL = PublicNames::full() at once. Only an event
+ * that chose shortened names costs one statement (its setting, dates, zone and every participant's name - the set the
+ * shortened names are told apart in), once per event and request.
+ */
+final class GetPublicParticipantNames implements ResetInterface
+{
+    /** @var array<string, PublicNames> */
+    private array $byEvent = [];
+
+    public function __construct(
+        private readonly Connection $database,
+        private readonly ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * The column a public reader adds to its statement: the event's choice (NULL = full names).
+     */
+    public static function sqlColumn(string $competitionAlias): string
+    {
+        return "{$competitionAlias}.participant_names";
+    }
+
+    /**
+     * @param null|string $shown the event's `participant_names` (sqlColumn()) as the caller's statement read it
+     */
+    public function forEvent(string $competitionId, null|string $shown): PublicNames
+    {
+        if ($shown === null || ParticipantNamesShown::tryFrom($shown) === null) {
+            return PublicNames::full();
+        }
+
+        $key = strtolower($competitionId);
+
+        return $this->byEvent[$key] ??= $this->load($key);
+    }
+
+    /**
+     * For a reader that has no statement of its own to carry the column (one statement whatever the event chose).
+     */
+    public function ofEvent(string $competitionId): PublicNames
+    {
+        $key = strtolower($competitionId);
+
+        return $this->byEvent[$key] ??= $this->load($key);
+    }
+
+    public function reset(): void
+    {
+        $this->byEvent = [];
+    }
+
+    private function load(string $competitionId): PublicNames
+    {
+        $row = $this->database->fetchAssociative(
+            <<<SQL
+SELECT
+    c.participant_names,
+    c.participant_name_order,
+    c.date_from,
+    c.date_to,
+    c.registration_timezone,
+    c.location_country_code,
+    cs.location_country_code AS series_country_code,
+    (
+        SELECT COALESCE(json_agg(cp.name), '[]')
+        FROM competition_participant cp
+        WHERE cp.competition_id = c.id AND cp.deleted_at IS NULL
+    ) AS names
+FROM competition c
+LEFT JOIN competition_series cs ON cs.id = c.series_id
+WHERE c.id = :competitionId
+SQL,
+            ['competitionId' => $competitionId],
+        );
+
+        if ($row === false) {
+            return PublicNames::full();
+        }
+
+        /** @var array{participant_names: null|string, participant_name_order: null|string, date_from: null|string, date_to: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string, names: string} $row */
+        $zone = RoundTimezone::resolve($row['registration_timezone'], $row['location_country_code'], $row['series_country_code']);
+        $order = ParticipantNameOrder::tryFrom($row['participant_name_order'] ?? '') ?? ParticipantNameOrder::FirstLast;
+        $setting = new ParticipantNamesSetting(
+            ParticipantNamesShown::tryFrom($row['participant_names'] ?? ''),
+            $order,
+            RegistrationAvailability::eventEndsAt(
+                $row['date_from'] !== null ? new \DateTimeImmutable($row['date_from']) : null,
+                $row['date_to'] !== null ? new \DateTimeImmutable($row['date_to']) : null,
+                $zone,
+            ),
+        );
+
+        if ($setting->shortensAt($this->clock->now()) === false) {
+            return PublicNames::full();
+        }
+
+        /** @var list<string> $names */
+        $names = json_decode($row['names'], true, flags: JSON_THROW_ON_ERROR);
+
+        return PublicNames::shortened(new ShortenedNames($names, $order));
+    }
+}

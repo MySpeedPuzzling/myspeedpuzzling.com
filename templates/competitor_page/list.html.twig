@@ -64,6 +64,7 @@
                                     <span class="competitor-list-name">
                                         {%- if person.entrant.playerCountry is not null %}<span class="fi fi-{{ person.entrant.playerCountry.name }} shadow-custom me-1" aria-hidden="true"></span>{% endif -%}
                                         <span data-competitor-list-name>{{ person.entrant.playerName }}</span>
+                                        {%- if person.entrant.profileName %} <span class="text-muted small" data-profile-name>({{ person.entrant.profileName }})</span>{% endif -%}
                                         {%- if person.code is not null %} <span class="competitor-page-code text-muted" data-competitor-list-code>#{{ person.code }}</span>{% endif -%}
                                         {%- if person.tables is not empty %}{{ include('competitor_page/_list_table_hints.html.twig', {tables: person.tables}) }}{% endif -%}
                                     </span>

@@ -121,6 +121,13 @@
                     {{ 'participant_linking.hub.save'|trans }}
                 </button>
             {{ form_end(form) }}
+
+            {# Names in public results (participant-names-privacy.md) - its own page, with a preview of the event's names #}
+            <p class="small mt-3 mb-0">
+                <a href="{{ path('participant_names_settings', {competitionId: competition.id, return: path('competition_toolkit', {competitionId: competition.id}), return_title: 'competition_toolkit.title'|trans}) }}" data-participant-names-link>
+                    <i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'participant_names.button'|trans }}
+                </a>
+            </p>
         </div>
     </div>
 </div>

@@ -23,6 +23,7 @@ readonly final class GetCompetitionParticipants
         private PrivateProfileAccess $privateProfileAccess,
         private ClockInterface $clock,
         private HiddenPlayers $hiddenPlayers,
+        private GetPublicParticipantNames $getPublicParticipantNames,
     ) {
     }
 
@@ -38,7 +39,8 @@ readonly final class GetCompetitionParticipants
         $query1 = <<<SQL
 SELECT DISTINCT
     competition_participant.id AS participant_id,
-    competition_participant.name AS participant_name,  
+    competition_participant.name AS participant_name,
+    names_event.participant_names AS names_shown,
     player.id AS player_id,
     player.name AS player_name,
     player.code AS player_code,
@@ -46,6 +48,8 @@ SELECT DISTINCT
     {$this->privateProfileAccess->sqlIsPrivate('player')} AS is_private
 FROM
     competition_participant
+INNER JOIN
+    competition names_event ON names_event.id = competition_participant.competition_id
 INNER JOIN
     player ON player.id = competition_participant.player_id
 SQL;
@@ -152,12 +156,18 @@ SQL;
             $timesByPlayerId[$time['player_id']] = $time;
         }
 
+        // How the event shows names publicly (participant-names-privacy.md) - the same for every row
+        /** @var null|string $namesShown */
+        $namesShown = $participants[0]['names_shown'] ?? null;
+        $names = $this->getPublicParticipantNames->forEvent($competitionId, $namesShown);
+
         /** @var array<ConnectedCompetitionParticipant> $results */
-        $results = array_map(static function (array $participant) use ($timesByPlayerId): ConnectedCompetitionParticipant {
+        $results = array_map(static function (array $participant) use ($timesByPlayerId, $names): ConnectedCompetitionParticipant {
             /**
              * @var array{
              *     participant_id: string,
              *     participant_name: string,
+             *     names_shown: null|string,
              *     player_id: string,
              *     player_name: null|string,
              *     player_code: string,
@@ -181,7 +191,7 @@ SQL;
 
             return new ConnectedCompetitionParticipant(
                 participantId: $participant['participant_id'],
-                participantName: $participant['participant_name'],
+                participantName: $names->name($participant['participant_name']),
                 playerId: $playerId,
                 playerName: PlayerDisplayName::of($participant['player_name'], $participant['player_code']),
                 playerCountry: CountryCode::fromCode($participant['player_country']),
@@ -216,8 +226,9 @@ SQL;
         $going = CompetitionParticipantGoing::sql('competition_participant');
 
         $query = <<<SQL
-SELECT DISTINCT competition_participant.id, competition_participant.name, competition_participant.country
+SELECT DISTINCT competition_participant.id, competition_participant.name, competition_participant.country, names_event.participant_names AS names_shown
 FROM competition_participant
+INNER JOIN competition names_event ON names_event.id = competition_participant.competition_id
 SQL;
 
         if (count($roundsFilter) > 0) {
@@ -252,7 +263,12 @@ SQL;
             ->executeQuery($query, $queryParams, $paramTypes)
             ->fetchAllAssociative();
 
-        return array_map(static function (array $row): NotConnectedCompetitionParticipant {
+        // How the event shows names publicly (participant-names-privacy.md) - the same for every row
+        /** @var null|string $namesShown */
+        $namesShown = $data[0]['names_shown'] ?? null;
+        $names = $this->getPublicParticipantNames->forEvent($competitionId, $namesShown);
+
+        return array_map(static function (array $row) use ($names): NotConnectedCompetitionParticipant {
             /**
              * @var array{
              *     id: string,
@@ -261,7 +277,7 @@ SQL;
              * } $row
              */
 
-            return NotConnectedCompetitionParticipant::fromDatabaseRow($row);
+            return NotConnectedCompetitionParticipant::fromDatabaseRow(['id' => $row['id'], 'name' => $names->name($row['name']), 'country' => $row['country']]);
         }, $data);
     }
 

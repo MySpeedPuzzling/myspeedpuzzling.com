@@ -251,7 +251,7 @@ SQL,
 
                 // The leaderboard's gaps (_time_gaps.html.twig): behind the fastest from the third place on, behind
                 // the result above from the second
-                if ($leaderSeconds !== null && $previousSeconds !== null) {
+                if ($leaderSeconds !== null) {
                     $gapToFaster = $seconds - $previousSeconds;
                     $gapToLeader = $ranked > 2 ? $seconds - $leaderSeconds : null;
                 }

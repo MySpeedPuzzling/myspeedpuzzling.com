@@ -486,7 +486,17 @@ final class ImportedResultWriterTest extends KernelTestCase
             $refused = false;
 
             try {
-                new ImportedResult(...$arguments);
+                // Named one by one, not spread: PHPStan 2.4.0 reads the spread of this union of shapes as positional
+                new ImportedResult(
+                    importRowId: $arguments['importRowId'],
+                    sourceKey: $arguments['sourceKey'],
+                    playerId: $arguments['playerId'],
+                    puzzleId: $arguments['puzzleId'],
+                    seconds: $arguments['seconds'],
+                    solvedDay: $arguments['solvedDay'],
+                    timezone: $arguments['timezone'],
+                    position: $arguments['position'] ?? 0,
+                );
             } catch (InvalidArgumentException) {
                 $refused = true;
             }

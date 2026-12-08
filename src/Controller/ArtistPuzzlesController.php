@@ -154,7 +154,7 @@ final class ArtistPuzzlesController extends AbstractController
             'maintainers' => $this->getArtistMaintainers->onPage($artist->artistId),
             'viewer_is_maintainer' => $viewerState['maintainer'] ?? false,
             'viewer_claim_pending' => $viewerState['pendingClaim'] ?? false,
-            'viewer_can_edit' => $loggedPlayer !== null && ($loggedPlayer->isAdmin || $loggedPlayer->isModerator || ($viewerState['maintainer'] ?? false)),
+            'viewer_can_edit' => $loggedPlayer !== null && ($loggedPlayer->isAdmin || $loggedPlayer->isModerator || $viewerState['maintainer']),
         ]);
     }
 }

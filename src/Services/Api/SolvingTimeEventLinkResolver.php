@@ -117,7 +117,7 @@ final readonly class SolvingTimeEventLinkResolver
             return self::explicit($competition);
         }
 
-        return $series !== null ? CompetitionPick::series($series->id->toString()) : null;
+        return CompetitionPick::series($series->id->toString());
     }
 
     /**

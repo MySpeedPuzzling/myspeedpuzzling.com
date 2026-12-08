@@ -132,7 +132,7 @@ readonly final class FormBuilder
             months: $result,
             firstMedianRatio: $first,
             lastMedianRatio: $last,
-            change: $monthsWithMedian >= 2 && $first !== null && $last !== null ? $last - $first : null,
+            change: $monthsWithMedian >= 2 && $first !== null ? $last - $first : null,
             sampleSize: $sampleSize,
             notSureYet: $monthsWithMedian < 2,
         );

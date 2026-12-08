@@ -197,6 +197,7 @@ Write the plan to `/Users/janmikes/.claude/plans/feature-request-<uuid>.md` with
 - <other test path>: <scenarios>
 
 ## Verification
+- (in a git worktree: `bin/worktree checks` instead of the five lines below)
 - `docker compose exec web composer run phpstan`
 - `docker compose exec web composer run cs-fix`
 - `docker compose exec web vendor/bin/phpunit --exclude-group panther`
@@ -253,7 +254,8 @@ Follow the plan's **Files** and **Build sequence** exactly. Key reminders:
 
 ### 4. Run all mandatory checks
 
-Run sequentially; fix anything red before continuing:
+Run sequentially; fix anything red before continuing (in a git worktree run `bin/worktree checks` instead - it runs
+all of them, capped and queued, see `docs/worktrees.md`):
 
 ```sh
 docker compose exec web composer run phpstan

@@ -88,7 +88,7 @@ readonly final class UpsertLeagueEntrantsHandler
                 $firstTicket ??= trim($externalId);
             }
 
-            if ($keys === [] || $firstTicket === null) {
+            if ($keys === []) {
                 throw new LeagueInputRefused('externalIds', LeagueInputRefused::EMPTY);
             }
 

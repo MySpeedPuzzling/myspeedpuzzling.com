@@ -132,7 +132,7 @@ SQL,
 
         return [
             'items' => $items,
-            'nextCursor' => count($items) === $limit && $lastItem !== null ? $lastItem->id : null,
+            'nextCursor' => count($items) === $limit ? $lastItem->id : null,
         ];
     }
 

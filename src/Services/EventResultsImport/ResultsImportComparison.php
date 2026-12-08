@@ -160,7 +160,7 @@ readonly final class ResultsImportComparison
                 $ranked++;
                 $seconds = (int) $team['seconds'];
 
-                if ($leaderSeconds !== null && $previousSeconds !== null) {
+                if ($leaderSeconds !== null) {
                     $gapToFaster = $seconds - $previousSeconds;
                     $gapToLeader = $ranked > 2 ? $seconds - $leaderSeconds : null;
                 }

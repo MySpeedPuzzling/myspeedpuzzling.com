@@ -156,6 +156,7 @@ final class GoogleSheetReaderTest extends TestCase
         $snapshot = (new GoogleSheetReader($client))->snapshot(self::SPREADSHEET_ID);
 
         self::assertCount(20, $snapshot->tabs);
+        // @phpstan-ignore staticMethod.alreadyNarrowedType (PHPStan 2.4.0 false positive: the closures change $mostInFlight by reference)
         self::assertLessThanOrEqual(GoogleSheetReader::TABS_AT_ONCE, $mostInFlight);
     }
 

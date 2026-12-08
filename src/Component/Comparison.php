@@ -617,7 +617,7 @@ final class Comparison
         $this->highlightA = null;
         $this->highlightB = null;
 
-        if ($full && $swapCandidate !== null) {
+        if ($full) {
             $this->swap = $swapCandidate;
         }
 

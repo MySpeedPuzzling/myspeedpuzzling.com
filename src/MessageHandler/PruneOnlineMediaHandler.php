@@ -148,8 +148,8 @@ readonly final class PruneOnlineMediaHandler
             evidence: $evidence,
             failed: $failed,
             skipped: count($skippedIds),
-            nextAfterCreatedAt: $full ? $last?->createdAt : null,
-            nextAfterId: $full ? $last?->id->toString() : null,
+            nextAfterCreatedAt: $full ? $last->createdAt : null,
+            nextAfterId: $full ? $last->id->toString() : null,
             storeFailing: $storeFailing,
         );
     }

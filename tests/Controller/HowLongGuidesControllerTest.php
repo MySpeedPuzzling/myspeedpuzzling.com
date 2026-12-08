@@ -218,8 +218,8 @@ final class HowLongGuidesControllerTest extends WebTestCase
         self::assertSame('How Long Does a 1000-Piece Puzzle Take With 2 People?', $crawler->filter('h1')->text());
 
         $title = $crawler->filter('title')->text();
-        self::assertSame('1000-Piece Puzzle With 2 People: How Long? – MySpeedPuzzling', $title);
         self::assertLessThanOrEqual(60, mb_strlen($title));
+        self::assertSame('1000-Piece Puzzle With 2 People: How Long? – MySpeedPuzzling', $title);
 
         // 5,236 pair solves, median 6342 s = 1h 45min, against 11742 s = 3h 15min solo
         $description = (string) $crawler->filter('meta[name="description"]')->attr('content');
@@ -278,8 +278,8 @@ final class HowLongGuidesControllerTest extends WebTestCase
         self::assertSame('Average Puzzle Time by Piece Count', $crawler->filter('h1')->text());
 
         $title = $crawler->filter('title')->text();
-        self::assertSame('Average Jigsaw Puzzle Time by Piece Count – MySpeedPuzzling', $title);
         self::assertLessThanOrEqual(60, mb_strlen($title));
+        self::assertSame('Average Jigsaw Puzzle Time by Piece Count – MySpeedPuzzling', $title);
 
         $table = $crawler->filter('.guide-table')->first();
         self::assertCount(7, $table->filter('tbody tr'));

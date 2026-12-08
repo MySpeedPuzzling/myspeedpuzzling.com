@@ -46,7 +46,9 @@ final class ImageAnalyzerTest extends TestCase
         self::assertSame(ImageAnalyzer::values(), array_map(trim(...), explode(',', $matches[1])));
 
         foreach (ImageAnalyzer::cases() as $analyzer) {
-            // puzzle_image_analysis.analyzer is VARCHAR(32)
+            // puzzle_image_analysis.analyzer is VARCHAR(32) - known to phpstan from the enum today, the point is to fail
+            // the day a longer case is added
+            // @phpstan-ignore staticMethod.alreadyNarrowedType
             self::assertLessThanOrEqual(32, strlen($analyzer->value));
             // The largest expected payload (ocr, 400 lines) is ~16 KB, an embedding ~3 KB per vector
             self::assertGreaterThanOrEqual(32768, $analyzer->maxResultBytes());

@@ -73,7 +73,7 @@ final class DeleteTimeController extends AbstractController
             return $this->render('delete-time_success_stream.html.twig');
         }
 
-        if ($context === EditTimeReturnContext::PuzzleDetail && $solvedPuzzle !== null) {
+        if ($context === EditTimeReturnContext::PuzzleDetail) {
             return $this->redirectToRoute('puzzle_detail', ['puzzleId' => $solvedPuzzle->puzzleId]);
         }
 

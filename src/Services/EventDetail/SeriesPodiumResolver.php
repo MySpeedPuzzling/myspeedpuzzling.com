@@ -66,7 +66,7 @@ readonly final class SeriesPodiumResolver
             }
         }
 
-        if ($latest === null || $latestRound === null || $latest->slug === null) {
+        if ($latest === null || $latest->slug === null) {
             return null;
         }
 

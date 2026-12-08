@@ -39,6 +39,7 @@ final class AdjustedPaceTest extends TestCase
             self::assertNull($adjusted->selectionAfter($i));
         }
 
+        // @phpstan-ignore assign.redundant (from the 5th first try on - said here, not left to the loop above)
         for ($i = 4; $i < 10; $i++) {
             self::assertEqualsWithDelta(-0.2, (float) $adjusted->offsetAfter($i), 0.001);
             self::assertEqualsWithDelta(0.2, (float) $adjusted->selectionAfter($i), 1e-9);

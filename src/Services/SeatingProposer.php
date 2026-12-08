@@ -112,7 +112,7 @@ readonly final class SeatingProposer
         if ($defaultFromRound !== null) {
             $defaultSameTables = $defaultFromRound === $fromRound ? $sameTables : self::sameTables($entries, $entriesByEarlierRound[$defaultFromRound->roundId] ?? [], $firstTable, $compareNames);
 
-            if ($defaultSameTables !== null && self::sameTablesIsDefault(count($entries), count($defaultSameTables['matched']), $defaultSameTables['sourceSeated'])) {
+            if (self::sameTablesIsDefault(count($entries), count($defaultSameTables['matched']), $defaultSameTables['sourceSeated'])) {
                 $defaultSource = SeatingSource::SameTables;
             }
         }
@@ -177,7 +177,7 @@ readonly final class SeatingProposer
             sameTables: $fromRound === null ? null : new SeatingSameTables(
                 fromRoundId: $fromRound->roundId,
                 fromRoundName: $fromRound->name,
-                notMatched: count($entries) - count($sameTables['matched'] ?? []),
+                notMatched: count($entries) - count($sameTables['matched']),
                 rounds: array_map(static fn (RoundResultsOverview $round): array => ['roundId' => $round->roundId, 'name' => $round->name], $sameTablesRounds),
             ),
         );

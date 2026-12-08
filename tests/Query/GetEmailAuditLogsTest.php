@@ -29,8 +29,8 @@ final class GetEmailAuditLogsTest extends KernelTestCase
     {
         $results = $this->query->list();
 
-        // Should return an array (may contain entries from other tests)
-        self::assertGreaterThanOrEqual(0, count($results));
+        // May contain entries from other tests - never more than the default limit
+        self::assertLessThanOrEqual(50, count($results));
     }
 
     public function testListReturnsInsertedLogs(): void

@@ -218,13 +218,13 @@ final class XlsxTimeBoundTest extends TestCase
 
         for ($number = 0; $number < 300_000; $number += 30) {
             if ($kind === 'elements') {
-                for ($name = $number; $name < $number + 30; $name++) {
+                foreach (range($number, $number + 29) as $name) {
                     $flood .= '<n' . $name . '/>';
                 }
             } else {
                 $flood .= '<x';
 
-                for ($name = $number; $name < $number + 30; $name++) {
+                foreach (range($number, $number + 29) as $name) {
                     $flood .= ' q' . $name . '=""';
                 }
 

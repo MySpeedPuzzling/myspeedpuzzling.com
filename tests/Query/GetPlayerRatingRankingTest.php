@@ -31,7 +31,8 @@ final class GetPlayerRatingRankingTest extends KernelTestCase
     {
         $entries = $this->query->ranking(500);
 
-        self::assertGreaterThanOrEqual(0, count($entries));
+        // Never more than the default limit
+        self::assertLessThanOrEqual(50, count($entries));
 
         foreach ($entries as $entry) {
             if ($entry->skillTierName !== null) {
@@ -64,7 +65,8 @@ final class GetPlayerRatingRankingTest extends KernelTestCase
             self::assertGreaterThan(0, $data['total']);
         }
 
-        self::assertGreaterThanOrEqual(0, count($ratings));
+        // No place is behind the last one
+        self::assertSame($ratings, array_filter($ratings, static fn (array $data): bool => $data['rank'] <= $data['total']));
     }
 
     public function testRankingWithSearchFilter(): void
@@ -107,7 +109,8 @@ final class GetPlayerRatingRankingTest extends KernelTestCase
     {
         $countries = $this->query->distinctCountries(500);
 
-        self::assertGreaterThanOrEqual(0, count($countries));
+        // Distinct: every country once
+        self::assertSame(array_values(array_unique($countries)), $countries);
 
         foreach ($countries as $code) {
             self::assertNotEmpty($code);

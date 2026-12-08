@@ -46,6 +46,7 @@ final class ImprovementCurveTest extends KernelTestCase
         // Then 25 first tries over 90 days within ±1 % of the last pace: a plateau
         $flat = $pace;
 
+        // @phpstan-ignore assign.redundant (the plateau's numbering starts at 16 - said here, not left to the loop above)
         for ($count = 16; $count <= 40; $count++) {
             $rows[] = $this->row(500, $start->modify('+' . (20 + ($count - 16) * 4) . ' days'), $flat + ($count % 2 === 0 ? 10 : -10), $count, 0.0);
         }

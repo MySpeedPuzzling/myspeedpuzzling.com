@@ -54,7 +54,7 @@ final class PuzzledCardsTest extends KernelTestCase
         $withoutPicture = new PuzzledCardFacts($facts->playerId, $facts->year, $facts->tier, $facts->name, $facts->code, $facts->personality, $facts->solves, $facts->pieces, $facts->seconds, $facts->activeDays, [null], $facts->colours, $facts->communityPuzzlers, $facts->communitySolves, $facts->communityPieces);
 
         self::assertSame('jpg', PuzzledCards::extensionOf($withPicture, PuzzledCardVariant::Story));
-        self::assertSame('png', PuzzledCards::extensionOf($withoutPicture, PuzzledCardVariant::Story));
+        self::assertSame('jpg', PuzzledCards::extensionOf($withoutPicture, PuzzledCardVariant::Story));
         self::assertSame('jpg', PuzzledCards::extensionOf($withoutPicture, PuzzledCardVariant::Og));
     }
 

@@ -18944,6 +18944,7 @@ puzzled:
         short: "Dílek po dílku, můj puzzle rok"
         single: "Jedno puzzle, a to se počítá"
         community: "Součást roku plného puzzlí"
+        community_numbers: "Naše komunita v roce %year%"
         about: "~%figure%"
         puzzles: "puzzle|puzzle|puzzlí"
         pieces: "dílek|dílky|dílků"

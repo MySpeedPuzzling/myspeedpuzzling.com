@@ -18949,6 +18949,7 @@ puzzled:
         short: "Pieza a pieza, mi año de puzzles"
         single: "Un puzzle, y cuenta"
         community: "Parte de un año de puzzles"
+        community_numbers: "Nuestra comunidad en %year%"
         about: "~%figure%"
         puzzles: "puzzle|puzzles"
         pieces: "pieza|piezas"

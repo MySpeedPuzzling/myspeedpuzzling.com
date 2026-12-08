@@ -65,11 +65,12 @@ readonly final class PuzzledCards
     }
 
     /**
-     * `png` for a Story without any puzzle picture, else `jpg` - known before drawing, so the URL carries it
+     * The file type of a card - known before drawing, so the URL carries it. Every card is a JPEG (since renderer
+     * version 4 also a Story without puzzle pictures, then a PNG); an old `png` URL no longer matches and is a 404.
      */
     public static function extensionOf(PuzzledCardFacts $facts, PuzzledCardVariant $variant): string
     {
-        return $variant === PuzzledCardVariant::Story && $facts->hasCoverPictures() === false ? 'png' : 'jpg';
+        return 'jpg';
     }
 
     public static function pathOf(string $playerId, string $version, string $extension): string

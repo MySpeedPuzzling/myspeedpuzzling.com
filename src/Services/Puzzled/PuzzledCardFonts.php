@@ -41,6 +41,23 @@ final class PuzzledCardFonts
     /** Kinsoku: never at the end of a line (opening punctuation) */
     private const string NO_LINE_END = '（〔［｛〈《「『【〘〖〝‘“([{｛';
 
+    /**
+     * Short words that stay with the word after them (a no-break space after them, typographically): every word of one
+     * or two letters (a, I, v, na, de, mi, un, du, à, on …) and these longer articles, prepositions and conjunctions of
+     * the six locales. An elided article goes with its word: d'une, l'année. Nouns of three letters (año, Tag, rok)
+     * may end a line.
+     */
+    private const array GLUE_WORDS = [
+        'the', 'and', 'for', 'with', 'from', 'into',
+        'une', 'les', 'des', 'aux', 'mon', 'mes', 'ton', 'tes', 'son', 'ses', 'sur', 'par', 'pour', 'dans', 'avec', 'sous', 'ces',
+        'del', 'los', 'las', 'una', 'unos', 'unas', 'con', 'por', 'sin', 'para', 'como', 'tus', 'sus',
+        'der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines', 'und', 'mit', 'für', 'zum', 'zur', 'vom', 'von', 'van',
+        'pro', 'při', 'nad', 'pod', 'před', 'mezi',
+        // Possessives go with their noun too: mein Puzzlejahr, můj rok, notre année
+        'our', 'your', 'their', 'mein', 'meine', 'dein', 'deine', 'unser', 'unsere', 'můj', 'moje', 'tvůj', 'tvoje', 'náš', 'naše',
+        'notre', 'votre', 'nos', 'vos', 'nuestra', 'nuestro', 'nuestras', 'nuestros',
+    ];
+
     /** @var array<string, array<int, true>> */
     private static array $coverage = [];
 
@@ -189,6 +206,15 @@ final class PuzzledCardFonts
 
         foreach (self::runs($text, $weight) as [$run, $file]) {
             $draw = self::draw($file, $size, $color, $letterSpacing);
+
+            // Noto Sans JP's heaviest cut here is Bold: next to Rubik Black (the figures: 約40) and Rubik Bold it is
+            // thickened by an outline in its own ink, so a Japanese run has the weight of the Latin around it
+            if (str_contains($file, 'NotoSansJP-Bold') && ($weight === self::BLACK || $weight === self::BOLD)) {
+                $draw->setStrokeColor(new ImagickPixel($color));
+                $draw->setStrokeWidth($size * ($weight === self::BLACK ? 0.045 : 0.02));
+                $draw->setStrokeAntialias(true);
+            }
+
             $image->annotateImage($draw, $x, $baseline, 0, $run);
             /** @var array{textWidth: float} $metrics */
             $metrics = $canvas->queryFontMetrics($draw, $run);
@@ -218,7 +244,14 @@ final class PuzzledCardFonts
 
         while (count($words) > 1) {
             array_pop($words);
-            $candidate = rtrim(implode('', $words), " ,;:·") . '…';
+            $kept = rtrim(implode('', $words), " ,;:·-‐");
+
+            // Never "…von…" or "Hohenzollern-…": a short word goes with the word that was cut, a hyphen with it too
+            if (count($words) > 1 && self::isGlue(rtrim((string) end($words), ' -‐'))) {
+                continue;
+            }
+
+            $candidate = $kept . '…';
 
             if ($fits($candidate)) {
                 return $candidate;
@@ -256,7 +289,14 @@ final class PuzzledCardFonts
         }
 
         $kept = array_slice($lines, 0, $maxLines - 1);
-        $kept[] = self::ellipsize(implode(' ', array_slice($lines, $maxLines - 1)), $weight, $size, $maxWidth);
+        $rest = '';
+
+        // The lines rejoined as they were written: no space after a hyphen the line broke at
+        foreach (array_slice($lines, $maxLines - 1) as $line) {
+            $rest .= ($rest === '' || preg_match('/[\-‐]$/u', $rest) === 1 ? '' : ' ') . $line;
+        }
+
+        $kept[] = self::ellipsize($rest, $weight, $size, $maxWidth);
 
         return $kept;
     }
@@ -296,14 +336,21 @@ final class PuzzledCardFonts
         $fits = static fn (string $line): bool => self::width($line, $weight, $size) <= $maxWidth;
         $characters = mb_str_split($text);
         $count = count($characters);
-        // Where a line may end: before $characters[$i]
+        // Where a line may end: before $characters[$i] - $breaks as people write (never after a short word), $loose
+        // any space or hyphen, used only when no such break fits (a text of short words never breaks mid-word)
         $breaks = [];
+        $loose = [];
 
         for ($i = 1; $i < $count; $i++) {
-            if (self::canBreakBefore($characters, $i)) {
+            if (self::canBreakBefore($characters, $i, strict: true)) {
                 $breaks[] = $i;
+            } elseif (self::canBreakBefore($characters, $i, strict: false)) {
+                $loose[] = $i;
             }
         }
+
+        $any = array_merge($breaks, $loose);
+        sort($any);
 
         $slice = static fn (int $from, int $to): string => trim(implode('', array_slice($characters, $from, $to - $from)));
 
@@ -321,9 +368,15 @@ final class PuzzledCardFonts
 
             $to = null;
 
-            foreach ($breaks as $break) {
-                if ($break > $from && $fits($slice($from, $break))) {
-                    $to = $break;
+            foreach ([$breaks, $any] as $allowed) {
+                foreach ($allowed as $break) {
+                    if ($break > $from && $fits($slice($from, $break))) {
+                        $to = $break;
+                    }
+                }
+
+                if ($to !== null) {
+                    break;
                 }
             }
 
@@ -356,33 +409,44 @@ final class PuzzledCardFonts
             return $lines;
         }
 
-        // Balance two lines: the allowed break where the longer line is shortest
-        $best = $lines;
-        $bestWidth = max(self::width($lines[0], $weight, $size), self::width($lines[1], $weight, $size));
+        // Balance two lines: the break where the longer line is shortest - among the breaks as people write, the loose
+        // ones only when none of those gives two lines that fit
+        foreach ([$breaks, $any] as $allowed) {
+            $best = null;
+            $bestWidth = INF;
 
-        foreach ($breaks as $break) {
-            $first = $slice(0, $break);
-            $second = $slice($break, $count);
+            foreach ($allowed as $break) {
+                $first = $slice(0, $break);
+                $second = $slice($break, $count);
 
-            if ($first === '' || $second === '' || $fits($first) === false || $fits($second) === false) {
-                continue;
+                if ($first === '' || $second === '' || $fits($first) === false || $fits($second) === false) {
+                    continue;
+                }
+
+                $width = max(self::width($first, $weight, $size), self::width($second, $weight, $size));
+
+                if ($width < $bestWidth - 0.5) {
+                    $best = [$first, $second];
+                    $bestWidth = $width;
+                }
             }
 
-            $width = max(self::width($first, $weight, $size), self::width($second, $weight, $size));
-
-            if ($width < $bestWidth - 0.5) {
-                $best = [$first, $second];
-                $bestWidth = $width;
+            if ($best !== null) {
+                return $best;
             }
         }
 
-        return $best;
+        return $lines;
     }
 
     /**
+     * May a line end before $characters[$i]? Strict: as people write - never right after a short word (isGlue(): "mi |
+     * año", "Puzzleur du | week-end", "on | the clock"), never at a hyphen with three letters or fewer on either side
+     * (week-|end); otherwise at any space and after any hyphen inside a word
+     *
      * @param list<string> $characters
      */
-    private static function canBreakBefore(array $characters, int $i): bool
+    private static function canBreakBefore(array $characters, int $i, bool $strict = true): bool
     {
         $previous = $characters[$i - 1];
         $next = $characters[$i];
@@ -392,12 +456,22 @@ final class PuzzledCardFonts
         }
 
         if ($previous === ' ') {
-            return true;
+            return $strict === false || self::isGlue(self::wordBefore($characters, $i - 1)) === false;
         }
 
         // After a hyphen inside a word (Hohenzollern-|Sigmaringen)
         if (($previous === '-' || $previous === '‐') && preg_match('/\pL/u', $next) === 1) {
-            return true;
+            if ($strict === false) {
+                return true;
+            }
+
+            $after = '';
+
+            for ($j = $i; $j < count($characters) && preg_match('/\pL/u', $characters[$j]) === 1; $j++) {
+                $after .= $characters[$j];
+            }
+
+            return mb_strlen(self::wordBefore($characters, $i - 1)) > 3 && mb_strlen($after) > 3;
         }
 
         if (self::isCjk($previous) || self::isCjk($next)) {
@@ -405,6 +479,40 @@ final class PuzzledCardFonts
         }
 
         return false;
+    }
+
+    /**
+     * The word that ends right before $characters[$end] (since the last space or hyphen), without punctuation
+     *
+     * @param list<string> $characters
+     */
+    private static function wordBefore(array $characters, int $end): string
+    {
+        $word = '';
+
+        for ($j = $end - 1; $j >= 0 && $characters[$j] !== ' ' && $characters[$j] !== '-' && $characters[$j] !== '‐'; $j--) {
+            $word = $characters[$j] . $word;
+        }
+
+        return $word;
+    }
+
+    /**
+     * A short word that belongs with the word after it: one or two letters, or one of GLUE_WORDS - an elided article
+     * (d', l', qu') counted without its apostrophe: d'une is "une"
+     */
+    public static function isGlue(string $word): bool
+    {
+        $word = mb_strtolower((string) preg_replace('/^[^\pL]+|[^\pL]+$/u', '', $word));
+        $word = (string) preg_replace("/^(?:[dljmnstc]|qu)['’]/u", '', $word);
+        $letters = preg_match_all('/\pL/u', $word);
+
+        // Japanese and Chinese words are not spaced that way (山田 花子 breaks between its characters anyway)
+        if ($letters === 0 || $letters === false || preg_match('/[\x{3000}-\x{9FFF}\x{F900}-\x{FAFF}\x{FF00}-\x{FFEF}]/u', $word) === 1) {
+            return false;
+        }
+
+        return $letters <= 2 || in_array($word, self::GLUE_WORDS, true);
     }
 
     /**

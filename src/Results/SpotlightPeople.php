@@ -11,7 +11,7 @@ namespace SpeedPuzzling\Web\Results;
  */
 readonly final class SpotlightPeople
 {
-     public const string MOST_FOLLOWED = 'followed';
+    public const string MOST_FOLLOWED = 'followed';
     public const string NEW_FACES = 'newest';
 
     /**

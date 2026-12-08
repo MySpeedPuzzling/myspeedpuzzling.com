@@ -16,7 +16,6 @@ use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The Community tab's uploads (docs/features/galleries.md §3.3, §4.2-§4.8, §6.5, §7; E3): the upload for a signed-in
@@ -159,7 +158,8 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
 
         // Nobody but the team hides: not found
         TestingLogin::asPlayer($browser, self::STRANGER);
-        $photo = (string) $this->connection()->fetchOne("SELECT id FROM event_photo WHERE kind = 'community'");
+        $photo = $this->connection()->fetchOne("SELECT id FROM event_photo WHERE kind = 'community'");
+        self::assertIsString($photo);
         $browser->request('POST', '/en/event-photos/photo/' . $photo . '/unhide', ['_token' => 'whatever']);
         self::assertResponseStatusCodeSame(404);
     }
@@ -177,16 +177,14 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', $reportUrl);
         self::assertResponseIsSuccessful();
-        $form = $crawler->filter('[data-testid="content-report-form"]')->form();
-        $form['content_report_form[reason]']->select('privacy');
-        $browser->submit($form);
+        $browser->submit($crawler->filter('[data-testid="content-report-form"]')->form(), ['content_report_form[reason]' => 'privacy']);
         self::assertResponseRedirects();
         self::assertSame('privacy', $this->connection()->fetchOne("SELECT reason FROM content_report WHERE subject_type = 'event_photo' AND subject_id = :id", ['id' => $photoId]));
 
         // Block a masked uploader from their photo (App Store 1.2): back to the page, the photo gone for the blocker
         $browser->submit($tile->filter('[data-testid="event-photos-upload-block"]')->form());
         self::assertResponseRedirects();
-        self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM user_block WHERE blocker_id = :blocker AND blocked_id = :blocked', ['blocker' => self::STRANGER, 'blocked' => PlayerFixture::PLAYER_PRIVATE]));
+        self::assertSame(1, $this->connection()->fetchOne('SELECT COUNT(*) FROM user_block WHERE blocker_id = :blocker AND blocked_id = :blocked', ['blocker' => self::STRANGER, 'blocked' => PlayerFixture::PLAYER_PRIVATE]));
         $crawler = $browser->request('GET', self::PAGE);
         self::assertCount(0, $crawler->filter('[data-testid="event-photos-upload-item"]'));
 
@@ -206,9 +204,7 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
         $path = EventPhotoSeeding::pathOf($connection, $photoId);
         TestingLogin::asPlayer($browser, self::STRANGER);
         $crawler = $browser->request('GET', '/en/report/event_photo/' . $photoId);
-        $form = $crawler->filter('[data-testid="content-report-form"]')->form();
-        $form['content_report_form[reason]']->select('inappropriate_photo');
-        $browser->submit($form);
+        $browser->submit($crawler->filter('[data-testid="content-report-form"]')->form(), ['content_report_form[reason]' => 'inappropriate_photo']);
 
         TestingLogin::asPlayer($browser, self::TEAM);
         $crawler = $browser->request('GET', '/admin/moderation');
@@ -219,7 +215,7 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
         self::assertResponseRedirects();
 
         self::assertSame(0, $this->uploadCount());
-        self::assertSame(1, (int) $connection->fetchOne("SELECT COUNT(*) FROM moderation_action WHERE action_type = 'event_photo_removed' AND reason LIKE :path", ['path' => '%' . $path . '%']));
+        self::assertSame(1, $connection->fetchOne("SELECT COUNT(*) FROM moderation_action WHERE action_type = 'event_photo_removed' AND reason LIKE :path", ['path' => '%' . $path . '%']));
         $crawler = $browser->request('GET', '/admin/moderation');
         self::assertStringContainsString('The photo is gone', $crawler->filter('[data-testid="content-reports"]')->text());
     }
@@ -229,7 +225,7 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
         $browser = $this->browser();
         $event = OfficialResultsFixture::COMPETITION_RESULTS_CUP;
         TestingLogin::asPlayer($browser, self::UPLOADER);
-        $crawler = $browser->request('GET', '/en/event-photos/' . $event . '/community/attach');
+        $browser->request('GET', '/en/event-photos/' . $event . '/community/attach');
         self::assertResponseStatusCodeSame(405, 'POST only');
 
         foreach ([self::UPLOADER, PlayerFixture::PLAYER_WITH_FAVORITES] as $player) {
@@ -284,7 +280,7 @@ final class CommunityEventPhotosControllerTest extends WebTestCase
         ], server: ['HTTP_X_CSRF_TOKEN' => $this->uploadToken($browser), 'HTTP_ACCEPT' => 'application/json']);
 
         self::assertContains($browser->getResponse()->getStatusCode(), [403, 404]);
-        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM event_photo WHERE competition_id = :event', ['event' => CompetitionFixture::COMPETITION_UNAPPROVED]));
+        self::assertSame(0, $this->connection()->fetchOne('SELECT COUNT(*) FROM event_photo WHERE competition_id = :event', ['event' => CompetitionFixture::COMPETITION_UNAPPROVED]));
     }
 
     private function uploadToken(KernelBrowser $browser): string

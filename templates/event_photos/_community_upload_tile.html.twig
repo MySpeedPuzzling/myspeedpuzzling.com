@@ -74,7 +74,7 @@
                         <a class="dropdown-item" href="{{ path('login', {return: report_url}) }}" rel="nofollow" data-testid="event-photos-upload-report"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'event_photos.community.report'|trans }}</a>
                     {%- else -%}
                         <a class="dropdown-item" href="{{ report_url }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="event-photos-upload-report"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'event_photos.community.report'|trans }}</a>
-                        <form method="post" action="{{ path('block_by_content', {type: 'event_photo', subjectId: photo.id}) }}" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}">
+                        <form method="post" action="{{ path('block_by_content', {type: 'event_photo', subjectId: photo.id}) }}" data-turbo-action="replace" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}">
                             <input type="hidden" name="_token" value="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Blocklist\\BlockByContentController::CSRF_TOKEN_ID')) }}">
                             <input type="hidden" name="return" value="{{ back }}">
                             <button type="submit" class="dropdown-item" data-testid="event-photos-upload-block"><i class="bi bi-slash-circle me-2" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>

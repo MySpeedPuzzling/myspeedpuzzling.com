@@ -2520,7 +2520,7 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] Internal API work lists (change / merge requests): say when an item is with the team (`GetModerationEscalations::latestFor()`), so a script does not decide it unknowingly
 - [ ] A moderator's direct edit can close an escalated change request as "Already done" - accepted for now, see the doc's "Known ways around the lock"
 
-## Galleries and event photos (`docs/features/galleries.md`, "As built (G0)", "As built (G1)", "As built (E2)")
+## Galleries and event photos (`docs/features/galleries.md`, "As built (G0)", "As built (G1)", "As built (E2)", "As built (E3)")
 - [x] The card's fonts: CJK runs are drawn in Droid Sans Fallback from the base image (G1, `PhotoCollageCard::runs()`) -
       if the base image ever drops `fonts-droid-fallback`, Japanese letters draw boxes again (`GalleryCardControllerTest` then skips the runs check)
 - [x] `ConvertCompetitionForeignKeyCoverageTest`: `event_photo.competition_id` / `event_hidden_result.competition_id` are
@@ -2534,7 +2534,8 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
       `terms_of_service.*_v2`; `EVENT_PHOTOS` stays off in production until then
 - [ ] Gallery items and event hides of a result removed by `AutoRemoveCertainDuplicateHandler` (or brought back by its Undo
       or the graveyard restore) do not come back - only "Keep this one" moves them (accepted, §4.7)
-- [ ] Purge by URL on removal for result and event photos (Q 8: cache expiry accepted for v1; `ImageCachePurgeList`)
+- [ ] Purge by URL on removal for result and event photos (Q 8: cache expiry accepted for v1; `ImageCachePurgeList`) -
+      E3's admin Remove photo and the uploader's delete deleted the object only ("As built (E3)")
 - [ ] App share sheets: link and card together need a new binary (iOS `[url, file]`, Android `EXTRA_TEXT` + `EXTRA_STREAM`)
 - [ ] The bar's Share (top-bar) on the gallery and `photo_wall` pages waits for the next app binary (Q 2) - G1 has the in-page Share only
 - [x] G3 (moderator hiding): `SharePhotoWallHandler` counts a hidden wall that is still `link` as "already works" and
@@ -2558,10 +2559,12 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [x] The event Photos card draws Japanese in its own language (E2: `GetEventPhotosCard::locale()` keeps `ja`)
 - [ ] Official photos: arranging moves photos within one page of the tab (30) - a photo cannot be dragged to another page
       (galleries.md "As built (E2)"); a "Move to the start" action if organisers with hundreds of photos ask
-- [ ] Official photos have no "Report photo" in the viewer until E3 adds `ReportedContentType::EventPhoto`
-- [ ] A held photo that was released is held again when the hold comes back after a reveal (a secret or unboxed round
-      added later, a reveal set back to manual) - `held_for_reveal` is never cleared. Jan decides: record the release
-      (`released_at`) or the rounds that held it at upload (galleries.md §3.3, "As built (E2)" review fixes); E3 too
+- [x] Official photos have no "Report photo" in the viewer until E3 adds `ReportedContentType::EventPhoto` - E3: "Report
+      photo" in the viewer for every signed-in viewer off the team ("As built (E3)")
+- [x] A held photo that was released is held again when the hold comes back after a reveal (a secret or unboxed round
+      added later, a reveal set back to manual) - `held_for_reveal` is never cleared. **Jan accepted it on 2026-12-08**:
+      no fix; revisited only if an organiser hits it (then: record the release - `released_at` - or the rounds that held
+      it at upload). Official and Community uploads alike (galleries.md §3.3, "As built (E2)", "As built (E3)")
 - [x] G3: chosen people and the profile for albums - widen `GalleryVisibility::offeredForAlbums()` (the handlers refuse
       the rest until then), the "Show these photos to others?" prompt after adding private finishes to a shared album
       and the readiness count on the owner's bar ("As built (G2)") - built in G3 ("As built (G3)")
@@ -2579,6 +2582,14 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [x] `NativeTitlesTest` opens `gallery_sharing` (an album of the signed-in member, review 2026-12-08)
 - [x] The private allow list page (`private_profile_viewers`, `GetPrivateProfileViewers`) masks a private player added
       by their code, like `GetGalleryViewers` / `GetCollectionViewers` (`PrivateProfileCanaryTest`, 2026-12-08)
+- [ ] `docs/features/mobile-apps/store/privacy-answers.md` P3 gains Community uploads to events (uploaded by players,
+      shown to everybody, report / block / hide on every photo) - the E3 PR body proposes the change; Jan decides
+- [ ] The E3 privacy-policy sentence about a deleted photo kept while its report is reviewed (the E2 proposal file, 1b)
+      - Jan approves it with the event-photo lines
+- [ ] A Community upload's ⋯ menu offers Report / Block to the team too only for uploaders not in a block relation with
+      the team member (manage mode lists those masked, with Hide only) - fine for v1 ("As built (E3)")
+- [ ] The Community tab's paging is per photo over finishes and uploads together (30): a finish whose photos cross a page
+      boundary has a tile on both pages, as in E1 ("As built (E1)")
 - [ ] `photos_select` / `gallery_pick` keep a selection per page (60 finishes): picks on another page are not carried
       over - a selection across pages needs the ids kept client-side ("As built (G2)")
 - [ ] Android: long-press to start the selection on `photos_select` (G2 shows the checks at once, on every platform)

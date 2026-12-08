@@ -133,13 +133,14 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   `EventPhotosHold::isOn()`). Rights box once per player and event (`hasOfficialFrom()`). `DeleteEventPhoto` (row now,
   object via async `DeleteEventPhotoFiles`), `ReorderOfficialEventPhotos` (a page's photos swap among their places,
   `event_photos_order_controller.js` + SortableJS, long press on touch). Exceptions of the flow are 422-flavoured (the
-  bus unwraps them). Community kind refused until E3.
+  bus unwraps them). Community: E3.
 - **The hold (D16, E2)**: `EventPhotosHold` - `sqlIsOn(competition)` = any round puzzle with
   `RoundPuzzleReveal::sqlImageHidden()`; `sqlShownToEverybody(alias)` = not hidden, not removed, not (held AND on). A
   held photo is the team's alone while the hold is on (marked "Shown to everybody once every puzzle is revealed",
   `_organiser_tools.html.twig` names the round with Reveal the puzzles → `manage_round_puzzles` / Publish the results →
   `results_desk`); for everybody else it is in no count, tab, `hasPhotos` or card. Released by the reveal itself (no
-  write), never pulled back later (but a released held photo is held again if the hold comes back - open, TODO). Guards: `OfficialEventPhotoHandlersTest`, `OfficialEventPhotosControllerTest`,
+  write), never pulled back later (a released held photo is held again if the hold comes back - Jan accepted it
+  2026-12-08, no fix). Community uploads (E3): the same, plus their own uploader sees theirs with no mark. Guards: `OfficialEventPhotoHandlersTest`, `OfficialEventPhotosControllerTest`,
   `EventPhotosUploadScriptTest`, `DraftCanaryTest` (draft Official photos).
 - **Albums (G2)**: messages `CreateGallery` (lock `gallery-owner-<id>`, the cap) / `EditGallery` / `ChangeGalleryVisibility`
   / `DeleteGallery` (owner lock) / `ResetGalleryLink` / `AddResultsToGallery` (answers `GalleryItemsAdded` - added,
@@ -189,3 +190,27 @@ photos = the photo wall, albums, an event's Official and Community photos; phase
   `gallery_sharing`, `gallery_show_photos`; no pull-to-refresh: `gallery_sharing`. Guards: `GallerySharingHandlersTest`,
   `GallerySharingFlowTest`, `ProfileGalleriesParityTest`, the G3 matrix of `GalleryAccessCanaryTest`, cases in the
   Blocklist / PrivateProfile / CopyPhotos / HtmlEscaping canaries, `PlayerProfileQueryBudgetTest`.
+- **Community uploads + moderation (E3)**: any signed-in player on the Community tab while the event is public and
+  `EVENT_COMMUNITY_UPLOADS` is on (`EventPhotosFeature::areCommunityUploadsEnabled()`; off = no upload, the attach and
+  both handlers refuse with `EventCommunityUploadsClosed`, what exists stays); always open, no secret-puzzle word (Q 3).
+  `_upload.html.twig` `kind: 'community'` → `event_photo_attach_community` (token `event_photos_upload_<id>` =
+  `AbstractEventResultPhotosVisibilityController::uploadTokenId()`, limiter `event_photo_upload_community` 30/h) → the E2
+  flow, path `…/community/<uuid7>.jpg`, cap 50 per player and event (every row) checked again under the lock.
+  **Read**: `GetEventPhotos::community()` = finishes + uploads in ONE statement (`sqlUploads()`; `summary()` folds the
+  counts in - guest page still event + 2); a viewer's own upload always (hidden or held: no hold mark), others' only shown
+  to everybody and with no `user_block` either way (read in SQL for the viewer id given, never `HiddenPlayers`); the team
+  (manage mode) all, marked, a blocked or masked uploader credited "A puzzler"; masking nulls id/name/code/avatar/country
+  in SQL (`CommunityEventPhoto::isMasked()`), no id in any `data-*` or path. `seenBy(photoId, viewerId)` = the one rule
+  for Report and Block. Tile `_community_upload_tile.html.twig`: own viewer with per-item report URL + a ⋯ dropdown
+  (Delete for the uploader, Hide / Show again `event_photo_hide|unhide` for the team, Report photo + Block this player
+  for the rest, guests → sign in), forms back to the page with `replace`. **Delete** (`DeleteEventPhotoHandler`):
+  uploader or admin; a pending report keeps the row as evidence (`removed_by_uploader_at`, gone for everybody) until
+  `ResolveContentReportHandler` resolves the last one. **Reports**: `ReportedContentType::EventPhoto` (Official too, via
+  the viewer), `ContentReportReason::Privacy` only while `EVENT_PHOTOS` is on (form option `privacy_reason`), admin
+  `admin_remove_event_photo` → `RemoveEventPhotoByModerators` (`ModerationActionType::EventPhotoRemoved`, no purge - Q 8).
+  `block_by_content` takes `event_photo` (gated per type). **Notification**: `EventCommunityPhotosAdded`, target
+  `notification.target_competition_id` (partial `custom_notification_fk_target_competition_id`), one unread per
+  organiser and event, no actor (`EventPhotoNotifications`), its `GetNotifications` branch reuses the participant link's
+  event columns, never pushed (`PushComposer` null). Guards: `CommunityEventPhotoHandlersTest`,
+  `CommunityEventPhotosControllerTest`, cases in the Blocklist / PrivateProfile / Draft / CopyPhotos / HtmlEscaping
+  canaries, `PushComposerTest`.

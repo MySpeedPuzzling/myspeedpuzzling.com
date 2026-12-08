@@ -300,7 +300,7 @@ final class XmlFloodScannerTest extends TestCase
                     $tags = '';
                     $from = $random->getInt(0, 1_000_000);
 
-                    for ($number = $chance(12) ? 2_100 : $random->getInt(1, 40); $number > 0; $number--) {
+                    foreach (range($chance(12) ? 2_100 : $random->getInt(1, 40), 1) as $number) {
                         $tags .= $chance(2) ? '<n' . ($from + $number) . '/>' : '<g q' . ($from + $number) . '=""/>';
                     }
 

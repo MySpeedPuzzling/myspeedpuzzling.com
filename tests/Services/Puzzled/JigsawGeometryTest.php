@@ -213,6 +213,7 @@ final class JigsawGeometryTest extends TestCase
     {
         preg_match_all('/([MLCZ])([^MLCZ]*)/', $path, $matches, PREG_SET_ORDER);
 
+        /** @var list<Segment> $segments */
         $segments = [];
         $start = $current = null;
         foreach ($matches as [, $command, $arguments]) {
@@ -240,6 +241,7 @@ final class JigsawGeometryTest extends TestCase
 
         $corners = [[(float) $x + 100, (float) $y], [(float) $x + 100, (float) $y + 100], [(float) $x, (float) $y + 100], [(float) $x, (float) $y]];
         $names = ['top', 'right', 'bottom', 'left'];
+        /** @var array{top: list<Segment>, right: list<Segment>, bottom: list<Segment>, left: list<Segment>} $sides */
         $sides = ['top' => [], 'right' => [], 'bottom' => [], 'left' => []];
         $side = 0;
 

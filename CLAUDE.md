@@ -11,6 +11,11 @@ matching file - see "Where knowledge lives" below. Keep this file small (≤ 25,
 - `npm run dev` / `npm run watch` / `npm run build` - frontend assets (but **do not rebuild assets manually** in development - the `js-watch` service watches and rebuilds)
 - PHP commands (migrations, console, composer, tests) ALWAYS run in the container: `docker compose exec web …`
 - JavaScript commands ALWAYS run in the container: `docker compose exec js-watch …`
+- **In a git worktree** (`.claude/worktrees/*`, any checkout that is not the main one) run every PHP command through
+  `bin/worktree` instead - `bin/worktree checks` (all gates), `phpstan`, `test`, `phpunit <file>`, `cs-fix`, `console …`,
+  `run …`, `status`, `cleanup`. Never improvise a `docker run`: the script caps CPU/memory, queues heavy jobs in
+  host-wide slots (many sessions share one Docker VM), seeds the PHPStan result cache, shares `vendor/` and gives the
+  worktree its own test database (`docs/worktrees.md`). In the main checkout it refuses - use `docker compose exec web`.
 
 #### Port conflicts (when other projects are running)
 If `docker compose up` fails with `Bind for 0.0.0.0:<port> failed: port is already allocated`, do **not** stop the other projects. Every published port is overridable via an env var - containers talk to each other on internal ports, so overriding host ports never affects the app or tests.
@@ -36,10 +41,12 @@ If a service was created but ended up detached from the network (e.g. an aborted
 - `vendor/bin/paratest --testsuite "Project Test Suite"` - Run PHP tests (excluding slow Panther browser tests) in parallel, one worker per CPU, each on its own clone of the test database (`speedpuzzling_test_<N>`, see `tests/bootstrap.php`) - what CI runs
 - `vendor/bin/phpunit --testsuite "Project Test Suite"` - The same tests serially; use `vendor/bin/phpunit <file>` for a single test file
 - `vendor/bin/phpunit` - Run all tests including Panther (only when explicitly asked)
-- `composer run phpstan` - PHPStan static analysis (max level)
+- `composer run phpstan` - PHPStan static analysis (max level). Always the full analysis, never a list of files: with
+  paths PHPStan neither reads nor saves its result cache, while a full run on a warm cache takes seconds and also checks
+  the files that depend on yours
 - `composer run cs` / `composer run cs-fix` - check / fix coding standards
 - `php bin/console cache:warmup` - Warmup cache, compile container
-- After changing PHP code ALWAYS run checks: `docker compose exec web composer run phpstan`, `docker compose exec web composer run cs-fix`, `docker compose exec web vendor/bin/paratest --testsuite "Project Test Suite"`, `docker compose exec web php bin/console doctrine:schema:validate`, `docker compose exec web php bin/console cache:warmup`.
+- After changing PHP code ALWAYS run checks: `docker compose exec web composer run phpstan`, `docker compose exec web composer run cs-fix`, `docker compose exec web vendor/bin/paratest --testsuite "Project Test Suite"`, `docker compose exec web php bin/console doctrine:schema:validate`, `docker compose exec web php bin/console cache:warmup` - in a worktree all of them at once: `bin/worktree checks`.
 
 ### Database & migrations
 - PostgreSQL 18.7 in Docker (postgres/postgres; the same version as CI and production, `.claude/rules/database.md`), Adminer at localhost:8000, migrations in `migrations/`. Doctrine ORM entities describe the database structure.

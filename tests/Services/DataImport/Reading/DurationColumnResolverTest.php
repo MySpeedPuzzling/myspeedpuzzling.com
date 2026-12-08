@@ -695,7 +695,9 @@ final class DurationColumnResolverTest extends TestCase
 
     public function testTheLimitsAreInsideTheAddFormsOwn(): void
     {
-        // The add form refuses 100 pieces a minute and more (AddPuzzleSolvingTimeHandler)
+        // The add form refuses 100 pieces a minute and more (AddPuzzleSolvingTimeHandler) - known to phpstan from the
+        // constant today, the point is to fail the day somebody raises it
+        // @phpstan-ignore staticMethod.alreadyNarrowedType
         self::assertLessThanOrEqual(100.0, DurationColumnResolver::FAR_TOO_FAST_PIECES_PER_MINUTE);
         // The order of the other limits is pinned by paces(): 15 and 60 a minute, one piece in five and in twenty minutes
     }

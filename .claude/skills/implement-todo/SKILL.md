@@ -98,7 +98,7 @@ Already done or obsolete? Check it, tick it (or delete it) with the reason, and 
 - Tests next to the existing ones of the feature: component tests (`InteractsWithLiveComponents`), handler, query and
   service tests. Seed through the message bus like the forms do, then adjust flags/dates with SQL when an integrity
   rule is in the way. Assert on ids you created rather than on counts that depend on fixtures.
-- Gates, in this order:
+- Gates, in this order (in a git worktree `bin/worktree checks` runs them all - `docs/worktrees.md`):
   1. `docker compose exec web php bin/console cache:warmup` - after pulling `main`, PHPStan otherwise reports dozens
      of "is not registered in the container" errors
   2. `composer run cs-fix`

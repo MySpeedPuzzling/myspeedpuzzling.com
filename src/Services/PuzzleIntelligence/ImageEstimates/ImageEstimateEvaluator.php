@@ -125,11 +125,11 @@ final class ImageEstimateEvaluator
         foreach ($groups as $key => $accumulator) {
             [$sizeGroup, $imageKind] = explode('|', $key);
             $own = array_filter($puzzles, static fn (array $puzzle): bool => $puzzle[3] === $key);
-            $metrics = ['sizeGroup' => $sizeGroup, 'imageKind' => $imageKind] + self::metrics($accumulator, $own) + $groupsV2[$key]->metrics($splitAt);
             $generations = array_map('strval', array_keys($accumulator->estimateModels));
             sort($generations);
-            $metrics['calibration']['previouslyOpen'] = isset($openBefore[$key]) && $openBefore[$key] === $generations;
-            $groupMetrics[] = $metrics;
+            $windowMetrics = $groupsV2[$key]->metrics($splitAt);
+            $windowMetrics['calibration']['previouslyOpen'] = isset($openBefore[$key]) && $openBefore[$key] === $generations;
+            $groupMetrics[] = ['sizeGroup' => $sizeGroup, 'imageKind' => $imageKind] + self::metrics($accumulator, $own) + $windowMetrics;
         }
 
         $kMetrics = [];

@@ -130,8 +130,8 @@ final class ResultsSourceSheetChangeKeysTest extends KernelTestCase
 
         $long = new EventResultsSheetTab(Uuid::fromString('0196f5a0-0000-7000-8abc-def012345678'), $source, '1234567890123456789', 'A long key');
         $key = $long->setAsideForPreviousSheet([]);
-        self::assertSame('p~008abcdef012345678', $key);
         self::assertLessThanOrEqual(EventResultsSheetTab::KEY_MAX_LENGTH, strlen($key));
+        self::assertSame('p~008abcdef012345678', $key);
 
         $taken = new EventResultsSheetTab(Uuid::fromString('0196f5a0-0000-7000-8000-000000000042'), $source, '7', 'Taken');
         self::assertSame('p~008000000000000042', $taken->setAsideForPreviousSheet(['p:7' => true]));

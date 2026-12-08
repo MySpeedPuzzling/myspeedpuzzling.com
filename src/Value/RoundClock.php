@@ -73,7 +73,7 @@ final readonly class RoundClock
         $stopped = $stopwatchStatus === RoundStopwatchStatus::STOPPED;
 
         $status = match (true) {
-            $startedAtMs === null || $limitEndsAtMs === null => self::WAITING,
+            $startedAtMs === null => self::WAITING,
             $stopped => self::ENDED,
             default => match (RoundStopwatchStatus::at($stopwatchStatus, $startedAt, $now)) {
                 RoundStopwatchStatus::SCHEDULED => self::SCHEDULED,

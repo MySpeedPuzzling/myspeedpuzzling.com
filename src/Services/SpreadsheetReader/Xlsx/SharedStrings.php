@@ -131,8 +131,9 @@ final class SharedStrings
                 } elseif ($inString === false) {
                     continue;
                 } elseif ($name === 'rPh') {
+                    // @phpstan-ignore identical.alwaysTrue (PHPStan 2.4.0 false positive: $xml->read() moves $reader, it keeps the last element's isEmptyElement)
                     $inPhonetic = $reader->isEmptyElement === false;
-                } elseif ($name === 't' && $inPhonetic === false && $reader->isEmptyElement === false) {
+                } elseif ($name === 't' && $inPhonetic === false && $reader->isEmptyElement === false) { // @phpstan-ignore identical.alwaysTrue (as above)
                     $inText = true;
                     $text = '';
                     $preserve = $reader->getAttribute('xml:space') === 'preserve';

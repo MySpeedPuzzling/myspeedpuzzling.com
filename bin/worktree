@@ -1,0 +1,365 @@
+#!/usr/bin/env bash
+# Runs the quality gates and tests of a git worktree in a one-off container of the app image - the one way to run
+# them in a worktree (the main checkout keeps `docker compose exec web …`). See docs/worktrees.md.
+#
+# What it does for you, so a worktree is never the bottleneck of the Mac:
+# - caps every container (CPUs, memory) and runs the heavy jobs (phpstan, tests, checks) in a few host-wide slots,
+#   so ten sessions queue instead of thrashing the Docker VM's swap;
+# - seeds the PHPStan result cache from the freshest sibling checkout, so the first analysis of a new worktree takes
+#   seconds instead of ~8 CPU-minutes;
+# - shares the main checkout's vendor/ (read-only) while composer.lock is the same, its own vendor/ otherwise;
+# - gives the worktree its own test database (`sp_<worktree>_test`, ParaTest clones `…_test_<N>`);
+# - runs PHP without Xdebug.
+#
+# Settings (environment): WORKTREE_SLOTS (heavy jobs at once, default from the Docker VM's CPUs and memory), WORKTREE_CPUS (per
+# container, default 4), WORKTREE_MEMORY (default 4g), WORKTREE_TEST_PROCESSES (ParaTest workers, default = CPUs),
+# WORKTREE_IMAGE, WORKTREE_NETWORK.
+
+set -euo pipefail
+
+usage() {
+    cat <<'USAGE'
+Usage: bin/worktree <command> [arguments]
+
+  phpstan [args]        PHPStan, full analysis (warms the container, seeds the result cache)
+  test [args]           ParaTest, "Project Test Suite" (extra args are passed on, e.g. --filter=Foo)
+  phpunit <files…>      PHPUnit on single test files or directories
+  cs | cs-fix           PHP_CodeSniffer check / fix
+  console <args>        bin/console (dev environment)
+  composer <args>       Composer
+  checks                every gate after a PHP change: cs-fix, phpstan, tests, schema:validate, cache:warmup
+  run <command…>        any command in the container (no slot, no cap on time)
+  status                what this worktree uses (vendor, test database, result cache, busy slots)
+  cleanup               drop this worktree's test databases (before `git worktree remove`)
+USAGE
+}
+
+die() { echo "bin/worktree: $*" >&2; exit 2; }
+
+WORKTREE="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git checkout"
+COMMON_DIR="$(cd "$WORKTREE" && cd "$(git rev-parse --git-common-dir)" && pwd)"
+MAIN="$(dirname "$COMMON_DIR")"
+SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+
+if [ "$WORKTREE" = "$MAIN" ]; then
+    die "this is the main checkout - use \`docker compose exec web …\` here (CLAUDE.md). bin/worktree is for worktrees."
+fi
+
+IMAGE="${WORKTREE_IMAGE:-ghcr.io/myspeedpuzzling/web-base-php85:main}"
+NETWORK="${WORKTREE_NETWORK:-speedpuzzlingcz_default}"
+CPUS="${WORKTREE_CPUS:-4}"
+MEMORY="${WORKTREE_MEMORY:-4g}"
+TEST_PROCESSES="${WORKTREE_TEST_PROCESSES:-$CPUS}"
+SLOT_DIR="$MAIN/var/worktree-slots"
+NAME="$(basename "$WORKTREE")"
+SLUG="$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '_' | cut -c1-30 | sed 's/_*$//')"
+
+# Docker Desktop's own settings file: instant, unlike `docker info` on a busy VM
+docker_vm_setting() {
+    local settings="$HOME/Library/Group Containers/group.com.docker/settings-store.json"
+    if [ -f "$settings" ]; then
+        /usr/bin/plutil -extract "$1" raw -o - "$settings" 2>/dev/null && return
+    fi
+    echo "$2"
+}
+
+# Heavy jobs at once: one per 4 VM CPUs and per 4 GB of VM memory beyond 3 GB for the stack itself (a ParaTest worker
+# takes ~500 MB, a PHPStan worker up to ~300 MB) - whichever is lower. 8 CPUs / 8 GB = 1 slot, 12 CPUs / 16 GB = 3.
+slots() {
+    if [ -n "${WORKTREE_SLOTS:-}" ]; then
+        echo "$WORKTREE_SLOTS"
+        return
+    fi
+    local cpus memory by_cpu by_memory
+    cpus="$(docker_vm_setting Cpus 8)"
+    memory="$(docker_vm_setting MemoryMiB 8192)"
+    by_cpu=$(( cpus / 4 ))
+    by_memory=$(( (memory - 3072) / 4096 ))
+    local count=$(( by_cpu < by_memory ? by_cpu : by_memory ))
+    echo $(( count > 0 ? count : 1 ))
+}
+
+# The test database: the worktree's own .env.test.local wins (older worktrees set one), else sp_<worktree>_test
+test_database_url() {
+    local file="$WORKTREE/.env.test.local"
+    if [ -f "$file" ] && grep -q '^DATABASE_URL=' "$file"; then
+        grep '^DATABASE_URL=' "$file" | tail -1 | cut -d= -f2- | tr -d '"'"'"
+        return
+    fi
+    echo "postgresql://postgres:postgres@postgres:5432/sp_${SLUG}_test?serverVersion=18&charset=utf8"
+}
+
+test_database_name() {
+    test_database_url | sed -E 's~^[^/]*//[^/]*/([^?]*).*~\1~'
+}
+
+same_lock() {
+    cmp -s "$WORKTREE/composer.lock" "$MAIN/composer.lock"
+}
+
+# vendor/: the worktree's own when it has one, else the main checkout's (read-only) while composer.lock is the same,
+# else a clone of main's (APFS clonefile: instant, no extra disk) brought up to the worktree's lock by composer.
+# (Docker leaves an empty vendor/ behind as the mount point, hence the check for autoload.php)
+VENDOR_MOUNT=()
+prepare_vendor() {
+    if [ -f "$WORKTREE/vendor/autoload.php" ]; then
+        VENDOR_MOUNT=()
+    elif same_lock && [ -d "$MAIN/vendor" ]; then
+        VENDOR_MOUNT=(-v "$MAIN/vendor:/app/vendor:ro")
+    else
+        echo "bin/worktree: composer.lock differs from the main checkout - installing this worktree's own vendor/" >&2
+        if [ -d "$MAIN/vendor" ]; then
+            rm -rf "$WORKTREE/vendor"
+            cp -c -R "$MAIN/vendor" "$WORKTREE/vendor" 2>/dev/null || cp -R "$MAIN/vendor" "$WORKTREE/vendor"
+        fi
+        VENDOR_MOUNT=()
+        container "composer-install" composer install --no-interaction --no-progress
+    fi
+}
+
+# Front-end files some tests read: the main checkout's while the worktree has none of its own
+ASSET_MOUNTS=()
+prepare_assets() {
+    ASSET_MOUNTS=()
+    if [ ! -f "$WORKTREE/node_modules/.package-lock.json" ] && [ -d "$MAIN/node_modules" ]; then
+        ASSET_MOUNTS+=(-v "$MAIN/node_modules:/app/node_modules:ro")
+    fi
+    if [ ! -f "$WORKTREE/public/build/entrypoints.json" ] && [ -d "$MAIN/public/build" ]; then
+        ASSET_MOUNTS+=(-v "$MAIN/public/build:/app/public/build:ro")
+    fi
+}
+
+# PHPStan's result cache checks every file's hash, so any cache whose metadata matches (PHPStan, PHP, composer.lock,
+# config) is valid here: copy the freshest one of the sibling checkouts that share composer.lock.
+seed_phpstan_cache() {
+    local target="$WORKTREE/var/phpstan"
+    [ -f "$target/resultCache.php" ] && return 0
+
+    local best="" best_time=0 candidate time checkout
+    for checkout in "$MAIN" "$MAIN"/.claude/worktrees/*; do
+        candidate="$checkout/var/phpstan/resultCache.php"
+        [ "$checkout" = "$WORKTREE" ] && continue
+        [ -f "$candidate" ] || continue
+        cmp -s "$checkout/composer.lock" "$WORKTREE/composer.lock" || continue
+        time="$(stat -f %m "$candidate")"
+        if [ "$time" -gt "$best_time" ]; then
+            best="$checkout"
+            best_time="$time"
+        fi
+    done
+    [ -n "$best" ] || return 0
+
+    mkdir -p "$WORKTREE/var"
+    rm -rf "$target.seeding"
+    cp -c -R "$best/var/phpstan" "$target.seeding" 2>/dev/null || cp -R "$best/var/phpstan" "$target.seeding"
+    mv "$target.seeding" "$target"
+    echo "bin/worktree: PHPStan result cache seeded from ${best#"$MAIN"/} ($(date -r "$best_time" '+%Y-%m-%d %H:%M'))" >&2
+}
+
+CONTAINER_NAME=""
+cleanup_container() {
+    if [ -n "$CONTAINER_NAME" ]; then
+        docker kill "$CONTAINER_NAME" >/dev/null 2>&1 || true
+    fi
+}
+trap 'cleanup_container; exit 130' INT TERM HUP
+
+# container <job> <command…> - one capped one-off container of the app image, the worktree at /app
+container() {
+    local job="$1"
+    shift
+    CONTAINER_NAME="wt-${SLUG}-${job}-$$"
+    local status=0
+    docker run --rm --init --name "$CONTAINER_NAME" \
+        --cpus="$CPUS" --memory="$MEMORY" \
+        --network "$NETWORK" \
+        -v "$WORKTREE:/app" ${VENDOR_MOUNT[@]+"${VENDOR_MOUNT[@]}"} ${ASSET_MOUNTS[@]+"${ASSET_MOUNTS[@]}"} \
+        -v msp-worktree-composer-cache:/tmp/composer-cache -e COMPOSER_CACHE_DIR=/tmp/composer-cache \
+        -w /app \
+        -e APP_ENV="${APP_ENV:-dev}" -e XDEBUG_MODE=off \
+        -e "TEST_DATABASE_URL=$(test_database_url)" \
+        --entrypoint "" \
+        "$IMAGE" "$@" || status=$?
+    CONTAINER_NAME=""
+    return "$status"
+}
+
+# heavy <job> <command…> - like container, in one of the host-wide slots (waits while every slot is busy)
+heavy() {
+    local count waited=0 slot status
+    count="$(slots)"
+    mkdir -p "$SLOT_DIR"
+    while :; do
+        for slot in $(seq 1 "$count"); do
+            # lockf -t 0 gives up at once (exit 75) when another process holds the slot; -k keeps the lock file
+            # (removing it would let a waiting process lock a new file while the old one is still held)
+            status=0
+            /usr/bin/lockf -s -k -t 0 "$SLOT_DIR/slot-$slot.lock" "$SELF" __in-slot "$@" || status=$?
+            if [ "$status" -ne 75 ]; then
+                [ "$status" -eq 76 ] && status=75
+                return "$status"
+            fi
+        done
+        if [ "$waited" -eq 0 ]; then
+            echo "bin/worktree: all $count slots are busy (other worktrees' phpstan/tests) - waiting for one…" >&2
+        fi
+        waited=$((waited + 1))
+        sleep 3
+    done
+}
+
+require_postgres() {
+    docker network inspect "$NETWORK" >/dev/null 2>&1 \
+        || die "Docker network $NETWORK is missing - start the stack in the main checkout: docker compose up -d postgres"
+}
+
+command="${1:-}"
+[ -n "$command" ] || { usage; exit 2; }
+shift
+
+case "$command" in
+    __in-slot)
+        # Internal: runs while holding a slot. A command's own exit 75 is passed on as 76, not to read as "busy".
+        job="$1"
+        shift
+        prepare_vendor
+        prepare_assets
+        status=0
+        container "$job" "$@" || status=$?
+        [ "$status" -eq 75 ] && exit 76
+        exit "$status"
+        ;;
+
+    phpstan)
+        for argument in "$@"; do
+            case "$argument" in
+                -*) ;;
+                *) echo "bin/worktree: note - with paths PHPStan neither uses nor saves its result cache; a full run with the seeded cache is as fast and also checks the files that depend on yours" >&2; break ;;
+            esac
+        done
+        require_postgres
+        seed_phpstan_cache
+        heavy phpstan sh -c 'php bin/console cache:warmup --no-optional-warmers -q && exec vendor/bin/phpstan --memory-limit=2G analyse --no-progress "$@"' phpstan "$@"
+        ;;
+
+    test)
+        require_postgres
+        heavy test sh -c 'export DATABASE_URL="$TEST_DATABASE_URL"; exec vendor/bin/paratest --testsuite "Project Test Suite" --processes='"$TEST_PROCESSES"' "$@"' paratest "$@"
+        ;;
+
+    phpunit)
+        require_postgres
+        heavy phpunit sh -c 'export DATABASE_URL="$TEST_DATABASE_URL"; exec vendor/bin/phpunit "$@"' phpunit "$@"
+        ;;
+
+    cs)
+        prepare_vendor
+        prepare_assets
+        container cs vendor/bin/phpcs "$@"
+        ;;
+
+    cs-fix)
+        prepare_vendor
+        prepare_assets
+        status=0
+        container cs-fix vendor/bin/phpcbf "$@" || status=$?
+        # phpcbf: 1 = fixed everything, 2 = some left (phpcs shows them), 3 = error
+        [ "$status" -le 1 ] && exit 0
+        exit "$status"
+        ;;
+
+    console)
+        require_postgres
+        prepare_vendor
+        prepare_assets
+        container console php bin/console "$@"
+        ;;
+
+    composer)
+        prepare_vendor
+        container composer composer "$@"
+        ;;
+
+    run)
+        require_postgres
+        prepare_vendor
+        prepare_assets
+        container run "$@"
+        ;;
+
+    checks)
+        require_postgres
+        "$SELF" cs-fix
+        "$SELF" cs
+        seed_phpstan_cache
+        # One slot for the whole sequence; schema:validate against the worktree's own test database (built from
+        # its migrations by the tests), not the shared dev database
+        heavy checks sh -c '
+            set -e
+            echo "== phpstan"
+            php bin/console cache:warmup --no-optional-warmers -q
+            vendor/bin/phpstan --memory-limit=2G analyse --no-progress
+            echo "== tests"
+            DATABASE_URL="$TEST_DATABASE_URL" vendor/bin/paratest --testsuite "Project Test Suite" --processes='"$TEST_PROCESSES"'
+            echo "== doctrine:schema:validate"
+            DATABASE_URL="$TEST_DATABASE_URL" APP_ENV=test php bin/console doctrine:schema:validate
+            echo "== cache:warmup"
+            php bin/console cache:warmup -q
+            echo "All checks passed."
+        '
+        ;;
+
+    status)
+        echo "worktree:       $WORKTREE"
+        echo "main checkout:  $MAIN"
+        if [ -f "$WORKTREE/vendor/autoload.php" ]; then
+            echo "vendor:         own"
+        elif same_lock; then
+            echo "vendor:         main checkout's (read-only, same composer.lock)"
+        else
+            echo "vendor:         none yet - composer.lock differs, the next command installs it"
+        fi
+        echo "test database:  $(test_database_name) (ParaTest: $(test_database_name)_<N>, template $(test_database_name)_template)"
+        if [ -f "$WORKTREE/var/phpstan/resultCache.php" ]; then
+            echo "phpstan cache:  $(stat -f '%Sm' -t '%Y-%m-%d %H:%M' "$WORKTREE/var/phpstan/resultCache.php")"
+        else
+            echo "phpstan cache:  none - the next phpstan run seeds it"
+        fi
+        busy=0
+        count="$(slots)"
+        mkdir -p "$SLOT_DIR"
+        for slot in $(seq 1 "$count"); do
+            /usr/bin/lockf -s -k -t 0 "$SLOT_DIR/slot-$slot.lock" true 2>/dev/null || busy=$((busy + 1))
+        done
+        echo "slots:          $busy of $count busy (container limits: $CPUS CPUs, $MEMORY; ParaTest $TEST_PROCESSES workers)"
+        ;;
+
+    cleanup)
+        database="$(test_database_name)"
+        case "$database" in
+            speedpuzzling|speedpuzzling_test|listmonk|postgres|'') die "refusing to drop '$database'" ;;
+        esac
+        postgres=(docker exec -i speedpuzzlingcz-postgres-1 psql -U postgres -v ON_ERROR_STOP=1 -At)
+        databases="$("${postgres[@]}" -c "SELECT datname FROM pg_database WHERE datname = '$database' OR datname LIKE '${database}\\_%' ORDER BY 1")"
+        if [ -z "$databases" ]; then
+            echo "No test databases of this worktree ($database…)."
+            exit 0
+        fi
+        in_use="$("${postgres[@]}" -c "SELECT count(*) FROM pg_stat_activity WHERE datname = '$database' OR datname LIKE '${database}\\_%'")"
+        [ "$in_use" = "0" ] || die "$in_use connection(s) still use $database… - stop the tests first"
+        for db in $databases; do
+            "${postgres[@]}" -c "ALTER DATABASE \"$db\" WITH IS_TEMPLATE false" >/dev/null
+            "${postgres[@]}" -c "DROP DATABASE \"$db\"" >/dev/null
+            echo "dropped $db"
+        done
+        ;;
+
+    -h|--help|help)
+        usage
+        ;;
+
+    *)
+        usage
+        exit 2
+        ;;
+esac

@@ -346,6 +346,15 @@ SQL;
     )
 SQL;
 
+        // The same for the recent results only (the per-day breakdown)
+        $scopedRecent = <<<SQL
+(
+        SELECT 'world' AS scope, r.* FROM recent r
+        UNION ALL
+        SELECT m.scope, r.* FROM members m JOIN recent r ON r.time_id = m.time_id
+    )
+SQL;
+
         // Per period: puzzles finished, pieces placed and seconds on the clock
         $inWeek = 's.day_at >= :weekStart';
         $inMonth = 's.day_at >= :monthStart';
@@ -379,10 +388,20 @@ results AS MATERIALIZED (
         LEAST(COALESCE(t.finished_at, t.tracked_at), :now::timestamp) AS solved_at,
         -- In no 7/30-day window when known to its month or year only; in no month when known to its year only
         CASE WHEN t.finished_at_precision IS NULL THEN LEAST(COALESCE(t.finished_at, t.tracked_at), :now::timestamp) END AS day_at,
-        CASE WHEN t.finished_at_precision IS DISTINCT FROM 'year' THEN LEAST(COALESCE(t.finished_at, t.tracked_at), :now::timestamp) END AS month_at
+        CASE WHEN t.finished_at_precision IS DISTINCT FROM 'year' THEN LEAST(COALESCE(t.finished_at, t.tracked_at), :now::timestamp) END AS month_at,
+        -- finished_at is a calendar day and is never converted (player-timezone.md); only tracked_at is a moment
+        t.finished_at::date AS finished_day,
+        t.tracked_at
     FROM puzzle_solving_time t
     JOIN puzzle z ON z.id = t.puzzle_id
     WHERE t.suspicious = false
+),
+-- The finished results the per-day breakdown looks at: known to their day, since (a day before, for the time zones)
+-- the start of last month - the busiest day must not re-expand every result of every scope
+recent AS MATERIALIZED (
+    SELECT r.*
+    FROM results r
+    WHERE r.is_solve AND r.day_at IS NOT NULL AND r.day_at >= CAST(:last_monthStart AS timestamp) - interval '1 day'
 ),
 -- The countries of a result: its tracker's and every registered member's, each country once per result
 members AS MATERIALIZED (
@@ -459,23 +478,33 @@ ranks AS (
     FROM totals t
     WHERE t.scope <> 'world' AND t.puzzles > 0
 ),
--- Puzzles per calendar day of the scope (its own time zone) in the last 30 days and last month
+-- Puzzles per calendar day of the scope: a result's own finished day as entered (never converted), a result without
+-- one on its tracked moment's day in the scope's time zone (the world's is UTC). Only results known to their day count
+-- - an import known to its month stands on the 1st and must not make that weekday the busiest (date-precision.md).
+-- Week: the busiest date of the last 7 days. Month: the busiest weekday of the last 28 full days (every weekday
+-- exactly 4 times, today left out as it is not over). Last month: the busiest weekday of the closed calendar month.
 by_day AS (
     SELECT
-        s.scope,
-        ((s.solved_at AT TIME ZONE 'UTC') AT TIME ZONE COALESCE(zones.zone, 'UTC'))::date AS day,
-        COUNT(*) FILTER (WHERE {$inWeek}) AS week_puzzles,
-        COUNT(*) FILTER (WHERE {$inMonth}) AS month_puzzles,
-        COUNT(*) FILTER (WHERE {$inLastMonth}) AS last_month_puzzles
-    FROM {$scoped} s
-    LEFT JOIN zones ON zones.scope = s.scope
-    WHERE s.is_solve AND (({$inMonth}) OR ({$inLastMonth}))
+        d.scope,
+        d.day,
+        COUNT(*) FILTER (WHERE d.in_week) AS week_puzzles,
+        COUNT(*) FILTER (WHERE d.day >= CAST(:monthEnd AS date) - 28 AND d.day < CAST(:monthEnd AS date)) AS month_puzzles,
+        COUNT(*) FILTER (WHERE d.day >= CAST(:last_monthStart AS date) AND d.day < CAST(:last_monthEnd AS date)) AS last_month_puzzles
+    FROM (
+        SELECT
+            s.scope,
+            s.day_at >= :weekStart AS in_week,
+            COALESCE(s.finished_day, ((s.tracked_at AT TIME ZONE 'UTC') AT TIME ZONE COALESCE(zones.zone, 'UTC'))::date) AS day
+        FROM {$scopedRecent} s
+        LEFT JOIN zones ON zones.scope = s.scope
+    ) d
+    WHERE d.in_week OR d.day >= CAST(:last_monthStart AS date)
     GROUP BY 1, 2
 ),
--- How often each weekday occurs in a month's window: a weekday that occurs five times must not win by that alone
+-- How often each weekday occurs in a period's days: a weekday that occurs five times must not win by that alone
 occurrences AS (
     SELECT 'month' AS period, EXTRACT(ISODOW FROM g.day)::int AS weekday, COUNT(*) AS days
-    FROM generate_series(CAST(:monthStart AS date), CAST(:monthEnd AS date), interval '1 day') AS g(day)
+    FROM generate_series(CAST(:monthEnd AS date) - 28, CAST(:monthEnd AS date) - 1, interval '1 day') AS g(day)
     GROUP BY 2
     UNION ALL
     SELECT 'last_month', EXTRACT(ISODOW FROM g.day)::int, COUNT(*)

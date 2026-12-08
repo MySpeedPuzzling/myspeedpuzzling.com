@@ -128,20 +128,85 @@ final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
         self::assertSame('2026-11-01 00:00:00', $closed['period_end']);
     }
 
-    public function testBusiestDayIsADateForAWeekInTheCountrysOwnTimeZone(): void
+    public function testBusiestDayOfAWeekIsTheResultsOwnFinishedDayNeverConverted(): void
+    {
+        // Toronto is west of UTC: a finished day stored as 00:00 must not become the evening before
+        $canada = $this->player('ca');
+        $this->addResult(tracker: $canada, at: '2026-10-11 00:00:00', seconds: 1000);
+        $this->addResult(tracker: $canada, at: '2026-10-11 00:00:00', seconds: 1000);
+        $this->addResult(tracker: $canada, at: '2026-10-10 00:00:00', seconds: 1000);
+
+        $this->recalculate();
+
+        $row = $this->row('ca', 'week');
+        self::assertSame('2026-10-11', $row['busiest_day']);
+        self::assertNull($row['busiest_weekday']);
+        self::assertSame('2.00', $row['busiest_puzzles']);
+    }
+
+    public function testBusiestDayOfAResultWithoutAFinishedDayIsItsTrackedMomentInTheCountrysOwnTimeZone(): void
     {
         $newZealand = $this->player('nz');
         // Saturday 10 Oct 20:00 UTC = Sunday 11 Oct 09:00 in Auckland
-        $this->addResult(tracker: $newZealand, at: '2026-10-10 20:00:00', seconds: 1000);
-        $this->addResult(tracker: $newZealand, at: '2026-10-10 21:00:00', seconds: 1000);
+        $this->addResult(tracker: $newZealand, at: '2026-10-10 20:00:00', seconds: 1000, withFinishedDay: false);
+        $this->addResult(tracker: $newZealand, at: '2026-10-10 21:00:00', seconds: 1000, withFinishedDay: false);
+        // A finished day stays its own day, whatever the zone
         $this->addResult(tracker: $newZealand, at: '2026-10-12 21:00:00', seconds: 1000);
 
         $this->recalculate();
 
         $row = $this->row('nz', 'week');
         self::assertSame('2026-10-11', $row['busiest_day']);
-        self::assertNull($row['busiest_weekday']);
         self::assertSame('2.00', $row['busiest_puzzles']);
+    }
+
+    public function testBusiestWeekdayOfTheMonthCountsTheLast28FullDays(): void
+    {
+        $iceland = $this->player('is');
+
+        // The 30-day window starts on Monday 14 Sep at 12:00, so that Monday holds no finished day: Mondays may not be
+        // divided by five. The last 28 full days (16 Sep - 13 Oct) hold every weekday four times.
+        foreach (['09-21', '09-21', '09-28', '09-28', '10-05', '10-05', '10-12', '10-12'] as $day) {
+            $this->addResult(tracker: $iceland, at: "2026-{$day} 00:00:00", seconds: 1000);
+        }
+
+        // Thursdays: 7 puzzles on four Thursdays (1.75 a Thursday, fewer than the Mondays' 2.00)
+        foreach (['09-17', '09-17', '09-24', '09-24', '10-01', '10-01', '10-08'] as $day) {
+            $this->addResult(tracker: $iceland, at: "2026-{$day} 00:00:00", seconds: 1000);
+        }
+
+        // Today is not over: it is in no weekday's average
+        foreach (range(1, 5) as $ignored) {
+            $this->addResult(tracker: $iceland, at: '2026-10-14 00:00:00', seconds: 1000);
+        }
+
+        $this->recalculate();
+
+        $row = $this->row('is', 'month');
+        self::assertSame(1, $row['busiest_weekday']);
+        self::assertSame('2.00', $row['busiest_puzzles']);
+        self::assertNull($row['busiest_day']);
+    }
+
+    public function testAResultKnownToItsMonthOnlyIsInNoBusiestWeekday(): void
+    {
+        $iceland = $this->player('is');
+
+        foreach (['06', '06', '13', '13', '20'] as $day) {
+            $this->addResult(tracker: $iceland, at: "2026-09-{$day} 00:00:00", seconds: 1000);
+        }
+
+        // An import known to September only stands on Tuesday 1 September
+        foreach (range(1, 10) as $ignored) {
+            $this->addResult(tracker: $iceland, at: '2026-09-01 00:00:00', seconds: 1000, precision: 'month');
+        }
+
+        $this->recalculate();
+
+        $row = $this->row('is', 'last_month');
+        self::assertSame(15, $row['puzzles'], 'it still counts in last month\'s puzzles');
+        self::assertSame(7, $row['busiest_weekday']);
+        self::assertSame('1.25', $row['busiest_puzzles']);
     }
 
     public function testBusiestWeekdayOfAMonthIsByAveragePerOccurrence(): void
@@ -320,6 +385,7 @@ final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
     /**
      * @param list<string> $members registered members (the tracker included when they take part)
      * @param list<string> $anonymousMembers names typed in without a player
+     * @param bool $withFinishedDay false = an old result with tracked_at only (finished_at NULL)
      */
     private function addResult(
         null|string $tracker,
@@ -333,6 +399,7 @@ final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
         null|int $piecesPlaced = null,
         null|int $secondsSpent = null,
         null|string $precision = null,
+        bool $withFinishedDay = true,
     ): void {
         $team = null;
 
@@ -349,13 +416,15 @@ final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
 
         $this->database->executeStatement(
             'INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, finished_at_precision, verified, puzzling_type, puzzlers_count, team, suspicious, pieces_placed, seconds_spent)
-             VALUES (:id, :player, :puzzle, :seconds, :at, :at, :precision, false, :type, :count, :team, :suspicious, :piecesPlaced, :secondsSpent)',
+             VALUES (:id, :player, :puzzle, :seconds, :at, :finishedAt, :precision, false, :type, :count, :team, :suspicious, :piecesPlaced, :secondsSpent)',
             [
                 'id' => Uuid::uuid7()->toString(),
                 'player' => $tracker,
                 'puzzle' => $puzzle,
                 'seconds' => $seconds,
                 'at' => $at,
+                // As production stores it: finished_at is a calendar day at 00:00, tracked_at the moment
+                'finishedAt' => $withFinishedDay ? substr($at, 0, 10) . ' 00:00:00' : null,
                 'precision' => $precision,
                 'type' => $type,
                 'count' => max(1, count($members) + count($anonymousMembers)),

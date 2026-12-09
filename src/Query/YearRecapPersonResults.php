@@ -110,26 +110,100 @@ SQL;
     public static function sqlHabits(int $minimumSolves): string
     {
         $scale = self::HABIT_SCALE;
-        $notRelay = IsRelayResult::notRelay('r');
+        $hit = self::habitHits();
+        $base = self::HABIT_BASES;
 
         return <<<SQL
 SELECT
     r.person_id,
     COUNT(*) AS solves,
-    ROUND(AVG(CASE WHEN r.first_attempt THEN 0 ELSE 1 END), {$scale}) AS perfectionist,
-    COALESCE(ROUND(AVG(CASE WHEN EXTRACT(ISODOW FROM r.solved_on) >= 6 THEN 1 ELSE 0 END) FILTER (WHERE r.exact_day), {$scale}), 0) AS weekender,
-    ROUND(CAST(COUNT(DISTINCT r.manufacturer_id) AS NUMERIC) / SQRT(CAST(COUNT(*) AS NUMERIC)), {$scale}) AS explorer,
-    ROUND(AVG(CASE WHEN r.competition_id IS NOT NULL OR r.competition_series_id IS NOT NULL THEN 1 ELSE 0 END), {$scale}) AS event_regular,
-    ROUND(AVG(CASE WHEN r.unboxed THEN 1 ELSE 0 END), {$scale}) AS no_peeking,
-    ROUND(AVG(CASE WHEN r.puzzling_type <> 'solo' THEN 1 ELSE 0 END), {$scale}) AS team_player,
-    COALESCE(ROUND(AVG(CASE WHEN r.seconds_to_solve IS NULL AND {$notRelay} THEN 1 ELSE 0 END) FILTER (WHERE NOT r.imported), {$scale}), 0) AS zen,
-    COUNT(DISTINCT DATE_TRUNC('month', r.solved_on)) FILTER (WHERE r.finished_at_precision IS DISTINCT FROM 'year') AS steady,
-    ROUND(AVG(CASE WHEN r.pieces_count >= 1000 THEN 1 ELSE 0 END), {$scale}) AS marathoner
+    ROUND(AVG({$hit['perfectionist']}), {$scale}) AS perfectionist,
+    COALESCE(ROUND(AVG({$hit['weekender']}) FILTER (WHERE {$base['weekender']}), {$scale}), 0) AS weekender,
+    ROUND(CAST({$hit['explorer']} AS NUMERIC) / SQRT(CAST(COUNT(*) AS NUMERIC)), {$scale}) AS explorer,
+    ROUND(AVG({$hit['event_regular']}), {$scale}) AS event_regular,
+    ROUND(AVG({$hit['no_peeking']}), {$scale}) AS no_peeking,
+    ROUND(AVG({$hit['team_player']}), {$scale}) AS team_player,
+    COALESCE(ROUND(AVG({$hit['zen']}) FILTER (WHERE {$base['zen']}), {$scale}), 0) AS zen,
+    {$hit['steady']} AS steady,
+    ROUND(AVG({$hit['marathoner']}), {$scale}) AS marathoner
 FROM person_results r
 WHERE r.is_solve
 GROUP BY r.person_id
 HAVING COUNT(*) >= {$minimumSolves}
 SQL;
+    }
+
+    /**
+     * The numbers behind the habits of one person of `person_results` with 5+ solves, as the player knows them (the
+     * personality slide's "why": "12 of your 40 puzzles were at events"): per PuzzledPersonality value a `<value>_count`
+     * and a `<value>_of` column, from the same expressions as sqlHabits() - so the reason always agrees with the ratio
+     * it is ranked by. A share's count is the solves showing the habit and its `of` the solves it is a share of (the
+     * solves that know their day for weekender, the non-imported ones for zen, else every solve); explorer counts the
+     * distinct brands of every solve, steady the active months of the 12.
+     */
+    public static function sqlHabitCounts(int $minimumSolves): string
+    {
+        $hit = self::habitHits();
+        $columns = [];
+
+        foreach (self::habitColumns() as $habit) {
+            $base = self::HABIT_BASES[$habit] ?? null;
+
+            [$count, $of] = match ($habit) {
+                'explorer' => [$hit['explorer'], 'COUNT(*)'],
+                'steady' => [$hit['steady'], '12'],
+                default => $base === null
+                    ? ["SUM({$hit[$habit]})", 'COUNT(*)']
+                    : ["COALESCE(SUM({$hit[$habit]}) FILTER (WHERE {$base}), 0)", "COUNT(*) FILTER (WHERE {$base})"],
+            };
+
+            $columns[] = "{$count} AS {$habit}_count";
+            $columns[] = "{$of} AS {$habit}_of";
+        }
+
+        $columns = implode(",\n    ", $columns);
+
+        return <<<SQL
+SELECT
+    r.person_id,
+    {$columns}
+FROM person_results r
+WHERE r.is_solve
+GROUP BY r.person_id
+HAVING COUNT(*) >= {$minimumSolves}
+SQL;
+    }
+
+    /**
+     * The habits whose share is of only some solves: weekender of the solves that know their day, zen of the solves
+     * that are a time of the player's (not imported)
+     */
+    private const array HABIT_BASES = [
+        'weekender' => 'r.exact_day',
+        'zen' => 'NOT r.imported',
+    ];
+
+    /**
+     * One expression per habit, shared by sqlHabits() and sqlHabitCounts(): 1/0 per solve for a share, the aggregate
+     * itself for explorer (distinct brands) and steady (active months)
+     *
+     * @return array<string, string>
+     */
+    private static function habitHits(): array
+    {
+        $notRelay = IsRelayResult::notRelay('r');
+
+        return [
+            'perfectionist' => 'CASE WHEN r.first_attempt THEN 0 ELSE 1 END',
+            'weekender' => 'CASE WHEN EXTRACT(ISODOW FROM r.solved_on) >= 6 THEN 1 ELSE 0 END',
+            'explorer' => 'COUNT(DISTINCT r.manufacturer_id)',
+            'event_regular' => 'CASE WHEN r.competition_id IS NOT NULL OR r.competition_series_id IS NOT NULL THEN 1 ELSE 0 END',
+            'no_peeking' => 'CASE WHEN r.unboxed THEN 1 ELSE 0 END',
+            'team_player' => "CASE WHEN r.puzzling_type <> 'solo' THEN 1 ELSE 0 END",
+            'zen' => "CASE WHEN r.seconds_to_solve IS NULL AND {$notRelay} THEN 1 ELSE 0 END",
+            'steady' => "COUNT(DISTINCT DATE_TRUNC('month', r.solved_on)) FILTER (WHERE r.finished_at_precision IS DISTINCT FROM 'year')",
+            'marathoner' => 'CASE WHEN r.pieces_count >= 1000 THEN 1 ELSE 0 END',
+        ];
     }
 
     /**

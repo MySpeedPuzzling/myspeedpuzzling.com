@@ -18952,6 +18952,7 @@ puzzled:
             place: "最後のピースをはめる"
             personality: "あなたのパズルタイプ"
             one_in: "パズラーの約%count%人に1人が同じタイプです。"
+            what: "あなたの1年から選びました。パズラーの中で、あなたがいちばん際立っていた習慣です。"
         see_you:
             kicker: "%year%年はここまで"
             title: "%next%年にまた会いましょう"
@@ -18983,30 +18984,39 @@ puzzled:
         perfectionist:
             name: "磨き上げ職人"
             line: "同じパズルに戻ってきて、さらに磨きをかけます。"
+            reason: "%total%個のパズルのうち%count%個は、前にも完成させたパズルでした"
         weekender:
             name: "週末パズラー"
             line: "土曜日と日曜日はパズルの日。"
+            reason: "パズルの%percent%%が土曜日か日曜日でした"
         explorer:
             name: "エクスプローラー"
             line: "いろいろなブランドを次々に試します。"
+            reason: "%count%ブランドのパズルに挑戦"
         event_regular:
             name: "イベントの常連"
             line: "パズラーが集まる場所に、いつもあなたがいます。"
+            reason: "%total%個のパズルのうち%count%個がイベントでした"
         no_peeking:
             name: "箱いらずパズラー"
             line: "箱の絵を見ずにパズルを組み立てます。"
+            reason: "%total%個のパズルのうち%count%個は、箱の絵を見ずに完成"
         team_player:
             name: "チームスピリット"
             line: "パズルはみんなでやるともっと楽しい。それを証明しています。"
+            reason: "%total%個のパズルのうち%count%個がペアかチームでした"
         zen:
             name: "禅パズラー"
             line: "タイムを気にせず、楽しむためにパズルをすることが多いタイプ。"
+            reason: "タイムを計らずに%count%個のパズル"
         steady:
             name: "メトロノーム"
             line: "毎月、一定のリズムをキープしています。"
+            reason: "[0,11]12か月のうち%count%か月でパズル|[12,Inf[1年のすべての月でパズル"
         marathoner:
             name: "マラソンランナー"
             line: "大きなパズルにどんどん挑みます。"
+            reason: "%total%個のパズルのうち%count%個が1000ピース以上でした"
     card:
         personality: "わたしのパズルタイプ"
         short: "わたしのパズルの1年"

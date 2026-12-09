@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Results\Puzzled\RecapColours;
 use SpeedPuzzling\Web\Results\Puzzled\RecapCommunity;
 use SpeedPuzzling\Web\Results\Puzzled\RecapCoPuzzler;
 use SpeedPuzzling\Web\Results\Puzzled\RecapEvent;
+use SpeedPuzzling\Web\Results\Puzzled\RecapPersonalityReason;
 use SpeedPuzzling\Web\Results\Puzzled\RecapPodiumPuzzle;
 use SpeedPuzzling\Web\Results\Puzzled\RecapPuzzle;
 use SpeedPuzzling\Web\Results\Puzzled\RecapPuzzleOnDay;
@@ -38,7 +39,8 @@ use SpeedPuzzling\Web\Value\PuzzledTier;
  * - co-puzzlers: players the viewer hides are left out (HiddenPlayers); a private player the viewer may not see is
  *   masked - the row carries the number of shared solves only (PrivateProfileAccess), up to 5 rows;
  * - events: only publicly visible ones (IsCompetitionPubliclyVisible - no draft, nothing unapproved);
- * - the personality and "about 1 in N" against the community snapshot (PersonalityCalculator);
+ * - the personality and "about 1 in N" against the community snapshot (PersonalityCalculator), its reason from the
+ *   stored `habitCounts` (only a count above 0);
  * - "more puzzles than N %": only from 50 % and when the owner did not opt out of rankings;
  * - the streak: never when the owner turned streaks off - also for a recap stored before (a frozen year is never
  *   recomputed).
@@ -121,6 +123,7 @@ readonly final class GetYearRecap
             colours: self::colours(self::map($payload['colours'] ?? null)),
             themes: self::themes(self::list($payload['themes'] ?? null)),
             personality: $personality,
+            personalityReason: $personality === null ? null : self::personalityReason(self::map($payload['habitCounts'] ?? null), $personality->value),
             personalityOneIn: $personality === null ? null : self::oneIn(self::map($community['personalities'] ?? null), $personality->value),
             percentile: $row['ranking_opted_out'] || $solves === 0 ? null : self::percentile(self::map($community['solveCounts'] ?? null), $solves),
             community: self::communityOf($community, $puzzles),
@@ -356,6 +359,19 @@ readonly final class GetYearRecap
             pieces: self::int($totals['pieces'] ?? null),
             podium: $podium,
         );
+    }
+
+    /**
+     * @param array<mixed> $habitCounts
+     */
+    private static function personalityReason(array $habitCounts, string $personality): null|RecapPersonalityReason
+    {
+        $stored = self::map($habitCounts[$personality] ?? null);
+        $count = self::int($stored['count'] ?? null);
+        $of = self::int($stored['of'] ?? null);
+
+        // "0 of your 40 puzzles" is no reason (every habit ranked the same, the tie order picked one the player lacks)
+        return $count > 0 && $of > 0 ? new RecapPersonalityReason($count, $of) : null;
     }
 
     /**

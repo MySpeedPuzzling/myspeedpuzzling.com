@@ -162,6 +162,53 @@ final class GetYearRecapFactsTest extends KernelTestCase
         self::assertArrayNotHasKey('seconds', self::counts($importedFacts));
     }
 
+    /**
+     * The personality slide's "why" (habitCounts): per habit the solves showing it and the solves it is a share of -
+     * the same expressions as the habit ratios, so each ratio is exactly count / of
+     */
+    public function testHabitCountsAreTheNumbersBehindTheHabits(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recapwhy');
+        $friendId = YearRecapSeeding::player($this->database, 'recapwhyfriend');
+
+        // Saturday: a first try, unboxed, a 1000 at an event
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2023-01-07 10:00:00', firstAttempt: true, unboxed: true, competitionId: CompetitionFixture::COMPETITION_WJPC_2024);
+        // Sunday: untimed, in a pair
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-01-08 10:00:00', seconds: null, team: [$friendId]);
+        // Wednesday: untimed
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2023-02-01 10:00:00', seconds: null);
+        // Wednesday: unboxed
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-03-01 10:00:00', unboxed: true);
+        // An imported event result without a time: at an event, a 1000, but no clock habit of the player's (zen's base)
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_02, '2023-03-02 10:00:00', seconds: null, competitionId: CompetitionFixture::COMPETITION_WJPC_2024, createdVia: 'event_import');
+        // Known only to its month (its stored day is a Saturday): no day, so out of weekender's base
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_03, '2023-04-01 00:00:00', precision: 'month');
+
+        $facts = $this->query->forPlayer($playerId, self::YEAR);
+
+        self::assertSame(6, YearRecapSeeding::at($facts, 'counts', 'solves'));
+        self::assertSame(['count' => 5, 'of' => 6], YearRecapSeeding::at($facts, 'habitCounts', 'perfectionist'));
+        self::assertSame(['count' => 2, 'of' => 5], YearRecapSeeding::at($facts, 'habitCounts', 'weekender'));
+        self::assertSame(['count' => YearRecapSeeding::at($facts, 'counts', 'brands'), 'of' => 6], YearRecapSeeding::at($facts, 'habitCounts', 'explorer'));
+        self::assertSame(['count' => 2, 'of' => 6], YearRecapSeeding::at($facts, 'habitCounts', 'event_regular'));
+        self::assertSame(['count' => 2, 'of' => 6], YearRecapSeeding::at($facts, 'habitCounts', 'no_peeking'));
+        self::assertSame(['count' => 1, 'of' => 6], YearRecapSeeding::at($facts, 'habitCounts', 'team_player'));
+        self::assertSame(['count' => 2, 'of' => 5], YearRecapSeeding::at($facts, 'habitCounts', 'zen'));
+        self::assertSame(['count' => 4, 'of' => 12], YearRecapSeeding::at($facts, 'habitCounts', 'steady'));
+        self::assertSame(['count' => 2, 'of' => 6], YearRecapSeeding::at($facts, 'habitCounts', 'marathoner'));
+
+        // Every share's ratio is its count / of - the reason never disagrees with what it was ranked by
+        foreach (['perfectionist', 'weekender', 'event_regular', 'no_peeking', 'team_player', 'zen', 'marathoner'] as $habit) {
+            self::assertSame(
+                round(self::int(YearRecapSeeding::at($facts, 'habitCounts', $habit, 'count')) / self::int(YearRecapSeeding::at($facts, 'habitCounts', $habit, 'of')), 6),
+                YearRecapSeeding::at($facts, 'habits', $habit),
+                $habit,
+            );
+        }
+
+        self::assertSame(4.0, YearRecapSeeding::at($facts, 'habits', 'steady'));
+    }
+
     public function testAnEventOrATimeKnownOnlyToItsMonthShowsNoDay(): void
     {
         $playerId = YearRecapSeeding::player($this->database, 'recapmonthonly');
@@ -290,6 +337,14 @@ final class GetYearRecapFactsTest extends KernelTestCase
 
         self::assertSame([['tag' => 'holiday.christmas', 'puzzles' => 2]], $this->query->forPlayer($playerId, self::YEAR)['themes']);
     }
+
+    private static function int(mixed $value): int
+    {
+        self::assertIsInt($value);
+
+        return $value;
+    }
+
 
     /**
      * @param array<string, mixed> $facts

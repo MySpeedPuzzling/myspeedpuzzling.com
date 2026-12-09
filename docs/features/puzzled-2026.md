@@ -103,6 +103,7 @@ fact without data is left out, never stored empty.
 | `speed` | `{pieces, puzzleId, seconds, date, precision, previousBest, isNewBest}` |
 | `streak` | `{days, from, to}` - left out when the player opted out of streaks |
 | `habits` | the nine habit ratios (5+ solves only) |
+| `habitCounts` | per habit `{count, of}` - the numbers behind each ratio as the player knows them (5+ solves only; `YearRecapPersonResults::sqlHabitCounts()`, the same expressions as the ratios): solves showing the habit / solves it is a share of (weekender: the solves that know their day, zen: the non-imported ones, else every solve); explorer: brands / solves, steady: active months / 12 |
 
 Community (`GetYearRecapCommunityFacts::forYear()`): `version`, `year`, `totals` (`puzzlers`, `solves`, `pieces`),
 `podium` (3 `{puzzleId, players}` - the puzzles the most people solved, at least `PODIUM_MINIMUM_PLAYERS`, never a
@@ -142,9 +143,30 @@ does not have at all ranks 0 for `event_regular`, `team_player`, `marathoner`, `
 | `steady` | The Metronome | active months |
 | `marathoner` | The Marathoner | share of 1000+ pieces |
 
-Never reorder the cases; a new one goes at the end. The same calculator gives "about 1 in N share it"
-(`personalities`). `PersonalityParityTest` pins it against SQL `percent_rank()`. **"More puzzles than about N %"**
+Never reorder the cases; a new one goes at the end. The same calculator gives "about 1 in N puzzlers got this one
+too" (`personalities`). `PersonalityParityTest` pins it against SQL `percent_rank()`. **"More puzzles than about N %"**
 (community slide): from `solveCounts`, only from 50 % (capped at 99), never with the ranking opt-out.
+
+**Why this one** (the reveal, Jan 2026-12-09: "what does it mean"): under the name and its line a card gives the
+player's own number for the habit that won - `YearRecap::personalityReason` (`RecapPersonalityReason`) from the
+payload's `habitCounts` - and one plain line on what a personality is ("Picked from your year: the habit where you
+stood out most among puzzlers."). The pick is relative to other puzzlers, so the number is never worded as a majority.
+A count of 0 shows no number (every habit ranked the same and the tie order picked one the player lacks), only the
+line. Texts `puzzled.personality.<key>.reason` (`%count%` plural, `%total%`, weekender `%percent%`):
+
+| Key | Reason (en) |
+|---|---|
+| `perfectionist` | 64 of your 120 puzzles were ones you had done before |
+| `weekender` | 68% of your puzzles were on a Saturday or Sunday (a percent: its base is the solves that know their day) |
+| `explorer` | Puzzles from 14 different brands |
+| `event_regular` | 12 of your 40 puzzles were at events |
+| `no_peeking` | 31 of your 40 puzzles were unboxed, without a peek at the picture |
+| `team_player` | 9 of your 40 puzzles were in a pair or team |
+| `zen` | 20 puzzles without a clock (a count only: its base leaves imported results out) |
+| `steady` | Puzzles in 11 of the 12 months / Puzzles in every month of the year |
+| `marathoner` | 6 of your 40 puzzles had 1000 pieces or more |
+
+The share cards keep the name only (the identity row is fitted per locale; a count line there is not clearer).
 
 ## The story page
 
@@ -183,7 +205,8 @@ Every story starts with `intro` and ends with `share`; `community` comes right b
   different numbers). The answer says "Spot on!", "Even more than that!" or "A little less than that!" - never a fail.
 - **The last piece** (`last_piece_controller.js`): a cover on a 4 × 3 board with one hole; drag the piece in, tap it or
   press Enter/Space (it is a button) - it snaps, pieces burst out, the personality is revealed (emblem, name, one
-  line, "about 1 in N").
+  line, the "why" card - the player's own number + what a personality is - and "about 1 in N puzzlers got this one
+  too"); the group under the kicker is centred in the slide.
 - **Waiting slides** (`StoryPlan::WAITING`, `data-wait`) stop the timer. The first Next on an unanswered one resolves
   it (the guess shows the truth, the piece places itself) - nobody loses the reveal by tapping through; the second
   moves on. A resolved slide stays resolved.

@@ -116,6 +116,7 @@ readonly final class GetYearRecapFacts
 
         if ($solveCount >= PuzzledTier::FULL_FROM_SOLVES) {
             $payload['habits'] = $this->habits($parameters);
+            $payload['habitCounts'] = $this->habitCounts($parameters);
         }
 
         return array_filter($payload, static fn (mixed $fact): bool => $fact !== null && $fact !== []);
@@ -631,5 +632,41 @@ SQL;
         }
 
         return $habitValues;
+    }
+
+    /**
+     * The numbers behind each habit as the player knows them (YearRecapPersonResults::sqlHabitCounts()): habit =>
+     * {count, of} - the personality slide says why with them ("12 of your 40 puzzles were at events")
+     *
+     * @param array{playerId: string, yearStart: string, yearEnd: string, now: string} $parameters
+     * @return null|array<string, array{count: int, of: int}>
+     */
+    private function habitCounts(array $parameters): null|array
+    {
+        $personResults = YearRecapPersonResults::sqlOfPlayer();
+        $habitCounts = YearRecapPersonResults::sqlHabitCounts(PuzzledTier::FULL_FROM_SOLVES);
+
+        /** @var false|array<string, mixed> $row */
+        $row = $this->database->executeQuery(
+            "WITH person_results AS ({$personResults}) {$habitCounts}",
+            $parameters,
+        )->fetchAssociative();
+
+        if ($row === false) {
+            return null;
+        }
+
+        $counts = [];
+
+        foreach (YearRecapPersonResults::habitColumns() as $column) {
+            $count = $row[$column . '_count'] ?? null;
+            $of = $row[$column . '_of'] ?? null;
+            $counts[$column] = [
+                'count' => is_numeric($count) ? (int) $count : 0,
+                'of' => is_numeric($of) ? (int) $of : 0,
+            ];
+        }
+
+        return $counts;
     }
 }

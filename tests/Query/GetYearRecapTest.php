@@ -101,6 +101,36 @@ final class GetYearRecapTest extends KernelTestCase
         self::assertSame('2023-05-01', $recap->streak->from->format('Y-m-d'));
     }
 
+    /**
+     * The personality slide says why, in the owner's own numbers: the stored count of the habit that won - never
+     * "0 of your 9 puzzles" (a pick the tie order made for a habit the owner does not have shows no reason)
+     */
+    public function testThePersonalityReasonIsTheWinningHabitsOwnCount(): void
+    {
+        $recap = $this->recap();
+        $personality = $recap->personality;
+        self::assertNotNull($personality);
+
+        /** @var string $payload */
+        $payload = $this->database->fetchOne('SELECT payload FROM player_year_recap WHERE player_id = :owner AND year = :year', ['owner' => self::OWNER, 'year' => self::YEAR]);
+        $stored = YearRecapSeeding::at(json_decode($payload, true), 'habitCounts', $personality->value);
+        self::assertIsArray($stored);
+
+        self::assertNotNull($recap->personalityReason);
+        self::assertSame($stored['count'], $recap->personalityReason->count);
+        self::assertSame($stored['of'], $recap->personalityReason->of);
+        self::assertGreaterThan(0, $recap->personalityReason->count);
+
+        $this->database->executeStatement(
+            "UPDATE player_year_recap SET payload = jsonb_set(payload, ARRAY['habitCounts', CAST(:habit AS TEXT), 'count'], '0') WHERE player_id = :owner AND year = :year",
+            ['habit' => $personality->value, 'owner' => self::OWNER, 'year' => self::YEAR],
+        );
+
+        $recap = $this->recap();
+        self::assertSame($personality, $recap->personality);
+        self::assertNull($recap->personalityReason);
+    }
+
     public function testABlockedCoPuzzlerIsAbsentAndAPrivateOneMasked(): void
     {
         $recap = $this->recap();

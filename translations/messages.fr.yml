@@ -18983,7 +18983,8 @@ puzzled:
             hint: "Faites glisser la pièce dans le trou, ou touchez-la"
             place: "Poser la dernière pièce"
             personality: "Votre personnalité de puzzleur"
-            one_in: "Environ 1 puzzleur sur %count% la partage."
+            one_in: "Environ 1 puzzleur sur %count% l’a aussi."
+            what: "Choisie à partir de votre année : l’habitude qui vous distingue le plus parmi les puzzleurs."
         see_you:
             kicker: "Et voilà pour %year%"
             title: "Rendez-vous en %next%"
@@ -19015,30 +19016,39 @@ puzzled:
         perfectionist:
             name: "Peaufineur"
             line: "Vous revenez à un puzzle pour le refaire encore mieux."
+            reason: "%count% de vos %total% puzzles n’était pas un premier essai|%count% de vos %total% puzzles n’étaient pas un premier essai"
         weekender:
             name: "Puzzleur du week-end"
             line: "Les samedis et dimanches sont faits pour les puzzles."
+            reason: "%percent% % de vos puzzles ont été faits un samedi ou un dimanche"
         explorer:
             name: "Explorateur"
             line: "Vous essayez marque après marque."
+            reason: "Des puzzles de %count% marque|Des puzzles de %count% marques différentes"
         event_regular:
             name: "Habitué des événements"
             line: "Vous êtes là où les puzzleurs se retrouvent."
+            reason: "%count% de vos %total% puzzles a été fait lors d’un événement|%count% de vos %total% puzzles ont été faits lors d’événements"
         no_peeking:
             name: "Puzzleur sans boîte"
             line: "Vous faites vos puzzles sans regarder la boîte."
+            reason: "%count% de vos %total% puzzles a été fait sans regarder l’image de la boîte|%count% de vos %total% puzzles ont été faits sans regarder l’image de la boîte"
         team_player:
             name: "Esprit d’équipe"
             line: "Les puzzles, c’est mieux à plusieurs, et vous le prouvez."
+            reason: "%count% de vos %total% puzzles a été fait à deux ou en équipe|%count% de vos %total% puzzles ont été faits à deux ou en équipe"
         zen:
             name: "Puzzleur zen"
             line: "Vous faites souvent des puzzles pour le simple plaisir, sans chrono."
+            reason: "%count% puzzle sans chrono|%count% puzzles sans chrono"
         steady:
             name: "Métronome"
             line: "Mois après mois, vous gardez le rythme."
+            reason: "[0,11]Des puzzles pendant %count% des 12 mois|[12,Inf[Des puzzles chaque mois de l’année"
         marathoner:
             name: "Marathonien"
             line: "Vous visez les grands formats."
+            reason: "%count% de vos %total% puzzles avait 1000 pièces ou plus|%count% de vos %total% puzzles avaient 1000 pièces ou plus"
     card:
         personality: "Ma personnalité de puzzleur"
         short: "Pièce par pièce, mon année puzzle"

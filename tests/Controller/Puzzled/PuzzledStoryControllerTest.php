@@ -64,6 +64,11 @@ final class PuzzledStoryControllerTest extends WebTestCase
         self::assertStringContainsString('Fred Friend', $crawler->filter('[data-testid="puzzled-slide-together"]')->text());
         // The emblem, or the plain disc of a personality that ships without one - never a broken image
         self::assertCount(1, $crawler->filter('[data-testid="puzzled-slide-last_piece"] .pz-emblem'));
+        // ...and why: what a personality is (the player's own number with it - GetYearRecapTest)
+        self::assertSame(
+            'Picked from your year: the habit where you stood out most among puzzlers.',
+            $crawler->filter('[data-testid="puzzled-slide-last_piece"] .pz-why-what')->text(),
+        );
         // The guess: three "about" answers, one right
         self::assertCount(3, $crawler->filter('[data-testid="puzzled-slide-pieces"] [data-correct]'));
         self::assertCount(1, $crawler->filter('[data-testid="puzzled-slide-pieces"] [data-correct="1"]'));

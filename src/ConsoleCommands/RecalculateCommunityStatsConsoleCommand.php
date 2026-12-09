@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\ConsoleCommands;
 
 use SpeedPuzzling\Web\Message\RecalculateCommunityStats;
+use SpeedPuzzling\Web\Message\RefreshCommunityPeopleLists;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -37,14 +38,22 @@ final class RecalculateCommunityStatsConsoleCommand extends Command
         /** @var array{players: int, scopes: int, moments_detected: int, moments_written: int, moments_removed: int} $result */
         $result = $handledStamp->getResult();
 
+        // After the run committed (its own handler transaction): the Community page's person lists of the new numbers
+        $refreshEnvelope = $this->messageBus->dispatch(new RefreshCommunityPeopleLists());
+        /** @var HandledStamp $refreshStamp */
+        $refreshStamp = $refreshEnvelope->last(HandledStamp::class);
+        /** @var int $scopesRefreshed */
+        $scopesRefreshed = $refreshStamp->getResult();
+
         $io->success(sprintf(
-            'Community stats rebuilt in %.2f s: %d player rows changed, %d scopes; moments: %d detected, %d written, %d removed.',
+            'Community stats rebuilt in %.2f s: %d player rows changed, %d scopes; moments: %d detected, %d written, %d removed; person lists of %d scopes cached.',
             microtime(true) - $started,
             $result['players'],
             $result['scopes'],
             $result['moments_detected'],
             $result['moments_written'],
             $result['moments_removed'],
+            $scopesRefreshed,
         ));
 
         return Command::SUCCESS;

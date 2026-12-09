@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Message\RecalculateCommunityStats;
 use SpeedPuzzling\Web\MessageHandler\RecalculateCommunityStatsHandler;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\CommunityPeopleListsBetweenRequests;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -19,6 +20,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class PlayersPageQueryBudgetTest extends WebTestCase
 {
+    use CommunityPeopleListsBetweenRequests;
     use QueryCountAssertions;
 
     #[DataProvider('provideGuestBudgets')]
@@ -52,6 +54,39 @@ final class PlayersPageQueryBudgetTest extends WebTestCase
         yield 'country page' => ['/en/players-from-country/cz', 6];
         // the profile, the card's numbers
         yield 'player card' => ['/en/puzzler-card/' . PlayerFixture::PLAYER_ADMIN, 2];
+    }
+
+    /**
+     * The person lists from the shared cache (CommunityPeopleLists): each is one statement by primary key, the read-time
+     * guard - the two lists' own statements (every counted player joined with the player table) do not run.
+     */
+    #[DataProvider('provideCachedListPages')]
+    public function testCachedPersonListsCostOneGuardStatementEach(string $url, int $budget): void
+    {
+        $browser = self::createClient();
+        $this->keepTheCommunityPeopleListsBetweenRequests($browser);
+        (self::getContainer()->get(RecalculateCommunityStatsHandler::class))(new RecalculateCommunityStats());
+
+        $browser->request('GET', $url);
+        $this->startCountingQueries($browser);
+        $browser->request('GET', $url);
+
+        self::assertResponseIsSuccessful();
+        $this->assertQueryCountAtMost($browser, $budget, $url);
+
+        foreach ($this->executedSql($browser) as $sql) {
+            self::assertStringNotContainsString('WITH people AS MATERIALIZED', $sql, 'A cached person list ran its own statement.');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function provideCachedListPages(): iterable
+    {
+        yield 'community page, world' => ['/en/puzzlers', 5];
+        yield 'community page, a country' => ['/en/puzzlers?scope=cz', 5];
+        yield 'country page' => ['/en/players-from-country/cz', 6];
     }
 
     public function testSignedInPageCost(): void

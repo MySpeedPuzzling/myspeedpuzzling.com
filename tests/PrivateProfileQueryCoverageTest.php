@@ -63,6 +63,7 @@ final class PrivateProfileQueryCoverageTest extends TestCase
         'Query/GetMostActivePeople.php' => 'Community page list (Most active per period): public profiles only, for everybody - nobody is ranked differently for different viewers.',
         'Query/GetPlayersPerCountry.php' => self::GLOBAL_RANKING,
         'Query/GetSpotlightPeople.php' => 'Players page list: public profiles only, for everybody - nobody is ranked differently for different viewers.',
+        'Query/GetCommunityListedPlayers.php' => 'The read-time guard of the Community page\'s cached person lists (CommunityPeopleLists): the lists are public profiles only, for everybody - a cached person still listed only while their profile is public.',
         'Query/GetStopwatchMilestones.php' => self::GLOBAL_RANKING,
         'Query/GetFinishedPhotoAnalyses.php' => 'The image pipeline (internal API, no viewer): a private player\'s finished photo never leaves the app, whoever asks (docs/features/insights/finished-photos.md).',
         'Query/GetFinishedPhotosForAnalysis.php' => 'The image pipeline (internal API, no viewer): a private player\'s finished photo never leaves the app, whoever asks (docs/features/insights/finished-photos.md).',

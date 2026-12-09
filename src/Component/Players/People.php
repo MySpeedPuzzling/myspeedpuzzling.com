@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Component\Players;
 
 use Psr\Clock\ClockInterface;
-use SpeedPuzzling\Web\Query\GetSpotlightPeople;
 use SpeedPuzzling\Web\Results\SpotlightPeople;
 use SpeedPuzzling\Web\Results\SpotlightPerson;
+use SpeedPuzzling\Web\Services\Community\CommunityPeopleLists;
 use SpeedPuzzling\Web\Value\CommunityScope;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
  * People on the Community page (docs/features/players-page/README.md, what was left of the spotlight): Most followed
  * and New faces, five rows each and "Show more" for the next five, then the links to the fastest and to everybody.
- * One statement.
+ * One statement: the read-time guard of the shared lists (CommunityPeopleLists), or the live lists for a viewer who
+ * hides somebody.
  */
 #[AsTwigComponent]
 final class People
@@ -30,7 +31,7 @@ final class People
     private null|SpotlightPeople $people = null;
 
     public function __construct(
-        readonly private GetSpotlightPeople $getSpotlightPeople,
+        readonly private CommunityPeopleLists $communityPeopleLists,
         readonly private ClockInterface $clock,
     ) {
         $this->scope = CommunityScope::world();
@@ -43,7 +44,7 @@ final class People
 
     public function getPeople(): SpotlightPeople
     {
-        return $this->people ??= $this->getSpotlightPeople->forScope($this->scope);
+        return $this->people ??= $this->communityPeopleLists->spotlight($this->scope);
     }
 
     public function daysSinceJoined(SpotlightPerson $person): int

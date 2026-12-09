@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Puzzled 2026 public page: a private owner's confirmation of the warning (docs/features/puzzled-2026.md "The public page")
  */
-final class Version20261209125228 extends AbstractMigration
+final class Version20261209143000 extends AbstractMigration
 {
     public function getDescription(): string
     {

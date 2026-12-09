@@ -326,7 +326,7 @@ H is the spec. This plan adds **one requirement** and **three proposals for H to
 
 - **Scope:** forced light appearance and brand-tinted bars on both platforms; white launch screen with the logo;
   our own localized error view (friendly text, Retry) and localized alert buttons in 6 locales; the error view sends
-  a small beacon (URL, status, app version) to our own endpoint - **no Sentry SDK in v1**;
+  a small beacon (URL, status, app version) to our own endpoint - **no Sentry SDK in v1** (reversed 2026-12-09, decision #8);
   `NSMicrophoneUsageDescription` in 6 locales; camera permission granted to our own host without a second prompt;
   link previews off; the app-only CSS layer (tap highlight, no selection on chrome, bottom-sheet modals and menus,
   repeated H1 hidden on tab roots, safe-area padding); `PrivacyInfo.xcprivacy`; rotation stays enabled.
@@ -524,7 +524,7 @@ Real iPhone and real Android phone, release builds, signed out and signed in, En
 | 5 | Accept sandbox purchases on production (TestFlight testers and App Review get membership while it runs)? | **Yes, with invitation-only TestFlight and a refuse-only switch** | App Review buys in the sandbox; the only people who can are those holding our builds |
 | 6 | All closed testers become license testers (their test purchases are free)? | **Yes** | Otherwise they are charged real money in a test |
 | 7 | Downloads and print pages in the apps open in the system browser (with a one-time ticket for signed-in exports)? | **Yes** | One small native mechanism instead of two; rare organiser tools |
-| 8 | No Sentry SDK in the shells for v1 (failed visits reported by a small beacon; crashes from the store consoles)? | **Yes** | Two SDKs and new privacy-label rows for a few hundred lines of shell code |
+| 8 | No Sentry SDK in the shells for v1 (failed visits reported by a small beacon; crashes from the store consoles)? | **Yes** - **reversed 2026-12-09: Sentry in both shells** (Jan, #708; `crash-reporting.md`: the consoles missed a real crash and a blank-tab freeze testers had to report) | Two SDKs and new privacy-label rows for a few hundred lines of shell code |
 | 9 | Keep rotation enabled (landscape tested) instead of locking portrait? | **Keep** - **reversed 2026-12-04: portrait only on phones, both platforms** (Jan; native-chrome.md "Portrait only") | Wide tables read better; the upload validation wanted all orientations anyway (still listed in Info.plist - the lock is in code) |
 | 10 | Links into the app and quick actions: in 1.0 only if device-verified when billing is, else 1.1? | **Yes, with that cut line** | Nice to have; never worth a delayed submission |
 | 11 | Bar buttons per tab and the More page as in E §9 (Home: search + bell; Puzzles: scan; Community: messages; Profile: share + More)? | **Yes** | Changing them later is a web change |

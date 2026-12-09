@@ -176,7 +176,11 @@ row exists: the expired account stays expired there, the "new" one turns member 
 
 ## After a release
 
-- Watch the store consoles (crashes: Play vitals, Xcode Organizer) and Sentry for the `MySpeedPuzzling iOS/Android`
-  user agents.
+- Watch Sentry: the app projects `android` and `ios` (crashes, ANRs / app hangs, stuck screens - filter by the release
+  `com.myspeedpuzzling.app@<version>+<build>`; alerts e-mail new issues and anything hitting 5+ installations an hour,
+  `crash-reporting.md`) and the `web` project for the `MySpeedPuzzling iOS/Android` user agents (tag `app.build`). The
+  store consoles (Play vitals, Xcode Organizer) stay a second check.
+- A build's symbols: the release jobs upload the R8 mapping (Android) and dSYMs (iOS) to Sentry - a crash with
+  unreadable frames means the upload step failed in that run.
 - Old app versions stay installed for a long time: keep the server side backwards compatible (path configuration
   `*_v1.json`, tab URLs `/native/tab/*`). A breaking change gets `_v2` and keeps `_v1` working.

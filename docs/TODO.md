@@ -8,7 +8,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] New Android build with `RouteWhenReady` (#707) to the closed test; after a few days check Play vitals that the
   "setGraph() before getGraph()" crash is gone on builds with it
 - [ ] Report the Hotwire bug upstream (hotwired/hotwire-native-android, trace in keyboard.md §2)
-- [ ] Sentry in both shells + stuck-visit detection + store privacy answers (#708)
+- [ ] Sentry in both shells + stuck-screen watchdog (#708, `docs/features/mobile-apps/crash-reporting.md`) - projects,
+  key rate limits and alerts set up 2026-12-09; SDK PRs in progress
+- [ ] Jan: store privacy answers C11 (Apple Crash Data) + C12 (Play Crash logs) and Sentry "Prevent storing of IP
+  addresses" before the first SDK build reaches testers (`store/privacy-answers.md`, STATUS.md "Jan's to-dos")
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 

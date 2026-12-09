@@ -35,13 +35,21 @@ Each item names the row; ✱ = a change against what the consoles say now.
 | C7 | Google | Messages - Other in-app messages | Yes, Optional, App functionality (keep) | chat |
 | C8 | Google | Files and docs | Yes, Optional, App functionality (keep) | spreadsheet import (`data_import.file_key`, 30 days) |
 | C9 ✱ | Google | Audio - Voice or sound recordings, Photos and videos - Videos | **Decided 2026-12-03 (Jan): Yes, collected, "processed ephemerally: Yes", Optional, App functionality** for both - never stored, the stream is only processed and dropped (Google: ephemerally processed data goes into the form and is not shown on the listing) | the studio's live talk and the live camera of an online competition pass our LiveKit in memory, never stored (no recording) |
+| C11 ✱ | Apple | Diagnostics - Crash Data | **Yes**, **not linked** to the user, no tracking, App Functionality | crash, hang and stuck-screen reports through the Sentry SDK in the app (#708, `crash-reporting.md`): stack trace, device model, OS and app version, a path template of the screen, a random installation id - never the account, e-mail or IP. **Change before the first App Store submission with the SDK** |
+| C12 ✱ | Google | App info and performance - Crash logs | **Yes**, collected, not shared (Sentry processes it for us), **Required** (no opt-out in the app), not ephemeral, App functionality + Analytics | as C11. **Change before the first build with the SDK reaches the closed test** (Data safety applies to closed testing too; only internal-test-only apps are exempt) |
+| C13 | both | Device ID / Device or other IDs | no change - already Yes; note: also the crash reporter's random installation id (counts how many installations a crash hits, never joined with the account) | as C11 |
 | C10 ✱ | both | App permissions | Android now declares `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` (next bundle) - Play shows "Microphone" in the listing's permissions; no Play declaration form exists for it. iOS asks with the new camera/microphone texts | the studio's microphone was refused on Android before (see "What the apps themselves contain") |
 
 ## What the apps themselves contain
 
-- **No third-party SDKs but FCM.** iOS: Hotwire Native only (`ios/project.yml`) - push goes through APNs directly, no
-  Firebase SDK. Android: Hotwire, Material, ConstraintLayout and **Firebase Cloud Messaging only** (`firebase-messaging`,
-  no Analytics - collection switched off in the manifest, no Crashlytics). No advertising ID, no native crash reporting.
+- **Third-party SDKs: Sentry (crash reporting, since #708 - 2026-12-09) and, on Android, FCM.** iOS: Hotwire Native
+  and Sentry (`ios/project.yml`) - push goes through APNs directly, no Firebase SDK. Android: Hotwire, Material,
+  ConstraintLayout, **Firebase Cloud Messaging** (`firebase-messaging`, no Analytics - collection switched off in the
+  manifest, no Crashlytics) and Sentry. No advertising ID. **Crash reporting** (`crash-reporting.md`): crashes, ANRs /
+  app hangs, out-of-memory and watchdog terminations and our "screen stuck without a page" report go to our Sentry
+  projects `android` / `ios` with a random installation id, device model, OS and app version and breadcrumbs reduced
+  to path templates - never the account, e-mail, IP, full URLs, screenshots or replays. The privacy policy already
+  names Sentry (Functional Software, Inc., USA) for error reports.
 - **Push notifications** (docs/features/mobile-apps/push-notifications.md, from build 1.1 / when WP20 ships): off until
   the player taps "Turn on notifications"; the app's push token is stored with the account (`push_device`) for app
   functionality only, never shared or used for tracking, deleted on sign-out, account deletion or a dead-token answer.
@@ -86,7 +94,7 @@ So everything below is what the **website** collects through the app - which is 
 | Usage Data - Product Interaction | Yes | Yes | Analytics | "Active on this day" (`docs/features/activity-analytics.md`) - first-party only, GA is off in the apps (P1) |
 | Usage Data - Advertising Data, Other Usage Data | No | | | No ads |
 | Search History | No | | | GA is off in the apps (P1) |
-| Diagnostics - Crash Data | No | | | No native crash SDK |
+| Diagnostics - Crash Data | **Yes** (C11) | **No** | App Functionality | Sentry SDK in both apps (#708): crash/hang/stuck-screen reports, random installation id, never the account |
 | Diagnostics - Performance Data | Yes | Yes | App Functionality | Sentry server-side performance traces with the user id (`config/packages/sentry.php`, `send_default_pii: true`) |
 | Diagnostics - Other Diagnostic Data | Yes | Yes | App Functionality | Sentry errors with IP and user id; photo-upload/asset beacons to our own Loki |
 | Other Data | Yes | Yes | App Functionality | IP address + user agent in the sign-in security log, 24 months (`AuthenticationAuditSubscriber.php:101-102`) - security is part of App Functionality; the optional year of birth (since 2026-12-07, `docs/features/player-birth-year.md` - Apple has no age type) for age-group filters/statistics, never shown |
@@ -128,7 +136,7 @@ Privacy policy URL: `https://myspeedpuzzling.com/en/privacy-policy` (localised p
 | App activity - Other user-generated content | Yes (solve times, comments, listings, reviews, galleries' titles and descriptions) | Optional | App functionality, Personalization |
 | App activity - In-app search history | No | | GA is off in the apps (P1) |
 | Web browsing | No | | |
-| App info and performance - Crash logs | No | | No native crash reporting |
+| App info and performance - Crash logs | **Yes** (C12) | Required | App functionality, Analytics - Sentry SDK in both apps (#708), not shared (service provider) |
 | App info and performance - Diagnostics | Yes | Required | App functionality, Analytics |
 | Device or other IDs | Yes (session cookie; the FCM push token - push shipped #521; the online-competition page's device id - C6) | Required (the token: optional - only after the player turns notifications on) | App functionality, Fraud prevention, security and compliance. Not shared: Google delivers the push as our service provider |
 

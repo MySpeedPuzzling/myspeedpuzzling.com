@@ -57,6 +57,9 @@ that would otherwise be forgotten. Newest section on top.
   scroll-before-show, "Show N more replies" (all replies render), unsent drafts in `sessionStorage`, the guest summaries
   cache, compact counts over 999, the moderation dashboard's 30-day comment list of a reported player, the "Caption"
   relabel (D-caption) and the `private_profile_help` change
+- [ ] Docs: `notifications.md`, `content-reports.md`, `player-blocklist.md` (the shadow rule), `data-export.md`,
+  `mobile-apps/push-notifications.md` (category `comments`), the mobile-apps UGC [1.2] checklist (comments: report,
+  block, owner delete, admin remove) - before the switch-on
 - [ ] Switch on (Jan): `FEED_COMMENTS=1` on the sandbox first, production after the iOS 1.0 review
 
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)

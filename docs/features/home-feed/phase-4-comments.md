@@ -1084,6 +1084,17 @@ footer (Share, edit, the stamp) without the applause control.
 - **A muted player** sees the composer; the POST answers 403 with "You can't comment right now." (the mute lives on
   `player`, not on the profile row every page reads).
 
+- **No partial index on `deleted_at`** (the plan's prune index): the prune reads few rows; add a `custom_*` index if the
+  table grows (database.md).
+- **Docs not yet touched:** `notifications.md`, `content-reports.md`, `player-blocklist.md` (the shadow rule),
+  `data-export.md`, `mobile-apps/push-notifications.md` and the mobile-apps UGC [1.2] notes - `docs/TODO.md`.
+
+**Browser walk (2026-12-09, headless Chrome at 390 px against the preview server, web UA):** opened the result detail in
+the site modal at `?focus=comments` - the thread is in view; posted with the button and with Ctrl+Enter - the comment
+appears, the field is cleared, the count under the modal (the feed card) moves 4 → 5 → 6; Reply sets the "Replying to
+John Doe" chip, `parent` and the focus, the reply lands under its comment; ⋯ → Edit swaps the body for the form, Save
+re-renders the thread; ⋯ → Delete asks "Delete this comment?" and the count drops. Not walked: the apps' WebViews.
+
 **D-prototype (not run):** no simulator or emulator in this build. The in-flow composer is built (not the pushed-page
 fallback); the gate goes to Jan's phone walk - nothing is recorded as passed. Risks: unchanged.
 

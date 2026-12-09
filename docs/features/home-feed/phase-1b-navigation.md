@@ -4,7 +4,7 @@ Part of the Home feed + Community project ([README](README.md)). Worktree `.clau
 `web-nav-home-community` (cut from `origin/home-feed-p1-community`, PR #680 - rebase onto `main` once #680 is merged),
 test databases `sp_nav1_test*`, preview on port 18092.
 
-Status: **planned 2026-12-08, reviewed (business + design) and decided 2026-12-09** - every open question is answered
+Status: **built 2026-12-09** (draft PR, waiting for Jan's phone test - "As built" at the end); planned 2026-12-08, reviewed (business + design) and decided 2026-12-09 - every open question is answered
 in "Decisions" at the end; the few that touch money are built with the safe default and listed for Jan there.
 No migration, no schema change, no backfill: this phase changes translations, templates, styles, JS controllers and
 adds two routes (the web You page) - nothing to order around a deploy.
@@ -742,3 +742,33 @@ and reversible option. **Needs Jan** marks only what touches money (built with t
 | 29 | Android browsers with a bottom address bar (Chrome setting, Samsung Internet) | Permanent bar as on every Android browser; tested in checklist item 8; a swallowed tap there goes to Jan | Keeps Jan's Android rule; real-device evidence first | no |
 | 30 | Which iOS signal works (iOS 26 Compact may not change `innerHeight`) | The build ships both the measured signal and the scroll-direction fallback; Jan's iPhone test in Safari's Compact, Bottom and Top tab layouts is a **merge gate**; if neither avoids the swallowed tap, the PR stops for Jan | Cannot be verified headless; Jan already tests on real phones before merge | no |
 | 31 | No-"Hub" guard | `NavigationWordsTest` matches translation **values** only (keys like `wjpc.hub` stay); today every "hub"/"ハブ" value is one of the keys this phase rewrites (grep 2026-12-09), so the allowlist is just "GitHub" | Pins the rename without false alarms | no |
+
+## As built (2026-12-09)
+
+As-built design doc: [`../navigation-web.md`](../navigation-web.md) (files, behaviour, the deviations decided in the build:
+the bottom offset instead of a transform for bars that animate their own transform, no popstate Back guard, a one-column
+fold per grid, a slimmer utility row). Rule summary: `.claude/rules/features/navigation.md`.
+
+**Matrix** on the real implementation (the worktree's preview, fixture data, headless Chrome with device-metrics
+emulation, touch on below 992 px): the FAQ page in each locale, guest / signed in as the admin fixture (key menu,
+Insights, XP, Member, unread badges, the "moved here" hint). A cell passes when nothing scrolls sideways, no place, tool
+or utility link overlaps another or leaves the viewport, no place or tab label is clipped (tab labels at most two
+lines), every tab and header tool is ≥ 44 px tall, the hint stays on screen, the tab bar shows below 992 and never above.
+Screenshots and `result.json` in the session scratchpad (`home-feed/phase-1b/matrix/`). Guest / signed in:
+
+| Locale | 320 | 360 | 390 | 430 | 768 | 992 | 1024 | 1280 | 1440 |
+|---|---|---|---|---|---|---|---|---|---|
+| en | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass |
+| cs | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass |
+| de | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass |
+| es | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass |
+| fr | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass |
+| ja | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass | pass / pass |
+
+Windows-like desktop pass (992, 1024, 1280, 1440 with a 17 px scrollbar and Rubik replaced by Arial): 48/48 pass.
+
+Extra checks: the add-result form at 390×844, 375×667 and 320×568 with the iOS Safari and Android Chrome user agents
+(touch emulation, `pointer: coarse`): a focused text field hides the bar and sets `--tab-bar-height` to 0, blurred the
+Save button scrolls clear above the bar. The apps' ☰ sheet, More page and You page rendered before and after with the
+iOS and Android user agents at 320 / 390 in de and ja: differences only from the decided order, headings and the new
+apps-only Push notifications item. **Japanese at 992 px on a real Windows machine is still for Jan to check.**

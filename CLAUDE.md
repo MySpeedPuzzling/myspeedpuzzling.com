@@ -154,6 +154,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | E-mail | `.claude/rules/features/email.md` | SES, bounces/complaints, newsletter (Listmonk), transactional e-mail templates |
 | Platform | `.claude/rules/features/platform.md` | sandbox, activity analytics, WJPF pairing, CI/deploy pipeline, health checks |
 | Native apps | `.claude/rules/features/mobile-apps.md` | Hotwire Native shells' server side: platform detection, no purchase in the apps (`#[NotInNativeApp]`), path configuration, tab URLs |
+| Web navigation | `.claude/rules/features/navigation.md` | the web header, phone tab bar (`--tab-bar-height`), ☰ dialog, one account list (desktop panel + You pages), `NavigationPlace` |
 | Public API | `.claude/rules/api.md` | API v1, PAT, OAuth2 scopes, API usage statistics |
 | Internal API | `.claude/rules/internal-api.md` | `/internal-api/*` admin endpoints (calling it: skill `internal-api`) |
 | Frontend | `.claude/rules/frontend.md` | Turbo configuration, Stimulus/Live Components, performance (LCP/CLS) |

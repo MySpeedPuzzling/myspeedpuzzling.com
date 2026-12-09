@@ -1,4 +1,7 @@
-# Navigation redesign (design of record)
+# Navigation redesign (October 2026 - never merged)
+
+> **Replaced** by the 2026-12 design (Home feed + Community phase 1b): `docs/features/navigation-web.md`. This folder
+> stays as history; its research may be reused, its design is not (Jan, 2026-12-08).
 
 Status: **decided 2026-10-11, ready for implementation** in one release; second decision round the same day added one complete Menu (D21), the ☰ in the phone top bar (D2), the docked desktop menu (D16) and the gesture rules (D22). The second spec review (`research/spec-review-2.md`) is applied, the header details measured with the real Rubik font are in §4.1, and the navigation is kept ready for a later Hotwire Native app (§4.14). A third decision the same day (Jan): **all gestures and haptics ship in this release, differentiated for iOS and Android** (D22, §4.13; `research/platform-native-feel.md`), including the former "maybe later" gestures and instant Back. Built from `origin/main` in an isolated worktree on its own branch `feature/navigation-redesign` (kept current with main at every phase gate); the run ends with the branch ready to ship, Jan merges it (see `delivery/state.md`).
 

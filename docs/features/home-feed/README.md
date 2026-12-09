@@ -17,7 +17,7 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
 | Phase | Scope | Plan | State |
 |-------|-------|------|-------|
 | 1 | Community: the state of the puzzling world | `phase-1-community.md` | decided, building (branch `home-feed-p1-community`) |
-| 1b | Web navigation on the apps' places: desktop top bar, phone tab bar, ☰ site menu, You page, Hub → Home | `phase-1b-navigation.md` | planned, in review (branch `web-nav-home-community`, based on #680) |
+| 1b | Web navigation on the apps' places: desktop top bar, phone tab bar, ☰ site menu, You page, Hub → Home | `phase-1b-navigation.md` | built, draft PR waiting for Jan's phone test (branch `web-nav-home-community`); as built: `../navigation-web.md` |
 | 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | plan decided 2026-12-09 (Decisions section), building (branch `home-feed-p2-feed`) |
 | 3 | Reactions (👏, ♡ Want it) + story-sized share card | - | not started |
 | 4 | Comments | - | not started |

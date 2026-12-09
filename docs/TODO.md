@@ -98,6 +98,18 @@ that would otherwise be forgotten. Newest section on top.
   (`GetSuggestedPlayers`: `pool` ~10 ms, `via_co_puzzler` ~9 ms, the `similar_time` seq scan ~6 ms, `in_common` ~6 ms) -
   SQL work if the frame feels slow, never a shared cache (blocks both ways, favorites, privacy are live); (3) the country tiles are 80 KB of the World page's
   264 KB HTML (all countries in three orders + the full list)
+- [ ] Phase 1b - web navigation (`phase-1b-navigation.md`, branch `web-nav-home-community`): Jan's phone test from the
+  LAN preview (checklist in the PR; item 1, the first tap in Safari's three tab layouts, is a merge gate); set
+  `FeedbackMovedHint::UNTIL` to deploy + 14 days at merge
+- [ ] Phase 1b, after the deploy: PWA check (installed to the home screen, the bar stays put); the baseline watch on
+  day 3, 7 and 14 (feedback per day, phone-web results, trial starts / Membership views / guest registrations from
+  phones - a drop over 20 % goes to Jan); Search Console before/after for the Spanish brand pages ("puzles" → "puzzles")
+- [ ] Phase 1b, two weeks after the deploy: remove the "Send feedback moved here" hint (`FeedbackMovedHint`,
+  `feedback_hint_controller.js`, the `feedback_hint.moved` key in 6 locales, the hint markup and its tests)
+- [ ] Phase 1b, Japanese at 992 px: check one real Windows machine (Yu Gothic / Meiryo) - the matrix passed with macOS
+  fonts and an Arial stand-in; the pre-approved fallback is "マーケット" for Marketplace
+- [ ] Phase 1b leftovers: the iOS `es.lproj/InfoPlist.strings` camera text still says "puzle(s)" (a native string, out
+  of this phase's scope); the October navigation branch (`origin/navigation-rework`) can be deleted once 1b ships
 - [ ] Phase 2 - Feed v1 on a `feed_event` log · Phase 3 - reactions + share card · Phase 4 - comments · Phase 5 -
   puzzle Q&A · later: community posts, challenges (plans in the README)
 

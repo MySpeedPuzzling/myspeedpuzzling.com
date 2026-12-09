@@ -1,0 +1,67 @@
+---
+paths:
+  - "templates/_site_header.html.twig"
+  - "templates/_web_tab_bar.html.twig"
+  - "templates/_site_menu_dialog.html.twig"
+  - "templates/_site_menu/**"
+  - "templates/_account_menu_*.html.twig"
+  - "templates/_feedback_link.html.twig"
+  - "templates/_tab_icon.html.twig"
+  - "templates/you.html.twig"
+  - "templates/native/_legacy_*.html.twig"
+  - "src/Services/Navigation/**"
+  - "src/Twig/NavigationTwigExtension.php"
+  - "src/Controller/YouController.php"
+  - "src/Value/FeedbackMovedHint.php"
+  - "assets/controllers/web_tab_bar_controller.js"
+  - "assets/controllers/site_menu_controller.js"
+  - "assets/controllers/feedback_hint_controller.js"
+  - "assets/styles/_site-header.scss"
+  - "assets/styles/_web-tab-bar.scss"
+  - "assets/styles/_site-menu.scss"
+  - "docs/features/navigation-web.md"
+  - "docs/features/home-feed/phase-1b-navigation.md"
+---
+
+# Web navigation (phase 1b of Home feed + Community, Jan's picks 2026-12-08)
+
+As built: `docs/features/navigation-web.md`; design, decisions and the matrix: `docs/features/home-feed/phase-1b-navigation.md`.
+The web navigates like the apps: **Home · Puzzles · Add · Community · Me**, in the apps' words. Keep it simple - Jan
+disliked the October sidebar rework; item order and naming are tuned by Jan later.
+
+- **One header for every width** (`_site_header.html.twig`, web only via `is_web()` in `base.html.twig`): ≥ 992 the
+  utility row (key menu, Membership + Trial badge, Feature requests, FAQ, language) and one bar `Home | Puzzles ·
+  Marketplace | Community · Leaderboards · Events` + search, + Add, Stopwatch (signed in), Send feedback, Messages,
+  Notifications, avatar; < 992 a slim top bar (logo, search, feedback, Messages, Notifications / Sign in, ☰). CSS
+  decides what shows - **never render Messages or Notifications twice** (`#unread-badge-container` is replaced by the
+  Mercure stream by id; `BlocklistCanaryTest`/`NativeChromeTest` select it). No id or test id twice in the chrome
+  (`WebSiteHeaderTest`). Width rules: ≥ 1400 place icons + search field; 1200-1399 neither; 992-1199 full width,
+  tighter (the overrides sit last in `_site-header.scss`). Active place = coral `#c22b2f`, hover = grey pill.
+- **Active place** = `nav_place()` → `NavigationPlace::forRoute()` (one route → place map; marketplace → Puzzles,
+  events/leaderboards/another player → Community, the viewer's own pages → Me, Messages/Notifications → none).
+- **Tab bar** (`_web_tab_bar.html.twig`, < 992, tablets capped at 600 px): the apps' glyphs (`_tab_icon.html.twig` =
+  the Android drawables' Phosphor paths) and `native_app.titles.*` labels. **State = classes on `<html>` only**:
+  the server sets `has-web-tab-bar`, `web_tab_bar_controller.js` keeps it in step over Turbo visits and toggles
+  `tab-bar-hidden` (iPhone-class WebKit only: hidden while Safari's toolbar is folded - measured viewport height, a
+  scroll-direction fallback) and `keyboard-closed`; `_web-tab-bar.scss` derives `--tab-bar-height` (0 while hidden or
+  while a text field has focus on a touch screen). Permanent on Android, iPad, pointer devices and in a PWA.
+- **Anything fixed/sticky at the bottom must use `var(--tab-bar-height`** or be allowlisted with a reason
+  (`BottomAnchoredElementsTest`, SCSS + inline styles). Modal sheets cover the bar instead.
+- **No bar** on pages with `{% set hide_tab_bar = true %}` (running stopwatch, `_auth_layout`, and **every page that
+  empties `block header`** - `WebTabBarTest`). The apps never get the bar, the new header or the ☰ dialog.
+- **☰ = the apps' site menu** (`_site_menu_dialog.html.twig`, a `<dialog>` + `showModal()`, `site_menu_controller.js`
+  on `<body>`): the same parts as `native/more.html.twig` (`templates/_site_menu/*`: main tiles, Moderation/Admin with
+  prefixed count test ids, Learn chips incl. Getting started + How progress works, language = the current page,
+  help/legal). Server-rendered on every web page (crawlable; `SiteNavigationLinksTest`). No popstate Back guard: Chrome's
+  CloseWatcher closes it on Android Back; a pushed entry would be a Turbo restore = a full reload (app.js).
+- **One account list** `_account_menu_items.html.twig`: a group per item (puzzling / puzzles / data / account), one label
+  per item, drawn by the desktop panel (`_account_menu_panel.html.twig`, variant C), the web and the apps' You page
+  (`you.html.twig`, routes `you` and `native_you`) and `/more` of older shells - **same items, groups, labels, order**
+  (`AccountMenuParityTest`; web only: Referral; apps only: Push notifications; apps' Membership under D5). The older
+  shells' header and dropdown are frozen copies (`native/_legacy_*`, golden files in `NativeWebChromeTest`).
+- **`.native-menu*` styles** live in `_site-menu.scss` under `:is(html.native-app, html)` (the old specificity, imported
+  at the old place) - web overrides need three classes. `native_menu_controller.js` folds only the grid whose word does
+  not fit (`is-one-column`).
+- **Send feedback** = `_feedback_link.html.twig` everywhere (current page as `url` unless `no_analytics`, the modal for a
+  player, nofollow); the "moved here" hint for signed-in players until `FeedbackMovedHint::UNTIL` (remove after).
+- Statements: the header adds none (`HeaderQueryBudgetTest`; one `queue_counts` for key menu + ☰).

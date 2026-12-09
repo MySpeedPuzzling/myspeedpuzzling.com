@@ -9,7 +9,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\RecalculateCommunityStats;
 use SpeedPuzzling\Web\MessageHandler\RecalculateCommunityStatsHandler;
+use SpeedPuzzling\Web\Services\Community\CommunityPeopleLists;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Value\CommunityScope;
+use SpeedPuzzling\Web\Value\CountryCode;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -24,6 +27,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class PlayersPageCanaryTest extends WebTestCase
 {
+    use CommunityPeopleListsBetweenRequests;
+
     private const string BLOCKER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string BLOCKED = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string BLOCKED_NAME = PlayerFixture::PLAYER_WITH_STRIPE_NAME;
@@ -40,7 +45,33 @@ final class PlayersPageCanaryTest extends WebTestCase
     #[DataProvider('provideBlockUrls')]
     public function testTheBlockedPlayerIsNowhereForTheBlocker(string $url): void
     {
+        $this->assertTheBlockedPlayerIsNowhereForTheBlocker(self::createClient(), $url);
+    }
+
+    /**
+     * The same on the Community page's cached person lists: the bystander's render builds the shared entry (the
+     * blocked player on top), the blocker's never reads it
+     */
+    #[DataProvider('provideCommunityBlockUrls')]
+    public function testTheBlockedPlayerIsNowhereForTheBlockerOnTheCachedLists(string $url): void
+    {
         $browser = self::createClient();
+        $this->keepTheCommunityPeopleListsBetweenRequests($browser);
+        $this->assertTheBlockedPlayerIsNowhereForTheBlocker($browser, $url);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideCommunityBlockUrls(): iterable
+    {
+        yield 'players page, world' => ['/en/puzzlers'];
+        yield 'players page, her country' => ['/en/puzzlers?scope=gb'];
+        yield 'country page' => ['/en/players-from-country/gb'];
+    }
+
+    private function assertTheBlockedPlayerIsNowhereForTheBlocker(KernelBrowser $browser, string $url): void
+    {
         $this->rebuildWithOnTop(self::BLOCKED);
         self::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
@@ -91,7 +122,37 @@ final class PlayersPageCanaryTest extends WebTestCase
     #[DataProvider('providePrivateUrls')]
     public function testThePrivatePlayerIsInNoPeopleListForAnybody(string $url): void
     {
+        $this->assertThePrivatePlayerIsInNoPeopleListForAnybody(self::createClient(), $url);
+    }
+
+    /**
+     * The same on the Community page's cached person lists: the first render builds the shared entry while she is
+     * public and on top; once she is private, the guard leaves her out of the entry (the test clock makes every
+     * rebuild the same run, so the entry stays and the guard is what decides)
+     */
+    #[DataProvider('provideCommunityPrivateUrls')]
+    public function testThePrivatePlayerIsInNoPeopleListForAnybodyOnTheCachedLists(string $url): void
+    {
         $browser = self::createClient();
+        $pool = $this->keepTheCommunityPeopleListsBetweenRequests($browser);
+        $this->assertThePrivatePlayerIsInNoPeopleListForAnybody($browser, $url);
+
+        $scope = str_contains($url, 'us') ? CommunityScope::country(CountryCode::us) : CommunityScope::world();
+        self::assertTrue($pool->hasItem(CommunityPeopleLists::key('most_active', $scope)), 'No canary: the page did not read the cached lists.');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideCommunityPrivateUrls(): iterable
+    {
+        yield 'players page, world' => ['/en/puzzlers'];
+        yield 'players page, her country' => ['/en/puzzlers?scope=us'];
+        yield 'country page' => ['/en/players-from-country/us'];
+    }
+
+    private function assertThePrivatePlayerIsInNoPeopleListForAnybody(KernelBrowser $browser, string $url): void
+    {
         $database = self::getContainer()->get(Connection::class);
 
         // Proof the lists would show her: public, she tops them

@@ -226,13 +226,16 @@ readonly final class CommunityPeopleLists
     }
 
     /**
-     * Nothing is kept before the cron's first run or for a scope whose lists are empty - those read live (and cheap).
+     * Nothing is kept before the cron's first run or for a scope whose lists are empty - those read live (and cheap);
+     * an entry of an earlier run with people in it goes, or every render would check it and read live after all.
      *
      * @param array{computedAt: null|string, rows: list<array<string, mixed>>} $entry
      */
     private function write(string $key, array $entry): void
     {
         if ($entry['computedAt'] === null) {
+            $this->cache->deleteItem($key);
+
             return;
         }
 

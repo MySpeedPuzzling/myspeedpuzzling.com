@@ -8,10 +8,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Message\RecalculateCommunityStats;
 use SpeedPuzzling\Web\MessageHandler\RecalculateCommunityStatsHandler;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\CommunityPeopleListsBetweenRequests;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 
 /**
  * The Players pages read precomputed tables, one statement per section (docs/features/players-page/README.md,
@@ -20,6 +20,7 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
  */
 final class PlayersPageQueryBudgetTest extends WebTestCase
 {
+    use CommunityPeopleListsBetweenRequests;
     use QueryCountAssertions;
 
     #[DataProvider('provideGuestBudgets')]
@@ -63,26 +64,18 @@ final class PlayersPageQueryBudgetTest extends WebTestCase
     public function testCachedPersonListsCostOneGuardStatementEach(string $url, int $budget): void
     {
         $browser = self::createClient();
-        // One kernel (services reset between requests, like a FrankenPHP worker) and a pool on disk of this test alone:
-        // the in-memory test pool is emptied by every reset, Redis in production is not
-        $browser->disableReboot();
-        $pool = new FilesystemAdapter('community_people_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/community-people-budget');
-        self::getContainer()->set('community_people_cache', $pool);
+        $this->keepTheCommunityPeopleListsBetweenRequests($browser);
         (self::getContainer()->get(RecalculateCommunityStatsHandler::class))(new RecalculateCommunityStats());
 
-        try {
-            $browser->request('GET', $url);
-            $this->startCountingQueries($browser);
-            $browser->request('GET', $url);
+        $browser->request('GET', $url);
+        $this->startCountingQueries($browser);
+        $browser->request('GET', $url);
 
-            self::assertResponseIsSuccessful();
-            $this->assertQueryCountAtMost($browser, $budget, $url);
+        self::assertResponseIsSuccessful();
+        $this->assertQueryCountAtMost($browser, $budget, $url);
 
-            foreach ($this->executedSql($browser) as $sql) {
-                self::assertStringNotContainsString('WITH people AS MATERIALIZED', $sql, 'A cached person list ran its own statement.');
-            }
-        } finally {
-            $pool->clear();
+        foreach ($this->executedSql($browser) as $sql) {
+            self::assertStringNotContainsString('WITH people AS MATERIALIZED', $sql, 'A cached person list ran its own statement.');
         }
     }
 

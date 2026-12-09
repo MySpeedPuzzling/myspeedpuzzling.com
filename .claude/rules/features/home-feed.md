@@ -179,9 +179,10 @@ the post's footer" - Jan's round 2, 2026-12-09).
   there is one - never an empty slot; 44 px targets / 48 dp from padding hanging into the row, never visible space):
   applause + count (`_reactions.html.twig`, Phosphor clapping hands `_applause_icon.html.twig`, grey outline / primary
   fill, 280 ms pop, label "Applaud Anna's finish"), comments (**`_comments_entry.html.twig` = THE phase-4 hook**: phase 4
-  replaces its body, nothing else; today a bubble to the result detail on a post, nothing on the detail), share
-  (`_post_share.html.twig`, `bi-box-arrow-up` everywhere: a link for everybody, + "Story image" for the tracker of a
-  public result), edit for your own (the existing `edit_time` modal - never a new form). **The timestamp stays in the
+  replaces its body, nothing else; today a bubble to the result detail on a post, nothing on the detail), edit for your
+  own (the existing `edit_time` modal - never a new form); icons 2 px over 1.25 rem (`--post-icon`). **Share is in ⋯**
+  (`_share_menu_items.html.twig`, `bi-box-arrow-up`: "Share link" for everybody, + "Story image" for the tracker of a
+  public result) - the feed post's ⋯ in its name line, a ⋯ at the detail footer's right end. **The timestamp stays in the
   name line** (Jan: "put the 'ago' time back up"): `home_feed/_when.html.twig` = `FeedTimeWords::stamp()` ("2 h" → "Tue"
   → "8 Dec") on every feed card; the name line is a flex row, so a short name stays beside its avatar at 320 px. The
   detail keeps each attempt's date on its first line; its footer is actions only. `reactions_controller.js` chains one

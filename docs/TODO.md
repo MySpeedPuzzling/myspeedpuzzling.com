@@ -9,12 +9,14 @@ that would otherwise be forgotten. Newest section on top.
   (and Sentry `android`) that the "setGraph() before getGraph()" crash is gone on builds 1327+, then close #707
 - [ ] Report the Hotwire bug upstream (hotwired/hotwire-native-android, trace in keyboard.md §2)
 - [x] Sentry in both shells + stuck-screen watchdog (#708, `docs/features/mobile-apps/crash-reporting.md`) - Android
-  #711 (build 1338), iOS #712 (TestFlight 2026-12-09)
+  #711 (build 1338), iOS #712 (TestFlight build 1302, 2026-12-09)
 - [x] Store privacy answers C11 (Apple Crash Data) + C12 (Play Crash logs, sent for review) and Sentry "Prevent storing
   of IP addresses" - 2026-12-09
 - [ ] First real reports from 1338 / the TestFlight build: Android frames deobfuscated (R8 mapping uploaded), iOS frames
-  symbolicated (dSYM upload step), release + environment right, `user` = installation id only, `user.geo` null
+  symbolicated (dSYMs uploaded by the TestFlight 1302 run), release + environment right, `user` = installation id only, `user.geo` null
 - [ ] Not verified yet: Android ANR end to end, iOS watchdog / out-of-memory terminations (need real devices)
+- [ ] iOS: App Store Connect warns "Upload Symbols Failed … no dSYM for Sentry.framework" (TestFlight 1302): our app's
+  and widget's dSYMs reach Sentry, the SDK's own frames may stay unsymbolicated - link Sentry statically or add its dSYM
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 

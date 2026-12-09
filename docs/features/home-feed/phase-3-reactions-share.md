@@ -1147,7 +1147,7 @@ glyph). This section is the state after that.
 
 **The footer** (`result_social/_post_footer.html.twig`, used by the feed post and the result detail's attempts alike):
 one row of actions under the text column - applause + count (`_reactions.html.twig`), comments
-(`_comments_entry.html.twig`), share (`_post_share.html.twig`), edit (your own result). **The same 20 px between every
+(`_comments_entry.html.twig`), edit (your own result); share is in ⋯ (below). **The same 20 px between every
 icon**: a count sits 4 px after its icon only when there is one - no empty reserved slot (`.rx-count:empty` is an 8 px
 spacer that keeps the 20 px). Every target is 44 × 44 px (48 dp on Android, `is-android`) and comes from padding that hangs
 into the row (negative margins), never from visible space: an icon action is 12 px of padding around its 20 px icon with
@@ -1172,15 +1172,18 @@ applause, and on the opened attempt also comments (the hook renders nothing on t
 thread to open), share and edit. The date stays on the attempt's first line as before (the same reason as the feed's
 time). The opened attempt's ✎ is in its footer; older attempts keep their inline ✎. The separate "Share" button is gone.
 
-**Share** (`result_social/_post_share.html.twig`): for everybody a link to the result (`_share_link_button.html.twig`,
-icon only: the system share sheet, the apps' `share` bridge, else the link is copied and the icon turns into a check);
-the tracker of a public result gets a small menu instead - "Story image" (the existing story share: the share page on the
-web, the bridge with the image in the apps) and "Share link". The glyph is the box with the arrow up (`bi-box-arrow-up`)
-on every platform - the one the site's other Share buttons use.
+**Share** (Jan, after the second look: "move the share under the 3 dots") - in ⋯, as menu items
+(`result_social/_share_menu_items.html.twig`): "Share link" for everybody (`_share_link_button.html.twig`: the system share
+sheet, the apps' `share` bridge, else the link is copied) and "Story image" for the tracker of a public result (the
+existing story share: the share page on the web, the bridge with the image in the apps). A feed post's ⋯ is the one in
+its name line (`home_feed/_menu.html.twig`); the result detail's opened attempt gets a ⋯ at its footer's right end. The
+glyph is the box with the arrow up (`bi-box-arrow-up`) on every platform, the recap's and the share page's too.
 
 **Icons**: `_applause_icon.html.twig` (Phosphor `hands-clapping` regular + fill, both inline, the CSS swaps them on
 `.is-on`) and `_comment_icon.html.twig` (Phosphor `chat-circle`), `assets/icons/phosphor/` with the MIT licence - the
-16 / 256 line weighs as the Lucide puzzle piece and Bootstrap Icons. Idle `$gray-700`, applauded `$primary`; a 280 ms
+16 / 256 line weighs as the Lucide puzzle piece and Bootstrap Icons. 2 px bigger than the site's 1.25 rem glyphs, the
+pencil too (Jan: "slightly bigger, like 2 px" - `--post-icon`), the row 1 px further from the text above ("an extra
+1 px margin top"); the 20 px between icons and the 44 px targets stay. Idle `$gray-700`, applauded `$primary`; a 280 ms
 scale pop (`cubic-bezier(.2, 1.6, .4, 1)`, none under reduced motion), a `light` haptic in the apps. The hands' accessible
 name is "Applaud Anna's finish" (`reactions.applaud_finish`, the names that are public to the viewer; "Applaud"
 otherwise); the react answer gets it back from the POST (`label`) so the morph keeps it. The bell row's 👏 is the filled

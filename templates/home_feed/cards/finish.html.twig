@@ -11,11 +11,11 @@
 {% set record_type = row.facts.recordType %}
 {% set rx = row.timeId is not null ? (rx_counts|default({}))[row.timeId|lower]|default(null) : null %}
 {#- The post's footer (FEED_REACTIONS, phase-3-reactions-share.md "The post's footer", Jan 2026-12-09): applause, comments,
-    share and edit in one evenly spaced row; the timestamp stays in the name line. While reactions are hidden from the
+    edit in one evenly spaced row; share in ⋯; the timestamp stays in the name line. While reactions are hidden from the
     viewer the card has no footer -#}
 {% set post_footer = rx is not null %}
 {#- Applause only while it is shown to this viewer (flag + not opted out, phase-4-comments.md); an owner opted out = the
-    count as text, never a new tap (D-optout-reach). The footer itself stays for Share -#}
+    count as text, never a new tap (D-optout-reach). The footer itself stays for comments and edit -#}
 {% set rx_row = rx is not null and reactions_shown() ? rx : null %}
 {#- Comments (FEED_COMMENTS): the count of what the viewer is shown, one summaries statement a page; a viewer who hid
     comments gets no bubble; with the flag off the bubble is phase 3's (no count) -#}
@@ -68,6 +68,9 @@
             row: row,
             step: step,
             hide_name: card.reason == 'own' or actor_name is null or row.actorId == viewer_id ? null : actor_name,
+            share_time_id: post_footer ? row.timeId : null,
+            share_story: post_footer and viewer_id is not null and row.actorId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld and not rx.secret,
+            share_puzzle: row.puzzleName,
             open_url: path('puzzle_detail', {puzzleId: row.puzzleId}),
             open_label: 'home_feed.menu.open_puzzle'|trans,
         }) }}
@@ -140,9 +143,6 @@
             return_url: app.request.attributes.get('_route') in ['hub_feed_page', 'hub_feed_new_items'] ? path('hub') : app.request.requestUri,
             comments_url: rc_url,
             comments_count: rc is not null ? rc.count : null,
-            share: true,
-            story: viewer_id is not null and row.actorId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld and not rx.secret,
-            puzzle_name: row.puzzleName,
             edit_url: rx_own ? path('edit_time', {timeId: row.timeId, context: 'puzzle-detail'}) : null,
         }) }}
     {% endif %}

@@ -1,0 +1,352 @@
+# Puzzled 2026
+
+A player's 2026 as a short, Instagram-style story - pieces, hours, months, colours, people, a personality revealed by
+placing the last piece, the community's year - and a share image at the end. Free, no members-only number in it.
+The name **"Puzzled 2026"** is the brand and is never translated.
+
+Status (2026-12-08): built, ships **dark** behind the flag `PUZZLED_2026` (admins only, everybody else 404).
+Loose ends and cuts: `docs/TODO.md` "Puzzled 2026". Flags: `docs/features/feature_flags.md` "PUZZLED_2026" and
+"PUZZLED_2026_ANNOUNCEMENT". Rule file for sessions: `.claude/rules/features/puzzled.md`.
+
+## The gate
+
+- **`PuzzledFeature`** (`src/Services/Puzzled/`) is the single decision point:
+  - `isVisibleTo(?PlayerProfile)`: an admin (`AdminAccessVoter::ADMIN_ACCESS`) always; anyone else signed in and only
+    with the flag on;
+  - `isOwnCardServed(PlayerProfile $owner)`: a card image is decided by its **owner**, never the session (the apps
+    download it without cookies - "Share images"): flag on → every owner's card, flag off → only an admin's own;
+  - `isPublicPageVisible()`: for the public page, which is not built - no caller.
+- **Flag:** env var `PUZZLED_2026` → parameter `puzzled2026` (`config/services.php`, default `0` as an `env(...)`
+  parameter, no `.env` line), bound as `$puzzled2026`.
+- **Twig:** `puzzled_visible()` (`PuzzledTwigExtension`) wraps every link - a viewer the gate keeps out gets no trace
+  in the HTML, not the URL, not the name.
+- **While dark:** everybody but an admin gets a **404** - a guest too, never a 403, never a sign-in redirect. With the
+  flag on, a guest opening the story goes through the sign-in and back.
+- **Admin preview `?as={code}`:** another player's story, read-only. Non-admins get a 404 before the code is looked up
+  (also with the flag on). An "Admin preview" bar, no share buttons, no phone QR code.
+- `PuzzledGateTest` reads every `puzzled_*` route from the router and asks each as a guest, a player and an admin with
+  the flag off and on - a new route fails it until it has its entry in `ROUTES`.
+
+| Route | Path | What |
+|---|---|---|
+| `puzzled_story` | `GET /{_locale}/puzzled/2026` (+ `?as=`) | the story, always the signed-in player's own year; `private, no-store` |
+| `puzzled_card` | `GET /{_locale}/puzzled/2026/card/{variant}/{version}.{ext}` | a share image: `story` or `og`, `png` or `jpg` |
+
+Both are `noindex`.
+
+## Data
+
+- **`player_year_recap`** (`PlayerYearRecap`): `player_id` (CASCADE) + `year` unique, `payload` jsonb,
+  `facts_version`, `computed_at`; plus `public_page_enabled(_at)` and `enablePublicPage()` / `disablePublicPage()` for
+  the public page that is not built (nothing sets them).
+- **`year_recap_community`** (`YearRecapCommunity`): one row per year, `payload`, `facts_version`, `computed_at`.
+- Payloads hold **ids and numbers only** - never a name, nothing that depends on who looks. A player's payload holds
+  raw co-puzzler ids (blocked and private included) and facts still to be filtered: it is read **only** by
+  `GetYearRecap`, never by a `SELECT payload` elsewhere.
+
+### Computing: on demand, no cron
+
+- `EnsureYearRecap::ensure()` runs before the story renders: the community snapshot first, then the player's recap,
+  each only while stale, each a message handled at once (not routed) in its own transaction -
+  `ComputeYearRecapCommunity` / `ComputePlayerYearRecap` and their handlers. A player's compute takes tens of
+  milliseconds even for the busiest players, the community snapshot about 1.5 s.
+- **`RecapFreshness`** (the one staleness rule for both): nothing stored or another `RecapFacts::VERSION` → stale,
+  always (also after the freeze); before the freeze stale once `MAX_AGE_HOURS` (24) old; **freeze on 8 January of the
+  next year, 00:00 UTC** (`freezesAt()`) - computed at or after it, a recap never changes again; computed before it,
+  it is recomputed once (late, back-dated results).
+- **`RecapFacts::VERSION`**: bump it with every change of a calculation or of a payload's shape - every stored row is
+  then recomputed on its next read.
+- **`YearRecapLocks`** (transaction-scoped advisory locks): a player's compute locks and asks freshness again - two
+  requests compute once. The community compute only tries the lock: with an older snapshot the reader goes on with it;
+  only a year's very first compute is waited for.
+
+### What counts
+
+One SQL source, `YearRecapPersonResults` (`sqlOfPlayer()` / `sqlOfEveryone()`), so a player's habit and the
+distribution it is ranked in use the same expression.
+
+- **A person-result** = the tracker's own row plus a row for every other registered member of a pair or team
+  (`team -> 'puzzlers'`). A member id of a deleted account is nobody; an imported result nobody claimed has no person
+  but counts in the community totals.
+- **Canonical filters** (`.claude/rules/queries.md`): no suspicious time, no secret puzzle, the year by
+  `COALESCE(finished_at, tracked_at)`; an unfinished result is no solve, but its pieces count (`CountsAsSolve`).
+- **Imported event results** (`created_via = event_import`) are solves, **never times**: no seconds, not in the speed
+  fact, out of the `zen` habit.
+- **Times:** hours = the player's known times only ("about"). Speed = the fastest **solo 500-piece** own tracked time
+  of the year (no relay, no imported result), compared only with the player's own best before the year - "a new
+  personal best" or "still waiting to be beaten". Never anybody else's time.
+- **Date precision:** a result known only to its month or year never shows a day and is never the first or last puzzle;
+  one known only to its year has no month. Weekday facts use exact days only; events and speed carry their precision.
+- **Active days and the streak** are the profile calendar's (`GetPlayerActivityCalendar::activeDaysInYear()`,
+  `ActivityCalendarStreakCalculator`) - the story never disagrees with the calendar. No streak when the player turned
+  streaks off, checked again at read time.
+- **Never in a payload:** custom values, the year of birth, the time zone, copy photos, members-only numbers.
+- A card GET never computes: the card shows what the story showed.
+
+### Payload keys
+
+Player (`GetYearRecapFacts::forPlayer()`); every key but `version`, `year`, `tier` and `counts.solves` is optional - a
+fact without data is left out, never stored empty.
+
+| Key | Content |
+|---|---|
+| `version`, `year`, `tier` | `RecapFacts::VERSION`, the year, `full` / `short` / `single` / `community` |
+| `counts` | `solves`, `pieces`, `seconds`, `distinctPuzzles`, `brands`, `activeDays`, `firstTries` (zeros left out, but `solves`) |
+| `months`, `bestMonth` | 12 solve counts, the busiest month (1-12) |
+| `covers` | up to 12 puzzle ids - the most solved first, then the most recent |
+| `first`, `last` | `{puzzleId, date}` - the first / last solve that knows its day |
+| `biggest` | `{puzzleId, pieces}` |
+| `coPuzzlers` | up to 10 `{playerId, solves}` (raw ids; the read model shows 5) |
+| `events` | `{competitionId, date, precision, solves}` - editions and one-time events with a result |
+| `colours` | `{stripes, families, chips}` - a stripe per solve from the `colors` analysis (none for a secret picture), 3 chips |
+| `themes` | up to 6 `{tag, puzzles}` (`puzzle_tag`, never uncertain) |
+| `speed` | `{pieces, puzzleId, seconds, date, precision, previousBest, isNewBest}` |
+| `streak` | `{days, from, to}` - left out when the player opted out of streaks |
+| `habits` | the nine habit ratios (5+ solves only) |
+
+Community (`GetYearRecapCommunityFacts::forYear()`): `version`, `year`, `totals` (`puzzlers`, `solves`, `pieces`),
+`podium` (3 `{puzzleId, players}` - the puzzles the most people solved, at least `PODIUM_MINIMUM_PLAYERS`, never a
+secret puzzle or a relay result), `solveCounts` and per-personality `habits` (`RankDistribution`s; habits over
+everybody with 5+ solves), `personalities` (how many players each one picks).
+
+### Read time: `GetYearRecap`
+
+`GetYearRecap::forOwner()` resolves the payloads for the current viewer (the owner or an admin's preview) **when
+read** - a co-puzzler blocked or gone private later disappears at once:
+
+- puzzles: a deleted, merged-away or secret puzzle is left out, a secret picture has no image;
+- co-puzzlers: hidden ones left out (`HiddenPlayers`); a private one the viewer may not see (`PrivateProfileAccess`)
+  is masked - only the number of shared solves, no id, code, name, link or avatar; up to 5 rows;
+- events: publicly visible only (`IsCompetitionPubliclyVisible` - no draft, nothing unapproved);
+- null while nothing is stored.
+
+## Personality
+
+Only for 5+ solves (`PuzzledTier::FULL_FROM_SOLVES`). `PersonalityCalculator::pick()`: each of the nine habit ratios
+(`YearRecapPersonResults::sqlHabits()`, rounded to `HABIT_SCALE` decimals in SQL so stored and community values are
+equal after the JSON round trip) is ranked against the community's distribution of that habit - Postgres'
+`percent_rank()` over everybody with 5+ solves, reproduced exactly by `RankDistribution` (never above 1, also for a
+recap newer than the snapshot). The highest percentile wins; a tie goes to the enum's case order. A habit the player
+does not have at all ranks 0 for `event_regular`, `team_player`, `marathoner`, `zen`, `no_peeking`
+(`zeroRanksNobody()`) - "never at an event" must not rank high in a year when most were not.
+
+| Key (case order) | Name (en) | Habit |
+|---|---|---|
+| `perfectionist` | The Polisher | share of solves that were not a first try |
+| `weekender` | The Weekend Puzzler | share on Saturday/Sunday (exact days only) |
+| `explorer` | The Explorer | distinct brands per √solves |
+| `event_regular` | The Event Regular | share at an event (edition, one-time event or series pick) |
+| `no_peeking` | The No-Peeker | share unboxed |
+| `team_player` | The Team Player | share in a pair or team |
+| `zen` | The Zen Puzzler | share without a clock (no relay result; imported results left out) |
+| `steady` | The Metronome | active months |
+| `marathoner` | The Marathoner | share of 1000+ pieces |
+
+Never reorder the cases; a new one goes at the end. The same calculator gives "about 1 in N share it"
+(`personalities`). `PersonalityParityTest` pins it against SQL `percent_rank()`. **"More puzzles than about N %"**
+(community slide): from `solveCounts`, only from 50 % (capped at 99), never with the ranking opt-out.
+
+## The story page
+
+`PuzzledStoryController` → `templates/puzzled/story.html.twig`, one partial per slide in `templates/puzzled/slides/`.
+
+### Tiers and slides
+
+`PuzzledTier::fromSolves()`: **full** 5+ solves, **short** 2-4, **single** 1, **community** 0. `StoryPlan::of()` picks
+the slides; a slide is in the list only when its facts exist - **a missing fact skips the slide**, never an empty one.
+Every story starts with `intro` and ends with `share`; `community` comes right before the end.
+
+| Slide | Tiers | Shown when |
+|---|---|---|
+| `intro` | all | always - the covers fly into a 4 × 3 jigsaw (a missing cover is a coloured tile) |
+| `pieces` | full, short | pieces > 0 (the guess first) |
+| `single` | single | always - that one puzzle, its pieces, its day when known |
+| `hours` | full, short, single | known times round to at least 1 hour |
+| `calendar` | full, short | months known and active days > 0; streak line unless opted out |
+| `colours` | full, short | colours exist - the colour barcode and 3 chips |
+| `first_last` | full, short | first and last known and not the same solve on the same day |
+| `biggest` | full, short | a biggest puzzle with pieces |
+| `speed` | full, short | a solo 500-piece own time this year |
+| `together` | full, short, single | co-puzzlers or events left after privacy |
+| `last_piece` | full | a personality - the reveal |
+| `see_you` | short, single | "see you in 2027" instead of a personality (also full without one) |
+| `community` | all | the snapshot has pieces - pieces odometer, percentile, podium |
+| `invite` | community | an invitation to log a puzzle |
+| `share` | all | always |
+
+`together`: masked people are counted together ("… and 2 more puzzlers"); events are tickets, never with a day.
+
+### Interaction
+
+- **The guess** (`pieces`, `guess_controller.js`): three "about" answers (two significant digits) - the truth and two
+  of its halves/doubles, which ones depending on the number (`StoryPlan::guess()`; none when they would not be three
+  different numbers). The answer says "Spot on!", "Even more than that!" or "A little less than that!" - never a fail.
+- **The last piece** (`last_piece_controller.js`): a cover on a 4 × 3 board with one hole; drag the piece in, tap it or
+  press Enter/Space (it is a button) - it snaps, pieces burst out, the personality is revealed (emblem, name, one
+  line, "about 1 in N").
+- **Waiting slides** (`StoryPlan::WAITING`, `data-wait`) stop the timer. The first Next on an unanswered one resolves
+  it (the guess shows the truth, the piece places itself) - nobody loses the reveal by tapping through; the second
+  moves on. A resolved slide stays resolved.
+- **Engine** (`story_controller.js`): progress bars; tap left 30 % = back, the rest = next; swipe; ← / → / Space.
+- **Pause/hold:** a visible Pause/Play button (WCAG 2.2.2) pauses across slides until Play; a hold (or a hidden tab)
+  pauses only meanwhile, never resuming a button pause. The history is never touched - Back closes the story.
+- **Accessibility:** other slides are `inert` + `aria-hidden`, focus moves to the new slide, a polite live region says
+  "Slide N of M", numbers are real text; `prefers-reduced-motion`: every slide finished and still, no auto-advance.
+- **Pictures:** thumbnails of the current and the next slide load while the current one plays (`data-src`).
+
+### Page, bundle, platforms
+
+- **Standalone page**, no site chrome: Encore entry `puzzled_story` (`assets/puzzled_story.js`: Stimulus + the four
+  controllers in `assets/puzzled/`, `assets/styles/puzzled_story.scss`) - no `app` bundle, no Turbo, no Bootstrap;
+  outside the shared split chunks and in the service worker's `PRECACHE_SKIP_ENTRIES`.
+- **No white flash:** the background is inline before anything paints.
+- **Web:** links carry `data-turbo="false"` (a Turbo visit would load it twice). Desktop: a phone-sized frame, arrows,
+  a top bar with the way out; a QR code "continue on your phone" on the share slide.
+- **Apps:** `puzzled_story` is in `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` (whole-path match): modal
+  context, no pull-to-refresh; iOS `modal_style: full` without swipe-down dismiss, Android the web fragment in the
+  modal context. The shell's close (iOS) and system Back (Android) end it; the web bar and close links are not rendered
+  (`is_web()`). The page loads `live_entry_native` (a WebView visit needs Turbo). No app build needed.
+
+## Share images
+
+`PuzzledCardRenderer` draws them with Imagick from `PuzzledCardFacts` only - everything a card draws, nothing else,
+the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `PuzzledCardController` serves `puzzled_card`.
+
+### Variants and tiers
+
+`PuzzledCardVariant`: **Story** 1080 × 1920 and **og** 1200 × 630.
+
+- **Story:** the coral → indigo gradient, eased so every line reaches ≥ 4.5:1 in white or navy; nothing but
+  background in the top `SAFE_TOP` / bottom `SAFE_BOTTOM` px (Instagram's buttons); name and "Puzzled 2026" on top,
+  covers in the middle, identity row, three big numbers and `myspeedpuzzling.com` at the bottom. PNG without any
+  puzzle picture, else JPEG (under `STORY_MAX_BYTES`).
+- **og:** JPEG under `OG_MAX_BYTES`: covers as a jigsaw left; name, emblem + personality name, "Puzzled 2026" and the
+  site right. Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
+- **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a place without a cover is a tint.
+- **Tiers:** full - covers, emblem with "My puzzle personality" and its name, puzzles / pieces / hours; short - covers,
+  the piece emblem, a kind line; single - the one cover as one big piece, "One puzzle, and it counts"; community - the
+  community's podium covers and totals, nothing of the player but name and code. Hours "~N"; under an hour minutes;
+  none at all: puzzling days. A personality **without an emblem** (see "Emblems") gets the white piece emblem.
+- **Names** follow the owner's own privacy, never the viewer's: a private profile's card carries `#CODE`. Texts shrink
+  to fit, a name is then shortened at a word boundary. No co-puzzler, event or anybody else's time is on a card.
+- **Fonts** (`PuzzledCardFonts`): Rubik, then a committed **Noto Sans JP subset** (`assets/fonts/NotoSansJP/`, OFL;
+  Bold with Jōyō + Jinmeiyō kanji for names, Regular with Jōyō for labels - how it was cut: its README), then the
+  image's Droid Sans Fallback when present. Picked by each font's `cmap`, by the letters, never the locale; a
+  character no font has (an emoji) is left out, never a box.
+
+### Signed URLs
+
+The apps' `share` bridge downloads the image **without the WebView's cookies** (iOS `URLSession.shared`, Android
+`HttpURLConnection`), so the URL says whose card it is and proves the server issued it (`PuzzledCardSignature`):
+
+- `{version}` = `<owner id, 32 hex>-<card version, 16 hex>-<signature, 32 hex>`; signature = HMAC-SHA256 with the
+  kernel secret over `puzzled-card|<owner>|<year>|<variant>|<locale>|<RecapFacts::VERSION>|<card version>`, 128 bits;
+- **card version** (`PuzzledCards::versionOf()`) = a hash of everything drawn, `PuzzledCardRenderer::VERSION` and the
+  emblem file included: a new name, privacy switched, a recompute or a new drawing = a new URL;
+- only the owner gets URLs: `puzzled_card_urls(owner, recap)` (`PuzzledCardTwigExtension` → `PuzzledCardUrls`) is
+  null unless the owner is the signed-in viewer - never in an admin's `?as=` preview.
+
+Per request: signature → owner → `isOwnCardServed()` (dark: a non-admin's card 404s even when signed) → recap → facts
+rebuilt, version + extension compared (any failure = 404): **an outdated URL is a 404 even when its file is still
+kept** (a player who went private never keeps their name on an old card) → the kept file, or drawn.
+
+**Caching:** flag on - `public, max-age=3600` (`SHARED_CACHE_SECONDS`, never immutable: a shared cache keeps an old
+card at most an hour after its owner went private), not turned private for a signed-in browser; while dark -
+`private, no-store`. Kept on local disk by `CardCache` (kind `puzzled`, `cards/puzzled/<playerId>/<version>.<ext>`,
+`KEEP_HOURS` = 48). A cover storage cannot read becomes a colour tile (warning logged), never a failed card.
+
+### The share slide
+
+`templates/puzzled/_share_buttons.html.twig` + `puzzled_share_controller.js`, never in an admin's preview:
+
+- **Apps** (the shell advertises the `share` bridge component): one Share button - the native share sheet gets the
+  signed URL; if the bridge cannot be reached, the web buttons appear - never a dead tap. `puzzled_card` is in
+  `NativePathConfiguration::DOWNLOAD_ROUTES`, so a card URL is never a WebView visit.
+- **Web with file sharing** (`navigator.canShare({files})`): one Share button; the image is fetched as soon as the
+  slide shows (Safari drops the tap's user activation across a slow fetch).
+- **Otherwise:** Save image (download link), Copy image (`ClipboardItem` with a Promise, a JPEG turned into PNG),
+  Copy link - the **site's address only** (the story's URL is personal).
+
+## Emblems
+
+Seven personality emblems ship in `public/img/puzzled/emblems/<key>.{svg,png,webp}`, drawn by `tools/puzzled-art`
+(its README: build, style rules, QA): deterministic Python → SVG → `rsvg-convert` / `cwebp`, no AI, run on a developer
+machine only; `build.py --check` proves the committed bytes.
+
+- **One geometry source:** `JigsawGeometry` is the only place piece shapes come from (the story via
+  `puzzled_piece_path()`, `puzzled_grid_lines()`, `puzzled_cell()`; the cards; the emblems through
+  `tools/puzzled-art/geometry.json`, exported from PHP and pinned by `JigsawGeometryExportTest`). `JigsawGeometryTest`
+  proves the shape (one centred tab or blank per inner side, flat border, shared edges). Never a piece by hand or AI.
+- **Shipped:** `weekender`, `explorer`, `event_regular`, `no_peeking`, `team_player`, `zen`, `steady`.
+- **Cut at the image gate:** `perfectionist`, `marathoner` - no file in `public/` (`build.py` refuses to write a cut
+  key). `puzzled_emblem(key)` is null for them: the story shows a plain accent disc with the name, the card the piece
+  emblem.
+
+## The image quality gate
+
+An image ships only after passing it; one that does not is cut, never shipped "almost good". The seven emblems
+passed; the outcome of the cards' last round is recorded in `docs/TODO.md`.
+
+1. **Automatic checks:** emblems `tools/puzzled-art/qa.py` (centring, sizes, palette, outline, knobs, committed
+   bytes); cards `PuzzledCardRendererTest` (sizes and file limits, empty safe zones, every glyph in a font that has
+   it, texts inside their boxes, contrast ≥ 4.5:1 - every tier and locale, long / private / CJK names, noisy covers).
+2. **Visual check** in a browser, in the real context (the slide on a phone, the card full size and as a thumbnail).
+3. **An independent reviewer** that did not make the image scores 1-5: **clear** (readable at first sight),
+   **on-style** (the MSP illustration style), **geometry** (every piece exact), **clean** (no AI tells: melted shapes,
+   extra knobs, garbled letters), **kind** (not offensive in any locale), **legible** (where there is text). Pass =
+   every score ≥ 4; any score ≤ 2 is a hard fail.
+4. A few fix rounds, then the image is cut (an emblem → plain disc, a card variant → a simpler layout or none).
+
+## Entry points and the announcement modal
+
+All behind `puzzled_visible()`:
+
+- **Menu row** "Puzzled 2026 - your year in puzzles" (`templates/_account_menu_items.html.twig`): the web avatar
+  dropdown, the apps' "You" page, an older shell's More page.
+- **Card** `templates/puzzled/_entry_card.html.twig` on the **Hub** (the signed-in Home of web and apps) and on the
+  player's **own** profile. The marketing homepage has none.
+- **Announcement modal** "Your Puzzled 2026 is ready" (`AnnouncementModal::Puzzled2026`,
+  `templates/modals/announcements/_puzzled_2026.html.twig`, `docs/features/announcement-modals.md`), **web only**.
+  `Puzzled2026AnnouncementRule`: only when its own switch `PUZZLED_2026_ANNOUNCEMENT` is on **and**
+  `PuzzledFeature::isVisibleTo()` lets the viewer in; while off nothing is claimed. It does not check for 2026 results.
+
+`PuzzledEntryPointsTest`: every entry point and the modal per flag/switch state and viewer.
+
+## Translations
+
+`puzzled.*` keys in all six catalogues (en, cs, de, es, fr, ja); the brand goes in through `%name%` or as the literal
+"Puzzled 2026", never translated. `PuzzledMessagesTest`: every key in every locale, the same placeholders, the name
+unchanged. `OnlinePluralMessagesTest` (root `puzzled.`) renders every plural for every count in every locale.
+Personality names in cs/de/es/fr use the generic masculine, like the site's badge names.
+
+## Privacy guarantees
+
+- Payloads are ids and numbers, resolved per viewer by `GetYearRecap`; cards follow the owner's own privacy.
+- Never shown: custom field values, copy photos (the story shows the puzzles' own pictures), the year of birth, the
+  time zone, members-only numbers, suspicious times, anybody else's time.
+- **Canary tests** with a Puzzled case: `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`,
+  `TrackerlessTimeCanaryTest`, `CustomValuesPrivacyCanaryTest`, `CopyPhotosPrivacyCanaryTest`. **Coverage lists**:
+  `BlocklistQueryCoverageTest`, `SeriesPickQueryCoverageTest`, `TrackerlessTimeQueryCoverageTest`,
+  `SolvingTimeReadersAreClassifiedTest`, `DatePrecisionCoverageTest`.
+- A new surface showing recap data goes into the matching canaries.
+
+## Computing recaps from the console
+
+`php bin/console myspeedpuzzling:puzzled:compute [--year=2026] [--player=CODE]` (`ComputePuzzledRecapsConsoleCommand`)
+dispatches the same messages a page does (community, then one player or everybody with a solve), each only while
+stale; a failing player is logged and skipped, the run then fails. **Not scheduled** - an optional warm-up.
+
+## Switching it on
+
+1. `PUZZLED_2026=1` in production's environment - the story, its cards and the entry points open for every signed-in
+   player. Nothing else (no migration, no cron, no app build).
+2. Optional: `PUZZLED_2026_ANNOUNCEMENT=1` for the web announcement modal.
+
+## Not built
+
+- The opt-in public page (`/puzzled/2026/{code}`) and its og card - only the unused `isPublicPageVisible()` and the
+  `public_page_enabled*` columns exist.
+- The share variants Collectible card, Receipt and Colour poster.
+- Sound in the story.
+- An AI finishing pass on the emblems.
+- Slides for the stored but unshown facts (theme stickers, brands, first tries).

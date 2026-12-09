@@ -1,0 +1,31 @@
+{# The year as a colour barcode: one stripe per solve with a colour analysis, in date order (at most 240 drawn - a busy
+   year is sampled evenly, it stays the same picture), then the three colours of the year as chips. #}
+{%- set known = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'brown'] -%}
+{%- set chips = recap.colours.chips|filter(chip => chip.family in known) -%}
+{%- set stripes = recap.colours.stripes -%}
+{%- set step = (stripes|length / 240)|round(0, 'ceil') -%}
+{%- set drawn = step > 1 ? stripes|filter((hex, k) => k % step == 0) : stripes -%}
+{%- set names = chips|map(chip => ('puzzled.story.colours.family.' ~ chip.family)|trans) -%}
+<p class="pz-k pz-pop">{{ 'puzzled.story.colours.kicker'|trans }}</p>
+{%- if names|length >= 1 -%}
+    {%- if names|length >= 3 -%}
+        {%- set title = 'puzzled.story.colours.three'|trans({'%first%': names[0], '%second%': names[1], '%third%': names[2]}) -%}
+    {%- elseif names|length == 2 -%}
+        {%- set title = 'puzzled.story.colours.two'|trans({'%first%': names[0], '%second%': names[1]}) -%}
+    {%- else -%}
+        {%- set title = names[0] -%}
+    {%- endif -%}
+    {#- Only the first letter up: a German noun keeps its own capital -#}
+    <p class="pz-mid pz-pop" style="--d:.1s">{{ title|slice(0, 1)|upper ~ title|slice(1) }}</p>
+{%- endif -%}
+<div class="pz-code" aria-hidden="true" style="--n:{{ drawn|length }}">
+    {%- for hex in drawn -%}<i style="background:{{ hex }};--i:{{ loop.index0 }}"></i>{%- endfor -%}
+</div>
+{%- if chips is not empty -%}
+    <div class="pz-chips">
+        {%- for chip in chips -%}
+            <span class="pz-pop" style="--d:{{ 1.9 + loop.index0 * 0.15 }}s"><i style="background:{{ chip.hex }}" aria-hidden="true"></i>{{ 'puzzled.story.colours.chip'|trans({'%colour%': names[loop.index0], '%share%': ((recap.colours.families[chip.family] ?? 0) * 100)|round}) }}</span>
+        {%- endfor -%}
+    </div>
+{%- endif -%}
+<p class="pz-s">{{ 'puzzled.story.colours.note'|trans({'%count%': stripes|length}) }}</p>

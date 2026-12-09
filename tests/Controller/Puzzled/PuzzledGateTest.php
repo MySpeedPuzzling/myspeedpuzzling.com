@@ -5,10 +5,18 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Puzzled;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Query\GetYearRecap;
+use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
+use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardSignature;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardUrls;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\PuzzledCardVariant;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
@@ -40,10 +48,14 @@ final class PuzzledGateTest extends WebTestCase
      * query (name the fixture player whose page or card it asks for), optionally `by_viewer` - per viewer, parameters,
      * query and POST body merged over the shared ones (a viewer's own card version, a form's fields) - and the expected
      * answer per flag state (`off` / `on`) and viewer: an HTTP status or SIGN_IN. While dark (`off`) only an admin
-     * passes: 200, or 303 for a POST. The card routes (M3) and the public page + its toggle (M4) are added here with
-     * their controllers.
+     * passes: 200, or 303 for a POST. The public page + its toggle (M4) are added here with their controllers.
      *
-     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, off: array<string, int|string>, on: array<string, int|string>}>>
+     * A card case names `card`: whose card (a fixture player), which variant, and how its signed `{version}` is made
+     * (`signed` = as the story hands it out, `bad_signature`, `old_version` = signed, but not what the card is now,
+     * `other_locale` = signed for Czech, asked in English). Its 200 is shared-cacheable once the flag is on
+     * (`shared_when_on`) - a card URL's bytes never change.
+     *
+     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}>>
      */
     private const array ROUTES = [
         'puzzled_story' => [
@@ -66,6 +78,62 @@ final class PuzzledGateTest extends WebTestCase
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => ['as' => 'nobody-has-this-code'],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+            ],
+        ],
+        // A player's own share image, by its signed URL (PuzzledCardSignature). Decided by the card's OWNER, never the
+        // session - the apps' share bridge downloads it without cookies (the anonymous viewer here): while dark only an
+        // admin's card is served, a non-admin's card is a 404 even with a valid signature
+        'puzzled_card' => [
+            "the admin's own Story, signed (cookieless for the anonymous viewer)" => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'story', 'version' => 'signed'],
+                'shared_when_on' => true,
+                'off' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+            ],
+            "the admin's own og image, signed" => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'og', 'version' => 'signed'],
+                'shared_when_on' => true,
+                'off' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+            ],
+            "a player's own Story, signed: dark until the flag is on, for everybody" => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'card' => ['owner' => PlayerFixture::PLAYER_REGULAR, 'variant' => 'story', 'version' => 'signed'],
+                'shared_when_on' => true,
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+            ],
+            'a bad signature' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'story', 'version' => 'bad_signature'],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+            ],
+            'an old card version, validly signed' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'card' => ['owner' => PlayerFixture::PLAYER_REGULAR, 'variant' => 'story', 'version' => 'old_version'],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+            ],
+            'signed for another language' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'card' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'variant' => 'story', 'version' => 'other_locale'],
                 'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
                 'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
@@ -149,6 +217,10 @@ final class PuzzledGateTest extends WebTestCase
 
         $own = $request['by_viewer'][$viewer] ?? [];
         $parameters = ($own['parameters'] ?? []) + $request['parameters'];
+
+        if (isset($request['card'])) {
+            $parameters = self::cardParameters($browser->getContainer(), $request['card'], $parameters['_locale']) + $parameters;
+        }
         $query = ($own['query'] ?? []) + $request['query'];
 
         $url = $browser->getContainer()->get(RouterInterface::class)->generate($route, $parameters + $query);
@@ -175,15 +247,54 @@ final class PuzzledGateTest extends WebTestCase
 
         if ($expected === 200) {
             self::assertSame('noindex', $response->headers->get('X-Robots-Tag'), $url);
-            self::assertTrue($response->headers->hasCacheControlDirective('private'), $url);
-            self::assertTrue($response->headers->hasCacheControlDirective('no-store'), $url);
+
+            if ($flag && ($request['shared_when_on'] ?? false)) {
+                // Signed in or not: the card is the same bytes for everybody, its URL never changes them
+                self::assertTrue($response->headers->hasCacheControlDirective('public'), $url . ' ' . $response->headers->get('Cache-Control'));
+                self::assertFalse($response->headers->hasCacheControlDirective('immutable'), $url);
+                self::assertSame('3600', $response->headers->getCacheControlDirective('max-age'), $url);
+                self::assertFalse($response->headers->hasCacheControlDirective('private'), $url);
+            } else {
+                self::assertTrue($response->headers->hasCacheControlDirective('private'), $url);
+                self::assertTrue($response->headers->hasCacheControlDirective('no-store'), $url);
+            }
         }
+    }
+
+    /**
+     * The `variant`, `version` and `ext` of a card URL, made the way the story makes them (PuzzledCardUrls) - or
+     * spoiled the way the case says
+     *
+     * @param array{owner: string, variant: string, version: string} $card
+     * @return array<string, string>
+     */
+    private static function cardParameters(ContainerInterface $container, array $card, string $locale): array
+    {
+        $container->get(EnsureYearRecap::class)->ensure($card['owner'], 2026);
+        $recap = $container->get(GetYearRecap::class)->forOwner($card['owner'], 2026);
+        self::assertNotNull($recap);
+        $facts = PuzzledCardFacts::of($recap, $container->get(GetPlayerProfile::class)->byId($card['owner']));
+        $variant = PuzzledCardVariant::from($card['variant']);
+        $urls = $container->get(PuzzledCardUrls::class);
+
+        $parameters = $urls->parameters($facts, $variant, $card['version'] === 'other_locale' ? 'cs' : $locale);
+        unset($parameters['_locale']);
+
+        if ($card['version'] === 'bad_signature') {
+            $parameters['version'] = substr($parameters['version'], 0, -1) . (str_ends_with($parameters['version'], '0') ? '1' : '0');
+        }
+
+        if ($card['version'] === 'old_version') {
+            $parameters['version'] = $container->get(PuzzledCardSignature::class)->token($card['owner'], 2026, $variant, $locale, '0123456789abcdef');
+        }
+
+        return $parameters;
     }
 
     /**
      * One request of ROUTES, typed as the map allows (the constant's literal type has no optional keys)
      *
-     * @return array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, off: array<string, int|string>, on: array<string, int|string>}
+     * @return array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}
      */
     private static function request(string $route, string $case): array
     {

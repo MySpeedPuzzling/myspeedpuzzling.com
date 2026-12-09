@@ -1,0 +1,16 @@
+{# How the year started and ended: the first and the last solve that know their day (StoryPlan skips the slide for a
+   single one) - only days that are known are printed. #}
+{%- import 'puzzled/_macros.html.twig' as pz -%}
+<p class="pz-k pz-pop">{{ 'puzzled.story.first_last.kicker'|trans }}</p>
+<p class="pz-mid pz-mid--small pz-pop" style="--d:.1s">{{ 'puzzled.story.first_last.title'|trans }}</p>
+<div class="pz-ends pz-centred">
+    {%- for end in [recap.first, recap.last] -%}
+        <figure style="--r:{{ loop.first ? '-4deg' : '4deg' }}">
+            {{ pz.cover(end.puzzle, 'puzzle_medium', 'pz-cover', eager) }}
+            <figcaption><b>{{ end.date|events_date('MMMMd') }}</b>{{ end.puzzle.name }}</figcaption>
+        </figure>
+    {%- endfor -%}
+</div>
+{%- if now()|date('Y') == year ~ '' -%}
+    <p class="pz-s">{{ 'puzzled.story.first_last.still_time'|trans }}</p>
+{%- endif -%}

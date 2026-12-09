@@ -53,6 +53,8 @@ use SpeedPuzzling\Web\Value\PopularWindow;
 use SpeedPuzzling\Web\Value\PuzzlingType;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\SolvingTimeDeletedVia;
+use SpeedPuzzling\Web\Query\GetYearRecapCommunityFacts;
+use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -1164,5 +1166,27 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         self::assertResponseStatusCodeSame(200, $url);
 
         return (string) $this->browser->getResponse()->getContent();
+    }
+
+    /**
+     * Puzzled 2026, the story page (docs/features/puzzled-2026.md): the community's pieces of the year are counted from
+     * the results themselves - an imported result without a tracker counts like any other, and no anonymous team is
+     * named anywhere in the story
+     */
+    public function testThePuzzledStoryCountsTheirPieces(): void
+    {
+        $before = YearRecapSeeding::at(self::getContainer()->get(GetYearRecapCommunityFacts::class)->forYear(2026), 'totals', 'pieces');
+        self::assertIsInt($before);
+
+        $this->seed();
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $this->browser->request('GET', '/en/puzzled/2026');
+        self::assertResponseIsSuccessful();
+
+        self::assertSame((string) ($before + 2000), $crawler->filter('[data-testid="puzzled-slide-community"] .pz-odo [data-count]')->attr('data-count'));
+        $content = (string) $this->browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::PALS, $content);
+        self::assertStringNotContainsString(self::CREW, $content);
     }
 }

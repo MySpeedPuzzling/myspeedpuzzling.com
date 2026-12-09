@@ -1,0 +1,9 @@
+{# The biggest puzzle of the year, as a trophy #}
+{%- import 'puzzled/_macros.html.twig' as pz -%}
+{%- set puzzle = recap.biggest -%}
+<div class="pz-ghost" aria-hidden="true">{{ puzzle.piecesCount|format_number }}</div>
+<p class="pz-k pz-pop">{{ 'puzzled.story.biggest.kicker'|trans }}</p>
+<p class="pz-big pz-pop" style="--d:.2s">{{ puzzle.piecesCount|format_number }}</p>
+<p class="pz-mid pz-pop" style="--d:.3s">{{ 'puzzled.story.pieces.unit'|trans({'%count%': puzzle.piecesCount}) }}</p>
+<div class="pz-fill">{{ pz.cover(puzzle, 'puzzle_medium', 'pz-zoom', eager, puzzle.name) }}</div>
+<p class="pz-t pz-pop" style="--d:1.2s">{{ puzzle.brandName ? 'puzzled.story.puzzle_by'|trans({'%puzzle%': puzzle.name, '%brand%': puzzle.brandName}) : puzzle.name }}</p>

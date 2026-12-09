@@ -213,6 +213,10 @@ return static function (ContainerConfigurator $configurator): void {
     // player gets a 404 until Jan switches it on at the launch, admins always see it (PuzzledFeature). No .env line.
     $parameters->set('env(PUZZLED_2026)', '0');
     $parameters->set('puzzled2026', '%env(bool:PUZZLED_2026)%');
+    // ...and its one-time announcement modal (web only, Puzzled2026AnnouncementRule): its own switch, off until Jan turns
+    // it on at the launch - it opens only for whom PuzzledFeature lets in AND with this on. No .env line.
+    $parameters->set('env(PUZZLED_2026_ANNOUNCEMENT)', '0');
+    $parameters->set('puzzled2026Announcement', '%env(bool:PUZZLED_2026_ANNOUNCEMENT)%');
 
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
@@ -271,6 +275,9 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$displayImagePreset', '%displayImagePreset%')
         ->bind('$insightsPublic', '%insightsPublic%')
         ->bind('$puzzled2026', '%puzzled2026%')
+        ->bind('$puzzled2026Announcement', '%puzzled2026Announcement%')
+        // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
+        ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/emblems')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

@@ -146,6 +146,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Artists | `.claude/rules/features/artists.md` | a puzzle's artists (0..5), `ArtistResolver`, the picker, moderator artist tools, phases P1-P6 |
 | Galleries | `.claude/rules/features/galleries.md` | sharing a player's photos (photo wall, albums, chosen people, `/g/` links), an event's Official and Community photos, `GalleryAccess`, the preview card |
 | Insights | `.claude/rules/features/insights.md` | difficulty/skill batch, predictions, MSP rating, Puzzle Picker, difficulty on lists |
+| Puzzled 2026 | `.claude/rules/features/puzzled.md` | year-in-review story: `PuzzledFeature` gate (dark), recap facts + freeze, personality, story slides, signed share cards, emblems + image gate |
 | Players | `.claude/rules/features/players.md` | player header, Players page, compare, blocklist, private allow list, time zone, onboarding, notifications, activity feed, hints, modals, karma, XP, footer |
 | Marketplace | `.claude/rules/features/marketplace.md` | sell/swap, events marketplace, listing requests, wishlist + borrowing, bulk selection, data export |
 | Accounts | `.claude/rules/features/account.md` | auth hardening, sign-in UX, sessions, remember me, return URLs, account deletion, Stripe, membership page, free trial, referrals |

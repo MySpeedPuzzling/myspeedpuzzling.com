@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\Puzzled\JigsawGeometry;
  * - singlePiece: the icon piece (tab top and right, blank bottom and left) in a 0..100 box;
  * - pair: the two pieces of a 2x1 grid (seed 1: the left piece carries the tab, the right one the blank), left first;
  * - grid2x2: the 4 cells of a 2x2 grid (seed 11), row-major, and its inner cut lines;
+ * - grid3x3: the 9 cells of a 3x3 grid (seed 7), row-major, and its inner cut lines (a big puzzle in an emblem);
  * - polygonSingle: singlePiece sampled into a closed polygon (12 points per curve, first point = last point).
  */
 final class JigsawGeometryExportTest extends TestCase
@@ -44,6 +45,14 @@ final class JigsawGeometryExportTest extends TestCase
     {
         $pairEdges = $geometry->edges(2, 1, 1);
         $gridEdges = $geometry->edges(2, 2, 11);
+        $grid3Edges = $geometry->edges(3, 3, 7);
+        $grid3Cells = [];
+
+        for ($row = 0; $row < 3; $row++) {
+            for ($col = 0; $col < 3; $col++) {
+                $grid3Cells[] = $geometry->cell($col, $row, 3, 3, $grid3Edges);
+            }
+        }
 
         return [
             'version' => 1,
@@ -73,6 +82,14 @@ final class JigsawGeometryExportTest extends TestCase
                 ],
                 'lines' => $geometry->gridLines(2, 2, $gridEdges),
                 'viewBox' => '0 0 200 200',
+            ],
+            'grid3x3' => [
+                'cols' => 3,
+                'rows' => 3,
+                'seed' => 7,
+                'cells' => $grid3Cells,
+                'lines' => $geometry->gridLines(3, 3, $grid3Edges),
+                'viewBox' => '0 0 300 300',
             ],
             'polygonSingle' => $geometry->polygon($geometry->singlePiece()),
         ];

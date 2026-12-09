@@ -1,0 +1,36 @@
+{# Intro: the year's covers fly into a 4 × 3 jigsaw, then the title drops in. A missing cover (fewer than 12, a secret
+   picture, the community story) is a coloured tile - the jigsaw always has 12 pieces. #}
+{%- import 'puzzled/_macros.html.twig' as pz -%}
+{%- set tiles = recap is not null and recap.covers is not empty ? recap.covers : (recap.community.podium ?? [])|map(entry => entry.puzzle) -%}
+{%- set palette = ['#ffc857', '#42d697', '#8f6bff', '#ff8a5b', '#a3a7ff', '#fe9fb0'] -%}
+<p class="pz-k pz-pop">
+    {%- if recap is not null and recap.solves > 0 -%}
+        {{ 'puzzled.story.intro.kicker'|trans({'%name%': name}) }}
+    {%- else -%}
+        {{ 'puzzled.story.intro.kicker_community'|trans({'%name%': name}) }}
+    {%- endif -%}
+</p>
+<h1 class="pz-word" aria-label="Puzzled {{ year }}">
+    {%- set i = 0 -%}
+    {%- for word in ['Puzzled', year ~ ''] -%}
+        <span class="pz-w" aria-hidden="true">
+            {%- for letter in word|split('') -%}
+                <span style="--i:{{ i }}">{{ letter }}</span>
+                {%- set i = i + 1 -%}
+            {%- endfor -%}
+        </span>
+    {%- endfor -%}
+</h1>
+<div class="pz-mos" aria-hidden="true">
+    {%- for n in 0..11 -%}
+        {%- set fly = '--i:' ~ n ~ ';--fx:' ~ ((n * 37 % 17 - 8) * 10) ~ 'cqw;--fy:' ~ ((n * 53 % 13 - 3) * 14) ~ 'cqw;--fr:' ~ ((n * 29 % 11 - 5) * 14) ~ 'deg' -%}
+        {%- set tile = tiles[n] ?? null -%}
+        {%- if tile is not null and tile.image is not null -%}
+            <img class="pz-tile" src="{{ tile.image|thumbnail('puzzle_small') }}" alt="" style="{{ fly }}" decoding="async"{% if n < 4 %} fetchpriority="high"{% endif %}>
+        {%- else -%}
+            <span class="pz-tile" style="{{ fly }};background:{{ palette[n % palette|length] }}"></span>
+        {%- endif -%}
+    {%- endfor -%}
+    <svg viewBox="0 0 400 300" preserveAspectRatio="none"><path d="{{ puzzled_grid_lines(4, 3, 11) }}" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+</div>
+<p class="pz-s">{{ 'puzzled.story.intro.start'|trans }}</p>

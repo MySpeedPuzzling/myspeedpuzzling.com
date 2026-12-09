@@ -287,6 +287,8 @@ final readonly class NativePathConfiguration
         'competition_referees_qr_code',
         // A shared gallery's preview card (docs/features/galleries.md §5.3): only chat apps fetch it, never linked in a page
         'gallery_card',
+        // A Puzzled 2026 share image (docs/features/puzzled-2026.md): the apps hand it to the `share` bridge, never visit it
+        'puzzled_card',
     ];
 
     /**

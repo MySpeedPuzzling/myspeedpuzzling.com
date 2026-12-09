@@ -1,0 +1,31 @@
+{# Puzzled 2026 story helpers. A picture of the current or next slide gets `src` at once (`eager`); every later one
+   carries `data-src`, set by the story controller while the slide before it plays. A puzzle without a picture (or with
+   a secret one) is a soft tile with a piece - never a broken image. #}
+{% macro cover(puzzle, preset, class, eager, alt = '') %}
+    {%- if puzzle is not null and puzzle.image is not null -%}
+        <img class="{{ class }}" {{ eager ? 'src' : 'data-src' }}="{{ puzzle.image|thumbnail(preset) }}" alt="{{ alt }}" decoding="async">
+    {%- else -%}
+        <span class="{{ class }} pz-nocover" {% if alt %}role="img" aria-label="{{ alt }}"{% else %}aria-hidden="true"{% endif %}><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#pz-pc" fill="#fff"/></svg></span>
+    {%- endif -%}
+{% endmacro %}
+
+{# A number that counts up (the story controller, `data-count`): screen readers get the final value once, never the
+   digits running - the animated one is hidden from them #}
+{% macro count(value, class) %}
+    <p class="{{ class }}"><span aria-hidden="true" data-count="{{ value }}">{{ value|format_number }}</span><span class="pz-visually-hidden">{{ value|format_number }}</span></p>
+{%- endmacro %}
+
+{# A few jigsaw pieces tumbling in (see you, single, invite) #}
+{% macro tumble(colours) %}
+    <div class="pz-pieces" aria-hidden="true">
+        {%- for p in [
+            {x: '4cqw', y: '6cqw', s: '22cqw', r: '-14deg'},
+            {x: '30cqw', y: '20cqw', s: '30cqw', r: '9deg'},
+            {x: '62cqw', y: '4cqw', s: '20cqw', r: '22deg'},
+            {x: '12cqw', y: '34cqw', s: '18cqw', r: '31deg'},
+            {x: '58cqw', y: '32cqw', s: '24cqw', r: '-8deg'},
+        ] -%}
+            <svg viewBox="0 0 100 100" style="--x:{{ p.x }};--y:{{ p.y }};--s:{{ p.s }};--r:{{ p.r }};--i:{{ loop.index0 }}"><use href="#pz-pc" fill="{{ colours[loop.index0 % colours|length] }}"/></svg>
+        {%- endfor -%}
+    </div>
+{% endmacro %}

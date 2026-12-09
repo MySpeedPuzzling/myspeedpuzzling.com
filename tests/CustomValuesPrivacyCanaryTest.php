@@ -28,6 +28,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class CustomValuesPrivacyCanaryTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     private const string A = PlayerFixture::PLAYER_REGULAR;
     private const string A_USER = PlayerFixture::PLAYER_REGULAR_USER_ID;
     private const string B = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -410,6 +412,35 @@ final class CustomValuesPrivacyCanaryTest extends WebTestCase
 
         foreach ($secrets as $secret) {
             self::assertStringNotContainsString($secret, $content, $where . ' carries "' . $secret . '"');
+        }
+    }
+
+    /**
+     * Puzzled 2026, the story page (docs/features/puzzled-2026.md): the pair partner's story tells the shared result
+     * (A is in "Better together") but never A's own values - in B's own story nor in an admin's preview of it
+     */
+    public function testThePuzzledStoryCarriesNothingOfThem(): void
+    {
+        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+
+        try {
+            $browser = self::createClient();
+            [, $secrets] = $this->pairResultWithValuesOfA();
+
+            foreach ([self::B => '/en/puzzled/2026', PlayerFixture::PLAYER_ADMIN => '/en/puzzled/2026?as=player3', self::C => '/en/puzzled/2026'] as $viewer => $url) {
+                TestingLogin::asPlayer($browser, $viewer);
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                $content = (string) $browser->getResponse()->getContent();
+
+                if ($viewer !== self::C) {
+                    self::assertStringContainsString(PlayerFixture::PLAYER_REGULAR_NAME, $content, 'The story does not tell the shared result - it is no canary.');
+                }
+
+                $this->assertCarriesNothingOfA($content, $secrets, $url);
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
         }
     }
 }

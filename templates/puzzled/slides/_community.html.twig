@@ -1,0 +1,29 @@
+{# Part of something big: the community's pieces (an odometer), "more puzzles than about N %" only when GetYearRecap
+   gives it (50+, no ranking opt-out), and the puzzles of the year (the three most solved; blocked or secret ones never
+   reach the snapshot's read model) #}
+{%- import 'puzzled/_macros.html.twig' as pz -%}
+{%- set community = recap.community -%}
+{%- set own = recap.solves > 0 -%}
+<p class="pz-k pz-pop">{{ (own ? 'puzzled.story.community.kicker' : 'puzzled.story.community.kicker_guest')|trans({'%count%': community.puzzlers, '%puzzlers%': community.puzzlers|format_number}) }}</p>
+{{ pz.count(community.pieces, 'pz-odo') }}
+<p class="pz-mid pz-mid--small pz-pop" style="--d:.2s">{{ 'puzzled.story.community.pieces'|trans({'%year%': year}) }}</p>
+{%- if recap.percentile is not null -%}
+    <p class="pz-t pz-pop" style="--d:1.4s">{{ 'puzzled.story.community.percentile'|trans({'%percent%': recap.percentile}) }}</p>
+{%- endif -%}
+{%- if community.podium is not empty -%}
+    <p class="pz-k pz-pop pz-floor" style="--d:1.5s">{{ 'puzzled.story.community.podium'|trans }}</p>
+    {#- Second, first, third - the winner in the middle, highest -#}
+    {%- set order = community.podium|length >= 3 ? [1, 0, 2] : (community.podium|length == 2 ? [1, 0] : [0]) -%}
+    {%- set heights = {0: '21cqw', 1: '16cqw', 2: '12cqw'} -%}
+    <div class="pz-podium" style="margin-top:2cqw">
+        {%- for rank in order -%}
+            {%- set entry = community.podium[rank] -%}
+            <div class="pz-pop" style="--d:{{ 1.6 + loop.index0 * 0.1 }}s">
+                {{ pz.cover(entry.puzzle, 'puzzle_small', 'pz-cover', eager) }}
+                <b>{{ entry.puzzle.name }}</b>
+                {{ 'puzzled.story.community.puzzlers'|trans({'%count%': entry.players, '%puzzlers%': entry.players|format_number}) }}
+                <i style="--h:{{ heights[rank] }};--i:{{ loop.index0 }}">{{ rank + 1 }}</i>
+            </div>
+        {%- endfor -%}
+    </div>
+{%- endif -%}

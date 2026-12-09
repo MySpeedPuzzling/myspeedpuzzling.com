@@ -1,0 +1,620 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Services\Puzzled;
+
+use Imagick;
+use ImagickDraw;
+use ImagickPixel;
+use Intervention\Image\ImageManager;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\NullLogger;
+use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
+use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardImage;
+use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardText;
+use SpeedPuzzling\Web\Services\Puzzled\JigsawGeometry;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardFonts;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardRenderer;
+use SpeedPuzzling\Web\Value\PuzzledCardVariant;
+use SpeedPuzzling\Web\Value\PuzzledPersonality;
+use SpeedPuzzling\Web\Value\PuzzledTier;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * The automatic image checks of the Puzzled share cards (PLAN §7.1): size and file limits, nothing but the gradient in
+ * the Story's safe zones, every text in a font that has its glyphs, every text inside its box, every text ≥ 4.5:1
+ * against the background sampled next to it - for every tier in every locale, plus the hard names (long, private,
+ * CJK) and the pictures that make the files big (noisy covers, the worst case for JPEG and PNG).
+ */
+final class PuzzledCardRendererTest extends KernelTestCase
+{
+    private const array LOCALES = ['en', 'cs', 'de', 'es', 'fr', 'ja'];
+    private const string CJK_NAME = '山田 花子 (はなこ)';
+    private const string LONG_NAME = 'Maximiliane Alexandra von Hohenzollern-Sigmaringen der Große';
+    private const string LONGER_NAME = 'Maximiliane Alexandra Konstanze Wilhelmine Friederike von Hohenzollern-Sigmaringen-Veringen der Große';
+
+    private static null|string $emblemDirectory = null;
+
+    public static function setUpBeforeClass(): void
+    {
+        // A stand-in emblem (the art lives in public/img/puzzled/emblems): one personality has it, the others fall back
+        self::$emblemDirectory = sys_get_temp_dir() . '/puzzled-card-test-emblems-' . getmypid();
+        @mkdir(self::$emblemDirectory, 0777, true);
+        $emblem = new Imagick();
+        $emblem->newImage(1024, 1024, new ImagickPixel('transparent'));
+        $draw = new ImagickDraw();
+        $draw->setFillColor(new ImagickPixel('#e6f7fb'));
+        $draw->circle(512, 512, 512, 46);
+        $emblem->drawImage($draw);
+        $emblem->setImageFormat('png');
+        $emblem->writeImage(self::$emblemDirectory . '/' . PuzzledPersonality::Steady->value . '.png');
+        $emblem->clear();
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        if (self::$emblemDirectory !== null) {
+            array_map(unlink(...), glob(self::$emblemDirectory . '/*') ?: []);
+            @rmdir(self::$emblemDirectory);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{PuzzledTier, string}>
+     */
+    public static function tiersAndLocales(): iterable
+    {
+        foreach (PuzzledTier::cases() as $tier) {
+            foreach (self::LOCALES as $locale) {
+                yield "{$tier->value}, {$locale}" => [$tier, $locale];
+            }
+        }
+    }
+
+    #[DataProvider('tiersAndLocales')]
+    public function testTheStoryCardPassesTheImageChecks(PuzzledTier $tier, string $locale): void
+    {
+        $facts = self::facts($tier);
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, $locale, []);
+
+        // No picture: a JPEG like every card, within the limit
+        self::assertSame('image/jpeg', $image->mimeType);
+        self::assertLessThan(PuzzledCardRenderer::STORY_MAX_BYTES, strlen($image->content));
+
+        $canvas = self::decoded($image, 1080, 1920);
+        self::assertSafeZonesHoldOnlyTheGradient($canvas);
+        self::assertTextsPass($image, $canvas, PuzzledCardVariant::Story);
+
+        $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts);
+        self::assertContains(PuzzledCardRenderer::BRAND, $drawn, 'The brand is never translated');
+        self::assertContains($facts->name, $drawn);
+        self::assertContains(PuzzledCardRenderer::SITE . ' · ' . $facts->code, $drawn);
+
+        $canvas->clear();
+    }
+
+    /**
+     * @return iterable<string, array{PuzzledTier}>
+     */
+    public static function tiers(): iterable
+    {
+        foreach (PuzzledTier::cases() as $tier) {
+            yield $tier->value => [$tier];
+        }
+    }
+
+    #[DataProvider('tiers')]
+    public function testTheOgImagePassesTheImageChecks(PuzzledTier $tier): void
+    {
+        $facts = self::facts($tier, covers: 9);
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Og, 'en', self::noisyCovers(count($facts->covers)));
+
+        self::assertSame('image/jpeg', $image->mimeType);
+        self::assertLessThan(PuzzledCardRenderer::OG_MAX_BYTES, strlen($image->content), 'og image over 300 KB');
+
+        $canvas = self::decoded($image, 1200, 630);
+        self::assertTextsPass($image, $canvas, PuzzledCardVariant::Og);
+
+        // Whose year and where: the name, the tier's line under the emblem (the personality, else the kind line; the
+        // community card says whose figures they are), the brand and the site - nothing else
+        $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts);
+        self::assertSame($facts->name, $drawn[0]);
+        self::assertContains(PuzzledCardRenderer::BRAND, $drawn);
+        self::assertSame(PuzzledCardRenderer::SITE, $drawn[count($drawn) - 1]);
+        $allowed = [$facts->name, PuzzledCardRenderer::BRAND, PuzzledCardRenderer::SITE];
+        $expected = match ($tier) {
+            PuzzledTier::Full => ['The Metronome'],
+            PuzzledTier::Short => ['Piece by piece, my puzzle year'],
+            PuzzledTier::Single => ['One puzzle, and it counts'],
+            PuzzledTier::Community => ['Part of a year of puzzling', 'Our community in 2026'],
+        };
+
+        foreach ($expected as $line) {
+            // A line may wrap in two
+            self::assertStringContainsString($line, implode(' ', $drawn));
+        }
+
+        $drawn = array_filter($drawn, static function (string $text) use ($expected): bool {
+            foreach ($expected as $line) {
+                if (str_contains($line, $text)) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        self::assertSame([], array_values(array_diff($drawn, $allowed)));
+        $canvas->clear();
+    }
+
+    public function testAStoryWithPicturesIsAJpegUnderTheLimit(): void
+    {
+        $facts = self::facts(PuzzledTier::Full, covers: 9);
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, 'de', self::noisyCovers(9));
+
+        self::assertSame('image/jpeg', $image->mimeType);
+        self::assertLessThan(PuzzledCardRenderer::STORY_MAX_BYTES, strlen($image->content));
+
+        $canvas = self::decoded($image, 1080, 1920);
+        self::assertSafeZonesHoldOnlyTheGradient($canvas, tolerance: 6);
+        self::assertTextsPass($image, $canvas, PuzzledCardVariant::Story);
+        $canvas->clear();
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function hardNames(): iterable
+    {
+        yield 'long name' => [self::LONG_NAME, 'en'];
+        yield 'longer name' => [self::LONGER_NAME, 'en'];
+        yield 'CJK name, English card' => [self::CJK_NAME, 'en'];
+        yield 'CJK name, Japanese card' => [self::CJK_NAME, 'ja'];
+        yield 'Cyrillic and Latin' => ['Ольга Řeháková', 'cs'];
+        yield 'private: the code' => ['#PZPRIVATE', 'fr'];
+    }
+
+    #[DataProvider('hardNames')]
+    public function testHardNamesFitWithoutBoxes(string $name, string $locale): void
+    {
+        $facts = self::facts(PuzzledTier::Full, name: $name);
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, $locale, []);
+        $canvas = self::decoded($image, 1080, 1920);
+
+        self::assertTextsPass($image, $canvas, PuzzledCardVariant::Story);
+        // The name's lines: everything drawn before the brand
+        $nameLines = [];
+
+        foreach ($image->texts as $text) {
+            if ($text->text === PuzzledCardRenderer::BRAND) {
+                break;
+            }
+
+            $nameLines[] = $text;
+        }
+
+        self::assertNotSame([], $nameLines);
+        self::assertLessThanOrEqual(2, count($nameLines));
+        // Rejoined as written: a line broken after a hyphen (Hohenzollern-|Sigmaringen) takes no space
+        $joined = (string) preg_replace('/([\-‐]) /u', '$1', implode(' ', array_map(static fn (PuzzledCardText $text): string => $text->text, $nameLines)));
+        $last = $nameLines[count($nameLines) - 1];
+
+        if ($name === self::LONG_NAME) {
+            // Two lines (shrunk only as much as two lines need) and whole - nothing cut
+            self::assertCount(2, $nameLines);
+            self::assertGreaterThan(40.0, $last->size);
+            self::assertFalse($last->shortened);
+            self::assertSame($name, $joined);
+        } elseif ($name === self::LONGER_NAME) {
+            // Two lines, shrunk to the smallest size, only then shortened at a word boundary - never mid-word, never
+            // after a hyphen or a short word ("Hohenzollern-…", "von…")
+            self::assertCount(2, $nameLines);
+            self::assertTrue($last->shortened);
+            self::assertSame(40.0, $last->size);
+            self::assertStringEndsWith('…', $last->text);
+            $kept = mb_substr($joined, 0, -1);
+            self::assertTrue(str_starts_with($name, $kept), "\"{$joined}\" is not the start of the name");
+            self::assertContains(mb_substr($name, mb_strlen($kept), 1), [' ', '-'], "\"{$joined}\" cuts a word");
+            self::assertDoesNotMatchRegularExpression('/[\-‐]$/u', $kept);
+            self::assertFalse(PuzzledCardFonts::isGlue((string) preg_replace('/^.*[ \-]/u', '', $kept)), "\"{$joined}\" ends with a short word");
+        } else {
+            self::assertCount(1, $nameLines);
+            self::assertFalse($last->shortened);
+            self::assertSame($name, $last->text);
+        }
+
+        $canvas->clear();
+    }
+
+    public function testCharactersNoFontHasAreLeftOutNeverBoxes(): void
+    {
+        self::assertSame(['😀'], PuzzledCardFonts::missing('Jan 😀', PuzzledCardFonts::BOLD));
+        self::assertSame([['Jan ok', self::rubik('Bold')]], PuzzledCardFonts::runs('Jan 😀 ok', PuzzledCardFonts::BOLD));
+        self::assertSame([], PuzzledCardFonts::missing(self::CJK_NAME . ' Ølga Ž ž ß', PuzzledCardFonts::BOLD));
+        // ICU's narrow no-break space (fr, cs grouping) is drawn as Rubik's no-break space
+        self::assertSame([], PuzzledCardFonts::missing("12\u{202F}300", PuzzledCardFonts::BLACK));
+    }
+
+    public function testEveryCardStringOfEveryLocaleHasItsGlyphs(): void
+    {
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        $checked = 0;
+
+        foreach (self::LOCALES as $locale) {
+            foreach ($translator->getCatalogue($locale)->all('messages') as $key => $text) {
+                if (str_starts_with((string) $key, 'puzzled.card.') === false && $key !== 'puzzled.story.community.podium' && preg_match('/^puzzled\.personality\.[a-z_]+\.name$/', (string) $key) !== 1) {
+                    continue;
+                }
+
+                self::assertIsString($text);
+
+                foreach ([PuzzledCardFonts::REGULAR, PuzzledCardFonts::BOLD, PuzzledCardFonts::BLACK] as $weight) {
+                    self::assertSame([], PuzzledCardFonts::missing($text, $weight), "{$locale} {$key}: no font has these characters");
+                }
+
+                $checked++;
+            }
+        }
+
+        self::assertGreaterThan(10, $checked);
+    }
+
+    public function testAPrivatePlayersCodeIsShownOnceAsTheName(): void
+    {
+        $facts = self::facts(PuzzledTier::Full, name: '#PZCARD');
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, 'en', []);
+        $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts);
+
+        self::assertSame('#PZCARD', $drawn[0]);
+        self::assertContains(PuzzledCardRenderer::SITE, $drawn);
+        self::assertCount(1, array_filter($drawn, static fn (string $text): bool => str_contains($text, 'PZCARD')));
+    }
+
+    public function testEveryTabCarriesItsOwnPicture(): void
+    {
+        $geometry = new JigsawGeometry();
+        $coral = self::flat('#ff0000');
+        $blue = self::flat('#0000ff');
+        $cell = 200;
+
+        foreach ([3, 11, 12345] as $seed) {
+            $mosaic = $this->renderer()->jigsawMosaic([$coral, $blue], 2, 1, $cell, $seed);
+            self::assertSame(2 * $cell, $mosaic->getImageWidth());
+
+            // The one inner edge: +1 bulges into the right piece (the left piece's tab), -1 into the left one
+            $sign = $geometry->edges(2, 1, $seed)['v'][1][0];
+            $inTab = $sign === 1 ? (int) round($cell * 1.12) : (int) round($cell * 0.88);
+            $pixel = $mosaic->getImagePixelColor($inTab, intdiv($cell, 2))->getColor();
+            $owner = $sign === 1 ? 'left (red)' : 'right (blue)';
+            self::assertSame($sign === 1 ? 255 : 0, (int) $pixel['r'], "seed {$seed}: the tab at x {$inTab} is not its own piece's picture ({$owner})");
+            self::assertSame($sign === 1 ? 0 : 255, (int) $pixel['b'], "seed {$seed}: the tab at x {$inTab} is not its own piece's picture ({$owner})");
+
+            // Away from the tab each piece is its own picture
+            self::assertSame(255, (int) $mosaic->getImagePixelColor(intdiv($cell, 2), 20)->getColor()['r']);
+            self::assertSame(255, (int) $mosaic->getImagePixelColor($cell + intdiv($cell, 2), 20)->getColor()['b']);
+            $mosaic->clear();
+        }
+
+        $coral->clear();
+        $blue->clear();
+    }
+
+    public function testTheGridNeverHasAnEmptyPlace(): void
+    {
+        // Never more places than covers - a cover is left out rather than a place drawn empty (8 on the og show 6)
+        foreach (range(2, 9) as $covers) {
+            [$cols, $rows] = PuzzledCardRenderer::storyGrid($covers);
+            self::assertContains($covers - $cols * $rows, [0, 1], "Story, {$covers} covers: {$cols}×{$rows}");
+
+            if (PuzzledCardRenderer::ogCutsOnePicture($covers)) {
+                // The og's square half: the first cover cut 3 × 3, not a thin strip
+                self::assertLessThanOrEqual(3, $covers);
+
+                continue;
+            }
+
+            [$cols, $rows] = PuzzledCardRenderer::ogGrid($covers);
+            self::assertContains($covers - $cols * $rows, [0, 1, 2], "og, {$covers} covers: {$cols}×{$rows}");
+        }
+
+        self::assertTrue(PuzzledCardRenderer::ogCutsOnePicture(1));
+    }
+
+    public function testLinesBreakLikePeopleWrite(): void
+    {
+        $width = PuzzledCardFonts::width('Piece by piece, my puzzle', PuzzledCardFonts::BOLD, 52);
+
+        // Balanced: never one word alone on the second line
+        $lines = PuzzledCardFonts::wrap('Piece by piece, my puzzle year', PuzzledCardFonts::BOLD, 52, $width, 2);
+        self::assertCount(2, $lines);
+        self::assertStringContainsString(' ', $lines[1]);
+
+        // Japanese: between characters, but never a line starting with small kana, ー or closing punctuation
+        $japanese = 'パズルのコンテストでチャレンジャーになった。「ありがとう」と言った。';
+
+        foreach ([180, 230, 300, 360] as $maxWidth) {
+            $lines = PuzzledCardFonts::lines($japanese, PuzzledCardFonts::BOLD, 40, $maxWidth);
+            self::assertSame($japanese, implode('', $lines));
+
+            foreach ($lines as $index => $line) {
+                self::assertDoesNotMatchRegularExpression('/^[ぁぃぅぇぉっゃゅょァィゥェォッャュョー、。」』）]/u', $line, "line {$index} at {$maxWidth} px: {$line}");
+                self::assertDoesNotMatchRegularExpression('/[「『（]$/u', $line, "line {$index} at {$maxWidth} px: {$line}");
+            }
+        }
+
+        // A name is shortened at a word boundary: never after a hyphen, never after a short word
+        foreach ([500, 700, 900] as $maxWidth) {
+            $name = PuzzledCardFonts::ellipsize(self::LONG_NAME, PuzzledCardFonts::BOLD, 40, $maxWidth);
+            self::assertMatchesRegularExpression('/^Maximiliane( Alexandra)?( von Hohenzollern)?…$/u', $name, "at {$maxWidth} px");
+        }
+
+        // No short word is left at a line's end (a no-break space after it, as people write) - in every locale
+        $texts = [
+            'Pieza a pieza, mi año de puzzles',
+            'Parte de un año de puzzles',
+            "Au cœur d'une année de puzzles",
+            'Puzzleur du week-end',
+            'minutes on the clock',
+            'hodiny na stopkách',
+            'Ein Puzzle – und das zählt',
+            'Součást roku plného puzzlí',
+        ];
+
+        foreach ($texts as $text) {
+            $full = PuzzledCardFonts::width($text, PuzzledCardFonts::BOLD, 52);
+
+            foreach ([0.7, 0.85] as $share) {
+                $lines = PuzzledCardFonts::lines($text, PuzzledCardFonts::BOLD, 52, $full * $share);
+                self::assertSame(preg_replace('/\s+/u', '', $text), preg_replace('/\s+/u', '', implode('', $lines)), "{$text}: lost letters");
+
+                foreach (array_slice($lines, 0, -1) as $line) {
+                    $lastWord = (string) preg_replace('/^.*[ \-]/u', '', $line);
+                    self::assertFalse(PuzzledCardFonts::isGlue($lastWord), "\"{$text}\" at {$share}: \"{$line}\" ends with a short word");
+                    self::assertStringEndsNotWith('-', $line, "\"{$text}\" at {$share}: \"{$line}\" (week-|end)");
+                }
+            }
+        }
+
+        // A text of short words only still breaks - between words, never inside one
+        $lines = PuzzledCardFonts::lines('a la de un en el y mi tu', PuzzledCardFonts::BOLD, 52, PuzzledCardFonts::width('a la de un', PuzzledCardFonts::BOLD, 52));
+        self::assertGreaterThan(1, count($lines));
+        self::assertSame('a la de un en el y mi tu', implode(' ', $lines));
+    }
+
+    /**
+     * @return iterable<string, array{PuzzledPersonality, string}>
+     */
+    public static function personalitiesAndLocales(): iterable
+    {
+        foreach (PuzzledPersonality::cases() as $personality) {
+            foreach (self::LOCALES as $locale) {
+                yield "{$personality->value}, {$locale}" => [$personality, $locale];
+            }
+        }
+    }
+
+    /**
+     * Every personality's name in every locale fits both cards whole - shrunk at most to the smallest size, in at most
+     * two lines, never with an ellipsis (de "Wochenend-Puzzler", "Puzzler ohne Vorlage" are the tightest)
+     */
+    #[DataProvider('personalitiesAndLocales')]
+    public function testEveryPersonalityNameFitsWhole(PuzzledPersonality $personality, string $locale): void
+    {
+        $renderer = $this->renderer();
+        $layout = $renderer->personalityLayout(self::facts(PuzzledTier::Full, personality: $personality), $locale);
+        $expected = self::getContainer()->get(TranslatorInterface::class)->trans('puzzled.personality.' . $personality->value . '.name', locale: $locale);
+
+        foreach ($layout as $card => [$size, $lines]) {
+            self::assertNotSame([], $lines, "{$card}: nothing drawn");
+            self::assertLessThanOrEqual(2, count($lines), "{$card}: \"{$expected}\" takes more than two lines");
+
+            foreach ($lines as $line) {
+                self::assertStringEndsNotWith('…', $line, "{$card}: \"{$expected}\" was cut at {$size} px");
+            }
+
+            // Every letter is there (lines are split at spaces or between characters)
+            self::assertSame(
+                preg_replace('/\s+/u', '', PuzzledCardFonts::normalize($expected)),
+                preg_replace('/\s+/u', '', implode('', $lines)),
+                "{$card}: \"{$expected}\" lost letters",
+            );
+        }
+    }
+
+    public function testAMissingEmblemIsThePieceEmblem(): void
+    {
+        $renderer = $this->renderer();
+
+        self::assertNotNull($renderer->emblemFile(PuzzledPersonality::Steady));
+        self::assertNull($renderer->emblemFile(PuzzledPersonality::Zen));
+        self::assertNull($renderer->emblemFile(null));
+
+        // Both draw (and pass the checks)
+        foreach ([PuzzledPersonality::Steady, PuzzledPersonality::Zen] as $personality) {
+            $image = $renderer->draw(self::facts(PuzzledTier::Full, personality: $personality), PuzzledCardVariant::Story, 'en', []);
+            $canvas = self::decoded($image, 1080, 1920);
+            self::assertTextsPass($image, $canvas, PuzzledCardVariant::Story);
+            $canvas->clear();
+        }
+    }
+
+    public function testAnUnreadableCoverIsAColourTile(): void
+    {
+        $facts = self::facts(PuzzledTier::Short, covers: 3);
+        $image = $this->renderer()->draw($facts, PuzzledCardVariant::Og, 'en', ['not an image', null, self::noisyCovers(1)[0]]);
+
+        self::assertSame('image/jpeg', $image->mimeType);
+        self::decoded($image, 1200, 630)->clear();
+    }
+
+    private static function flat(string $colour): Imagick
+    {
+        $picture = new Imagick();
+        $picture->newImage(800, 600, new ImagickPixel($colour));
+        $picture->setImageColorspace(Imagick::COLORSPACE_SRGB);
+
+        return $picture;
+    }
+
+    private function renderer(): PuzzledCardRenderer
+    {
+        $container = self::getContainer();
+        assert(self::$emblemDirectory !== null);
+
+        return new PuzzledCardRenderer(
+            $container->get(ImageManager::class),
+            new JigsawGeometry(),
+            $container->get(TranslatorInterface::class),
+            new NullLogger(),
+            self::$emblemDirectory,
+        );
+    }
+
+    private static function facts(
+        PuzzledTier $tier,
+        string $name = 'Věra Příkladová',
+        int $covers = 0,
+        PuzzledPersonality $personality = PuzzledPersonality::Steady,
+    ): PuzzledCardFacts {
+        $solves = match ($tier) {
+            PuzzledTier::Full => 1234,
+            PuzzledTier::Short => 3,
+            PuzzledTier::Single => 1,
+            PuzzledTier::Community => 0,
+        };
+
+        return new PuzzledCardFacts(
+            playerId: '018d0000-0000-0000-0000-000000000001',
+            year: 2026,
+            tier: $tier,
+            name: $name,
+            code: '#PZCARD',
+            personality: $tier === PuzzledTier::Full ? $personality : null,
+            solves: $solves,
+            pieces: $solves * 1000 + 12345,
+            seconds: $tier === PuzzledTier::Single ? 2400 : 3600 * 1234,
+            activeDays: min(365, $solves),
+            covers: array_map(static fn (int $index): string => "puzzles/test-{$index}.jpg", $covers > 0 ? range(1, $covers) : []),
+            colours: [],
+            communityPuzzlers: 6789,
+            communitySolves: 123456,
+            communityPieces: 98765432,
+        );
+    }
+
+    /**
+     * Noise is the worst case for both encoders - real covers come out smaller
+     *
+     * @return list<string>
+     */
+    private static function noisyCovers(int $count): array
+    {
+        $covers = [];
+
+        for ($index = 0; $index < $count; $index++) {
+            $cover = new Imagick();
+            $cover->newPseudoImage(1000, 750, 'plasma:fractal');
+            $cover->addNoiseImage(Imagick::NOISE_GAUSSIAN);
+            $cover->setImageFormat('jpeg');
+            $covers[] = $cover->getImageBlob();
+            $cover->clear();
+        }
+
+        return $covers;
+    }
+
+    private static function decoded(PuzzledCardImage $image, int $width, int $height): Imagick
+    {
+        $canvas = new Imagick();
+        $canvas->readImageBlob($image->content);
+        self::assertSame($width, $canvas->getImageWidth());
+        self::assertSame($height, $canvas->getImageHeight());
+
+        return $canvas;
+    }
+
+    /**
+     * Instagram's buttons cover the top 250 and the bottom 340 px of a Story: every sampled pixel there is the gradient
+     */
+    private static function assertSafeZonesHoldOnlyTheGradient(Imagick $canvas, int $tolerance = 3): void
+    {
+        $height = $canvas->getImageHeight();
+        $rows = [...range(0, PuzzledCardRenderer::SAFE_TOP - 1, 3), ...range($height - PuzzledCardRenderer::SAFE_BOTTOM, $height - 1, 3)];
+
+        $worst = ['deviation' => 0, 'at' => ''];
+
+        foreach ($rows as $y) {
+            $expected = PuzzledCardRenderer::gradientAt(PuzzledCardVariant::Story, $y);
+            /** @var list<int> $pixels */
+            $pixels = $canvas->exportImagePixels(0, $y, $canvas->getImageWidth(), 1, 'RGB', Imagick::PIXEL_CHAR);
+
+            for ($i = 0, $count = count($pixels); $i < $count; $i += 3 * 3) {
+                for ($channel = 0; $channel < 3; $channel++) {
+                    $deviation = abs($expected[$channel] - $pixels[$i + $channel]);
+
+                    if ($deviation > $worst['deviation']) {
+                        $worst = ['deviation' => $deviation, 'at' => sprintf('x %d, row %d', intdiv($i, 3), $y)];
+                    }
+                }
+            }
+        }
+
+        self::assertLessThanOrEqual($tolerance, $worst['deviation'], "Something but the background in a safe zone at {$worst['at']}");
+    }
+
+    private static function assertTextsPass(PuzzledCardImage $image, Imagick $canvas, PuzzledCardVariant $variant): void
+    {
+        self::assertNotSame([], $image->texts);
+        // Only the name may be shortened: the og's first line, the Story's lines above the brand
+        $brandAt = array_search(PuzzledCardRenderer::BRAND, array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts), true);
+        $nameLines = $variant === PuzzledCardVariant::Story && is_int($brandAt) ? $brandAt : 1;
+
+        foreach ($image->texts as $index => $text) {
+            $label = sprintf('"%s" (%s %s px)', $text->text, $text->weight, $text->size);
+
+            // Glyphs: every character drawn has a font
+            self::assertSame([], PuzzledCardFonts::missing($text->text, $text->weight), "{$label}: characters without a font");
+
+            // Fit: inside its box; only the name may be shortened
+            self::assertLessThanOrEqual($text->maxWidth + 0.5, $text->width, "{$label} is wider than its box");
+            self::assertGreaterThan(0, $text->width, "{$label} drew nothing");
+
+            if ($index >= $nameLines) {
+                self::assertFalse($text->shortened, "{$label} was cut");
+            }
+
+            self::assertGreaterThanOrEqual(0, $text->x);
+            self::assertLessThanOrEqual($variant->width(), $text->x + $text->width);
+
+            if ($variant === PuzzledCardVariant::Story) {
+                self::assertGreaterThanOrEqual(PuzzledCardRenderer::SAFE_TOP, $text->top, "{$label} is in the top safe zone");
+                self::assertLessThanOrEqual($variant->height() - PuzzledCardRenderer::SAFE_BOTTOM, $text->top + $text->height, "{$label} is in the bottom safe zone");
+            }
+
+            // Contrast against the background sampled right next to the line, left and right
+            $ink = PuzzledCardRenderer::rgb($text->ink);
+
+            foreach ([$text->x - 6, $text->x + $text->width + 6] as $x) {
+                $x = (int) max(0, min($variant->width() - 1, round($x)));
+
+                for ($y = $text->top + 4; $y < $text->top + $text->height - 4; $y += 6) {
+                    $pixel = $canvas->getImagePixelColor($x, (int) round($y))->getColor();
+                    $background = [(int) $pixel['r'], (int) $pixel['g'], (int) $pixel['b']];
+                    self::assertGreaterThanOrEqual(
+                        PuzzledCardRenderer::MIN_CONTRAST,
+                        PuzzledCardRenderer::contrast($ink, $background),
+                        sprintf('%s: contrast against rgb(%s) at %d,%d', $label, implode(',', $background), $x, (int) $y),
+                    );
+                }
+            }
+        }
+    }
+
+    private static function rubik(string $weight): string
+    {
+        return PuzzledCardFonts::chain(strtolower($weight))[0];
+    }
+}

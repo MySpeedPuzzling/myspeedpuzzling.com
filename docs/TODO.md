@@ -4,6 +4,44 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Puzzled 2026 (`docs/features/puzzled-2026.md`, 2026-12-08)
+
+- [ ] Switch on at the launch (Jan): `PUZZLED_2026=1` on production; optionally `PUZZLED_2026_ANNOUNCEMENT=1` for the
+  web announcement modal - and off again when the recap window ends (`docs/features/feature_flags.md`)
+- [ ] Real-phone tests before the launch: Instagram (Stories) as a share target of the Story card from the system share
+  sheet on iOS 26 and Android; the native `share` bridge in both apps (the shell downloads the signed card URL without
+  cookies); the story as the full-screen modal (close / system Back, no white flash)
+- [ ] Native "share straight to Instagram Stories" button - needs new app builds (2027), would use the existing
+  `FACEBOOK_APP_ID`; v1 shares through the system share sheet / the `share` bridge
+- [ ] Share cards on a fallback layout after the image gate: a Story with 5 covers shows 4, an og with 8 shows 6, the
+  ja figures carry no "約" (its glyph sat heavier than the digits) - a better layout ships only through the gate.
+  The reviewer's other notes: a single-cover og upscales one cover (soft), a community card's top line still names
+  the player, a private player's `#CODE` reads like a hashtag
+- [ ] Cut: sound in the story (WebAudio ticks)
+- [ ] Cut: the `perfectionist` (The Polisher) and `marathoner` (The Marathoner) emblems failed the image gate - the
+  story shows a plain accent disc, the card the piece emblem; a new drawing ships only through the gate
+  (`tools/puzzled-art`)
+- [ ] Cut: the opt-in public page `/puzzled/2026/{code}` and its og card. Leftovers waiting for it:
+  `PuzzledFeature::isPublicPageVisible()` (no caller), `player_year_recap.public_page_enabled(_at)` +
+  `PlayerYearRecap::enablePublicPage()` / `disablePublicPage()` (nothing sets them), the og card variant (drawn and
+  served, linked by no page), Copy link copying only the site's address
+- [ ] Cut: the share variants Collectible card, Receipt and Colour poster (`PuzzledCardVariant` has Story + og only)
+- [ ] Cut: the AI finishing pass on the emblems
+- [ ] Personality names in cs/de/es/fr are generic masculine (like the site's badge names) - decide whether to use
+  gender-neutral wording instead
+- [ ] The announcement modal opens also for players without a 2026 puzzle (their story is the community's year) -
+  consider a has-results condition in `Puzzled2026AnnouncementRule`
+- [ ] Facts computed and stored but shown by no slide: `themes` (the theme stickers), `brands`, `distinctPuzzles`,
+  `firstTries` - add slides or drop them from the payload (with a `RecapFacts::VERSION` bump)
+- [ ] Code comments cite the build plan and prototype, which are not in the repo ("PLAN §6.1 / §6.4 / §7.1",
+  "prototype round 2", "(M4)"): `PuzzledCardRenderer`, `JigsawGeometry`, `PuzzledCardVariant`,
+  `_share_buttons.html.twig`, `puzzled_share_controller.js`, `PuzzledCardRendererTest`, `JigsawGeometryTest`,
+  `tools/puzzled-art/pieces.py` - point them at sections of the feature doc
+- [ ] `GetYearRecap` decodes the whole community snapshot (with its habit distributions) on every story and card
+  request - watch the traces after the launch; split the distributions out if it shows
+- [ ] After January: retire the flag (`feature_flags.md` "Remove when"); a Puzzled 2027 reuses the code - the year is
+  `YEAR = 2026` in `PuzzledStoryController` / `PuzzledCardController` and in both route paths
+
 ## Worktrees and the Docker VM (`docs/worktrees.md`, 2026-12-09)
 
 - [ ] Docker Desktop: 12 CPUs / 16 GB memory (Jan, Settings → Resources; restarts Docker). Today 8 / 8 = 1 slot for

@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -50,6 +51,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     use ParticipantLinkSuggestionsSeeding;
     use TimesBoardSnapshotSwitch;
     use LeaderboardSeeding;
+    use OverridesFeatureFlagEnv;
 
     private const string OWNER = PlayerFixture::PLAYER_PRIVATE;
     private const string OWNER_NAME = 'Jane Smith';
@@ -2121,5 +2123,39 @@ final class PrivateProfileCanaryTest extends WebTestCase
         self::assertResponseIsSuccessful($url);
 
         return (string) $browser->getResponse()->getContent();
+    }
+
+    /**
+     * Puzzled 2026, the story page (docs/features/puzzled-2026.md): a co-puzzler she may not be shown to is "a puzzler"
+     * - no name, no id, no code, no link, no avatar. Her friend's own story names her (the control); the same story in
+     * an admin's preview masks her, and so does a member's own story.
+     */
+    public function testThePuzzledStoryMasksHerForAnybodyNotOnHerList(): void
+    {
+        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            $member = self::STRANGERS['member'];
+            YearRecapSeeding::result($connection, self::FRIEND, PuzzleFixture::PUZZLE_1000_04, '2026-03-03 10:00:00', team: [self::OWNER]);
+            YearRecapSeeding::result($connection, $member, PuzzleFixture::PUZZLE_1000_05, '2026-04-04 10:00:00', team: [self::OWNER]);
+
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/puzzled/2026'), 'Her friend\'s story does not name her - it is no canary.');
+
+            foreach (['the member\'s own story' => [$member, '/en/puzzled/2026'], 'an admin\'s preview of the friend\'s story' => [self::STRANGERS['admin'], '/en/puzzled/2026?as=player3'], 'an admin\'s preview of the member\'s story' => [self::STRANGERS['admin'], '/en/puzzled/2026?as=player4']] as $where => [$viewer, $url]) {
+                TestingLogin::asPlayer($browser, $viewer);
+                $content = $this->get($browser, $url);
+
+                self::assertStringContainsString('a puzzler', $content, "{$where}: the masked row is not there - no canary.");
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$where} names her.");
+                self::assertStringNotContainsString(self::OWNER, $content, "{$where} carries her id.");
+                self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
+                self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 }

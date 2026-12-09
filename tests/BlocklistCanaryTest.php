@@ -26,6 +26,7 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
+use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
@@ -47,6 +48,7 @@ final class BlocklistCanaryTest extends WebTestCase
     use ParticipantLinkSuggestionsSeeding;
     use TimesBoardSnapshotSwitch;
     use LeaderboardSeeding;
+    use OverridesFeatureFlagEnv;
 
     private const string BLOCKER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string BLOCKER_NAME = PlayerFixture::PLAYER_WITH_FAVORITES_NAME;
@@ -2000,5 +2002,38 @@ final class BlocklistCanaryTest extends WebTestCase
         yield 'feature requests' => ['/en/feature-requests'];
         // The marketplace card's seller faces (docs/features/marketplace/11-events.md) and the participants below it
         yield 'event page with the marketplace card' => ['/en/events/' . MarketplaceEventFixture::COMPETITION_SWAP_FAIR_SLUG];
+    }
+
+    /**
+     * Puzzled 2026, the story page (docs/features/puzzled-2026.md): "Better together" names the people the owner
+     * puzzled with - never one the owner blocked. The bystander (an admin) previewing the same story is the control.
+     */
+    public function testThePuzzledStoryLeavesOutABlockedCoPuzzler(): void
+    {
+        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            YearRecapSeeding::result($connection, self::BLOCKER, PuzzleFixture::PUZZLE_1000_04, '2026-03-03 10:00:00', team: [self::BLOCKED]);
+            $connection->executeStatement(
+                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+                ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+            );
+
+            TestingLogin::asPlayer($browser, self::BYSTANDER);
+            $browser->request('GET', '/en/puzzled/2026?as=player3');
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The preview does not name the co-puzzler - it is no canary.');
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', '/en/puzzled/2026');
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker\'s story names a player they blocked.');
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker\'s story names a player they blocked.');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 }

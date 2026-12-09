@@ -1,0 +1,153 @@
+---
+paths:
+  - "src/**/*Puzzled*"
+  - "src/**/Puzzled/**"
+  - "src/**/*YearRecap*"
+  - "templates/puzzled/**"
+  - "templates/modals/announcements/_puzzled_2026.html.twig"
+  - "assets/puzzled/**"
+  - "assets/puzzled_story.js"
+  - "assets/styles/puzzled_story.scss"
+  - "assets/fonts/NotoSansJP/**"
+  - "tests/**/*Puzzled*"
+  - "tests/**/Puzzled/**"
+  - "tests/**/*YearRecap*"
+  - "docs/features/puzzled-2026.md"
+---
+
+# Puzzled 2026 (the year-in-review story)
+
+Loaded automatically when you read or edit files of this area. Design of record (as built):
+`docs/features/puzzled-2026.md`; flags: `docs/features/feature_flags.md` "PUZZLED_2026" + "PUZZLED_2026_ANNOUNCEMENT";
+loose ends and cuts: `docs/TODO.md` "Puzzled 2026". The emblem tool `tools/puzzled-art/` has its own README. Update
+the doc and this file when behaviour changes.
+
+## Rules that must hold
+
+- **`PuzzledFeature` is the only gate.** Every controller, link, menu row, card URL and share link asks it
+  (`isVisibleTo()`, `isOwnCardServed()`; Twig `puzzled_visible()`) - never a role check, flag read or `is_granted` of
+  its own. While dark everybody but an admin gets a **404** (`NotFoundHttpException`): a guest too, never a 403, never
+  a sign-in redirect, and no trace in the HTML (no URL, no name). A new `puzzled_*` route fails `PuzzledGateTest` until
+  it has its entry in `ROUTES` (guest / player / admin × flag off / on).
+- **Never turn `PUZZLED_2026` or `PUZZLED_2026_ANNOUNCEMENT` on** - not in `.env`, `.env.test`, CI or any environment.
+  Both default to `0` as `env(...)` parameters in `config/services.php` (no `.env` line); tests switch them per test
+  only (`overrideFeatureFlagEnv`). Jan switches them on at the launch.
+- **Privacy is resolved at read time.** `player_year_recap.payload` / `year_recap_community.payload` hold ids and
+  numbers only (raw co-puzzler ids, blocked and private ones included). Only `GetYearRecap` reads a payload - it
+  applies `HiddenPlayers`, `PrivateProfileAccess` (masked rows carry no id, code, name, link or avatar anywhere in the
+  markup), `IsCompetitionPubliclyVisible`, secret puzzles/pictures, the streak and ranking opt-outs. Never
+  `SELECT payload` anywhere else, never put a name or a viewer-dependent fact into a payload.
+- **Every new surface showing recap data goes into the canaries** - `BlocklistCanaryTest`,
+  `PrivateProfileCanaryTest`, `DraftCanaryTest`, `TrackerlessTimeCanaryTest`, `CustomValuesPrivacyCanaryTest`,
+  `CopyPhotosPrivacyCanaryTest` (each has a Puzzled story case) - and a new statement into the coverage lists it
+  touches (`BlocklistQueryCoverageTest`, `SeriesPickQueryCoverageTest`, `TrackerlessTimeQueryCoverageTest`,
+  `SolvingTimeReadersAreClassifiedTest`, `DatePrecisionCoverageTest`). A `|raw` translation carrying a name goes into
+  `HtmlEscapingCanaryTest`.
+- **Card URLs are signed** (`PuzzledCardSignature`) because the apps' `share` bridge downloads the image **without
+  cookies** - the URL must say whose card it is and prove the server issued it. Only the owner gets them
+  (`puzzled_card_urls()` is null for anybody else, an admin's `?as=` preview included). The controller rebuilds the
+  facts on every request: an outdated version is a 404 even when the file is still kept (a player who went private
+  never keeps their name on an old card). Cache: `public, max-age=3600` only with the flag on, never immutable;
+  `private, no-store` while dark.
+- **Emblems come only from `tools/puzzled-art`** (deterministic SVG from `JigsawGeometry` via `geometry.json`, no AI)
+  and ship only after the **image quality gate** (doc "The image quality gate": automatic checks + an independent
+  blind reviewer, every score ≥ 4). An image that fails is cut, never shipped "almost good". Piece shapes come only
+  from `JigsawGeometry` - never drawn by hand or by a model.
+- **"Puzzled 2026" is never translated** - the brand goes in through `%name%` or as the literal; `PuzzledMessagesTest`
+  checks it.
+- **Texts in all 6 locales** (en, cs, de, es, fr, ja) under `puzzled.*`, the same placeholders
+  (`PuzzledMessagesTest`), every plural rendering for every count (`OnlinePluralMessagesTest`, root `puzzled.`). Never
+  "suspicious" or "rival"; personality names praise a habit, never skill, speed, age, body or gender.
+- **The public repo:** no real player's data, covers or production numbers in code, tests, fixtures or docs. Tests seed
+  made-up players (`tests/Puzzled/YearRecapSeeding.php`).
+
+## Gate and routes
+
+- `PuzzledFeature` (`src/Services/Puzzled/`): `isVisibleTo(?PlayerProfile)` = admin, or flag on and signed in;
+  `isOwnCardServed($owner)` = flag on, or the card's owner is an admin (decided by the owner, never the session);
+  `isOn()`, `isAdmin()`; `isPublicPageVisible()` has no caller (the public page is not built).
+- `puzzled_story` `GET /{_locale}/puzzled/2026` (`PuzzledStoryController`): always the signed-in player's own year;
+  flag on + guest → sign-in and back. `?as={code}` = an admin's read-only preview (404 for anybody else before the code
+  is read; "Admin preview" bar, no share buttons, no phone QR). `private, no-store`, `noindex`.
+- `puzzled_card` `GET /{_locale}/puzzled/2026/card/{story|og}/{version}.{png|jpg}` (`PuzzledCardController`), `noindex`.
+- Entry points, all behind `puzzled_visible()`: the menu row in `templates/_account_menu_items.html.twig` (web
+  dropdown, the apps' "You" page, an older shell's More page), `templates/puzzled/_entry_card.html.twig` on the Hub
+  and on the player's OWN profile only (`PuzzledEntryPointsTest`). Web links carry `data-turbo="false"`.
+- Announcement modal `AnnouncementModal::Puzzled2026` (web only): `Puzzled2026AnnouncementRule` = its own switch
+  `PUZZLED_2026_ANNOUNCEMENT` AND `PuzzledFeature::isVisibleTo()`. It does not check for 2026 results.
+
+## Data
+
+- Tables `player_year_recap` (`PlayerYearRecap`, unique player + year, CASCADE; `public_page_enabled(_at)` unused until
+  a public page exists) and `year_recap_community` (`YearRecapCommunity`, one row per year).
+- **On demand, no cron:** `EnsureYearRecap::ensure()` before the story renders - community first, then the player -
+  each a message handled at once in its own transaction (`ComputeYearRecapCommunity`, `ComputePlayerYearRecap` + their
+  handlers). A card GET never computes.
+- **`RecapFreshness`** is the one staleness rule: missing or another `RecapFacts::VERSION` → stale (always); 24 h until
+  the **freeze on 8 Jan of the next year, 00:00 UTC**; after it only a recap computed before the freeze is recomputed
+  (once). **Bump `RecapFacts::VERSION`** with every change of a calculation or a payload's shape.
+- **`YearRecapLocks`**: transaction-scoped advisory locks (never session-level - FrankenPHP workers keep connections);
+  handlers ask freshness again after locking; the community compute only tries its lock and readers use an older
+  snapshot meanwhile.
+- **One SQL source:** `YearRecapPersonResults` (`sqlOfPlayer()`, `sqlOfEveryone()`, `sqlHabits()`) - a player's habits
+  and the community distribution use the same expression. Person-result = the tracker's row + one per other registered
+  team member; a deleted member id is nobody; an unclaimed imported result is nobody's but counts in community totals.
+- **What counts:** never suspicious, never a secret puzzle, year by `COALESCE(finished_at, tracked_at)`; unfinished =
+  pieces but no solve (`CountsAsSolve`); imported event results are solves, never times (no seconds, no speed, out of
+  `zen`); speed = the fastest solo 500-piece own time vs the player's own earlier best only; a result known only to its
+  month/year never shows a day (`DatePrecision`); active days and the streak are the calendar's own
+  (`GetPlayerActivityCalendar`, `ActivityCalendarStreakCalculator`). Never custom values, birth year, time zone, copy
+  photos or members-only numbers.
+- Payload keys: doc "Payload keys". `themes`, `brands`, `distinctPuzzles`, `firstTries` are stored but not shown.
+
+## Personality
+
+- 5+ solves only (`PuzzledTier::FULL_FROM_SOLVES`). `PersonalityCalculator::pick()`: each of the nine habit ratios
+  ranked by `percent_rank()` against the community (`RankDistribution` reproduces Postgres exactly), the highest wins,
+  ties by `PuzzledPersonality` case order - **never reorder the cases**, add new ones at the end.
+  `zeroRanksNobody()`: a habit the player does not have ranks 0 for event_regular, team_player, marathoner, zen,
+  no_peeking. Habit values rounded to `YearRecapPersonResults::HABIT_SCALE` in SQL. `PersonalityParityTest` pins it.
+- "About 1 in N share it" from the snapshot's `personalities`; "more puzzles than N %" only from 50 % (cap 99) and
+  never with the ranking opt-out.
+
+## The story page
+
+- `StoryPlan::of()` picks slides per tier (`PuzzledTier`: full 5+, short 2-4, single 1, community 0); **a slide without
+  its facts is not rendered** - never an empty slide. Intro first, share last, community before the end.
+- Waiting slides (`StoryPlan::WAITING`: the guess, the last piece): the first Next resolves them (no skipped reveal),
+  the second moves on. Pause button (WCAG 2.2.2) vs hold vs hidden tab; reduced motion = still slides, no auto-advance;
+  focus moves to the new slide, others `inert`.
+- Standalone page with its own Encore entry `puzzled_story` (Stimulus + `assets/puzzled/*` only - no `app` bundle, no
+  Turbo, no Bootstrap; outside split chunks, in the service worker's `PRECACHE_SKIP_ENTRIES`). Background inline
+  before first paint (no white flash).
+- Apps: `NativePathConfiguration::FULL_SCREEN_STORY_ROUTES` (full-screen modal, no swipe-down dismiss, no
+  pull-to-refresh; close / system Back end it); the page loads `live_entry_native`; `is_web()` hides the web bar.
+  `puzzled_card` is in `DOWNLOAD_ROUTES`.
+
+## Share images
+
+- `PuzzledCardRenderer` (Imagick) draws only from `PuzzledCardFacts` (the owner's own privacy decides the name:
+  private → `#CODE`; nothing of anybody else). Variants `PuzzledCardVariant`: Story 1080×1920 (safe zones
+  `SAFE_TOP` / `SAFE_BOTTOM`, PNG without pictures else JPEG ≤ `STORY_MAX_BYTES`) and og 1200×630 JPEG ≤
+  `OG_MAX_BYTES` (no page links it yet). Contrast ≥ 4.5:1, texts never leave their box (`PuzzledCardRendererTest`).
+- **Bump `PuzzledCardRenderer::VERSION`** when the drawing changes - the card version (`PuzzledCards::versionOf()`, a
+  hash of everything drawn incl. the emblem file) changes the URL; a URL's bytes never change.
+- Fonts (`PuzzledCardFonts`): Rubik → Noto Sans JP subset (`assets/fonts/NotoSansJP/`, its README says how to cut it)
+  → Droid fallback; by each font's `cmap`, never by locale; a character no font has is left out (no tofu).
+- `CardCache` kind `puzzled`, 48 h; a cover storage cannot read is a colour tile (warning), never a failed card.
+- Share slide (`_share_buttons.html.twig`, `puzzled_share_controller.js`): apps → the `share` bridge with the signed
+  URL, falling back to the web buttons; web with file sharing → prefetch on slide show, `navigator.share`; else Save
+  image / Copy image / Copy link (the site's address only - the story URL is personal). Never in a preview.
+
+## Emblems
+
+- Shipped: weekender, explorer, event_regular, no_peeking, team_player, zen, steady
+  (`public/img/puzzled/emblems/<key>.{svg,png,webp}`). **Cut: perfectionist, marathoner** - no files;
+  `puzzled_emblem()` returns null → the story shows a plain accent disc with the name, the card the piece emblem.
+- `JigsawGeometry` is the only piece source (`puzzled_piece_path()`, `puzzled_grid_lines()`, `puzzled_cell()`, the
+  cards, `tools/puzzled-art/geometry.json` - pinned by `JigsawGeometryExportTest`; shape by `JigsawGeometryTest`).
+
+## Console
+
+`myspeedpuzzling:puzzled:compute [--year] [--player=CODE]` - dispatches the compute messages (only stale ones run);
+not scheduled, an optional warm-up.

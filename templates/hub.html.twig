@@ -32,6 +32,11 @@
         <twig:XpRevealInvite playerId="{{ logged_user.profile.playerId }}" />
     {% endif %}
 
+    {# Puzzled 2026, the year-in-review story: one calm card for whom the gate lets in (docs/features/feature_flags.md "PUZZLED_2026") #}
+    {% if logged_user.profile is not null and puzzled_visible() %}
+        <div class="mt-3">{{ include('puzzled/_entry_card.html.twig', {placement: 'hub'}) }}</div>
+    {% endif %}
+
     {% if getting_started is not null %}
         {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: getting_started_folded}) }}
     {% endif %}

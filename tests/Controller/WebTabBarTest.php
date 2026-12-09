@@ -213,13 +213,6 @@ final class WebTabBarTest extends WebTestCase
         self::assertStringContainsString('--tab-bar-height: 0px;', $scss);
     }
 
-    private function assertNoBar(Crawler $crawler, string $what): void
-    {
-        self::assertResponseIsSuccessful($what);
-        self::assertCount(0, $crawler->filter('[data-testid="web-tab-bar"]'), $what);
-        self::assertStringNotContainsString('has-web-tab-bar', (string) $crawler->filter('html')->attr('class'), $what);
-    }
-
     private function signedIn(string $player): KernelBrowser
     {
         self::ensureKernelShutdown();

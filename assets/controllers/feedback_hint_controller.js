@@ -4,17 +4,18 @@ const KEY = 'msp-feedback-moved-hint';
 
 /**
  * "Send feedback moved here" (_site_header.html.twig, phase 1b Decisions 3): a bubble under the header's feedback icon,
- * once per browser. Storage that cannot be read or written (a private window, blocked site data) means it is never
- * shown - so it can never nag. Dismissed by its ×, or by using the icon.
+ * once per browser (remembered when it shows). Storage that cannot be read or written (a private window, blocked site
+ * data) means it is never shown - so it can never nag. Closed by its ×, or by using the icon.
  */
 export default class extends Controller {
     static targets = ['bubble'];
 
     connect() {
-        if (!this.hasBubbleTarget || this.seen() !== false) {
+        if (!this.hasBubbleTarget || this.seen() !== false || !this.remember()) {
             return;
         }
 
+        // Once per browser: remembered the moment it shows (the next page has it no more)
         this.bubbleTarget.hidden = false;
         this.onIconClick = () => this.dismiss();
         this.element.querySelector('.site-tool-feedback')?.addEventListener('click', this.onIconClick);
@@ -28,11 +29,16 @@ export default class extends Controller {
         if (this.hasBubbleTarget) {
             this.bubbleTarget.hidden = true;
         }
+    }
 
+    // false when the browser cannot store it - then it is never shown, so it can never nag
+    remember() {
         try {
             window.localStorage.setItem(KEY, '1');
+
+            return true;
         } catch {
-            // storage unavailable: the bubble stays closed on this page and never shows again where it cannot be stored
+            return false;
         }
     }
 

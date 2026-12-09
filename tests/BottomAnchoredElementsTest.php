@@ -26,7 +26,6 @@ final class BottomAnchoredElementsTest extends TestCase
         '_multiscan.scss :: .multiscan-sheet' => 'a modal sheet (z-index 1045 over its own backdrop) - covers the bar',
         '_puzzle-search.scss :: @mixin puzzle-filters-bottom-sheet' => 'the puzzle filter sheet - offcanvas z-index (1045), covers the bar',
         // Excluded routes and own layouts: no tab bar there
-        '_seating.scss :: .seating-toast-region' => 'the seating tool - an organiser\'s own full-screen layout (no tab bar)',
         'analytics_studio.scss :: .as-gone' => 'the analytics studio - its own layout (no site header, no tab bar)',
         'analytics_studio.scss :: .as-notice' => 'the analytics studio - its own layout',
         // Inside a scrolling box, not the viewport
@@ -76,7 +75,13 @@ final class BottomAnchoredElementsTest extends TestCase
                 continue;
             }
 
-            preg_match_all('/style="([^"]*)"/', (string) file_get_contents($file->getPathname()), $styles);
+            $source = (string) file_get_contents($file->getPathname());
+            preg_match_all('/style="([^"]*)"/', $source, $styles);
+
+            // Bootstrap's bottom-anchored utility classes never see the bar either
+            if (preg_match('/class="[^"]*\b(fixed-bottom|sticky-bottom)\b/', $source) === 1) {
+                $offenders[] = substr($file->getPathname(), strlen(self::ROOT . '/')) . ': a fixed-bottom / sticky-bottom class';
+            }
 
             foreach ($styles[1] as $style) {
                 if (preg_match('/position:\s*(fixed|sticky)/', $style) === 1 && preg_match('/(^|;|\s)bottom:/', $style) === 1 && !str_contains($style, 'var(--tab-bar-height')) {

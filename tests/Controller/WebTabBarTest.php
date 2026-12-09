@@ -26,16 +26,6 @@ final class WebTabBarTest extends WebTestCase
 {
     private const array TABS = ['home', 'puzzles', 'add', 'community', 'me'];
 
-    /** Pages without the bar: the running stopwatch, the sign-in pages (`hide_tab_bar`), and every page that empties `block header` */
-    public const array EXCLUDED = [
-        'stopwatch' => 'the running clock (stopwatch.html.twig)',
-        'login' => 'sign-in (_auth_layout.html.twig)',
-        'register' => 'sign-up (_auth_layout.html.twig)',
-        'round_stopwatch' => 'a competition round\'s clock (no site header)',
-        'compete_page' => 'an online round\'s participant page (no site header)',
-        'participants_sheet' => 'the participants spreadsheet (no site header)',
-        'online_round_watch' => 'the watch page of a round\'s studio (no site header)',
-    ];
 
     /**
      * @return iterable<string, array{string}>

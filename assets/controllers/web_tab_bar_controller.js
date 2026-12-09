@@ -4,6 +4,10 @@ import { Controller } from '@hotwired/stimulus';
 // one) and folded (the larger one)
 let expandedHeight = 0;
 let foldedHeight = 0;
+// …measured at this width (a rotation starts the measuring again), and the bar's last state (a new page keeps it while
+// the viewport says nothing)
+let measuredWidth = 0;
+let lastHidden = false;
 
 const SIGNAL = 20; // px: a height change smaller than this is not Safari's toolbar
 const DOWN_HYSTERESIS = 12; // the fallback: px of scroll down that hide the bar
@@ -113,6 +117,13 @@ export default class extends Controller {
         const height = window.innerHeight;
         const keyboardOpen = window.visualViewport && window.visualViewport.height < height - 120;
 
+        // A rotation (or a resized window) changes both heights: measure again from here
+        if (window.innerWidth !== measuredWidth) {
+            measuredWidth = window.innerWidth;
+            expandedHeight = 0;
+            foldedHeight = 0;
+        }
+
         if (!keyboardOpen) {
             if (expandedHeight === 0 || height < expandedHeight) {
                 expandedHeight = height;
@@ -128,14 +139,15 @@ export default class extends Controller {
         const atEnd = y + height >= document.documentElement.scrollHeight - 2;
         let hidden;
 
-        if (nearTop || atEnd) {
-            hidden = false;
-        } else if (foldedHeight - expandedHeight > SIGNAL) {
-            // The measured signal: the toolbar is folded while the viewport is at its taller height
+        if (foldedHeight - expandedHeight > SIGNAL) {
+            // The measured signal wins everywhere (also at the top of a new page whose toolbar is still folded - a tap
+            // there would only unfold it): the toolbar is folded while the viewport is at its taller height
             hidden = height > expandedHeight + SIGNAL;
+        } else if (nearTop || atEnd) {
+            hidden = false;
         } else if (fromViewportOnly) {
-            // A new page with no signal yet: keep what the previous page had
-            hidden = this.root.classList.contains('tab-bar-hidden');
+            // A new page with no signal yet: keep what the previous page had (the class went with the old page)
+            hidden = lastHidden;
         } else {
             hidden = this.byDirection(y);
         }
@@ -181,6 +193,7 @@ export default class extends Controller {
     }
 
     setHidden(hidden) {
+        lastHidden = hidden;
         this.root.classList.toggle('tab-bar-hidden', hidden);
     }
 }

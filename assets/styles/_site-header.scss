@@ -76,6 +76,8 @@ $site-ink: $gray-800;
     display: inline-flex;
     align-items: center;
     gap: .3125rem;
+    // 44 px to the thumb: an iPad in landscape gets this bar
+    min-height: 44px;
     padding: .4375rem .625rem;
     border-radius: .5rem;
     color: $site-ink;

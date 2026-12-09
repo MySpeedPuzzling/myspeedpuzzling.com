@@ -36,7 +36,9 @@ Rule summary for sessions: `.claude/rules/features/navigation.md`. The October 2
   field has focus (the keyboard) unless `keyboard-closed`.
 - iPhone-class WebKit (`-webkit-touch-callout`, < 744 px, not standalone): visible only while Safari's toolbar is
   expanded (the smaller remembered viewport height), with a scroll-direction fallback (12 px down hides, 48 px up +
-  250 ms shows); always shown near the top and at the end of a page. Android, iPad, pointer devices, PWA: permanent.
+  250 ms shows). The measured signal wins everywhere, also at the top of a new page whose toolbar is still folded; only
+  without a signal the bar shows near the top and at the end of a page, and a new page keeps the last state. A rotation
+  starts the measuring again. Android, iPad, pointer devices, PWA: permanent.
 - Lifted above it (`var(--tab-bar-height)`): comparison launcher, collection selection bar, multiscan action bar,
   toasts (< 768), gallery select bar, membership sticky CTA, chat page height, data-import bars. Modal sheets cover it.
   `BottomAnchoredElementsTest` keeps the list complete.
@@ -53,3 +55,6 @@ Rule summary for sessions: `.claude/rules/features/navigation.md`. The October 2
 - **One-column fold per grid** (`is-one-column`) instead of the whole menu: the apps' new "Push-Benachrichtigungen"
   folded the whole German You page into one column.
 - The utility row is slimmer (32 px) so the desktop header stays at the old height (≈ 96 px).
+- The "moved here" hint is remembered the moment it shows (once per browser means one page view), not only on its ×.
+- The web chrome uses no `<h2>` (the panel's and the ☰ dialog's headings are `role="heading"`): pages and tests take
+  the first `h2` as the page's own.

@@ -42,7 +42,21 @@
         {{ include('onboarding/_getting_started_card.html.twig', {progress: getting_started, folded: getting_started_folded}) }}
     {% endif %}
 
-    <div class="hf-layout{{ web ? ' hf-layout-web' : ' hf-layout-app' }}">
+    {# home_feed_controller.js on the layout: the desktop left rail's chips are in its scope; #home-feed below is the
+       apps' held block #}
+    <div class="hf-layout{{ web ? ' hf-layout-web' : ' hf-layout-app' }}"
+         data-controller="home-feed"
+         data-home-feed-page-url-value="{{ path('hub_feed_page') }}"
+         data-home-feed-count-url-value="{{ path('hub_feed_new_count') }}"
+         data-home-feed-new-url-value="{{ path('hub_feed_new_items') }}"
+         data-home-feed-seen-url-value="{{ path('hub_feed_seen') }}"
+         data-home-feed-chip-value="{{ feed_chip.value }}"
+         data-home-feed-top-value="{{ feed_page.topCursor ? feed_page.topCursor.toString : '' }}"
+         data-home-feed-seen-value="{{ feed_seen_until ? feed_seen_until|date('U') : '' }}"
+         data-home-feed-signed-in-value="{{ signed_in ? 'true' : 'false' }}"
+         data-home-feed-web-value="{{ web ? 'true' : 'false' }}"
+         data-home-feed-android-value="{{ is_android() ? 'true' : 'false' }}"
+         data-home-feed-token-value="{{ csrf_token('home_feed') }}">
         {% if web %}
             {# 992 px and up: the chips as a vertical filter list + Customize feed (D-design 15) #}
             <aside class="hf-rail hf-rail-left" aria-label="{{ 'home_feed.chips.label'|trans }}">
@@ -62,18 +76,7 @@
                  class="hf-feed"
                  data-live-ignore
                  data-msp-refresh-hold
-                 data-controller="home-feed relative-time"
-                 data-home-feed-page-url-value="{{ path('hub_feed_page') }}"
-                 data-home-feed-count-url-value="{{ path('hub_feed_new_count') }}"
-                 data-home-feed-new-url-value="{{ path('hub_feed_new_items') }}"
-                 data-home-feed-seen-url-value="{{ path('hub_feed_seen') }}"
-                 data-home-feed-chip-value="{{ feed_chip.value }}"
-                 data-home-feed-top-value="{{ feed_page.topCursor ? feed_page.topCursor.toString : '' }}"
-                 data-home-feed-seen-value="{{ feed_seen_until ? feed_seen_until|date('U') : '' }}"
-                 data-home-feed-signed-in-value="{{ signed_in ? 'true' : 'false' }}"
-                 data-home-feed-web-value="{{ web ? 'true' : 'false' }}"
-                 data-home-feed-android-value="{{ is_android() ? 'true' : 'false' }}"
-                 data-home-feed-token-value="{{ csrf_token('home_feed') }}"
+                 data-controller="relative-time"
                  data-relative-time-messages-value="{{ relative_time_messages()|json_encode }}"
                  data-relative-time-locale-value="{{ app.request.locale }}"
                  data-relative-time-server-now-value="{{ now()|date('U') }}"

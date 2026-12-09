@@ -19123,7 +19123,7 @@ home_feed:
         day: "過去24時間の投稿をすべて見ました"
     earlier:
         title: "以前 · %day%"
-        summary: "完成 %finishes% · 記録 %records% · 写真 %photos%"
+        summary: "記録 %records% · 写真 %photos%"
     end:
         log: "過去90日分はここまでです"
         following: "フォロー中の人のこれより古い投稿はありません"

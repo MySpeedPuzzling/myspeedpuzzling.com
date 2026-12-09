@@ -19134,7 +19134,7 @@ home_feed:
     label: "Přehled"
     skip: "Přeskočit přehled"
     show_more: "Zobrazit další"
-    new_pill: "{1}1 nový|[2,4]%count% nové|]4,Inf[%count% nových"
+    new_pill: "{1}1 nový|[2,4]%count% nové|[0,Inf[%count% nových"
     photo_alt: "Složené puzzle: %puzzle%"
     chips:
         all: "Vše"
@@ -19148,16 +19148,16 @@ home_feed:
         label: "Filtr přehledu"
     since:
         line: "Od tvé poslední návštěvy:"
-        followed_finishes: "{1}1 složení od lidí, které sleduješ|]1,Inf[%count% složení od lidí, které sleduješ"
-        pbs: "{1}1 osobní rekord|[2,4]%count% osobní rekordy|]4,Inf[%count% osobních rekordů"
-        wishlist: "{1}1 puzzle z tvého seznamu přání na prodej|]1,Inf[%count% puzzle z tvého seznamu přání na prodej"
+        followed_finishes: "{1}1 složení od lidí, které sleduješ|[0,Inf[%count% složení od lidí, které sleduješ"
+        pbs: "{1}1 osobní rekord|[2,4]%count% osobní rekordy|[0,Inf[%count% osobních rekordů"
+        wishlist: "{1}1 puzzle z tvého seznamu přání na prodej|[0,Inf[%count% puzzle z tvého seznamu přání na prodej"
     caught_up:
         title: "Máš všechno přečteno"
         since_seen: "Všechno pod tímto už jsi viděl/a"
         day: "Viděl/a jsi všechno za posledních 24 hodin"
     earlier:
         title: "Dříve · %day%"
-        summary: "Složení %finishes% · rekordy %records% · fotky %photos%"
+        summary: "Rekordy %records% · fotky %photos%"
     end:
         log: "To je vše za posledních 90 dní"
         following: "Od lidí, které sleduješ, už nic staršího není"
@@ -19179,10 +19179,10 @@ home_feed:
         pieces_brand: "%pieces% dílků · %brand%"
         milestone: "%n% složených puzzle"
         open_result: "Otevřít výsledek: %puzzle%"
-        puzzle_group: "{1}%count% puzzler složil %puzzle%|[2,4]%count% puzzleři složili %puzzle%|]4,Inf[%count% puzzlerů složilo %puzzle%"
+        puzzle_group: "{1}%count% puzzler složil %puzzle%|[2,4]%count% puzzleři složili %puzzle%|[0,Inf[%count% puzzlerů složilo %puzzle%"
         fastest: "nejrychleji %time%"
         show_all: "Zobrazit vše"
-        more: "{1}Ještě 1 složení|]1,Inf[Ještě %count% složení"
+        more: "{1}Ještě 1 složení|[0,Inf[Ještě %count% složení"
         busy: "%name% složil/a %count% puzzle"
         listing:
             sell: "Na prodej"
@@ -19192,11 +19192,11 @@ home_feed:
             on_wishlist: "Na tvém seznamu přání"
         round_results_label: "Výsledky akce"
         round_results: "Výsledky: %round% · %event%"
-        results_count: "{1}1 výsledek|[2,4]%count% výsledky|]4,Inf[%count% výsledků"
+        results_count: "{1}1 výsledek|[2,4]%count% výsledky|[0,Inf[%count% výsledků"
         results_link: "Výsledky"
         beat_your_time: "%name% byl/a rychlejší než ty na %puzzle%"
         beat_your_time_meta: "%time% vs. tvých %yours%"
-        beat_your_time_more: "{1}Tento týden byl rychlejší než ty ještě 1 člověk|]1,Inf[Tento týden byli rychlejší než ty ještě %count% lidé"
+        beat_your_time_more: "{1}Tento týden byl rychlejší než ty ještě 1 člověk|[0,Inf[Tento týden byli rychlejší než ty ještě %count% lidé"
     menu:
         label: "Další akce"
         show_fewer: "Zobrazovat méně takových"

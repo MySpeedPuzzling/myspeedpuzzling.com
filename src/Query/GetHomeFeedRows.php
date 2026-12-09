@@ -78,7 +78,12 @@ SQL;
 
         $parameters['limit'] = $query->limit;
 
-        return array_map($this->hydrate(...), $this->database->executeQuery($sql, $parameters)->fetchAllAssociative());
+        $viewerId = self::uuidOrNull($query->viewerId);
+
+        return array_map(
+            fn (array $row): FeedRow => $this->hydrate($row, $viewerId),
+            $this->database->executeQuery($sql, $parameters)->fetchAllAssociative(),
+        );
     }
 
     /**
@@ -219,7 +224,7 @@ SQL;
         $kindOf = match ($query->chip) {
             FeedChip::All => $this->allChip($query, $own, $followed, $pieces, $onWishlist, $finishVisible, $listingVisible, $roundVisible),
             FeedChip::Following => "({$finishVisible} AND {$followed} AND {$pieces})",
-            FeedChip::Photos => "({$finishVisible} AND {$photoShown})",
+            FeedChip::Photos => "({$finishVisible} AND pst.finished_puzzle_photo IS NOT NULL AND {$photoShown})",
             FeedChip::Records => "(({$finishVisible} AND {$recordFact}) OR ({$roundVisible}))",
             FeedChip::Market => "({$listingVisible})",
             FeedChip::Events => "(({$finishVisible} AND {$competitionVisible}) OR ({$roundVisible}))",
@@ -288,6 +293,8 @@ SQL;
             : 'false';
         $memberPrivate = $this->privateProfileAccess->sqlIsPrivate('member');
         $competitionVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        // "Finish photos" off: no big photos, a photo finish counts as plain (the Photos chip still asks for them)
+        $photosOn = $query->chip === FeedChip::Photos || $query->preferences->isOn(FeedCardKind::Photos) ? 'true' : 'false';
 
         return <<<SQL
 fe.id,
@@ -326,7 +333,7 @@ fe.id,
         LEFT JOIN player member ON member.id = CAST(NULLIF(slot.puzzler ->> 'player_id', '') AS UUID)
         WHERE slot.puzzler ->> 'anonymous_slot' IS NULL
     ) END AS members,
-    CASE WHEN pst.id IS NOT NULL AND pst.finished_puzzle_photo IS NOT NULL AND {$photoShown} THEN (
+    CASE WHEN {$photosOn} AND pst.id IS NOT NULL AND pst.finished_puzzle_photo IS NOT NULL AND {$photoShown} THEN (
         SELECT JSON_AGG(photo.path ORDER BY photo.position) FROM (
             SELECT rp.path, rp.position FROM result_photo rp WHERE rp.puzzle_solving_time_id = pst.id
             UNION ALL
@@ -358,7 +365,7 @@ SQL;
     /**
      * @param array<string, mixed> $row
      */
-    private function hydrate(array $row): FeedRow
+    private function hydrate(array $row, null|string $viewerId): FeedRow
     {
         /** @var array{id: string, kind: string, occurred_at: string, weight: int|string, facts: string, actor_id: null|string, participant_ids: string, pieces_count: null|int|string, actor_name: null|string, actor_code: null|string, actor_avatar: null|string, actor_country: null|string, actor_private: null|bool, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, puzzle_image_ratio: null|string|float, brand_name: null|string, time_id: null|string, seconds_to_solve: null|int|string, puzzling_type: null|string, comment: null|string, finished_at: null|string, members: null|string, photos: null|string, competition_name: null|string, competition_slug: null|string, listing_id: null|string, listing_type: null|string, price: null|float|string, condition: null|string, sell_swap_list_settings: null|string, on_wishlist: bool, round_name: null|string, round_slug: null|string} $row */
         $utc = new DateTimeZone('UTC');
@@ -371,7 +378,8 @@ SQL;
         $actor = null;
 
         if ($row['actor_id'] !== null) {
-            $actor = $row['actor_private'] === true
+            // A private viewer's own rows are theirs: never masked for them
+            $actor = $row['actor_private'] === true && $row['actor_id'] !== $viewerId
                 ? FeedMember::masked()
                 : new FeedMember($row['actor_id'], $row['actor_name'], $row['actor_code'], $row['actor_avatar'], $row['actor_country'], false);
         }
@@ -391,7 +399,7 @@ SQL;
                     continue;
                 }
 
-                $members[] = $slot['private']
+                $members[] = $slot['private'] && $slot['player_id'] !== $viewerId
                     ? FeedMember::masked()
                     : new FeedMember($slot['player_id'], $slot['name'], $slot['code'], $slot['avatar'], $slot['country'], false);
             }

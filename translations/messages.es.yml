@@ -19139,7 +19139,7 @@ home_feed:
     label: "Inicio"
     skip: "Saltar las novedades"
     show_more: "Mostrar más"
-    new_pill: "{1}1 nuevo|]1,Inf[%count% nuevos"
+    new_pill: "{1}1 nuevo|[0,Inf[%count% nuevos"
     photo_alt: "Puzzle terminado: %puzzle%"
     chips:
         all: "Todo"
@@ -19153,16 +19153,16 @@ home_feed:
         label: "Filtrar las novedades"
     since:
         line: "Desde tu última visita:"
-        followed_finishes: "{1}1 puzzle terminado por gente que sigues|]1,Inf[%count% puzzles terminados por gente que sigues"
-        pbs: "{1}1 récord personal|]1,Inf[%count% récords personales"
-        wishlist: "{1}1 puzzle de tu lista de deseos a la venta|]1,Inf[%count% puzzles de tu lista de deseos a la venta"
+        followed_finishes: "{1}1 puzzle terminado por gente que sigues|[0,Inf[%count% puzzles terminados por gente que sigues"
+        pbs: "{1}1 récord personal|[0,Inf[%count% récords personales"
+        wishlist: "{1}1 puzzle de tu lista de deseos a la venta|[0,Inf[%count% puzzles de tu lista de deseos a la venta"
     caught_up:
         title: "Estás al día"
         since_seen: "Ya viste todo lo que hay debajo"
         day: "Ya viste todo lo de las últimas 24 horas"
     earlier:
         title: "Antes · %day%"
-        summary: "Terminados %finishes% · récords %records% · fotos %photos%"
+        summary: "Récords %records% · fotos %photos%"
     end:
         log: "Eso es todo de los últimos 90 días"
         following: "Nada más antiguo de la gente que sigues"
@@ -19187,7 +19187,7 @@ home_feed:
         puzzle_group: "%count% puzzlers terminaron %puzzle%"
         fastest: "el más rápido %time%"
         show_all: "Mostrar todo"
-        more: "{1}1 puzzle terminado más|]1,Inf[%count% puzzles terminados más"
+        more: "{1}1 puzzle terminado más|[0,Inf[%count% puzzles terminados más"
         busy: "%name% terminó %count% puzzles"
         listing:
             sell: "En venta"
@@ -19197,11 +19197,11 @@ home_feed:
             on_wishlist: "En tu lista de deseos"
         round_results_label: "Resultados del evento"
         round_results: "Resultados: %round% · %event%"
-        results_count: "{1}1 resultado|]1,Inf[%count% resultados"
+        results_count: "{1}1 resultado|[0,Inf[%count% resultados"
         results_link: "Resultados"
         beat_your_time: "%name% fue más rápido que tú en %puzzle%"
         beat_your_time_meta: "%time% frente a tu %yours%"
-        beat_your_time_more: "{1}1 persona más fue más rápida que tú esta semana|]1,Inf[%count% personas más fueron más rápidas que tú esta semana"
+        beat_your_time_more: "{1}1 persona más fue más rápida que tú esta semana|[0,Inf[%count% personas más fueron más rápidas que tú esta semana"
     menu:
         label: "Más acciones"
         show_fewer: "Mostrar menos como esto"

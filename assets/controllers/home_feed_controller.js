@@ -1,3 +1,4 @@
+/* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { Dropdown, Offcanvas } from 'bootstrap';
 import * as Turbo from '@hotwired/turbo';
@@ -310,21 +311,10 @@ export default class extends Controller {
             return;
         }
 
-        const url = new URL(this.newUrlValue, window.location.origin);
-        url.searchParams.set('after', this.topValue);
-        url.searchParams.set('chip', this.chipValue);
-
         try {
-            const response = await fetch(url.toString(), { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
-
-            if (response.ok && response.status !== 204) {
-                const fragment = document.createRange().createContextualFragment(await response.text());
-                // A card already on the list (a group of the same hour) is replaced, never doubled
-                fragment.querySelectorAll('[id]').forEach((element) => document.getElementById(element.id)?.remove());
-                this.listTarget.prepend(fragment);
-                this.topValue = response.headers.get('X-Feed-Top') ?? this.topValue;
-                this.numberArticles();
-            }
+            // The player asked for the new cards: the list reads again from the top on the same chip - the new rows
+            // join the groups of their hour ("N more finishes" of the same hour is one card, never two)
+            await this.reloadList();
         } finally {
             this.hidePill();
             const top = this.element.getBoundingClientRect().top + window.scrollY - this.headerHeight();
@@ -357,13 +347,23 @@ export default class extends Controller {
     // --- The card ⋯ menu, actions and toasts -----------------------------------------------------------------------
 
     openMenu(event) {
+        const button = event.currentTarget;
+
+        if (button.getAttribute('data-bs-toggle') === 'dropdown') {
+            // Bootstrap's data API toggles it
+            return;
+        }
+
         event.preventDefault();
         event.stopPropagation();
-        const button = event.currentTarget;
         const items = button.parentElement.querySelector('.hf-menu-items');
 
         if (this.webValue && window.matchMedia('(min-width: 992px)').matches) {
-            Dropdown.getOrCreateInstance(button, { popperConfig: (config) => ({ ...config, modifiers: [...(config.modifiers || []), { name: 'preventOverflow', options: { boundary: 'viewport', padding: 16 } }] }) }).toggle();
+            // From the first click on Bootstrap's own toggle (data-bs-toggle): an outside click and Escape close it
+            if (button.getAttribute('data-bs-toggle') !== 'dropdown') {
+                button.setAttribute('data-bs-toggle', 'dropdown');
+                Dropdown.getOrCreateInstance(button, { popperConfig: (config) => ({ ...config, modifiers: [...(config.modifiers || []), { name: 'preventOverflow', options: { boundary: 'viewport', padding: 16 } }] }) }).show();
+            }
 
             return;
         }

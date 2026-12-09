@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\HomeFeed;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\BackfillFeedEvents;
+use SpeedPuzzling\Web\MessageHandler\BackfillFeedEventsHandler;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
@@ -169,5 +171,126 @@ final class HomeFeedCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'A player blocked either way is listed.');
         self::assertStringNotContainsString(self::PRIVATE_NAME, $content, 'A private player is named.');
         self::assertStringNotContainsString(self::PRIVATE, $content, 'A private player\'s id is in the page.');
+    }
+
+    public function testAPrivateViewerSeesHerOwnCardsUnmasked(): void
+    {
+        $browser = self::createClient();
+        self::seedHomeFeed(self::getContainer(), [self::PRIVATE]);
+
+        TestingLogin::asPlayer($browser, self::PRIVATE);
+        $crawler = $browser->request('GET', '/en/hub/feed?chip=all');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(self::PRIVATE_NAME, (string) $browser->getResponse()->getContent(), 'A private player is masked on her own cards.');
+        self::assertCount(0, $crawler->filter('.hf-card-finish .hf-person .lb-avatar-private'));
+    }
+
+    public function testPhotosShowOnlyWhereTheResultShowsThemToOthers(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        self::seedHomeFeed(self::getContainer(), [self::BLOCKED]);
+
+        /** @var string $timeId */
+        $timeId = $database->fetchOne(
+            "SELECT solving_time_id FROM feed_event WHERE actor_id = :actor AND kind = 'finish' ORDER BY occurred_at DESC LIMIT 1",
+            ['actor' => self::BLOCKED],
+        );
+        $database->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/feed-canary.jpg' WHERE id = :id", ['id' => $timeId]);
+        $database->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ')', ['id' => $timeId]);
+        $database->executeStatement(
+            'INSERT INTO result_photo (id, puzzle_solving_time_id, path, position, created_at) VALUES (:photo, :id, :path, 0, ' . TestClock::SQL_NOW . ')',
+            ['photo' => Uuid::uuid7()->toString(), 'id' => $timeId, 'path' => 'players/feed-canary.jpg'],
+        );
+
+        TestingLogin::asPlayer($browser, self::STRANGER);
+        $crawler = $browser->request('GET', '/en/hub/feed?chip=photos');
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan(0, $crawler->filter('#feed-card-' . $this->feedEventOf($timeId) . ' img.hf-photo')->count(), 'A public photo is not shown - no canary.');
+
+        // "Finish photos" off: no big photo in All
+        $database->executeStatement(
+            "INSERT INTO feed_settings (player_id, updated_at, finishes_from, kinds, piece_buckets, hidden_player_ids, dismissed_beaten, seen_until_at, settings_version)
+            VALUES (:viewer, " . TestClock::SQL_NOW . ", 'everyone', '{\"photos\": false}', NULL, '[]', '{}', NULL, 1)",
+            ['viewer' => self::STRANGER],
+        );
+        $crawler = $browser->request('GET', '/en/hub/feed?chip=all');
+        self::assertCount(0, $crawler->filter('img.hf-photo'));
+
+        // Switched to private: the photos go for everybody else, at once
+        $database->executeStatement('UPDATE result_media SET photos_public = false WHERE puzzle_solving_time_id = :id', ['id' => $timeId]);
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $crawler = $browser->request('GET', '/en/hub/feed?chip=photos');
+        self::assertCount(0, $crawler->filter('img.hf-photo'), 'A private photo is shown.');
+    }
+
+    private function feedEventOf(string $timeId): string
+    {
+        $id = self::getContainer()->get(Connection::class)->fetchOne('SELECT id FROM feed_event WHERE solving_time_id = :id', ['id' => $timeId]);
+        self::assertIsString($id);
+
+        return $id;
+    }
+
+    public function testListingsAndRoundsKeepTheMarketplaceAndDraftRules(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $backfill = self::getContainer()->get(BackfillFeedEventsHandler::class);
+
+        for ($day = 0; $day < 60; $day++) {
+            $backfill(new BackfillFeedEvents(TestClock::now()->modify("-{$day} days")->format('Y-m-d')));
+        }
+
+        /** @var false|string $seller */
+        $seller = $database->fetchOne("SELECT actor_id FROM feed_event WHERE kind = 'listing' GROUP BY actor_id ORDER BY COUNT(*) DESC LIMIT 1");
+        self::assertIsString($seller, 'No listing rows - no canary.');
+        $viewer = $seller === self::STRANGER ? self::BYSTANDER : self::STRANGER;
+        $listings = static fn (string $html): int => substr_count($html, 'hf-card-listing');
+
+        TestingLogin::asPlayer($browser, $viewer);
+        $browser->request('GET', '/en/hub/feed?chip=market');
+        $shown = $listings((string) $browser->getResponse()->getContent());
+        self::assertGreaterThan(0, $shown, 'Market shows no listing - no canary.');
+
+        // Reserved: off the feed
+        $database->executeStatement(
+            "UPDATE sell_swap_list_item SET reserved = true WHERE id = (SELECT listing_id FROM feed_event WHERE kind = 'listing' AND actor_id = :seller LIMIT 1)",
+            ['seller' => $seller],
+        );
+        $browser->request('GET', '/en/hub/feed?chip=market');
+        self::assertSame($shown - 1, $listings((string) $browser->getResponse()->getContent()), 'A reserved listing is shown.');
+
+        // A marketplace-banned seller and a seller private to the viewer: none of theirs
+        $database->executeStatement('UPDATE player SET marketplace_banned = true WHERE id = :seller', ['seller' => $seller]);
+        $browser->request('GET', '/en/hub/feed?chip=market');
+        self::assertStringNotContainsString($seller, (string) $browser->getResponse()->getContent(), 'A banned seller is promoted.');
+        $database->executeStatement('UPDATE player SET marketplace_banned = false, is_private = true WHERE id = :seller', ['seller' => $seller]);
+        $browser->request('GET', '/en/hub/feed?chip=market');
+        self::assertStringNotContainsString($seller, (string) $browser->getResponse()->getContent(), 'A private seller is shown.');
+
+        // The seller never sees their own listings in the feed
+        $database->executeStatement('UPDATE player SET is_private = false WHERE id = :seller', ['seller' => $seller]);
+        TestingLogin::asPlayer($browser, $seller);
+        $browser->request('GET', '/en/hub/feed?chip=market');
+        $ownListing = $database->fetchOne("SELECT id FROM feed_event WHERE kind = 'listing' AND actor_id = :seller LIMIT 1", ['seller' => $seller]);
+        self::assertIsString($ownListing);
+        self::assertSame(0, substr_count((string) $browser->getResponse()->getContent(), 'feed-card-' . $ownListing), 'A seller is shown their own listing.');
+
+        // A round of a draft event is never shown
+        /** @var false|array{round_name: string, competition_id: string} $round */
+        $round = $database->fetchAssociative(
+            "SELECT cr.name AS round_name, fe.competition_id FROM feed_event fe JOIN competition_round cr ON cr.id = fe.competition_round_id WHERE fe.kind = 'round_results' LIMIT 1",
+        );
+
+        if ($round !== false) {
+            TestingLogin::asPlayer($browser, $viewer);
+            $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => $round['competition_id']]);
+            $browser->request('GET', '/en/hub/feed?chip=events');
+            self::assertResponseIsSuccessful();
+            $roundEvent = $database->fetchOne("SELECT id FROM feed_event WHERE kind = 'round_results' AND competition_id = :id LIMIT 1", ['id' => $round['competition_id']]);
+            self::assertIsString($roundEvent);
+            self::assertStringNotContainsString('feed-card-' . $roundEvent, (string) $browser->getResponse()->getContent(), 'A draft event\'s round is shown.');
+        }
     }
 }

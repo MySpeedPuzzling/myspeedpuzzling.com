@@ -106,13 +106,15 @@ final class PuzzledGateTest extends WebTestCase
                 'off' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
                 'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
             ],
+            // dark until the flag is on, for everybody but an admin's session (the read-only share step of an `?as=`
+            // preview, PuzzledFeature::isCardServedTo() - `private, no-store` while dark)
             "a player's own Story, signed: dark until the flag is on, for everybody" => [
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
                 'card' => ['owner' => PlayerFixture::PLAYER_REGULAR, 'variant' => 'story', 'version' => 'signed'],
                 'shared_when_on' => true,
-                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
                 'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
             ],
             "the admin's own Story in another style, signed" => [

@@ -101,7 +101,10 @@ export default class PuzzledShareController extends Controller {
         }
 
         this.imageUrlValue = url;
-        this.saveTarget.href = url;
+        // An admin's preview has no buttons (_share_buttons.html.twig): the chips still switch the card
+        if (this.hasSaveTarget) {
+            this.saveTarget.href = url;
+        }
         this.file = null;
         this.blob = null;
         this.loading = null;
@@ -452,6 +455,10 @@ export default class PuzzledShareController extends Controller {
     }
 
     render() {
+        if (!this.hasShareTarget) {
+            return;
+        }
+
         const sharing = this.mode === 'share';
         this.show(this.shareTarget, sharing);
         this.show(this.saveTarget, !sharing);

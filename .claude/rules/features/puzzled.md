@@ -45,7 +45,8 @@ the doc and this file when behaviour changes.
   `HtmlEscapingCanaryTest`.
 - **Card URLs are signed** (`PuzzledCardSignature`) because the apps' `share` bridge downloads the image **without
   cookies** - the URL must say whose card it is and prove the server issued it. Only the owner gets them
-  (`puzzled_card_urls()` is null for anybody else, an admin's `?as=` preview included). The controller rebuilds the
+  (`puzzled_card_urls()` is null for anybody else) - except an admin's `?as=` preview (`preview` argument: card and
+  chips read-only, never a button; served to an admin's session, `PuzzledFeature::isCardServedTo()`). The controller rebuilds the
   facts on every request: an outdated version is a 404 even when the file is still kept (a player who went private
   never keeps their name on an old card). Cache: `public, max-age=3600` only with the flag on, never immutable;
   `private, no-store` while dark.
@@ -65,6 +66,7 @@ the doc and this file when behaviour changes.
 
 - `PuzzledFeature` (`src/Services/Puzzled/`): `isVisibleTo(?PlayerProfile)` = admin, or flag on and signed in;
   `isOwnCardServed($owner)` = flag on, or the card's owner is an admin (decided by the owner, never the session);
+  `isCardServedTo($owner)` = that, or an admin's session (the preview's share step; `private, no-store` while dark);
   `isOn()`, `isAdmin()`; `isPublicPageVisible()` has no caller (the public page is not built).
 - `puzzled_story` `GET /{_locale}/puzzled/2026` (`PuzzledStoryController`): always the signed-in player's own year;
   flag on + guest → sign-in and back. `?as={code}` = an admin's read-only preview (404 for anybody else before the code
@@ -160,7 +162,7 @@ the doc and this file when behaviour changes.
   (swatch + short label, scrolls sideways inside that column when too wide; covers only with a cover picture, else light is the default), ONE primary button (apps →
   the `share` bridge, falling back to the web buttons; web with file sharing → prefetch on slide show,
   `navigator.share`; else Save image), Copy image + Copy link side by side (the site's address only - the story URL
-  is personal), Watch again + Close as a quiet text row. Never in a preview (that keeps the tumbling pieces).
+  is personal), Watch again + Close as a quiet text row. A preview: card + chips + the note "sharing is off", no button.
 
 ## Emblems
 

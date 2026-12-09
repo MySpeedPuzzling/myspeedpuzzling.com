@@ -201,7 +201,12 @@ final class PuzzledStoryControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testTheAdminPreviewHasNothingToShare(): void
+    /**
+     * An admin's preview shows the previewed player's card and style chips read-only (Jan 2026-12-09) - no Share,
+     * Save or Copy, no phone code; the card images are served to an admin's session only, never to the player's
+     * signature alone while the feature is dark
+     */
+    public function testTheAdminPreviewShowsTheCardButNothingToShare(): void
     {
         $playerId = YearRecapSeeding::player($this->database, 'storypreview');
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-05-05 10:00:00', seconds: 5400);
@@ -209,9 +214,28 @@ final class PuzzledStoryControllerTest extends WebTestCase
         $crawler = $this->adminPreviewOf('storypreview');
 
         self::assertCount(1, $crawler->filter('[data-testid="puzzled-admin-preview"]'));
-        self::assertCount(0, $crawler->filter('[data-testid="puzzled-share"]'));
-        self::assertStringNotContainsString('/puzzled/2026/card/', (string) $this->browser->getResponse()->getContent());
+        $share = $crawler->filter('[data-testid="puzzled-share"]');
+        self::assertCount(1, $share);
+        self::assertGreaterThan(1, $crawler->filter('[data-testid="puzzled-card-styles"] input[type=radio]')->count());
+        self::assertCount(1, $crawler->filter('[data-testid="puzzled-share-preview-note"]'));
+        self::assertCount(0, $crawler->filter('[data-puzzled-share-target="share"], [data-puzzled-share-target="save"], [data-puzzled-share-target="copyImage"], [data-puzzled-share-target="copyLink"]'));
         self::assertCount(0, $crawler->filter('.pz-qr'));
+
+        $url = (string) $share->attr('data-puzzled-share-image-url-value');
+        self::assertStringContainsString('/puzzled/2026/card/story/', $url);
+
+        $this->browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no-store', (string) $this->browser->getResponse()->headers->get('Cache-Control'));
+
+        // Without the admin's session (the apps' share bridge fetches without cookies) the dark card is no card
+        self::ensureKernelShutdown();
+        $this->browser = self::createClient();
+        $this->browser->request('GET', $url);
+        self::assertResponseStatusCodeSame(404);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', $url);
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testTheOwnStoryHasTheShareButtonsAndThePhoneCode(): void

@@ -19057,6 +19057,7 @@ puzzled:
         save: "Enregistrer l’image"
         copy_image: "Copier l’image"
         copy_link: "Copier le lien"
+        preview_off: "Aperçu admin - le partage est désactivé."
         copied_image: "Image copiée"
         copied_link: "Lien copié"
         failed: "Cela n’a pas fonctionné ici. Essayez plutôt Enregistrer l’image."

@@ -19327,6 +19327,7 @@ puzzled:
         save: "Save image"
         copy_image: "Copy image"
         copy_link: "Copy link"
+        preview_off: "Admin preview - sharing is off."
         copied_image: "Image copied"
         copied_link: "Link copied"
         failed: "That did not work here. Try Save image instead."

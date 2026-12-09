@@ -24,7 +24,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * player picked (PuzzledCardStyle) and the language of the URL. The `{version}` carries the owner and the server's signature (PuzzledCardSignature) - the apps' share bridge
  * fetches it WITHOUT cookies, so the session is never asked: who may get it is decided by the card's owner alone
  * (PuzzledFeature::isOwnCardServed() - while the flag is off only an admin's own card, a non-admin's card is a 404 even
- * with a valid signature). Any part changed, an old card version, the wrong extension: 404. A GET never computes a
+ * with a valid signature) - or by an admin's session, for the read-only share step of an `?as=` preview
+ * (PuzzledFeature::isCardServedTo()). Any part changed, an old card version, the wrong extension: 404. A GET never computes a
  * recap (the story did): the card shows what the story showed. The facts are read on every request and an outdated
  * URL is a 404 even when its file is still kept (a player who went private never keeps their name on an old card).
  *
@@ -71,7 +72,7 @@ final class PuzzledCardController extends AbstractController
         // PlayerNotFound is a 404 itself
         $owner = $this->getPlayerProfile->byId($signed['playerId']);
 
-        if ($this->puzzledFeature->isOwnCardServed($owner) === false) {
+        if ($this->puzzledFeature->isCardServedTo($owner) === false) {
             throw new NotFoundHttpException();
         }
 

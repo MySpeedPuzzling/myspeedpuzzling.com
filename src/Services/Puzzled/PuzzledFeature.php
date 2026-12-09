@@ -47,6 +47,17 @@ readonly final class PuzzledFeature
     }
 
     /**
+     * Whether this request gets a player's card image: the owner's rule (isOwnCardServed()) or an admin's session - an
+     * admin's `?as=` preview shows the previewed player's cards read-only (Jan 2026-12-09: the share step is part of
+     * what an admin checks). Safe for caches: while the flag is off a card answers `private, no-store`; once it is on,
+     * every owner's card is served anyway.
+     */
+    public function isCardServedTo(PlayerProfile $owner): bool
+    {
+        return $this->isOwnCardServed($owner) || $this->isAdmin();
+    }
+
+    /**
      * The opt-in public page of a player (and its cards): while the flag is on, or to an admin. Whether the owner
      * opted in and whether their profile allows it is the page's own check on top.
      */

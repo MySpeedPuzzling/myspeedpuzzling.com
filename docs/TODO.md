@@ -108,7 +108,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Most recent first (Jan reverted "Balanced" the same day): a week of `feed_daily_stats` (pages read, cards by kind)
   before any new ordering idea; the replay command prints cards per day
 - [ ] First page under 150 ms total / 60 ms DB (measured 163 ms TTFB p50 with "Balanced"; re-measure most recent first)
-- [ ] Earlier days' highlights: still picked by weight - decide whether they should also be most recent first
+- [x] Earlier days: complete, most recent first, grouped like the 24 hours (Jan 2026-12-09, `ranking.md` "Earlier days
+  complete"); the web loads a week of them by itself, then "Show more"
+- [x] Group rows load on open (busy cards, puzzle groups of 4+ - `ranking.md` "Group rows load on open")
+- [ ] Drop the partial index `custom_feed_event_big` (`weight >= 2`): only the earlier days' highlights read it (a
+  migration, Jan's call; also `docs/database-indexes.md` and `tests/bootstrap.php`)
+- [ ] A signed-in first-page measurement on production (Jan's browser, 25 runs) after most recent first + lazy group rows
 
 ## Home feed + Community (`docs/features/home-feed/README.md`, decided 2026-12-08)
 

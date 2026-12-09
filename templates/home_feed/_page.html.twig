@@ -1,12 +1,13 @@
-{# One page of the feed: its cards, then where the next one starts (home_feed_controller.js). The web loads the first
-   24 hours by itself, then "Show more" per earlier day so the footer can be reached (D19); the apps are endless. #}
+{# One page of the feed: its cards, then where the next one starts (home_feed_controller.js). Endless (Jan 2026-12-09):
+   the 24 hours and the earlier days load by themselves; on the web past a week of earlier days each page waits for
+   "Show more", so the footer can be reached (HomeFeedReader::ENDLESS_EARLIER_DAYS); the apps are endless. #}
 {{ include('home_feed/_cards.html.twig', {cards: feed_page.cards, feed_chip: feed_chip}) }}
 {% if feed_page.nextCursor is not null %}
     {# Once the caught-up marker is placed (or the seen mark passed), the next pages say so: never a second marker #}
     {# `page`: the next page's number, for the feed's statistics only (feed_daily_stats) - never in the cursor #}
     {% set next_url = path('hub_feed_page', {chip: feed_chip.value, cursor: feed_page.nextCursor.toString, seen: feed_page.markerSettled ? 'done' : feed_seen|default(''), page: feed_page_number|default(1) + 1}) %}
-    <div class="hf-next" data-home-feed-target="next" data-url="{{ next_url }}" data-manual="{{ is_web() and feed_page.earlier ? 'true' : 'false' }}">
-        {% if is_web() and feed_page.earlier %}
+    <div class="hf-next" data-home-feed-target="next" data-url="{{ next_url }}" data-manual="{{ is_web() and feed_page.showMore ? 'true' : 'false' }}">
+        {% if is_web() and feed_page.showMore %}
             <a class="btn btn-outline-primary hf-show-more" href="{{ next_url }}" data-action="home-feed#loadNext" data-turbo="false">{{ 'home_feed.show_more'|trans }}</a>
         {% else %}
             {# Fixed height, below the fold: appears after 300 ms of waiting, never shifts what is seen #}

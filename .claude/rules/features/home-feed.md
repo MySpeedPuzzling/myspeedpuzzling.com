@@ -71,8 +71,15 @@ behaviour changes.
   (`FeedCursor::$pageMark`), 25 cards or 150 rows a page: no card twice or skipped. Infinite scroll: the sentinel
   `.hf-next` is observed 1.5 screens ahead, `fetchText()` loads the fragment (missing until 2026-12-09 - scrolling never
   loaded; `HomeFeedNewItemsScriptTest`). No cache
-  for a signed-in viewer. Then one earlier local day per page (`FeedAssembler::earlierDay()`, `highlightsOnly`,
-  ≤ 12 cards); other chips one card a row, 25 a page (Following scans 30 days). One caught-up marker (before the first card at or
+  for a signed-in viewer. **Earlier days** (Jan 2026-12-09, `ranking.md` "Earlier days complete"): each local day
+  complete, read whole under the same mark, grouped by the same planner, paged by the same card keyset (cursor: a day's
+  start = edge + `LAST_ID`, a card = moment + first row id; the window is `>= windowEdge()`, a day `< ` it), its header
+  on its first page; an empty day = one probe to the next row's day. Endless: the web waits for "Show more"
+  (`FeedPage::$showMore`) only past a week of earlier days (`ENDLESS_EARLIER_DAYS`, D19 replaced); the apps never.
+  **Group rows load on open**: a busy card / puzzle group of 4+ (`FeedCard::opensLater()`) holds a lazy `turbo-frame`
+  in its closed `<details>` (`_group_body.html.twig`, placeholder rows built like the rows - no jump), loaded from
+  `hub_feed_group` (the rows' feed_event ids in the URL, `FeedRowIds`, read again through every All condition,
+  `FeedQuery::$ids`; a canary surface). Other chips one card a row, 25 a page (Following scans 30 days). One caught-up marker (before the first card at or
   under the seen mark; else at 24 h), settled once across pages (`seen=done`); it marks where
   the part seen before this visit starts and only moves with that mark. Nothing after the mark (own rows aside) =
   "Nothing new since your last visit" instead of the "Since" line, no marker, `seen=done` for every later read (the pill
@@ -108,5 +115,5 @@ behaviour changes.
   `#home-feed` is the held block of the class B route (`data-live-ignore` - the morph keeps chips, pages and scroll; new
   rows only via "↑ N new"), Customize is `NativePathConfiguration::FEED_SETTINGS_ROUTES` (modal, default detent, no
   pull-to-refresh), Done → `/refresh_historical_location`. Web: chips + left list / right rail from 992 / 1200 px,
-  Customize in `modal-frame`, "Show more" for earlier days (D19). Card ids are feed_event ids or hour+puzzle keys -
+  Customize in `modal-frame`, "Show more" past a week of earlier days (D19 replaced). Card ids are feed_event ids or hour+puzzle keys -
   never a player id. Statement budget pinned in `HomeFeedActionsTest`.

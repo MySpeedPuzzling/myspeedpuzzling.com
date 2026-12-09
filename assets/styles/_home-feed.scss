@@ -1235,6 +1235,14 @@ $hf-chips-fade: 28px;
     }
 }
 
+// A group's rows still on their way (_group_body.html.twig): built like the rows, so of their height; quiet, no animation
+.hf-compact-placeholder-thumb {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: $border-radius-sm;
+}
+
 .hf-compact-main {
     display: flex;
     flex: 1 1 auto;

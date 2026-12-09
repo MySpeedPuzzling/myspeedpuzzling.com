@@ -35,9 +35,9 @@ use SpeedPuzzling\Web\Value\TimezoneIdentifier;
  * (GetHomeFeedRows::candidates()) grouped by FeedPlanner (a player's session, one puzzle's finishes - PHP only), then
  * the page's rows in full for its cards (GetHomeFeedRows::pageRead()). A page is a keyset over the cards (25, ≤ 150
  * rows); its cursor keeps the last card's moment and first row id and the page mark, so every page groups the same
- * rows - no card twice, none skipped. Then one
- * earlier day per page as highlights; every other chip reads 25 rows a page, at most 30 days back (Following) or the
- * whole 90-day log.
+ * rows - no card twice, none skipped. Earlier days (Jan 2026-12-09) the same way: each local day complete, newest first,
+ * grouped by the same planner, paged by the same keyset under the same mark, a header on top of each. Every other chip
+ * reads 25 rows a page, at most 30 days back (Following) or the whole 90-day log.
  */
 readonly final class HomeFeedReader
 {
@@ -46,7 +46,11 @@ readonly final class HomeFeedReader
     public const int CHIP_PAGE_ROWS = 25;
     public const int FILTERED_SCAN_DAYS = 30;
     public const int LOG_DAYS = 90;
-    private const int MAX_EMPTY_DAYS_SKIPPED = 6;
+    // Days read in one earlier-day request before an empty page hands on (each empty one is followed by one probe)
+    private const int MAX_DAYS_A_PAGE = 3;
+    // The web loads earlier days by itself this many days back, then waits for "Show more" so the footer can be reached
+    // (replaces D19's "Show more" after 24 h - Jan 2026-12-09, an endless feed); the apps are endless to the log's end
+    public const int ENDLESS_EARLIER_DAYS = 7;
     private const int BEAT_CARDS = 3;
     // The pill counts up to this many and then says "99+"
     public const int NEW_COUNT_CAP = 100;
@@ -86,15 +90,25 @@ readonly final class HomeFeedReader
             return $this->chipPage($viewer, $chip, $cursor, $preferences, $followedIds, $now);
         }
 
-        $dayAgo = $now->modify('-' . self::RECENT_HOURS . ' hours');
-
-        // A planned page's cursor carries its page mark; one without it is an earlier day (or a tab from before the
-        // ranking, whose cursor still lies within the day: planned again from a fresh mark, under its moment)
-        if ($cursor === null || $cursor->pageMark !== null || $cursor->occurredAt > $dayAgo) {
-            return $this->recentPage($viewer, $cursor, $preferences, $followedIds, $seenUntil, $now, $markerSettled);
+        if ($cursor !== null && $this->isEarlierDay($cursor, $now)) {
+            return $this->earlierDayPage($viewer, $cursor, $preferences, $followedIds, $now);
         }
 
-        return $this->earlierDayPage($viewer, $cursor, $preferences, $followedIds, $now);
+        return $this->recentPage($viewer, $cursor, $preferences, $followedIds, $seenUntil, $now, $markerSettled);
+    }
+
+    /**
+     * Is the cursor past the 24 hours: an earlier day's start (the edge where the day above ended, LAST_ID) or a card of
+     * one (under the window's edge of its mark). A cursor without a mark is a tab from before: past 24 hours an earlier
+     * day, else planned again from a fresh mark, under its moment.
+     */
+    private function isEarlierDay(FeedCursor $cursor, DateTimeImmutable $now): bool
+    {
+        if ($cursor->pageMark === null) {
+            return $cursor->occurredAt <= $now->modify('-' . self::RECENT_HOURS . ' hours');
+        }
+
+        return $cursor->id === self::LAST_ID || $cursor->occurredAt < $this->windowEdge($this->pageMark($cursor, $now));
     }
 
     /**
@@ -132,6 +146,50 @@ readonly final class HomeFeedReader
 
         // Ids the merged cards replace, so the controller can take the old ones off the list
         return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($candidates[0] ?? null, $now, $mark), replaces: $merged['replaces']);
+    }
+
+    /**
+     * A group card's rows, opened (hub_feed_group): the given ids read again through every condition of the All chip
+     * (blocks, privacy, verification, mutes - live), within the log, in the card's order. A row gone or hidden since the
+     * card was shown is left out; an id the viewer may not see brings nothing.
+     *
+     * @param list<string> $ids
+     * @return list<FeedRow>
+     */
+    public function groupRows(null|PlayerProfile $viewer, FeedPreferences $preferences, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $query = $this->query($viewer, FeedChip::All, $preferences, null, null, $this->clock->now()->modify('-' . self::LOG_DAYS . ' days'), count($ids));
+        $query = new FeedQuery(
+            viewerId: $query->viewerId,
+            viewerCountry: $query->viewerCountry,
+            followedIds: $query->followedIds,
+            chip: $query->chip,
+            preferences: $query->preferences,
+            before: null,
+            after: null,
+            notBefore: $query->notBefore,
+            limit: $query->limit,
+            ids: $ids,
+        );
+        $rows = [];
+
+        foreach ($this->getHomeFeedRows->pageRead($query, shareable: false)['rows'] as $row) {
+            $rows[$row->id] = $row;
+        }
+
+        $ordered = [];
+
+        foreach ($ids as $id) {
+            if (isset($rows[$id])) {
+                $ordered[] = $rows[$id];
+            }
+        }
+
+        return $ordered;
     }
 
     /**
@@ -316,7 +374,7 @@ readonly final class HomeFeedReader
             cards: $cards,
             // The next page starts under this page's last card, with the same mark; after the window, the earlier days
             nextCursor: $reachedDayEdge || $page['last'] === null
-                ? new FeedCursor($windowStart, self::LAST_ID)
+                ? new FeedCursor($windowStart, self::LAST_ID, $mark)
                 : new FeedCursor($page['last']->at, $page['last']->firstRowId(), $mark),
             topCursor: $cursor === null ? self::topCursor($candidates[0] ?? null, $now, $mark) : null,
             markerSettled: $markerSettled,
@@ -330,10 +388,20 @@ readonly final class HomeFeedReader
      */
     private function windowQuery(null|PlayerProfile $viewer, FeedPreferences $preferences, string $mark): FeedQuery
     {
-        $anchor = min(self::momentOf($mark), $this->clock->now());
-        $query = $this->query($viewer, FeedChip::All, $preferences, null, null, $anchor->modify('-' . self::RECENT_HOURS . ' hours'), self::WINDOW_ROWS);
+        $query = $this->query($viewer, FeedChip::All, $preferences, null, null, $this->windowEdge($mark), self::WINDOW_ROWS);
 
         return self::withMark($query, $mark);
+    }
+
+    /**
+     * Where a reading's 24 hours start, in whole seconds (as the statement compares): rows at or after it are the
+     * window's, rows before it the earlier days' - every row in exactly one of them
+     */
+    private function windowEdge(string $mark): DateTimeImmutable
+    {
+        $start = min(self::momentOf($mark), $this->clock->now())->modify('-' . self::RECENT_HOURS . ' hours');
+
+        return new DateTimeImmutable($start->format('Y-m-d H:i:s'), new DateTimeZone('UTC'));
     }
 
     /**
@@ -374,7 +442,6 @@ readonly final class HomeFeedReader
             after: $query->after,
             notBefore: $query->notBefore,
             limit: $query->limit,
-            highlightsOnly: $query->highlightsOnly,
             writtenAfterId: $query->writtenAfterId,
             upToId: $mark,
         );
@@ -505,45 +572,111 @@ readonly final class HomeFeedReader
     }
 
     /**
+     * An earlier day of the All chip, complete and most recent first (Jan 2026-12-09): the viewer's local day read whole
+     * under the reading's mark, grouped by FeedPlanner as the 24 hours are, and paged by the same keyset over its cards
+     * (25 cards or 150 rows). The first page of a day opens with its header. The first earlier day ends where the
+     * window starts. A day with nothing to show is skipped by one probe - the newest row under it, over the rest of the
+     * log - so a quiet stretch (or a narrow "Finishes from") never gives a run of empty pages. A page never runs into
+     * the next day: the day after is the next page.
+     *
      * @param list<string> $followedIds
      */
     private function earlierDayPage(null|PlayerProfile $viewer, FeedCursor $cursor, FeedPreferences $preferences, array $followedIds, DateTimeImmutable $now): FeedPage
     {
         $zone = self::zoneOf($viewer);
         $logStart = $now->modify('-' . self::LOG_DAYS . ' days');
-        $before = $cursor;
+        $mark = $this->pageMark($cursor, $now);
+        $windowEdge = $this->windowEdge($mark);
+        $context = null;
 
-        for ($skipped = 0; $skipped <= self::MAX_EMPTY_DAYS_SKIPPED; $skipped++) {
-            $day = FeedAssembler::localDay($before->occurredAt->modify('-1 second'), $zone);
-            $dayStart = $day->setTimezone(new DateTimeZone('UTC'));
-
-            if ($before->occurredAt <= $logStart) {
-                break;
-            }
-
-            $notBefore = $dayStart < $logStart ? $logStart : $dayStart;
-            $rows = $this->getHomeFeedRows->page($this->query($viewer, FeedChip::All, $preferences, $before, null, $notBefore, self::SLICE_ROWS, highlightsOnly: true));
-            $cards = $this->assembler->earlierDay($day, $rows, $viewer?->playerId, $followedIds, $preferences);
-            $next = new FeedCursor($notBefore, self::LAST_ID);
-
-            if ($cards !== []) {
-                return new FeedPage(cards: $cards, nextCursor: $notBefore > $logStart ? $next : null, topCursor: null, earlier: true);
-            }
-
-            $before = $next;
+        // A day's start: everything under the edge where the page above ended. A card of a day: the rest of its day
+        // under that card (the day's end, or the window's edge on the first earlier day)
+        if ($cursor->id === self::LAST_ID) {
+            $upper = min($cursor->occurredAt, $windowEdge);
+            $after = null;
+        } else {
+            $upper = min(FeedAssembler::localDay($cursor->occurredAt, $zone)->modify('+1 day')->setTimezone(new DateTimeZone('UTC')), $windowEdge);
+            $after = $cursor;
         }
 
-        if ($before->occurredAt > $logStart) {
+        for ($days = 0; $days < self::MAX_DAYS_A_PAGE && $upper > $logStart; $days++) {
+            $day = FeedAssembler::localDay($upper->modify('-1 second'), $zone);
+            $dayStart = $day->setTimezone(new DateTimeZone('UTC'));
+            $notBefore = $dayStart < $logStart ? $logStart : $dayStart;
+            // (moment, id) under (upper, the smallest id): the rows strictly before the edge
+            $query = self::withMark($this->query($viewer, FeedChip::All, $preferences, new FeedCursor($upper, self::FIRST_ID), null, $notBefore, self::WINDOW_ROWS), $mark);
+            $candidates = $this->getHomeFeedRows->candidates($query, firstPage: false)['rows'];
+            $cards = [];
+            $last = null;
+            $more = false;
+
+            if ($candidates !== []) {
+                $context ??= $this->planContext($viewer, $preferences, $followedIds);
+                $page = $this->planner->plan($candidates, $context)->page($after?->occurredAt, $after?->id, FeedAssembler::CARDS_PER_PAGE);
+                $cards = $this->hydrate($page['cards'], $query, $after === null ? $upper : $after->occurredAt, $context);
+                $last = $page['last'];
+                $more = $page['more'];
+            }
+
+            $next = $more && $last !== null
+                ? new FeedCursor($last->at, $last->firstRowId(), $mark)
+                : ($notBefore > $logStart ? new FeedCursor($notBefore, self::LAST_ID, $mark) : null);
+
+            if ($cards === [] && $more === false) {
+                // Nothing (left) to show on this day: on to the day of the newest row under it, if the log has one
+                $probe = $this->getHomeFeedRows->candidates(
+                    self::withMark($this->query($viewer, FeedChip::All, $preferences, new FeedCursor($notBefore, self::FIRST_ID), null, $logStart, 1), $mark),
+                    firstPage: false,
+                )['rows'][0] ?? null;
+                $upper = $probe === null
+                    ? $logStart
+                    : min(FeedAssembler::localDay($probe->occurredAt, $zone)->modify('+1 day')->setTimezone(new DateTimeZone('UTC')), $notBefore);
+                $after = null;
+
+                continue;
+            }
+
+            if ($after === null) {
+                array_unshift($cards, new FeedCard(
+                    type: FeedCard::EARLIER_DAY,
+                    domId: 'feed-day-' . $day->format('Y-m-d'),
+                    at: $day,
+                    extra: [
+                        'records' => count(array_filter($candidates, static fn (FeedCandidate $row): bool => $row->facts->isRecordType())),
+                        'photos' => count(array_filter($candidates, static fn (FeedCandidate $row): bool => $row->hasPhoto)),
+                        'finishes' => count(array_filter($candidates, static fn (FeedCandidate $row): bool => $row->isFinish())),
+                    ],
+                ));
+            }
+
+            if ($next === null) {
+                $cards[] = new FeedCard(type: FeedCard::END, domId: 'feed-end', at: $logStart, extra: ['following' => false]);
+            }
+
+            return new FeedPage(cards: $cards, nextCursor: $next, topCursor: null, showMore: self::waitsForTap($next, $windowEdge));
+        }
+
+        if ($upper > $logStart) {
             // A long quiet stretch: the next page goes on from there
-            return new FeedPage(cards: [], nextCursor: $before, topCursor: null, earlier: true);
+            $next = new FeedCursor($upper, self::LAST_ID, $mark);
+
+            return new FeedPage(cards: [], nextCursor: $next, topCursor: null, showMore: self::waitsForTap($next, $windowEdge));
         }
 
         return new FeedPage(
             cards: [new FeedCard(type: FeedCard::END, domId: 'feed-end', at: $logStart, extra: ['following' => false])],
             nextCursor: null,
             topCursor: null,
-            earlier: true,
         );
+    }
+
+    /**
+     * The web loads earlier days by itself for ENDLESS_EARLIER_DAYS days under the window, then each next page waits for
+     * "Show more" (the footer stays reachable); the apps never wait
+     */
+    private static function waitsForTap(null|FeedCursor $next, DateTimeImmutable $windowEdge): bool
+    {
+        return $next !== null && $next->occurredAt < $windowEdge->modify('-' . self::ENDLESS_EARLIER_DAYS . ' days');
     }
 
     /**
@@ -613,7 +746,7 @@ readonly final class HomeFeedReader
         return $cards;
     }
 
-    private function query(null|PlayerProfile $viewer, FeedChip $chip, FeedPreferences $preferences, null|FeedCursor $before, null|FeedCursor $after, DateTimeImmutable $notBefore, int $limit, bool $highlightsOnly = false): FeedQuery
+    private function query(null|PlayerProfile $viewer, FeedChip $chip, FeedPreferences $preferences, null|FeedCursor $before, null|FeedCursor $after, DateTimeImmutable $notBefore, int $limit): FeedQuery
     {
         return new FeedQuery(
             viewerId: $viewer?->playerId,
@@ -625,7 +758,6 @@ readonly final class HomeFeedReader
             after: $after,
             notBefore: $notBefore,
             limit: $limit,
-            highlightsOnly: $highlightsOnly,
         );
     }
 

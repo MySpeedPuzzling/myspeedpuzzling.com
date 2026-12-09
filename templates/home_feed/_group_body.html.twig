@@ -1,0 +1,27 @@
+{#
+    The body of a group card's <details> (docs/features/home-feed/ranking.md "Group rows load on open"): a group of 4+
+    finishes loads its rows when it is opened - a lazy frame inside the closed <details> is not in view until then
+    (HomeFeedGroupController, the rows' feed_event ids in the URL, read again through every condition). Until they come
+    a quiet placeholder of their height holds the place - one line per row to come, built like the rows (a busy player's
+    puzzles: picture, name line and sub line; a puzzle's people: one person line), so its height follows the rows' at
+    every font size and nothing jumps when they arrive; no spinner. The
+    frame targets the whole page (the rows' puzzle and player links navigate it; a time opens in the modal). Apps:
+    `#home-feed` is the held block (data-live-ignore) and a `turbo-frame[src]` is never morphed (native_page_refresh.js).
+#}
+{% if card.opensLater %}
+    {% set frame_id = card.domId ~ '-rows' %}
+    {% set people_rows = card.type == 'puzzle_group' %}
+    <turbo-frame id="{{ frame_id }}" class="d-block" target="_top" loading="lazy" src="{{ path('hub_feed_group', {type: card.type, frame: frame_id, rows: card.rowKeys}) }}">
+        <ul class="hf-compact-list" aria-hidden="true">
+            {% for i in 1..min(card.bodyLines, 60) %}
+                {% if people_rows %}
+                    <li class="hf-compact"><span class="hf-compact-main hf-compact-people"><span class="placeholder col-5">&nbsp;</span></span></li>
+                {% else %}
+                    <li class="hf-compact hf-compact-with-thumb"><span class="hf-compact-placeholder-thumb placeholder"></span><span class="hf-compact-main"><span class="hf-compact-title"><span class="placeholder col-7">&nbsp;</span></span><span class="hf-compact-sub"><span class="placeholder col-4">&nbsp;</span></span></span></li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </turbo-frame>
+{% else %}
+    {{ include('home_feed/_group_rows.html.twig', {card: card}) }}
+{% endif %}

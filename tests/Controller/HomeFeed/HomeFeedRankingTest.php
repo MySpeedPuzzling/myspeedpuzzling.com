@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\HomeFeed;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\BackfillFeedEvents;
+use SpeedPuzzling\Web\MessageHandler\BackfillFeedEventsHandler;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedCard;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPage;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPreferences;
+use SpeedPuzzling\Web\Services\HomeFeed\FeedAssembler;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
@@ -112,6 +116,131 @@ final class HomeFeedRankingTest extends WebTestCase
         $new = $reader->newerPage($viewer, FeedChip::All, $first->topCursor, $preferences);
         self::assertSame([$lateEvent], self::rowIds($new));
         self::assertNotSame($first->topCursor->id, $new->topCursor?->id, 'The pill moves the top');
+
+        TestingViewer::signOut($container);
+    }
+
+    public function testEarlierDaysAreCompleteMostRecentFirstGroupedAndPagedOnce(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        /** @var list<string> $puzzles */
+        $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle ORDER BY id LIMIT 40');
+        $players = [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES];
+        $inserted = [];
+
+        // 70 finishes of three players 31 minutes apart over the three days before the 24 hours (no session, no puzzle
+        // group: every one a card of its own) - more than two pages of earlier days
+        for ($i = 0; $i < 70; $i++) {
+            $inserted[] = self::insertFeedTime($container, $players[$i % 3], $puzzles[$i % 30], 2000 + $i, 24 * 60 + 7 + 31 * $i);
+        }
+
+        // A session of 4 on the day before yesterday (one busy card) and one puzzle finished by three people (a group)
+        for ($i = 0; $i < 4; $i++) {
+            $inserted[] = self::insertFeedTime($container, self::VIEWER, $puzzles[31 + $i], 2900 + $i, 50 * 60 + 3 + 6 * $i);
+        }
+
+        foreach ($players as $index => $player) {
+            $inserted[] = self::insertFeedTime($container, $player, $puzzles[39], 3100 + $index, 60 * 60 + 4 + 9 * $index);
+        }
+
+        self::backfillHomeFeed($container);
+        $handler = $container->get(BackfillFeedEventsHandler::class);
+
+        for ($day = 2; $day <= 4; $day++) {
+            $handler(new BackfillFeedEvents(TestClock::now()->modify("-{$day} days")->format('Y-m-d')));
+        }
+
+        /** @var array<string, string> $events solving time id => feed_event id */
+        $events = $database->fetchAllKeyValue('SELECT solving_time_id, id FROM feed_event WHERE solving_time_id IN (:ids)', ['ids' => $inserted], ['ids' => ArrayParameterType::STRING]);
+        self::assertCount(count($inserted), $events);
+
+        TestingViewer::signIn($container, self::VIEWER);
+        $viewer = $container->get(GetPlayerProfile::class)->byId(self::VIEWER);
+        $reader = $container->get(HomeFeedReader::class);
+        $preferences = new FeedPreferences();
+        $zone = HomeFeedReader::zoneOf($viewer);
+
+        $page = $reader->page($viewer, FeedChip::All, null, $preferences, null);
+        $windowEdge = TestClock::now()->modify('-24 hours');
+        $cards = [];
+        $late = null;
+        $pages = 1;
+
+        while ($page->nextCursor !== null && $pages < 40) {
+            $cursor = $page->nextCursor;
+            $page = $reader->page($viewer, FeedChip::All, $cursor, $preferences, null);
+            // The web loads a week of earlier days by itself, then waits for "Show more"
+            self::assertSame($page->nextCursor !== null && $page->nextCursor->occurredAt < $windowEdge->modify('-' . HomeFeedReader::ENDLESS_EARLIER_DAYS . ' days'), $page->showMore);
+            self::assertLessThanOrEqual(FeedAssembler::CARDS_PER_PAGE + 2, count($page->cards));
+            $cards = [...$cards, ...$page->cards];
+            $pages++;
+
+            // A row written after the first earlier page was read, deep inside an earlier day: never on a later page
+            if ($late === null && $page->cards !== [] && $page->cards[0]->type === FeedCard::EARLIER_DAY) {
+                $late = self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzles[38], 2222, 60 * 60 + 30);
+                $handler(new BackfillFeedEvents(TestClock::now()->modify('-2 days')->format('Y-m-d')));
+                $handler(new BackfillFeedEvents(TestClock::now()->modify('-3 days')->format('Y-m-d')));
+            }
+        }
+
+        self::assertLessThan(40, $pages, 'The cursors never end.');
+        self::assertNotNull($late);
+        self::assertSame(FeedCard::END, $cards[count($cards) - 1]->type, 'The log ends with its end');
+
+        $earlier = array_values(array_filter($cards, static fn (FeedCard $card): bool => $card->row !== null || $card->rows !== []));
+        $ids = [];
+
+        foreach ($earlier as $card) {
+            foreach ($card->row !== null ? [$card->row] : $card->rows as $row) {
+                $ids[] = $row->id;
+            }
+        }
+
+        // Complete and once: every finish of ours older than the 24 hours, none twice, the late one nowhere
+        self::assertSame(array_values(array_unique($ids)), $ids, 'A row on two earlier pages');
+        $older = array_values(array_filter($inserted, static fn (string $timeId): bool => (bool) $database->fetchOne(
+            'SELECT tracked_at < CAST(:edge AS TIMESTAMP) FROM puzzle_solving_time WHERE id = :id',
+            ['edge' => $windowEdge->format('Y-m-d H:i:s'), 'id' => $timeId],
+        )));
+        self::assertGreaterThan(60, count($older));
+
+        foreach ($older as $timeId) {
+            self::assertContains($events[$timeId], $ids, 'An earlier finish is missing');
+        }
+
+        $lateEvent = $database->fetchOne('SELECT id FROM feed_event WHERE solving_time_id = :id', ['id' => $late]);
+        self::assertIsString($lateEvent);
+        self::assertNotContains($lateEvent, $ids, 'A row written after the reading slipped into an earlier day');
+
+        // Most recent first across pages and days, every card under its day's header, each day once
+        $moments = array_map(static fn (FeedCard $card): int => $card->at->getTimestamp(), $earlier);
+        $sorted = $moments;
+        rsort($sorted);
+        self::assertSame($sorted, $moments, 'Earlier days are not most recent first');
+        $day = null;
+        $headers = [];
+
+        foreach ($cards as $card) {
+            if ($card->type === FeedCard::EARLIER_DAY) {
+                $day = $card->at->format('Y-m-d');
+                self::assertNotContains($card->domId, $headers, 'A day header twice');
+                $headers[] = $card->domId;
+            } elseif ($day !== null && ($card->row !== null || $card->rows !== [])) {
+                self::assertSame($day, $card->at->setTimezone($zone)->format('Y-m-d'), 'A card under another day\'s header');
+            }
+        }
+
+        self::assertGreaterThanOrEqual(3, count($headers));
+
+        // The same grouping as the 24 hours: the viewer's session is one busy card, the puzzle of three one group
+        $busy = array_values(array_filter($earlier, static fn (FeedCard $card): bool => $card->type === FeedCard::BUSY));
+        self::assertCount(1, $busy);
+        self::assertCount(4, $busy[0]->rows);
+        $groups = array_values(array_filter($earlier, static fn (FeedCard $card): bool => $card->type === FeedCard::PUZZLE_GROUP));
+        self::assertCount(1, $groups);
+        self::assertCount(3, $groups[0]->rows);
 
         TestingViewer::signOut($container);
     }

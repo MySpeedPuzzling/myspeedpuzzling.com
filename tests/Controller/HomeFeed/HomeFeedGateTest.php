@@ -25,6 +25,7 @@ final class HomeFeedGateTest extends WebTestCase
         'hub_feed_page' => ['GET', '/en/hub/feed'],
         'hub_feed_new_count' => ['GET', '/en/hub/feed/new-count'],
         'hub_feed_new_items' => ['GET', '/en/hub/feed/new'],
+        'hub_feed_group' => ['GET', '/en/hub/feed/group?type=more&frame=feed-more-018d0000-0000-7000-8000-000000000001-rows&rows='],
         'hub_feed_settings' => ['GET', '/en/hub/feed/settings'],
         'hub_feed_settings_change' => ['POST', '/en/hub/feed/settings/change'],
         'hub_feed_settings_done' => ['POST', '/en/hub/feed/settings/done'],

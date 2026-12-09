@@ -398,13 +398,31 @@ a.community-period-option {
         grid-auto-columns: 11rem;
     }
 
+    // Desktop: two full rows (Facts.html.twig sets the column count); with an odd count the headline takes both rows'
+    // first cell, never a hole at the end of the second row
     @include media-breakpoint-up(lg) {
         grid-auto-flow: row;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(var(--community-fact-columns, 4), minmax(0, 1fr));
         grid-auto-columns: auto;
+        gap: .75rem;
         margin: 0;
         padding: 0;
         overflow: visible;
+
+        &.is-odd > .community-fact:first-child {
+            grid-row: span 2;
+            justify-content: flex-end;
+            padding: 1.25rem;
+
+            .community-fact-value {
+                font-size: 2.75rem;
+                letter-spacing: -.02em;
+            }
+
+            .community-fact-caption {
+                font-size: .9375rem;
+            }
+        }
     }
 }
 
@@ -420,8 +438,13 @@ a.community-period-option {
 
     padding: .875rem .875rem .75rem;
     border-radius: $community-card-radius;
-    background: $gray-100;
+    // Grey stat tiles: numbers sit on grey, the white cards with a shadow hold lists of people
+    background: $gray-200;
     scroll-snap-align: start;
+
+    @include media-breakpoint-up(lg) {
+        padding: 1rem 1rem .875rem;
+    }
 }
 
 .community-fact-value {
@@ -438,6 +461,10 @@ a.community-period-option {
 
     @include media-breakpoint-up(sm) {
         font-size: 1.625rem;
+    }
+
+    @include media-breakpoint-up(lg) {
+        font-size: 1.75rem;
     }
 }
 
@@ -464,7 +491,7 @@ a.community-period-option {
 
 // The first card, the period's headline
 .community-fact-puzzles {
-    background: mix($primary, $white, 12%);
+    background: mix($primary, $white, 13%);
 
     .community-fact-value {
         color: mix($primary, $black, 45%);
@@ -478,7 +505,7 @@ a.community-period-option {
     margin: 0;
     padding: 1rem;
     border-radius: $community-card-radius;
-    background: $gray-100;
+    background: $gray-200;
     color: $gray-700;
     font-size: .9375rem;
 }
@@ -510,16 +537,24 @@ a.community-period-option {
 
 // ---- Most active and People ----------------------------------------------------------------------------------------
 
-// Stacked on phones and tablets, side by side from lg
+// Stacked on phones and tablets, side by side from lg - as two cards of the same height
 .community-lists {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
 
+    @include media-breakpoint-up(md) {
+        gap: 1.5rem;
+    }
+
     @include media-breakpoint-up(lg) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 2rem;
     }
+}
+
+.community-most-active,
+.community-people {
+    @include players-section-card;
 }
 
 .community-most-active-list,
@@ -527,15 +562,32 @@ a.community-period-option {
     display: grid;
     // A row never grows past the list: its one-line chips ellipsize instead
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-    margin: 0;
+    margin: 0 0 .25rem;
     padding: 0;
     list-style: none;
     font-size: .9375rem;
 
     .players-person {
-        min-height: 48px;
+        min-height: 52px;
+        padding-block: .375rem;
     }
+
+    > li + li {
+        border-top: 1px solid $gray-300;
+    }
+}
+
+// The count is what the list is about - it reads first after the name
+.community-most-active-list .players-person-value {
+    color: $gray-800;
+    font-weight: $font-weight-medium;
+}
+
+// Moments are news: a warm tint, not another grey pill
+.community-most-active-list .players-person-chip {
+    background: mix($primary, $white, 11%);
+    color: $community-link;
+    font-weight: $font-weight-medium;
 }
 
 .community-most-active-empty,
@@ -621,6 +673,8 @@ a.community-period-option {
     flex-wrap: wrap;
     gap: .25rem 1.25rem;
     margin-top: 1rem;
+    padding-top: .5rem;
+    border-top: 1px solid $gray-300;
     font-size: .875rem;
     font-weight: $font-weight-medium;
 

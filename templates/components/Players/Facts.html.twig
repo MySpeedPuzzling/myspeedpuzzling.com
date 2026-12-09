@@ -92,7 +92,12 @@
                         ]) %}
                     {% endif %}
 
-                    <ul class="community-facts-strip" role="list" aria-label="{{ 'players.facts.strip_label'|trans({'%window%': window}) }}"{% if is_web() %} tabindex="0"{% endif %}>
+                    {# Desktop: always two full rows - half the cards per row, and with an odd count the headline (the first
+                       card) takes both rows' first cell #}
+                    <ul class="community-facts-strip{{ cards|length is odd ? ' is-odd' }}"
+                        style="--community-fact-columns: {{ (cards|length / 2)|round(0, 'ceil') }}"
+                        role="list"
+                        aria-label="{{ 'players.facts.strip_label'|trans({'%window%': window}) }}"{% if is_web() %} tabindex="0"{% endif %}>
                         {% for card in cards %}
                             <li class="community-fact community-fact-{{ card.key }}" id="fact-{{ option.value }}-{{ card.key }}">
                                 <span class="community-fact-value" aria-hidden="true">{{ card.value }}</span>

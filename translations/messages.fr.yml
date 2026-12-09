@@ -1434,6 +1434,10 @@ competition_referees:
     "period_label": "Mois"
     "this_month": "%month% (en cours)"
     "last_month": "%month% (clôturé)"
+    "live": "En direct"
+    "status":
+      "last_month": "Classement final · %month%"
+      "this_month": "{0}%month% en cours · dernier jour|{1}%month% en cours · encore 1 jour|]1,Inf[%month% en cours · encore %count% jours"
     "measure_label": "Critère"
     "measure":
       "per_puzzler": "Par puzzleur actif"

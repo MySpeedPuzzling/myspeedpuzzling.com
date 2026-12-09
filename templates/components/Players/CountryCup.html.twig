@@ -36,8 +36,10 @@
     {% set viewer_country = this.viewerCountry %}
     {% set minimum = constant('SpeedPuzzling\\Web\\Results\\CommunityScopeStatistics::CUP_MINIMUM_ACTIVE') %}
     {% set period_labels = {} %}
+    {% set month_names = {} %}
     {% for period in this.periods %}
         {% set month = this.month(period)|format_date(pattern: 'LLLL') %}
+        {% set month_names = month_names|merge({(period.value): month}) %}
         {% set period_labels = period_labels|merge({(period.value): (period.value == 'this_month' ? 'players.cup.this_month' : 'players.cup.last_month')|trans({'%month%': month})}) %}
     {% endfor %}
     {% set measure_labels = {
@@ -50,9 +52,25 @@
              data-controller="players-tabs"
     >
         <div class="players-cup-head">
-            <h2 class="players-section-title" id="players-cup-title">{{ 'players.cup.title'|trans }}</h2>
+            <div class="players-cup-heading">
+                <h2 class="players-section-title" id="players-cup-title">{{ 'players.cup.title'|trans }}</h2>
+                {# Follows the month tab: a closed month's standings are final, this month's still move - and for how long #}
+                <p class="players-cup-status">
+                    {%- for period in this.periods -%}
+                        <span data-players-tabs-target="panel" data-tab-period="{{ period.value }}"{{ period == default_period ? '' : ' hidden' }}>
+                            {%- if period.value == 'this_month' -%}
+                                {{- 'players.cup.status.this_month'|trans({'%month%': month_names[period.value]|capitalize, '%count%': this.daysLeft}) -}}
+                            {%- else -%}
+                                {{- 'players.cup.status.last_month'|trans({'%month%': month_names[period.value]}) -}}
+                            {%- endif -%}
+                        </span>
+                    {%- endfor -%}
+                </p>
+            </div>
             <div class="players-cup-switches">
-                <div class="players-tabs" role="tablist" aria-label="{{ 'players.cup.period_label'|trans }}">
+                {# The months by name; the current one carries a live marker. The full label ("December so far") is the
+                   tab's accessible name #}
+                <div class="players-tabs players-cup-months" role="tablist" aria-label="{{ 'players.cup.period_label'|trans }}">
                     {% for period in this.periods %}
                         {% set selected = period == default_period %}
                         <button type="button"
@@ -61,12 +79,16 @@
                                 id="players-cup-tab-{{ period.value }}"
                                 aria-controls="players-cup-boards"
                                 aria-selected="{{ selected ? 'true' : 'false' }}"
+                                aria-label="{{ period_labels[period.value] }}"
                                 tabindex="{{ selected ? '0' : '-1' }}"
                                 data-players-tabs-target="tab"
                                 data-players-tabs-group-param="period"
                                 data-players-tabs-value-param="{{ period.value }}"
                                 data-action="players-tabs#select keydown->players-tabs#navigate"
-                        >{{ period_labels[period.value] }}</button>
+                        >
+                            {{- month_names[period.value]|capitalize -}}
+                            {%- if period.value == 'this_month' %}<span class="players-cup-live" aria-hidden="true"><span class="players-cup-live-dot"></span>{{ 'players.cup.live'|trans }}</span>{% endif -%}
+                        </button>
                     {% endfor %}
                 </div>
                 <div class="players-tabs" role="tablist" aria-label="{{ 'players.cup.measure_label'|trans }}">

@@ -96,6 +96,17 @@ final class CountryCup
         return $period === CountryCupPeriod::ThisMonth ? $thisMonth : $thisMonth->modify('-1 month');
     }
 
+    /**
+     * Days left in this month after the day the numbers were computed ("December so far · 22 days to go"), 0 on its
+     * last day. From the same moment as getMonth(), so the line never counts down a month other than the one shown.
+     */
+    public function getDaysLeft(): int
+    {
+        $computedAt = ($this->getCommunityScopeStats->countries()[0] ?? null)->computedAt ?? $this->clock->now();
+
+        return max(0, (int) $computedAt->format('t') - (int) $computedAt->format('j'));
+    }
+
     public function getViewerCountry(): null|CountryCode
     {
         return $this->viewerCountry->fromProfile();

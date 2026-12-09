@@ -960,3 +960,94 @@ default and listed in the PR.
 - Unchanged from the first draft: **D-notify** (one type for both reactions, no actor), **D-routes**
   (`result_social_*`, own CSRF id, own gate test), **D-push-keep** (hidden push categories keep their value),
   **D-counts** (unfiltered aggregates, filtered names), **D-live-only** ("faster" from live writes only).
+
+## As built (2026-12-09, PR #706)
+
+Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the body above:
+
+- **Feed counts** come from a Twig function, `result_reaction_feed_counts(cards)` in `templates/home_feed/_cards.html.twig`
+  (one statement per rendered page of cards, nothing while the feature is hidden), not from `HomeFeedReader` /
+  `HomeFeedView`: the reader and the guest row cache stay untouched, so cached rows never carry counts or a viewer's
+  own flags.
+- **"Faster" dispatch** sits in `RecordResultInFeedHandler` itself (after the row is saved), not in an event +
+  listener (`ResultRecordedInFeed` / `QueueFasterThanYouWhenRecorded` were not needed): the handler runs for live
+  finishes only (`QueueFeedEventWhenPuzzleSolved`), and the dedupe key stops a second run, so the backfill and the edit
+  refresh never notify. `FeedEvent::recordedLive()` was therefore not added.
+- **Row placement** (D-row-place): the reactions row sits at the right end of the pieces · brand line
+  (`.hf-meta-line`), zero extra height; the screenshots in the PR are at 390 px in en, de and cs.
+- **Statement budgets measured** (`ResultSocialQueryBudgetTest`; the plan's numbers did not count the session's two
+  statements, the layout's two badges or transaction control):
+  Home signed in ≤ 12 (11 + counts); guest ≤ 3; the feed endpoint's first page 8 (7 with the flag off + counts);
+  result detail modal, guest 3 (2 + counts); `result_social_react` POST 20 = 14 statements (account, profile, the
+  gate's reactable read and the handler's re-check under the lock, the reaction, the receiver's player, blocks,
+  settings, the bell row's find and write, the answer's counts) + 6 of transaction control; who applauded 4 as the
+  modal/sheet, 6 as a full page; share page 7 (5 + the layout's badges).
+- **Bell counts** read `COUNT(rr.id)`, not `COUNT(*)`: `NotificationsControllerTest`'s badge guard counts statements
+  that contain both `FROM notification` and `COUNT(*)`.
+- **Tests written**: `ResultSocialGateTest`, `ResultReactionsTest` (write rules, one bell row, wishlist, privacy and
+  blocks end to end), `NotifyFasterThanYouHandlerTest` (receivers, the live re-checks, blocks / beat switch / mutes,
+  the flag per receiver, the caps, parity with `GetBeatYourTime`), `ResultStoryCardControllerTest` (1080×1920, per
+  locale signature, suspicious / secret / private owner), `ResultSocialQueryBudgetTest`, `PushComposerTest` (both types,
+  every variant, 6 locales), `PushNotificationsTest` (a hidden category keeps its value), canaries in
+  `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `HtmlEscapingCanaryTest`, and the coverage lists.
+- **Not done in the build** (docs/TODO.md "Home feed phase 3"): build step 0 (production measurement of the "faster"
+  fan-out and the `EXPLAIN`s - read-only, before the switch-on, N stays 10 until then), the drawn card's reference
+  images, the node harness tests `ReactionsScriptTest` / `StoryShareScriptTest`, the Android channels and the share
+  bridge sending image + link (batched app build).
+
+### Privacy policy lines - draft for Jan (D-legal), not in `privacy_policy.content_v2` yet
+
+- **en**: Reactions. When you applaud a result or tap “Want it” on it, we store your reaction with that result and its
+  date. Anyone who can see the result sees how many reactions it has; your name is shown in “who applauded” and in the
+  owner's notification only if your profile is public or you have let them see it, and never between players who
+  have blocked each other. “Want it” also adds the puzzle to your wishlist – who wants a puzzle is shown to nobody, only
+  the number. You can take a reaction back at any time; your reactions are part of your data download and are deleted
+  with your account. When you finish a puzzle faster than other puzzlers' best time, up to ten of them can get a
+  notification with your name and time – only if your profile is public and you have not opted out of rankings. The
+  story image of your result is made only for your own public results, only you can share it, and it is kept on our
+  servers for at most 48 hours.
+- **cs**: Reakce. Když výsledku zatleskáš nebo u něj klepneš na „Chci ji“, uložíme tvou reakci k tomuto výsledku i s
+  datem. Kdo výsledek vidí, vidí i počet reakcí; tvé jméno se v seznamu „Kdo tleskal“ a v upozornění majiteli výsledku
+  zobrazí jen tehdy, když máš veřejný profil nebo jsi mu dovolil(a) tě vidět, a nikdy mezi hráči, kteří se navzájem
+  zablokovali. „Chci ji“ zároveň přidá puzzle do tvého seznamu přání – kdo puzzle chce, nevidí nikdo, jen počet.
+  Reakci můžeš kdykoli vzít zpět; tvé reakce jsou součástí stažení tvých dat a smažou se se zrušením účtu. Když
+  složíš puzzle rychleji, než je nejlepší čas jiných puzzlerů, až deset z nich může dostat upozornění s tvým jménem
+  a časem – jen pokud máš veřejný profil a nevyřadil(a) ses z žebříčků. Obrázek tvého výsledku do příběhu vzniká jen
+  pro tvé vlastní veřejné výsledky, sdílet ho můžeš jen ty a na našich serverech je uložen nejvýše 48 hodin.
+- **de**: Reaktionen. Wenn du einem Ergebnis applaudierst oder bei ihm auf „Will ich haben“ tippst, speichern wir deine
+  Reaktion mit diesem Ergebnis und dem Datum. Wer das Ergebnis sehen kann, sieht, wie viele Reaktionen es hat; dein
+  Name erscheint unter „Wer applaudiert hat“ und in der Benachrichtigung an den Besitzer nur, wenn dein Profil
+  öffentlich ist oder du ihm erlaubt hast, dich zu sehen – und nie zwischen Spielern, die sich gegenseitig blockiert
+  haben. „Will ich haben“ setzt das Puzzle außerdem auf deine Wunschliste – wer ein Puzzle haben will, sieht niemand,
+  nur die Anzahl. Du kannst eine Reaktion jederzeit zurücknehmen; deine Reaktionen sind Teil deines Datendownloads und
+  werden mit deinem Konto gelöscht. Wenn du ein Puzzle schneller legst als die Bestzeit anderer Puzzler, können bis zu
+  zehn von ihnen eine Benachrichtigung mit deinem Namen und deiner Zeit bekommen – nur wenn dein Profil öffentlich ist
+  und du dich nicht von den Ranglisten abgemeldet hast. Das Story-Bild deines Ergebnisses entsteht nur für deine
+  eigenen öffentlichen Ergebnisse, nur du kannst es teilen, und es bleibt höchstens 48 Stunden auf unseren Servern.
+- **es**: Reacciones. Cuando aplaudes un resultado o pulsas «Lo quiero» en él, guardamos tu reacción con ese resultado
+  y su fecha. Quien puede ver el resultado ve cuántas reacciones tiene; tu nombre aparece en «Quién aplaudió» y en la
+  notificación al propietario solo si tu perfil es público o le has permitido verte, y nunca entre jugadores que se
+  han bloqueado. «Lo quiero» también añade el puzzle a tu lista de deseos: nadie ve quién quiere un puzzle, solo el
+  número. Puedes retirar una reacción en cualquier momento; tus reacciones forman parte de la descarga de tus datos y
+  se eliminan con tu cuenta. Cuando terminas un puzzle más rápido que el mejor tiempo de otros puzzlers, hasta diez de
+  ellos pueden recibir una notificación con tu nombre y tu tiempo, solo si tu perfil es público y no te has excluido de
+  las clasificaciones. La imagen para historias de tu resultado se crea solo para tus propios resultados públicos, solo
+  tú puedes compartirla y se guarda en nuestros servidores como máximo 48 horas.
+- **fr**: Réactions. Quand vous applaudissez un résultat ou touchez « Je le veux », nous enregistrons votre réaction
+  avec ce résultat et sa date. Toute personne qui peut voir le résultat voit combien de réactions il a ; votre nom
+  apparaît dans « Qui a applaudi » et dans la notification au propriétaire seulement si votre profil est public ou si
+  vous lui avez permis de vous voir, et jamais entre joueurs qui se sont bloqués. « Je le veux » ajoute aussi le puzzle
+  à votre liste d'envies : personne ne voit qui veut un puzzle, seulement le nombre. Vous pouvez retirer une réaction à
+  tout moment ; vos réactions font partie du téléchargement de vos données et sont supprimées avec votre compte. Quand
+  vous terminez un puzzle plus vite que le meilleur temps d'autres puzzlers, jusqu'à dix d'entre eux peuvent recevoir
+  une notification avec votre nom et votre temps – seulement si votre profil est public et que vous ne vous êtes pas
+  retiré des classements. L'image « story » de votre résultat n'est créée que pour vos propres résultats publics, vous
+  seul pouvez la partager, et elle reste au plus 48 heures sur nos serveurs.
+- **ja**: リアクション。記録に拍手したり「欲しい」をタップしたりすると、そのリアクションを記録と日付とともに保存します。記録を見られる人は
+  リアクションの数を見られます。あなたの名前が「拍手した人」や記録の持ち主への通知に表示されるのは、プロフィールが公開されているか、
+  その人に表示を許可している場合だけで、互いにブロックしているプレイヤーの間では表示されません。「欲しい」はパズルをあなたの
+  ほしいものリストにも追加します。誰がパズルを欲しがっているかは誰にも表示されず、数だけが表示されます。リアクションはいつでも
+  取り消せます。リアクションはデータのダウンロードに含まれ、アカウントの削除とともに削除されます。他のパズラーのベストタイムより
+  速くパズルを完成させると、最大10人にあなたの名前とタイムを含む通知が届くことがあります（プロフィールが公開で、ランキングから
+  除外していない場合のみ）。記録のストーリー画像はあなた自身の公開された記録にだけ作成され、共有できるのはあなただけで、
+  サーバーには最長48時間保存されます。

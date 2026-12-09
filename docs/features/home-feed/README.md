@@ -17,7 +17,7 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
 |-------|-------|------|-------|
 | 1 | Community: the state of the puzzling world | `phase-1-community.md` | shipped 2026-12-09 (#680); fixes since straight to main |
 | 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | merged 2026-12-09 (#691), dark behind `HOME_FEED`; follow-ups (compact cards, "Nothing new") on main |
-| 3 | Reactions (👏, ♡ Want it), story-sized share card, "faster than you" notification | `phase-3-reactions-share.md` | plan written 2026-12-09, open questions to decide (branch `home-feed-p3-reactions`); its own flag `FEED_REACTIONS` |
+| 3 | Reactions (👏, ♡ Want it), story-sized share card, "faster than you" notification | `phase-3-reactions-share.md` | built 2026-12-09, draft PR #706, dark behind its own flag `FEED_REACTIONS`; privacy policy lines wait for Jan |
 | 4 | Comments | - | not started |
 | 5 | Puzzle Q&A (questions routed to solvers, tips) | - | not started |
 | later | Community posts (the community blog), Challenges | - | deferred |
@@ -217,10 +217,10 @@ differ**. Changes against this summary:
 - **Its own switch, `FEED_REACTIONS`** (Jan 2026-12-09: "keep different switch for the feed itself and for the
   reactions"), independent of `HOME_FEED`: admins always, `1` = everybody. Reactions on the result detail and the new
   notifications work with the feed off.
-- One notification type for both reactions (one row per result while unread); nobody is named for ♡ (wishlists are
-  private by default) - count only.
-- Record cards and new-puzzler cards are not in this run's brief: proposed to move to a later feed step with the smart
-  ranking (the plan's open question 1).
+- One notification type for both reactions (one row per receiver and result ever, reopened by a new reaction); nobody
+  is named for ♡ (wishlists are private by default) - count only.
+- Record cards and new-puzzler cards are not in this phase (D-q1): record cards are their own item in docs/TODO.md, the
+  new-puzzler card ships with the smart ranking.
 
 - Two reactions on results: **👏** (well done) and **♡ Want it** (puts the puzzle on the wishlist and tells the owner
   how many want it). Bundled notifications ("Anna and 13 others…") and push.

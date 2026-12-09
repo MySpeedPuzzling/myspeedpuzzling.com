@@ -61,6 +61,12 @@ The shimmer is behind the card, so it needs no script to end.
 `GetResultImageTest::testTheCardShowsWhatWasDrawn` compares the card with a reference
 (`tests/fixtures/result-image/time06.jpg`, regenerate command in the test) - the guard for any change to the drawing.
 
+## The story card beside it (2026-12-09)
+
+A second, story-sized card (1080×1920) for the result's tracker lives in docs/features/home-feed/phase-3-reactions-share.md
+"The story share card" (`ResultStoryCardRenderer`, `result_social_story_card`, signed per time + locale, behind
+`FEED_REACTIONS`). This 800×800 card and its `?e=` link are untouched; the recap offers both.
+
 ## Not done yet
 
 - drawing the card in the background right after the save, if the `photo read` and `draw` spans still justify it.

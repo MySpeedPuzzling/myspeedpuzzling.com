@@ -225,6 +225,11 @@ Deliberately **not** in this export (candidates for a later "everything" export)
 (`transaction_rating`), conversations, notifications, profile settings, puzzles bought by me
 (`sold_swapped_item.buyer_player_id = me`), results (already their own export - see Q2).
 
+#### `reactions` (2026-12-09)
+
+The player's own reactions (`GetExportableReactions`): puzzle, kind (applause / want), date - never another player's
+id, nor who reacted to the player's results (docs/features/home-feed/phase-3-reactions-share.md).
+
 ### Privacy and safety rules
 
 - **Own data, everything included**: private collections, unpublished listings, notes, contact info - it is the

@@ -43,6 +43,27 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Me → Settings row "Customize feed" (after the navigation phase #688)
 - [ ] The "new achievement released" card; the M3 bottom sheet for Customize on Android if the walk asks for it
 
+## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
+
+- [ ] Privacy policy lines for reactions (Jan, D-legal): approve the draft in PR #706, then a follow-up commit adds them
+  to `privacy_policy.content_v2` in 6 locales; `FEED_REACTIONS=1` only after they are live
+- [ ] Switch on (Jan): `FEED_REACTIONS=1` after trying it as admin on production (web, iOS, Android) - applaud between
+  admin accounts, share a card to Instagram Stories from both apps
+- [ ] Build step 0, read-only on production before the switch-on: the "faster" fan-out over 7 days (receivers per
+  finish median/p90/p99/max, followers, per player per day before/after the caps, classifier stops, share with the
+  app); `EXPLAIN` of the counts statement (≤ 25 ids), `GetOvertakenPlayers::byFinish()` on London Postcard and the
+  most-solved puzzle, the two notification branches with the heaviest reader - into the phase doc's "As built"
+- [ ] Batched app build (not this phase - no Swift/Kotlin change): Android channels `reactions` and `faster` in
+  `PushNotifications.kt`; the `share` bridge component sending the image **and** the link
+- [ ] Record cards (country record, piece-count record) as their own feed item; the new-puzzler card ships with the
+  smart ranking (D-q1)
+- [ ] Reference images for the drawn card (`tests/fixtures/result-story/`: photo, small box image, Japanese, long German
+  name, 2-line puzzle name, relax, pair with a private member) and the node harness tests `ReactionsScriptTest` /
+  `StoryShareScriptTest` - not written in the build
+- [ ] After a week on: reaction and notification numbers, the "faster" fan-out against step 0, push opt-outs, how many
+  turned the `faster` push on
+- [ ] Revisit with phase 4's "allow comments": reactions off on one's own results (D-optout)
+
 ## Puzzled 2026 (`docs/features/puzzled-2026.md`, 2026-12-08)
 
 - [ ] Switch on at the launch (Jan): `PUZZLED_2026=1` on production; optionally `PUZZLED_2026_ANNOUNCEMENT=1` for the

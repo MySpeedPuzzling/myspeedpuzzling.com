@@ -2550,11 +2550,11 @@ recap_progress:
         "short": "Kolik chceš"
       "multiscan":
         "title": "Hromadné skenování"
-        "text": "Naskenuj hromádku krabic a všechny najednou přidej, přesuň nebo půjč."
+        "text": "Naskenuj hromádku krabic a všechny najednou přidej, přesuň, půjč nebo označ jako složené."
         "short": "Přidej hromádku krabic"
       "collection_tools":
         "title": "Mnoho puzzle najednou"
-        "text": "Zaškrtni puzzle na stránce sbírky a vyplň u všech najednou některé ze svých polí - polici, cenu - nebo pro ně vytiskni štítky na police s QR kódem."
+        "text": "Zaškrtni puzzle na stránce sbírky a označ je jako složené s jedním datem, vyplň u všech najednou některé ze svých polí - polici, cenu - nebo pro ně vytiskni štítky na police s QR kódem."
       "search_scanner":
         "title": "Skenování z vyhledávání"
         "text": "Najdi jakékoli puzzle tím, že fotoaparát namíříš na jeho čárový kód – ve vyhledávání i v databázi puzzlí."
@@ -7861,6 +7861,7 @@ multiscan:
         same_collection: "vyber jinou sbírku, kam ho přesunout"
         not_in_any_collection: "není v žádné tvé sbírce"
         pick_source: "vyber, ze které sbírky odchází"
+        already_solved: "už je složené"
     row:
         not_this: "Není to ono?"
         none_of_these: "Žádné z nich – najít správné puzzle"
@@ -7880,6 +7881,7 @@ multiscan:
         return_mixed: "Vrátilo se / vracím"
         move_to_collection: "Přesunout do…"
         remove_from_collection: "Odebrat z…"
+        mark_solved: "Označit jako složené"
     bar:
         move_target_required: "Vyber, kam je přesunout"
         suggested: "Návrh"
@@ -7889,6 +7891,7 @@ multiscan:
         from: "z"
         add_note: "Přidat poznámku"
         nothing: "Není co udělat: %reason%"
+        when: "kdy"
     action_menu:
         add_to_library: "Přidat do sbírky"
         move_to_collection: "Přesunout do jiné sbírky"
@@ -7899,6 +7902,7 @@ multiscan:
         return_returned: "Vrátilo se mi"
         return_give_back: "Vracím"
         return_mixed: "Vrátilo se / vracím"
+        mark_solved: "Označit jako složené (bez času)"
     sheet:
         title: "{1}Co se má stát s naskenovaným puzzle?|[0,Inf[Co se má stát s naskenovanými puzzlemi (%count%)?"
         title_empty: "Co se má stát s puzzlemi, které naskenuješ?"
@@ -7919,6 +7923,7 @@ multiscan:
         return_mixed: "Uzavřít %count%"
         move_to_collection: "Přesunout %count%"
         remove_from_collection: "Odebrat %count%"
+        mark_solved: "Označit %count%"
     field:
         collection_choose: "Vyber sbírku"
         person_placeholder: "Hledej hráče nebo napiš jméno"
@@ -7940,6 +7945,8 @@ multiscan:
         move_to_collection: "{1}Jedno puzzle přesunuto do %name%.|[2,4]%count% puzzle přesunuta do %name%.|[0,Inf[%count% puzzlí přesunuto do %name%."
         remove_from_collection: "{1}Jedno puzzle odebráno z %name%.|[2,4]%count% puzzle odebrána z %name%.|[0,Inf[%count% puzzlí odebráno z %name%."
         already_there: "{1}Jedno už tam bylo.|{2,3,4}%count% už tam byla.|[0,Inf[%count% už tam bylo."
+        mark_solved: "{1}Jedno puzzle označeno jako složené.|{2,3,4}%count% puzzle označena jako složená.|[0,Inf[Označeno jako složené: %count% puzzlí."
+        already_solved: "{1}Jedno už bylo složené.|{2,3,4}%count% už byla složená.|[0,Inf[%count% už bylo složených."
     error:
         move_target_required: "Vyber sbírku, do které je přesunout."
         nothing_to_apply: "Není co použít - na žádné z naskenovaných puzzlí tahle akce nesedí."
@@ -14882,6 +14889,7 @@ my_data:
         api: "Aplikace"
         event_import: "Akce"
         spreadsheet_import: "Import"
+        bulk: "Označeno jako složené"
     cell:
         ticked: "Ano"
         with: "s %names%"
@@ -19086,3 +19094,24 @@ participant_names:
         linked: "Účastník propojený s profilem na MySpeedPuzzling ukazuje i jméno z profilu, pokud jeho profil není soukromý."
         organisers: "Stránky pro pořadatele, exporty a vytištěné jmenovky ponechávají celé jméno."
         team_names: "Názvy týmů, které jste napsali sami, se ukazují tak, jak jste je napsali."
+mark_solved:
+    action: "Označit jako složené…"
+    title: "{1}Označit jedno puzzle jako složené|{2,3,4}Označit %count% puzzle jako složená|[0,Inf[Označit jako složené: %count% puzzlí"
+    message: "{1}Dostane relax výsledek - složeno, bez času. Tvým sledujícím nepřijde upozornění.|[0,Inf[Každé dostane relax výsledek - složeno, bez času. Tvým sledujícím nepřijde upozornění."
+    submit: "{1}Označit jako složené|[0,Inf[Označit %count% jako složená"
+    done: "{1}Jedno puzzle označeno jako složené.|{2,3,4}%count% puzzle označena jako složená.|[0,Inf[Označeno jako složené: %count% puzzlí."
+    already_solved: "{1}Jedno už bylo složené.|{2,3,4}%count% už byla složená.|[0,Inf[%count% už bylo složených."
+    already_solved_note: "{1}Jedno z vybraných puzzlí už máš složené a zůstane, jak je.|{2,3,4}%count% z vybraných puzzlí už máš složená a zůstanou, jak jsou.|[0,Inf[%count% z vybraných puzzlí už máš složených a zůstanou, jak jsou."
+    unavailable_note: "{1}Jedno puzzle zatím nejde označit a vynecháme ho.|{2,3,4}%count% puzzle zatím nejdou označit a vynecháme je.|[0,Inf[%count% puzzlí zatím nejde označit a vynecháme je."
+    nothing_to_mark: "Všechna vybraná puzzle už máš složená."
+    too_many: "To je %count% puzzlí - najednou jich můžeš označit nejvýš %max%. Vyber jich méně a zbytek označ potom."
+    when:
+        label: "Kdy?"
+        help: "Stačí jen rok, nebo rok a měsíc, pokud si víc nepamatuješ. Bez roku nebudou mít výsledky datum."
+        year: "Rok"
+        month: "Měsíc"
+        day: "Den"
+        no_date: "Bez data"
+        error:
+            invalid: "Takové datum neexistuje. Vyber rok, potom měsíc a nakonec den."
+            future: "Toto datum je v budoucnosti."

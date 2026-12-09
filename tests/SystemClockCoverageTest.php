@@ -99,6 +99,7 @@ final class SystemClockCoverageTest extends TestCase
         'RelativeTimeParityTest.php' => [['\'now\''], 'The label "now" the relative-time formatter prints - an expected text, no clock read.'],
         'Services/Doctrine/MigrationLockTest.php' => [['microtime('], self::DURATION],
         'Services/MercureHubTimeoutTest.php' => [['microtime('], self::DURATION],
+        'MessageHandler/MarkPuzzlesSolvedHandlerTest.php' => [['hrtime('], self::DURATION],
         'MessageHandler/ReadImportFileLargeTest.php' => [['hrtime('], self::DURATION],
         'Services/Insights/InsightsBuilderTest.php' => [['hrtime('], self::DURATION],
         'Services/Insights/InsightsFramesBudgetTest.php' => [['hrtime('], self::DURATION],

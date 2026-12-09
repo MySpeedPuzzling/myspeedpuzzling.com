@@ -72,7 +72,7 @@ membership, like the profile and the export):
 | `group` | Solo / Pair / Team, the team's name, "with Anna, Ben" (the other people, guests included) - see "Teammates" | shown |
 | `first_try` | a tick | shown |
 | `comment` | the result's comment | shown |
-| `source` | how it was added: Typed in / Stopwatch / App / Event / Import (`created_via`; empty for results older than the column) | shown |
+| `source` | how it was added: Typed in / Stopwatch / App / Event / Import / Marked as solved (`created_via`; empty for results older than the column) | shown |
 | `photo` | a picture icon when the result has a photo | hidden |
 | `ppm` | pieces per minute per person (`SolvingTime::calculatePpm()`, like the website and the export) | hidden |
 | `f:<field id>` | every own field in use for results, in the player's order (below) | shown |

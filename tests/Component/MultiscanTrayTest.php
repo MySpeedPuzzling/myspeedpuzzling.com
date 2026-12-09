@@ -1005,6 +1005,78 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertStringContainsString('One was already there.', $html);
     }
 
+    public function testMarkAsSolvedSkipsSolvedPuzzlesQuietlyAndTakesTheSharedDate(): void
+    {
+        $client = self::createClient();
+        $tray = $this->tray($client);
+
+        // PUZZLE_6000 is nobody's, PUZZLE_2000 the member solved already (TIME_27)
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_2000]);
+
+        $sheet = $tray->render()->crawler()->filter('#multiscan-action-sheet');
+        self::assertCount(1, $sheet->filter('#multiscan-action-mark_solved'), 'Mark as solved is in the action sheet');
+        self::assertStringContainsString('Mark as solved (no time)', $sheet->text());
+
+        $tray->set('action', 'mark_solved');
+        $html = $tray->render()->toString();
+        self::assertStringContainsString('already solved', $html);
+        self::assertStringContainsString('Mark 1', $html);
+        self::assertStringContainsString('data-testid="multiscan-solved-year"', $html, 'the bar asks "when"');
+
+        // Not in the future (the test clock stands on 2026-10-14) - nothing is written
+        $tray->set('solvedYear', '2026');
+        $tray->set('solvedMonth', '12');
+        $tray->call('apply');
+        self::assertStringContainsString('This date is in the future.', $tray->render()->toString());
+        self::assertSame([], $this->bulkResultsOf(PuzzleFixture::PUZZLE_6000));
+
+        $tray->set('solvedYear', '2020');
+        $tray->set('solvedMonth', '5');
+        $tray->call('apply');
+        $html = $tray->render()->toString();
+
+        self::assertStringNotContainsString('can go ahead', $html, 'a puzzle already solved is no question');
+        self::assertStringContainsString('One puzzle marked as solved.', $html);
+        self::assertStringContainsString('One was already solved.', $html);
+        self::assertSame([['finished_at' => '2020-05-01 00:00:00', 'finished_at_precision' => 'month', 'seconds_to_solve' => null]], $this->bulkResultsOf(PuzzleFixture::PUZZLE_6000));
+        self::assertSame(0, self::number(self::getContainer()->get(Connection::class)->fetchOne(
+            "SELECT COUNT(*) FROM puzzle_solving_time WHERE puzzle_id = :puzzle AND created_via = 'bulk'",
+            ['puzzle' => PuzzleFixture::PUZZLE_2000],
+        )));
+        self::assertCount(2, self::rows($tray), 'rows stay in the pile after an action');
+        self::assertStringContainsString('Mark 0', $html, 'nothing left to mark');
+    }
+
+    public function testMarkAsSolvedWithoutADateLeavesTheMonthAndDayOut(): void
+    {
+        $client = self::createClient();
+        $tray = $this->tray($client, data: ['presetAction' => 'mark_solved']);
+
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        // A month picked, then the year emptied: the month select is off, so the month is not taken either
+        $tray->set('solvedYear', '2020');
+        $tray->set('solvedMonth', '5');
+        $tray->set('solvedYear', '');
+        $tray->call('apply');
+
+        self::assertSame([['finished_at' => null, 'finished_at_precision' => null, 'seconds_to_solve' => null]], $this->bulkResultsOf(PuzzleFixture::PUZZLE_6000));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function bulkResultsOf(string $puzzleId): array
+    {
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+
+        return $database->fetchAllAssociative(
+            "SELECT finished_at, finished_at_precision, seconds_to_solve FROM puzzle_solving_time WHERE player_id = :player AND puzzle_id = :puzzle AND created_via = 'bulk'",
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'puzzle' => $puzzleId],
+        );
+    }
+
     public function testRemoveFromTheCollectionTheScanWasStartedFrom(): void
     {
         $client = self::createClient();
@@ -1263,5 +1335,12 @@ final class MultiscanTrayTest extends WebTestCase
         assert(is_string($code));
 
         return $code;
+    }
+
+    private static function number(mixed $value): int
+    {
+        assert(is_numeric($value));
+
+        return (int) $value;
     }
 }

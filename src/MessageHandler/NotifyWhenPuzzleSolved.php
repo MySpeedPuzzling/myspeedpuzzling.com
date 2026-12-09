@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Value\NotificationType;
+use SpeedPuzzling\Web\Value\SolvingTimeSource;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -35,6 +36,12 @@ readonly final class NotifyWhenPuzzleSolved
     public function __invoke(PuzzleSolved $event): void
     {
         $solvingTime = $this->puzzleSolvingTimeRepository->get($event->puzzleSolvingTimeId->toString());
+
+        // A backlog marked as solved in one go is no news: no bell, no push (docs/features/collections/bulk-actions.md
+        // "Mark as solved") - it counts everywhere else
+        if ($solvingTime->createdVia === SolvingTimeSource::Bulk) {
+            return;
+        }
 
         // Followers of a public player get notified; of a private player only those the player
         // put on their allow list (docs/features/private-profile-allow-list.md)

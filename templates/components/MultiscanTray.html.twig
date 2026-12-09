@@ -45,7 +45,7 @@
                         {% set recap_name = this.recap.person == constant('SpeedPuzzling\\Web\\Entity\\Collection::SYSTEM_ID') ? 'collections.system_name'|trans : (this.recap.person ?? '') %}
                         {{ ('multiscan.recap.' ~ this.recap.action)|trans({'%count%': this.recap.puzzleIds|length, '%name%': recap_name}) }}
                         {% if (this.recap.alreadyThere ?? 0) > 0 %}
-                            <span class="fw-normal">{{ 'multiscan.recap.already_there'|trans({'%count%': this.recap.alreadyThere}) }}</span>
+                            <span class="fw-normal">{{ (this.recap.action == 'mark_solved' ? 'multiscan.recap.already_solved' : 'multiscan.recap.already_there')|trans({'%count%': this.recap.alreadyThere}) }}</span>
                         {% endif %}
                     </div>
                     <ul class="small mb-0 mt-1 ps-3">
@@ -209,7 +209,7 @@
 
     {# ---- action bar: two rows, pinned to the bottom on phones (docs/features/multiscan/README.md "Action bar") ----
        Row 1: the action (picked, or suggested from the scanned puzzles) opening the action sheet, and Apply.
-       Row 2: what the action needs - the collection, the person, Remove's "from". #}
+       Row 2: what the action needs - the collection, the person, Remove's "from", Mark as solved's optional "when". #}
     {% set suggestions = action and action.needsPerson ? this.personSuggestions : null %}
     {% set menu = this.actionMenu %}
     {% set scanned = this.scannedCount %}
@@ -269,6 +269,31 @@
                             <option value="{{ option.id }}" {% if option.id == source_id %}selected{% endif %}>
                                 {{ option.name ?? 'collections.system_name'|trans }} ({{ 'multiscan.field.collection_holds'|trans({'%count%': option.count}) }})
                             </option>
+                        {% endfor %}
+                    </select>
+                {% endif %}
+
+                {# "When?" of Mark as solved: a year, then optionally its month and day - plain selects (the platform's own
+                   picker on phones), re-rendered like Remove's "from"; all empty = no date. Never disables Apply #}
+                {% if action and action.needsSolveDate %}
+                    {% set this_year = now()|date('Y') %}
+                    <label class="small text-muted flex-shrink-0 mb-0" for="multiscan-solved-year">{{ 'multiscan.bar.when'|trans }}</label>
+                    <select id="multiscan-solved-year" class="form-select form-select-sm flex-grow-1" data-model="on(change)|solvedYear" aria-label="{{ 'mark_solved.when.year'|trans }}" data-testid="multiscan-solved-year">
+                        <option value="">{{ 'mark_solved.when.no_date'|trans }}</option>
+                        {% for y in this_year..constant('SpeedPuzzling\\Web\\Value\\SolveDate::EARLIEST_YEAR') %}
+                            <option value="{{ y }}" {% if this.solvedYear == y ~ '' %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                    <select id="multiscan-solved-month" class="form-select form-select-sm flex-grow-1" data-model="on(change)|solvedMonth" aria-label="{{ 'mark_solved.when.month'|trans }}" {% if this.solvedYear == '' %}disabled{% endif %}>
+                        <option value="">{{ 'mark_solved.when.month'|trans }}</option>
+                        {% for m in 1..12 %}
+                            <option value="{{ m }}" {% if this.solvedMonth == m ~ '' %}selected{% endif %}>{{ ('2000-' ~ '%02d'|format(m) ~ '-15')|format_date(pattern: 'LLL') }}</option>
+                        {% endfor %}
+                    </select>
+                    <select id="multiscan-solved-day" class="form-select form-select-sm flex-shrink-0 w-auto" data-model="on(change)|solvedDay" aria-label="{{ 'mark_solved.when.day'|trans }}" {% if this.solvedMonth == '' %}disabled{% endif %}>
+                        <option value="">{{ 'mark_solved.when.day'|trans }}</option>
+                        {% for d in 1..31 %}
+                            <option value="{{ d }}" {% if this.solvedDay == d ~ '' %}selected{% endif %}>{{ d }}</option>
                         {% endfor %}
                     </select>
                 {% endif %}

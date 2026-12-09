@@ -2467,11 +2467,11 @@ badges:
         "short": "So viele du willst"
       "multiscan":
         "title": "Multiscan"
-        "text": "Scanne einen Stapel Schachteln und füge alle auf einmal hinzu, verschiebe oder verleihe sie."
+        "text": "Scanne einen Stapel Schachteln und füge alle auf einmal hinzu, verschiebe, verleihe sie oder markiere sie als gelöst."
         "short": "Einen Stapel hinzufügen"
       "collection_tools":
         "title": "Viele Puzzles auf einmal"
-        "text": "Hake auf deiner Sammlungsseite Puzzles an, um bei allen auf einmal eines deiner eigenen Felder auszufüllen – ein Regal, einen Preis – oder um Regaletiketten mit QR-Code für sie zu drucken."
+        "text": "Hake auf deiner Sammlungsseite Puzzles an, um sie mit einem Datum als gelöst zu markieren, bei allen auf einmal eines deiner eigenen Felder auszufüllen – ein Regal, einen Preis – oder um Regaletiketten mit QR-Code für sie zu drucken."
       "search_scanner":
         "title": "Scannen in der Suche"
         "text": "Finde jedes Puzzle, indem du die Kamera auf seinen Barcode richtest – in der Suche und in der Puzzle-Datenbank."
@@ -7786,6 +7786,7 @@ multiscan:
         same_collection: "wähle eine andere Sammlung als Ziel"
         not_in_any_collection: "in keiner deiner Sammlungen"
         pick_source: "wähle, aus welcher Sammlung es kommt"
+        already_solved: "bereits gelöst"
     row:
         not_this: "Nicht dieses?"
         none_of_these: "Keines davon – das richtige Puzzle suchen"
@@ -7805,6 +7806,7 @@ multiscan:
         return_mixed: "Zurückbekommen / zurückgeben"
         move_to_collection: "Verschieben nach…"
         remove_from_collection: "Entfernen aus…"
+        mark_solved: "Als gelöst markieren"
     bar:
         move_target_required: "Wähle, wohin sie sollen"
         suggested: "Vorschlag"
@@ -7814,6 +7816,7 @@ multiscan:
         from: "aus"
         add_note: "Notiz hinzufügen"
         nothing: "Nichts zu tun: %reason%"
+        when: "wann"
     action_menu:
         add_to_library: "Zu einer Sammlung hinzufügen"
         move_to_collection: "In eine andere Sammlung verschieben"
@@ -7824,6 +7827,7 @@ multiscan:
         return_returned: "Zurückbekommen"
         return_give_back: "Zurückgeben"
         return_mixed: "Zurückbekommen / zurückgeben"
+        mark_solved: "Als gelöst markieren (ohne Zeit)"
     sheet:
         title: "{1}Was soll mit dem gescannten Puzzle passieren?|[0,Inf[Was soll mit den %count% gescannten Puzzles passieren?"
         title_empty: "Was soll mit den Puzzles passieren, die du scannst?"
@@ -7844,6 +7848,7 @@ multiscan:
         return_mixed: "%count% abschließen"
         move_to_collection: "%count% verschieben"
         remove_from_collection: "%count% entfernen"
+        mark_solved: "%count% markieren"
     field:
         collection_choose: "Sammlung wählen"
         person_placeholder: "Spieler suchen oder Namen eingeben"
@@ -7865,6 +7870,8 @@ multiscan:
         move_to_collection: "{1}Ein Puzzle nach %name% verschoben.|[0,Inf[%count% Puzzles nach %name% verschoben."
         remove_from_collection: "{1}Ein Puzzle aus %name% entfernt.|[0,Inf[%count% Puzzles aus %name% entfernt."
         already_there: "{1}Eines war schon dort.|[0,Inf[%count% waren schon dort."
+        mark_solved: "{1}Ein Puzzle als gelöst markiert.|[0,Inf[%count% Puzzles als gelöst markiert."
+        already_solved: "{1}Eines war schon gelöst.|[0,Inf[%count% waren schon gelöst."
     error:
         move_target_required: "Wähle die Sammlung, in die sie verschoben werden."
         nothing_to_apply: "Nichts anzuwenden - keines der gescannten Puzzles passt zu dieser Aktion."
@@ -14884,6 +14891,7 @@ my_data:
         api: "App"
         event_import: "Event"
         spreadsheet_import: "Import"
+        bulk: "Als gelöst markiert"
     cell:
         ticked: "Ja"
         with: "mit %names%"
@@ -19088,3 +19096,24 @@ participant_names:
         linked: "Wer mit einem MySpeedPuzzling-Profil verknüpft ist, wird zusätzlich mit dem Profilnamen angezeigt, außer das Profil ist privat."
         organisers: "Veranstalterseiten, Exporte und gedruckte Namensschilder behalten den vollen Namen."
         team_names: "Teamnamen, die du selbst eingetragen hast, erscheinen so, wie du sie geschrieben hast."
+mark_solved:
+    action: "Als gelöst markieren…"
+    title: "{1}Ein Puzzle als gelöst markieren|[0,Inf[%count% Puzzles als gelöst markieren"
+    message: "{1}Es bekommt ein Relax-Ergebnis – gelöst, ohne Zeit. Deine Follower werden nicht benachrichtigt.|[0,Inf[Jedes bekommt ein Relax-Ergebnis – gelöst, ohne Zeit. Deine Follower werden nicht benachrichtigt."
+    submit: "{1}Als gelöst markieren|[0,Inf[%count% als gelöst markieren"
+    done: "{1}Ein Puzzle als gelöst markiert.|[0,Inf[%count% Puzzles als gelöst markiert."
+    already_solved: "{1}Eines war schon gelöst.|[0,Inf[%count% waren schon gelöst."
+    already_solved_note: "{1}Eines der ausgewählten Puzzles hast du schon gelöst, es bleibt, wie es ist.|[0,Inf[%count% der ausgewählten Puzzles hast du schon gelöst, sie bleiben, wie sie sind."
+    unavailable_note: "{1}Ein Puzzle kann noch nicht markiert werden und wird ausgelassen.|[0,Inf[%count% Puzzles können noch nicht markiert werden und werden ausgelassen."
+    nothing_to_mark: "Alle ausgewählten Puzzles hast du schon gelöst."
+    too_many: "Das sind %count% Puzzles – du kannst höchstens %max% auf einmal markieren. Wähle weniger aus und markiere den Rest danach."
+    when:
+        label: "Wann?"
+        help: "Nur das Jahr, oder Jahr und Monat, reicht, wenn du dich nicht an mehr erinnerst. Ohne Jahr haben die Ergebnisse kein Datum."
+        year: "Jahr"
+        month: "Monat"
+        day: "Tag"
+        no_date: "Kein Datum"
+        error:
+            invalid: "Dieses Datum gibt es nicht. Wähle ein Jahr, dann einen Monat, dann einen Tag."
+            future: "Dieses Datum liegt in der Zukunft."

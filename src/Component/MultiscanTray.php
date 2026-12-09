@@ -11,11 +11,13 @@ use SpeedPuzzling\Web\Exceptions\CollectionAlreadyExists;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Exceptions\EanAlreadyAssigned;
 use SpeedPuzzling\Web\Exceptions\InvalidEan;
+use SpeedPuzzling\Web\Exceptions\InvalidSolveDate;
 use SpeedPuzzling\Web\Exceptions\ManufacturerNotFound;
 use SpeedPuzzling\Web\Exceptions\MultiscanBatchRejected;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotRevealedYet;
+use SpeedPuzzling\Web\Exceptions\TooManyPuzzlesToMarkSolved;
 use SpeedPuzzling\Web\Message\AddPuzzle;
 use SpeedPuzzling\Web\Message\AddPuzzlesToCollection;
 use SpeedPuzzling\Web\Message\MoveScannedPuzzlesToCollection;
@@ -25,6 +27,7 @@ use SpeedPuzzling\Web\Message\BorrowPuzzlesFromPlayer;
 use SpeedPuzzling\Web\Message\CreateCollection;
 use SpeedPuzzling\Web\Message\LendPuzzlesToPlayer;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
+use SpeedPuzzling\Web\Message\MarkPuzzlesSolved;
 use SpeedPuzzling\Web\Message\ReturnLentPuzzles;
 use SpeedPuzzling\Web\Query\FindPuzzlesByBrandCodeInEan;
 use SpeedPuzzling\Web\Query\FindPuzzlesByExactEan;
@@ -63,6 +66,8 @@ use SpeedPuzzling\Web\Value\MultiscanAction;
 use SpeedPuzzling\Web\Value\PiecesRange;
 use SpeedPuzzling\Web\Value\PuzzleBoxPhoto;
 use SpeedPuzzling\Web\Value\PuzzleSearchCriteria;
+use SpeedPuzzling\Web\Value\SolveDate;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
@@ -179,6 +184,19 @@ final class MultiscanTray
     public string $notes = '';
 
     /**
+     * Mark as solved: the one "When?" of the batch - a year, then optionally its month and day; all empty = no date
+     * (SolveDate, docs/features/collections/bulk-actions.md "Mark as solved")
+     */
+    #[LiveProp(writable: true)]
+    public string $solvedYear = '';
+
+    #[LiveProp(writable: true)]
+    public string $solvedMonth = '';
+
+    #[LiveProp(writable: true)]
+    public string $solvedDay = '';
+
+    /**
      * What just happened to the last scan, for the bridge (feedback + toast); cleared on the next action.
      * `row` is the key of the row it concerns, when there is one.
      *
@@ -289,6 +307,7 @@ final class MultiscanTray
         readonly private PhotoStash $photoStash,
         readonly private FindPuzzlesByBrandCodeInEan $findPuzzlesByBrandCodeInEan,
         readonly private EanScanMissRecorder $eanScanMissRecorder,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -987,6 +1006,25 @@ final class MultiscanTray
 
         $personName = null;
         $sourceCollectionId = $action->needsSourceCollection() ? $this->effectiveSourceCollectionId() : null;
+        $solveDate = null;
+
+        if ($action->needsSolveDate()) {
+            try {
+                // The month and day selects are off until the part before them is picked: what they still hold
+                // then is not shown as chosen, so it is not taken either
+                $year = trim($this->solvedYear);
+                $month = $year === '' ? '' : trim($this->solvedMonth);
+                $solveDate = SolveDate::fromParts(
+                    $year,
+                    $month,
+                    $month === '' ? '' : $this->solvedDay,
+                    SolveDate::todayOf($this->clock->now(), $profile->timezone),
+                );
+            } catch (InvalidSolveDate $invalid) {
+                $this->error = 'mark_solved.when.error.' . $invalid->reason;
+                return;
+            }
+        }
 
         if ($action->needsSourceCollection() && $sourceCollectionId === null) {
             $this->error = 'multiscan.error.collection_not_found';
@@ -1027,6 +1065,7 @@ final class MultiscanTray
                 MultiscanAction::Lend => new LendPuzzlesToPlayer($profile->playerId, $report->eligible, $participant?->playerId, $participant?->playerName, $notes),
                 MultiscanAction::Borrow => new BorrowPuzzlesFromPlayer($profile->playerId, $report->eligible, $participant?->playerId, $participant?->playerName, $notes),
                 MultiscanAction::Return => new ReturnLentPuzzles($profile->playerId, $report->eligible),
+                MultiscanAction::MarkSolved => new MarkPuzzlesSolved($profile->playerId, $report->eligible, $solveDate),
             };
 
             $this->messageBus->dispatch($message);
@@ -2218,6 +2257,7 @@ final class MultiscanTray
             $e instanceof PlayerNotFound => ['multiscan.error.player_not_found', []],
             $e instanceof CollectionNotFound => ['multiscan.error.collection_not_found', []],
             $e instanceof PuzzleNotRevealedYet => $this->secretPuzzleRefusalMessage->translation($e),
+            $e instanceof TooManyPuzzlesToMarkSolved => ['mark_solved.too_many', ['%count%' => (string) $e->count, '%max%' => (string) MarkPuzzlesSolved::MAX_PUZZLES]],
             default => ['multiscan.error.failed', []],
         };
     }

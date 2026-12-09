@@ -24,7 +24,7 @@ readonly final class MultiscanEligibility
      * quietly and counts them in the recap. Every other reason blocks the puzzle, and the tray asks before it applies
      * the action to the rest.
      */
-    public const array ALREADY_DONE_REASONS = ['already_in_collection', 'already_in_library', 'already_on_wishlist', 'same_collection'];
+    public const array ALREADY_DONE_REASONS = ['already_in_collection', 'already_in_library', 'already_on_wishlist', 'same_collection', 'already_solved'];
 
     /**
      * @param list<string> $puzzleIds
@@ -77,6 +77,8 @@ readonly final class MultiscanEligibility
                 MultiscanAction::Lend => $isLent ? 'already_lent' : null,
                 MultiscanAction::Borrow => $isBorrowed ? 'already_borrowed' : null,
                 MultiscanAction::Return => ($isLent || $isBorrowed) ? null : 'not_lent',
+                // Any finished result, solo or in a pair/team - the same rule MarkPuzzlesSolvedHandler skips by
+                MultiscanAction::MarkSolved => $statuses->isSolved($puzzleId) ? 'already_solved' : null,
             };
 
             if ($isLent && $lentTo !== null) {

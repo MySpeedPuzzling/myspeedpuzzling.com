@@ -3028,11 +3028,11 @@ membership:
                 short: "As many as you like"
             multiscan:
                 title: "Multiscan"
-                text: "Scan a pile of boxes and add, move or lend them all at once."
+                text: "Scan a pile of boxes and add, move, lend or mark them as solved all at once."
                 short: "Add a pile of boxes"
             collection_tools:
                 title: "Many puzzles at once"
-                text: "Tick puzzles on your collection page to set one of your own fields on all of them - a shelf, a price - or to print shelf labels with a QR code for them."
+                text: "Tick puzzles on your collection page to mark them as solved with one date, to set one of your own fields on all of them - a shelf, a price - or to print shelf labels with a QR code for them."
             search_scanner:
                 title: "Scan from the search bar"
                 text: "Find any puzzle by pointing your camera at its barcode - in the search and in the puzzle database."
@@ -8307,6 +8307,7 @@ multiscan:
         same_collection: "pick another collection to move it to"
         not_in_any_collection: "not in any of your collections"
         pick_source: "choose which collection it leaves"
+        already_solved: "already solved"
     row:
         not_this: "Not this one?"
         none_of_these: "None of these - find the right puzzle"
@@ -8326,6 +8327,7 @@ multiscan:
         return_mixed: "Returned / give back"
         move_to_collection: "Move to…"
         remove_from_collection: "Remove from…"
+        mark_solved: "Mark as solved"
     bar:
         move_target_required: "Choose where to move them"
         suggested: "Suggested"
@@ -8335,6 +8337,7 @@ multiscan:
         from: "from"
         add_note: "Add a note"
         nothing: "Nothing to do: %reason%"
+        when: "when"
     action_menu:
         add_to_library: "Add to a collection"
         move_to_collection: "Move to another collection"
@@ -8345,6 +8348,7 @@ multiscan:
         return_returned: "Returned to me"
         return_give_back: "Give back"
         return_mixed: "Returned / give back"
+        mark_solved: "Mark as solved (no time)"
     sheet:
         title: "{1}What should happen to the scanned puzzle?|[0,Inf[What should happen to the %count% scanned puzzles?"
         title_empty: "What should happen to the puzzles you scan?"
@@ -8365,6 +8369,7 @@ multiscan:
         return_mixed: "Close %count%"
         move_to_collection: "Move %count%"
         remove_from_collection: "Remove %count%"
+        mark_solved: "Mark %count%"
     field:
         collection_choose: "Choose a collection"
         person_placeholder: "Search a player or type a name"
@@ -8386,6 +8391,8 @@ multiscan:
         move_to_collection: "{1}One puzzle moved to %name%.|[0,Inf[%count% puzzles moved to %name%."
         remove_from_collection: "{1}One puzzle removed from %name%.|[0,Inf[%count% puzzles removed from %name%."
         already_there: "{1}One was already there.|[0,Inf[%count% were already there."
+        mark_solved: "{1}One puzzle marked as solved.|[0,Inf[%count% puzzles marked as solved."
+        already_solved: "{1}One was already solved.|[0,Inf[%count% were already solved."
     error:
         move_target_required: "Choose the collection to move them to."
         nothing_to_apply: "Nothing to apply - none of the scanned puzzles fits this action."
@@ -15131,6 +15138,7 @@ my_data:
         api: "App"
         event_import: "Event"
         spreadsheet_import: "Import"
+        bulk: "Marked as solved"
     cell:
         ticked: "Yes"
         with: "with %names%"
@@ -19344,3 +19352,24 @@ participant_names:
         linked: "A participant linked to a MySpeedPuzzling profile also shows their profile name, unless their profile is private."
         organisers: "Organiser pages, exports and printed name tags keep the full name."
         team_names: "Team names you typed yourself are shown as you wrote them."
+mark_solved:
+    action: "Mark as solved…"
+    title: "{1}Mark one puzzle as solved|[0,Inf[Mark %count% puzzles as solved"
+    message: "{1}It gets a relax result - solved, without a time. Your followers are not notified.|[0,Inf[Each of them gets a relax result - solved, without a time. Your followers are not notified."
+    submit: "{1}Mark as solved|[0,Inf[Mark %count% as solved"
+    done: "{1}One puzzle marked as solved.|[0,Inf[%count% puzzles marked as solved."
+    already_solved: "{1}One was already solved.|[0,Inf[%count% were already solved."
+    already_solved_note: "{1}One of the selected puzzles is already solved and stays as it is.|[0,Inf[%count% of the selected puzzles are already solved and stay as they are."
+    unavailable_note: "{1}One puzzle can't be marked yet and is left out.|[0,Inf[%count% puzzles can't be marked yet and are left out."
+    nothing_to_mark: "Every selected puzzle is already solved."
+    too_many: "That is %count% puzzles - you can mark at most %max% at once. Select fewer, then mark the rest."
+    when:
+        label: "When?"
+        help: "Only the year, or the year and month, is fine if that's all you remember. Without a year, the results have no date."
+        year: "Year"
+        month: "Month"
+        day: "Day"
+        no_date: "No date"
+        error:
+            invalid: "This date doesn't exist. Pick a year, then a month, then a day."
+            future: "This date is in the future."

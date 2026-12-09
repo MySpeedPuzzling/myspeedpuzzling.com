@@ -35,7 +35,9 @@ the table, no scan, no index. It takes the table's `ACCESS EXCLUSIVE` lock for t
 
 Written by: `ImportedResultWriter` (`ImportedResult::$precision` → `solveDayKnownOnlyTo()`), `PuzzleSolvingTime::restore()`
 (an Undo of an automatic removal - `RemovedResultSnapshot` carries `finished_at_precision`, so do the graveyard and the
-tombstones' snapshot), and `PuzzleSolvingTime::modify()` (below). Nothing else. **The add-result form is not touched:**
+tombstones' snapshot), `PuzzleSolvingTime::modify()` (below), and `MarkPuzzlesSolvedHandler` - "Mark as solved" for
+several puzzles at once takes one shared date known to its day, month or year (`SolveDate`, right after each relax
+result is created - docs/features/collections/bulk-actions.md "Mark as solved"). Nothing else. **The add-result form is not touched:**
 its constructor call is what it was and yields a day (`ImportWritePathParityTest` - the column is one of the documented
 differences, with a test of its own).
 
@@ -132,7 +134,7 @@ result is a result** - unaffected. What needs a real day leaves a result without
 | Time spent per day (statistics page) - `PerCategoryStatistics` | **Left out** of the per-day sums; in every total |
 | Weekend Puzzler - `GetPlayerStatsSnapshot`, `AchievementFirstMetDates` (`exact_day`) | **Left out** - a weekday of an invented day is a lie |
 | Steady Hands (quarters) - the same two | A month is in its quarter; a **year is left out** (`quarter_known`) |
-| Night Owl, the hour-of-day chart | Left out already: never a spreadsheet import (stage 6b) |
+| Night Owl, the hour-of-day chart | Left out already: never a spreadsheet import (stage 6b), nor a result of "Mark as solved" (`created_via = bulk`: logged when a backlog was marked, not when it was solved) |
 | Insights weekday, "n-th solve of the day", days since the previous solve - `InsightsRowsPreparer`, `HabitsBuilder` | **Left out** (`InsightsRow::NO_WEEKDAY`); the result itself counts |
 | The profile's chart of average times per week / month - `GetPlayerChartData` | Per week: **left out**. Per month: a month is in its month, a year is left out |
 | Community page periods - `CommunityStatsCalculator::recalculatePeriods()` (`day_at` / `month_at`; `CommunityStatsCalculatorPeriodsTest::testDatePrecisionDecidesTheWindows`) | Week and Month (7 / 30 days) need a real day: **left out**; Last month needs a real month: a month is of its month; a **year counts in All time only**. The busiest day / weekday counts **day-precision results only** (`testAResultKnownToItsMonthOnlyIsInNoBusiestWeekday`) |

@@ -115,6 +115,8 @@ class ReportScrubberTest {
         assertEquals("x;/en/puzzle/:id", ReportScrubber.scrub("x;/en/puzzle/0190a3c4-7e21-7b3a-9f10-3c2d4e5f6a7b"))
         assertEquals("pwd=:id sig=:id otp=:id token2=:id", ReportScrubber.scrub("pwd=hunter sig=abc otp=xyz token2=abc"))
         assertEquals("code :id", ReportScrubber.scrub("code 482913"))
+        assertEquals("?code=:id&x=1", ReportScrubber.scrub("?code=482913&x=1"))
+        assertEquals("errorCode=-6 Code=-1001 Code=42", ReportScrubber.scrub("errorCode=-6 Code=-1001 Code=42"))
         assertEquals(mapOf("[email]" to "x"), ReportScrubber.scrubValue(mapOf("someone@example.com" to "x")))
     }
 }

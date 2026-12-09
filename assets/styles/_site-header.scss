@@ -239,7 +239,7 @@ $site-ink: $gray-800;
     .site-search-field-label {
         display: inline;
         flex: 1;
-        color: $gray-600;
+        color: $gray-700;
         font-size: .8125rem;
     }
 
@@ -600,5 +600,48 @@ $site-ink: $gray-800;
         &::before {
             display: none;
         }
+    }
+}
+
+// The phone top bar in pixels: a larger text size (Android's font scale, a 200 % root) grows the icons inside their
+// 44 px boxes, never the bar past the screen; Sign in may wrap to two lines
+@media (max-width: 991.98px) {
+    .site-tool,
+    .site-tools .navbar-tool-icon-box {
+        width: 44px;
+        height: 44px;
+        line-height: 40px;
+    }
+
+    .site-tool,
+    .site-tools .navbar-tool-icon {
+        font-size: 20px;
+        line-height: 44px;
+    }
+
+    .site-tools .navbar-tool-label {
+        top: 24px;
+        width: 20px;
+        height: 20px;
+        font-size: 12px;
+        line-height: 20px;
+    }
+
+    .site-logo img {
+        width: 44px;
+    }
+
+    .site-sign-in {
+        max-width: 112px;
+        line-height: 1.1;
+        white-space: normal;
+    }
+}
+
+// Text zoom (Safari aA, Chrome zoom) below 300 px of CSS width: the feedback icon leaves the top bar (it is in ☰'s
+// help links), so logo, search, Messages, Notifications and ☰ keep their 44 px
+@media (max-width: 299.98px) {
+    .site-tool-wrap:has(> .site-tool-feedback) {
+        display: none;
     }
 }

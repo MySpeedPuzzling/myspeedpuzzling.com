@@ -128,22 +128,25 @@ html.site-menu-open {
     }
 }
 
+// The glyphs in pixels: a larger text size grows the labels (they may wrap), never the five slots past the screen
 .web-tab-icon {
     display: flex;
+    flex: none;
     align-items: center;
     justify-content: center;
-    width: 3.5rem;
-    height: 1.75rem;
+    width: 56px;
+    max-width: 100%;
+    height: 28px;
     border-radius: 50rem;
-    font-size: 1.5rem;
+    font-size: 24px;
     line-height: 1;
     transition: background-color .15s ease-out;
 
     .tab-icon,
     .tab-icon svg {
         display: block;
-        width: 1.5rem;
-        height: 1.5rem;
+        width: 24px;
+        height: 24px;
     }
 }
 
@@ -156,18 +159,19 @@ html.site-menu-open {
 // Add: the apps' coral tile (white on $primary #fe696a is below 3:1 - the tile is #e5484d)
 .web-tab-add-tile {
     display: flex;
+    flex: none;
     align-items: center;
     justify-content: center;
-    width: 2.75rem;
-    height: 1.875rem;
-    border-radius: .625rem;
+    width: 44px;
+    height: 30px;
+    border-radius: 10px;
     background: $tab-selected-glyph;
     color: $white;
-    font-size: 1.125rem;
+    font-size: 18px;
 
     .tab-icon {
-        width: 1.125rem;
-        height: 1.125rem;
+        width: 18px;
+        height: 18px;
     }
 }
 
@@ -181,8 +185,8 @@ html.site-menu-open {
     border-radius: 50%;
 
     > .lb-avatar {
-        width: 1.625rem;
-        height: 1.625rem;
+        width: 26px;
+        height: 26px;
         margin: 0;
 
         .lb-avatar-img {

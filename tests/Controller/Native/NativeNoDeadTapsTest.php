@@ -161,8 +161,8 @@ final class NativeNoDeadTapsTest extends WebTestCase
             // Every variable a value its requirement accepts - matching is all the ticket endpoint does with it
             $path = (string) preg_replace_callback('/\{!?(\w+)[^}]*\}/', static function (array $variable) use ($route): string {
                 $requirement = $route->getRequirement($variable[1]) ?? '[^/]+';
-                // …and a signed card token (puzzled_card: 32-16-32 hex)
-                $candidates = [explode('|', $requirement)[0], 'en', '00000000-0000-0000-0000-000000000000', str_repeat('1', 22), '1', '0123456789abcdef', str_repeat('0', 32) . '-' . str_repeat('0', 16) . '-' . str_repeat('0', 32)];
+                // …and a signed card token (puzzled_card: 32-16-32 hex; result_social_story_card: 32 hex)
+                $candidates = [explode('|', $requirement)[0], 'en', '00000000-0000-0000-0000-000000000000', str_repeat('1', 22), '1', '0123456789abcdef', str_repeat('0', 32) . '-' . str_repeat('0', 16) . '-' . str_repeat('0', 32), str_repeat('0', 32)];
 
                 foreach ($candidates as $candidate) {
                     if (preg_match('#^(?:' . $requirement . ')$#', $candidate) === 1) {

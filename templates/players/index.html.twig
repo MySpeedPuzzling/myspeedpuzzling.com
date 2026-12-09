@@ -37,7 +37,7 @@
             </div>
         </div>
 
-        <twig:Players:Suggestions />
+        {{ include('players/_suggestions_frame.html.twig') }}
 
         <twig:Players:Countries :scope="scope" />
 

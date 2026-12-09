@@ -1,0 +1,6 @@
+{# The frame of Suggested for you (PlayersSuggestionsController); empty for a guest or when there is nobody to suggest #}
+<turbo-frame id="{{ frame_id }}" target="_top">
+    {%- if signed_in -%}
+        <twig:Players:Suggestions :returnPath="return_path" />
+    {%- endif -%}
+</turbo-frame>

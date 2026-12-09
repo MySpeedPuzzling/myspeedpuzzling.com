@@ -394,7 +394,7 @@ The Home (`/en/hub`) stays in `BlocklistCanaryTest` / `PrivateProfileCanaryTest`
 |------|-------|---------|
 | Community, guest, world | 5 | **5**: countries, facts (8 rows), upcoming events, Most active (4 lists + chips), People |
 | Community, guest, country | 5 | 5 |
-| Community, signed in | 10 | 10 |
+| Community, signed in | 10 | 10 → **9 + the suggestions frame 3** (2026-12-09: Suggested for you loads after the page) |
 | Country page | 5 | ≤ 6 |
 | `players_scope` | - | 1 (countries) |
 | Directory, Most active full list | 2 | 2 |
@@ -437,6 +437,14 @@ production copy, warm, median of 15 (players-page "Measured" table extended) - a
 - **Until the first cron run after the deploy** (≤ 15 minutes) a scope without a `community_period_stats` row renders
   **neither Facts nor Most active** (the new solo/30-day columns are 0 then) - the page shows People and the rest.
   Running the recalculation as a deploy step is Jan's call (never run on production without asking); not needed.
+
+- **Suggested for you loads after the page** (2026-12-09): `GetSuggestedPlayers` costs 25-45 ms + ~4 ms planning on
+  production for every signed-in render (per viewer: blocks both ways, favorites, privacy - never shared). The page holds
+  a placeholder of the section (`players/_suggestions_frame.html.twig`: the head, cards of the real cards' height, as many
+  as shown at that width, no animation) in a `target="_top"` frame whose `src` is `players_suggestions?return=<page>`
+  (`PlayersSuggestionsController`, `ReturnUrl` - Favorite comes back to the page); a guest gets no frame. In the apps the
+  page-cache refresh never morphs a loaded `turbo-frame[src]`. When there is nobody to suggest the frame comes back
+  empty and the placeholder goes - the one case where the page below moves.
 
 ## Translations (all 6: en, cs, de, es, fr, ja)
 

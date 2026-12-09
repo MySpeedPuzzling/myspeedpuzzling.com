@@ -100,9 +100,27 @@ final class PlayersPageQueryBudgetTest extends WebTestCase
         $browser->request('GET', '/en/puzzlers');
 
         self::assertResponseIsSuccessful();
-        // the guest's 5 + suggestions + what every signed-in request loads (the viewer's country for the picker rides on
-        // the profile)
-        $this->assertQueryCountAtMost($browser, 10, 'players page, signed in');
+        // the guest's 5 + what every signed-in request loads (the viewer's country for the picker rides on the profile);
+        // Suggested for you is its own request, after the page (below)
+        $this->assertQueryCountAtMost($browser, 9, 'players page, signed in');
+    }
+
+    /**
+     * Suggested for you (PlayersSuggestionsController), the frame the signed-in page loads after it is shown
+     */
+    public function testTheSuggestionsFrameCost(): void
+    {
+        $browser = self::createClient();
+        (self::getContainer()->get(RecalculateCommunityStatsHandler::class))(new RecalculateCommunityStats());
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $browser->request('GET', '/en/puzzlers/suggested');
+        $this->startCountingQueries($browser);
+        $browser->request('GET', '/en/puzzlers/suggested');
+
+        self::assertResponseIsSuccessful();
+        // the suggestions + what every signed-in request loads
+        $this->assertQueryCountAtMost($browser, 3, 'suggestions frame');
     }
 
     public function testTheAppsScopeSheetCostsOneStatement(): void

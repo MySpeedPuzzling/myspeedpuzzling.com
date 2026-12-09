@@ -5,7 +5,8 @@
     so they work without JavaScript and come back to this page.
 #}
 {% if suggestions is not empty %}
-    {% set return_path = app.request.requestUri %}
+    {# Inside the page's frame the request is the frame's: Favorite comes back to the page it sits on #}
+    {% set return_path = this.returnPath ?? app.request.requestUri %}
     <section {{ attributes.defaults({class: 'players-section players-suggestions', id: 'players-suggestions'}) }} aria-labelledby="players-suggestions-title">
         <div class="players-suggestions-head">
             <h2 class="players-section-title" id="players-suggestions-title">{{ 'players.suggestions.title'|trans }}</h2>

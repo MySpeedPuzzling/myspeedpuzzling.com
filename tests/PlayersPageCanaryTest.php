@@ -227,24 +227,45 @@ final class PlayersPageCanaryTest extends WebTestCase
         $database->executeStatement('UPDATE player SET registered_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $playerId]);
     }
 
+    /**
+     * The page and the frame it loads after it is shown (Suggested for you, PlayersSuggestionsController)
+     */
     private function get(KernelBrowser $browser, string $url): string
     {
-        $browser->request('GET', $url);
+        $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful($url);
+        $content = (string) $browser->getResponse()->getContent();
 
-        return (string) $browser->getResponse()->getContent();
+        foreach ($crawler->filter('turbo-frame#players-suggestions-frame[src]')->extract(['src']) as $src) {
+            self::assertIsString($src);
+            $browser->request('GET', $src);
+            self::assertResponseIsSuccessful($src);
+            $content .= (string) $browser->getResponse()->getContent();
+        }
+
+        return $content;
     }
 
     private function peopleSections(KernelBrowser $browser, string $url): string
     {
         $crawler = $browser->request('GET', $url);
         self::assertResponseIsSuccessful($url);
+        $crawlers = [$crawler];
+
+        // Suggested for you comes in the frame the page loads after it is shown
+        foreach ($crawler->filter('turbo-frame#players-suggestions-frame[src]')->extract(['src']) as $src) {
+            self::assertIsString($src);
+            $crawlers[] = $browser->request('GET', $src);
+            self::assertResponseIsSuccessful($src);
+        }
 
         $html = '';
 
-        foreach (self::PEOPLE_SECTIONS as $selector) {
-            foreach ($crawler->filter($selector) as $node) {
-                $html .= $node->ownerDocument?->saveHTML($node) ?? '';
+        foreach ($crawlers as $each) {
+            foreach (self::PEOPLE_SECTIONS as $selector) {
+                foreach ($each->filter($selector) as $node) {
+                    $html .= $node->ownerDocument?->saveHTML($node) ?? '';
+                }
             }
         }
 

@@ -13,8 +13,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * "Suggested for you" on the Players page (docs/features/players-page/README.md, stream S6). Fixtures: PLAYER_REGULAR
- * and PLAYER_WITH_FAVORITES (Michael Johnson) both took part in WJPC 2024 (CompetitionParticipantFixture).
+ * "Suggested for you" on the Players page (docs/features/players-page/README.md, stream S6), loaded into the page's frame
+ * after it is shown (PlayersSuggestionsController). Fixtures: PLAYER_REGULAR and PLAYER_WITH_FAVORITES (Michael Johnson)
+ * both took part in WJPC 2024 (CompetitionParticipantFixture).
  */
 final class PlayersSuggestionsTest extends WebTestCase
 {
@@ -25,13 +26,48 @@ final class PlayersSuggestionsTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('.players-suggestions');
+        self::assertSelectorNotExists('#players-suggestions-frame');
+
+        // The frame itself has nothing for a guest
+        $browser->request('GET', '/en/puzzlers/suggested');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('turbo-frame#players-suggestions-frame');
+        self::assertSelectorNotExists('.players-suggestion');
+    }
+
+    public function testThePageHoldsTheSectionsPlaceAndLoadsItAfterwards(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/puzzlers?scope=cz');
+
+        self::assertResponseIsSuccessful();
+        $frame = $crawler->filter('turbo-frame#players-suggestions-frame');
+        self::assertCount(1, $frame);
+        self::assertSame('_top', $frame->attr('target'));
+        self::assertSame('/en/puzzlers/suggested?return=/en/puzzlers?scope%3Dcz', $frame->attr('src'));
+        // Only the placeholder is in the page: no person, nothing to read out
+        self::assertSame('true', $frame->filter('.players-suggestions')->attr('aria-hidden'));
+        self::assertCount(0, $frame->filter('.players-person[href]'));
+    }
+
+    public function testTheFrameDoesNotSendFavoriteBackToAnotherSite(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/puzzlers/suggested?return=https://evil.example/en/puzzlers');
+
+        self::assertResponseIsSuccessful();
+        $favorite = (string) $crawler->filter('.players-suggestion-actions a.btn-outline-primary')->first()->attr('href');
+        parse_str((string) parse_url($favorite, PHP_URL_QUERY), $query);
+        self::assertSame('/en/puzzlers', $query['return'] ?? null);
     }
 
     public function testASignedInPlayerSeesPeopleWithTheReasonFavoriteAndCompare(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $browser->request('GET', '/en/puzzlers?scope=cz');
+        $browser->request('GET', '/en/puzzlers/suggested?return=' . rawurlencode('/en/puzzlers?scope=cz'));
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#players-suggestions-title', 'Suggested for you');
@@ -58,7 +94,7 @@ final class PlayersSuggestionsTest extends WebTestCase
         );
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $browser->request('GET', '/en/puzzlers');
+        $browser->request('GET', '/en/puzzlers/suggested');
 
         self::assertResponseIsSuccessful();
         $card = $this->cardOf($browser->getCrawler(), PlayerFixture::PLAYER_WITH_FAVORITES);
@@ -71,7 +107,7 @@ final class PlayersSuggestionsTest extends WebTestCase
         $browser = self::createClient();
         // Michael Johnson has PLAYER_REGULAR in favorites - the event they share is no reason to suggest him again
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
-        $browser->request('GET', '/en/puzzlers');
+        $browser->request('GET', '/en/puzzlers/suggested');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('.players-suggestion a[data-players-card-url-param$="' . PlayerFixture::PLAYER_REGULAR . '"]');

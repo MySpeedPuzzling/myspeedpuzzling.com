@@ -1,0 +1,39 @@
+{#
+    Suggested for you, loaded right after the page is shown (PlayersSuggestionsController - GetSuggestedPlayers costs
+    25-45 ms of every signed-in render, the page no longer waits for it). Signed-in players only, guests get nothing,
+    as before. Until the frame arrives a quiet placeholder of the section holds its place - the same head, cards of
+    the real cards' height, as many as are shown at this width (Suggestions::MOBILE_VISIBLE below lg) - so nothing
+    moves when they come, no spinner. The frame targets the whole page: Favorite / Compare navigate the page, and
+    `?return=` brings Favorite back here. In the apps the refresh morph never touches a loaded frame
+    (native_page_refresh.js LOADED_PARTS).
+#}
+{% if logged_user.profile is not null %}
+    <turbo-frame id="{{ constant('SpeedPuzzling\\Web\\Controller\\PlayersSuggestionsController::FRAME_ID') }}"
+                 class="d-block"
+                 target="_top"
+                 src="{{ path('players_suggestions', {return: app.request.requestUri}) }}"
+    >
+        <section class="players-section players-suggestions players-suggestions-pending" aria-hidden="true">
+            <div class="players-suggestions-head">
+                <h2 class="players-section-title">{{ 'players.suggestions.title'|trans }}</h2>
+                <p class="players-suggestions-hint">{{ 'players.suggestions.hint'|trans }}</p>
+            </div>
+
+            <ul class="players-suggestions-list">
+                {% for i in 1..constant('SpeedPuzzling\\Web\\Query\\GetSuggestedPlayers::LIMIT') %}
+                    <li id="players-suggestion-pending-{{ i }}" class="players-suggestion{{ i > constant('SpeedPuzzling\\Web\\Component\\Players\\Suggestions::MOBILE_VISIBLE') ? ' players-suggestion-extra' }}">
+                        <span class="players-person">
+                            <span class="lb-avatar lb-avatar-lg"><span class="lb-avatar-img placeholder"></span></span>
+                            <span class="players-person-main"><span class="placeholder col-8"></span></span>
+                        </span>
+                        <p class="players-suggestion-reason"><i class="bi bi-people" aria-hidden="true"></i><span class="placeholder col-10">&#8203;</span></p>
+                        <div class="players-suggestion-actions">
+                            <span class="btn btn-sm btn-outline-primary disabled">&nbsp;</span>
+                            <span class="btn btn-sm btn-outline-secondary disabled">&nbsp;</span>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    </turbo-frame>
+{% endif %}

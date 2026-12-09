@@ -13,6 +13,37 @@ import { Controller } from '@hotwired/stimulus';
 export default class extends Controller {
     static targets = ['option', 'message', 'rain'];
 
+    connect() {
+        this.answered = false;
+        this.timer = null;
+        this.line = this.hasMessageTarget ? this.messageTarget.textContent : '';
+    }
+
+    disconnect() {
+        clearTimeout(this.timer);
+    }
+
+    // Watch again (`puzzled:reset` from the story): the question as the server drew it, ready to be answered again
+    reset() {
+        clearTimeout(this.timer);
+        this.answered = false;
+        delete this.element.dataset.resolving;
+        this.element.classList.remove('pz-answered');
+
+        this.optionTargets.forEach((option) => {
+            option.classList.remove('pz-right', 'pz-wrong');
+            option.removeAttribute('aria-pressed');
+        });
+
+        if (this.hasMessageTarget) {
+            this.messageTarget.textContent = this.line;
+        }
+
+        if (this.hasRainTarget) {
+            this.rainTarget.replaceChildren();
+        }
+    }
+
     answer(event) {
         this.resolve(event.currentTarget);
     }
@@ -39,7 +70,7 @@ export default class extends Controller {
             option.setAttribute('aria-pressed', String(option === chosen));
         });
 
-        setTimeout(() => {
+        this.timer = setTimeout(() => {
             this.element.classList.add('pz-answered');
 
             // The line is the live region: it gets its words once it is shown, and focus (the options are gone)

@@ -140,7 +140,7 @@ the doc and this file when behaviour changes.
 - `StoryPlan::of()` picks slides per tier (`PuzzledTier`: full 5+, short 2-4, single 1, community 0); **a slide without
   its facts is not rendered** - never an empty slide. Intro first, share last, community before the end.
 - Waiting slides (`StoryPlan::WAITING`: the guess, the last piece): the first Next resolves them (no skipped reveal),
-  the second moves on. Pause button (WCAG 2.2.2) vs hold vs hidden tab; reduced motion = still slides, no auto-advance;
+  the second moves on; Watch again resets them (`puzzled:reset`). Pause button (WCAG 2.2.2) vs hold vs hidden tab; reduced motion = still slides, no auto-advance;
   focus moves to the new slide, others `inert`.
 - Standalone page with its own Encore entry `puzzled_story` (Stimulus + `assets/puzzled/*` only - no `app` bundle, no
   Turbo, no Bootstrap; outside split chunks, in the service worker's `PRECACHE_SKIP_ENTRIES`). Background inline

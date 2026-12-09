@@ -264,7 +264,8 @@ server, then the chips, then the caption "Every puzzle of your year, sorted by c
   too"); the group under the kicker is centred in the slide.
 - **Waiting slides** (`StoryPlan::WAITING`, `data-wait`) stop the timer. The first Next on an unanswered one resolves
   it (the guess shows the truth, the piece places itself) - nobody loses the reveal by tapping through; the second
-  moves on. A resolved slide stays resolved.
+  moves on. A resolved slide stays resolved when you come back; Watch again plays the guess and the last piece afresh
+  (`puzzled:reset`, Jan 2026-12-09: the guess remembered the answer).
 - **Engine** (`story_controller.js`): progress bars; tap left 30 % = back, the rest = next; swipe; ← / → / Space.
 - **Pause/hold:** a visible Pause/Play button (WCAG 2.2.2) pauses across slides until Play; a hold (or a hidden tab)
   pauses only meanwhile, never resuming a button pause. The history is never touched - Back closes the story.

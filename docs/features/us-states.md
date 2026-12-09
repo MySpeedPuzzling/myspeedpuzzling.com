@@ -23,7 +23,7 @@ filter by state, not just country. v1 is US only, built so other countries' subd
 
 | Form | When |
 |---|---|
-| Edit profile + onboarding `finish_profile` (both `EditProfileFormType`) | the "State" select under Country, shown while Country = United States |
+| Edit profile (`EditProfileFormType`) | the "State" select under Country, shown while Country = United States. Not in onboarding `finish_profile` (option `state: false`, Jan 2026-12-09: a nice-to-have for Edit profile) |
 | Event wizard basics, past event, series basics; edit event; edit series | the "State" select under Country, shown while Country = United States |
 | Internal API create/update competition and series | optional `locationState` (`"WI"` or `"US-WI"`, answered as `"US-WI"`); an update without the key keeps the stored state |
 
@@ -99,4 +99,4 @@ listed as skipped for a person to fill in. Never run against production data wit
 ## Open questions for Jan
 
 - State names in English in all six locales (proper nouns), or translated (cs "Kalifornie")?
-- Ask the state in onboarding (`finish_profile`) too? v1 does, as it shares the edit-profile form.
+- Ask the state in onboarding (`finish_profile`) too? Decided 2026-12-09: no, Edit profile only. State names stay English.

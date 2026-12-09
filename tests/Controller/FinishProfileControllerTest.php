@@ -59,6 +59,9 @@ final class FinishProfileControllerTest extends WebTestCase
         self::assertGreaterThanOrEqual(1, $czechia->count());
         self::assertSame('cz', $czechia->first()->attr('data-flag'));
         self::assertSame('Czechia', $czechia->first()->attr('data-alias'));
+
+        // The US state is a nice-to-have of Edit profile, never asked at sign-up (docs/features/us-states.md)
+        self::assertCount(0, $crawler->filter('select[name$="[subdivisionCode]"]'));
     }
 
     public function testTheCountryIsGuessedOnlyWhileNoneIsSaved(): void

@@ -71,8 +71,8 @@ PHP only, no SQL and no clock: the same rows and context always give the same pl
 - **Order** (`FeedPlan::order()`): split first - the new part, then the seen part; each by moment + lift (ties: newer,
   a finish before a group, the row id); then the diversity pass - never three cards of one player in a row, never two
   of one puzzle side by side: swap with the next card that fits, at most 3 places down, never across the part.
-- **Pages** (`FeedPlan::page()`): whole blocks until the page holds 25 cards or 400 rows (a busy evening's groups
-  inline every leftover; at least one block). The page ends at a block edge.
+- **Pages** (`FeedPlan::page()`): whole blocks until the page holds 25 cards or 150 rows (a group card inlines its
+  rows: 400 made a 614 KB first page on production; at least one block). The page ends at a block edge.
 
 ## Reading it (`HomeFeedReader`)
 

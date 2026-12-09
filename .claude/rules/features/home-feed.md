@@ -72,7 +72,7 @@ behaviour changes.
 - **Pages**: `GetHomeFeedRows::candidates()` (the window's narrow rows, same `conditions()`) + `GetFeedViewerSets`
   (viewer's puzzles + best solo time, partners, wishlist, collection; live) → plan → `pageRead()` of the page's time
   range only. The window is anchored at the page mark (uuid7, `fe.id <= mark`); the cursor carries the block edge +
-  mark (`FeedCursor::$pageMark`), a page = whole blocks until 25 cards or 400 rows: no row twice or skipped. No cache
+  mark (`FeedCursor::$pageMark`), a page = whole blocks until 25 cards or 150 rows: no row twice or skipped. No cache
   for a signed-in viewer. Then one earlier local day per page (`FeedAssembler::earlierDay()`, `highlightsOnly`,
   ≤ 12 cards); other chips one card a row, 25 a page (Following scans 30 days). One caught-up marker (between the
   parts; else at 24 h), settled once across pages (`seen=done`); it marks where

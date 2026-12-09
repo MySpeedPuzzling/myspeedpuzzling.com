@@ -15,8 +15,10 @@ use DateTimeZone;
  */
 readonly final class FeedPlan
 {
-    // The rows a page reads in full (the feed before planning read 400 a slice)
-    public const int MAX_ROWS_PER_PAGE = 400;
+    // The rows a page reads and renders in full: a group card inlines its rows, so rows are the page's weight. 400 made
+    // a 614 KB first page on production (2026-12-09, ~100 ms of Twig); 150 keeps the first page light - the next one
+    // is asked for 1.5 screens ahead
+    public const int MAX_ROWS_PER_PAGE = 150;
 
     /**
      * @param array<int, list<FeedPlannedCard>> $blocks block start (unix) => its cards, newest block first

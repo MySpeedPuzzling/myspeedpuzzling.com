@@ -339,7 +339,7 @@ SELECT * FROM (
                     AND before.tracked_at < puzzle_solving_time.tracked_at
             )
         ))
-    GROUP BY notification.id, notification.notified_at, notification.read_at, notification.type, notification.actor_player_id, puzzle_solving_time.id, puzzle.id, manufacturer.id, player.id, named.id, named.name, named.code, named.avatar
+    GROUP BY notification.id, notification.player_id, notification.notified_at, notification.read_at, notification.type, notification.actor_player_id, puzzle_solving_time.id, puzzle.id, manufacturer.id, player.id, named.id, named.name, named.code, named.avatar
 
     UNION ALL
 

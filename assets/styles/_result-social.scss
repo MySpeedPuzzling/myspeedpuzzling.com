@@ -269,9 +269,11 @@ a.rx-count-link {
 
 .story-share-preview {
     position: relative;
+    // Sized by its width, capped by the height available: a fixed height with `max-width` broke 9:16 in a narrow
+    // column (the image was cropped on both sides)
     aspect-ratio: 9 / 16;
-    height: min(62vh, calc(100dvh - 14rem));
-    max-width: 100%;
+    width: min(100%, calc(min(62vh, 100dvh - 14rem) * 9 / 16));
+    height: auto;
     border-radius: $border-radius-lg;
     overflow: hidden;
     background: linear-gradient(100deg, $gray-200 30%, $gray-100 50%, $gray-200 70%);

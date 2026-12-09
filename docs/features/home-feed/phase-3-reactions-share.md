@@ -975,6 +975,9 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   refresh never notify. `FeedEvent::recordedLive()` was therefore not added.
 - **Row placement** (D-row-place): the reactions row sits at the right end of the pieces · brand line
   (`.hf-meta-line`), zero extra height; the screenshots in the PR are at 390 px in en, de and cs.
+- **The recap's "Share to story"** sits under the 800×800 card, not next to today's Share (that button floats on the
+  card's corner and covered the link at 390 px). The share page's preview is sized by its width (9:16 kept in a narrow
+  column).
 - **Statement budgets measured** (`ResultSocialQueryBudgetTest`; the plan's numbers did not count the session's two
   statements, the layout's two badges or transaction control):
   Home signed in ≤ 12 (11 + counts); guest ≤ 3; the feed endpoint's first page 8 (7 with the flag off + counts);

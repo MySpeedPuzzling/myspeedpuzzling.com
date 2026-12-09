@@ -88,16 +88,6 @@
                     </button>
                 </div>
 
-                {#- Share to story (FEED_REACTIONS, phase-3-reactions-share.md D-q9): right after the save is when people share -
-                    a link next to today's Share; the 800×800 card and the add-result form are untouched. The tracker of a
-                    public result only (the share page and the card check it again, live) -#}
-                {% if reactions_visible() and logged_user.profile is not null and solved_puzzle.playerId == logged_user.profile.playerId
-                    and not logged_user.profile.isPrivateProfile and solved_puzzle.piecesPlaced is null and not solved_puzzle.puzzleImageHidden %}
-                    <div class="recap-story-share mt-2">
-                        {{ include('result_social/_share_button.html.twig', {time_id: solved_puzzle.timeId, puzzle_name: solved_puzzle.puzzleName, variant: 'link'}) }}
-                    </div>
-                {% endif %}
-
                 {# The card is drawn when it is first asked for: a fixed square with a shimmer until it arrives #}
                 <div class="result-card-frame is-loading" data-controller="result-card-frame">
                     <img
@@ -110,6 +100,15 @@
                         data-action="load->result-card-frame#settle error->result-card-frame#settle"
                     >
                 </div>
+                {#- Share to story (FEED_REACTIONS, phase-3-reactions-share.md D-q9): right after the save is when people share -
+                    a link under the card (today's Share sits on the card's corner); the 800×800 card and the add-result form are untouched. The tracker of a
+                    public result only (the share page and the card check it again, live) -#}
+                {% if reactions_visible() and logged_user.profile is not null and solved_puzzle.playerId == logged_user.profile.playerId
+                    and not logged_user.profile.isPrivateProfile and solved_puzzle.piecesPlaced is null and not solved_puzzle.puzzleImageHidden %}
+                    <div class="recap-story-share mt-1">
+                        {{ include('result_social/_share_button.html.twig', {time_id: solved_puzzle.timeId, puzzle_name: solved_puzzle.puzzleName, variant: 'link'}) }}
+                    </div>
+                {% endif %}
             </div>
         </div>
 

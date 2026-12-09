@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\SpotlightPeople;
@@ -17,6 +18,24 @@ use SpeedPuzzling\Web\Value\CommunityScope;
  *
  * Public profiles only, for everybody: nobody is ranked differently for different viewers. Players the viewer hides
  * are filtered inside each ranked list, so the ranks close up (docs/features/player-blocklist.md).
+ *
+ * The page reads it through CommunityPeopleLists (a shared cache of rows(), refreshed with the community stats cron);
+ * forScope() is the live statement it falls back to.
+ *
+ * @phpstan-type SpotlightRow array{
+ *     list: string,
+ *     list_rank: int|string,
+ *     list_position: int|string,
+ *     player_id: string,
+ *     player_code: string,
+ *     player_name: null|string,
+ *     player_country: null|string,
+ *     player_avatar: null|string,
+ *     registered_at: string,
+ *     solved_total: int|string,
+ *     favorites_count: int|string,
+ *     computed_at: null|string,
+ * }
  */
 readonly final class GetSpotlightPeople
 {
@@ -35,8 +54,28 @@ readonly final class GetSpotlightPeople
 
     public function forScope(CommunityScope $scope): SpotlightPeople
     {
+        return self::hydrate($this->rows($scope, self::LIMIT)['rows']);
+    }
+
+    /**
+     * New faces start here: registered at or after it.
+     */
+    public function newFacesSince(): DateTimeImmutable
+    {
+        return $this->clock->now()->modify(sprintf('-%d days', self::NEW_FACES_DAYS));
+    }
+
+    /**
+     * The statement: up to `$limit` rows per list, ordered by list and position, and the community stats run they were
+     * counted in (`computed_at` of the world's All time facts row - every table of the run carries the same one; null
+     * before the first run and when neither list has anybody).
+     *
+     * @return array{computedAt: null|string, rows: list<SpotlightRow>}
+     */
+    public function rows(CommunityScope $scope, int $limit): array
+    {
         $parameters = [
-            'newSince' => $this->clock->now()->modify(sprintf('-%d days', self::NEW_FACES_DAYS))->format('Y-m-d H:i:s'),
+            'newSince' => $this->newFacesSince()->format('Y-m-d H:i:s'),
         ];
         $inScope = '';
 
@@ -46,7 +85,6 @@ readonly final class GetSpotlightPeople
         }
 
         $notHidden = $this->hiddenPlayers->sqlExclude('p.id');
-        $limit = self::LIMIT;
         $mostFollowed = SpotlightPeople::MOST_FOLLOWED;
         $newFaces = SpotlightPeople::NEW_FACES;
 
@@ -58,7 +96,9 @@ readonly final class GetSpotlightPeople
     people.player_avatar,
     people.registered_at,
     people.solved_total,
-    people.favorites_count
+    people.favorites_count,
+    -- The run these numbers come from (CommunityPeopleLists keys its cache entries by it)
+    (SELECT cps.computed_at FROM community_period_stats cps WHERE cps.scope = 'world' AND cps.period = 'all_time') AS computed_at
 SQL;
 
         // Every list reads the same people once (one join of the stats with the players), keeps its first rows by a
@@ -115,30 +155,39 @@ FROM new_faces people
 ORDER BY list, list_position
 SQL;
 
+        /** @var list<SpotlightRow> $rows */
+        $rows = $this->database->executeQuery($query, $parameters)->fetchAllAssociative();
+
+        return [
+            'computedAt' => $rows[0]['computed_at'] ?? null,
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * The lists from rows() as they are shown - their ranks and order already final.
+     *
+     * @param list<SpotlightRow> $rows
+     */
+    public static function hydrate(array $rows): SpotlightPeople
+    {
         $mostFollowedPeople = [];
         $newFacesPeople = [];
 
-        foreach ($this->database->executeQuery($query, $parameters)->fetchAllAssociative() as $row) {
-            /**
-             * @var array{
-             *     list: string,
-             *     list_rank: int|string,
-             *     list_position: int|string,
-             *     player_id: string,
-             *     player_code: string,
-             *     player_name: null|string,
-             *     player_country: null|string,
-             *     player_avatar: null|string,
-             *     registered_at: string,
-             *     solved_total: int|string,
-             *     favorites_count: int|string,
-             * } $row
-             */
-            $list = $row['list'];
-            unset($row['list'], $row['list_position']);
-            $person = SpotlightPerson::fromDatabaseRow($row);
+        foreach ($rows as $row) {
+            $person = SpotlightPerson::fromDatabaseRow([
+                'player_id' => $row['player_id'],
+                'player_code' => $row['player_code'],
+                'player_name' => $row['player_name'],
+                'player_country' => $row['player_country'],
+                'player_avatar' => $row['player_avatar'],
+                'list_rank' => $row['list_rank'],
+                'registered_at' => $row['registered_at'],
+                'solved_total' => $row['solved_total'],
+                'favorites_count' => $row['favorites_count'],
+            ]);
 
-            if ($list === SpotlightPeople::MOST_FOLLOWED) {
+            if ($row['list'] === SpotlightPeople::MOST_FOLLOWED) {
                 $mostFollowedPeople[] = $person;
             } else {
                 $newFacesPeople[] = $person;

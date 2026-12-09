@@ -22,6 +22,25 @@ use SpeedPuzzling\Web\Value\MostActiveKind;
  *
  * Public profiles only, for everybody: nobody is ranked differently for different viewers. Players the viewer hides
  * are filtered inside each ranked list, so the ranks close up (docs/features/player-blocklist.md).
+ *
+ * The page reads it through CommunityPeopleLists (a shared cache of rows(), refreshed with the community stats cron);
+ * forScope() is the live statement it falls back to.
+ *
+ * @phpstan-type MostActiveRow array{
+ *     period: string,
+ *     list_rank: int|string,
+ *     list_position: int|string,
+ *     player_id: string,
+ *     player_code: string,
+ *     player_name: null|string,
+ *     player_country: null|string,
+ *     player_avatar: null|string,
+ *     puzzles: int|string,
+ *     pieces: int|string,
+ *     moments: null|string,
+ *     period_start: null|string,
+ *     computed_at: null|string,
+ * }
  */
 readonly final class GetMostActivePeople
 {
@@ -58,6 +77,18 @@ readonly final class GetMostActivePeople
 
     public function forScope(CommunityScope $scope): MostActivePeople
     {
+        return self::hydrate($this->rows($scope, self::LIMIT)['rows']);
+    }
+
+    /**
+     * The statement: up to `$limit` rows per period, ordered by period and position, and the community stats run they
+     * were counted in (`computed_at` of the world's All time facts row - every table of the run carries the same one;
+     * null before the first run and when no list has anybody).
+     *
+     * @return array{computedAt: null|string, rows: list<MostActiveRow>}
+     */
+    public function rows(CommunityScope $scope, int $limit): array
+    {
         $parameters = [];
         $inScope = '';
 
@@ -67,7 +98,6 @@ readonly final class GetMostActivePeople
         }
 
         $notHidden = $this->hiddenPlayers->sqlExclude('p.id');
-        $limit = self::LIMIT;
         $now = $this->clock->now();
         $lists = [];
 
@@ -108,7 +138,9 @@ SELECT
     top.pieces,
     {$moments} AS moments,
     -- The window the cron counted the list in (the world's row of community_period_stats): Last month's label
-    (SELECT cps.period_start FROM community_period_stats cps WHERE cps.scope = 'world' AND cps.period = '{$period->value}') AS period_start
+    (SELECT cps.period_start FROM community_period_stats cps WHERE cps.scope = 'world' AND cps.period = '{$period->value}') AS period_start,
+    -- The run these numbers come from (CommunityPeopleLists keys its cache entries by it)
+    (SELECT cps.computed_at FROM community_period_stats cps WHERE cps.scope = 'world' AND cps.period = 'all_time') AS computed_at
 FROM (
     SELECT people.*, people.{$puzzles} AS puzzles, people.{$pieces} AS pieces
     FROM people
@@ -150,34 +182,43 @@ WITH people AS MATERIALIZED (
 ORDER BY period, list_position
 SQL;
 
+        /** @var list<MostActiveRow> $rows */
+        $rows = $this->database->executeQuery($query, $parameters)->fetchAllAssociative();
+
+        return [
+            'computedAt' => $rows[0]['computed_at'] ?? null,
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * The lists from rows() as they are shown - their ranks and order already final.
+     *
+     * @param list<MostActiveRow> $rows
+     */
+    public static function hydrate(array $rows): MostActivePeople
+    {
         $byPeriod = [];
         $periodStarts = [];
 
-        foreach ($this->database->executeQuery($query, $parameters)->fetchAllAssociative() as $row) {
-            /**
-             * @var array{
-             *     period: string,
-             *     list_rank: int|string,
-             *     list_position: int|string,
-             *     player_id: string,
-             *     player_code: string,
-             *     player_name: null|string,
-             *     player_country: null|string,
-             *     player_avatar: null|string,
-             *     puzzles: int|string,
-             *     pieces: int|string,
-             *     moments: null|string,
-             *     period_start: null|string,
-             * } $row
-             */
+        foreach ($rows as $row) {
             $period = $row['period'];
 
             if ($row['period_start'] !== null) {
                 $periodStarts[$period] ??= new DateTimeImmutable($row['period_start']);
             }
 
-            unset($row['period'], $row['list_position'], $row['period_start']);
-            $byPeriod[$period][] = MostActivePerson::fromDatabaseRow($row);
+            $byPeriod[$period][] = MostActivePerson::fromDatabaseRow([
+                'player_id' => $row['player_id'],
+                'player_code' => $row['player_code'],
+                'player_name' => $row['player_name'],
+                'player_country' => $row['player_country'],
+                'player_avatar' => $row['player_avatar'],
+                'list_rank' => $row['list_rank'],
+                'puzzles' => $row['puzzles'],
+                'pieces' => $row['pieces'],
+                'moments' => $row['moments'],
+            ]);
         }
 
         return new MostActivePeople($byPeriod, $periodStarts);

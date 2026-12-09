@@ -79,6 +79,10 @@ return App::config([
                 'insights_cache' => [
                     'adapters' => ['cache.adapter.array'],
                 ],
+                // Built from the stats a test seeds and DAMA rolls back - never the lists an earlier test cached
+                'community_people_cache' => [
+                    'adapters' => ['cache.adapter.array'],
+                ],
                 // The same: ranks counted from rows a test seeds (GetRanking::allForPlayerCached())
                 'player_rankings_cache' => [
                     'adapters' => ['cache.adapter.array'],

@@ -22,6 +22,12 @@ that would otherwise be forgotten. Newest section on top.
   (`median_best500_seconds`, `puzzlers_with500`, `new_faces14d`, scope-level `monthly_solves`) with their computation -
   `registered_players`, `solves_prev30d` and `active30d` stay (the country tiles, Rising, the Cup and the picker read
   them)
+- [ ] Community page speed, after the person lists' cache (`phase-1-community.md` "Caching and rollout timing",
+  2026-12-09): (1) re-measure production straight to a web container (guest World was 55 ms, a country 32-40 ms);
+  (2) Suggested for you costs 25-45 ms + ~4 ms planning on every signed-in render (`GetSuggestedPlayers`: `pool` ~10 ms,
+  `via_co_puzzler` ~9 ms, the `similar_time` seq scan ~6 ms, `in_common` ~6 ms) - SQL work or a lazy frame, never a
+  shared cache (blocks both ways, favorites, privacy are live); (3) the country tiles are 80 KB of the World page's
+  264 KB HTML (all countries in three orders + the full list)
 - [ ] Phase 2 - Feed v1 on a `feed_event` log · Phase 3 - reactions + share card · Phase 4 - comments · Phase 5 -
   puzzle Q&A · later: community posts, challenges (plans in the README)
 

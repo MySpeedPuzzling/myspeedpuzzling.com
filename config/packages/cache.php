@@ -201,6 +201,12 @@ return App::config([
                 'popular_puzzles_cache' => [
                     'adapters' => ['cache.app'],
                 ],
+                // The Community page's person lists (CommunityPeopleLists): Most active and People per scope, the rows of
+                // one community stats run, an hour - overwritten by myspeedpuzzling:recalculate-community-stats right after
+                // each run, checked against the run on every read. Disposable: a miss is one statement on the request
+                'community_people_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
                 // The apps' home-screen widget payload (NativeWidgetCommunity): one snapshot for everybody, 10 minutes -
                 // every installed widget asks every 30 minutes, the statements run once per snapshot. Disposable
                 'native_widget_cache' => [

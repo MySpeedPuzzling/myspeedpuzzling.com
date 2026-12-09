@@ -405,7 +405,30 @@ production copy, warm, median of 15 (players-page "Measured" table extended) - a
 
 ## Caching and rollout timing
 
-- Everything listed is precomputed every 15 minutes (as today); no app cache needed.
+- Everything listed is precomputed every 15 minutes (as today).
+- **The person lists are cached** (2026-12-09, `CommunityPeopleLists`): Most active and People joined every counted
+  player with the player table on every render - production, World: 19 ms and 9.5 ms of a 55 ms server time (guest,
+  straight to a web container), a country 2-3 ms each. Now:
+  - one entry per list and scope in `community_people_cache` (cache.app = Redis): the statement's rows with
+    `SPARE_ROWS` (5) more per list, and the run's `community_period_stats.computed_at` (every table of a run carries
+    the same one); key `community_people_v1_{most_active|spotlight}_{scope}` (bump `v1` with the rows' columns), an hour;
+  - the cron (`myspeedpuzzling:recalculate-community-stats`) dispatches `RefreshCommunityPeopleLists` after the run
+    committed: the world and every country with a registered player are rebuilt before the first visitor asks (a miss
+    builds on the request - one statement, as before);
+  - every render passes a read-time guard, one statement by primary key (`GetCommunityListedPlayers`, 0.05 ms for the
+    world's 28 people): a cached person is listed only while public, in the scope's country and not hidden, with the
+    name, code, country and avatar of now - a profile made private disappears on the next render, not at the next
+    run. The same statement reads the run the database holds: an entry of another run is rebuilt on the spot;
+  - the ranks close up over whoever the guard left out (RANK / ROW_NUMBER as in the statements); a list the guard left
+    shorter than shown while more people may follow is read live;
+  - a viewer who hides somebody never reads nor writes the cache - their lists are the live statements, filtered
+    inside each ranked list (an entry never depends on who asked; `refresh()` refuses such a viewer);
+  - statement counts unchanged (guest 5, country page 6); `PlayersPageQueryBudgetTest` also pins the cached path (the
+    lists' own statements do not run), `CommunityPeopleListsTest` the guard, the run check, the fall-back and the
+    blocklist rule.
+  - Measured locally (production kernel kept warm like a worker, a copy of the dev database, p50 of 40, guest): World
+    23.9 -> 11.3 ms, `?scope=cz` 25.1 -> 13.1 ms, country page 20.6 -> 14.2 ms; production's World is expected to lose
+    the ~28 ms of the two statements (re-measure straight to a web container after the deploy).
 - Guest HTML stays shared-cacheable (`AnonymousCacheHeadersSubscriber`, `s-maxage`): all four periods are in the HTML
   and switched in the browser; labels come from the stored rows, so cached HTML never mixes a month name with another
   month's numbers.

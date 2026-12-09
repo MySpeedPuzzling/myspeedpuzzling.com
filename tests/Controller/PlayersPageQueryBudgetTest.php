@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 
 /**
  * The Players pages read precomputed tables, one statement per section (docs/features/players-page/README.md,
@@ -52,6 +53,47 @@ final class PlayersPageQueryBudgetTest extends WebTestCase
         yield 'country page' => ['/en/players-from-country/cz', 6];
         // the profile, the card's numbers
         yield 'player card' => ['/en/puzzler-card/' . PlayerFixture::PLAYER_ADMIN, 2];
+    }
+
+    /**
+     * The person lists from the shared cache (CommunityPeopleLists): each is one statement by primary key, the read-time
+     * guard - the two lists' own statements (every counted player joined with the player table) do not run.
+     */
+    #[DataProvider('provideCachedListPages')]
+    public function testCachedPersonListsCostOneGuardStatementEach(string $url, int $budget): void
+    {
+        $browser = self::createClient();
+        // One kernel (services reset between requests, like a FrankenPHP worker) and a pool on disk of this test alone:
+        // the in-memory test pool is emptied by every reset, Redis in production is not
+        $browser->disableReboot();
+        $pool = new FilesystemAdapter('community_people_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/community-people-budget');
+        self::getContainer()->set('community_people_cache', $pool);
+        (self::getContainer()->get(RecalculateCommunityStatsHandler::class))(new RecalculateCommunityStats());
+
+        try {
+            $browser->request('GET', $url);
+            $this->startCountingQueries($browser);
+            $browser->request('GET', $url);
+
+            self::assertResponseIsSuccessful();
+            $this->assertQueryCountAtMost($browser, $budget, $url);
+
+            foreach ($this->executedSql($browser) as $sql) {
+                self::assertStringNotContainsString('WITH people AS MATERIALIZED', $sql, 'A cached person list ran its own statement.');
+            }
+        } finally {
+            $pool->clear();
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function provideCachedListPages(): iterable
+    {
+        yield 'community page, world' => ['/en/puzzlers', 5];
+        yield 'community page, a country' => ['/en/puzzlers?scope=cz', 5];
+        yield 'country page' => ['/en/players-from-country/cz', 6];
     }
 
     public function testSignedInPageCost(): void

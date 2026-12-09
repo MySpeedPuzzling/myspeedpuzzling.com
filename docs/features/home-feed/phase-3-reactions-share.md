@@ -4,9 +4,10 @@ Part of the Home feed + Community project ([README](README.md), proposal https:/
 Part 3 "I'm leaving Instagram for this"). Worktree `.claude/worktrees/home-feed-p3`, branch `home-feed-p3-reactions`,
 test databases `sp_hf3_test*`, preview on port 18097.
 
-Status: **plan, 2026-12-09.** Written from Jan's decisions (README, phase 2 Decisions, the phase brief of 2026-12-09) and
-the code on `main` at `68886bc26`. Nothing is built yet. The [open questions](#open-questions) at the end need an answer
-(or the default stated there) before the build.
+Status: **plan, decided 2026-12-09.** Written from Jan's decisions (README, phase 2 Decisions, the phase brief of
+2026-12-09) and the code on `main` at `68886bc26`, then reviewed (business, design, privacy) and every open question
+decided - see [Decisions](#decisions). One item waits for Jan before the flag goes on for everybody (the privacy policy
+lines, [D-legal](#decisions)); nothing waits before the build.
 
 ## Goal
 
@@ -14,15 +15,16 @@ The result is the post (README "Social"). This phase gives a post the two reacti
 take it to Instagram:
 
 1. **👏 Applause** on any result someone can see that is not their own. One per player per result. No self-applause.
-2. **♡ Want it** on a result: it puts the puzzle on the viewer's wishlist through the existing wishlist commands, and
-   the owner learns how many people want it.
+2. **♡ Want it** on a result: the puzzle goes on the viewer's wishlist through the existing wishlist commands, and the
+   result's owner learns how many people want it.
 3. Both live on the **result** (`puzzle_solving_time`), never on a feed row. They show on the feed's finish card and on
    the result detail page. Each shows a count; "who applauded" opens a list that keeps the blocklist and private
    profiles.
-4. **A batched bell notification** for the result's owner ("Anna and 3 others applauded your time on London Postcard"),
-   pushed through the existing pipeline, with its own off switch.
-5. **"Someone was faster than you" as a notification** too: the same overtake rule as phase 2's in-feed card, at most
-   one per puzzle per day. Its off switch is the same one Customize feed shows.
+4. **A batched bell notification** for the result's owner ("Anna and 3 others applauded your finish of London
+   Postcard"), pushed through the existing pipeline, with its own off switch.
+5. **"Someone was faster than you" as a notification** too (Jan 2026-12-08: "It's also a notification"): the same
+   overtake rule as phase 2's in-feed card, checked again an hour after the finish, at most one per puzzle per day. Its
+   off switch is the same one Customize feed shows.
 6. **A story-sized share card** (1080×1920) of one result, drawn on the server, shared with the system share sheet in
    the apps and on phones (Web Share with the image file), downloaded on desktop. Only the owner can share it, and only
    for a public result.
@@ -31,9 +33,11 @@ take it to Instagram:
 
 Done when:
 - Reactions, the "who" list, both notifications and the share card work on iOS, Android, phone web and desktop web.
-- Either flag can be on while the other is off ([The two switches](#the-two-switches-home_feed-and-feed_reactions)).
+- Either flag can be on while the other is off ([The two switches](#the-two-switches-home_feed-and-feed_reactions)),
+  and both combinations give visible feedback for every tap.
   With `FEED_REACTIONS` off for a viewer: no reaction row, no Share action, no new notifications, nothing in the
-  settings. With both off, every page is statement for statement what it is today.
+  settings, no og tags on the result detail, no story link on the recap. With both off, every page is statement for
+  statement what it is today.
 - Every new read keeps the read-side rules and is in its canary test. The statement budgets are pinned.
 - All six locales have every new key.
 
@@ -41,24 +45,39 @@ Done when:
 phase does not change `FeedAssembler`'s ordering or budget), counts as status anywhere (no reaction totals on profiles,
 no "most applauded" lists, no reactions in API v1), e-mails about reactions, Android notification channels and
 "image + link" in the apps' share sheet (both need an app build, see [Rollout](#rollout)). The README's Phase 3 also
-listed **record cards and new-puzzler cards**: the brief for this run leaves them out ([Q1](#open-questions)).
+listed **record cards and new-puzzler cards**: the new-puzzler card ships with the smart ranking (Jan's pick B of
+2026-12-09 includes "a new puzzler's first result card"); record cards get their own line in `docs/TODO.md` "Home
+feed" and the README Status table ([D-q1](#decisions)).
+
+**Reactions feed nothing else** ([D-no-reuse](#decisions)): no ranking, no feed ordering, no public statistics, no API
+reads reaction counts until Jan decides otherwise. The smart ranking (pick B) does not use them.
 
 ## What changes against the master plan and the proposal
 
 - **A second flag.** The README planned one switch for the whole project. Jan split it on 2026-12-09: reactions, the
   share card and the two new notifications sit behind `FEED_REACTIONS`, the feed behind `HOME_FEED`.
 - **One notification for both reactions.** The proposal's "♡ … tells the owner how many want it" and the brief's
-  batched 👏 notification are one row per result: "Anna and 3 others applauded your time on London Postcard · 2 want
+  batched 👏 notification are one row per result: "Anna and 3 others applauded your finish of London Postcard · 2 want
   this puzzle". A result with only ♡ reads "2 puzzlers want London Postcard after your finish". One type, one switch,
-  one push category: fewer things to turn off. See [D-notify](#decisions-taken-in-this-plan).
+  one push category ([D-notify](#decisions)).
 - **Nobody is named for ♡.** Wanting a puzzle is a wishlist entry, and wishlists are private by default
-  (`player.wish_list_visibility` default `private`). Naming who wants it would publish part of a private wishlist. The
-  count is shown; the names are not ([Q4](#open-questions)).
+  (`player.wish_list_visibility` default `private`). The count is shown; the names are not ([D-q4](#decisions)).
+- **A filled ♡ means "on your wishlist"**, the same as the heart on the puzzle page (`_wishlist_toggle.html.twig`), not
+  "I reacted here" ([D-want](#decisions)).
+- **Share is one tap in the apps, two on the web.** The proposal: "One tap makes a story-sized card … and opens the
+  system share sheet". The apps do exactly that (⋯ → Share hands the image to the `share` bridge; the system sheet shows
+  its own preview). The web opens a share page first (⋯ → Share → Share): Safari only counts a Web Share call as the
+  user's when the file is already fetched before the tap, and the page shows whose name and photo go out
+  ([D-share-taps](#decisions)).
 - **The share card links back only on the web.** Both shells' `share` component send the image *or* a link
   (`ShareComponent.swift` / `.kt`: the image wins), so a shared image from the apps carries no link. The card prints
-  `myspeedpuzzling.com`. Sending both is a shell change for the batched app build ([Q15](#open-questions)).
-- **The proposal's mockup draws the share card over the finish photo with the rank on it.** Kept, with the facts in
-  the site's result-badge words ([docs/features/result-badges.md](../result-badges.md)).
+  `myspeedpuzzling.com`. Sending both is a shell change for the batched app build ([D-q15](#decisions)).
+- **The share card follows the proposal's mockup**: full-bleed photo, the time and pills over it on a dark scrim, the
+  facts in the site's result-badge words ([docs/features/result-badges.md](../result-badges.md), [D-card-look](#decisions)).
+- **The story Share is also on the recap page** after saving a time (a link next to today's Share; the 800×800 card and
+  the add-result form are untouched) - the moment people want to share ([D-q9](#decisions)).
+- **Shared links get a preview**: the result detail gets `og:title` / `og:image` for a public result while
+  `FEED_REACTIONS` is on (the page stays `noindex`) ([D-og](#decisions)).
 
 ## The two switches (`HOME_FEED` and `FEED_REACTIONS`)
 
@@ -73,111 +92,154 @@ What each combination shows (for a viewer who is not an admin; admins always get
 
 | | `FEED_REACTIONS` off | `FEED_REACTIONS` on |
 |---|---|---|
-| **`HOME_FEED` off** | Today's site: Home = the Recent activity tabs, result detail without reactions, no new notifications, no new settings. | Home = the Recent activity tabs (unchanged). **Result detail**: reaction rows, "who" list, Share for the owner. **Bell + push**: reactions and "faster than you". **Settings**: the two notification switches (Edit profile) and two push categories (the apps' push page). |
-| **`HOME_FEED` on** | The phase 2 feed as it is today: finish cards with an empty footer, no Share in ⋯, the in-feed beat card. | Everything: the feed's finish cards carry the reactions row, the own card's ⋯ has Share, the result detail as on the left. The "faster than you" switch is the same stored value in Customize feed and in Edit profile. |
+| **`HOME_FEED` off** | Today's site: Home = the Recent activity tabs, result detail without reactions, no new notifications, no new settings. | Home = the Recent activity tabs (unchanged). **Result detail**: reaction rows, "who" list, Share for the owner, og tags. **Recap**: the story Share link. **Bell + push**: reactions and "faster than you". **Settings**: the two notification switches (Edit profile) and two push categories (the apps' push page). Feedback through the site-wide toast. |
+| **`HOME_FEED` on** | The phase 2 feed as it is today: finish cards without reactions, no Share in ⋯, the in-feed beat card. | Everything: the feed's finish cards carry the reactions row, the own card's ⋯ has Share, the result detail as on the left. The "faster than you" switch is the same stored value in Customize feed and in Edit profile. |
 
 Notes:
 - **New routes are `result_social_*`, never `hub_feed_*`**: a `hub_feed_*` route 404s while `HOME_FEED` is off
   (`HomeFeedGateTest`), and reactions must work on the result detail without the feed. `ResultSocialGateTest` reads
   every `result_social_*` route from the router (a new one fails until listed). Own stateless CSRF id `result_social`
   (`config/packages/csrf.php`).
+- **One feedback mechanism for every page**: the site-wide toast (`#toast-container` in `base.html.twig`, z-index 1060 -
+  above Bootstrap's modal at 1055 - present on full pages, inside the site modal's page and on the apps' pages). Never
+  the feed's own `_toast.html.twig`, so the feed-off case gets the same messages ([D-feedback](#decisions)).
 - **The beat switch has a second home.** With `HOME_FEED` off, Customize feed cannot be reached, so the "Someone was
   faster than you" switch also sits in Edit profile → Messaging & notifications (both write
-  `feed_settings.kinds.beat_your_time`; D2's default stays: off for players opted out of rankings).
+  `feed_settings.kinds.beat_your_time`; D2's default stays: off for players opted out of rankings). While
+  `HOME_FEED` is visible to the viewer, its help text says "Also hides the card on Home".
 - **The writers ask about the receiver**, not the session: an admin who applauds a non-admin's result while the flag is
   off creates the reaction row (it shows once the flag is on) but no notification for that player.
+- **Rollout order** ([D-rollout](#decisions)): switch `HOME_FEED` on for everybody first (or both together). With
+  `FEED_REACTIONS` on and the feed off, reactions exist only on the result detail and few people find them; that state
+  is supported (a quiet test, or the feed's kill switch) but a quiet launch there must not be read as "nobody wants
+  reactions".
 - **Kill switch** (`0` after being on): reactions stay stored, every row and Share disappear, no new notification is
   written, and the two new notification types are left out of a non-admin's bell list (`GetNotifications` branch) and
-  push. The unread count may still include rows written while it was on until they are read or pruned
-  ([Risks](#risks)).
+  push. The unread count may still include rows written while it was on; `feature_flags.md` carries the one-statement
+  runbook that marks them read ([Risks](#risks)).
 
 ## Per platform
 
 One set of Twig templates; markup branches on the server with `is_ios()`, `is_android()`, `is_web()`, never with the
-JS `html.native-app` class. Hit areas ≥ 44 pt (iOS, web) and ≥ 48 dp (Android). Colours: `$primary` and its tint
-`rgba($primary, .12)` only, greys, the existing semantic colours (Jan 2026-12-09); white cards keep `$box-shadow-sm`.
+JS `html.native-app` class. Hit areas ≥ 44×44 pt (iOS, web) and ≥ 48×48 dp (Android) **in both directions**. Colours:
+`$primary` and its tint `rgba($primary, .12)` only, greys, the existing semantic colours (Jan 2026-12-09); white cards
+keep `$box-shadow-sm`. The site has no dark mode (only `analytics_studio.scss` and `compete.scss` have
+`prefers-color-scheme` rules), so nothing here needs a dark variant; the drawn card is an image.
 
 ### The reactions row (feed finish card and result detail)
 
-Jan's density rule (2026-12-09): **icon + count, tap to toggle, tap the count to see who; no big buttons.** One line,
-the same on every platform, in the finish card's existing empty `<footer class="hf-card-foot">`:
+Jan's density rule (2026-12-09): **icon + count, tap to toggle, tap the count to see who; no big buttons.**
+
+**Placement on the finish card** ([D-row-place](#decisions)): at the right end of the existing pieces · brand line
+(`.hf-puzzle-meta`), the proposal mockup's `.line2` / `.kudos { margin-left: auto }` place - **zero extra height**. The
+meta text shortens with an ellipsis first. Rendered at 320 and 390 px in all 6 locales in build step 4 **before** the
+rest of the UI is built; only if the row cannot fit there in some locale at 320 px does it move to its own footer line
+(the measurement and the choice go into "As built").
 
 ```
-👏 12   ♡ 3
+London Postcard                         38:41
+1000 pieces · Ravensburger…     👏 12  ♡ Want it
 ```
 
-- **👏** is the emoji ([Q2](#open-questions): Bootstrap Icons 1.11.3 has no clapping hands; the emoji renders natively on
-  each platform, as in the proposal's mockup). **♡** is `bi-heart` / `bi-heart-fill`.
-- **Not reacted:** the glyph at full colour, the count in `$gray-700`. **Reacted:** the glyph in a tinted round
-  (`rgba($primary, .12)`), `bi-heart-fill` in `$primary`, the count in `$gray-900` semi-bold. Colour never carries the
-  state alone: `aria-pressed` + the filled heart.
-- **Count 0:** the glyph alone, no "0". A guest's row with both counts 0 is not rendered (nothing to say, nothing to
-  tap).
-- **Two hit targets per reaction:** the glyph toggles; the count opens "who" (👏) - for ♡ the count is plain text
-  (nobody is named, [Q4](#open-questions)). Each target is 44/48 px tall through padding that overlaps the card's
-  padding, so the visible line stays ~22 px and the card grows by one compact line (measured in the browser walk,
-  recorded in "As built"; Jan's "compact" rule is the bar).
-- **Own result:** counts only, never a toggle (no self-applause; ♡ on your own puzzle means nothing). The count still
-  opens "who".
+- **👏** is the emoji ([D-q2](#decisions)). **Not applauded:** the emoji greyed (`filter: grayscale(1)`, opacity .6).
+  **Applauded:** full colour in a tinted round (`rgba($primary, .12)`), the count in `$gray-900` semi-bold. The state
+  change is colour vs grey + the round, plus `aria-pressed`, never the tint alone (WCAG 1.4.11).
+- **♡** is `bi-heart` / `bi-heart-fill` in `$primary` - **filled = the puzzle is on your wishlist** (one meaning
+  site-wide, [D-want](#decisions)). While its count is 0 and the heart is empty, the word "Want it" stands next to it
+  (a bare heart reads as a "like"); with a count, ♡ + the count.
+- **Count slot reserved** even at 0 (`min-width: 3ch`, `font-variant-numeric: tabular-nums`, the 0 not printed), so a
+  count appearing or growing to 2-3 digits never moves the glyph under the finger - for the optimistic toggle and for
+  the counts refresh alike.
+- **Two targets per reaction, each ≥ 44×44 pt / 48×48 dp**: the glyph toggles; the count opens "who" (👏). For ♡ the
+  count is plain text (nobody is named, [D-q4](#decisions)). The targets touch (no dead gap); the visible line stays
+  ~22 px because the padding overlaps the card's padding. The whole row is `.hf-above` on **every** platform, so a near
+  miss never opens the result detail behind it.
+- **Own result:** counts only, as plain text (no hover tint, no pressed look - nothing to toggle: no self-applause, ♡ on
+  your own result means nothing). The 👏 count still opens "who". **Both counts 0 → no row** on your own result.
+- **Puzzle already in the viewer's collection:** no ♡ toggle (the ♡ count as text when > 0) - wanting a puzzle you own
+  means nothing ([D-want](#decisions)). Solving it does not matter (borrowed, sold, re-bought).
 - **Which cards:** the single-result finish card (`cards/finish.html.twig`) only. Group cards, a player's grouped rows,
-  listings, round results and the beat card get no row ([Q12](#open-questions)) - their rows link to a result detail
-  that has it.
+  listings, round results and the beat card get no row ([D-q12](#decisions)) - their rows link to a result detail that
+  has it.
 - **Pair/team results:** one row for the result. Registered members are owners: counts only for them.
 - **Results that never get a row:** needing verification (`suspicious`), unfinished (`pieces_placed`), relay legs,
   tracker-less imports (no owner), secret puzzles before their reveal (`PuzzleSecrecy`). Relax solves do get one
-  ([Q14](#open-questions); D-relax: relax solves count as solves).
-- **Feedback:** the toggle is optimistic (state and count change at once), the POST follows; a failure reverts and
-  shows the feed's toast. The apps add a light haptic on 👏 on (`haptics.js` → `haptic` bridge component: iOS impact
-  light, Android `CONFIRM`). A 150 ms scale pop on the glyph, none under `prefers-reduced-motion`.
-- **Guests** (flag on): counts are shown; a tap on a glyph goes to sign-in with `return` = the current page
-  ([Q11](#open-questions)).
+  ([D-q14](#decisions); D-relax: relax solves count as solves).
+- **Feedback:** the toggle is optimistic (state and count change at once), the POST follows
+  ([D-react-answer](#decisions)); ♡ answers with a toast ("Added to your wishlist" / "Removed from your wishlist ·
+  Undo"); a failure reverts and toasts "That didn't work - try again"; 429 toasts "Too many taps - try again in a
+  minute". The apps add a haptic on **on** only: 👏 `light`, ♡ `success` (it writes a wishlist entry) - `haptics.js` →
+  `haptic` bridge (iOS impact / notification, Android `CONFIRM`). A 150 ms scale pop on the glyph, none under
+  `prefers-reduced-motion`.
+- **Guests** (flag on): counts as plain text; a tap on a glyph is a link (`rel="nofollow"`) to sign-in with `return` =
+  the current page. The "who" list needs sign-in, so guests never get a count link ([D-q11](#decisions)).
+
+### Result detail ([D-q7](#decisions))
+
+- **👏 per attempt**: every attempt row gets 👏 + count (the toggle on every attempt that is not yours; the row hidden on
+  attempts with 0 applause except the opened one).
+- **♡ once per page**, on the opened attempt's row (`aria-current`): every attempt is the same puzzle, so eight hearts
+  would all mean "put this puzzle on my wishlist". The want reaction is recorded against the opened result.
+- **Share** for the owner (public result, flag visible): its own **icon + text button** "Share" (≥ 44 px, the size of the
+  feed's ⋯), on its own line under the owner's opened attempt - not inside the `text-nowrap` time span next to Edit.
+  Checked at 320 px in de and fr.
+- **"Who applauded"** expands inline under the row (a Turbo Frame of the same route) - no second modal on top of the
+  site modal.
 
 ### iOS (Hotwire Native, `top-bar` shells)
 
 - **Row:** as above; plain icon + count like Threads/Instagram, no button chrome [HIG: inline actions in content
   should be lightweight; feedback through haptics].
-- **"Who applauded":** a native modal sheet at the **medium detent** with a grabber, drag to large
+- **"Who applauded"** (from a feed card): a native modal sheet at the **medium detent** with a grabber, drag to large
   (`result_social_reactions` in a new `NativePathConfiguration::REACTIONS_SHEET_ROUTES`, `modal_style: medium`, like
-  the Community scope sheet) [HIG: a sheet for a short, dismissible list]. Rows: avatar, name (link to the profile,
-  closes the sheet with a default-context visit), country flag. A private reactor is "Private puzzler" with the
-  neutral avatar and no link.
-- **From inside the result detail** (the site's modal in the WebView, `modal-frame`): no second modal - the count
-  expands the list inline under the row (a Turbo Frame of the same route).
-- **Share:** own finish card ⋯ → **Share** (`bi-box-arrow-up`, the iOS share glyph), and a Share button beside Edit on
-  the owner's attempts in the result detail. Both open the **share sheet page** (`result_social_share`, native modal at
-  the **large** detent - it shows a 9:16 preview): the card preview, one primary **Share** (the `share` bridge: the
-  shell downloads the signed image and opens `UIActivityViewController`; Instagram's "Stories" target is in that sheet
-  when Instagram is installed), and **Copy link** [HIG: use the system share sheet, never a custom one].
+  the Community scope sheet) [HIG: a sheet for a short, dismissible list]. The count link carries
+  `data-turbo-frame="_top"`, so the shell proposes the visit and stacks its sheet. Rows: avatar, name (link to the
+  profile, closes the sheet with a default-context visit), country flag; private reactors as one closing line ("and 3
+  private puzzlers", [D-private-rows](#decisions)).
+- **Share** (`bi-box-arrow-up`, the iOS share glyph): own finish card ⋯ → **Share**, the detail's Share button and the
+  recap's link call the `share` bridge **directly** with the signed image URL (the ⋯ menu is web markup copied into the
+  bottom sheet, so a Stimulus action can do it): the shell downloads the image and opens `UIActivityViewController`,
+  which shows the image and offers Instagram "Stories" when installed [HIG: use the system share sheet, never a custom
+  one]. One tap, no page in between ([D-share-taps](#decisions)).
 - **Notifications:** bell rows and pushes as today; a tap opens the result detail.
 
 ### Android (Material 3 shell, solid bars, system Back closes overlays first)
 
-- **Row:** M3 icon toggles without a container, 48 dp, the state layer on press (`_native-app.scss`), ripple-free
-  glyph swap [M3: icon buttons, toggle variant].
+- **Row:** M3 icon toggles without a container, 48×48 dp each, the state layer on press (`_native-app.scss`),
+  ripple-free glyph swap [M3: icon buttons, toggle variant].
 - **"Who applauded":** the shell's modal bottom sheet (`hotwire://fragment/web/modal/sheet`, the same route list -
-  Android ignores `modal_style`); Back closes it first [M3 bottom sheets].
-- **Share:** ⋯ → **Share** (`bi-share`, the Android share glyph) and the result detail's Share open the same share
-  sheet page as a full modal; Share hands the signed image to the `share` bridge → Android Sharesheet
-  (`ACTION_SEND`, `image/jpeg`), where Instagram offers Stories [Android: use the Sharesheet].
+  Android ignores `modal_style`; `data-turbo-frame="_top"` as on iOS); Back closes it first [M3 bottom sheets].
+- **Share** (`bi-share`, the Android share glyph): as on iOS, straight to the `share` bridge → Android Sharesheet
+  (`ACTION_SEND`, `image/jpeg`, its own image preview), where Instagram offers Stories [Android: use the Sharesheet].
 - **Push:** the two new categories post into the default channel until the batched app build adds channels
   `reactions` and `faster` (`PushNotifications.kt`, an unknown category falls back today) ([Rollout](#rollout)).
 
 ### Web, phone (< 992 px)
 
 - **Row:** as above.
-- **"Who applauded":** the site modal (`modal-frame`); from inside the result detail modal, inline (as iOS).
-- **Share:** the share sheet page in the site modal. **Share** uses `navigator.share({files: [card], url})` where
-  `navigator.canShare({files})` (iOS Safari, Android Chrome); the image is fetched when the sheet opens, so Safari still
-  counts the tap as the user's (the Puzzled precedent). Without file sharing: **Save image** (a `download` link) +
-  **Copy link**.
+- **"Who applauded":** the site modal (`modal-frame`); from inside the result detail modal, inline.
+- **Share** (`bi-share`): ⋯ → Share, the detail's Share and the recap's link open the **share page** in the site modal.
+  From inside the result detail modal it replaces the modal's content (`modal-frame`) and has a **Back** link to the
+  detail. **Share** (`bi-share`) uses `navigator.share({files: [card], url})` where `navigator.canShare({files})` (iOS
+  Safari, Android Chrome); the image is fetched when the page opens, so Safari still counts the tap as the user's (the
+  Puzzled precedent). Without file sharing: **Save image** (`bi-download`, a `download` link) + **Copy link**
+  (`bi-link-45deg`).
 
 ### Web, desktop (≥ 992 px)
 
 - **Row:** as above, plus `:hover` (the tint) and a `title` on each glyph ("Applaud", "Want it - adds to your
-  wishlist"). Keyboard: both are `<button>`s in the card's tab order, above the stretched link (`.hf-above`).
+  wishlist"). Keyboard: both are `<button>`s in the card's tab order, above the stretched link.
 - **"Who applauded":** the site modal at `modal-sm`.
-- **Share:** the same share sheet in the site modal; desktop browsers mostly lack file sharing, so **Save image** is
-  the primary button and **Copy link** sits beside it (macOS Safari has `canShare({files})` and gets Share).
+- **Share:** the same share page in the site modal; desktop browsers mostly lack file sharing, so **Save image**
+  (`bi-download`) is the primary button and **Copy link** sits beside it (macOS Safari has `canShare({files})` and gets
+  Share).
+
+### The share page (web)
+
+- The preview is sized by the height available: an `aspect-ratio: 9 / 16` box with
+  `max-height: calc(100dvh - <header> - <footer>)` and a shimmer behind it (no jump when the image arrives); the
+  actions sit in the fixed `.modal-footer` (as Customize feed). Below 576 px the buttons stack full width ("Enregistrer
+  l'image" + "Copier le lien" do not fit side by side at 320 px). Checked on 320×568, 390×844 and a 1280×720 desktop.
 
 ### Settings (every platform)
 
@@ -185,10 +247,12 @@ the same on every platform, in the finish card's existing empty `<footer class="
   small "In MySpeedPuzzling" heading:
   - "Reactions to my results" (bell + push of `ResultReactions`; new `feed_settings.notify_reactions`, default on);
   - "Someone was faster than me" (the feed card **and** the notification; the existing
-    `feed_settings.kinds.beat_your_time`, default on, off for players opted out of rankings - D2).
-- **Push notifications page** (apps; reachable on the web): two new categories, `reactions` and `faster`, listed only
-  when `reactions_visible()`. **Saving the page keeps the stored value of every category it did not show** - today the
-  controller writes `false` for any category missing from the POST, which would switch a hidden category off.
+    `feed_settings.kinds.beat_your_time`, default on, off for players opted out of rankings - D2). Help text "Also
+    hides the card on Home" while `home_feed_visible()`.
+- **Push notifications page** (apps; reachable on the web): two new categories, listed only when
+  `reactions_visible()`: `reactions` (default **on**) and `faster` (default **off**, [D-faster-push](#decisions)).
+  **Saving the page keeps the stored value of every category it did not show** - today the controller writes `false`
+  for any category missing from the POST, which would switch a hidden category off.
 - **Customize feed** (`HOME_FEED` on): the beat switch's help text adds "Also as a notification" while
   `reactions_visible()`.
 
@@ -197,50 +261,62 @@ the same on every platform, in the finish card's existing empty `<footer class="
 - Glyph buttons: `aria-pressed`, `aria-label` "Applaud" / "Want it - add to your wishlist" (the count is read with
   them: "Applaud, 12"). Count buttons: "See who applauded (12)". The ♡ count is text in the label ("3 want this
   puzzle").
-- After a toggle a `role="status"` region (the feed's toast region, or a visually hidden one on the detail page) says
-  "Added to your wishlist" / "Removed from your wishlist" for ♡; 👏 is announced by `aria-pressed` alone.
-- The share sheet's preview `<img>` has an `alt` saying what the card says ("Your time 38:41 on London Postcard,
-  personal best, 12th of 214").
+- The toast is the site's (`role="status"` region in `#toast-container`); it stays 6 s when it carries Undo, has a close
+  button, and never takes focus - the pressed button keeps it (the answer morphs the row in place,
+  [D-react-answer](#decisions)). Undo is a real `<button>` reachable by keyboard.
+- The share page's preview `<img>` has an `alt` saying what the card says ("Your finish of London Postcard: 38:41,
+  personal best, 12th of 214"; relax: "Your finish of London Postcard, relax").
 
 ## Reactions: the rules
 
 **Who may react** (checked on the server, the client's buttons are only a mirror):
 - signed in, `ReactionsFeature::isVisible()`;
-- the result is one the reactor can open (`GetReactableResult`: the result detail's visibility - not blocked either
-  way through `HiddenPlayers`, a private tracker only through `PrivateProfileAccess`, a pair/team visible when any
-  member is - and the "never" list above: not suspicious, not unfinished, not a relay leg, not tracker-less, puzzle not
-  secret);
+- the result is one the reactor can open (`GetReactableResult`: **exactly the result detail's visibility** - the
+  viewer's own blocks only (`HiddenPlayers`, one-way, as `GetPuzzleResultDetail`), a private tracker only through
+  `PrivateProfileAccess`, a pair/team visible when any member is - and the "never" list above: not suspicious, not
+  unfinished, not a relay leg, not tracker-less, puzzle not secret);
 - not an owner (the tracker or a registered member).
 
 Otherwise the POST answers 404 (same as a result one cannot see).
 
+**When the owner blocked the reactor** (a self block or an admin block, [D-blocked](#decisions)): the reactor can see
+the result (blocks are one-way), so the reaction is **accepted and answered exactly like anyone else's** - same
+response, same count change, same wishlist write. It never creates, bumps or reopens the owner's notification row
+(`GetUserBlocks::blockedEitherWay()` in `ReactionNotifications`), and it never appears in the owner's "who" list (the
+owner's `HiddenPlayers`). The blocked side cannot tell (docs/features/player-blocklist.md).
+
 **👏 Applause:** one row per (result, player). On = insert if missing; off = delete. Idempotent: the POST carries the
 wanted state (`on=1|0`), never "toggle", so a double tap or a retried request cannot flip it twice.
 
-**♡ Want it (D-want, Jan asked for a decision):**
-- **On:** the reaction row is written. When the puzzle is **not** on the viewer's wishlist, `AddPuzzleToWishList`
-  (existing command, `removeOnCollectionAdd: false`, the puzzle page's default) is dispatched and the reaction
-  remembers `added_to_wishlist = true`. When it **is** there already, the wishlist is not touched (the command would
-  overwrite the entry's own "remove when added to the collection" choice) and `added_to_wishlist = false`. The toast
-  says "Added to your wishlist" / "Already on your wishlist".
-- **Off:** the reaction row is deleted. **The wishlist entry is removed only when this reaction added it**
-  (`added_to_wishlist = true`) **and it is still there** (`RemovePuzzleFromWishList`). The toast says "Removed from your
-  wishlist" with **Undo** (sets ♡ on again).
-- *Why:* ♡ reads as one gesture "I want this puzzle"; undoing it should undo what it did, and only that. An entry the
-  player made elsewhere (from the puzzle page, an import, a scan) is theirs and survives. Removing the puzzle from the
-  wishlist elsewhere leaves the reaction ("I wanted it" stays true for the owner's count).
+**♡ Want it** ([D-want](#decisions)): the heart shows and changes **the viewer's wishlist**, like the puzzle page's
+heart; the reaction is what the owner hears about.
+- **On** (heart empty → filled): `AddPuzzleToWishList` (existing command, `removeOnCollectionAdd: true` - "I want it"
+  ends once you have it, [D-want-keep](#decisions)) and a `want` reaction on this result with its `puzzle_id`. Toast
+  "Added to your wishlist".
+- **Already on the wishlist** (from anywhere): the heart is filled, so there is nothing to turn on; the owner's count
+  does not change (the viewer did not want it because of this result).
+- **Off** (filled → empty): `RemovePuzzleFromWishList` for the result's puzzle (the heart said "on your wishlist", so
+  that is what goes) and the viewer's `want` reaction on this result, if any, is deleted. Toast "Removed from your
+  wishlist" with **Undo**, which re-adds the entry with the `removeOnCollectionAdd` value it had (carried in the Undo
+  form) and the reaction if there was one.
+- A `want` reaction on another result of the same puzzle stays ("I wanted it after X" stays true for X's owner).
+- **Counts** count `want` rows whose `puzzle_id` is the result's current puzzle, so a result edited to another puzzle
+  does not carry the old puzzle's wants. A puzzle merge rewrites `result_reaction.puzzle_id` to the surviving puzzle
+  in `ApprovePuzzleMergeRequestHandler`'s bulk rewrite (the results move there too).
 - A secret puzzle refuses the wishlist add (`SecretPuzzleAccess`) - such results have no row anyway.
 
 **Counts** are aggregates: unfiltered, like every count on the site (rules table, README). A count includes reactors
 the viewer blocks and private reactors; the "who" list does not show the first and masks the second.
 
-**"Who applauded"** (👏 only): newest first, 50 a page with "Show more"; blocked players (either way, `HiddenPlayers`)
-left out; private players masked as "Private puzzler" - no name, code, avatar, link or id in the DOM - unless
-`PrivateProfileAccess` reveals them to the viewer. The list never says how many are hidden.
+**"Who applauded"** (👏 only, signed in): newest first, 50 a page with "Show more"; players the **viewer** blocks
+(`HiddenPlayers` only - one-way: listing who blocked the viewer would need a new query, and a gap between the count and
+the names would be a hint) left out; private players not revealed by `PrivateProfileAccess` are **not listed one by
+one** - one closing line "and 3 private puzzlers" on the last page, no name, code, avatar, link or id in the DOM
+([D-private-rows](#decisions)). The list never says how many are hidden by blocks.
 
 **No engagement bait** (README "Never build"): no reaction totals on profiles or player cards, no "most applauded"
-anywhere, no streaks, no "X liked this" feed rows, no reaction-based ordering (the smart ranking may read them later -
-that is its own decision).
+anywhere, no streaks, no "X liked this" feed rows, no reaction-based ordering ([D-no-reuse](#decisions)). No per-player
+switch to turn reactions off on one's own results in v1 ([D-optout](#decisions)).
 
 **Rate limit:** 120 reaction changes per player per 10 minutes (sliding window, the `online_rate_limiter` Redis factory
 precedent); over it the POST answers 429 and the row reverts with "Too many taps - try again in a minute".
@@ -249,114 +325,154 @@ precedent); over it the POST answers 429 and the row reverts with "Too many taps
 
 ### `ResultReactions` (👏 and ♡ on your result)
 
-- **Receivers:** the tracker and every registered member of a pair/team result ([Q8](#open-questions)), but never the
+- **Receivers:** the tracker and every registered member of a pair/team result ([D-q8](#decisions)), but never the
   reactor; each only when `ReactionsFeature::isOnFor(receiver)`, `feed_settings.notify_reactions` is not off, and the
   receiver does not block the reactor either way (`GetUserBlocks::blockedEitherWay()` - async handlers' rule).
-- **One unread row per (receiver, result)** (`target_solving_time_id` = the result; **no `actor_player_id`**:
-  `GetNotifications::notHidden()` drops a row whose actor the reader blocks, which would hide every later reaction
-  too). A reaction while an unread row exists **moves that row's `notified_at` to now** (named method
-  `Notification::happenedAgain(DateTimeImmutable)`; the row goes back to the top of the bell) and creates no second
-  row and **no second push**. Once read, the next reaction writes a new row and a new push - at most one new row per
-  (receiver, result) per hour (an un-toggle/re-toggle storm cannot spam).
+- **One row per (receiver, result), ever** ([D-one-row](#decisions)): `target_solving_time_id` = the result; **no
+  `actor_player_id`** (`GetNotifications::notHidden()` drops a row whose actor the reader blocks, which would hide every
+  later reaction too). A reaction while the row exists calls `Notification::happenedAgain(DateTimeImmutable)`: it moves
+  `notifiedAt` to now and, if the row was read, sets `readAt` back to null - the row returns to the top of the bell
+  as unread. So the bell never shows two lines about one result. A reaction that only withdraws (off) never touches the
+  row.
 - **Concurrent reactions:** `SetResultReaction` implements `SerializedByLock` with key `result-social:<timeId>`
   (`LockUntilCommittedMiddleware`), so two reactions at once see each other's notification row.
 - **The text is built when it is read** (`GetNotifications` branch, reading `FROM page notification`): the 👏 and ♡
   counts on the result now, and the newest applauder the **receiver** may see (not hidden, public or revealed by
-  `PrivateProfileAccess`). **The push is read in the worker, where nobody is hidden**: there the named applauder is
-  picked with the receiver's blocks applied (`GetUserBlocks::blockedEitherWay()` over the newest applauders), and
-  `PushOnNotificationCreated::namedPlayerIds()` gets `reactionNamedPlayerId`, so a push never names a blocked player. "Anna and 3 others applauded your time on London Postcard" · "Anna applauded …" · "4
-  puzzlers applauded …" (nobody nameable) · "+ · 2 want this puzzle" · ♡ only: "2 puzzlers want London Postcard after
-  your finish". A row whose counts fell to 0 (all withdrawn) is left out of the list.
+  `PrivateProfileAccess`). Neutral words for every kind of result, relax included ([D-words](#decisions)): "Anna and 3
+  others applauded your finish of London Postcard" · "Anna applauded your finish of …" · "4 puzzlers applauded your
+  finish of …" (nobody nameable) · "+ · 2 want this puzzle" · ♡ only: "2 puzzlers want London Postcard after your
+  finish". A row whose counts fell to 0 (all withdrawn) is left out of the list.
 - **Link:** the result detail (`puzzle_result_detail`, the opened time = this result).
-- **Push:** `PushCategory::Reactions` (default on), title "Applause", body = the bell text, path = the result detail,
-  `threadId` `reactions-<timeId>` (the lock screen replaces, never stacks). The push is sent once per row
-  (`NotificationCreated`), so a batch is one push.
+- **Push** ([D-push-batch](#decisions)): `PushCategory::Reactions` (default on). Title by content: "Applause" when the
+  result has 👏, else "Want it". Body = the bell text built **in the worker, where nobody is revealed**: the named
+  applauder is the newest one who is public and not blocked either way by the receiver
+  (`GetUserBlocks::blockedEitherWay()`); a private applauder is **never** named in a push.
+  `PushOnNotificationCreated::namedPlayerIds()` gets `reactionNamedPlayerId`. Path = the result detail, `threadId`
+  `reactions-<timeId>` (the lock screen replaces, never stacks). When a push goes:
+  - on the row's creation and on each reopen/bump, **at most once per (receiver, result) per 6 h** (Redis limiter
+    `push_reactions_per_result`), so an owner who never opens the bell still gets the updated "Anna and 11 others"
+    later;
+  - **at most 8 reaction pushes per receiver per 24 h** (limiter `push_reactions_per_player`), on top of the existing
+    `push_per_player` burst limit in `PushFanOut` (20 per 10 minutes, `config/packages/rate_limiter.php`);
+  - **only for results tracked in the last 30 days**; applause on an older result (from a profile, months later) goes
+    to the bell only.
 
 ### `FasterThanYou` ("Someone was faster than you")
 
-- **Rule = phase 2's overtake rule (D2), computed when the finish is written:** a new solo timed finish (not relax,
-  not unfinished, not needing verification, not a relay leg, puzzle not secret) by a **public** player not opted out of
-  rankings, faster than the receiver's solo timed best on that puzzle (logged before the finish, not needing
-  verification), where the finisher's previous best (`prev_best_seconds` fact) was none or not faster than the
-  receiver's best. Private finishers never notify (a push names them; revealed-to-some is not worth the complexity).
+- **Rule = phase 2's overtake rule (D2):** a solo timed finish (not relax, not unfinished, not needing verification,
+  not a relay leg, puzzle not secret) by a **public** player not opted out of rankings, faster than the receiver's
+  solo timed best on that puzzle (logged before the finish, not needing verification), where the finisher's previous
+  best (`prev_best_seconds` fact) was none or not faster than the receiver's best. Private finishers never notify (a
+  push names them; revealed-to-some is not worth the complexity).
+- **Sent an hour later, checked again then** ([D-faster-delay](#decisions)): `NotifyFasterThanYou(timeId)` is dispatched
+  with a `DelayStamp` of **60 minutes**. The handler re-reads the **live result row**, not the feed_event facts: it still
+  exists, its seconds and puzzle are the ones recorded, it is not `suspicious`, it has **no pending
+  `SuspiciousTimeCase`**, it is **not faster than the puzzle range's 99.9th-percentile pace**
+  (`SuspiciousTimeReference::p999Ppm` - what the twice-daily scan at 04:19 / 16:19 would raise; the scan itself is too
+  rare to wait for), and the finisher is still public and not opted out. The receivers, their bests and the caps are
+  computed at that moment too. Anything else → nothing is sent. A typo like 3:41 for 38:41 is either fixed within the
+  hour or stopped by the pace check.
 - **Receivers also need:** `ReactionsFeature::isOnFor(receiver)`; the beat switch on (stored, else on unless opted out
   of rankings - `FeedCardKind::BeatYourTime->enabledByDefault()`); the finisher not in the receiver's feed mutes
   (`feed_settings.hidden_player_ids`); no block either way.
-- **Caps (per receiver):** at most **one per puzzle per 24 h** (Jan) and at most **3 per 24 h** overall (the feed
-  card's daily cap); and **per finish** at most N receivers, nearest best first ([Q5](#open-questions); N is set from
-  build step 0).
+- **Caps (applied at send time)** ([D-q5](#decisions)): per finish at most **10** receivers - players who follow the
+  finisher first, then the nearest best; per receiver at most **one per puzzle per 24 h** (Jan) and at most **3 per
+  24 h** overall (the feed card's daily cap). Build step 0 measures the fan-out; N may go down from 10, never up
+  without Jan.
 - **Written by** an async handler hooked on the feed writer, never on the add-result handlers: `RecordResultInFeedHandler`
   (live writes only) calls `FeedEvent::recordedLive()`, which records `ResultRecordedInFeed`; its sync listener
-  dispatches `NotifyFasterThanYou` (routed `async`). The backfill and the edit refresh never notify (an edit is not
-  news; 30 days of backfill would be a flood).
+  dispatches the delayed `NotifyFasterThanYou` (routed `async`). The backfill and the edit refresh never notify (an
+  edit is not news; 30 days of backfill would be a flood).
 - **One statement** finds the receivers (`GetOvertakenPlayers::byFinish()`), with the same predicates as
-  `GetBeatYourTime` from the receiver's side; `GetOvertakenPlayersParityTest` pins, **for public finishers and before
-  the caps**, that a viewer is a receiver of finish F exactly when `GetBeatYourTime::forViewer(viewer)` lists F (no
-  dismissals, no mutes, inside the window). The one deviation from "the same rule": the card also shows a private
-  finisher who reveals themself to the viewer; the notification never does. Then one
+  `GetBeatYourTime` from the receiver's side; `GetOvertakenPlayersParityTest` pins, **for public finishers, at send
+  time and before the caps**, that a viewer is a receiver of finish F exactly when `GetBeatYourTime::forViewer(viewer)`
+  lists F at that moment (no dismissals, no mutes, inside the window). The one deviation from "the same rule": the card
+  also shows a private finisher who reveals themself to the viewer; the notification never does. Then one
   `Notification` per receiver (`target_solving_time_id` = the finisher's result, `actor_player_id` = the finisher -
   here `notHidden()` dropping it after a later block is right).
-- **Bell row:** "Anna was faster than you on London Postcard · 38:41" (+ " vs your 41:12" while the receiver's best
-  is still slower). Never "beat you" / "defeated" (`.claude/rules/translations.md`). Left out when the finisher's
-  result now needs verification or the finisher went private. Link: the finisher's result detail.
-- **Push:** `PushCategory::Faster` (default on, [Q6](#open-questions)), `threadId` `faster-<puzzleId>`.
+- **Bell row:** "Anna was faster than you on London Postcard · 38:41" (+ " vs your 41:12" while the receiver's best is
+  still slower). Never "beat you" / "defeated" (`.claude/rules/translations.md`). **Shown only while it is still true**
+  ([D-faster-row](#decisions)): the finisher's current time is still faster than the receiver's best among the times
+  logged before the finish (one indexed subquery), it does not need verification, and the finisher is public. A later
+  receiver PB keeps the row without the "vs your" part. Link: the finisher's result detail.
+- **Push:** `PushCategory::Faster`, **default off** ([D-faster-push](#decisions)); a player turns it on in the push
+  page. Neutral words, never race-first (Jan's tone rule): title = the puzzle's name, body "Anna finished in 38:41 -
+  ahead of your best 41:12". `threadId` `faster-<puzzleId>`.
 - The in-feed beat card stays as it is; dismissing a card does not touch the notification, "Stop showing these" turns
   both off (one switch).
 
 ## The story share card
 
 **What it shows** (1080×1920 JPEG; only background inside Instagram's bars - `SAFE_TOP` 250 / `SAFE_BOTTOM` 340 px,
-the Puzzled values):
-- the upper ~55 %: the **finish photo** of this result when it has one (the owner shares it themself - drawn for the
-  owner like the existing `?e=` card, [Q10](#open-questions)), else the puzzle's box image, cover-cropped, fading into
-  a white lower panel;
-- the **time** big (Rubik Bold, tabular figures) - "Relax" for a relax solve;
+the Puzzled values), the proposal mockup's layout ([D-card-look](#decisions)):
+- **full bleed**: the **finish photo** of this result when it has one (the owner shares it themself - drawn for the
+  owner like the existing `?e=` card, [D-q10](#decisions)), else the puzzle's box image. **Source sizes:** cover-crop
+  only when the source is at least 1080 px wide and not wider than 4:5; otherwise the image is drawn whole (contain),
+  framed with a soft shadow, over a blurred and darkened copy of itself - never upscaled into a blur;
+- a **dark scrim** over the lower ~45 % (text ≥ 4.5:1 on any photo); on it:
 - the **puzzle name** (two lines at most, then shortened at a word), "1000 pieces · Ravensburger";
-- the **pills and facts** in the result-badge words and inks: 1st try (`#0f65bd` on its tint), Unboxed (`#aa4d0e`),
-  then "Personal best" and "12th of 214" (the rank the result detail shows now - the standing of the subject's best,
-  only when this attempt *is* the best; a coral icon on a win, as on the site);
+- the **time** big (Rubik Bold, tabular figures) - "Relax" for a relax solve;
+- the **pills and facts** as white chips in the result-badge words and inks: 1st try (`#0f65bd`), Unboxed (`#aa4d0e`),
+  then "Personal best" and the rank ("12th of 214" - only when this attempt *is* the subject's best);
 - the **player**: the avatar (circle) and the display name; a pair/team: "with Petr" / the team name, private members
   left out;
 - the **footer**: the hand-made mascot `public/img/puzzlie-1.png` **as is** (scaled only - never redrawn, recoloured or
   generated), the MySpeedPuzzling logo and `myspeedpuzzling.com`.
 
+**The rank per locale** (`share_card.rank`, each locale's own pattern, no translated suffix): en "12th of 214" (ICU
+`selectordinal`), cs "12. z 214", de "Platz 12 von 214", fr "12e sur 214", es "12.º de 214", ja "214人中12位".
+
+**The facts are the public ones**: computed with **no viewer** (`GetPuzzleResultDetail::standing(..., viewerPlayerId:
+null)`), so the owner's own blocks never close up positions on a card others see, and the preview and the downloaded
+image agree.
+
 The texts are drawn in the owner's language (the URL's locale) with `PuzzledCardFonts` (Rubik, then Noto Sans JP, then
-Droid fallback, never a tofu box), at ≥ 4.5:1 contrast. A Story only - no og variant (the result detail page is
-`noindex` and has no og:image today).
+Droid fallback, never a tofu box). Reference images include ja and de (a long German puzzle name with "Persönliche
+Bestzeit").
 
 **"Public result"** (who gets a Share at all): the tracker's profile is public; the result is not suspicious, not
 unfinished, not a relay leg, not tracker-less; the puzzle is not secret and its image not held back. A private owner
-gets no Share ([Q16](#open-questions)); a result that becomes non-public later stops being served.
+gets no Share ([D-q16](#decisions)); a result that becomes non-public later stops being served at once.
 
-**Who may share:** the **tracker** (the brief's "the result's owner"); the card shows the tracker's name and avatar,
-and the gate `ReactionsFeature::isOnFor()` asks about the tracker. Registered members sharing too would need the card
-to know whose card it is (the member in the token) - [Q13](#open-questions).
+**Who may share:** the **tracker** ([D-q13](#decisions)); the card shows the tracker's name and avatar, and the gate
+`ReactionsFeature::isOnFor()` asks about the tracker.
 
-**Signed URL** (the apps' `share` bridge downloads without cookies): `result_social_story_card`,
-`/{_locale}/result/{timeId}/story/{token}.jpg`, `token` = `<card version, 16 hex>-<signature, 32 hex>`, the signature an
-HMAC-SHA256 with the kernel secret over `result-story|<timeId>|<locale>|<card version>`, cut to 128 bits
-(`ResultStorySignature`, the `PuzzledCardSignature` pattern). Per request: signature → result → "public" now →
-`ReactionsFeature::isOnFor(owner)` → facts → version compared (an outdated URL is a 404 even while its file is kept) →
-the kept file or drawn. **Card version** = `CardVersion`-style hash of everything drawn (time, puzzle name, brand,
-pieces, photo path, facts, name, avatar, locale, `ResultStoryCardRenderer::VERSION`). In
-`NativePathConfiguration::DOWNLOAD_ROUTES` (never a WebView visit).
+**Signed URL** (the apps' `share` bridge downloads without cookies) ([D-card-url](#decisions)):
+`result_social_story_card`, `/{_locale}/result/{timeId}/story/{signature}.jpg`, the signature an HMAC-SHA256 with the
+kernel secret over `result-story|<timeId>|<locale>`, cut to 128 bits (`ResultStorySignature`, the
+`PuzzledCardSignature` pattern). **No version in the URL**: it can be printed on a feed render without computing facts
+(one HMAC), and a rank that moves between opening and sharing never breaks the share. Per request: signature → result
+→ "public" now → `ReactionsFeature::isOnFor(owner)` → the public facts → the card version (a `CardVersion`-style hash of
+everything drawn: time, puzzle name, brand, pieces, photo path, facts, name, avatar, locale,
+`ResultStoryCardRenderer::VERSION`) → the kept file for that version, or drawn. Privacy, suspicious, secret, the owner's
+name and avatar are checked live on every request and 404 at once. In `NativePathConfiguration::DOWNLOAD_ROUTES` (never
+a WebView visit).
 
 **Kept:** `CardCache` kind `result-story` (`cards/result-story/<timeId>/<version>.jpg`, 48 h, pruned by the hourly
-`myspeedpuzzling:prune-result-images`). Headers: flag on for the owner - `public, max-age=3600` (a shared cache keeps
-an old card at most an hour after the owner went private; never `immutable`); while dark - `private, no-store`.
+`myspeedpuzzling:prune-result-images`). Headers: `Cache-Control: private, no-cache` (the URL is stable, so no shared
+cache may keep an old card; serving the kept file costs ≤ 4 statements), `X-Robots-Tag: noindex`; while dark for the
+owner a 404.
 
 **Drawn** by `ResultStoryCardRenderer` (Imagick, `ResultImageJpeg` progressive q88 sRGB, `ImageMetadata::strip()` - no
-EXIF/GPS from the photo), with Sentry spans `result_story` (photo read, draw, encode). Only when the share sheet opens
-(never on a feed render). A reference image test like `GetResultImageTest` guards the drawing.
+EXIF/GPS from the photo), with Sentry spans `result_story` (photo read, draw, encode). Only when a share is asked for
+(the share page opens, or the apps' bridge downloads) - never on a feed render. A reference image test like
+`GetResultImageTest` guards the drawing.
 
-**The share sheet page** (`result_social_share`, GET, owner only, 404 otherwise): the preview (the very signed JPEG,
-9:16, sized to the sheet, a shimmer behind it - no layout jump), the platform's buttons ([Per platform](#per-platform)),
-Copy link (the result detail's full-page URL, public for a public result). The shared text: "My time on %puzzle% -
-MySpeedPuzzling". `story_share_controller.js` follows `puzzled_share_controller.js` (native bridge first; else
-`canShare({files})`; else the download link) without the Puzzled-only parts (styles, copy image).
+**The share page** (`result_social_share`, GET, owner + public result only, 404 otherwise; the web's way in): the
+preview (the very signed JPEG), the platform's buttons ([Per platform](#per-platform)), Copy link (the result detail's
+full-page URL, public for a public result). The shared text: "My finish of %puzzle% - MySpeedPuzzling".
+`story_share_controller.js` follows `puzzled_share_controller.js` (native bridge first; else `canShare({files})`; else
+the download link) without the Puzzled-only parts (styles, copy image). In the apps the same controller sits on the ⋯
+item, the detail's button and the recap's link and calls the bridge directly.
 
-**The 800×800 card stays** (`result_image`: the recap page after saving a time and the ☰ menu of own results). This
-phase does not touch the recap (it is the add-result flow's last step) - [Q9](#open-questions).
+**The recap page** (`added_time_recap.html.twig`, shown after the save): a "Share to story" link next to today's Share
+(owner, public result, flag visible). The 800×800 `result_image` card, the recap's other parts, the add-result form and
+its handlers are untouched; the recap is part of the browser walk ([D-q9](#decisions)).
+
+**og tags on the result detail** ([D-og](#decisions)): while `reactions_visible()` (guests too once the flag is on) and
+the result is public by the **tracker's own setting**, `detail.html.twig` adds `og:title` ("%name%: %time% on
+%puzzle%", relax without the time), `og:image` = the existing 800×800 `result_image` (public view, never the `e=`
+editor key) and `og:url`. The page stays `noindex, follow`. A private tracker's result gets none.
 
 ## Data
 
@@ -368,8 +484,8 @@ phase does not touch the recap (it is the add-result flow's last step) - [Q9](#o
 | `solving_time_id` | uuid, FK `puzzle_solving_time` **ON DELETE CASCADE** | the result is the post |
 | `player_id` | uuid, FK `player` **ON DELETE CASCADE** | the reactor (account deletion: account-deletion.md rule for columns referencing `player`) |
 | `kind` | varchar(10), `ReactionKind` enum: `applause`, `want` | |
+| `puzzle_id` | uuid null, FK `puzzle` **ON DELETE CASCADE** | `want` only: the puzzle that was wanted; counts compare it with the result's puzzle; the merge rewrites it |
 | `created_at` | timestamp | |
-| `added_to_wishlist` | bool, default false | `want` only: this reaction put the puzzle on the wishlist |
 
 - Unique `(solving_time_id, player_id, kind)` - also serves the counts (`WHERE solving_time_id IN (…)`) and the "who"
   list. Index `(player_id, created_at)` for the data download and the rate limit.
@@ -386,70 +502,102 @@ switch is the existing `kinds.beat_your_time`.
 ### `notification`: no new column
 
 Both types use `target_solving_time_id` (a new `target_*` column would plan badly for weeks: notifications.md, #286 /
-#288). `Notification::happenedAgain()` moves `notified_at` (the field is already mutable). Possibly one hand-written
-partial index for the "faster" caps, `custom_notification_faster` on `(player_id, notified_at) WHERE type =
-'FasterThanYou'` - only if the EXPLAIN on production sizes asks for it (database.md naming).
+#288). `Notification::happenedAgain()` moves `notifiedAt` and clears `readAt` (both already mutable). Possibly one
+hand-written partial index for the "faster" caps, `custom_notification_faster` on `(player_id, notified_at) WHERE
+type = 'FasterThanYou'` - only if the EXPLAIN on production sizes asks for it (database.md naming).
+
+### Deploy and migration risk
+
+- **Additive only:** one new table, one boolean column with a constant default (a metadata-only default in PG 18, no
+  table rewrite of `feed_settings`), no backfill. The FK from `result_reaction` to `puzzle_solving_time` changes
+  nothing on an insert into `puzzle_solving_time`.
+- **Blue-green:** `Notification::$type` is a Doctrine enum column, so old code hydrating a row of a new type would throw
+  a `ValueError`; `PlayerNotification` reads the type with `tryFrom()` and the old `GetNotifications` has no branch for
+  the new types (the rows simply don't show). The writers write only for receivers with the flag on - admins while
+  dark - and `FEED_REACTIONS=1` is switched only after the deploy has finished, so only an admin's row could meet an
+  old worker during the switch-over (a failed push, retried). Accepted.
 
 ## Write path
 
 | Message | Handler | Notes |
 |---|---|---|
-| `SetResultReaction(playerId, timeId, kind, on)` | `SetResultReactionHandler` | `SerializedByLock` (`result-social:<timeId>`); checks reactable + not owner; writes/deletes the row; ♡ dispatches `AddPuzzleToWishList` / `RemovePuzzleFromWishList` (nested, same transaction - the `AddPuzzleSolvingTimeHandler` precedent); calls `ReactionNotifications::reacted()` on "on" |
-| - | `ReactionNotifications` (service) | receivers, settings, blocks, create or `happenedAgain()`, the 1-hour rule |
-| `NotifyFasterThanYou(feedEventId)` (async) | `NotifyFasterThanYouHandler` | `GetOvertakenPlayers::byFinish()`, caps, one `Notification` each |
+| `SetResultReaction(playerId, timeId, kind, on, ?keepRemoveOnCollectionAdd)` | `SetResultReactionHandler` | `SerializedByLock` (`result-social:<timeId>`); checks reactable + not owner; writes/deletes the row; ♡ dispatches `AddPuzzleToWishList` / `RemovePuzzleFromWishList` (nested, same transaction - the `AddPuzzleSolvingTimeHandler` precedent); calls `ReactionNotifications::reacted()` on "on" |
+| - | `ReactionNotifications` (service) | receivers, settings, blocks (a blocked reactor: nothing), create or `happenedAgain()` |
+| `NotifyFasterThanYou(timeId)` (async, `DelayStamp` 60 min) | `NotifyFasterThanYouHandler` | the live re-checks, `GetOvertakenPlayers::byFinish()`, caps, one `Notification` each |
 | event `ResultRecordedInFeed` | `QueueFasterThanYouWhenRecorded` (sync listener → dispatch) | recorded only by `RecordResultInFeedHandler` through `FeedEvent::recordedLive()` |
 | `EditMessagingSettings` (changed) | `EditMessagingSettingsHandler` | two new nullable bools (`notifyReactions`, `notifyFaster`): `null` = not shown, leave as is |
 | `EditPushSettings` (changed via the controller) | - | the controller fills categories it did not show from the stored settings |
+| (merge) | `ApprovePuzzleMergeRequestHandler` | one more line in its bulk rewrite: `result_reaction.puzzle_id` to the surviving puzzle |
 
 The add-result handlers are untouched (`RecordResultInFeedHandler` runs async after them, phase 2).
 
 ## Read model and endpoints
 
 Queries (`src/Query`, every statement with its read-side fragments):
-- `GetResultReactions::countsFor(list<timeId>, ?viewerId)`: one grouped statement - 👏 count, ♡ count, and the
-  viewer's own two flags per result. Aggregates (unfiltered): `BlocklistQueryCoverageTest` entry "aggregate".
+- `GetResultReactions::countsFor(list<timeId>, ?viewerId)`: one grouped statement - 👏 count, ♡ count (`want` rows on the
+  result's current puzzle), the viewer's applause flag, "the puzzle is on the viewer's wishlist" and "in the viewer's
+  collection" per result (EXISTS on the indexed wishlist / collection tables). Aggregates (unfiltered):
+  `BlocklistQueryCoverageTest` entry "aggregate".
 - `GetResultReactions::applauders(timeId, offset)`: the "who" list with `HiddenPlayers::sqlExclude('r.player_id')` and
-  `PrivateProfileAccess::sqlIsPrivate('p')` (masked rows carry no id).
-- `GetReactableResult::forViewer(timeId)`: one row - may the viewer see it, owners' ids, reactable, puzzle id, "public
-  result" for the share card. Built from the result detail's visibility fragments (a test compares it with
-  `GetPuzzleResultDetail::byTimeId()` on every fixture time for five kinds of viewer).
-- `GetOvertakenPlayers::byFinish(feedEventId, limit)`: the async statement above.
+  `PrivateProfileAccess::sqlIsPrivate('p')`; masked reactors are only counted for the closing line, never selected as
+  rows.
+- `GetReactableResult::forViewer(list<timeId>)`: may the viewer see each result (the result detail's visibility
+  fragments - one-way blocks), owners' ids, reactable, puzzle id, "public result" for the share card. A test compares it
+  with `GetPuzzleResultDetail::byTimeId()` on every fixture time for five kinds of viewer (guest, stranger, blocker,
+  blocked, revealed).
+- `GetOvertakenPlayers::byFinish(timeId, limit)`: the delayed handler's statement above.
 - `GetNotifications`: two new UNION branches; `PlayerNotification` gets `reactionApplause`, `reactionWant`,
   `reactionNamedPlayer` (name/code/avatar or null), `fasterSeconds`, `fasterYourSeconds`.
 
 Endpoints (single-action controllers in `src/Controller/ResultSocial/`; localized paths under the result's
-`/en/result/{timeId}` family; all `noindex`; 404 when `ReactionsFeature` hides them):
+`/en/result/{timeId}` family; all `noindex` (`X-Robots-Tag` on every one); 404 when `ReactionsFeature` hides them):
 
 | Route | Method | Answer |
 |---|---|---|
-| `result_social_react` | POST `kind`, `on` | Turbo Stream replacing every `.rx-<timeId>` on the page (the feed card and an open detail modal at once); without the stream header a 303 back (`ReturnUrl`) |
-| `result_social_reactions` | GET `?offset=` | the "who" list: native sheet page, site modal, or the inline frame (`Turbo-Frame` header) |
-| `result_social_counts` | GET `?ids=` (≤ 30) | JSON counts + own flags - the apps' held block refresh (below); `private, no-store` |
-| `result_social_share` | GET | the share sheet page (owner + public result only) |
+| `result_social_react` | POST `kind`, `on`, `seq` | Turbo Stream ([D-react-answer](#decisions)): `replace` with `method="morph"` of every `.rx-<timeId>` (the feed card and an open detail modal at once), plus a `_toast_stream` for ♡ / errors; without the stream header a 303 back (`ReturnUrl`) |
+| `result_social_reactions` | GET `?offset=` (signed in) | the "who" list: native sheet page, site modal, or the inline frame (`Turbo-Frame` header) |
+| `result_social_counts` | GET `?ids=` (≤ 30) | JSON counts + own flags for the ids that pass `GetReactableResult` for the viewer; other ids are silently left out; `private, no-store` |
+| `result_social_share` | GET | the share page (owner + public result only) |
 | `result_social_story_card` | GET | the image (owner-based gate, see above) |
 
-### Apps: fresh counts in the held block
+### The react answer and stale state
 
-Home's list is the held block (`data-live-ignore`, never morphed). A toggle on the card itself updates it in place. A
-toggle inside the result detail **modal** (the site's `modal-frame` in the WebView - the card's link carries `data-turbo-frame="modal-frame"`;
-**verify in the build walk** that both shells keep it in the page) is the same document: the Turbo Stream's `targets=".rx-<timeId>"` updates the
-card too. A toggle on a **pushed page** (a result opened from a notification) or someone else's applause is not in the
-held copy: on `msp:page-refreshed` and "shown again" (the hooks phase 2 uses for "↑ N new") `reactions_controller.js`
-asks `result_social_counts` for the cards in and near the viewport and updates count and state **in place** (fixed-width
-slot, no reflow). Never a jump, never a stale own state.
+- `reactions_controller.js` sends the POST with `fetch`, numbering requests per row (`seq`). An answer is rendered
+  (`Turbo.renderStreamMessage`) only when it belongs to the newest request of that row; older answers are dropped, so a
+  fast on → off → on never flashes a state the user has left.
+- The morph updates the count text and `aria-pressed` in place: the pressed button keeps keyboard focus and screen
+  readers do not re-announce the row.
+
+### Fresh counts (apps' held block, web Back, bfcache)
+
+Home's list in the apps is the held block (`data-live-ignore`, never morphed). A toggle on the card itself updates it in
+place. A toggle inside the result detail **modal** (the site's `modal-frame` in the WebView - the card's link carries
+`data-turbo-frame="modal-frame"`; **verify in the build walk** that both shells keep it in the page) is the same
+document: the stream's `targets=".rx-<timeId>"` updates the card too. A toggle on a **pushed page** (a result opened from
+a notification) or someone else's applause is not in the held copy. So `reactions_controller.js` asks
+`result_social_counts` for the rows in and near the viewport and updates count and state **in place** (reserved slot,
+no reflow) on:
+- `msp:page-refreshed` and "shown again" (the hooks phase 2 uses for "↑ N new") in the apps;
+- a Turbo **restoration visit** (`turbo:load` after Back on the web, e.g. from a full-page result detail or a profile
+  reached through "who");
+- `pageshow` with `event.persisted` (bfcache).
+
+The result detail page gets a `NativeSnapshotPolicy` entry that refreshes it when shown again, so a reacted state never
+comes back stale.
 
 ## Read-side rules and canary tests
 
 | Rule | How | Canary / guard |
 |---|---|---|
-| Blocked players never show | the "who" list filters `HiddenPlayers`; a reaction from a player the receiver blocks (either way) writes no notification; the bell row names only a nameable applauder; "faster" checks blocks either way when written and `notHidden()` (actor) when read | `BlocklistCanaryTest`: the who list (feed sheet + detail inline), the bell row of `ResultReactions` (a blocked applauder never named, and no new row from them), a `FasterThanYou` row from a later-blocked finisher gone. `BlocklistQueryCoverageTest`: the new statements |
-| Private players masked | "Private puzzler" rows without name/code/avatar/link/id; the bell row names a private applauder only when `PrivateProfileAccess` reveals them to the owner; "faster" never from a private finisher; no Share and no card for a private owner; a private member never on a pair's card | `PrivateProfileCanaryTest` (grep the private player's id and code in the who list, bell row, share sheet, card URL; memory `project_masked_rows_leak_ids`); `PrivateProfileQueryCoverageTest` |
-| Times that need verification | no reactions row, no reacting, no card; "faster" ignores them on both sides, and its bell row disappears when the finisher's time is marked later | `SuspiciousTimeQueryCoverageTest` (new statements), a handler test |
+| Blocked players never show | the react gate and `result_social_counts` use the viewer's own blocks only (the result detail's rule); the "who" list filters `HiddenPlayers`; a reaction from a player the receiver blocks (either way) creates or bumps no notification; the bell row and the push name only a nameable applauder; "faster" checks blocks either way when sent and `notHidden()` (actor) when read | `BlocklistCanaryTest`: the who list (feed sheet + detail inline), the counts endpoint (a blocked owner's result id left out), **the blocked side reacting to the blocker's result gets the same response as anyone else** and writes no row for the blocker, the bell row of `ResultReactions` (a blocked applauder never named, no new row or reopen from them), a `FasterThanYou` row from a later-blocked finisher gone. `BlocklistQueryCoverageTest`: the new statements |
+| Private players masked | private reactors only in the closing count line, no name/code/avatar/link/id; the bell row names a private applauder only when `PrivateProfileAccess` reveals them to the owner; **the push never names a private applauder** (the worker reveals nobody); "faster" never from a private finisher; no Share, no card and no og tags for a private owner; a private member never on a pair's card; `result_social_counts` leaves out a private player's result the viewer may not see | `PrivateProfileCanaryTest` (grep the private player's id and code in the who list, bell row, push body, share page, card URL, counts JSON; memory `project_masked_rows_leak_ids`); `PrivateProfileQueryCoverageTest` |
+| Times that need verification | no reactions row, no reacting, no card, no og tags; "faster" ignores them on both sides, waits an hour and re-checks (`suspicious`, a pending case, the 99.9 % pace), and its bell row disappears when the finisher's time is marked later | `SuspiciousTimeQueryCoverageTest` (new statements), handler tests |
 | Tracker-less results | no row, no reacting (no owner) | `TrackerlessTimeCanaryTest` adds the result detail of an imported result |
 | Secret puzzles | no row, no Want it (`SecretPuzzleAccess`), no card, no "faster" | `SecretPuzzleRouteCanaryTest` gets the `result_social_*` routes |
+| Drafts / unapproved events | **none of the new surfaces prints an event or competition name**: not the reactions row, the who list, the bell rows, the pushes, the share page or the drawn card. If one ever gains an event tag (the feed card already has one, phase 2), it goes through `IsCompetitionPubliclyVisible` and into `DraftCanaryTest` | stated in the rule file |
 | Home's feed | the reactions row carries the time id only (`.rx-<timeId>`, form fields) - never a player id | `HomeFeedCanaryTest` (the reactions row on a finish card of a pair with a private member) |
 | Copy photos | the card draws only the result's finish photo or the box (`ResultCardPhoto`), never `copy_photo` | `CopyPhotosPrivacyCanaryTest` gets the card |
-| User text | names on the card are drawn, not HTML; the bell rows print their translations with `raw` (`notifications/_rows.html.twig`), so the new rows escape every name and puzzle name by hand (`e`) and join `HtmlEscapingCanaryTest` | `HtmlEscapingCanaryTest` |
+| User text | names on the card are drawn, not HTML; the bell rows print their translations with `raw` (`notifications/_rows.html.twig`), so the new rows escape every name and puzzle name by hand (`e`) and join `HtmlEscapingCanaryTest`; og tags escape with `e('html_attr')` | `HtmlEscapingCanaryTest` |
 | Members-only | none: reactions and sharing are free for everybody (no `_benefits.html.twig` change) | - |
 
 ## Statement budget
@@ -463,9 +611,10 @@ Pinned in the tests below after the first build (upper bounds; the flag-off numb
 | `hub_feed_page`, `hub_feed_new_items` | ≤ 4 | ≤ 5 |
 | Result detail modal, guest (`testModalCostsTwoQueries`) | 2 | 3 (+ counts for all attempts in one statement) |
 | Result detail, signed in | today | today + 1 |
+| Recap page | today | today (the public check rides on what it reads) - else + 1, pinned |
 | `result_social_react` POST | - | ≤ 12 (profile, reactable, lock, row, wishlist check/write, receivers' settings, notification check/write) |
 | `result_social_reactions` | - | ≤ 3 |
-| `result_social_counts` | - | ≤ 3 (profile, remember-me check, counts) |
+| `result_social_counts` | - | ≤ 4 (profile, remember-me check, reactable, counts) |
 | `result_social_share` | - | ≤ 5 |
 | `result_social_story_card` (kept file) | - | ≤ 4 (result, owner, standing, photo path) |
 
@@ -479,29 +628,35 @@ the two notification branches with the heaviest reader (22k rows), the "faster" 
 
 - Counts: read live (index lookups over ≤ 25 ids). The guest feed's 30-second row cache stays as it is; counts are a
   separate statement so the cached rows never carry stale counts or a viewer's own flags.
-- The story card: `CardCache` 48 h + `public, max-age=3600` (flag on) as above.
-- `result_social_counts`, the react POST, the who list for signed-in viewers: `private, no-store`.
+- The story card: `CardCache` 48 h, `private, no-cache` as above.
+- `result_social_counts`, the react POST, the who list: `private, no-store`.
 - `ReactionsFeature` holds no state (worker mode safe); `GetFeedSettings` is already memoized per request.
 
 ## Feature flag (`FEED_REACTIONS`, docs/features/feature_flags.md)
 
 The entry to add (the `HOME_FEED` shape):
-- **Feature:** reactions on results (👏, ♡ Want it), the "who applauded" list, the story share card, the
-  `ResultReactions` and `FasterThanYou` notifications and pushes, their settings
-  (docs/features/home-feed/phase-3-reactions-share.md).
+- **Feature:** reactions on results (👏, ♡ Want it), the "who applauded" list, the story share card (share page, recap
+  link), og tags on the result detail, the `ResultReactions` and `FasterThanYou` notifications and pushes, their
+  settings (docs/features/home-feed/phase-3-reactions-share.md).
 - **Flag:** env var `FEED_REACTIONS` → parameter `feedReactions` (`config/services.php`, default `0` as an `env(...)`
   parameter - **no `.env` line**), bound as `$feedReactions` → `ReactionsFeature` (`src/Services/ResultSocial/`), the
   single decision point: `isVisible()` (session: `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()` (a
   receiver or a card's owner: the flag on, or that player is an admin). Twig `reactions_visible()`.
-- **Independent of `HOME_FEED`:** either can be on alone (the table in the phase doc).
+- **Independent of `HOME_FEED`:** either can be on alone (the table in the phase doc). Recommended order: `HOME_FEED`
+  first, or both together.
 - **Default:** off. Every `result_social_*` route 404s to everybody but admins (`ResultSocialGateTest`); no row, no
-  Share, no new notification, no new setting.
+  Share, no og tags, no recap link, no new notification, no new setting.
 - **Not gated:** nothing writes on its own - reactions only come from people who see the buttons (admins while dark).
 - **Gated files:** `src/Controller/ResultSocial/*`, `templates/result_social/*`, the reaction branches in
   `templates/home_feed/cards/finish.html.twig`, `templates/home_feed/_menu.html.twig`,
-  `templates/puzzle_result/_body.html.twig`, the settings blocks, the two `GetNotifications` branches, the writers'
-  receiver checks.
-- **Switch on:** Jan, after trying it as admin on production (web, iOS, Android). Kill switch: `0`.
+  `templates/puzzle_result/_body.html.twig`, `templates/puzzle_result/detail.html.twig` (og), `added_time_recap.html.twig`
+  (the link), the settings blocks, the two `GetNotifications` branches, the writers' receiver checks.
+- **Switch on:** Jan, after trying it as admin on production (web, iOS, Android) **and after approving the privacy policy
+  lines** ([D-legal](#decisions)). Kill switch: `0`.
+- **Kill switch runbook** (production write - only with Jan's OK in chat, as every production write): mark the two
+  types read for non-admins so the bell badge matches the empty list:
+  `UPDATE notification SET read_at = now() WHERE read_at IS NULL AND type IN ('ResultReactions', 'FasterThanYou') AND player_id NOT IN (<admin player ids>);`
+  (column names checked against the entity when the entry is written).
 - **Remove when:** a few weeks after it is on for everybody; then `ReactionsFeature`, the Twig function and the
   branches go, and this section moves to "Retired".
 
@@ -511,8 +666,8 @@ The entry to add (the `HOME_FEED` shape):
 
 - `src/Services/ResultSocial/`: `ReactionsFeature`, `ReactionNotifications`, `ResultStoryCard` (facts + version),
   `ResultStoryCardRenderer`, `ResultStorySignature`, `ResultStoryUrls` (the owner's signed URL, Twig).
-- `src/Twig/ResultSocialTwigExtension.php`: `reactions_visible()`, `result_story_share_url(timeId)` (null unless the
-  viewer may share).
+- `src/Twig/ResultSocialTwigExtension.php`: `reactions_visible()`, `result_story_share_url(timeId)` and
+  `result_story_card_url(timeId)` (null unless the viewer may share).
 - `src/Entity/ResultReaction.php`, `src/Repository/ResultReactionRepository.php` (plain `readonly`, `persist` only),
   `src/Value/ReactionKind.php`.
 - `src/Message/SetResultReaction.php`, `src/Message/NotifyFasterThanYou.php`, handlers `SetResultReactionHandler`,
@@ -522,191 +677,272 @@ The entry to add (the `HOME_FEED` shape):
 - `src/Controller/ResultSocial/`: `ReactToResultController`, `ResultReactionsController`,
   `ResultReactionCountsController`, `ResultStoryShareController`, `ResultStoryCardController`.
 - `templates/result_social/`: `_reactions.html.twig` (the row), `reactions.html.twig` + `_reactors.html.twig` (who),
-  `share.html.twig` + `_share_buttons.html.twig`, `_react.stream.html.twig`.
+  `share.html.twig` + `_share_buttons.html.twig`, `_react.stream.html.twig`, `_share_button.html.twig` (detail, recap).
 - `assets/controllers/reactions_controller.js`, `assets/controllers/story_share_controller.js`,
   `assets/styles/_result-social.scss`.
+- Rate limiters `result_social_react`, `push_reactions_per_result` (1 / 6 h), `push_reactions_per_player` (8 / 24 h).
 - The migration (diff): `result_reaction`, `feed_settings.notify_reactions`.
 
 ### Change
 
-- `NotificationType` (+ `ResultReactions`, `FasterThanYou`), `PushCategory` (+ `Reactions`, `Faster`, both
-  `enabledByDefault`, `tab()` = `home`, `ofNotificationType()`), `PushComposer` (two arms), `GetNotifications` +
+- `NotificationType` (+ `ResultReactions`, `FasterThanYou`), `PushCategory` (+ `Reactions` default on, `Faster` default
+  off, `tab()` = `home`, `ofNotificationType()`), `PushComposer` (two arms, the title by content), `GetNotifications` +
   `PlayerNotification` + `templates/notifications/_rows.html.twig`, `Notification::happenedAgain()`.
-- `PushOnNotificationCreated::namedPlayerIds()` (+ the named applauder, picked with the receiver's blocks).
+- `PushOnNotificationCreated::namedPlayerIds()` (+ the named applauder, public and not blocked either way) and the two
+  reaction push limiters.
 - `PushNotificationSettingsController` + `templates/push/settings.html.twig` (categories by visibility, keep hidden
   ones), `MessagingSettingsFormType` + `EditMessagingSettings(Handler)` + `templates/edit-profile.html.twig`.
+- `templates/_toast_stream.html.twig`: an optional POST action (Undo) besides the link.
 - `FeedEvent::recordedLive()` + `RecordResultInFeedHandler` (one call; the backfill handler unchanged).
-- `templates/home_feed/cards/finish.html.twig` (the footer), `templates/home_feed/_menu.html.twig` (Share on own
-  cards), `HomeFeedReader` / `HomeFeedView` (counts for the page's finish cards), `templates/home_feed/settings*` (help
-  text).
-- `PuzzleResultDetailController` + `templates/puzzle_result/_body.html.twig` (a row per attempt, Share beside Edit).
-- `NativePathConfiguration` (`REACTIONS_SHEET_ROUTES` medium; `SHARE_SHEET_ROUTES` large, no pull-to-refresh;
-  `result_social_story_card` in `DOWNLOAD_ROUTES`) + the bundled path configurations regenerated (no app build) +
-  `NativeSnapshotPolicy` audit entries.
-- `config/services.php` (flag), `config/packages/csrf.php` (`result_social`), the rate limiter factory.
+- `ApprovePuzzleMergeRequestHandler` (the `result_reaction.puzzle_id` rewrite, with its "why bulk" comment).
+- `templates/home_feed/cards/finish.html.twig` (the row on the meta line), `templates/home_feed/_menu.html.twig` (Share
+  on own cards), `HomeFeedReader` / `HomeFeedView` (counts for the page's finish cards), `templates/home_feed/settings*`
+  (help text).
+- `PuzzleResultDetailController` + `templates/puzzle_result/_body.html.twig` (👏 per attempt, ♡ on the opened one, the
+  Share button) + `detail.html.twig` (og tags).
+- `added_time_recap.html.twig` (the story link; nothing else on the page).
+- `NativePathConfiguration` (`REACTIONS_SHEET_ROUTES` medium; `SHARE_SHEET_ROUTES` large, no pull-to-refresh - the
+  share page when the web opens it inside the apps' WebView by a typed URL; `result_social_story_card` in
+  `DOWNLOAD_ROUTES`) + the bundled path configurations regenerated (no app build) + `NativeSnapshotPolicy` entries
+  (the result detail refreshes when shown again).
+- `config/services.php` (flag), `config/packages/csrf.php` (`result_social`), `config/packages/rate_limiter.php` (+ test
+  config).
 - `PuzzlerDataExporter`: a `reactions` section (the player's own: puzzle, kind, date - no other player's id).
+- Privacy policy V2 (`privacy_policy.content_v2`, 6 locales): lines on reactions ([D-legal](#decisions)).
 - Docs: `feature_flags.md`, `notifications.md`, `mobile-apps/push-notifications.md` (categories table),
-  `result-share-image.md` (the story card beside it), `puzzle-result-detail.md`, `data-export.md`, `docs/TODO.md`,
-  README + this file's "As built", `.claude/rules/features/home-feed.md` (summary + `paths:` for
-  `src/**/ResultSocial/**`, `templates/result_social/**`, `assets/**/reactions*`, `assets/**/story_share*`,
-  `src/**/*Reaction*`, `src/Query/GetOvertakenPlayers.php`).
+  `result-share-image.md` (the story card beside it), `puzzle-result-detail.md`, `data-export.md`, `docs/TODO.md`
+  (record cards; the apps' image + link; Android channels), README (Status table: record cards as their own item;
+  new-puzzler card with the smart ranking) + this file's "As built", `.claude/rules/features/home-feed.md` (summary +
+  `paths:` for `src/**/ResultSocial/**`, `templates/result_social/**`, `assets/**/reactions*`,
+  `assets/**/story_share*`, `src/**/*Reaction*`, `src/Query/GetOvertakenPlayers.php`).
 
 ## Translations (all 6: en, cs, de, es, fr, ja - none may fall back to English)
 
-Wording rules: never "beat you" / "defeated" (cs "byl/a rychlejší než ty"), never "rival", never "suspicious". Avoid
-gendered past tense for a named applauder in cs/fr/es (use the present or a noun: cs "Potlesk od Anny a 3 dalších";
-names are not declined - "Potlesk: Anna a 3 další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like
-`OnlinePluralMessagesTest`).
+Wording rules: never "beat you" / "defeated" (cs "byl/a rychlejší než ty"), never "rival", never "suspicious", never
+"your time" for a reaction (relax solves have none: "your finish of"). Avoid gendered past tense for a named applauder
+in cs/fr/es (use the present or a noun: cs "Potlesk od Anny a 3 dalších"; names are not declined - "Potlesk: Anna a 3
+další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `OnlinePluralMessagesTest`).
 
 | Block | Keys (en) |
 |---|---|
-| `reactions.*` | `applaud` Applaud · `applauded` You applauded · `want` Want it · `want_help` Want it - adds the puzzle to your wishlist · `count_applause` ICU "{count} applause" · `count_want` ICU "{count} want this puzzle" · `who_title` Applause · `who_more` Show more · `private_puzzler` Private puzzler · `added_wishlist` Added to your wishlist · `already_wishlist` Already on your wishlist · `removed_wishlist` Removed from your wishlist · `undo` Undo · `too_many` Too many taps - try again in a minute · `sign_in` Sign in to applaud |
-| `share_card.*` (page) | `title` Share your result · `share` Share · `save` Save image · `copy_link` Copy link · `copied` Link copied · `preview_alt` "Your time %time% on %puzzle%, %facts%" · `text` My time on %puzzle% - MySpeedPuzzling · `failed` Sharing didn't work - try Save image |
-| `share_card.*` (drawn) | `pieces` %count% pieces · `personal_best` Personal best · `rank` ICU ordinal "{rank}th of {of}" · `relax` Relax · `with` with %names% · `site` myspeedpuzzling.com (1st try / Unboxed reuse `first_attempt` / `unboxed`) |
-| `notifications.reactions.*` | `applause_named` ICU "%name% and {others} others applauded your time on %puzzle%" (0 others → "%name% applauded …") · `applause_anonymous` ICU "{count} puzzlers applauded your time on %puzzle%" · `and_want` ICU " · {count} want this puzzle" · `want_only` ICU "{count} puzzlers want %puzzle% after your finish" |
+| `reactions.*` | `applaud` Applaud · `applauded` You applauded · `want` Want it · `want_help` Want it - adds the puzzle to your wishlist · `count_applause` ICU "{count} applause" · `count_want` ICU "{count} want this puzzle" · `who_title` Applause · `who_more` Show more · `private_more` ICU "and {count} private puzzlers" · `added_wishlist` Added to your wishlist · `removed_wishlist` Removed from your wishlist · `undo` Undo · `failed` That didn't work - try again · `too_many` Too many taps - try again in a minute · `sign_in` Sign in to applaud |
+| `share_card.*` (page) | `title` Share your result · `share` Share · `share_story` Share to story · `save` Save image · `copy_link` Copy link · `copied` Link copied · `back` Back · `preview_alt` "Your finish of %puzzle%: %facts%" · `text` My finish of %puzzle% - MySpeedPuzzling · `failed` Sharing didn't work - try Save image |
+| `share_card.*` (drawn) | `pieces` %count% pieces · `personal_best` Personal best · `rank` each locale's own pattern (see the card section) · `relax` Relax · `with` with %names% · `site` myspeedpuzzling.com (1st try / Unboxed reuse `first_attempt` / `unboxed`) |
+| `og.*` | `result_title` "%name%: %time% on %puzzle%" · `result_title_relax` "%name% finished %puzzle%" |
+| `notifications.reactions.*` | `applause_named` ICU "%name% and {others} others applauded your finish of %puzzle%" (0 others → "%name% applauded your finish of %puzzle%") · `applause_anonymous` ICU "{count} puzzlers applauded your finish of %puzzle%" · `and_want` ICU " · {count} want this puzzle" · `want_only` ICU "{count} puzzlers want %puzzle% after your finish" |
 | `notifications.faster.*` | `text` %name% was faster than you on %puzzle% · `times` %time% vs your %yours% |
-| `native_app.push.*` | `title.reactions` Applause · `title.faster` Faster than you · `categories.reactions.label` Reactions · `.help` Applause and "want it" on your results · `categories.faster.label` Someone was faster than you · `.help` A puzzler was faster than your best on a puzzle you solved |
-| `edit_profile.*` | `in_app_notifications` In MySpeedPuzzling · `notify_reactions` Reactions to my results · `notify_faster` Someone was faster than me |
+| `native_app.push.*` | `title.reactions` Applause · `title.want` Want it · `faster_body` %name% finished in %time% - ahead of your best %yours% (title = the puzzle name) · `categories.reactions.label` Reactions · `.help` Applause and "want it" on your results · `categories.faster.label` Someone was faster than you · `.help` A puzzler finished a puzzle you solved faster than your best |
+| `edit_profile.*` | `in_app_notifications` In MySpeedPuzzling · `notify_reactions` Reactions to my results · `notify_faster` Someone was faster than me · `notify_faster_feed_help` Also hides the card on Home |
 | `home_feed.*` | `menu.share` Share (key exists, unused) · `settings.kind.beat_your_time_help_notification` Also as a notification |
+| privacy policy V2 | the reactions lines ([D-legal](#decisions)) |
 
 ## Tests to add
 
 - `ResultSocialGateTest` - every `result_social_*` route as guest / player / admin, flag off and on; the card image
   decided by its owner, never the session (while dark an admin's own card serves, a non-admin's signed card 404s - the
-  Puzzled rule).
+  Puzzled rule); og tags and the recap link only with the flag visible.
 - `SetResultReactionHandlerTest` - on/off idempotent; no self/member applause; not visible → refused; suspicious,
-  unfinished, relay, tracker-less, secret → refused; ♡ adds and removes the wishlist entry only when it added it; an
-  existing entry and its `removeOnCollectionAdd` untouched; Undo.
-- `ReactionNotificationsTest` - one unread row per (receiver, result), `happenedAgain()`, one push per row, the 1-hour
-  rule after read, no actor stored, blocked reactor → nothing, a push never names a blocked applauder (worker side), setting off → nothing, flag off for the receiver →
-  nothing (admin receiver → yes), team members each, concurrent reactions (lock) one row.
-- `GetOvertakenPlayersTest` + `GetOvertakenPlayersParityTest` (against `GetBeatYourTime`).
-- `NotifyFasterThanYouTest` - live only (backfill and edit refresh write none), the caps (per puzzle per 24 h, 3 a
-  day, N per finish nearest first), mutes, opted-out default, private finisher, blocks, flag per receiver.
+  unfinished, relay, tracker-less, secret → refused; **the owner blocks the reactor → accepted, same result, no
+  notification created or reopened**; ♡ on adds the wishlist entry (`removeOnCollectionAdd: true`) and the reaction
+  with `puzzle_id`; ♡ off removes the entry and the reaction; Undo restores the entry's own `removeOnCollectionAdd`;
+  already on the wishlist → no reaction; **result moved to another puzzle → its old wants leave the count, ♡ off acts
+  on the shown puzzle**; merge rewrites `puzzle_id`.
+- `ReactionNotificationsTest` - one row per (receiver, result) ever: **two reactions with a read in between → the same
+  row, unread, at the top, no second row**; no actor stored; blocked reactor → nothing (no create, no bump, no reopen);
+  setting off → nothing; flag off for the receiver → nothing (admin receiver → yes); team members each; concurrent
+  reactions (lock) one row; pushes: one per row per 6 h, 8 per receiver per day, none for a result older than 30 days;
+  a push never names a blocked applauder **nor a private one** (worker side).
+- `GetOvertakenPlayersTest` + `GetOvertakenPlayersParityTest` (against `GetBeatYourTime`, at send time, before caps).
+- `NotifyFasterThanYouTest` - live only (backfill and edit refresh write none); the 60-minute `DelayStamp`; **edited
+  within the delay → nothing; deleted → nothing; edited slower than the receiver's best → nothing; marked suspicious or
+  a pending case → nothing; faster than the 99.9 % pace → nothing; finisher went private → nothing**; the caps at send
+  time (10 per finish, followed first then nearest; 1 per puzzle per 24 h; 3 a day); mutes, opted-out default, private
+  finisher, blocks, flag per receiver.
 - `GetNotificationsReactionsTest` - the texts (named / anonymous / private applauder revealed or not / want only /
-  withdrawn to 0 → left out), `FasterThanYou` row gone after the finisher's time is marked or the finisher goes private.
-- `PushComposerTest` - the two types in 6 locales; `PushNotificationSettingsControllerTest` - a hidden category keeps
-  its stored value; Edit profile keeps both switches when hidden.
-- `ResultStoryCardTest` - reference image (`tests/fixtures/result-story/…`, regenerate command in the test), a
-  Japanese name, a 2-line puzzle name, relax, pair with a private member, no photo → box; `ResultStoryCardControllerTest`
-  - signature, outdated version, private owner, suspicious, secret, headers dark / on.
-- `ResultSocialQueryBudgetTest` + the flag-on cases in `HomeFeedActionsTest` and the result detail budget.
-- Canary additions listed above.
-- `ReactionsScriptTest` (node harness like the other `*ScriptTest`): optimistic toggle, revert on failure, counts
-  refresh in place without layout change, guest tap → sign-in.
+  withdrawn to 0 → left out, relax result wording); `FasterThanYou` row gone after the finisher's time is marked, the
+  finisher goes private, or **the finisher's time was edited to slower than the receiver's best before the finish**;
+  a later receiver PB keeps the row without "vs your".
+- `PushComposerTest` - the two types in 6 locales, the title by content (applause / want only), **a relax result**;
+  `PushNotificationSettingsControllerTest` - a hidden category keeps its stored value, `faster` defaults off; Edit
+  profile keeps both switches when hidden.
+- `ResultStoryCardTest` - reference images (`tests/fixtures/result-story/…`, regenerate command in the test): a photo,
+  a small box image (contain over blur), Japanese, German long name + Persönliche Bestzeit, a 2-line puzzle name,
+  relax, pair with a private member; `ResultStoryCardControllerTest` - signature, a rank change between two requests
+  (still 200, new image), private owner, suspicious, secret, headers.
+- `ResultSocialQueryBudgetTest` + the flag-on cases in `HomeFeedActionsTest`, the result detail and the recap budgets.
+- Canary additions listed above (including `result_social_counts` in both `BlocklistCanaryTest` and
+  `PrivateProfileCanaryTest`).
+- `ReactionsScriptTest` (node harness like the other `*ScriptTest`): optimistic toggle, revert on failure, **stale
+  answers dropped (on → off → on with the answers out of order)**, focus kept after the morph, counts refresh in place
+  without layout change (also on a restoration visit and `pageshow` persisted), guest tap → sign-in.
 - `StoryShareScriptTest`: bridge first, `canShare({files})`, download fallback.
 
 ## Build order (inside the phase)
 
 0. **Measure on production, read-only** (before pinning the "faster" caps): over the 7 days before the build, for every
-   live finish, the number of receivers by the overtake rule (distribution: median, p90, p99, max), the receivers per
-   day per player before and after the caps (1 per puzzle per day, 3 a day), and the share of receivers with the app.
-   The numbers go into "As built" and decide N ([Q5](#open-questions)).
+   live finish, the number of receivers by the overtake rule (distribution: median, p90, p99, max), how many of them
+   follow the finisher, the receivers per day per player before and after the caps (10 per finish, 1 per puzzle per
+   day, 3 a day), how many finishes the 99.9 % pace check would stop, and the share of receivers with the app. Into
+   "As built"; N may go down from 10.
 1. Flag: `ReactionsFeature`, Twig, `ResultSocialGateTest`, CSRF id.
 2. Data: entity, repository, enum, migration (diff on a scratch DB, never `migrate` on dev).
 3. Reactions write path: message, handler, wishlist, lock, rate limit, notifications (`ResultReactions`).
-4. Read: counts, who list, the row partial + `reactions_controller.js`, feed footer, result detail rows, the counts
-   endpoint for the held block.
-5. Notifications read side: `GetNotifications` branches, rows, `PushCategory`, `PushComposer`, settings pages.
-6. "Faster than you": event, listener, async handler, `GetOvertakenPlayers` + parity.
-7. Story card: renderer, signature, controller, share page, `story_share_controller.js`, ⋯ Share and detail Share.
-8. Canary + budget tests, translations ×6, docs, rule file, `feature_flags.md`, `docs/TODO.md`.
+4. **Row placement first:** the row partial on the meta line, rendered at 320 and 390 px in all 6 locales (iOS,
+   Android, web user agents) - fits, or the footer-line fallback; recorded. Then read: counts, who list,
+   `reactions_controller.js`, feed card, result detail rows, the counts endpoint, the toast with Undo.
+5. Notifications read side: `GetNotifications` branches, rows, `PushCategory`, `PushComposer`, limiters, settings pages.
+6. "Faster than you": event, listener, delayed async handler and its re-checks, `GetOvertakenPlayers` + parity.
+7. Story card: renderer, signature, controller, share page, `story_share_controller.js`, ⋯ Share, detail Share, recap
+   link, og tags.
+8. Canary + budget tests, translations ×6, privacy policy lines ×6, docs, rule file, `feature_flags.md`,
+   `docs/TODO.md`, README Status.
 9. Browser walk on the preview (port 18097): iOS and Android user agents at 390 px through the iframe wrapper, phone
-   web 390 and 320, desktop 1280 and 1440; toggles, the who sheet, the share page, the drawn card in all 6 locales; the
-   card height change measured. Screenshots in the PR.
+   web 390 and 320 (also 320×568 for the share page), desktop 1280×720 and 1440; toggles, the toast and Undo **on the
+   result detail with `HOME_FEED` off and `FEED_REACTIONS` on** (site modal and full page), the who sheet, the share
+   page, the recap link, the drawn card in all 6 locales, Back to Home after a toggle. Screenshots in the PR.
 
 ## Rollout
 
 1. Merge dark (`FEED_REACTIONS` unset = 0). Nothing changes for non-admins; admins see everything.
 2. Jan tries it as admin on production (web, iOS, Android): applaud between admin accounts, share a card to Instagram
    Stories from both apps.
-3. Jan switches `FEED_REACTIONS=1` - independently of `HOME_FEED` (the result detail and the notifications work without
-   the feed).
-4. After a week on: read the reaction and notification numbers, the "faster" fan-out against step 0, push opt-outs.
-5. **Batched app build later** (not this phase - no Swift/Kotlin change here): Android channels `reactions` and
+3. Jan approves the privacy policy lines (they ship in the V2 text with the merge; the flag waits for his OK).
+4. `HOME_FEED=1` for everybody first (or together with step 5).
+5. `FEED_REACTIONS=1`.
+6. After a week on: read the reaction and notification numbers, the "faster" fan-out against step 0, push opt-outs,
+   how many turned the `faster` push on.
+7. **Batched app build later** (not this phase - no Swift/Kotlin change here): Android channels `reactions` and
    `faster` in `PushNotifications.kt`; the `share` component sending image **and** link. In `docs/TODO.md`.
 
 ## Risks
 
-1. **"Faster than you" fan-out.** One fast first solve of a popular puzzle overtakes everyone slower (London Postcard:
-   1,718 solo players). Without a ceiling that is hundreds of pushes from one result. Mitigation: step 0 numbers, the
-   per-finish ceiling, 1 per puzzle per day, 3 a day, the receiver's switch, push category of its own.
-2. **Push noise turns people off pushes altogether.** Mitigation: one row and one push per result while unread,
-   lock-screen threads that replace, the 1-hour rule, two separate categories.
+1. **"Faster than you" fan-out and tone.** One fast first solve of a popular puzzle overtakes everyone slower (London
+   Postcard: 1,718 solo players). Mitigation: 10 per finish (followed first), 1 per puzzle per day, 3 a day, the hour's
+   delay and live re-check, the 99.9 % pace check, the push off by default, neutral push words.
+2. **Push noise turns people off pushes altogether.** Mitigation: one row per result, a push at most every 6 h per
+   result and 8 a day, none for old results, lock-screen threads that replace, two separate categories.
 3. **Engagement-bait drift.** Counts invite comparison. Mitigation: counts only on the result itself, never totals,
-   never a ranking by reactions (README "Never build").
-4. **Wishlist side effects.** ♡ writes a real wishlist entry. Mitigation: never touch an existing entry; remove only
-   what the reaction added; Undo in the toast.
-5. **Stale counts in the apps' held block.** Mitigation: the counts refresh on "shown again" / `msp:page-refreshed`,
-   in place.
+   never a ranking by reactions, nothing else reads them ([D-no-reuse](#decisions)).
+4. **Wishlist side effects.** ♡ writes a real wishlist entry. Mitigation: the heart means exactly what the puzzle page's
+   heart means; the toast confirms each change with Undo; owned puzzles get no toggle.
+5. **Stale counts.** Mitigation: refresh in place on "shown again", restoration visits and bfcache; stale POST answers
+   dropped.
 6. **Card drawing cost** (a 1080×1920 card with a photo: expect ~150-300 ms, the 800 px card takes ~110 ms). Drawn
-   only when the share page opens, kept 48 h, served from disk after that.
-7. **A shared card outlives a privacy switch.** The per-request check 404s the URL at once; a shared cache keeps it at
-   most an hour; an image already posted to Instagram cannot be recalled (that is what sharing means - the page says
-   whose name and photo are on it before Share).
+   only when a share is asked for, kept 48 h, served from disk after that.
+7. **A shared card outlives a privacy switch.** The per-request check 404s the URL at once and no shared cache keeps
+   it; an image already posted to Instagram cannot be recalled (that is what sharing means - the share page and the
+   system sheet show whose name and photo are on it before Share).
 8. **Kill switch leaves unread rows in the bell's count** (`countUnreadForPlayer()` is an index-only count without
-   type filter). Accepted: rows are hidden from the list, and the count drops when the bell is opened (open marks all
-   read). Only matters if the flag is turned off after being on.
+   type filter). The runbook statement in `feature_flags.md` marks them read; otherwise the count drops when the bell
+   is opened.
 9. **Concurrency on the batched row.** Covered by the lock; a test runs two reactions on one result.
-10. **Card typography** (Japanese, Czech diacritics, long names) - reused `PuzzledCardFonts`, a reference image per
-    case.
+10. **Card typography** (Japanese, Czech diacritics, long German names) - reused `PuzzledCardFonts`, a reference image
+    per case.
+11. **Blue-green** - see [Deploy and migration risk](#deploy-and-migration-risk).
 
-## Decisions taken in this plan
+## Decisions
 
-Taken where Jan's brief asked for a decision or the code leaves one choice; each is reversible.
+Decided 2026-12-09 from Jan's decisions (README, memory `project_home_feed_and_community`, the brief), CLAUDE.md and
+the reviews. Each is reversible. **Needs Jan** marks the one item that touches legal text; it is built with the safest
+default and listed in the PR.
 
-- **D-want (un-toggling ♡):** withdraws the reaction; removes the wishlist entry only if that reaction added it and it
-  is still there; Undo in the toast. An existing entry is never touched (the command would overwrite its
-  `removeOnCollectionAdd`). *Why:* undo what the gesture did, never more.
-- **D-notify (one type for both reactions):** `ResultReactions`, one row per result while unread, no actor, text read
-  live. *Why:* one switch and one push per result; no actor keeps one block from hiding everything.
-- **D-routes (`result_social_*`, own CSRF id, own gate test):** reactions must work with `HOME_FEED` off.
-- **D-beat-home (the beat switch in Edit profile too):** the same stored value as Customize feed.
-- **D-push-keep (hidden categories keep their value):** fixes a latent overwrite before adding categories.
-- **D-counts (unfiltered aggregates, filtered names):** the site's rule for aggregates.
-- **D-live-only ("faster" from live writes only):** no notifications from backfills or edits.
-- **D-card-route (signed, owner-gated, `public` 1 h when on):** the Puzzled card precedent, needed for the apps'
-  cookie-less download.
-- **D-no-og:** the story card is not an og:image (the result detail page stays `noindex` with no preview image).
+### The planner's questions
 
-## Open questions
+- **D-q1 (record cards, new-puzzler cards):** not in this phase. The new-puzzler card ships with the smart ranking (Jan's
+  pick B includes it); record cards (country, piece count) get their own item in `docs/TODO.md` "Home feed" and the
+  README Status table, so they don't fall out of every plan. *Why:* they are feed cards that change what the assembler
+  picks, and this run's brief left them out.
+- **D-q2 (👏 emoji or drawn icon):** the emoji, as in the proposal's mockup, greyed when not applauded and full colour in
+  the tinted round when applauded. *Why:* native on each platform, no new artwork; greyscale vs colour makes the state
+  readable (WCAG 1.4.11), which the tint alone did not. A one-colour drawn clap icon is the fallback if the walk shows
+  the emoji clashing with ♡.
+- **D-q3 / D-want (♡ per result, what it means):** a filled ♡ means "on your wishlist", as on the puzzle page. On =
+  add to the wishlist + a `want` reaction on this result; off = remove from the wishlist + the viewer's reaction on this
+  result; Undo restores both. Already on the wishlist → filled, no new reaction. *Why:* one glyph, one meaning
+  site-wide; the planner's "remove only what the reaction added" let the same heart say opposite things on two pages.
+- **D-want-keep (`removeOnCollectionAdd`):** `true` for entries ♡ adds. *Why:* the gesture has no form to ask, and "I
+  want it" ends once you own it; the puzzle page keeps its own default.
+- **D-q4 (who wants it):** count only, for everybody including the owner. *Why:* wishlists are private by default.
+- **D-q5 ("faster" caps):** 10 per finish (followers of the finisher first, then the nearest best), 1 per puzzle per
+  24 h, 3 per receiver per 24 h, applied when the notification is sent. Step 0 may lower N, never raise it without Jan.
+  *Why:* the review is right that 50 strangers' pushes is race-first; 10 still tells the people it concerns most.
+- **D-q6 / D-faster-push (push defaults):** `reactions` on; `faster` **off** (the bell row stays on for everybody).
+  *Why:* Jan's "it's also a notification" is kept by the bell; Jan's tone rule (track and community first, never race
+  first) argues against buzzing phones about being slower by default. A player who wants it turns it on.
+- **D-q7 (result detail density):** 👏 per attempt, ♡ once on the opened attempt. *Why:* every attempt is the same
+  puzzle; eight hearts would mean one thing eight times.
+- **D-q8 (pairs/teams):** every registered member is notified. *Why:* the result is theirs too
+  (`GroupSolvingTimeEdited` precedent).
+- **D-q9 (recap page):** a "Share to story" link on the recap next to today's Share; the 800×800 card and the add-result
+  form stay untouched. *Why:* right after saving is when people share; the recap is a page shown after the save, so the
+  link touches neither the form nor its handlers. Browser-walked.
+- **D-q10 (finish photo on the card):** yes, even when the result doesn't show photos to others. *Why:* the owner shares
+  it themself and sees it in the preview, as with today's `?e=` card.
+- **D-q11 (guests):** counts as plain text; a glyph tap goes to sign-in (`rel="nofollow"`); no who list for guests.
+  *Why:* social proof without exposing names to crawlers; it also removes the crawl path into dark routes.
+- **D-q12 (beat card, group rows):** no reactions in v1, finish cards only.
+- **D-q13 (who may share):** the tracker only this phase. *Why:* the card's name, avatar and gate are the tracker's.
+- **D-q14 (relax, unfinished):** relax yes (with neutral "your finish" words), unfinished no.
+- **D-q15 (image + link from the apps):** image only now; both in the batched app build (`docs/TODO.md`).
+- **D-q16 (private owners):** no Share. *Why:* Jan's "public results only".
+- **D-q17 (API v1):** no reaction counts in the API.
 
-Each has a recommendation; the build uses the **default** unless Jan answers otherwise.
+### The reviewers' questions
 
-1. **Record cards (country, piece count) and new-puzzler cards** - still in the README's Phase 3, not in this run's
-   brief. *Recommendation:* move them to a later feed step together with the smart ranking (they are feed cards and
-   change what the assembler picks). *Default:* moved; README updated.
-2. **👏 as the emoji or a drawn icon** (Bootstrap Icons has no clapping hands; a drawn one would be a new SVG in the
-   primary colour). *Recommendation:* the emoji - native on each platform, as in the proposal; state shown by the tint.
-   *Default:* emoji.
-3. **Want it on the result vs on the puzzle.** ♡ is per result (it tells this owner). If the puzzle is already on the
-   viewer's wishlist, ♡ on another result of the same puzzle only records the reaction. *Recommendation:* as planned.
-   *Default:* as planned.
-4. **Who wants it** - names shown to anybody (the owner?) or count only. *Recommendation:* count only, for everybody,
-   the owner included: wishlists are private by default. *Default:* count only.
-5. **"Faster than you" caps:** 1 per puzzle per 24 h (Jan), 3 per receiver per 24 h, and at most N receivers per
-   finish, nearest best first. *Recommendation:* N = 50 unless step 0 shows the p99 is lower. *Default:* 50 / 3 / 1.
-6. **Push defaults:** `reactions` on; `faster` on or off? *Recommendation:* both on (the bell switch already defaults
-   off for players opted out of rankings, and the caps hold). *Default:* on / on.
-7. **Result detail density:** a reactions row on every attempt, or only on the opened one? *Recommendation:* every
-   attempt (each is a result with its own reactions; the row is one compact line). *Default:* every attempt.
-8. **Pair/team results:** notify the tracker only, or every registered member? *Recommendation:* every member (the
-   result is theirs too; `GroupSolvingTimeEdited` precedent). *Default:* every member.
-9. **The 800×800 card** (recap page + ☰ Share of own results): keep it, or switch those to the story sheet?
-   *Recommendation:* keep it in this phase (the recap is the add flow's last step - "the add-result form must never
-   break"); revisit after Jan has seen the story card. *Default:* untouched.
-10. **The finish photo on the card even when the result does not show photos to others.** *Recommendation:* yes - the
-    owner shares it themself, as with today's `?e=` card. *Default:* yes.
-11. **Guests:** see counts (tap → sign-in) or nothing? *Recommendation:* counts, read-only. *Default:* counts.
-12. **Reactions on the beat card and on group rows.** *Recommendation:* not in v1 (finish cards only; the beat card is
-    about you, group rows are summaries). *Default:* no.
-13. **Who may share:** the tracker only, or any registered member? *Recommendation:* the tracker in this phase (one
-    owner per card: the name, the avatar and the gate are the tracker's); members later with the member in the signed
-    token. *Default:* tracker only.
-14. **Relax solves and unfinished results.** *Recommendation:* relax yes (D-relax), unfinished no. *Default:* as
-    recommended.
-15. **Image + link from the apps** needs a shell change (both `ShareComponent`s send the image or the link).
-    *Recommendation:* image only now; both in the batched app build. *Default:* image only.
-16. **Private owners:** no Share (Jan: public results only), or a nameless card like today's 800 px one?
-    *Recommendation:* follow Jan - no Share. *Default:* no Share.
-17. **API v1:** expose reaction counts? *Recommendation:* not now (no counts-as-status). *Default:* no.
+- **D-blocked (owner blocked the reactor, admin blocks included):** the reaction is accepted silently, counted, never
+  notified and never named to the owner; the result does not disappear for the blocked side. *Why:* blocks are one-way
+  site-wide (the result detail shows the result), and the blocked side must never be able to tell
+  (player-blocklist.md).
+- **D-faster-delay:** 60 minutes, then the live re-checks: still exists, same time, not suspicious, no pending
+  `SuspiciousTimeCase`, not faster than the 99.9 % pace of its range, finisher still public. *Why:* the scan runs only
+  at 04:19 and 16:19, so waiting for it is not possible; the hour catches typo fixes and deletes, the pace check catches
+  what the scan would raise.
+- **D-want (♡ when the puzzle is owned, solved or already wished):** owned (in the viewer's collection) → no toggle;
+  solved → no difference; already on the wishlist → the heart is filled. *Why:* wanting something you own means
+  nothing; solving does not mean owning.
+- **D-optout (reactions off on one's own results, hidden counts):** not in v1; the notification switch exists, counts
+  never appear on profiles. Revisit together with phase 4's "allow comments" setting.
+- **D-push-batch (old results, owners who never open the bell):** a push on creation and on each bump, at most once per
+  result per 6 h and 8 per receiver per day; results older than 30 days go to the bell only. *Why:* the batched text
+  reaches the lock screen without one push per reaction.
+- **D-rollout (which flag first):** `HOME_FEED` first, or both together. `FEED_REACTIONS` alone is a supported state
+  (a quiet test, the feed's kill switch), not the launch order.
+- **D-no-reuse (do reaction counts feed anything):** no - not the smart ranking, not the feed's ordering, not public
+  statistics, not the API, until Jan decides.
+- **D-share-taps (apps straight to the share bridge):** yes in the apps - ⋯ → Share hands the signed image to the
+  bridge, and the system sheet shows its own preview (one tap, as the proposal says; no web sheet stacked under the
+  system sheet). The web keeps the share page (Safari's gesture rule needs the file fetched before the tap). *Why:* the
+  platform-native way on each.
+- **D-row-place (footer line or the meta line):** the meta line's right end, as the proposal mockup's `.line2`, zero
+  height; measured at 320 / 390 px in 6 locales in step 4 before anything else, the footer line only as the fallback.
+  *Why:* Jan's compact rule; a footer line adds ~15 % to every card.
+- **D-q2 again (👏 contrast):** see D-q2 - greyed when off.
+- **D-card-look (full-bleed photo or photo over a white panel):** full bleed with a dark scrim, the proposal's mockup;
+  small or wide box images drawn whole over a blurred copy. *Why:* it is what Jan approved in the proposal; the scrim
+  keeps text readable on busy photos; renders in the PR.
+- **D-faster-row / D-beat-home (Edit profile wording):** "Someone was faster than me" plus the help text "Also hides
+  the card on Home" when the feed is visible to the viewer; the push category has its own label on the push page.
+- **D-legal (privacy policy) - needs Jan:** reactions make a new piece of personal data visible (who applauded, to the
+  owner and to others who can see the result; private players masked) and store wants and reactions (in the data
+  download, deleted with the account). Lines for the V2 privacy policy (`privacy_policy.content_v2`, in force since
+  2026-12-03) in 6 locales ship with the PR, the galleries / year-of-birth precedent. The flag goes on for everybody
+  only after Jan approves them.
+
+### Fixes the reviews asked for (now in the body)
+
+- **D-blocked-gate:** the react gate and the counts endpoint use the viewer's own blocks only (the result detail's
+  rule); the who list filters `HiddenPlayers` only; the blocked side gets the same response (canary).
+- **D-feedback:** one feedback mechanism on every page - the site-wide toast with Undo (6 s, close button, keyboard
+  reachable, focus kept), so the feed-off case shows every message.
+- **D-react-answer:** the POST answers a morph stream; stale answers are dropped by a per-row sequence number; focus
+  stays on the pressed button.
+- **D-one-row:** one bell row per (receiver, result) ever, reopened by a new reaction - no repeated lines.
+- **D-faster-row:** a "faster" bell row shows only while it is still true.
+- **D-words:** "your finish of %puzzle%" everywhere a reaction is described (relax solves have no time).
+- **D-og:** og tags on the result detail for a public result while the flag is visible (`noindex` stays).
+- **D-card-url:** a stable signed URL without a version; public facts with no viewer; live privacy checks; no shared
+  caching.
+- **D-private-rows:** private reactors as one closing line "and N private puzzlers".
+- Unchanged from the first draft: **D-notify** (one type for both reactions, no actor), **D-routes**
+  (`result_social_*`, own CSRF id, own gate test), **D-push-keep** (hidden push categories keep their value),
+  **D-counts** (unfiltered aggregates, filtered names), **D-live-only** ("faster" from live writes only).

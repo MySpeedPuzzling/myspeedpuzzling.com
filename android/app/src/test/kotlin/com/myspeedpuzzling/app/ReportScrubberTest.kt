@@ -106,4 +106,15 @@ class ReportScrubberTest {
         val value = ReportScrubber.scrubValue(mapOf("url" to "https://myspeedpuzzling.com/g/3mJr7AoUXx2Wqd9KvGzT1b", "status" to 404, "list" to listOf("a@b.cz")))
         assertEquals(mapOf("url" to "/g/:id", "status" to 404, "list" to listOf("[email]")), value)
     }
+
+    @Test
+    fun hostsWithoutSchemeEncodedUrlsAndOddSeparatorsAreCut() {
+        assertEquals("failed: /en/reset-password/:id", ReportScrubber.scrub("failed: myspeedpuzzling.com/en/reset-password/a1b2c3d4e5f60718293a4b5c6d7e8f90"))
+        assertEquals("open :id", ReportScrubber.scrub("open https%3A%2F%2Fmyspeedpuzzling.com%2Fnative%2Fbrowser%2Ft%2Fq8Xk2mZ0pL9vR3sT7uW1yA"))
+        assertEquals("a|/native/browser/t/:id", ReportScrubber.scrub("a|/native/browser/t/q8Xk2mZ0pL9vR3sT7uW1yA"))
+        assertEquals("x;/en/puzzle/:id", ReportScrubber.scrub("x;/en/puzzle/0190a3c4-7e21-7b3a-9f10-3c2d4e5f6a7b"))
+        assertEquals("pwd=:id sig=:id otp=:id token2=:id", ReportScrubber.scrub("pwd=hunter sig=abc otp=xyz token2=abc"))
+        assertEquals("code :id", ReportScrubber.scrub("code 482913"))
+        assertEquals(mapOf("[email]" to "x"), ReportScrubber.scrubValue(mapOf("someone@example.com" to "x")))
+    }
 }

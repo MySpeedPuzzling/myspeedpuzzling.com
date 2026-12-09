@@ -152,10 +152,15 @@ object StuckScreen {
             if (watch.settle() && Sentry.isEnabled()) Log.d(TAG, "cleared ($why): ${name()}")
         }
 
+        // Diagnostics must never take the app down: a failure here is logged and dropped
         private fun fire() {
-            val facts = report(watch)
-            Log.w(TAG, "fired: ${facts.path} in ${facts.tab}, ${facts.progress.key}, ${facts.secondsWaited} s, webview ${facts.webView}")
-            Sentry.captureEvent(event(facts))
+            try {
+                val facts = report(watch)
+                Log.w(TAG, "fired: ${facts.path} in ${facts.tab}, ${facts.progress.key}, ${facts.secondsWaited} s, webview ${facts.webView}")
+                Sentry.captureEvent(event(facts))
+            } catch (e: Exception) {
+                Log.w(TAG, "stuck-screen report failed", e)
+            }
         }
     }
 

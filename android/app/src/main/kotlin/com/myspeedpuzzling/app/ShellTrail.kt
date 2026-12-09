@@ -21,15 +21,15 @@ object ShellTrail {
 
     fun lastProposal(tab: String): String? = lastProposals[tab]
 
-    fun visitProposed(tab: String, location: String, action: String, decision: String) {
+    fun visitProposed(tab: String, location: String, action: String, decision: String) = add {
         lastProposals[tab] = "${ReportScrubber.pathTemplate(location)} ($decision)"
-        add { visit("visit proposed", tab, location, "action" to action, "decision" to decision) }
+        visit("visit proposed", tab, location, "action" to action, "decision" to decision)
     }
 
     /** RouteWhenReady dropped it: the tab has no navigation graph (#707) */
-    fun visitDropped(tab: String, location: String) {
+    fun visitDropped(tab: String, location: String) = add {
         lastProposals[tab] = "${ReportScrubber.pathTemplate(location)} (dropped)"
-        add { visit("visit dropped (no navigation graph)", tab, location).apply { level = SentryLevel.WARNING } }
+        visit("visit dropped (no navigation graph)", tab, location).apply { level = SentryLevel.WARNING }
     }
 
     fun visitStarted(tab: String, location: String, coldBoot: Boolean) =
@@ -65,9 +65,14 @@ object ShellTrail {
         data.forEach { (key, value) -> if (value != null) setData(key, value) }
     }
 
+    // Called from navigation paths (RouteWhenReady, the visit callbacks): diagnostics never throw into them
     private inline fun add(build: () -> Breadcrumb) {
-        if (!Sentry.isEnabled()) return
-        Sentry.addBreadcrumb(build())
+        try {
+            if (!Sentry.isEnabled()) return
+            Sentry.addBreadcrumb(build())
+        } catch (e: Exception) {
+            Log.w("ShellTrail", "breadcrumb failed", e)
+        }
     }
 }
 
@@ -91,6 +96,14 @@ class RenderProcessWatch(private val inner: HotwireLogger, private val now: () -
 
     override fun d(tag: String, msg: () -> String) {
         inner.d(tag, msg)
+        try {
+            watch(msg)
+        } catch (e: Exception) {
+            Log.w("RenderProcessWatch", "render-process report failed", e)
+        }
+    }
+
+    private fun watch(msg: () -> String) {
         // Only while reporting: the line is built just to look at it
         if (!Sentry.isEnabled()) return
         val line = msg()

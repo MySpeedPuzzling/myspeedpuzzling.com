@@ -35,18 +35,24 @@ object ReportScrubber {
     // A URL with a scheme: https://…, com.myspeedpuzzling.app:/native-auth?token=…, file:///…
     private val URL = Regex("""\b[A-Za-z][A-Za-z0-9+.\-]*:/{1,3}[^\s"'<>(){}\[\],]*""")
 
-    // A bare path: a "/" at the start of the text or after a space, quote, "=", "(", "[", "," or ":"
-    private val PATH = Regex("""(?<![^\s"'=(\[,:])/[^\s"'<>(){}\[\],]*""")
+    // A bare path: a "/" at the start of the text or after a space, quote or one of = ( [ , : ; | < >
+    private val PATH = Regex("""(?<![^\s"'=(\[,:;|<>])/[^\s"'<>(){}\[\],|;]*""")
+
+    // A host without a scheme followed by a path: `myspeedpuzzling.com/en/reset/…`, `www.example.org/x?y`
+    private val HOST_PATH = Regex("""(?i)\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?=/)""")
+
+    // A percent-encoded URL (`https%3A%2F%2F…`) or path (`%2Fen%2F…`): it cannot be read safely, so it goes whole
+    private val ENCODED = Regex("""(?i)(?:[a-z][a-z0-9+.\-]*%3A)?(?:%2F)+[^\s"'<>(){}\[\],|;]*""")
 
     private val EMAIL_ADDRESS = Regex("""[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}""")
     private val UUID = Regex("""(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b""")
 
     // token=…, ticket=…, return=…, a push token, a password: the value goes, whatever it looks like
-    private val SECRET_PAIR = Regex("""(?i)\b([a-z_\-]*(?:token|ticket|secret|passw|code|key|auth|session|email|mail|return|verifier|nonce|challenge|state)[a-z_\-]*)=([^\s&"'<>,;]+)""")
+    private val SECRET_PAIR = Regex("""(?i)\b([a-z0-9_\-]*(?:token|ticket|secret|pass|pwd|sig|otp|pin|code|key|auth|session|email|mail|return|verifier|nonce|challenge|state|hash)[a-z0-9_\-]*)=([^\s&"'<>,;]+)""")
 
     // A run of 20+ token characters with a digit in it (FCM push tokens `<11 chars>:<140 chars>`, tickets, hashes)
     private val LONG_TOKEN = Regex("""[A-Za-z0-9_\-:]{20,}""")
-    private val LONG_NUMBER = Regex("""(?<![A-Za-z0-9])\d{7,}(?![A-Za-z0-9])""")
+    private val LONG_NUMBER = Regex("""(?<![A-Za-z0-9])\d{6,}(?![A-Za-z0-9])""")
 
     /** The path template of a URL or path: `https://myspeedpuzzling.com/en/puzzle/<uuid>?x=1#y` → `/en/puzzle/:id` */
     fun pathTemplate(location: String?): String {
@@ -83,7 +89,9 @@ object ReportScrubber {
         return try {
             var s = EMAIL_ADDRESS.replace(text, EMAIL)
             s = SECRET_PAIR.replace(s) { "${it.groupValues[1]}=$ID" }
+            s = ENCODED.replace(s, ID)
             s = URL.replace(s) { pathTemplate(it.value) }
+            s = HOST_PATH.replace(s, "")
             s = PATH.replace(s) { pathTemplate(it.value) }
             s = UUID.replace(s, ID)
             s = LONG_TOKEN.replace(s) { match -> if (match.value.any { it.isDigit() }) ID else match.value }
@@ -98,7 +106,7 @@ object ReportScrubber {
         null -> null
         is String -> scrub(value)
         is Number, is Boolean -> value
-        is Map<*, *> -> value.entries.associate { (k, v) -> k.toString() to scrubValue(v) }
+        is Map<*, *> -> value.entries.associate { (k, v) -> (scrub(k.toString()) ?: "") to scrubValue(v) }
         is Iterable<*> -> value.map { scrubValue(it) }
         is Array<*> -> value.map { scrubValue(it) }
         // Anything else is reported by its text, which is scrubbed like a string

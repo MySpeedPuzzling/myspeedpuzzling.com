@@ -22,14 +22,16 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * (SAFE_TOP / SAFE_BOTTOM, the Puzzled values). Texts in the owner's language through PuzzledCardFonts (Rubik, then
  * Noto Sans JP, then Droid - never a tofu box).
  *
- * A photo is cover-cropped only when it is at least 1080 px wide and not wider than 4:5; anything else (a box image,
- * a small or wide picture) is drawn whole, framed with a soft shadow, over a blurred and darkened copy of itself -
- * never upscaled into a blur.
+ * The text is laid out first, from the bottom up (layout()); the picture gets what is left. A photo is cover-cropped
+ * only when it is at least 1080 px wide and not wider than 4:5 (the scrim keeps the text readable on it); anything else
+ * (a box image, a small or wide picture) is drawn whole between the top bar and the text (pictureBox() - never under
+ * the text), framed with a soft shadow, over a blurred and darkened copy of itself - never upscaled into a blur. No
+ * picture: the text block sits in the middle over a dark card with a soft glow of the primary colour.
  */
 readonly final class ResultStoryCardRenderer
 {
     // Bump when the card is drawn differently - every kept card is drawn again
-    public const int VERSION = 1;
+    public const int VERSION = 2;
 
     public const int WIDTH = 1080;
     public const int HEIGHT = 1920;
@@ -52,44 +54,36 @@ readonly final class ResultStoryCardRenderer
     }
 
     /**
-     * @param null|string $photo the photo's bytes (null = no picture: a plain dark card)
+     * @param null|string $photo the photo's bytes (null = no picture: a dark card with the text block centred)
      * @param null|string $avatar the player's avatar bytes
      */
     public function render(ResultStoryFacts $facts, string $locale, null|string $photo, null|string $avatar): string
     {
-        $card = $this->background($photo);
-        $this->scrim($card);
+        // The text is laid out first, from the bottom up; the picture gets what is left above it
+        $layout = $this->layout($facts, $locale);
+        [$card, $drawn] = $this->background($photo, $layout['textTop']);
+
+        if ($drawn === false) {
+            $layout = $this->centred($layout);
+        }
 
         $left = self::MARGIN;
         $maxWidth = self::WIDTH - 2 * self::MARGIN;
-        $bottomLimit = self::HEIGHT - self::SAFE_BOTTOM;
 
-        // From the bottom up: the footer, the player, the pills, the time, the puzzle
-        $footerBaseline = $bottomLimit - 24;
-        $this->footer($card, $footerBaseline);
+        $this->footer($card, $layout['footer']);
+        $this->player($card, $facts, $locale, $left, $layout['player'], $maxWidth, $avatar);
+        $this->drawPills($card, $layout['pills'], $left, $layout['pillsTop'], $maxWidth);
 
-        $playerBaseline = $footerBaseline - 150;
-        $this->player($card, $facts, $locale, $left, $playerBaseline, $maxWidth, $avatar);
-
-        $pills = $this->pills($facts, $locale);
-        $pillsTop = $playerBaseline - 82 - 74;
-        $this->drawPills($card, $pills, $left, $pillsTop, $maxWidth);
-
-        $timeBaseline = $pills === [] ? $playerBaseline - 110 : $pillsTop - 34;
         $timeText = $facts->seconds !== null
             ? $this->puzzlingTimeFormatter->shortTime($facts->seconds)
             : $this->trans('share_card.relax', $locale);
-        PuzzledCardFonts::annotate($card, $timeText, PuzzledCardFonts::BOLD, 168, '#ffffff', $left - 6, $timeBaseline);
+        PuzzledCardFonts::annotate($card, $timeText, PuzzledCardFonts::BOLD, 168, '#ffffff', $left - 6, $layout['time']);
 
-        $metaBaseline = $timeBaseline - 190;
         $meta = trim($this->trans('share_card.pieces', $locale, ['%count%' => number_format($facts->piecesCount, 0, '', ' ')]) . ($facts->brandName !== '' ? ' · ' . $facts->brandName : ''));
-        PuzzledCardFonts::annotate($card, PuzzledCardFonts::ellipsize($meta, PuzzledCardFonts::REGULAR, 38, $maxWidth), PuzzledCardFonts::REGULAR, 38, 'rgba(255,255,255,0.86)', $left, $metaBaseline);
+        PuzzledCardFonts::annotate($card, PuzzledCardFonts::ellipsize($meta, PuzzledCardFonts::REGULAR, 38, $maxWidth), PuzzledCardFonts::REGULAR, 38, 'rgba(255,255,255,0.9)', $left, $layout['meta']);
 
-        $nameLines = PuzzledCardFonts::wrap($facts->puzzleName, PuzzledCardFonts::SEMIBOLD, 62, $maxWidth, 2);
-        $nameBaseline = $metaBaseline - 64 - (count($nameLines) - 1) * 74;
-
-        foreach ($nameLines as $index => $line) {
-            PuzzledCardFonts::annotate($card, $line, PuzzledCardFonts::SEMIBOLD, 62, '#ffffff', $left, $nameBaseline + $index * 74);
+        foreach ($layout['nameLines'] as $index => $line) {
+            PuzzledCardFonts::annotate($card, $line, PuzzledCardFonts::SEMIBOLD, 62, '#ffffff', $left, $layout['name'] + $index * 74);
         }
 
         ImageMetadata::strip($card);
@@ -99,22 +93,113 @@ readonly final class ResultStoryCardRenderer
         return $jpeg;
     }
 
-    private function background(null|string $photo): Imagick
+    /**
+     * Where the text goes, from the bottom up: the footer inside Instagram's bottom bar, the player, the pills, the time,
+     * the puzzle's pieces · brand and its name (two lines at most). `textTop` = the top of the name's first line, with
+     * room for its ascenders - nothing of the picture may reach below it.
+     *
+     * @return array{footer: int, player: int, pillsTop: int, time: int, meta: int, name: int, nameLines: list<string>, pills: list<array{string, string}>, textTop: int, blockBottom: int}
+     */
+    public function layout(ResultStoryFacts $facts, string $locale): array
+    {
+        $maxWidth = self::WIDTH - 2 * self::MARGIN;
+        $footer = self::HEIGHT - self::SAFE_BOTTOM - 24;
+        $player = $footer - 150;
+        $pills = $this->pills($facts, $locale);
+        $pillsTop = $player - 82 - 74;
+        $time = $pills === [] ? $player - 110 : $pillsTop - 34;
+        $meta = $time - 190;
+        $nameLines = PuzzledCardFonts::wrap($facts->puzzleName, PuzzledCardFonts::SEMIBOLD, 62, $maxWidth, 2);
+        $name = $meta - 64 - (count($nameLines) - 1) * 74;
+
+        return [
+            'footer' => $footer,
+            'player' => $player,
+            'pillsTop' => $pillsTop,
+            'time' => $time,
+            'meta' => $meta,
+            'name' => $name,
+            'nameLines' => $nameLines,
+            'pills' => $pills,
+            'textTop' => $name - 62 - 48,
+            'blockBottom' => $player + ($facts->withNames !== [] ? 40 : 20),
+        ];
+    }
+
+    /**
+     * Where a contained picture (a box image, a small or wide photo) is drawn: whole, never upscaled, centred in the
+     * space between Instagram's top bar and the text - its bottom always 40 px above `textTop`
+     *
+     * @return array{x: int, y: int, width: int, height: int}
+     */
+    public function pictureBox(int $width, int $height, int $textTop): array
+    {
+        $top = self::SAFE_TOP + 30;
+        $boxWidth = self::WIDTH - 2 * self::MARGIN;
+        $boxHeight = max(1, $textTop - 40 - $top);
+        $scale = min($boxWidth / max(1, $width), $boxHeight / max(1, $height), 1.0);
+        $drawWidth = max(1, (int) floor($width * $scale));
+        $drawHeight = max(1, (int) floor($height * $scale));
+
+        return [
+            'x' => (int) ((self::WIDTH - $drawWidth) / 2),
+            'y' => $top + (int) (($boxHeight - $drawHeight) / 2),
+            'width' => $drawWidth,
+            'height' => $drawHeight,
+        ];
+    }
+
+    /**
+     * No picture: the text block (puzzle to player) moves to the middle of the space between the top bar and the
+     * footer, so the card's top half is never an empty dark field; the footer stays at the bottom
+     *
+     * @param array{footer: int, player: int, pillsTop: int, time: int, meta: int, name: int, nameLines: list<string>, pills: list<array{string, string}>, textTop: int, blockBottom: int} $layout
+     * @return array{footer: int, player: int, pillsTop: int, time: int, meta: int, name: int, nameLines: list<string>, pills: list<array{string, string}>, textTop: int, blockBottom: int}
+     */
+    private function centred(array $layout): array
+    {
+        $regionTop = self::SAFE_TOP + 40;
+        $regionBottom = $layout['footer'] - 100 - 60;
+        $blockHeight = $layout['blockBottom'] - $layout['textTop'];
+        $offset = min(0, $regionTop + (int) (($regionBottom - $regionTop - $blockHeight) / 2) - $layout['textTop']);
+
+        foreach (['player', 'pillsTop', 'time', 'meta', 'name', 'textTop', 'blockBottom'] as $key) {
+            $layout[$key] += $offset;
+        }
+
+        return $layout;
+    }
+
+    /**
+     * @return array{Imagick, bool} the card with its background, and whether a picture was drawn
+     */
+    private function background(null|string $photo, int $textTop): array
     {
         $card = new Imagick();
         $card->newImage(self::WIDTH, self::HEIGHT, new ImagickPixel('#1b1f24'));
         $card->setImageFormat('png');
 
-        if ($photo === null) {
-            return $card;
+        $picture = null;
+
+        if ($photo !== null) {
+            $picture = new Imagick();
+
+            try {
+                $picture->readImageBlob($photo);
+            } catch (\ImagickException) {
+                $picture->clear();
+                $picture = null;
+            }
         }
 
-        $picture = new Imagick();
+        if ($picture === null) {
+            // The brand's primary as a soft glow from the top - only colour, nothing drawn or generated
+            $glow = new Imagick();
+            $glow->newPseudoImage(self::WIDTH, (int) (self::HEIGHT * 0.7), 'gradient:rgba(254,105,106,0.14)-rgba(254,105,106,0)');
+            $card->compositeImage($glow, Imagick::COMPOSITE_OVER, 0, 0);
+            $glow->clear();
 
-        try {
-            $picture->readImageBlob($photo);
-        } catch (\ImagickException) {
-            return $card;
+            return [$card, false];
         }
 
         $picture->autoOrient();
@@ -126,11 +211,13 @@ readonly final class ResultStoryCardRenderer
             $picture->cropThumbnailImage(self::WIDTH, self::HEIGHT);
             $card->compositeImage($picture, Imagick::COMPOSITE_OVER, 0, 0);
             $picture->clear();
+            $this->scrim($card, $textTop);
 
-            return $card;
+            return [$card, true];
         }
 
-        // The whole picture over a blurred, darkened copy of itself - never upscaled into a blur
+        // The whole picture over a blurred, darkened copy of itself - never upscaled into a blur. The scrim darkens the
+        // blurred copy only: the sharp picture stays as it is, above the text
         $blurred = clone $picture;
         $blurred->cropThumbnailImage(self::WIDTH / 4, self::HEIGHT / 4);
         $blurred->blurImage(0, 6);
@@ -138,39 +225,43 @@ readonly final class ResultStoryCardRenderer
         $blurred->modulateImage(55, 80, 100);
         $card->compositeImage($blurred, Imagick::COMPOSITE_OVER, 0, 0);
         $blurred->clear();
+        $this->scrim($card, $textTop);
 
-        $boxWidth = self::WIDTH - 2 * self::MARGIN;
-        $boxHeight = 980;
-        $scale = min($boxWidth / $width, $boxHeight / $height, 1.0);
-        $drawWidth = max(1, (int) round($width * $scale));
-        $drawHeight = max(1, (int) round($height * $scale));
-        $picture->resizeImage($drawWidth, $drawHeight, Imagick::FILTER_LANCZOS, 1);
-
-        $x = (int) ((self::WIDTH - $drawWidth) / 2);
-        $y = self::SAFE_TOP + 30 + (int) (($boxHeight - $drawHeight) / 2);
+        $box = $this->pictureBox($width, $height, $textTop);
+        $picture->resizeImage($box['width'], $box['height'], Imagick::FILTER_LANCZOS, 1);
 
         $shadow = clone $picture;
         $shadow->setImageBackgroundColor(new ImagickPixel('black'));
         $shadow->shadowImage(70, 24, 0, 0);
-        $card->compositeImage($shadow, Imagick::COMPOSITE_OVER, $x - 48, $y - 40);
+        $card->compositeImage($shadow, Imagick::COMPOSITE_OVER, $box['x'] - 48, $box['y'] - 40);
         $shadow->clear();
 
-        $card->compositeImage($picture, Imagick::COMPOSITE_OVER, $x, $y);
+        $card->compositeImage($picture, Imagick::COMPOSITE_OVER, $box['x'], $box['y']);
         $picture->clear();
 
-        return $card;
+        return [$card, true];
     }
 
     /**
-     * A dark gradient over the lower ~45 % - white text stays readable (≥ 4.5:1) on any photo
+     * A dark gradient from ~35 % of the height (at least 480 px above the text) that is already 0.6 black at the text's top and 0.88 at the bottom -
+     * white text stays readable (≥ 4.5:1) on a light photo too; plus a soft shade under Instagram's top bar
      */
-    private function scrim(Imagick $card): void
+    private function scrim(Imagick $card, int $textTop): void
     {
-        $top = (int) (self::HEIGHT * 0.5);
-        $gradient = new Imagick();
-        $gradient->newPseudoImage(self::WIDTH, self::HEIGHT - $top, 'gradient:rgba(0,0,0,0)-rgba(0,0,0,0.88)');
-        $card->compositeImage($gradient, Imagick::COMPOSITE_OVER, 0, $top);
-        $gradient->clear();
+        // A long, soft fade (never a visible band): from ~35 % of the height, or higher when the text starts high
+        $top = min((int) (self::HEIGHT * 0.35), $textTop - 480);
+        $top = max(0, $top);
+        $textTop = max($top + 1, $textTop);
+
+        $fade = new Imagick();
+        $fade->newPseudoImage(self::WIDTH, $textTop - $top, 'gradient:rgba(0,0,0,0)-rgba(0,0,0,0.6)');
+        $card->compositeImage($fade, Imagick::COMPOSITE_OVER, 0, $top);
+        $fade->clear();
+
+        $under = new Imagick();
+        $under->newPseudoImage(self::WIDTH, self::HEIGHT - $textTop, 'gradient:rgba(0,0,0,0.6)-rgba(0,0,0,0.88)');
+        $card->compositeImage($under, Imagick::COMPOSITE_OVER, 0, $textTop);
+        $under->clear();
 
         // The top bar: a soft shade so the photo's bright sky never meets Instagram's own bar
         $shade = new Imagick();

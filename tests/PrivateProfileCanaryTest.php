@@ -2175,9 +2175,13 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $member = self::STRANGERS['member'];
             YearRecapSeeding::result($connection, self::FRIEND, PuzzleFixture::PUZZLE_1000_04, '2026-03-03 10:00:00', team: [self::OWNER]);
             YearRecapSeeding::result($connection, $member, PuzzleFixture::PUZZLE_1000_05, '2026-04-04 10:00:00', team: [self::OWNER]);
+            // The together slide draws a co-puzzler's own avatar (its key carries her id - masked rows must not)
+            $connection->executeStatement('UPDATE player SET avatar = :avatar WHERE id = :id', ['avatar' => 'avatars/' . self::OWNER . '-1.jpg', 'id' => self::OWNER]);
 
             TestingLogin::asPlayer($browser, self::FRIEND);
-            self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/puzzled/2026'), 'Her friend\'s story does not name her - it is no canary.');
+            $friendsStory = $this->get($browser, '/en/puzzled/2026');
+            self::assertStringContainsString(self::OWNER_NAME, $friendsStory, 'Her friend\'s story does not name her - it is no canary.');
+            self::assertStringContainsString('/plain/avatars/' . self::OWNER . '-1.jpg', $friendsStory, 'No canary: her avatar is not in her friend\'s story.');
 
             foreach (['the member\'s own story' => [$member, '/en/puzzled/2026'], 'an admin\'s preview of the friend\'s story' => [self::STRANGERS['admin'], '/en/puzzled/2026?as=player3'], 'an admin\'s preview of the member\'s story' => [self::STRANGERS['admin'], '/en/puzzled/2026?as=player4']] as $where => [$viewer, $url]) {
                 TestingLogin::asPlayer($browser, $viewer);
@@ -2186,6 +2190,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringContainsString('a puzzler', $content, "{$where}: the masked row is not there - no canary.");
                 self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$where} names her.");
                 self::assertStringNotContainsString(self::OWNER, $content, "{$where} carries her id.");
+                self::assertStringNotContainsString('avatars/', $content, "{$where} carries her avatar.");
                 self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
                 self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
             }

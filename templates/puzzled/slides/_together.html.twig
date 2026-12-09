@@ -5,8 +5,10 @@
    year when the result knows no more (RecapEvent::datePrecision), never a day. #}
 {%- set people = recap.coPuzzlers -%}
 {%- set names = [] -%}
+{%- set avatars = [] -%}
 {%- for person in people|filter(person => not person.isMasked) -%}
     {%- set names = names|merge([player_display_name(person.name, person.code)]) -%}
+    {%- set avatars = avatars|merge([person.avatar]) -%}
 {%- endfor -%}
 {%- set masked = people|length - names|length -%}
 {%- set colours = ['#ffffff', '#fe696a', '#42d697', '#a3a7ff', '#ff8a5b'] -%}
@@ -15,7 +17,14 @@
     <p class="pz-mid pz-mid--small pz-pop" style="--d:.1s">{{ 'puzzled.story.together.title'|trans({'%count%': people|length}) }}</p>
     <div class="pz-avs" aria-hidden="true">
         {%- for name in names -%}
-            <span style="background:{{ colours[loop.index0 % colours|length] }};--i:{{ loop.index0 }}">{{ name|trim('#')|first|upper }}</span>
+            {#- Their own picture when they have one (a masked person has none - GetYearRecap), else the first letter -#}
+            <span style="background:{{ colours[loop.index0 % colours|length] }};--i:{{ loop.index0 }}">
+                {%- if avatars[loop.index0] is not null -%}
+                    <img src="{{ avatars[loop.index0]|thumbnail('puzzle_small') }}" alt="" decoding="async">
+                {%- else -%}
+                    {{ name|trim('#')|first|upper }}
+                {%- endif -%}
+            </span>
         {%- endfor -%}
         {%- if masked > 0 -%}
             <span style="background:{{ colours[names|length % colours|length] }};--i:{{ names|length }}"><svg viewBox="0 0 100 100"><use href="#pz-pc" fill="#1b2033"/></svg></span>

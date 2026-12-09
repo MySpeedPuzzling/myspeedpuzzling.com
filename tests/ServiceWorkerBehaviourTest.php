@@ -40,7 +40,7 @@ final class ServiceWorkerBehaviourTest extends TestCase
     private const string NAVIGATION_FAILURE_REPORT = 'https://myspeedpuzzling.com/-/navigation-fetch-failure';
     private const string FINISH_DETECTOR = '/online-detector/1.1.0-pose-lite-1-gesture-1';
 
-    /** @var null|array<string, array{name: string, intercepted: bool, body: null|string, cacheReads: list<string>, cacheWrites: list<string>, networkFetches: list<string>, reports: list<array{url: string, credentials: string, body: array<string, mixed>}>, delays: list<int>}> */
+    /** @var null|array<string, array{name: string, intercepted: bool, status: null|int, body: null|string, cacheReads: list<string>, cacheWrites: list<string>, networkFetches: list<string>, reports: list<array{url: string, credentials: string, body: array<string, mixed>}>, delays: list<int>, activation: null|array{preloadEnabled: int, claimed: bool}}> */
     private static null|array $results = null;
 
     /**
@@ -166,6 +166,114 @@ final class ServiceWorkerBehaviourTest extends TestCase
     }
 
     /**
+     * Navigation preload (2026-12-09): the browser sends the page request itself while a stopped worker starts, and
+     * hands the answer over. The worker must answer with it and ask the server for nothing - a worker that fetches
+     * anyway requests every page twice.
+     */
+    public function testNavigationIsAnsweredWithThePreloadedPageAndTheServerIsNotAskedAgain(): void
+    {
+        $result = self::answerTo('navigation with a preloaded answer');
+
+        self::assertTrue($result['intercepted']);
+        self::assertSame('PRELOADED', $result['body']);
+        self::assertSame([], $result['networkFetches'], 'The browser already asked for the page: a fetch here is a second request for it');
+        self::assertSame([], $result['cacheReads']);
+        self::assertSame([], $result['cacheWrites']);
+        self::assertSame([], $result['reports']);
+        self::assertSame([], $result['delays']);
+    }
+
+    public function testLiveEntryNavigationIsAnsweredWithThePreloadedPageToo(): void
+    {
+        $result = self::answerTo('live entry navigation with a preloaded answer');
+
+        self::assertSame('PRELOADED', $result['body']);
+        self::assertSame([], $result['networkFetches']);
+        self::assertSame([], $result['cacheReads'], 'The stored offline copy is not even looked at while the network answers');
+    }
+
+    /**
+     * A sign-in redirect must stay a redirect: whatever the preload answered is handed over untouched.
+     */
+    public function testPreloadedRedirectIsPassedThrough(): void
+    {
+        $result = self::answerTo('navigation preloaded as a redirect');
+
+        self::assertSame(302, $result['status']);
+        self::assertSame([], $result['networkFetches']);
+    }
+
+    /**
+     * `preloadResponse` resolves with undefined when the browser sent no preload (the API is there but off).
+     */
+    public function testNavigationWithoutAPreloadIsFetchedAsBefore(): void
+    {
+        $result = self::answerTo('navigation whose preload was not sent');
+
+        self::assertSame('FRESH', $result['body']);
+        self::assertCount(1, $result['networkFetches']);
+        self::assertSame([], $result['reports']);
+    }
+
+    /**
+     * A preload that failed is the same event as a fetch that failed (Safari's "Load failed" on a dead connection):
+     * asked once more after the pause, reported as recovered.
+     */
+    public function testFailedPreloadIsAskedAgainOnceAndGetsThePage(): void
+    {
+        $result = self::answerTo('navigation whose preload failed');
+
+        self::assertSame('FRESH', $result['body']);
+        self::assertSame(['https://myspeedpuzzling.com/en/hub'], $result['networkFetches'], 'The preload was the first attempt, this is the one retry');
+        self::assertSame([500], $result['delays']);
+        self::assertCount(1, $result['reports']);
+        self::assertSame('recovered', $result['reports'][0]['body']['outcome']);
+        self::assertSame('TypeError: Load failed', $result['reports'][0]['body']['error']);
+    }
+
+    public function testFailedPreloadAndFailedRetryGetTheOfflinePageAndAreReported(): void
+    {
+        $result = self::answerTo('offline navigation whose preload failed');
+
+        self::assertSame('OFFLINE', $result['body']);
+        self::assertCount(1, $result['networkFetches'], 'Exactly one retry after the failed preload');
+        self::assertCount(1, $result['reports']);
+        self::assertSame('offline-page', $result['reports'][0]['body']['outcome']);
+    }
+
+    public function testFailedPreloadOfALiveEntryPageGetsTheStoredOfflineCopy(): void
+    {
+        $result = self::answerTo('offline live entry navigation whose preload failed');
+
+        self::assertSame(['https://myspeedpuzzling.com/en/live-results-shell'], $result['cacheReads']);
+        self::assertCount(1, $result['networkFetches'], 'the failed preload, then the one retry');
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function provideActivations(): iterable
+    {
+        yield 'navigation preload available' => ['activation', 1];
+        yield 'the browser refuses to turn it on' => ['activation where navigation preload is refused', 1];
+        yield 'no navigation preload in this browser' => ['activation without navigation preload', 0];
+    }
+
+    /**
+     * Turning preload on is best effort and must never keep a new worker from taking over its pages: clients.claim()
+     * still runs when the API is missing or enable() rejects.
+     */
+    #[DataProvider('provideActivations')]
+    public function testActivationTurnsNavigationPreloadOnAndAlwaysClaimsItsPages(string $scenario, int $enableCalls): void
+    {
+        $activation = self::answerTo($scenario)['activation'];
+
+        self::assertNotNull($activation);
+        self::assertSame($enableCalls, $activation['preloadEnabled']);
+        self::assertTrue($activation['claimed']);
+    }
+
+    /**
      * Turbo Drive visits, Turbo Frame loads and fetch() calls asking for HTML used
      * to be routed like navigations, and a network error came back as the offline
      * page with status 200: Turbo rendered it as the visited page instead of
@@ -276,7 +384,7 @@ final class ServiceWorkerBehaviourTest extends TestCase
     }
 
     /**
-     * @return list<array{name: string, expect: string, path: string, mode: string, destination: string, accept: string, offline?: bool, failingFetches?: int, onLine?: bool, aborted?: bool, cachedContentType?: string, networkContentType?: string, networkCacheControl?: string}>
+     * @return list<array{name: string, expect: string, path: string, mode: string, destination: string, accept: string, offline?: bool, failingFetches?: int, onLine?: bool, aborted?: bool, preload?: string, activate?: string, cachedContentType?: string, networkContentType?: string, networkCacheControl?: string}>
      */
     private static function scenarios(): array
     {
@@ -299,6 +407,16 @@ final class ServiceWorkerBehaviourTest extends TestCase
             ['name' => 'navigation failing once', 'expect' => 'fresh-document', 'path' => '/en/hub', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::SAFARI_NAVIGATION_ACCEPT, 'failingFetches' => 1],
             ['name' => 'navigation with a token in the query failing once', 'expect' => 'fresh-document', 'path' => '/en/login-link/check?user=a&hash=secret', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::SAFARI_NAVIGATION_ACCEPT, 'failingFetches' => 1],
             ['name' => 'navigation while the device knows it is offline', 'expect' => 'offline', 'path' => '/en/hub', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::SAFARI_NAVIGATION_ACCEPT, 'offline' => true, 'onLine' => false],
+            ['name' => 'navigation with a preloaded answer', 'expect' => 'preloaded', 'path' => '/en/hub', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::CHROME_NAVIGATION_ACCEPT, 'preload' => 'page'],
+            ['name' => 'live entry navigation with a preloaded answer', 'expect' => 'preloaded', 'path' => '/en/live-results/018d0020-0000-0000-0000-000000000101', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::CHROME_NAVIGATION_ACCEPT, 'preload' => 'page'],
+            ['name' => 'navigation preloaded as a redirect', 'expect' => 'preloaded', 'path' => '/en/my-profile', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::CHROME_NAVIGATION_ACCEPT, 'preload' => 'redirect'],
+            ['name' => 'navigation whose preload was not sent', 'expect' => 'fresh-document', 'path' => '/en/hub', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::CHROME_NAVIGATION_ACCEPT, 'preload' => 'none'],
+            ['name' => 'navigation whose preload failed', 'expect' => 'fresh-document', 'path' => '/en/hub', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::SAFARI_NAVIGATION_ACCEPT, 'preload' => 'rejects'],
+            ['name' => 'offline navigation whose preload failed', 'expect' => 'offline', 'path' => '/en/hub', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::SAFARI_NAVIGATION_ACCEPT, 'preload' => 'rejects', 'offline' => true],
+            ['name' => 'offline live entry navigation whose preload failed', 'expect' => 'offline-copy', 'path' => '/en/live-results/018d0020-0000-0000-0000-000000000101', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::CHROME_NAVIGATION_ACCEPT, 'preload' => 'rejects', 'offline' => true],
+            ['name' => 'activation', 'expect' => 'activation', 'path' => '/', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::CHROME_NAVIGATION_ACCEPT, 'activate' => 'supported'],
+            ['name' => 'activation where navigation preload is refused', 'expect' => 'activation', 'path' => '/', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::CHROME_NAVIGATION_ACCEPT, 'activate' => 'refused'],
+            ['name' => 'activation without navigation preload', 'expect' => 'activation', 'path' => '/', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::CHROME_NAVIGATION_ACCEPT, 'activate' => 'missing'],
             ['name' => 'abandoned navigation', 'expect' => 'offline', 'path' => '/en/hub', 'mode' => 'navigate', 'destination' => 'document', 'accept' => self::CHROME_NAVIGATION_ACCEPT, 'offline' => true, 'aborted' => true],
             ['name' => 'image answered no-store', 'expect' => 'cached', 'path' => '/result-image/abc', 'mode' => 'no-cors', 'destination' => 'image', 'accept' => self::CHROME_IMAGE_ACCEPT, 'cachedContentType' => 'image/png', 'networkContentType' => 'image/png', 'networkCacheControl' => 'max-age=0, must-revalidate, no-store, private'],
             ['name' => 'image answered private, max-age', 'expect' => 'cached', 'path' => '/result-image/abc', 'mode' => 'no-cors', 'destination' => 'image', 'accept' => self::CHROME_IMAGE_ACCEPT, 'cachedContentType' => 'image/png', 'networkContentType' => 'image/png', 'networkCacheControl' => 'max-age=3600, private'],
@@ -311,7 +429,7 @@ final class ServiceWorkerBehaviourTest extends TestCase
     }
 
     /**
-     * @return array{name: string, intercepted: bool, body: null|string, cacheReads: list<string>, cacheWrites: list<string>, networkFetches: list<string>, reports: list<array{url: string, credentials: string, body: array<string, mixed>}>, delays: list<int>}
+     * @return array{name: string, intercepted: bool, status: null|int, body: null|string, cacheReads: list<string>, cacheWrites: list<string>, networkFetches: list<string>, reports: list<array{url: string, credentials: string, body: array<string, mixed>}>, delays: list<int>, activation: null|array{preloadEnabled: int, claimed: bool}}
      */
     private static function answerTo(string $scenario): array
     {
@@ -324,7 +442,7 @@ final class ServiceWorkerBehaviourTest extends TestCase
             $process->setInput((string) json_encode(self::scenarios()));
             $process->mustRun();
 
-            /** @var list<array{name: string, intercepted: bool, body: null|string, cacheReads: list<string>, cacheWrites: list<string>, networkFetches: list<string>, reports: list<array{url: string, credentials: string, body: array<string, mixed>}>, delays: list<int>}> $decoded */
+            /** @var list<array{name: string, intercepted: bool, status: null|int, body: null|string, cacheReads: list<string>, cacheWrites: list<string>, networkFetches: list<string>, reports: list<array{url: string, credentials: string, body: array<string, mixed>}>, delays: list<int>, activation: null|array{preloadEnabled: int, claimed: bool}}> $decoded */
             $decoded = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
             self::$results = array_column($decoded, null, 'name');

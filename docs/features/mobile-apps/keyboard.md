@@ -111,10 +111,16 @@ was (the tab still starts from its start URL when it is selected - Hotwire build
 Back, tab switches, the guest Home's tab link, 6 density changes during loads, process death twice - nothing dropped in
 normal use.
 
-**Related, not fixed here** (the same on a build without the guard): after several density changes and then a process
-death, selecting a restored hidden tab shows a blank screen that never loads. Hotwire builds the tab's graph on
-selection and adds its start screen, but the restored page screen still holds the tab's shared WebView, so the new
-screen's `attachWebView` fails (`webView.parent != null`) and it never visits. In docs/TODO.md.
+**Related: the blank restored tab (fixed in the same change)**. After several density changes and then a process death,
+selecting a restored hidden tab showed a blank screen that never loaded - the same on a build without the guard. Hotwire
+builds the tab's graph on selection and adds its start screen, but the restored page screen still holds the tab's
+shared WebView, so the new screen's `attachWebView` fails (`webView.parent != null`) and it never visits.
+`WebViewHandOver.kt` (called first in `MspWebFragment.onStart`): when the WebView's parent belongs to another screen that
+is no longer started, the new screen takes it over (`Log.w` "WebView taken over from a stopped screen") and Hotwire's
+own onStart attaches it and visits. A started screen (its own tab in front, a page under a sheet) keeps it. Hotwire
+detaches the WebView before every navigation itself, so in normal use it never fires (walked: push + Back, the sign-in
+sheet, tab switches - 0 handovers). Walked on `msp_pixel`: the blank-tab steps → Puzzles and Community load. Test:
+`WebViewHandOverTest`.
 
 ## Verified (emulator `msp_pixel`, Pixel 8, Android 16 / API 36, debug build against a local server, 2026-12-03)
 

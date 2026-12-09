@@ -351,6 +351,7 @@ The rounds page (`manage_competition_rounds`) adds **Move to another event or ed
 | Parameter | Meaning |
 |---|---|
 | `country=cz` | country scope (lowercase code) |
+| `country=us-wi` | a US state (`docs/features/us-states.md`): its own events; `country=us` takes every state's |
 | `onlineOnly=1` | Online scope (kept from the old page) |
 | `view=calendar` | calendar view |
 | `month=2026-11` | calendar month (calendar view only) |

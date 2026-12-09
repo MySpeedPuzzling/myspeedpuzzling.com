@@ -251,6 +251,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
         $formData->isOnline = $series->isOnline;
         $formData->location = $series->location;
         $formData->locationCountryCode = $series->locationCountryCode;
+        $formData->subdivisionCode = $series->locationState()?->value;
         $formData->maintainers = array_values(array_map(static fn ($maintainer): string => $maintainer->id->toString(), $series->maintainers->toArray()));
         $formData->eligibility = $series->eligibility;
         $formData->eventTypes = $series->eventTypes()->types ?? [];

@@ -37,7 +37,8 @@ forget it and wipe a stored state.
 
 - **Player header** (every player page): `#CODE · WI` on the meta line, `title="Wisconsin, United States"` - the flag
   is the avatar's corner, so the code stands next to the code line. Only when the profile is not hidden from the viewer.
-- **Players directory** on the United States country page: the two-letter code next to the name on each card.
+- **Players directory**: on the United States country page the state's name under the player's name; in the
+  directory of every country (`/en/puzzlers`) `United States · WI`.
 - **API v1**: `state` (`"US-WI"`) next to `country` in the player profile (null when private) and the current user;
   `state` next to `countryCode` in the competition detail and list items.
 - Events: no new display - an event's place line already says "Madison, WI". The state is for filtering.
@@ -46,7 +47,8 @@ forget it and wipe a stored state.
 
 - **Events page**: the scope key of a US event with a state is `us-wi` (country, dash, state); a country scope
   matches its own key and every key that starts with `<country>-` (`scopeMatches()` in `assets/events_index.js`,
-  `EventsScope::matches()` in PHP - the same rule). URL: `?country=us-wi`. In the US view a row of state chips
+  `EventsScope::matches()` / `matchesKey()` in PHP - the same rule). URL: `?country=us-wi` - like every query string
+  of the events page it is `noindex, follow` with the bare canonical (`events/_robots.html.twig`), no SEO page per state. In the US view a row of state chips
   (states with upcoming dates, by count, plus "All states") appears under the country chips; the server renders it,
   the controller shows it in the US scopes only. Online events are never in a state (as they are never in a country).
   An edition without a state of its own takes its series' (the index's inheritance).
@@ -80,6 +82,12 @@ listed as skipped for a person to fill in. Never run against production data wit
   chip row in their final state.
 
 ## Left out of v1
+
+- **Leaderboards / ladders by state** (the issue named them): see below - the Players directory got the filter.
+- API v1 series list and player connections carry no `state` (profile, `/me`, competition detail and list do).
+- The browser half of the events page (state row toggle, `aria-current`, `ensureScopeChip`) and
+  `us_state_field_controller.js` (TomSelect's `change`, `data-country-code` on its option) are covered by server
+  renders and `scopeMatches()` under node only - not yet walked in a real browser or the apps.
 
 - Leaderboards / ladders by state: their windows and snapshots are keyed by country (`GetFastestPlayers::window()`,
   cached per country); a state needs its own snapshot key and route - a v2 if organisers ask.

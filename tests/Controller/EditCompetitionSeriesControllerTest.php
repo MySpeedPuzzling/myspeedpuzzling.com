@@ -79,6 +79,29 @@ final class EditCompetitionSeriesControllerTest extends WebTestCase
         self::assertSame('puzzle-meetup-prague', $after['slug']);
     }
 
+    /**
+     * docs/features/us-states.md - the stored state is preselected and an untouched save keeps it
+     */
+    public function testSavingASeriesKeepsItsUsState(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            "UPDATE competition_series SET location_country_code = 'us', location_subdivision_code = 'US-WI' WHERE id = :id",
+            ['id' => CompetitionSeriesFixture::SERIES_OFFLINE],
+        );
+
+        $crawler = $browser->request('GET', '/en/edit-series/' . CompetitionSeriesFixture::SERIES_OFFLINE);
+        self::assertSame('US-WI', $crawler->filter('select[name="competition_form[subdivisionCode]"] option[selected]')->attr('value'));
+        self::assertCount(0, $crawler->filter('.us-state-field[hidden]'));
+
+        $browser->submitForm('Save Changes', ['competition_form[name]' => 'Madison Puzzle Meetup']);
+        $this->assertResponseRedirects();
+
+        self::assertSame('US-WI', $connection->fetchOne('SELECT location_subdivision_code FROM competition_series WHERE id = :id', ['id' => CompetitionSeriesFixture::SERIES_OFFLINE]));
+    }
+
     public function testTheLocationOfAnInPersonSeriesCanBeLeftEmpty(): void
     {
         $browser = self::createClient();

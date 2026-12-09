@@ -177,6 +177,30 @@ final class EventWizardSeriesTest extends WebTestCase
         self::assertSame('America/Chicago', $crawler->filter('select[name="timezone"] option[selected]')->attr('value'));
     }
 
+    /**
+     * docs/features/us-states.md - back on Basics the series' state is preselected and an untouched save keeps it
+     */
+    public function testBackOnBasicsTheUsStateStays(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $seriesId = $this->startSeries();
+        self::assertNotNull($seriesId);
+        $this->database()->executeStatement(
+            "UPDATE competition_series SET location_country_code = 'us', location_subdivision_code = 'US-WI' WHERE id = :id",
+            ['id' => $seriesId],
+        );
+
+        $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/basics');
+        self::assertResponseIsSuccessful();
+        self::assertSame('US-WI', $crawler->filter('select[name="event_wizard_series_basics_form[subdivisionCode]"] option[selected]')->attr('value'));
+
+        $this->browser->submit($crawler->filter('form[name="event_wizard_series_basics_form"]')->form(), [
+            'event_wizard_series_basics_form[name]' => 'Night Cup Madison',
+        ]);
+        self::assertResponseRedirects('/en/new-event/series/' . $seriesId . '/dates', 303);
+        self::assertSame('US-WI', $this->database()->fetchOne('SELECT location_subdivision_code FROM competition_series WHERE id = :id', ['id' => $seriesId]));
+    }
+
     public function testTheSameBasicsPageSentTwiceCreatesOneSeries(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);

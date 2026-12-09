@@ -30,7 +30,7 @@
             </a>
             {% if page.homeCountry %}
                 {% set home = page.homeCountry %}
-                <a class="ev-chip ev-chip-home" href="{{ path('events', {country: home.code.name}|merge(keep)) }}" data-ev-scope="{{ home.code.name }}" data-ev-name="{{ home.name }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == home.code.name ? 'true' : 'false' }}">
+                <a class="ev-chip ev-chip-home" href="{{ path('events', {country: home.code.name}|merge(keep)) }}" data-ev-scope="{{ home.code.name }}" data-ev-name="{{ home.name }}" data-action="events-page#chooseScope" aria-current="{{ page.scope.countryCode == home.code ? 'true' : 'false' }}">
                     <span class="fi fi-{{ home.code.name }}" aria-hidden="true"></span> {{ home.name }}{% if home.upcoming > 0 %} <span class="ev-chip-n">{{ home.upcoming }}</span>{% endif %}
                 </a>
             {% elseif not is_granted('IS_AUTHENTICATED_REMEMBERED') %}
@@ -42,7 +42,7 @@
             </a>
             {% for country in page.chipCountries %}
                 {% if page.homeCountry is null or country.code != page.homeCountry.code %}
-                    <a class="ev-chip ev-chip-country" href="{{ path('events', {country: country.code.name}|merge(keep)) }}" data-ev-scope="{{ country.code.name }}" data-ev-name="{{ country.name }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == country.code.name ? 'true' : 'false' }}">
+                    <a class="ev-chip ev-chip-country" href="{{ path('events', {country: country.code.name}|merge(keep)) }}" data-ev-scope="{{ country.code.name }}" data-ev-name="{{ country.name }}" data-action="events-page#chooseScope" aria-current="{{ page.scope.countryCode == country.code ? 'true' : 'false' }}">
                         <span class="fi fi-{{ country.code.name }}" aria-hidden="true"></span> {{ country.name }}{% if country.upcoming > 0 %} <span class="ev-chip-n">{{ country.upcoming }}</span>{% endif %}
                     </a>
                 {% endif %}
@@ -56,4 +56,20 @@
             </a>
         </nav>
     </div>
+    {#- The US states (docs/features/us-states.md): a second chip row in the US view and its states only - the server
+        renders it shown or hidden for the scope, events_page_controller.js follows the scope (`data-ev-states-of`) -#}
+    {% if page.stateChips is not empty %}
+        {% set us = constant('SpeedPuzzling\\Web\\Value\\CountryCode::us') %}
+        {% set us_name = us.localizedName(app.request.locale) %}
+        <nav class="ev-chips ev-state-chips" aria-label="{{ 'us_state.filter_label'|trans }}" data-ev-states-of="{{ us.name }}" {{ page.scope.showsStatesOf(us) ? '' : 'hidden' }}>
+            <a class="ev-chip" href="{{ path('events', {country: us.name}|merge(keep)) }}" data-ev-scope="{{ us.name }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == us.name ? 'true' : 'false' }}">
+                {{- 'us_state.all_states'|trans -}}
+            </a>
+            {% for chip in page.stateChips %}
+                <a class="ev-chip ev-chip-state" href="{{ path('events', {country: chip.key}|merge(keep)) }}" data-ev-scope="{{ chip.key }}" data-ev-name="{{ chip.state.label }}" data-action="events-page#chooseScope" aria-current="{{ scope_key == chip.key ? 'true' : 'false' }}" title="{{ chip.state.label }}, {{ us_name }}">
+                    {{- chip.state.label }}{% if chip.upcoming > 0 %} <span class="ev-chip-n">{{ chip.upcoming }}</span>{% endif -%}
+                </a>
+            {% endfor %}
+        </nav>
+    {% endif %}
 </div>

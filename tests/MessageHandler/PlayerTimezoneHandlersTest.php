@@ -126,6 +126,7 @@ final class PlayerTimezoneHandlersTest extends KernelTestCase
             twitch: null,
             timezone: $timezone,
             birthYear: null,
+            subdivisionCode: null,
         );
     }
 

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\TimezoneChoices;
 use SpeedPuzzling\Web\Value\BirthYear;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\UsState;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
@@ -123,13 +124,27 @@ final class EditProfileFormType extends AbstractType
             'choice_label' => static fn (string $code): string => CountryCode::fromCode($code)?->localizedName($locale) ?? $code,
             'choice_attr' => static fn (string $code): array => [
                 'data-flag' => $code,
+                'data-country-code' => $code,
                 'data-alias' => CountryCode::fromCode($code)->value ?? '',
             ],
             'choice_translation_domain' => false,
             'attr' => [
                 'data-profile-country-target' => 'select',
+                'data-us-state-field-target' => 'country',
             ],
         ]);
+
+        // Asked while the country is the US (docs/features/us-states.md); a plain select = the system picker in the apps.
+        // Not at sign-up (Finish profile) - a nice-to-have that lives in Edit profile only (Jan, 2026-12-09)
+        if ($options['state'] === true) {
+            $builder->add('subdivisionCode', ChoiceType::class, [
+                'label' => 'us_state.label',
+                'required' => false,
+                'placeholder' => 'us_state.placeholder',
+                'choices' => UsState::choices(),
+                'choice_translation_domain' => false,
+            ]);
+        }
 
         // Searchable through timezone_select_controller.js, which also preselects the browser's zone while none is
         // saved ("Detected from your browser" - stored only when the player saves). An unknown value is a form error.
@@ -233,7 +248,9 @@ final class EditProfileFormType extends AbstractType
         $resolver->setDefaults([
             'data_class' => EditProfileFormData::class,
             'birth_year' => true,
+            'state' => true,
         ]);
         $resolver->setAllowedTypes('birth_year', 'bool');
+        $resolver->setAllowedTypes('state', 'bool');
     }
 }

@@ -133,7 +133,7 @@ readonly final class EventsIndexFactory
             'f' => $occurrence->startDate?->format('Y-m-d'),
             't' => $occurrence->endDate?->format('Y-m-d'),
             'lr' => $longRunning,
-            'sc' => EventsScope::keyOf($occurrence->isOnline, $occurrence->countryCode),
+            'sc' => EventsScope::keyOf($occurrence->isOnline, $occurrence->countryCode, $occurrence->state),
             'c' => $occurrence->countryCode?->name,
             'p' => $this->placeLabel($place, $locale),
             'st' => $status->value,

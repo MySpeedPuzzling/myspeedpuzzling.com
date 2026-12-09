@@ -24,6 +24,7 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * The event / series form: edit event or edition, edit series, and the parent of the creation wizard's Basics forms
@@ -115,8 +116,19 @@ final class CompetitionFormType extends AbstractType
             'autocomplete' => true,
             'choice_translation_domain' => false,
             'choice_attr' => static function (string $countryCode): array {
-                return ['data-icon' => 'fi fi-' . $countryCode];
+                return ['data-icon' => 'fi fi-' . $countryCode, 'data-country-code' => $countryCode];
             },
+            'attr' => ['data-us-state-field-target' => 'country'],
+        ]);
+
+        // Asked while the country is the US (docs/features/us-states.md) - the events page filters by it
+        $builder->add('subdivisionCode', ChoiceType::class, [
+            'label' => 'us_state.label',
+            'help' => 'us_state.help_event',
+            'required' => false,
+            'placeholder' => 'us_state.placeholder_event',
+            'choices' => UsState::choices(),
+            'choice_translation_domain' => false,
         ]);
 
         $builder->add('dateFrom', DateType::class, [

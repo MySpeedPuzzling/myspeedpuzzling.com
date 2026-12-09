@@ -87,6 +87,7 @@ final class PlayerBirthYearTest extends KernelTestCase
             twitch: null,
             timezone: 'Europe/London',
             birthYear: $birthYear,
+            subdivisionCode: null,
         );
     }
 

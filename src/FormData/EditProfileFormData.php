@@ -11,6 +11,8 @@ final class EditProfileFormData
 {
     public null|string $name = null;
     public null|string $country = null;
+    // ISO 3166-2 (`US-WI`), asked while the country is the US (docs/features/us-states.md)
+    public null|string $subdivisionCode = null;
     public null|string $city = null;
     public null|UploadedFile $avatar = null;
     public null|string $bio = null;
@@ -26,6 +28,7 @@ final class EditProfileFormData
         $data->name = $playerProfile->playerName;
         $data->city = $playerProfile->city;
         $data->country = $playerProfile->country;
+        $data->subdivisionCode = $playerProfile->state?->value;
         $data->bio = $playerProfile->bio;
         $data->facebook = $playerProfile->facebook;
         $data->instagram = $playerProfile->instagram;

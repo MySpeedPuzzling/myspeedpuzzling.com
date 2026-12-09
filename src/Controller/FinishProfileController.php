@@ -50,9 +50,11 @@ final class FinishProfileController extends AbstractController
             return $this->redirectToRoute('my_profile');
         }
 
-        // No year of birth here: we do not ask for age at sign-up (privacy policy, section 20) - it lives in Edit profile only
+        // No year of birth here: we do not ask for age at sign-up (privacy policy, section 20) - it lives in Edit profile only;
+        // neither the US state (docs/features/us-states.md) - a nice-to-have for Edit profile
         $form = $this->createForm(EditProfileFormType::class, EditProfileFormData::fromPlayerProfile($player), [
             'birth_year' => false,
+            'state' => false,
         ]);
         $form->handleRequest($request);
 

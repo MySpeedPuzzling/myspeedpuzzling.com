@@ -135,6 +135,7 @@ final class UpdateCompetitionController extends AbstractController
                 resultsLink: $data->resultsLink,
                 location: $data->location,
                 locationCountryCode: $data->locationCountryCode,
+                subdivisionCode: $data->subdivisionCode,
                 dateFrom: $data->dateFrom,
                 dateTo: $data->dateTo,
                 isOnline: $data->isOnline === true,

@@ -20,6 +20,8 @@ readonly final class AdminCompetition
         public null|string $description,
         public null|string $location,
         public null|string $locationCountryCode,
+        // ISO 3166-2 (`US-WI`), US only (docs/features/us-states.md)
+        public null|string $locationState,
         // Calendar days of the event (`2026-10-06`)
         public null|string $dateFrom,
         public null|string $dateTo,
@@ -80,6 +82,7 @@ readonly final class AdminCompetition
      *     description: null|string,
      *     location: null|string,
      *     location_country_code: null|string,
+     *     location_subdivision_code: null|string,
      *     date_from: null|string,
      *     date_to: null|string,
      *     link: null|string,
@@ -128,6 +131,7 @@ readonly final class AdminCompetition
             description: $row['description'],
             location: $row['location'],
             locationCountryCode: $row['location_country_code'],
+            locationState: $row['location_subdivision_code'],
             dateFrom: self::isoDate($row['date_from']),
             dateTo: self::isoDate($row['date_to']),
             link: $row['link'],
@@ -214,6 +218,7 @@ readonly final class AdminCompetition
             'description' => $this->description,
             'location' => $this->location,
             'locationCountryCode' => $this->locationCountryCode,
+            'locationState' => $this->locationState,
             'dateFrom' => $this->dateFrom,
             'dateTo' => $this->dateTo,
             'link' => $this->link,

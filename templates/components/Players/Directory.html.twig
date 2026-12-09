@@ -53,6 +53,19 @@
                     }) }}
                 </span>
             {% endif %}
+            {#- US only (docs/features/us-states.md): public profiles of one state #}
+            {% set states = this.states %}
+            {% if states is not empty %}
+                <span class="players-directory-field">
+                    <label class="players-directory-field-label" for="players-directory-state">{{ 'us_state.filter_label'|trans }}</label>
+                    <select id="players-directory-state" name="state" class="form-select form-select-sm">
+                        <option value="">{{ 'us_state.all_states'|trans }}</option>
+                        {% for name, value in states %}
+                            <option value="{{ value }}"{% if criteria.state is not null and criteria.state.urlCode == value %} selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </span>
+            {% endif %}
             <span class="players-directory-field">
                 <label class="players-directory-field-label" for="players-directory-sort">{{ 'players.directory.sort_label'|trans }}</label>
                 <select id="players-directory-sort" name="sort" class="form-select form-select-sm">
@@ -122,7 +135,10 @@
                         <span class="players-directory-card-who">
                             <span class="players-directory-card-name">{{ name }}</span>
                             {%- if not scopeFixed and card.playerCountry is not null -%}
-                                <span class="players-directory-card-country">{{ card.playerCountry.value }}</span>
+                                <span class="players-directory-card-country">{{ card.playerCountry.value }}{% if card.playerState is not null %} · {{ card.playerState.shortCode }}{% endif %}</span>
+                            {%- elseif card.playerState is not null -%}
+                                {#- A country page: the US state (docs/features/us-states.md) #}
+                                <span class="players-directory-card-country">{{ card.playerState.label }}</span>
                             {%- endif -%}
                         </span>
                     </span>

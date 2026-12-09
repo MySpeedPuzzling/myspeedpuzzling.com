@@ -19,6 +19,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Events\SeriesEditionsChanged;
+use SpeedPuzzling\Web\Value\UsState;
 use SpeedPuzzling\Web\Value\EventTypes;
 
 /**
@@ -42,6 +43,14 @@ class CompetitionSeries implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $submittedAt = null;
+
+    /**
+     * The US state of the venue, ISO 3166-2 (`US-WI`), only while the country is the US (docs/features/us-states.md):
+     * every country change drops it, changeLocationSubdivision() sets it.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 6, nullable: true)]
+    public null|string $locationSubdivisionCode = null;
 
     /**
      * @param Collection<int, Player> $maintainers
@@ -119,6 +128,7 @@ class CompetitionSeries implements EntityWithEvents
         public array $eventTypes = [],
     ) {
         $this->locationCountryCode = self::normalizeCountryCode($locationCountryCode);
+        $this->locationSubdivisionCode = UsState::forCountry($this->locationCountryCode, $this->locationSubdivisionCode)?->value;
     }
 
     /**
@@ -245,6 +255,7 @@ class CompetitionSeries implements EntityWithEvents
         $this->isOnline = $isOnline;
         $this->location = $location;
         $this->locationCountryCode = self::normalizeCountryCode($locationCountryCode);
+        $this->locationSubdivisionCode = UsState::forCountry($this->locationCountryCode, $this->locationSubdivisionCode)?->value;
         $this->shortcut = $shortcut;
     }
 
@@ -253,6 +264,19 @@ class CompetitionSeries implements EntityWithEvents
         if ($wasVisible !== $this->isPubliclyVisible()) {
             $this->recordThat(new SeriesEditionsChanged($this->id));
         }
+    }
+
+    /**
+     * The venue's US state (docs/features/us-states.md) - ignored unless the country is the US.
+     */
+    public function changeLocationSubdivision(null|UsState $state): void
+    {
+        $this->locationSubdivisionCode = UsState::forCountry($this->locationCountryCode, $state?->value)?->value;
+    }
+
+    public function locationState(): null|UsState
+    {
+        return UsState::forCountry($this->locationCountryCode, $this->locationSubdivisionCode);
     }
 
     private static function normalizeCountryCode(null|string $countryCode): null|string

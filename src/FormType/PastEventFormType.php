@@ -14,6 +14,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * The backfill path's event form (PastEventFormData). `series_choices` / `organization_choices` (id => name) are the
@@ -78,7 +79,18 @@ final class PastEventFormType extends AbstractType
             'placeholder' => $this->translator->trans('competition.form.country_placeholder'),
             'autocomplete' => true,
             'choice_translation_domain' => false,
-            'choice_attr' => static fn (string $countryCode): array => ['data-icon' => 'fi fi-' . $countryCode],
+            'choice_attr' => static fn (string $countryCode): array => ['data-icon' => 'fi fi-' . $countryCode, 'data-country-code' => $countryCode],
+            'attr' => ['data-us-state-field-target' => 'country'],
+        ]);
+
+        // Asked while the country is the US (docs/features/us-states.md) - the events page filters by it
+        $builder->add('subdivisionCode', ChoiceType::class, [
+            'label' => 'us_state.label',
+            'help' => 'us_state.help_event',
+            'required' => false,
+            'placeholder' => 'us_state.placeholder_event',
+            'choices' => UsState::choices(),
+            'choice_translation_domain' => false,
         ]);
 
         $builder->add('partOf', CheckboxType::class, [

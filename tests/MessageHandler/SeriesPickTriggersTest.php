@@ -363,6 +363,7 @@ final class SeriesPickTriggersTest extends KernelTestCase
             resultsLink: null,
             location: null,
             locationCountryCode: null,
+            subdivisionCode: null,
             dateFrom: $date,
             dateTo: $date,
             isOnline: $edition['is_online'] === true,

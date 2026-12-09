@@ -160,6 +160,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
                         isOnline: $isOnline,
                         location: $isOnline ? null : $data->location,
                         locationCountryCode: $data->locationCountryCode,
+                        subdivisionCode: $data->subdivisionCode,
                         logo: $data->logo,
                         maintainerIds: $data->maintainers,
                         eligibility: $data->eligibility,
@@ -214,6 +215,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
             location: $isOnline ? null : $data->location,
             // Kept for an online series too - it sets the zone of the dates' rounds
             locationCountryCode: $data->locationCountryCode,
+            subdivisionCode: $data->subdivisionCode,
             logo: $data->logo,
             maintainerIds: $data->maintainers,
             organizationId: $data->organizationId,
@@ -249,6 +251,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
         $formData->isOnline = $series->isOnline;
         $formData->location = $series->location;
         $formData->locationCountryCode = $series->locationCountryCode;
+        $formData->subdivisionCode = $series->locationState()?->value;
         $formData->maintainers = array_values(array_map(static fn ($maintainer): string => $maintainer->id->toString(), $series->maintainers->toArray()));
         $formData->eligibility = $series->eligibility;
         $formData->eventTypes = $series->eventTypes()->types ?? [];

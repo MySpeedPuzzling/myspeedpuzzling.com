@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\ComparisonView;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\UsState;
 use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
@@ -64,6 +65,11 @@ class Player
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(nullable: true)]
     public null|string $country = null;
+
+    // ISO 3166-2 (`US-WI`), only while the country is the US (docs/features/us-states.md) - masked like the country
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 6, nullable: true)]
+    public null|string $subdivisionCode = null;
 
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(nullable: true)]
@@ -399,10 +405,12 @@ class Player
         null|string $facebook,
         null|string $instagram,
         null|string $twitch,
+        null|UsState $state,
     ): void {
         $this->name = $name;
         $this->city = $city;
         $this->country = $country;
+        $this->subdivisionCode = UsState::forCountry($country, $state?->value)?->value;
         $this->avatar = $avatar;
         $this->bio = $bio;
         $this->facebook = $facebook;
@@ -477,6 +485,7 @@ class Player
     public function changeCountry(CountryCode $country): void
     {
         $this->country = $country->name;
+        $this->subdivisionCode = UsState::forCountry($this->country, $this->subdivisionCode)?->value;
     }
 
     public function changeLocale(string $locale): void

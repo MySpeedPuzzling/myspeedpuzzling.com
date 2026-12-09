@@ -16,6 +16,8 @@ use SpeedPuzzling\Web\Value\PlayersDirectoryCriteria;
 use SpeedPuzzling\Web\Value\PlayersDirectorySort;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
+use SpeedPuzzling\Web\Value\UsState;
+use SpeedPuzzling\Web\Value\CountryCode;
 
 /**
  * The directory of puzzlers (docs/features/players-page/README.md, stream S5): filters, sorts, cards, Show more.
@@ -67,6 +69,26 @@ final class Directory
         }
 
         return $countries;
+    }
+
+    /**
+     * The "State" select (docs/features/us-states.md) - only while the scope is the United States, else none
+     *
+     * @return array<string, string> name => `?state=` value
+     */
+    public function getStates(): array
+    {
+        if ($this->criteria->scope->country !== CountryCode::us) {
+            return [];
+        }
+
+        $states = [];
+
+        foreach (UsState::choices() as $name => $code) {
+            $states[$name] = UsState::from($code)->urlCode();
+        }
+
+        return $states;
     }
 
     /**

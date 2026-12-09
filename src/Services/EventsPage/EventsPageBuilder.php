@@ -36,6 +36,8 @@ use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\EventsScope;
 use SpeedPuzzling\Web\Value\FollowTarget;
+use SpeedPuzzling\Web\Results\EventsPage\StateCount;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * Turns the occurrences and series into everything the events page renders (docs/features/events-page/
@@ -221,7 +223,7 @@ readonly final class EventsPageBuilder
         $onlineUpcoming = count(array_filter($publicComing, static fn (array $item): bool => $item['occurrence']->isOnline));
         $scopeUpcoming = count(array_filter(
             $publicComing,
-            static fn (array $item): bool => $scope->matches($item['occurrence']->isOnline, $item['occurrence']->countryCode),
+            static fn (array $item): bool => $scope->matches($item['occurrence']->isOnline, $item['occurrence']->countryCode, $item['occurrence']->state),
         ));
         $comingCountries = [];
 
@@ -235,6 +237,7 @@ readonly final class EventsPageBuilder
 
         $countryCounts = $this->countryCounts($listed, $locale);
         $chipCountries = $this->chipCountries($countryCounts, $scope, $locale);
+        $stateChips = self::stateChips($publicComing, $scope);
 
         $scopeLast = null;
 
@@ -283,7 +286,50 @@ readonly final class EventsPageBuilder
             shippedIndex: $this->indexFactory->compact($index),
             myOrganizations: $viewer?->myOrganizations() ?? [],
             organizers: array_map(static fn (array $organizer): OrganizerCard => $organizer['card'], $organizers),
+            stateChips: $stateChips,
         );
+    }
+
+    /**
+     * The US states with public in-person upcoming dates, most first, then by name; the scope's state always among them
+     * (docs/features/us-states.md)
+     *
+     * @param list<ListedOccurrence> $publicComing
+     *
+     * @return list<StateCount>
+     */
+    private static function stateChips(array $publicComing, EventsScope $scope): array
+    {
+        /** @var array<string, int> $counts */
+        $counts = [];
+
+        foreach ($publicComing as $item) {
+            $occurrence = $item['occurrence'];
+
+            if ($occurrence->isOnline === false && $occurrence->state !== null) {
+                $counts[$occurrence->state->value] = ($counts[$occurrence->state->value] ?? 0) + 1;
+            }
+        }
+
+        $active = $scope->state();
+
+        if ($active !== null) {
+            $counts[$active->value] ??= 0;
+        }
+
+        $chips = [];
+
+        foreach ($counts as $code => $upcoming) {
+            $state = UsState::fromCode($code);
+
+            if ($state !== null) {
+                $chips[] = new StateCount($state, $upcoming);
+            }
+        }
+
+        usort($chips, static fn (StateCount $a, StateCount $b): int => [$b->upcoming, $a->state->label()] <=> [$a->upcoming, $b->state->label()]);
+
+        return $chips;
     }
 
     /**
@@ -580,7 +626,7 @@ readonly final class EventsPageBuilder
             when: self::when(EventOccurrenceStatus::Upcoming, $first->startDate, $first->today($now)),
             sessions: $sessions,
             status: EventOccurrenceStatus::Upcoming,
-            scopeKey: EventsScope::keyOf($first->isOnline, $first->countryCode),
+            scopeKey: EventsScope::keyOf($first->isOnline, $first->countryCode, $first->state),
             from: $first->startDate?->format('Y-m-d'),
             to: $last->startDate?->format('Y-m-d'),
             followTarget: $followTarget,
@@ -588,7 +634,7 @@ readonly final class EventsPageBuilder
             following: $viewer !== null && $viewer->follows($followTarget),
             manage: new ManageRef(ManageRef::KIND_SERIES, $seriesId, $seriesName),
             isPending: $first->isPublic === false,
-            visible: $scope->matches($first->isOnline, $first->countryCode),
+            visible: $scope->matches($first->isOnline, $first->countryCode, $first->state),
             moreSessionIds: $moreSessionIds,
         );
     }
@@ -648,8 +694,8 @@ readonly final class EventsPageBuilder
                 following: $viewer !== null && $viewer->follows($followTarget),
                 manage: new ManageRef(ManageRef::KIND_SERIES, $row->id, $row->name),
                 isPending: $row->isPublic === false,
-                scopeKey: EventsScope::keyOf($row->isOnline, $row->countryCode),
-                visible: $scope->matches($row->isOnline, $row->countryCode),
+                scopeKey: EventsScope::keyOf($row->isOnline, $row->countryCode, $row->state),
+                visible: $scope->matches($row->isOnline, $row->countryCode, $row->state),
                 // "by …" under the line - only a publicly visible organization (docs/features/organizations/README.md)
                 organization: $row->organization?->isPublic === true ? $row->organization : null,
             );
@@ -828,8 +874,8 @@ readonly final class EventsPageBuilder
                     monthTo: (int) $to->format('n'),
                     hasResults: $hasResults,
                     place: $this->placeOf($occurrence->isOnline, $occurrence->location, $occurrence->countryCode, $locale),
-                    scopeKey: EventsScope::keyOf($occurrence->isOnline, $occurrence->countryCode),
-                    visible: $scope->matches($occurrence->isOnline, $occurrence->countryCode),
+                    scopeKey: EventsScope::keyOf($occurrence->isOnline, $occurrence->countryCode, $occurrence->state),
+                    visible: $scope->matches($occurrence->isOnline, $occurrence->countryCode, $occurrence->state),
                     editionName: $occurrence->editionName(),
                     year: $year,
                 ),
@@ -849,8 +895,8 @@ readonly final class EventsPageBuilder
                 monthTo: (int) $last->format('n'),
                 hasResults: $hasResults,
                 place: $this->placeOf($occurrence->isOnline, $occurrence->location, $occurrence->countryCode, $locale),
-                scopeKey: EventsScope::keyOf($occurrence->isOnline, $occurrence->countryCode),
-                visible: $scope->matches($occurrence->isOnline, $occurrence->countryCode),
+                scopeKey: EventsScope::keyOf($occurrence->isOnline, $occurrence->countryCode, $occurrence->state),
+                visible: $scope->matches($occurrence->isOnline, $occurrence->countryCode, $occurrence->state),
                 year: $year,
             ),
             'sort' => $last,

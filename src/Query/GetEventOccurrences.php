@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\OccurrenceRound;
 use SpeedPuzzling\Web\Value\RoundTimezone;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * Every occurrence of the events page in one statement (docs/features/events-page/implementation-plan.md, 1.4):
@@ -156,6 +157,7 @@ SELECT
     COALESCE(c.location_country_code, cs.location_country_code) AS country_code,
     c.location_country_code AS own_country_code,
     cs.location_country_code AS series_country_code,
+    CASE WHEN c.location_country_code IS NOT NULL THEN c.location_subdivision_code ELSE cs.location_subdivision_code END AS subdivision_code,
     CASE WHEN c.series_id IS NULL THEN c.is_online ELSE cs.is_online END AS is_online,
     c.date_from,
     c.date_to,
@@ -264,6 +266,7 @@ SQL;
             isDraft: (bool) $row['is_draft'],
             zone: $dates->zone(),
             rounds: self::roundsOf($rounds, $dates),
+            state: UsState::forCountry(self::nullableString($row['country_code']), $row['subdivision_code']),
         ), $sessions);
     }
 

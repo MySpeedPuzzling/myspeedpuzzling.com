@@ -147,6 +147,7 @@ final class EditCompetitionMoveRoundsTest extends KernelTestCase
             resultsLink: $competition->resultsLink,
             location: $competition->location,
             locationCountryCode: $competition->locationCountryCode,
+            subdivisionCode: null,
             dateFrom: $dateFrom,
             dateTo: $dateTo ?? $dateFrom,
             isOnline: $competition->isOnline,

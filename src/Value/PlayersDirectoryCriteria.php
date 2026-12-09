@@ -33,6 +33,8 @@ readonly final class PlayersDirectoryCriteria
         // What each card counts and Most active ranks by: results in this period, all of them or solo only
         public CommunityPeriod $period = CommunityPeriod::Month,
         public MostActiveKind $kind = MostActiveKind::All,
+        // A US state (docs/features/us-states.md), only with the United States as the scope - `?state=wi`
+        public null|UsState $state = null,
     ) {
     }
 
@@ -52,12 +54,13 @@ readonly final class PlayersDirectoryCriteria
             limit: self::limit($query['limit'] ?? null),
             period: CommunityPeriod::fromQuery($query['period'] ?? null),
             kind: MostActiveKind::fromQuery($query['kind'] ?? null),
+            state: UsState::forCountry($scope->country?->name, $query['state'] ?? null),
         );
     }
 
     public function hasFilters(): bool
     {
-        return $this->activeThisMonth || $this->competesInEvents || $this->swapsPuzzles || $this->onInstagram;
+        return $this->activeThisMonth || $this->competesInEvents || $this->swapsPuzzles || $this->onInstagram || $this->state !== null;
     }
 
     /**
@@ -94,6 +97,10 @@ readonly final class PlayersDirectoryCriteria
 
         if ($this->onInstagram) {
             $parameters['instagram'] = 1;
+        }
+
+        if ($this->state !== null) {
+            $parameters['state'] = $this->state->urlCode();
         }
 
         if ($this->sort->isDefault() === false) {

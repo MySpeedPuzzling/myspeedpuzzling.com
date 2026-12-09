@@ -1197,6 +1197,7 @@ is no JSON object (`{"error": "The body must be a JSON object."}`). Every invali
 | `name` | Required on create |
 | `shortcut`, `description` | |
 | `location`, `locationCountryCode` | ISO 3166-1 alpha-2, any letter case (`"cz"`) |
+| `locationState` | US state (`docs/features/us-states.md`): `"WI"` or `"US-WI"`, answered as `"US-WI"`; kept only with `locationCountryCode` `us` (another country drops it), an update without the key keeps it, an unknown code is a 400 field error |
 | `dateFrom`, `dateTo` | ISO 8601 days (`"2026-11-14"`; a date-time counts by its day). An in-person standalone event needs location and both dates (like the form; an edition of a series needs neither - its series holds the place); `dateTo` not before `dateFrom`, at most 30 days later |
 | `link` (website), `registrationLink`, `resultsLink` | URLs |
 | `isOnline` | `false` by default. **An online event has no place**, like in the web form: `true` clears `location` (sent or stored - a `PATCH` of just `{"isOnline": true}` clears it too); `locationCountryCode` stays. **Its dates stay** - optional for an online event (leave them out / `null` for an ongoing one), never cleared by `isOnline` |
@@ -1627,6 +1628,7 @@ list answers `{"total", "limit", "offset", "organizations": [...]}` without `mai
 | `link` | The series' website (URL) |
 | `isOnline` | `false` by default; `true` clears `location` |
 | `location`, `locationCountryCode` | Optional, also for an in-person series (every edition has its own location); editions take the series' place when they are created |
+| `locationState` | As for competitions - a new edition takes it with the series' place |
 | `eligibility` | "Who can enter", ≤ 120 characters - shown by editions without their own |
 | `eventTypes` | What kind of events, optional (values as for competitions) - shown by editions without their own |
 | `schedule` | "When it happens", ≤ 160 characters ("Second Thursday of the month, 7:30 pm") - free text, each date is still its own edition |

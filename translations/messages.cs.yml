@@ -19478,3 +19478,11 @@ share_card:
 og:
     result_title: "%name%: %time% na %puzzle%"
     result_title_relax: "%name% složil(a) %puzzle%"
+
+us_state:
+    label: "Stát (USA)"
+    placeholder: "Vyber svůj stát"
+    placeholder_event: "Vyber stát"
+    help_event: "Jen pro akce v USA - stránka akcí podle něj filtruje."
+    all_states: "Všechny státy"
+    filter_label: "Stát"

@@ -202,6 +202,10 @@ final class PrivateProfileCanaryTest extends WebTestCase
         // A board everybody sees her row on, as a Hidden Puzzler - same position for every viewer
         yield 'ladder pairs 1000' => ['/en/ladder/pairs/1000-pieces'];
         yield 'puzzle library' => ['/en/puzzle-library/' . self::OWNER];
+        // Her US state (docs/features/us-states.md) on the player header - masked like the country; "Wyoming" is in
+        // no other fixture
+        yield 'profile, her US state' => ['/en/player-profile/' . self::OWNER, 'Wyoming'];
+        yield 'puzzle library, her US state' => ['/en/puzzle-library/' . self::OWNER, 'Wyoming'];
     }
 
     /**
@@ -612,6 +616,8 @@ final class PrivateProfileCanaryTest extends WebTestCase
         yield 'ladder solo 500' => ['/en/ladder/solo/500-pieces'];
         yield 'MSP rating' => ['/en/msp-rating'];
         yield 'players of a country' => ['/en/players-from-country/us'];
+        // The directory's state filter (docs/features/us-states.md) lists public profiles only
+        yield 'players of a US state' => ['/en/players-from-country/us?state=wy'];
         yield 'puzzlers (most favourited)' => ['/en/puzzlers'];
     }
 

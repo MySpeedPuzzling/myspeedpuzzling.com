@@ -15,6 +15,9 @@ use SpeedPuzzling\Web\Value\SearchText;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
+use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\EventsScope;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * The events page filters and searches in the browser over the index the server renders
@@ -37,6 +40,38 @@ final class EventsIndexScriptTest extends TestCase
         ]])['scopes'];
 
         self::assertSame([true, true, true, true, false, false, false, false], $results);
+    }
+
+    /**
+     * docs/features/us-states.md - a country takes its states, a state only itself; the PHP rule is the same
+     */
+    public function testUsStateScopes(): void
+    {
+        $cases = [
+            ['scopeKey' => 'us-wi', 'scope' => 'us'],
+            ['scopeKey' => 'us-wi', 'scope' => 'us-wi'],
+            ['scopeKey' => 'us-wi', 'scope' => 'all'],
+            ['scopeKey' => 'us', 'scope' => 'us-wi'],
+            ['scopeKey' => 'us-co', 'scope' => 'us-wi'],
+            ['scopeKey' => 'us-wi', 'scope' => 'online'],
+            ['scopeKey' => 'online', 'scope' => 'us-wi'],
+        ];
+        $expected = [true, true, true, false, false, false, false];
+
+        self::assertSame($expected, $this->runInNode(['scopes' => $cases])['scopes']);
+
+        foreach ($cases as $i => $case) {
+            $scope = $case['scope'] === 'online' ? EventsScope::online() : EventsScope::fromQuery($case['scope'] === 'all' ? null : $case['scope'], null);
+            self::assertSame($expected[$i], $scope->matchesKey($case['scopeKey']), $case['scopeKey'] . ' in ' . $case['scope']);
+        }
+
+        self::assertSame('us-wi', EventsScope::fromQuery('us-wi', null)->key());
+        self::assertSame(['country' => 'us-wi'], EventsScope::fromQuery('US-WI', null)->toQuery());
+        self::assertSame('us', EventsScope::fromQuery('us-xx', null)->key(), 'an unknown state is the whole country');
+        self::assertSame('cz', EventsScope::fromQuery('cz-wi', null)->key(), 'states belong to the US only');
+        self::assertTrue(EventsScope::fromQuery('us', null)->matches(false, CountryCode::us, UsState::WI));
+        self::assertFalse(EventsScope::fromQuery('us-co', null)->matches(false, CountryCode::us, UsState::WI));
+        self::assertFalse(EventsScope::fromQuery('us-wi', null)->matches(false, CountryCode::us));
     }
 
     public function testEveryTypedWordMustMatchAndAbbreviationsFindTheirNames(): void

@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## US states (`docs/features/us-states.md`, #714, 2026-12-09)
+
+- [ ] Walk the State select (edit profile, finish profile, wizard, edit event/series) and the events page state chips in a browser and both apps
+- [ ] Run the backfill dry run on production with Jan, then `--apply` if the list looks right
+- [ ] Leaderboards / ladders by state (snapshot key + route per state) - if organisers ask
+- [ ] `state` in API v1 series list and player connections
+- [ ] State names translated or English in every locale (Jan)
+
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
 - [ ] New Android build with `RouteWhenReady` (#707) to the closed test; after a few days check Play vitals that the
   "setGraph() before getGraph()" crash is gone on builds with it

@@ -21,6 +21,8 @@ readonly final class EditCompetitionSeries
         public bool $isOnline,
         public null|string $location,
         public null|string $locationCountryCode,
+        // The US state, ISO 3166-2 (docs/features/us-states.md) - no default: an edit without it would clear the state
+        public null|string $subdivisionCode,
         public null|UploadedFile $logo,
         public array $maintainerIds,
         // "Who can enter" and "When it happens" (docs/features/organizations/README.md)

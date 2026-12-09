@@ -19444,3 +19444,11 @@ share_card:
 og:
     result_title: "%name%: %puzzle%を%time%で完成"
     result_title_relax: "%name%が%puzzle%を完成"
+
+us_state:
+    label: "州"
+    placeholder: "州を選択"
+    placeholder_event: "州を選択"
+    help_event: "米国のイベントのみ。イベントページで州ごとに絞り込めます。"
+    all_states: "すべての州"
+    filter_label: "州"

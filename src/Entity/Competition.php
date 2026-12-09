@@ -24,6 +24,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Events\SeriesEditionsChanged;
 use SpeedPuzzling\Web\Exceptions\OrganizationOnEdition;
 use SpeedPuzzling\Web\Query\EventIsOnline;
+use SpeedPuzzling\Web\Value\UsState;
 use SpeedPuzzling\Web\Value\CompetitorPageSettings;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use SpeedPuzzling\Web\Value\EventTypes;
@@ -56,6 +57,14 @@ class Competition implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $submittedAt = null;
+
+    /**
+     * The US state of the venue, ISO 3166-2 (`US-WI`), only while the country is the US (docs/features/us-states.md):
+     * every country change drops it, changeLocationSubdivision() sets it.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 6, nullable: true)]
+    public null|string $locationSubdivisionCode = null;
 
     /**
      * The zone the registration window was typed in (an IANA zone, like competition_round.timezone) - the settings page
@@ -204,6 +213,7 @@ class Competition implements EntityWithEvents
         }
 
         $this->locationCountryCode = self::normalizeCountryCode($locationCountryCode);
+        $this->locationSubdivisionCode = UsState::forCountry($this->locationCountryCode, $this->locationSubdivisionCode)?->value;
 
         $this->recordSeriesEditionsChanged();
     }
@@ -313,6 +323,7 @@ class Competition implements EntityWithEvents
 
         if ($this->locationCountryCode === $oldSeries->locationCountryCode) {
             $this->locationCountryCode = $target->locationCountryCode;
+            $this->locationSubdivisionCode = $target->locationSubdivisionCode;
         }
 
         $this->series = $target;
@@ -390,6 +401,7 @@ class Competition implements EntityWithEvents
         $this->resultsLink = $resultsLink;
         $this->location = $location;
         $this->locationCountryCode = self::normalizeCountryCode($locationCountryCode);
+        $this->locationSubdivisionCode = UsState::forCountry($this->locationCountryCode, $this->locationSubdivisionCode)?->value;
         $this->dateFrom = $dateFrom;
         $this->dateTo = $dateTo;
         $this->isOnline = $isOnline;
@@ -542,6 +554,19 @@ class Competition implements EntityWithEvents
         if ($this->series !== null) {
             $this->recordThat(new SeriesEditionsChanged($this->series->id));
         }
+    }
+
+    /**
+     * The venue's US state (docs/features/us-states.md) - ignored unless the country is the US.
+     */
+    public function changeLocationSubdivision(null|UsState $state): void
+    {
+        $this->locationSubdivisionCode = UsState::forCountry($this->locationCountryCode, $state?->value)?->value;
+    }
+
+    public function locationState(): null|UsState
+    {
+        return UsState::forCountry($this->locationCountryCode, $this->locationSubdivisionCode);
     }
 
     private static function normalizeCountryCode(null|string $countryCode): null|string

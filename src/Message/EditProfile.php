@@ -25,6 +25,9 @@ readonly final class EditProfile
         // Optional and private (docs/features/player-birth-year.md): null removes it, a year BirthYear does not allow
         // is ignored. No default either - a form without the field (finish_profile) carries the stored value along
         public null|int $birthYear,
+        // ISO 3166-2 (`US-WI`), kept only while the country is the US (docs/features/us-states.md). No default: a form
+        // that sends EditProfile carries the field, or it would clear the state
+        public null|string $subdivisionCode,
     ) {
     }
 
@@ -42,6 +45,7 @@ readonly final class EditProfile
             twitch: $formData->twitch,
             timezone: $formData->timezone,
             birthYear: $formData->birthYear,
+            subdivisionCode: $formData->subdivisionCode,
         );
     }
 }

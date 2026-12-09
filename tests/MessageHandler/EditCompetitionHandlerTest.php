@@ -70,6 +70,7 @@ final class EditCompetitionHandlerTest extends KernelTestCase
             resultsLink: $competition->resultsLink,
             location: $competition->location,
             locationCountryCode: $competition->locationCountryCode,
+            subdivisionCode: null,
             dateFrom: $competition->dateFrom,
             dateTo: $competition->dateTo,
             isOnline: $competition->isOnline,

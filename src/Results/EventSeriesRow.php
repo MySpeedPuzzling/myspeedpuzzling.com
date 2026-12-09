@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventTypes;
+use SpeedPuzzling\Web\Value\UsState;
 
 readonly final class EventSeriesRow
 {
@@ -24,6 +25,8 @@ readonly final class EventSeriesRow
         public bool $isDraft = false,
         // what kind of events - null = not set
         public null|EventTypes $eventTypes = null,
+        // the venue's US state (docs/features/us-states.md)
+        public null|UsState $state = null,
     ) {
     }
 }

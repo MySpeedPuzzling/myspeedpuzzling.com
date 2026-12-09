@@ -474,6 +474,7 @@ final class EventWizardExtrasController extends AbstractController
             resultsLink: $resultsLink,
             location: $competition->location,
             locationCountryCode: $competition->locationCountryCode,
+            subdivisionCode: $competition->locationSubdivisionCode,
             dateFrom: $competition->dateFrom,
             dateTo: $competition->dateTo,
             isOnline: $competition->isOnline,

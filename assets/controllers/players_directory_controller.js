@@ -24,6 +24,11 @@ export default class extends Controller {
             }
         }
 
+        // A US state (docs/features/us-states.md) belongs to the United States - another "Where" drops it
+        if (event && event.target instanceof HTMLElement && event.target.getAttribute('name') === 'scope') {
+            parameters.delete('state');
+        }
+
         const query = parameters.toString();
 
         visit(`${url.pathname}${query === '' ? '' : `?${query}`}#players-directory`);

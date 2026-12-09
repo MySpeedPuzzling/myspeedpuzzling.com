@@ -761,6 +761,16 @@ Where the build differs from the plan above, and why:
   gives the same Month number). **Privacy**: no delta where the numbers are hidden, and none for a country whose
   previous window had fewer than 5 active people (`CommunityPeriodFacts::hasComparison()`). Cron on a prod-sized
   local copy: the period statement 2.55 s → 2.8 s, the whole run unchanged within noise (~5.3-5.8 s).
+- **Like with like** (fix the same night): people log a result days after they finished it (`finished_at`
+  backdated, `tracked_at` = when added - 16 % of the results finished 8-14 days ago were added in the last 7 days),
+  so a previous window counted as known today had a period longer to fill up and every arrow pointed down (World week
+  -17 %, month -12 % on the first production run). The previous window is counted **as the page showed it one period
+  ago**: only results with `tracked_at` up to the current window's start (Week, Month) or up to one calendar month
+  before now (Last month) - its puzzles, pieces, hours, active people and countries. New puzzlers need nothing: a
+  registration is known the moment it happens. On a small previous value a volume changes by its difference, not a
+  percent (`CommunityPeriodFacts::PERCENT_FLOORS`: fewer than 50 puzzles, 25,000 pieces or 50 hours before -
+  "↑ 12" rather than "↑ 863 %"), and a percent never has more than three digits (`MAX_PERCENT`; beyond it the
+  difference).
 - **No sparkline**: a 7- or 30-point line in a 150 px card is decoration more than information, and it needs a daily
   series per scope and period in the row; the delta already answers "more or less than before".
 - **Moments are one quiet line**, never pills: the most notable moment (`PlayerMomentChip::mostNotable()` order)

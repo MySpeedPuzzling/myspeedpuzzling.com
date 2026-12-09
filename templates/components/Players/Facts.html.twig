@@ -10,22 +10,22 @@
     not privacy).
 #}
 {#
-    The change against the previous window, the card's last line: an arrow and "12 %" (volumes) or "3" (people and
-    countries), green up, warm down; its words for screen readers go into the card's sentence.
+    The change against the previous window, the card's last line: an arrow and the amount ("12 %", or a difference -
+    "3", "1.2K" - for people, countries and small volumes), green up, warm down; its words for screen readers go into
+    the card's sentence. `amount` comes formatted, without a sign.
 #}
-{% macro delta(change, kind) %}
+{% macro delta(change, amount) %}
     {%- if change is not null -%}
         {%- set direction = change > 0 ? 'up' : (change < 0 ? 'down' : 'same') -%}
         <span class="community-fact-delta is-{{ direction }}" aria-hidden="true">
             {%- if direction == 'up' %}<i class="bi bi-arrow-up-short"></i>{% elseif direction == 'down' %}<i class="bi bi-arrow-down-short"></i>{% else %}<span class="community-fact-delta-same">±</span>{% endif -%}
-            {{- kind == 'percent' ? (change|abs / 100)|format_percent_number : change|abs|plain_number -}}
+            {{- amount -}}
         </span>
     {%- endif -%}
 {% endmacro %}
 
-{% macro delta_sentence(change, kind, previous) %}
+{% macro delta_sentence(change, amount, previous) %}
     {%- if change is not null -%}
-        {%- set amount = kind == 'percent' ? (change|abs / 100)|format_percent_number : change|abs|plain_number -%}
         {{- ', ' ~ ('players.facts.change.' ~ (change > 0 ? 'up' : (change < 0 ? 'down' : 'same')))|trans({'%change%': amount, '%previous%': previous}) -}}
     {%- endif -%}
 {% endmacro %}
@@ -82,14 +82,29 @@
                 {% elseif row.empty %}
                     <p class="community-facts-note">{{ 'players.facts.empty'|trans({'%window%': window}) }}</p>
                 {% else %}
+                    {# Each card's change: a percent for a volume while its previous value is big enough
+                       (CommunityPeriodFacts::PERCENT_FLOORS, at most three digits), else the difference #}
+                    {% set changes = {} %}
+                    {% for fact in ['puzzles', 'pieces', 'hours'] %}
+                        {% set percent = row.changePercent(fact) %}
+                        {% set difference = percent is null ? row.changeDifference(fact) : null %}
+                        {% set amount = percent is not null
+                            ? (percent|abs / 100)|format_percent_number
+                            : (difference is null ? null : (fact == 'pieces' ? this.compactNumber(difference|abs) : difference|abs|plain_number)) %}
+                        {% set changes = changes|merge({(fact): {change: percent ?? difference, amount: amount}}) %}
+                    {% endfor %}
+                    {% for fact in ['countries', 'new_puzzlers'] %}
+                        {% set difference = country is null or fact != 'countries' ? row.changeCount(fact) : null %}
+                        {% set changes = changes|merge({(fact): {change: difference, amount: difference is null ? null : difference|abs|plain_number}}) %}
+                    {% endfor %}
                     {% set cards = [
-                        {key: 'puzzles', change: row.changePercent('puzzles'), kind: 'percent', value: this.compactNumber(row.puzzles), caption: 'players.facts.puzzles.caption'|trans({'%count%': row.puzzles}), sentence: 'players.facts.puzzles.sentence'|trans({'%count%': row.puzzles, '%number%': row.puzzles|plain_number, '%window%': window})},
-                        {key: 'pieces', change: row.changePercent('pieces'), kind: 'percent', value: this.compactNumber(row.pieces), caption: 'players.facts.pieces.caption'|trans({'%count%': row.pieces}), sentence: 'players.facts.pieces.sentence'|trans({'%count%': row.pieces, '%number%': row.pieces|plain_number, '%window%': window})},
-                        {key: 'hours', change: row.changePercent('hours'), kind: 'percent', value: this.compactNumber(row.hours), caption: 'players.facts.hours.caption'|trans({'%count%': row.hours}), sentence: 'players.facts.hours.sentence'|trans({'%count%': row.hours, '%number%': row.hours|plain_number, '%window%': window})},
+                        {key: 'puzzles', change: changes.puzzles.change, amount: changes.puzzles.amount, value: this.compactNumber(row.puzzles), caption: 'players.facts.puzzles.caption'|trans({'%count%': row.puzzles}), sentence: 'players.facts.puzzles.sentence'|trans({'%count%': row.puzzles, '%number%': row.puzzles|plain_number, '%window%': window})},
+                        {key: 'pieces', change: changes.pieces.change, amount: changes.pieces.amount, value: this.compactNumber(row.pieces), caption: 'players.facts.pieces.caption'|trans({'%count%': row.pieces}), sentence: 'players.facts.pieces.sentence'|trans({'%count%': row.pieces, '%number%': row.pieces|plain_number, '%window%': window})},
+                        {key: 'hours', change: changes.hours.change, amount: changes.hours.amount, value: this.compactNumber(row.hours), caption: 'players.facts.hours.caption'|trans({'%count%': row.hours}), sentence: 'players.facts.hours.sentence'|trans({'%count%': row.hours, '%number%': row.hours|plain_number, '%window%': window})},
                     ] %}
                     {% if country is null %}
                         {% set cards = cards|merge([
-                            {key: 'countries', change: row.changeCount('countries'), kind: 'count', value: row.countries|plain_number, caption: 'players.facts.countries.caption'|trans({'%count%': row.countries}), sentence: 'players.facts.countries.sentence'|trans({'%count%': row.countries, '%number%': row.countries|plain_number, '%window%': window})},
+                            {key: 'countries', change: changes.countries.change, amount: changes.countries.amount, value: row.countries|plain_number, caption: 'players.facts.countries.caption'|trans({'%count%': row.countries}), sentence: 'players.facts.countries.sentence'|trans({'%count%': row.countries, '%number%': row.countries|plain_number, '%window%': window})},
                         ]) %}
                     {% else %}
                         {% if row.countryRank is not null %}
@@ -105,7 +120,7 @@
                         {% endif %}
                     {% endif %}
                     {% set cards = cards|merge([
-                        {key: 'new', change: row.changeCount('new_puzzlers'), kind: 'count', value: row.newPuzzlers|plain_number, caption: 'players.facts.new_puzzlers.caption'|trans({'%count%': row.newPuzzlers}), sentence: 'players.facts.new_puzzlers.sentence'|trans({'%count%': row.newPuzzlers, '%number%': row.newPuzzlers|plain_number, '%window%': window})},
+                        {key: 'new', change: changes.new_puzzlers.change, amount: changes.new_puzzlers.amount, value: row.newPuzzlers|plain_number, caption: 'players.facts.new_puzzlers.caption'|trans({'%count%': row.newPuzzlers}), sentence: 'players.facts.new_puzzlers.sentence'|trans({'%count%': row.newPuzzlers, '%number%': row.newPuzzlers|plain_number, '%window%': window})},
                     ]) %}
                     {% if row.busiestDay is not null %}
                         {% set cards = cards|merge([
@@ -134,8 +149,8 @@
                             <li class="community-fact community-fact-{{ card.key }}" id="fact-{{ option.value }}-{{ card.key }}">
                                 <span class="community-fact-value" aria-hidden="true">{{ card.value }}</span>
                                 <span class="community-fact-caption" aria-hidden="true">{{ card.caption }}</span>
-                                {{- _self.delta(card.change|default(null), card.kind|default(null)) -}}
-                                <span class="visually-hidden">{{ card.sentence }}{{ _self.delta_sentence(card.change|default(null), card.kind|default(null), previous_words) }}</span>
+                                {{- _self.delta(card.change|default(null), card.amount|default(null)) -}}
+                                <span class="visually-hidden">{{ card.sentence }}{{ _self.delta_sentence(card.change|default(null), card.amount|default(null), previous_words) }}</span>
                             </li>
                         {% endfor %}
                     </ul>

@@ -314,12 +314,19 @@ SQL;
         foreach (CommunityPeriod::cases() as $period) {
             $window = $period->window($now);
             $parameters[$period->value . 'Start'] = $window['start'] === null ? null : self::format($window['start']);
-            // The previous window of the same length ends where this one starts (the deltas); All time has none
+            // The previous window of the same length ends where this one starts (the deltas); All time has none. It is
+            // counted as the page showed it one period ago (PrevAsOf: only results logged by then) - people log a result
+            // days after they finished it, so the previous window as known today has had a period longer to fill up
+            // than the current one, and every arrow would point down
             if ($window['start'] !== null) {
                 $parameters[$period->value . 'PrevStart'] = self::format(match ($period) {
                     CommunityPeriod::Week => $window['start']->modify(sprintf('-%d days', CommunityPeriod::WEEK_DAYS)),
                     CommunityPeriod::Month => $window['start']->modify(sprintf('-%d days', CommunityPeriod::MONTH_DAYS)),
                     default => $window['start']->modify('-1 month'),
+                });
+                $parameters[$period->value . 'PrevAsOf'] = self::format(match ($period) {
+                    CommunityPeriod::Week, CommunityPeriod::Month => $window['start'],
+                    default => $now->modify('-1 month'),
                 });
             }
             $parameters[$period->value . 'End'] = self::format($window['end']);
@@ -368,9 +375,13 @@ SQL;
         $inMonth = 's.day_at >= :monthStart';
         $inLastMonth = 's.month_at >= :last_monthStart AND s.month_at < :last_monthEnd';
         // The previous windows (the deltas)
-        $inPrevWeek = 's.day_at >= :weekPrevStart AND s.day_at < :weekStart';
-        $inPrevMonth = 's.day_at >= :monthPrevStart AND s.day_at < :monthStart';
-        $inPrevLastMonth = 's.month_at >= :last_monthPrevStart AND s.month_at < :last_monthStart';
+        $inPrevWeek = 's.day_at >= :weekPrevStart AND s.day_at < :weekStart AND s.tracked_at <= :weekPrevAsOf';
+        $inPrevMonth = 's.day_at >= :monthPrevStart AND s.day_at < :monthStart AND s.tracked_at <= :monthPrevAsOf';
+        $inPrevLastMonth = 's.month_at >= :last_monthPrevStart AND s.month_at < :last_monthStart AND s.tracked_at <= :last_monthPrevAsOf';
+        // The same for the people of the previous windows
+        $inPrevWeekX = 'x.day_at >= :weekPrevStart AND x.day_at < :weekStart AND x.tracked_at <= :weekPrevAsOf';
+        $inPrevMonthX = 'x.day_at >= :monthPrevStart AND x.day_at < :monthStart AND x.tracked_at <= :monthPrevAsOf';
+        $inPrevLastMonthX = 'x.month_at >= :last_monthPrevStart AND x.month_at < :last_monthStart AND x.tracked_at <= :last_monthPrevAsOf';
 
         $sql = <<<SQL
 INSERT INTO community_period_stats (
@@ -578,6 +589,7 @@ people AS (
         COUNT(*) FILTER (WHERE p.user_id IS NOT NULL AND p.registered_at >= :monthStart) AS month_new,
         COUNT(*) FILTER (WHERE p.user_id IS NOT NULL AND p.registered_at >= :last_monthStart AND p.registered_at < :last_monthEnd) AS last_month_new,
         COUNT(*) FILTER (WHERE p.user_id IS NOT NULL) AS all_time_new,
+        -- A registration is known the moment it happens: the previous window's count is the one shown back then
         COUNT(*) FILTER (WHERE p.user_id IS NOT NULL AND p.registered_at >= :weekPrevStart AND p.registered_at < :weekStart) AS week_prev_new,
         COUNT(*) FILTER (WHERE p.user_id IS NOT NULL AND p.registered_at >= :monthPrevStart AND p.registered_at < :monthStart) AS month_prev_new,
         COUNT(*) FILTER (WHERE p.user_id IS NOT NULL AND p.registered_at >= :last_monthPrevStart AND p.registered_at < :last_monthStart) AS last_month_prev_new
@@ -586,23 +598,24 @@ people AS (
     GROUP BY GROUPING SETS ((LOWER(p.country)), ())
 ),
 -- Who was active in the previous windows (the deltas and their privacy floor): a result's tracker and its registered
--- members, as community_player_stats counts the current windows - only the results of the last 60 days / 2 months
+-- members, as community_player_stats counts the current windows - only the results of the last 60 days / 2 months,
+-- and only those logged by then (PrevAsOf)
 previous_people AS (
     SELECT
         CASE WHEN GROUPING(LOWER(p.country)) = 1 THEN 'world' ELSE LOWER(p.country) END AS scope,
-        COUNT(DISTINCT x.player_id) FILTER (WHERE x.day_at >= :weekPrevStart AND x.day_at < :weekStart) AS week_puzzlers,
-        COUNT(DISTINCT x.player_id) FILTER (WHERE x.day_at >= :monthPrevStart AND x.day_at < :monthStart) AS month_puzzlers,
-        COUNT(DISTINCT x.player_id) FILTER (WHERE x.month_at >= :last_monthPrevStart AND x.month_at < :last_monthStart) AS last_month_puzzlers,
-        COUNT(DISTINCT LOWER(p.country)) FILTER (WHERE x.day_at >= :weekPrevStart AND x.day_at < :weekStart AND {$validCountry}) AS week_countries,
-        COUNT(DISTINCT LOWER(p.country)) FILTER (WHERE x.day_at >= :monthPrevStart AND x.day_at < :monthStart AND {$validCountry}) AS month_countries,
-        COUNT(DISTINCT LOWER(p.country)) FILTER (WHERE x.month_at >= :last_monthPrevStart AND x.month_at < :last_monthStart AND {$validCountry}) AS last_month_countries
+        COUNT(DISTINCT x.player_id) FILTER (WHERE {$inPrevWeekX}) AS week_puzzlers,
+        COUNT(DISTINCT x.player_id) FILTER (WHERE {$inPrevMonthX}) AS month_puzzlers,
+        COUNT(DISTINCT x.player_id) FILTER (WHERE {$inPrevLastMonthX}) AS last_month_puzzlers,
+        COUNT(DISTINCT LOWER(p.country)) FILTER (WHERE {$inPrevWeekX} AND {$validCountry}) AS week_countries,
+        COUNT(DISTINCT LOWER(p.country)) FILTER (WHERE {$inPrevMonthX} AND {$validCountry}) AS month_countries,
+        COUNT(DISTINCT LOWER(p.country)) FILTER (WHERE {$inPrevLastMonthX} AND {$validCountry}) AS last_month_countries
     FROM (
-        SELECT r.tracker_id AS player_id, r.day_at, r.month_at
+        SELECT r.tracker_id AS player_id, r.day_at, r.month_at, r.tracked_at
         FROM results r
         WHERE r.is_solve AND r.tracker_id IS NOT NULL
             AND (r.day_at >= :monthPrevStart OR r.month_at >= :last_monthPrevStart)
         UNION ALL
-        SELECT (elem ->> 'player_id')::uuid, r.day_at, r.month_at
+        SELECT (elem ->> 'player_id')::uuid, r.day_at, r.month_at, r.tracked_at
         FROM results r
         JOIN puzzle_solving_time t ON t.id = r.time_id
         CROSS JOIN LATERAL json_array_elements(t.team -> 'puzzlers') AS elem

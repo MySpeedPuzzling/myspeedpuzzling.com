@@ -149,6 +149,34 @@ final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
         self::assertNull($allTime['prev_puzzlers']);
     }
 
+    public function testThePreviousWindowCountsOnlyWhatWasLoggedBackThen(): void
+    {
+        // Logged today for a puzzle finished on 3 Oct (the previous week): today's week does not know it as its own,
+        // and the previous week as the page showed it on 7 Oct did not know it yet - it would make every week look
+        // like a decline against a previous week that had longer to fill up
+        $iceland = $this->player('is');
+        $this->addResult(tracker: $iceland, at: '2026-10-10 10:00:00', seconds: 1000);
+        $this->addResult(tracker: $iceland, at: '2026-10-08 10:00:00', seconds: 1000, trackedAt: '2026-10-14 09:00:00');
+        $this->addResult(tracker: $iceland, at: '2026-10-03 10:00:00', seconds: 1000, trackedAt: '2026-10-14 09:00:00');
+        // Finished on 2 Oct, logged on 6 Oct: known one week ago
+        $this->addResult(tracker: $iceland, at: '2026-10-02 10:00:00', seconds: 1000, trackedAt: '2026-10-06 20:00:00');
+        // Finished 25 Aug, logged 20 Sep: in the previous month's window, but logged after 14 Sep
+        $this->addResult(tracker: $iceland, at: '2026-08-25 10:00:00', seconds: 1000, trackedAt: '2026-09-20 10:00:00');
+
+        $this->recalculate();
+
+        $week = $this->previous('is', 'week');
+        self::assertSame(1, $week['prev_puzzles'], 'only the 2 Oct result was logged by 7 Oct');
+        self::assertSame(1, $week['prev_puzzlers']);
+        // Late-logged results count in today's windows: 10 Oct, and 8 Oct logged today
+        self::assertSame(2, $this->row('is', 'week')['puzzles']);
+        self::assertSame(4, $this->row('is', 'month')['puzzles']);
+        self::assertSame(0, $this->previous('is', 'month')['prev_puzzles'], 'logged after 14 Sep');
+        self::assertSame(0, $this->previous('is', 'month')['prev_puzzlers']);
+        // August as September 14 saw it: the 25 Aug result was not logged yet
+        self::assertSame(0, $this->previous('is', 'last_month')['prev_puzzles']);
+    }
+
     public function testTheWindowIsStoredWithTheNumbers(): void
     {
         $this->player('is');
@@ -465,6 +493,8 @@ final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
         null|int $secondsSpent = null,
         null|string $precision = null,
         bool $withFinishedDay = true,
+        // When it was logged, if later than it was finished
+        null|string $trackedAt = null,
     ): void {
         $team = null;
 
@@ -487,7 +517,7 @@ final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
                 'player' => $tracker,
                 'puzzle' => $puzzle,
                 'seconds' => $seconds,
-                'at' => $at,
+                'at' => $trackedAt ?? $at,
                 // As production stores it: finished_at is a calendar day at 00:00, tracked_at the moment
                 'finishedAt' => $withFinishedDay ? substr($at, 0, 10) . ' 00:00:00' : null,
                 'precision' => $precision,

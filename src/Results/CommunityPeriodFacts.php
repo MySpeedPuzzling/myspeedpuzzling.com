@@ -27,6 +27,15 @@ readonly final class CommunityPeriodFacts
      */
     public const int SMALL_COMMUNITY = 15;
 
+    /**
+     * Below these previous values a change reads as a difference ("+12 puzzles' worth" as "↑ 12"), not a percent: on
+     * small numbers a percent swings wildly ("↑ 863 %"). Hours are hours on the clock.
+     */
+    public const array PERCENT_FLOORS = ['puzzles' => 50, 'pieces' => 25_000, 'hours' => 50];
+
+    // A percent never takes more than three digits; beyond it the difference says it better
+    public const int MAX_PERCENT = 999;
+
     public function __construct(
         public CommunityPeriod $period,
         public bool $isWorld,
@@ -129,26 +138,65 @@ readonly final class CommunityPeriodFacts
 
     /**
      * Change of a volume against the previous window in whole percent ('puzzles', 'pieces', 'hours'); null without a
-     * comparison or when the previous window had none (no "+∞ %").
+     * comparison, below the volume's PERCENT_FLOORS (then changeDifference() tells it) or beyond MAX_PERCENT.
      */
     public function changePercent(string $fact): null|int
+    {
+        $values = $this->volume($fact);
+
+        if ($values === null) {
+            return null;
+        }
+
+        [$current, $previous] = $values;
+
+        if ($previous < self::PERCENT_FLOORS[$fact]) {
+            return null;
+        }
+
+        $percent = (int) round(($current - $previous) / $previous * 100);
+
+        return abs($percent) > self::MAX_PERCENT ? null : $percent;
+    }
+
+    /**
+     * Change of a volume as a difference in its own unit (puzzles, pieces, hours) - what a card shows when the percent
+     * would mislead (changePercent() is null). Null without a comparison.
+     */
+    public function changeDifference(string $fact): null|int
+    {
+        $values = $this->volume($fact);
+
+        return $values === null ? null : $values[0] - $values[1];
+    }
+
+    /**
+     * @return null|array{int, int} the current and the previous value of a volume, null without a comparison
+     */
+    private function volume(string $fact): null|array
     {
         if ($this->hasComparison() === false) {
             return null;
         }
 
-        [$current, $previous] = match ($fact) {
-            'puzzles' => [$this->puzzles, $this->prevPuzzles],
-            'pieces' => [$this->pieces, $this->prevPieces],
-            'hours' => [$this->seconds, $this->prevSeconds],
-            default => throw new InvalidArgumentException(sprintf('No percent change for "%s".', $fact)),
+        $previous = match ($fact) {
+            'puzzles' => $this->prevPuzzles,
+            'pieces' => $this->prevPieces,
+            'hours' => $this->prevSeconds === null ? null : (int) round($this->prevSeconds / 3600),
+            default => throw new InvalidArgumentException(sprintf('No change for "%s".', $fact)),
         };
 
-        if ($previous === null || $previous === 0) {
+        if ($previous === null) {
             return null;
         }
 
-        return (int) round(($current - $previous) / $previous * 100);
+        $current = match ($fact) {
+            'puzzles' => $this->puzzles,
+            'pieces' => $this->pieces,
+            default => $this->hours(),
+        };
+
+        return [$current, $previous];
     }
 
     /**

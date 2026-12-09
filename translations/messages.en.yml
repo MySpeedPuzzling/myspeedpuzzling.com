@@ -20799,3 +20799,12 @@ notification_settings:
     email:
         saved: "Your e-mail settings are saved."
         title: "E-mail"
+
+
+us_state:
+    label: "State"
+    placeholder: "Choose your state"
+    placeholder_event: "Choose the state"
+    help_event: "US events only - the events page filters by it."
+    all_states: "All states"
+    filter_label: "State"

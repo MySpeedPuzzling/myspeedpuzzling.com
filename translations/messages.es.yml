@@ -20544,3 +20544,12 @@ notification_settings:
     email:
         saved: "Tus ajustes de correo están guardados."
         title: "Correo electrónico"
+
+
+us_state:
+    label: "Estado"
+    placeholder: "Elige tu estado"
+    placeholder_event: "Elige el estado"
+    help_event: "Solo para eventos en EE. UU.: la página de eventos filtra por él."
+    all_states: "Todos los estados"
+    filter_label: "Estado"

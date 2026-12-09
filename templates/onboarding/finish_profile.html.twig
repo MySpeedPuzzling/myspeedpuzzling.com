@@ -12,7 +12,7 @@
 
         {{ form_start(form, {'action': path('finish_profile')}) }}
             {{ form_row(form.name) }}
-            {{ include('_country_field.html.twig', {field: form.country}) }}
+            {{ include('_country_field.html.twig', {field: form.country, state_field: form.subdivisionCode}) }}
             {{ include('_timezone_field.html.twig', {field: form.timezone}) }}
 
             {{ form_label(form.avatar) }}

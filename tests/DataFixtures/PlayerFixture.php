@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
+use SpeedPuzzling\Web\Value\UsState;
 
 final class PlayerFixture extends Fixture
 {
@@ -60,6 +61,8 @@ final class PlayerFixture extends Fixture
             country: 'us',
             city: 'New York',
             isPrivate: true,
+            // A state whose name is nowhere else in the fixtures - PrivateProfileCanaryTest's needle
+            state: 'US-WY',
         );
         $manager->persist($privatePlayer);
         $this->addReference(self::PLAYER_PRIVATE, $privatePlayer);
@@ -115,6 +118,7 @@ final class PlayerFixture extends Fixture
         null|string $country = null,
         null|string $city = null,
         bool $isPrivate = false,
+        null|string $state = null,
         bool $isAdmin = false,
         null|string $stripeCustomerId = null,
         CollectionVisibility $puzzleCollectionVisibility = CollectionVisibility::Private,
@@ -136,6 +140,7 @@ final class PlayerFixture extends Fixture
             facebook: null,
             instagram: null,
             twitch: null,
+            state: UsState::fromCode($state),
         );
 
         if ($isPrivate) {

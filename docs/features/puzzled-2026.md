@@ -156,7 +156,7 @@ line. Texts `puzzled.personality.<key>.reason` (`%count%` plural, `%total%`, wee
 
 | Key | Reason (en) |
 |---|---|
-| `perfectionist` | 64 of your 120 puzzles were ones you had done before |
+| `perfectionist` | 64 of your 120 puzzles were repeats, not a 1st try (the "1st try" box left unticked) |
 | `weekender` | 68% of your puzzles were on a Saturday or Sunday (a percent: its base is the solves that know their day) |
 | `explorer` | Puzzles from 14 different brands |
 | `event_regular` | 12 of your 40 puzzles were at events |

@@ -18984,7 +18984,7 @@ puzzled:
         perfectionist:
             name: "磨き上げ職人"
             line: "同じパズルに戻ってきて、さらに磨きをかけます。"
-            reason: "%total%個のパズルのうち%count%個は、前にも完成させたパズルでした"
+            reason: "%total%個のパズルのうち%count%個は、初挑戦ではありませんでした"
         weekender:
             name: "週末パズラー"
             line: "土曜日と日曜日はパズルの日。"

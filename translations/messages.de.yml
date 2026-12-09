@@ -19020,7 +19020,7 @@ puzzled:
         perfectionist:
             name: "Feinschliff-Profi"
             line: "Du kommst zu einem Puzzle zurück, damit es noch runder läuft."
-            reason: "%count% deiner %total% Puzzles hattest du schon einmal gelegt|%count% deiner %total% Puzzles hattest du schon einmal gelegt"
+            reason: "%count% deiner %total% Puzzles war kein erster Versuch|%count% deiner %total% Puzzles waren kein erster Versuch"
         weekender:
             name: "Wochenend-Puzzler"
             line: "Samstage und Sonntage sind zum Puzzeln da."

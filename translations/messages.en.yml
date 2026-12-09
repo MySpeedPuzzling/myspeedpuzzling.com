@@ -19286,7 +19286,7 @@ puzzled:
         perfectionist:
             name: "The Polisher"
             line: "You come back to a puzzle to make it even smoother."
-            reason: "%count% of your %total% puzzles was one you had done before|%count% of your %total% puzzles were ones you had done before"
+            reason: "%count% of your %total% puzzles was a repeat, not a 1st try|%count% of your %total% puzzles were repeats, not a 1st try"
         weekender:
             name: "The Weekend Puzzler"
             line: "Saturdays and Sundays belong to puzzles."

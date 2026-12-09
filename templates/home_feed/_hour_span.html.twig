@@ -1,4 +1,5 @@
-{# "18:00-19:00" - the hour of a group, in the viewer's time zone (never "since yesterday"). From the timestamp: a date
-   string would be read in the app's zone #}
-{%- set start = card.at|date('U') - (card.at|date('U') % 3600) -%}
-{{- start|date('H:i', zone) }}–{{ (start + 3600)|date('H:i', zone) -}}
+{# "18:00-20:00" - the 2-hour block of a group (card.extra.span, FeedPlanner), or its hour, in the viewer's time zone
+   (never "since yesterday"). From the timestamp: a date string would be read in the app's zone #}
+{%- set span = card.extra.span|default(3600) -%}
+{%- set start = card.at|date('U') - (card.at|date('U') % span) -%}
+{{- start|date('H:i', zone) }}–{{ (start + span)|date('H:i', zone) -}}

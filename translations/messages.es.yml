@@ -19205,6 +19205,8 @@ home_feed:
         pieces_milestone: "%n% piezas colocadas"
         nth_of_brand: "%brand% n.º %n%"
         first_of_pieces: "Primer puzzle de %pieces% piezas"
+        first_result: "Nuevo puzzler · primer puzzle registrado"
+        your_time: "Tú: %time%"
         relax: "Relax · sin tiempo"
         finished_on: "Terminado el %day%"
     card:

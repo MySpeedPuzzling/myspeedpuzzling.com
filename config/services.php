@@ -741,6 +741,12 @@ return static function (ContainerConfigurator $configurator): void {
 
     $services->alias(ApiUsageCounter::class, RedisApiUsageCounter::class);
 
+    // Home feed counters (feed_daily_stats, docs/features/home-feed/ranking.md): redis-state, the API usage counters'
+    // connection - config/services_test.php keeps the in-process double
+    $services->set(\SpeedPuzzling\Web\Services\HomeFeed\RedisFeedStatsCounter::class)
+        ->arg('$redis', service('api_usage.redis'));
+    $services->alias(\SpeedPuzzling\Web\Services\HomeFeed\FeedStatsCounter::class, \SpeedPuzzling\Web\Services\HomeFeed\RedisFeedStatsCounter::class);
+
     // Online competitions (docs/features/online-competitions/): presence in redis-state (the API usage counters'
     // connection), evidence in object storage - config/services_test.php keeps the in-process doubles
     $services->set(RedisOnlinePresence::class)

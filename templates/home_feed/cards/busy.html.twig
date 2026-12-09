@@ -8,7 +8,8 @@
         <div class="hf-people">{{ include('home_feed/_person.html.twig', {member: first.actor}) }}</div>
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: card.at}) }}
-            {{ include('home_feed/_menu.html.twig', {card: card, row: first, step: 'finishes_from', hide_name: name, open_url: null, open_label: null}) }}
+            {# Own and followed sessions: nothing to show fewer of, nobody to hide #}
+            {{ include('home_feed/_menu.html.twig', {card: card, row: first, step: card.reason in ['own', 'followed'] ? null : 'finishes_from', hide_name: card.reason in ['own', 'followed'] ? null : name, open_url: null, open_label: null}) }}
         </div>
     </header>
     <p class="hf-group-sub" id="{{ card.domId }}-head">{{ 'home_feed.card.busy'|trans({'%count%': card.rows|length}) }}</p>

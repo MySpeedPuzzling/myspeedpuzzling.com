@@ -95,6 +95,9 @@ return static function (ContainerConfigurator $configurator): void {
     // (RedisApiUsageCounterTest covers the Lua script against a real one)
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\InMemoryApiUsageCounter::class);
     $services->alias(\SpeedPuzzling\Web\Services\ApiUsage\ApiUsageCounter::class, \SpeedPuzzling\Web\Tests\TestDouble\InMemoryApiUsageCounter::class);
+    // Home feed counters without Redis (the same reason)
+    $services->set(\SpeedPuzzling\Web\Tests\TestDouble\InMemoryFeedStatsCounter::class);
+    $services->alias(\SpeedPuzzling\Web\Services\HomeFeed\FeedStatsCounter::class, \SpeedPuzzling\Web\Tests\TestDouble\InMemoryFeedStatsCounter::class);
 
     // Online competitions: presence and evidence storage without Redis and object storage - their doubles keep what a
     // test wrote for the next request of the same kernel (docs/features/online-competitions/)

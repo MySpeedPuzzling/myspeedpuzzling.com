@@ -19166,6 +19166,8 @@ home_feed:
         pieces_milestone: "%n%ピース達成"
         nth_of_brand: "%brand% %n%個目"
         first_of_pieces: "初めての%pieces%ピース"
+        first_result: "新しいパズラー・初めての記録"
+        your_time: "あなた: %time%"
         relax: "リラックス · タイムなし"
         finished_on: "%day%に完成"
     card:

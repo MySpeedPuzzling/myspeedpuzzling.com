@@ -3,7 +3,8 @@
 {{ include('home_feed/_cards.html.twig', {cards: feed_page.cards, feed_chip: feed_chip}) }}
 {% if feed_page.nextCursor is not null %}
     {# Once the caught-up marker is placed (or the seen mark passed), the next pages say so: never a second marker #}
-    {% set next_url = path('hub_feed_page', {chip: feed_chip.value, cursor: feed_page.nextCursor.toString, seen: feed_page.markerSettled ? 'done' : feed_seen|default('')}) %}
+    {# `page`: the next page's number, for the feed's statistics only (feed_daily_stats) - never in the cursor #}
+    {% set next_url = path('hub_feed_page', {chip: feed_chip.value, cursor: feed_page.nextCursor.toString, seen: feed_page.markerSettled ? 'done' : feed_seen|default(''), page: feed_page_number|default(1) + 1}) %}
     <div class="hf-next" data-home-feed-target="next" data-url="{{ next_url }}" data-manual="{{ is_web() and feed_page.earlier ? 'true' : 'false' }}">
         {% if is_web() and feed_page.earlier %}
             <a class="btn btn-outline-primary hf-show-more" href="{{ next_url }}" data-action="home-feed#loadNext" data-turbo="false">{{ 'home_feed.show_more'|trans }}</a>

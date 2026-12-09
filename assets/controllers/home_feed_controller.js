@@ -386,11 +386,33 @@ export default class extends Controller {
         }
 
         try {
-            // The player asked for the new cards: the list reads again from the top on the same chip - the new rows
-            // join the groups of their hour ("N more finishes" of the same hour is one card, never two)
-            await this.reloadList();
+            // The player asked for the new cards: they come as a block of their own on top (planned on their own -
+            // docs/features/home-feed/ranking.md); the list below keeps every card where it was
+            const url = new URL(this.newUrlValue, window.location.origin);
+            const chip = this.chip;
+            url.searchParams.set('after', this.top);
+            url.searchParams.set('chip', chip);
+            const response = await fetch(url.toString(), { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
+
+            if (response.ok && chip === this.chip) {
+                const html = await response.text();
+                const top = response.headers.get('X-Feed-Top');
+
+                if (html.trim() !== '') {
+                    this.listTarget.prepend(document.createRange().createContextualFragment(html));
+                    this.numberArticles();
+                }
+
+                if (top) {
+                    this.top = top;
+                    this.writeState();
+                }
+            }
+
             // The new top is in view now: mark it seen once it has been for 2 s
             this.armSeen();
+        } catch {
+            // Offline or a deploy: the pill comes back with the next poll
         } finally {
             this.hidePill();
             const top = this.element.getBoundingClientRect().top + window.scrollY - this.headerHeight();

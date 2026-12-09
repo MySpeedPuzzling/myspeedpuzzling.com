@@ -23,6 +23,17 @@ final class FeedCursorTest extends TestCase
         self::assertSame('018d0000-0000-0000-0000-0000000000aa', $decoded->id);
     }
 
+    public function testThePageMarkTravelsWithTheCursor(): void
+    {
+        $cursor = new FeedCursor(new DateTimeImmutable('2026-10-14 10:00:00', new DateTimeZone('UTC')), '00000000-0000-0000-0000-000000000000', '019b0000-0000-7000-8000-0000000000ab');
+        $decoded = FeedCursor::tryFromString($cursor->toString());
+
+        self::assertNotNull($decoded);
+        self::assertSame('019b0000-0000-7000-8000-0000000000ab', $decoded->pageMark);
+        self::assertNull(FeedCursor::tryFromString(rtrim(strtr(base64_encode('2026-10-14 10:00:00.000000|018d0000-0000-0000-0000-0000000000aa|nope'), '+/', '-_'), '=')));
+        self::assertNull(FeedCursor::tryFromString((string) json_encode(['a'])), 'Garbage');
+    }
+
     public function testGarbageIsNoCursor(): void
     {
         foreach (['', 'garbage', base64_encode('2026-10-14|not-a-uuid'), base64_encode('nope|018d0000-0000-0000-0000-0000000000aa'), null, 42, str_repeat('a', 500)] as $value) {

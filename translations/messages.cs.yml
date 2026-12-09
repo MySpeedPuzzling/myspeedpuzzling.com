@@ -19200,6 +19200,8 @@ home_feed:
         pieces_milestone: "%n% složených dílků"
         nth_of_brand: "%brand% č. %n%"
         first_of_pieces: "První puzzle s %pieces% dílky"
+        first_result: "Nový puzzler · první zapsané puzzle"
+        your_time: "Ty: %time%"
         relax: "Relax · bez času"
         finished_on: "Složeno: %day%"
     card:

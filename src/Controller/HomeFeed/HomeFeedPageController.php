@@ -41,6 +41,8 @@ final class HomeFeedPageController extends AbstractController
             'feed_page' => $page,
             'feed_chip' => FeedChip::fromQuery($request->query->get('chip')),
             'feed_seen' => $request->query->get('seen'),
+            // A chip switch is page 1 again
+            'feed_page_number' => $request->query->has('cursor') ? HomeFeedView::pageNumber($request) : 1,
         ]);
         $response->headers->set('X-Robots-Tag', 'noindex');
         $response->headers->set('Cache-Control', 'private, no-store');

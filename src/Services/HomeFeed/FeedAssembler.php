@@ -15,125 +15,14 @@ use SpeedPuzzling\Web\Value\FeedEventKind;
 use SpeedPuzzling\Web\Value\FeedWeight;
 
 /**
- * Turns a slice of feed rows into cards (docs/features/home-feed/phase-2-feed.md "Ordering and grouping"). PHP only,
- * no SQL. The All chip's last 24 hours are budgeted per hour so "You're all caught up" can be reached (D-volume):
- *
- * 1. the viewer's own and followed players' finishes, every one its own card;
- * 2. rare moments (weight 3: a puzzle record, a milestone, a first of a big piece count), subject only to their switch;
- * 3. at most 4 more cards: ≤ 2 best of everyone (weight 1-2, then a public photo, then newest), ≤ 1 busy player or
- *    puzzle group (≥ 3 people), and exactly one "N more finishes" with every other leftover - a singleton never gets a
- *    card of its own (D-singletons).
- *
- * Wishlist listings and round results are cards of their own. Earlier days are highlights: at most 12 cards a day.
- * Every other chip lists its rows one by one.
+ * Turns feed rows into cards (docs/features/home-feed/phase-2-feed.md "Ordering and grouping"). PHP only, no SQL.
+ * The All chip's last 24 hours are planned by FeedPlanner ("Balanced", docs/features/home-feed/ranking.md); here:
+ * earlier days as highlights (at most 12 cards a day), every other chip one card a row, and the one caught-up marker.
  */
 final class FeedAssembler
 {
     public const int CARDS_PER_PAGE = 25;
     public const int EARLIER_DAY_CARDS = 12;
-    private const int BEST_PER_HOUR = 2;
-    private const int GROUP_MIN_PEOPLE = 3;
-    private const int BUSY_MIN_FINISHES = 3;
-
-    /**
-     * The All chip's first 24 hours: whole hours, newest first, until the page holds about 25 cards
-     *
-     * @param list<FeedRow> $rows newest first
-     * @param list<string> $followedIds
-     * @return array{cards: list<FeedCard>, lastRow: null|FeedRow}
-     */
-    public function recent(array $rows, null|string $viewerId, array $followedIds, FeedPreferences $preferences, bool $sliceWasFull): array
-    {
-        $hours = [];
-
-        foreach ($rows as $row) {
-            $hours[$row->occurredAt->format('Y-m-d H')][] = $row;
-        }
-
-        // A full slice may end in the middle of an hour: that hour goes to the next page (unless it is the only one)
-        if ($sliceWasFull && count($hours) > 1) {
-            array_pop($hours);
-        }
-
-        $cards = [];
-        $lastRow = null;
-
-        foreach ($hours as $hourKey => $hourRows) {
-            if (count($cards) >= self::CARDS_PER_PAGE) {
-                break;
-            }
-
-            $cards = [...$cards, ...$this->hour((string) $hourKey, $hourRows, $viewerId, $followedIds, $preferences)];
-            $lastRow = $hourRows[array_key_last($hourRows)];
-        }
-
-        return ['cards' => $cards, 'lastRow' => $lastRow];
-    }
-
-    /**
-     * @param list<FeedRow> $rows one hour, newest first
-     * @param list<string> $followedIds
-     * @return list<FeedCard>
-     */
-    public function hour(string $hourKey, array $rows, null|string $viewerId, array $followedIds, FeedPreferences $preferences): array
-    {
-        $personal = [];
-        $rare = [];
-        $others = [];
-        $standalone = [];
-
-        foreach ($rows as $row) {
-            if ($row->kind !== FeedEventKind::Finish) {
-                $standalone[] = $this->single($row, FeedCard::REASON_CHIP);
-
-                continue;
-            }
-
-            if ($viewerId !== null && $row->involves($viewerId)) {
-                $personal[] = $this->single($row, FeedCard::REASON_OWN);
-            } elseif ($row->involvesAny($followedIds)) {
-                $personal[] = $this->single($row, FeedCard::REASON_FOLLOWED);
-            } elseif (self::effectiveWeight($row, $preferences) >= FeedWeight::RARE) {
-                $rare[] = $this->single($row, FeedCard::REASON_RARE);
-            } else {
-                $others[] = $row;
-            }
-        }
-
-        // The hour's best of everyone: weight first, then a photo, then newest
-        $candidates = array_values(array_filter($others, static fn (FeedRow $row): bool => self::effectiveWeight($row, $preferences) >= FeedWeight::CARD));
-        usort($candidates, static fn (FeedRow $a, FeedRow $b): int => [self::effectiveWeight($b, $preferences), $b->hasPhoto(), $b->occurredAt] <=> [self::effectiveWeight($a, $preferences), $a->hasPhoto(), $a->occurredAt]);
-        $best = array_slice($candidates, 0, self::BEST_PER_HOUR);
-        $bestIds = array_map(static fn (FeedRow $row): string => $row->id, $best);
-        $leftovers = array_values(array_filter($others, static fn (FeedRow $row): bool => !in_array($row->id, $bestIds, true)));
-
-        $capped = array_map(fn (FeedRow $row): FeedCard => $this->single($row, FeedCard::REASON_BEST), $best);
-
-        // One group slot: a busy player wins over a puzzle group, the other goes into "more"
-        $group = $this->busyPlayer($hourKey, $leftovers) ?? $this->puzzleGroup($hourKey, $leftovers);
-
-        if ($group !== null) {
-            $capped[] = $group;
-            $groupIds = array_map(static fn (FeedRow $row): string => $row->id, $group->rows);
-            $leftovers = array_values(array_filter($leftovers, static fn (FeedRow $row): bool => !in_array($row->id, $groupIds, true)));
-        }
-
-        if ($leftovers !== []) {
-            $capped[] = new FeedCard(
-                type: FeedCard::MORE,
-                domId: 'feed-more-' . str_replace(' ', '-', $hourKey),
-                at: $leftovers[0]->occurredAt,
-                rows: $leftovers,
-                extra: ['hour' => $hourKey],
-            );
-        }
-
-        $cards = [...$personal, ...$standalone, ...$rare];
-        usort($cards, static fn (FeedCard $a, FeedCard $b): int => $b->at <=> $a->at);
-        usort($capped, static fn (FeedCard $a, FeedCard $b): int => self::cappedOrder($a) <=> self::cappedOrder($b));
-
-        return [...$cards, ...$capped];
-    }
 
     /**
      * An earlier day of the All chip: its highlights - rare, then big, then the best 3 photo finishes, then the viewer's
@@ -235,22 +124,7 @@ final class FeedAssembler
      */
     public static function effectiveWeight(FeedRow $row, FeedPreferences $preferences): int
     {
-        $facts = $row->facts;
-        $weight = $row->weight;
-
-        if ($preferences->isOn(FeedCardKind::Milestones) === false && ($facts->isMilestone() || $facts->firstOfPieces !== null)) {
-            $weight = $facts->puzzleRecord ? $weight : min($weight, FeedWeight::CARD);
-        }
-
-        if ($preferences->isOn(FeedCardKind::Records) === false && $facts->isRecordType()) {
-            $weight = $facts->isMilestone() && $preferences->isOn(FeedCardKind::Milestones) ? $weight : FeedWeight::PLAIN;
-        }
-
-        if ($preferences->isOn(FeedCardKind::Photos) && $row->hasPhoto()) {
-            $weight = max($weight, FeedWeight::CARD);
-        }
-
-        return $weight;
+        return FeedScore::effectiveWeight($row->facts, $row->weight, $row->hasPhoto(), $preferences);
     }
 
     /**
@@ -294,75 +168,5 @@ final class FeedAssembler
         };
 
         return new FeedCard(type: $type, domId: 'feed-card-' . $row->id, at: $row->occurredAt, row: $row, reason: $reason);
-    }
-
-    /**
-     * @param list<FeedRow> $leftovers
-     */
-    private function busyPlayer(string $hourKey, array $leftovers): null|FeedCard
-    {
-        $byActor = [];
-
-        foreach ($leftovers as $row) {
-            if ($row->actorId !== null && $row->actor?->isPrivate === false) {
-                $byActor[$row->actorId][] = $row;
-            }
-        }
-
-        uasort($byActor, static fn (array $a, array $b): int => count($b) <=> count($a));
-        $rows = reset($byActor);
-
-        if ($rows === false || count($rows) < self::BUSY_MIN_FINISHES) {
-            return null;
-        }
-
-        return new FeedCard(type: FeedCard::BUSY, domId: 'feed-busy-' . $rows[0]->id, at: $rows[0]->occurredAt, rows: $rows, extra: ['hour' => $hourKey]);
-    }
-
-    /**
-     * @param list<FeedRow> $leftovers
-     */
-    private function puzzleGroup(string $hourKey, array $leftovers): null|FeedCard
-    {
-        $byPuzzle = [];
-
-        foreach ($leftovers as $row) {
-            if ($row->puzzleId !== null) {
-                $byPuzzle[$row->puzzleId][] = $row;
-            }
-        }
-
-        $best = null;
-        $bestPeople = 0;
-
-        foreach ($byPuzzle as $rows) {
-            $people = FeedCard::peopleIn($rows);
-
-            if ($people >= self::GROUP_MIN_PEOPLE && $people > $bestPeople) {
-                $best = $rows;
-                $bestPeople = $people;
-            }
-        }
-
-        if ($best === null) {
-            return null;
-        }
-
-        return new FeedCard(
-            type: FeedCard::PUZZLE_GROUP,
-            domId: 'feed-group-' . str_replace(' ', '-', $hourKey) . '-' . $best[0]->puzzleId,
-            at: $best[0]->occurredAt,
-            rows: $best,
-            extra: ['hour' => $hourKey],
-        );
-    }
-
-    private static function cappedOrder(FeedCard $card): int
-    {
-        return match ($card->type) {
-            FeedCard::FINISH => 0,
-            FeedCard::BUSY, FeedCard::PUZZLE_GROUP => 1,
-            default => 2,
-        };
     }
 }

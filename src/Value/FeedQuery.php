@@ -33,6 +33,9 @@ readonly final class FeedQuery
         // Rows written after this feed_event id ("↑ N new"): ids are uuid7 made at write, so a row the async worker
         // writes late with an older moment still counts as new
         public null|string $writtenAfterId = null,
+        // Rows written up to this feed_event id (a page mark, uuid7): every page of one reading plans the same rows, and
+        // a row written later is only ever in "↑ N new" (docs/features/home-feed/ranking.md)
+        public null|string $upToId = null,
     ) {
     }
 }

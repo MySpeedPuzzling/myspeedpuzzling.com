@@ -65,7 +65,7 @@
     </div>
     <span class="hf-puzzle-meta">{{ 'home_feed.card.pieces_brand'|trans({'%pieces%': row.piecesCount|format_number, '%brand%': row.brandName ?? ''}) }}</span>
 
-    {{ include('home_feed/_facts.html.twig', {row: row}) }}
+    {{ include('home_feed/_facts.html.twig', {row: row, viewer_seconds: card.extra.viewer_seconds|default(null)}) }}
 
     {% if row.hasPhoto %}
         <div class="hf-photos hf-above{{ row.photos|length > 1 ? ' is-strip' }}" data-action="pointerdown->home-feed#stripStart click->home-feed#stripClick">

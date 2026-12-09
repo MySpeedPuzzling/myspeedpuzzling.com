@@ -1371,9 +1371,18 @@ $hf-card-radius: .875rem;
     min-height: 1px;
 }
 
-// Fixed height, below the fold: shown only after 300 ms of waiting
+// The next page's place is held from the start (the skeleton's height), so nothing below the list moves when the
+// skeleton or the page arrives; the next page is asked for 1.5 screens ahead, so it is usually in before it is seen.
+// The skeleton fades in only after 300 ms of waiting - never a pop
+.hf-next:not([data-manual="true"]) {
+    min-height: 112px;
+}
+
 .hf-skeleton {
-    display: none;
+    display: flex;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity .2s ease-in;
     flex-direction: column;
     gap: .5rem;
     width: 100%;
@@ -1395,7 +1404,14 @@ $hf-card-radius: .875rem;
 }
 
 .hf-next.is-loading .hf-skeleton {
-    display: flex;
+    visibility: visible;
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hf-skeleton {
+        transition: none;
+    }
 }
 
 // --- The ⋯ sheet and the toasts --------------------------------------------------------------------------------------

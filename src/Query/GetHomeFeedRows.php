@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use Nette\Utils\Json;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Results\HomeFeed\FeedCandidate;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedMember;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedRow;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
@@ -67,9 +68,11 @@ readonly final class GetHomeFeedRows
      * Newest first, with the read mark: a uuid7 made just before the statement ran (kept with a guest's cached rows) -
      * every row written after it is newer than this reading ("↑ N new", FeedQuery::$writtenAfterId)
      *
+     * @param bool $shareable a guest's read may come from the 30-second everyone layer (never for a range the planner
+     *                         chose - HomeFeedReader reads a planned page's rows live)
      * @return array{rows: list<FeedRow>, readMark: string}
      */
-    public function pageRead(FeedQuery $query): array
+    public function pageRead(FeedQuery $query, bool $shareable = true): array
     {
         [$where, $parameters] = $this->conditions($query);
         $columns = $this->columns($query);
@@ -93,7 +96,7 @@ SQL;
 
         $viewerId = self::uuidOrNull($query->viewerId);
         // The everyone layer: a guest with the default settings reads what every guest reads (30 s)
-        $cacheable = $viewerId === null && $query->preferences->isDefault();
+        $cacheable = $shareable && $viewerId === null && $query->preferences->isDefault();
         // `now` and `notBefore` move with the clock - the cache's 30-second window stands for them (the cursor and
         // the statement fix everything else)
         $read = $this->guestCache->read(
@@ -110,6 +113,100 @@ SQL;
             'rows' => array_map(fn (array $row): FeedRow => $this->hydrate($row, $viewerId), $read['rows']),
             'readMark' => $read['readMark'],
         ];
+    }
+
+    /**
+     * The All chip's window for the planner (docs/features/home-feed/ranking.md): every row the reading may show, with
+     * the same conditions as pageRead() (privacy, settings, chip) but only the narrow columns that decide whether and
+     * where a row gets a card - no names, avatars, photos or members. Newest first. The read mark is `$query->upToId`
+     * (made by the caller just before), or for a guest's first page the one the 30-second everyone layer was read with.
+     *
+     * @param bool $firstPage only a guest's first page may share the everyone layer: next pages plan exactly the rows of
+     *                        their own page mark
+     * @return array{rows: list<FeedCandidate>, readMark: string}
+     */
+    public function candidates(FeedQuery $query, bool $firstPage): array
+    {
+        [$where, $parameters] = $this->conditions($query);
+        $viewerId = self::uuidOrNull($query->viewerId);
+        $photoShown = $this->photoShownSql($viewerId);
+        $photosOn = $query->preferences->isOn(FeedCardKind::Photos) ? 'true' : 'false';
+
+        $sql = <<<SQL
+SELECT
+    fe.id,
+    fe.kind,
+    fe.occurred_at,
+    fe.weight,
+    fe.facts,
+    fe.actor_id,
+    fe.participant_ids,
+    fe.actor_country,
+    fe.pieces_count,
+    {$this->privateProfileAccess->sqlIsPrivate('actor')} AS actor_private,
+    p.id AS puzzle_id,
+    pst.seconds_to_solve,
+    CASE WHEN pst.team IS NOT NULL THEN GREATEST(COALESCE(pst.puzzlers_count, 1), 1) ELSE 1 END AS people,
+    ({$photosOn} AND pst.id IS NOT NULL AND pst.finished_puzzle_photo IS NOT NULL AND {$photoShown}) AS has_photo,
+    pst.competition_id IS NOT NULL AS at_event
+FROM feed_event fe
+LEFT JOIN player actor ON actor.id = fe.actor_id
+LEFT JOIN puzzle_solving_time pst ON pst.id = fe.solving_time_id
+LEFT JOIN sell_swap_list_item ssli ON ssli.id = fe.listing_id
+LEFT JOIN competition_round cr ON cr.id = fe.competition_round_id
+LEFT JOIN puzzle p ON p.id = COALESCE(pst.puzzle_id, ssli.puzzle_id)
+LEFT JOIN competition c ON c.id = fe.competition_id
+LEFT JOIN competition_series cs ON cs.id = COALESCE(c.series_id, pst.competition_series_id)
+WHERE {$where}
+ORDER BY fe.occurred_at DESC, fe.id DESC
+LIMIT :limit
+SQL;
+
+        $parameters['limit'] = $query->limit;
+        $readMark = $query->upToId ?? Uuid::uuid7()->toString();
+        $cacheable = $firstPage && $viewerId === null && $query->preferences->isDefault();
+        // A guest's first page reads what every guest read in the last 30 s - with the mark it was read with
+        $read = $this->guestCache->read(
+            $cacheable,
+            $sql,
+            array_diff_key($parameters, ['now' => true, 'notBefore' => true, 'upToId' => true]),
+            fn (): array => [
+                'readMark' => $readMark,
+                'rows' => $this->database->executeQuery($sql, $parameters)->fetchAllAssociative(),
+            ],
+        );
+
+        $utc = new DateTimeZone('UTC');
+        $rows = [];
+
+        foreach ($read['rows'] as $row) {
+            /** @var array{id: string, kind: string, occurred_at: string, weight: int|string, facts: string, actor_id: null|string, participant_ids: string, actor_country: null|string, pieces_count: null|int|string, actor_private: null|bool, puzzle_id: null|string, seconds_to_solve: null|int|string, people: int|string, has_photo: null|bool, at_event: bool} $row */
+            /** @var array<mixed> $facts */
+            $facts = Json::decode($row['facts'], forceArrays: true);
+            /** @var list<string> $participants */
+            $participants = Json::decode($row['participant_ids'], forceArrays: true);
+
+            $rows[] = new FeedCandidate(
+                id: $row['id'],
+                kind: FeedEventKind::from($row['kind']),
+                occurredAt: new DateTimeImmutable($row['occurred_at'], $utc),
+                weight: (int) $row['weight'],
+                facts: FeedFacts::fromArray($facts),
+                actorId: $row['actor_id'] !== null ? strtolower($row['actor_id']) : null,
+                // A private viewer's own rows are theirs: never masked for them
+                actorMasked: $row['actor_private'] === true && $row['actor_id'] !== $viewerId,
+                participantIds: array_map('strtolower', $participants),
+                actorCountry: $row['actor_country'] !== null ? strtolower($row['actor_country']) : null,
+                piecesCount: $row['pieces_count'] !== null ? (int) $row['pieces_count'] : null,
+                puzzleId: $row['puzzle_id'],
+                seconds: $row['seconds_to_solve'] !== null ? (int) $row['seconds_to_solve'] : null,
+                people: (int) $row['people'],
+                hasPhoto: $row['has_photo'] === true,
+                atEvent: $row['at_event'],
+            );
+        }
+
+        return ['rows' => $rows, 'readMark' => $read['readMark']];
     }
 
     /**
@@ -224,6 +321,11 @@ SQL;
         if ($query->writtenAfterId !== null && Uuid::isValid($query->writtenAfterId)) {
             $where[] = 'fe.id > CAST(:writtenAfterId AS UUID)';
             $parameters['writtenAfterId'] = strtolower($query->writtenAfterId);
+        }
+
+        if ($query->upToId !== null && Uuid::isValid($query->upToId)) {
+            $where[] = 'fe.id <= CAST(:upToId AS UUID)';
+            $parameters['upToId'] = strtolower($query->upToId);
         }
 
         $own = $viewerId !== null ? self::participantsOverlap([$viewerId]) : 'false';

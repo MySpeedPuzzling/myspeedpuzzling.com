@@ -1,4 +1,5 @@
-{# The fact line - the card's point, wraps and is never cut (D-design 14). `row`: FeedRow. Ranks as "#3 of 214" (no
+{# The fact line - the card's point, wraps and is never cut (D-design 14). `row`: FeedRow; `viewer_seconds` (optional):
+   the viewer's own best on this puzzle - "You: 41:12", a fact, no faster/slower words (docs/features/home-feed/ranking.md). Ranks as "#3 of 214" (no
    ordinals to translate); counts through format_number. The result's own pills come first (1st try, Unboxed -
    _result_pill.html.twig), then the facts as icon + grey text, a coral icon on a win (docs/features/result-badges.md). #}
 {%- set facts = row.facts -%}
@@ -26,6 +27,13 @@
 {%- endif -%}
 {%- if facts.nthOfBrand is not null and row.brandName is not null -%}
     {%- set parts = parts|merge([{icon: 'bi-collection', text: 'home_feed.fact.nth_of_brand'|trans({'%n%': facts.nthOfBrand|format_number, '%brand%': row.brandName}), win: false}]) -%}
+{%- endif -%}
+{#- A new puzzler's first result (the actor is public: a masked row has no first-result card) -#}
+{%- if facts.firstResult and row.actor is not null and not row.actor.isPrivate -%}
+    {%- set parts = parts|merge([{icon: 'bi-emoji-smile', text: 'home_feed.fact.first_result'|trans, win: false}]) -%}
+{%- endif -%}
+{%- if viewer_seconds|default(null) is not null -%}
+    {%- set parts = parts|merge([{icon: 'bi-person', text: 'home_feed.fact.your_time'|trans({'%time%': home_feed_delta(viewer_seconds)}), win: false}]) -%}
 {%- endif -%}
 {%- if facts.firstTry or facts.unboxed or parts is not empty -%}
     <p class="hf-facts">

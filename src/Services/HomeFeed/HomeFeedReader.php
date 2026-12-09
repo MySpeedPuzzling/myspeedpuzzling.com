@@ -7,10 +7,16 @@ namespace SpeedPuzzling\Web\Services\HomeFeed;
 use DateTimeImmutable;
 use DateTimeZone;
 use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetBeatYourTime;
+use SpeedPuzzling\Web\Query\GetFeedViewerSets;
 use SpeedPuzzling\Web\Query\GetHomeFeedRows;
+use SpeedPuzzling\Web\Results\HomeFeed\FeedCandidate;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedCard;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPage;
+use SpeedPuzzling\Web\Results\HomeFeed\FeedPlanContext;
+use SpeedPuzzling\Web\Results\HomeFeed\FeedPlannedCard;
+use SpeedPuzzling\Web\Results\HomeFeed\FeedViewerSets;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPreferences;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedRow;
 use SpeedPuzzling\Web\Results\PlayerProfile;
@@ -25,8 +31,12 @@ use SpeedPuzzling\Web\Value\TimezoneIdentifier;
  * (GetHomeFeedRows), "Someone was faster than you" on the first All page, the assembler, the single caught-up marker
  * and where the next page starts.
  *
- * The All chip reads the last 24 hours in slices of whole hours (≤ 400 rows, ≤ ~25 cards), then one earlier day per page
- * as highlights; every other chip reads 25 rows a page, at most 30 days back (Following) or the whole 90-day log.
+ * The All chip plans its last 24 hours ("Balanced", docs/features/home-feed/ranking.md): the window's narrow rows
+ * (GetHomeFeedRows::candidates()), the viewer's own lists (GetFeedViewerSets) and the planner (FeedPlanner, PHP only),
+ * then the page's rows in full for its cards (GetHomeFeedRows::pageRead()). A page takes whole 2-hour blocks until it
+ * holds about 25 cards; its cursor keeps the block edge and the page mark, so every page plans the same rows. Then one
+ * earlier day per page as highlights; every other chip reads 25 rows a page, at most 30 days back (Following) or the
+ * whole 90-day log.
  */
 readonly final class HomeFeedReader
 {
@@ -40,11 +50,17 @@ readonly final class HomeFeedReader
     // The pill counts up to this many and then says "99+"
     public const int NEW_COUNT_CAP = 100;
     private const string LAST_ID = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
+    private const string FIRST_ID = '00000000-0000-0000-0000-000000000000';
+    // The busiest 24 hours held 1,830 rows - the window is read whole
+    private const int WINDOW_ROWS = 5000;
 
     public function __construct(
         private GetHomeFeedRows $getHomeFeedRows,
         private GetBeatYourTime $getBeatYourTime,
         private FeedAssembler $assembler,
+        private FeedPlanner $planner,
+        private GetFeedViewerSets $getFeedViewerSets,
+        private FeedCountryBaseline $countryBaseline,
         private ClockInterface $clock,
     ) {
     }
@@ -72,8 +88,10 @@ readonly final class HomeFeedReader
 
         $dayAgo = $now->modify('-' . self::RECENT_HOURS . ' hours');
 
-        if ($cursor === null || $cursor->occurredAt > $dayAgo) {
-            return $this->recentPage($viewer, $cursor, $preferences, $followedIds, $seenUntil, $now, $dayAgo, $markerSettled);
+        // A planned page's cursor carries its page mark; one without it is an earlier day (or a tab from before the
+        // ranking, whose cursor still lies within the day: planned again from a fresh mark, under its moment)
+        if ($cursor === null || $cursor->pageMark !== null || $cursor->occurredAt > $dayAgo) {
+            return $this->recentPage($viewer, $cursor, $preferences, $followedIds, $seenUntil, $now, $markerSettled);
         }
 
         return $this->earlierDayPage($viewer, $cursor, $preferences, $followedIds, $now);
@@ -88,49 +106,67 @@ readonly final class HomeFeedReader
     }
 
     /**
-     * The cards of the rows newer than `$after`, put on top when the pill is tapped - the same reading as newerCount()
+     * The cards of the rows newer than `$after`, put on top when the pill is tapped - the same reading as newerCount().
+     * The All chip plans only those rows, as a block of their own: the list below never changes (Jan's rule) and every
+     * counted row is in it exactly once (a card, its block's group or its own "N more").
      */
     public function newerPage(null|PlayerProfile $viewer, FeedChip $chip, FeedCursor $after, FeedPreferences $preferences): FeedPage
     {
-        $read = $this->getHomeFeedRows->pageRead($this->newerQuery($viewer, $chip, $preferences, $after, self::SLICE_ROWS));
-        $rows = $read['rows'];
         $followedIds = $viewer !== null ? array_values(array_map('strtolower', $viewer->favoritePlayers)) : [];
+        $now = $this->clock->now();
 
-        $cards = $chip === FeedChip::All
-            ? $this->assembler->recent($rows, $viewer?->playerId, $followedIds, $preferences, false)['cards']
-            : $this->assembler->plain($rows, $viewer?->playerId, $followedIds, $chip);
+        if ($chip !== FeedChip::All) {
+            $read = $this->getHomeFeedRows->pageRead($this->newerQuery($viewer, $chip, $preferences, $after, self::SLICE_ROWS), shareable: false);
+            $cards = $this->assembler->plain($read['rows'], $viewer?->playerId, $followedIds, $chip);
 
-        return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($rows[0] ?? null, $this->clock->now(), $read['readMark']));
+            return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($read['rows'][0] ?? null, $now, $read['readMark']));
+        }
+
+        $mark = Uuid::uuid7()->toString();
+        $query = self::withMark($this->newerQuery($viewer, $chip, $preferences, $after, self::WINDOW_ROWS), $mark);
+        $candidates = $this->getHomeFeedRows->candidates($query, firstPage: false)['rows'];
+        $context = $this->planContext($viewer, $preferences, $followedIds, null);
+        $cards = $this->hydrate($this->planner->plan($candidates, $context)->all(), $query, null, $context);
+
+        return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($candidates[0] ?? null, $now, $mark));
     }
 
     /**
+     * The All chip's 24 hours, planned: the window anchored at the page mark (the first page makes it, the next pages
+     * carry it), whole 2-hour blocks from the cursor's edge until about 25 cards
+     *
      * @param list<string> $followedIds
      */
-    private function recentPage(null|PlayerProfile $viewer, null|FeedCursor $cursor, FeedPreferences $preferences, array $followedIds, null|DateTimeImmutable $seenUntil, DateTimeImmutable $now, DateTimeImmutable $dayAgo, bool $markerSettled): FeedPage
+    private function recentPage(null|PlayerProfile $viewer, null|FeedCursor $cursor, FeedPreferences $preferences, array $followedIds, null|DateTimeImmutable $seenUntil, DateTimeImmutable $now, bool $markerSettled): FeedPage
     {
-        $read = $this->getHomeFeedRows->pageRead($this->query($viewer, FeedChip::All, $preferences, $cursor, null, $dayAgo, self::SLICE_ROWS));
-        $rows = $read['rows'];
-        $sliceWasFull = count($rows) >= self::SLICE_ROWS;
-        $assembled = $this->assembler->recent($rows, $viewer?->playerId, $followedIds, $preferences, $sliceWasFull);
-        $cards = $assembled['cards'];
-        $lastRow = $assembled['lastRow'];
-        $reachedDayEdge = $lastRow === null || ($sliceWasFull === false && $lastRow === end($rows));
+        $mark = $this->pageMark($cursor, $now);
+        $read = $this->getHomeFeedRows->candidates($this->windowQuery($viewer, $preferences, $mark), firstPage: $cursor === null);
+        $candidates = $read['rows'];
+        // A guest's first page may come from the everyone layer, read a few seconds before with its own mark
+        $mark = $read['readMark'];
+        $query = $this->windowQuery($viewer, $preferences, $mark);
+        $windowStart = $query->notBefore;
 
-        // The one caught-up marker (D-merge), before the beat cards join (they are no rows of the slice). A viewer seen
-        // within the day has it where they left off, on whichever page that falls; else (or when every row of the day
-        // was newer than the mark) it closes the day where the feed crosses 24 hours. Once settled, never again.
-        $seenWithinDay = $seenUntil !== null && $seenUntil > $dayAgo;
+        // The seen mark splits the list only while it lies within the window, and until the marker is placed
+        $seenWithinDay = $seenUntil !== null && $seenUntil > $windowStart;
+        $context = $this->planContext($viewer, $preferences, $followedIds, $markerSettled === false && $seenWithinDay ? $seenUntil : null);
+        $page = $this->planner->plan($candidates, $context)->page($cursor?->occurredAt, FeedAssembler::CARDS_PER_PAGE);
+        $cards = $this->hydrate($page['cards'], $query, $cursor?->occurredAt, $context);
+        $reachedDayEdge = $page['more'] === false;
 
         // Nothing came after the seen mark (the viewer's own rows aside - they know them): the page opens with "Nothing
         // new since your last visit" and has no marker at all - not under the viewer's own new card, and not under
         // cards a later "↑ N new" puts on top (the controller then reads with seen=done)
         $nothingNew = $cursor === null && $viewer !== null && $seenWithinDay
-            && self::hasRowsAfter($rows, $seenUntil, $viewer->playerId) === false;
+            && self::hasRowsAfter($candidates, $seenUntil, $viewer->playerId) === false;
 
         if ($nothingNew) {
             $markerSettled = true;
         }
 
+        // The one caught-up marker (D-merge), before the beat cards join (they are no rows of the window): between the
+        // part new since the seen mark and the part seen before, on whichever page that falls; else (or when every row
+        // of the day was newer than the mark) it closes the day where the feed crosses 24 hours. Once settled, never again
         if ($markerSettled === false && $seenWithinDay) {
             $placed = $this->assembler->placeSeenMarker($cards, $seenUntil, $cursor === null);
             $cards = $placed['cards'];
@@ -139,7 +175,7 @@ readonly final class HomeFeedReader
 
         if ($markerSettled === false && $reachedDayEdge) {
             if ($seenWithinDay === false) {
-                $cards[] = new FeedCard(type: FeedCard::CAUGHT_UP, domId: 'feed-caught-up', at: $dayAgo, extra: ['seen' => false]);
+                $cards[] = new FeedCard(type: FeedCard::CAUGHT_UP, domId: 'feed-caught-up', at: $windowStart, extra: ['seen' => false]);
             } elseif ($cards !== [] || $cursor !== null) {
                 $cards[] = new FeedCard(type: FeedCard::CAUGHT_UP, domId: 'feed-caught-up', at: $seenUntil, extra: ['seen' => true]);
             }
@@ -151,26 +187,189 @@ readonly final class HomeFeedReader
             $cards = $this->withBeatCards($cards, $viewer, $preferences);
         }
 
-        $topCursor = $cursor === null ? self::topCursor($rows[0] ?? null, $now, $read['readMark']) : null;
-
-        if ($reachedDayEdge === false) {
-            return new FeedPage(cards: $cards, nextCursor: self::cursorOf($lastRow), topCursor: $topCursor, markerSettled: $markerSettled, nothingNew: $nothingNew);
-        }
-
         return new FeedPage(
             cards: $cards,
-            nextCursor: new FeedCursor($dayAgo, self::LAST_ID),
-            topCursor: $topCursor,
+            // The next page starts at the block edge where this one ended, with the same mark; after the window, the
+            // earlier days
+            nextCursor: $reachedDayEdge || $page['bottom'] === null
+                ? new FeedCursor($windowStart, self::LAST_ID)
+                : new FeedCursor($page['bottom'], self::FIRST_ID, $mark),
+            topCursor: $cursor === null ? self::topCursor($candidates[0] ?? null, $now, $mark) : null,
             markerSettled: $markerSettled,
             nothingNew: $nothingNew,
         );
     }
 
     /**
+     * The All chip's window of one reading: the 24 hours up to the page mark's moment (or the clock's, if earlier -
+     * the mark is made from the system time, the clock may be frozen in tests), rows written up to the mark
+     */
+    private function windowQuery(null|PlayerProfile $viewer, FeedPreferences $preferences, string $mark): FeedQuery
+    {
+        $anchor = min(self::momentOf($mark), $this->clock->now());
+        $query = $this->query($viewer, FeedChip::All, $preferences, null, null, $anchor->modify('-' . self::RECENT_HOURS . ' hours'), self::WINDOW_ROWS);
+
+        return self::withMark($query, $mark);
+    }
+
+    /**
+     * The page mark of a reading: the cursor's (a next page), else a new uuid7 made now - just before the window is
+     * read. A mark that is no uuid7 or older than a week (a made-up or stale cursor) gives a fresh one; one from the
+     * future anchors at the clock (windowQuery()).
+     */
+    private function pageMark(null|FeedCursor $cursor, DateTimeImmutable $now): string
+    {
+        $mark = $cursor?->pageMark;
+
+        if ($mark !== null && $mark[14] === '7' && self::momentOf($mark) >= $now->modify('-7 days')) {
+            return $mark;
+        }
+
+        return Uuid::uuid7()->toString();
+    }
+
+    /**
+     * The moment a uuid7 was made (its first 48 bits: unix milliseconds)
+     */
+    private static function momentOf(string $uuid7): DateTimeImmutable
+    {
+        $milliseconds = (int) hexdec(substr(str_replace('-', '', $uuid7), 0, 12));
+
+        return (new DateTimeImmutable('@' . intdiv($milliseconds, 1000)))->setTimezone(new DateTimeZone('UTC'));
+    }
+
+    private static function withMark(FeedQuery $query, string $mark): FeedQuery
+    {
+        return new FeedQuery(
+            viewerId: $query->viewerId,
+            viewerCountry: $query->viewerCountry,
+            followedIds: $query->followedIds,
+            chip: $query->chip,
+            preferences: $query->preferences,
+            before: $query->before,
+            after: $query->after,
+            notBefore: $query->notBefore,
+            limit: $query->limit,
+            highlightsOnly: $query->highlightsOnly,
+            writtenAfterId: $query->writtenAfterId,
+            upToId: $mark,
+        );
+    }
+
+    /**
+     * @param list<string> $followedIds
+     */
+    private function planContext(null|PlayerProfile $viewer, FeedPreferences $preferences, array $followedIds, null|DateTimeImmutable $seenUntil): FeedPlanContext
+    {
+        $baseline = $this->countryBaseline->get();
+
+        return new FeedPlanContext(
+            viewerId: $viewer !== null ? strtolower($viewer->playerId) : null,
+            followedIds: array_fill_keys($followedIds, true),
+            viewerCountry: $viewer?->country !== null ? strtolower($viewer->country) : null,
+            sets: $viewer !== null ? $this->getFeedViewerSets->forViewer($viewer->playerId) : new FeedViewerSets(),
+            preferences: $preferences,
+            seenUntil: $seenUntil,
+            rareCountries: $baseline['rare'],
+            bigCountries: $baseline['big'],
+        );
+    }
+
+    /**
+     * The planned cards with their rows read in full: the page's time range in one statement, live - privacy is checked
+     * again, so a block made since the plan applies at once. A row gone since drops out of its card; an empty card goes.
+     *
+     * @param list<FeedPlannedCard> $planned in reading order
+     * @return list<FeedCard>
+     */
+    private function hydrate(array $planned, FeedQuery $query, null|DateTimeImmutable $top, FeedPlanContext $context): array
+    {
+        if ($planned === []) {
+            return [];
+        }
+
+        $oldest = min(array_map(static fn (FeedPlannedCard $card): int => min($card->blockStart->getTimestamp(), $card->at->getTimestamp()), $planned));
+        $range = new FeedQuery(
+            viewerId: $query->viewerId,
+            viewerCountry: $query->viewerCountry,
+            followedIds: $query->followedIds,
+            chip: $query->chip,
+            preferences: $query->preferences,
+            before: $top !== null ? new FeedCursor($top, self::FIRST_ID) : null,
+            after: null,
+            notBefore: max($query->notBefore, (new DateTimeImmutable('@' . $oldest))->setTimezone(new DateTimeZone('UTC'))),
+            limit: self::WINDOW_ROWS,
+            writtenAfterId: $query->writtenAfterId,
+            upToId: $query->upToId,
+        );
+
+        $rows = [];
+
+        foreach ($this->getHomeFeedRows->pageRead($range, shareable: false)['rows'] as $row) {
+            $rows[$row->id] = $row;
+        }
+
+        $cards = [];
+
+        foreach ($planned as $card) {
+            $cardRows = [];
+
+            foreach ($card->rowIds as $id) {
+                if (isset($rows[$id])) {
+                    $cardRows[] = $rows[$id];
+                }
+            }
+
+            if ($cardRows === []) {
+                continue;
+            }
+
+            $first = $cardRows[0];
+
+            if (in_array($card->type, [FeedCard::FINISH, FeedCard::LISTING, FeedCard::ROUND_RESULTS], true)) {
+                // "You: 41:12" - the viewer's own best on a puzzle they solved, on somebody else's finish
+                $viewerSeconds = $card->type === FeedCard::FINISH && $context->viewerId !== null && $first->involves($context->viewerId) === false
+                    ? $context->sets->bestSecondsOn($first->puzzleId)
+                    : null;
+
+                $cards[] = new FeedCard(
+                    type: $card->type,
+                    domId: 'feed-card-' . $first->id,
+                    at: $first->occurredAt,
+                    row: $first,
+                    reason: $card->reason,
+                    extra: $viewerSeconds !== null ? ['viewer_seconds' => $viewerSeconds] : [],
+                );
+
+                continue;
+            }
+
+            // A busy card names its player: one who turned private since the plan becomes "N more"
+            $type = $card->type === FeedCard::BUSY && ($first->actor === null || $first->actor->isPrivate) ? FeedCard::MORE : $card->type;
+
+            $cards[] = new FeedCard(
+                type: $type,
+                // The first row's id: every row is in one card only, so the id is unique in the list and in "↑ N new"
+                domId: match ($type) {
+                    FeedCard::BUSY => 'feed-busy-',
+                    FeedCard::PUZZLE_GROUP => 'feed-group-',
+                    default => 'feed-more-',
+                } . $first->id,
+                at: $first->occurredAt,
+                rows: $cardRows,
+                reason: $type === FeedCard::MORE ? '' : $card->reason,
+                extra: ['span' => FeedPlanner::BLOCK_SECONDS],
+            );
+        }
+
+        return $cards;
+    }
+
+    /**
      * Whether a row of the slice (newest first) came after the seen mark and is somebody else's - the viewer's own
      * finish logged since is no news to them
      *
-     * @param list<FeedRow> $rows
+     * @param list<FeedCandidate> $rows
      */
     private static function hasRowsAfter(array $rows, DateTimeImmutable $seenUntil, string $viewerId): bool
     {
@@ -339,7 +538,7 @@ readonly final class HomeFeedReader
      * uuid7 made just before the rows were read (GetHomeFeedRows::pageRead(), kept with a guest's cached rows), so
      * "↑ N new" counts exactly the rows written after them
      */
-    private static function topCursor(null|FeedRow $first, DateTimeImmutable $now, string $readMark): FeedCursor
+    private static function topCursor(null|FeedRow|FeedCandidate $first, DateTimeImmutable $now, string $readMark): FeedCursor
     {
         return new FeedCursor($first->occurredAt ?? $now, $readMark);
     }

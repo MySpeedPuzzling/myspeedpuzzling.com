@@ -29,6 +29,7 @@ readonly final class HomeFeedView
         private FeedSettingsProvider $settingsProvider,
         private GetHomeFeedRows $getHomeFeedRows,
         private ClockInterface $clock,
+        private FeedStatsRecorder $statsRecorder,
     ) {
     }
 
@@ -44,6 +45,13 @@ readonly final class HomeFeedView
 
         // Nothing new: the calm line instead of the "Since" one (never both), and no count statement for it
         $nothingNew = $chip === FeedChip::All && $page->nothingNew;
+
+        $this->statsRecorder->count($chip->value, 'chip_view');
+        $this->statsRecorder->page($chip, $page, 1);
+
+        if ($chip === FeedChip::All) {
+            $this->statsRecorder->visit($viewer !== null, $seenUntil, $this->clock->now());
+        }
 
         return [
             'feed_page' => $page,
@@ -68,7 +76,26 @@ readonly final class HomeFeedView
         $markerSettled = $seen === self::SEEN_SETTLED;
         $seenUntil = is_string($seen) && ctype_digit($seen) ? (new DateTimeImmutable('@' . $seen))->setTimezone(new DateTimeZone('UTC')) : null;
 
-        return $this->reader->page($viewer, $chip, $cursor, $preferences, $seenUntil, $markerSettled);
+        $page = $this->reader->page($viewer, $chip, $cursor, $preferences, $seenUntil, $markerSettled);
+
+        // A chip switch reads from the top (no cursor); a next page says how deep the reader is
+        if ($cursor === null) {
+            $this->statsRecorder->count($chip->value, 'chip_view');
+        }
+
+        $this->statsRecorder->page($chip, $page, $cursor === null ? 1 : self::pageNumber($request));
+
+        return $page;
+    }
+
+    /**
+     * The number of a next page (`?page=`, set by the page before - only for the feed's statistics)
+     */
+    public static function pageNumber(Request $request): int
+    {
+        $page = $request->query->get('page');
+
+        return is_string($page) && ctype_digit($page) ? min(99, max(1, (int) $page)) : 1;
     }
 
     /**

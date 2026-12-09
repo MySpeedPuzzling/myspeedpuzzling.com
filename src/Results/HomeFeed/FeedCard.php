@@ -33,6 +33,8 @@ readonly final class FeedCard
     public const string REASON_RARE = 'rare';
     public const string REASON_BEST = 'best';
     public const string REASON_CHIP = 'chip';
+    // A new puzzler's first result (FeedPlanner, at most one per 2-hour block)
+    public const string REASON_NEW_PUZZLER = 'new_puzzler';
 
     /**
      * @param list<FeedRow> $rows a group card's finishes

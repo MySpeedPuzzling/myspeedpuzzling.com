@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\HomeFeed;
+
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Query\GetPlayerProfile;
+use SpeedPuzzling\Web\Results\HomeFeed\FeedCard;
+use SpeedPuzzling\Web\Results\HomeFeed\FeedPage;
+use SpeedPuzzling\Web\Results\HomeFeed\FeedPreferences;
+use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Tests\TestingViewer;
+use SpeedPuzzling\Web\Value\FeedChip;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * The All chip's "Balanced" ranking end to end (docs/features/home-feed/ranking.md): pages end at fixed time edges and
+ * share one page mark - pages 1..n hold every row of the day once; a row written between two pages is on no later page
+ * but in "↑ N new", which brings exactly the rows it counted as a block of its own; the viewer's own best time on a
+ * puzzle they solved ("You: 41:12") and a new puzzler's first result on the cards.
+ */
+final class HomeFeedRankingTest extends WebTestCase
+{
+    use HomeFeedSeeding;
+    use OverridesFeatureFlagEnv;
+
+    private const string VIEWER = PlayerFixture::PLAYER_REGULAR;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->overrideFeatureFlagEnv('HOME_FEED', true);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreFeatureFlagEnv();
+
+        parent::tearDown();
+    }
+
+    public function testPagesHoldEveryRowOnceAndALateRowOnlyComesAsNew(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        /** @var list<string> $puzzles */
+        $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle ORDER BY id LIMIT 40');
+
+        // The viewer's own 30 finishes 47 minutes apart (each its own card - no session) and others' between them
+        for ($i = 0; $i < 30; $i++) {
+            self::insertFeedTime($container, self::VIEWER, $puzzles[$i], 3000 + $i, 5 + 47 * $i);
+            self::insertFeedTime($container, [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE][$i % 2], $puzzles[$i + 5], 2500 + $i, 20 + 47 * $i);
+        }
+
+        self::backfillHomeFeed($container);
+        TestingViewer::signIn($container, self::VIEWER);
+        $viewer = $container->get(GetPlayerProfile::class)->byId(self::VIEWER);
+        $reader = $container->get(HomeFeedReader::class);
+        $preferences = new FeedPreferences();
+
+        $first = $reader->page($viewer, FeedChip::All, null, $preferences, null);
+        self::assertNotNull($first->nextCursor);
+        self::assertNotNull($first->nextCursor->pageMark, 'A planned page carries its page mark');
+        self::assertSame(0, $first->nextCursor->occurredAt->getTimestamp() % 7200, 'A page ends at a 2-hour block edge');
+        self::assertNotNull($first->topCursor);
+
+        // A row written after page 1 was read, with a moment deep inside the day: never on a later page
+        $late = self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzles[39], 2222, 60 * 20);
+        self::backfillHomeFeed($container);
+        /** @var string $lateEvent */
+        $lateEvent = $database->fetchOne('SELECT id FROM feed_event WHERE solving_time_id = :id', ['id' => $late]);
+
+        $seen = self::rowIds($first);
+        $pages = 1;
+        $cursor = $first->nextCursor;
+
+        while ($cursor !== null && $cursor->pageMark !== null && $pages < 20) {
+            $page = $reader->page($viewer, FeedChip::All, $cursor, $preferences, null);
+            $ids = self::rowIds($page);
+            self::assertSame([], array_values(array_intersect($ids, $seen)), 'A row on two pages');
+            self::assertNotContains($lateEvent, $ids, 'A row written after page 1 slipped into page ' . ($pages + 1));
+            $seen = [...$seen, ...$ids];
+            $cursor = $page->nextCursor;
+            $pages++;
+        }
+
+        self::assertGreaterThan(1, $pages, 'The fixture fits one page - nothing paged');
+        /** @var list<string> $day */
+        $day = $database->fetchFirstColumn(
+            "SELECT id FROM feed_event WHERE kind = 'finish' AND occurred_at >= " . TestClock::SQL_NOW . " - INTERVAL '24 hours' AND id <> :late",
+            ['late' => $lateEvent],
+        );
+        self::assertEqualsCanonicalizing($day, $seen, 'Pages 1..n are not the day, each row once');
+
+        // "↑ N new": counted, and brought as a block of its own with exactly the counted rows
+        self::assertSame(1, $reader->newerCount($viewer, FeedChip::All, $first->topCursor, $preferences));
+        $new = $reader->newerPage($viewer, FeedChip::All, $first->topCursor, $preferences);
+        self::assertSame([$lateEvent], self::rowIds($new));
+        self::assertNotSame($first->topCursor->id, $new->topCursor?->id, 'The pill moves the top');
+
+        TestingViewer::signOut($container);
+    }
+
+    public function testYourOwnTimeAndANewPuzzlerOnTheCards(): void
+    {
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        /** @var string $puzzle */
+        $puzzle = $database->fetchOne('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) ORDER BY id LIMIT 1');
+        /** @var string $other */
+        $other = $database->fetchOne('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) ORDER BY id OFFSET 1 LIMIT 1');
+
+        // The viewer solved the puzzle in 41:12 three days ago; a player they follow finishes it now (always a card)
+        self::insertFeedTime($container, self::VIEWER, $puzzle, 2472, 60 * 24 * 3);
+        self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzle, 2300, 30);
+        $database->executeStatement('UPDATE player SET favorite_players = :ids WHERE id = :id', ['ids' => json_encode([PlayerFixture::PLAYER_ADMIN]), 'id' => self::VIEWER]);
+        // Somebody's first result ever (written so since the ranking: the first_result fact)
+        $newcomer = self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_STRIPE, $other, 3600, 50);
+        self::backfillHomeFeed($container);
+        $database->executeStatement("UPDATE feed_event SET facts = facts || '{\"first_result\": true}'::jsonb WHERE solving_time_id = :id", ['id' => $newcomer]);
+
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+        $html = (string) $browser->getResponse()->getContent();
+
+        self::assertStringContainsString('You: 41:12', $html, 'No "You: 41:12" on a puzzle the viewer solved');
+        self::assertSame(1, substr_count($html, 'You: 41:12'), 'Only on the card of the puzzle they solved');
+        self::assertStringContainsString('New puzzler · first puzzle logged', $html);
+        self::assertGreaterThan(0, $crawler->filter('#home-feed article.hf-card')->count());
+
+        // A guest sees the new puzzler, never anybody's own time
+        $browser->getCookieJar()->clear();
+        $browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('You: ', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function rowIds(FeedPage $page): array
+    {
+        $ids = [];
+
+        foreach ($page->cards as $card) {
+            if ($card->type === FeedCard::BEAT || $card->type === FeedCard::BEAT_MORE) {
+                continue;
+            }
+
+            foreach ($card->row !== null ? [$card->row] : $card->rows as $row) {
+                $ids[] = $row->id;
+            }
+        }
+
+        return $ids;
+    }
+}

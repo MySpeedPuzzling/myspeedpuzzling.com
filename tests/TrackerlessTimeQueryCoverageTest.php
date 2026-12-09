@@ -42,6 +42,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'MessageHandler/ReweighFeedEventsHandler.php' => self::WRITE . ' Recomputes the stored weight of existing feed rows (finish rows exist for tracked results only).',
         'MessageHandler/RecordRoundResultsInFeedWhenPublished.php' => self::COUNTS,
         'Query/GetBeatYourTime.php' => self::SOLO . ' Both sides are solo results of a player (`player_id = :viewerId`, an inner join on the other player).',
+        'Query/GetFeedViewerSets.php' => self::OWN . ' The viewer\'s own puzzles, partners, wishlist and collection for Home\'s ranking.',
         'ConsoleCommands/RecalculatePuzzleStatisticsConsoleCommand.php' => self::BACKGROUND,
         'ConsoleCommands/WarmupImgproxyCacheConsoleCommand.php' => self::BACKGROUND,
         'Controller/EditTimeController.php' => 'Only the edit form\'s name contains the table\'s name - no query.',

@@ -36,6 +36,8 @@ readonly final class FeedFacts
         public null|int $firstOfPieces = null,
         // Round results: how many results were published
         public null|int $resultsCount = null,
+        // The actor's first result ever (a new puzzler) - written since 2026-12-09, older rows never carry it
+        public bool $firstResult = false,
     ) {
     }
 
@@ -62,6 +64,7 @@ readonly final class FeedFacts
             nthOfBrand: $int('nth_of_brand'),
             firstOfPieces: $int('first_of_pieces'),
             resultsCount: $int('results_count'),
+            firstResult: $bool('first_result'),
         );
     }
 
@@ -85,6 +88,7 @@ readonly final class FeedFacts
             'nth_of_brand' => $this->nthOfBrand,
             'first_of_pieces' => $this->firstOfPieces,
             'results_count' => $this->resultsCount,
+            'first_result' => $this->firstResult,
         ], static fn (null|int|bool $value): bool => $value !== null && $value !== false);
     }
 

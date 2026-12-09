@@ -179,6 +179,7 @@ SQL;
         $piecesMilestone = null;
         $nthOfBrand = null;
         $firstOfPieces = null;
+        $firstResult = false;
 
         if ($counts !== false) {
             $nth = (int) $counts['nth_result'];
@@ -188,6 +189,9 @@ SQL;
             if (in_array($nth, PlayerMomentType::PUZZLE_MILESTONES, true)) {
                 $nthResult = $nth;
             }
+
+            // A new puzzler: the first result they ever logged (Home's "New puzzler" card, docs/features/home-feed/ranking.md)
+            $firstResult = $nth === 1;
 
             foreach (PlayerMomentType::PIECES_MILESTONES as $milestone) {
                 if ($running >= $milestone && $running - $now < $milestone) {
@@ -223,6 +227,7 @@ SQL;
             piecesMilestone: $piecesMilestone,
             nthOfBrand: $nthOfBrand,
             firstOfPieces: $firstOfPieces,
+            firstResult: $firstResult,
         );
 
         return ['facts' => $facts, 'weight' => FeedWeight::of($facts, $seconds, $row['at_event'])];

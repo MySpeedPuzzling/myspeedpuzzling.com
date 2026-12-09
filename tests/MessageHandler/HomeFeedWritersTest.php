@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Events\PuzzleSolved;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\PruneFeedEvents;
+use SpeedPuzzling\Web\Message\ReweighFeedEvents;
 use SpeedPuzzling\Web\Message\RecordResultInFeed;
 use SpeedPuzzling\Web\Message\RefreshResultInFeed;
 use SpeedPuzzling\Web\MessageHandler\BackfillFeedEventsHandler;
@@ -25,6 +26,7 @@ use SpeedPuzzling\Web\MessageHandler\RecordListingInFeedWhenListed;
 use SpeedPuzzling\Web\MessageHandler\RecordResultInFeedHandler;
 use SpeedPuzzling\Web\MessageHandler\RecordRoundResultsInFeedWhenPublished;
 use SpeedPuzzling\Web\MessageHandler\RefreshResultInFeedHandler;
+use SpeedPuzzling\Web\MessageHandler\ReweighFeedEventsHandler;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedFactsCalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -349,6 +351,51 @@ final class HomeFeedWritersTest extends KernelTestCase
         $live = $this->database->fetchAssociative('SELECT facts, weight FROM feed_event WHERE solving_time_id = :id', ['id' => $backfilled['solving_time_id']]);
         self::assertEquals(json_decode($backfilled['facts'], true), json_decode($live['facts'], true));
         self::assertSame((int) $backfilled['weight'], (int) $live['weight']);
+    }
+
+    public function testAFirstResultEverIsANewPuzzlersAndOnlyThatOne(): void
+    {
+        $container = self::getContainer();
+        $newcomer = PlayerFixture::PLAYER_WITH_FAVORITES;
+        $puzzle = $this->scalar('SELECT id FROM puzzle ORDER BY id LIMIT 1');
+        // Their history no longer counts (a result needing verification is no solve): the next one is their first
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE player_id = :id OR (team IS NOT NULL AND team::text LIKE :like)', ['id' => $newcomer, 'like' => '%' . $newcomer . '%']);
+
+        $first = self::insertFeedTime($container, $newcomer, $puzzle, 4000, 90);
+        $calculator = $container->get(FeedFactsCalculator::class);
+        self::assertTrue($calculator->calculate($first, $newcomer)['facts']->firstResult);
+        self::assertSame(['first_result' => true], array_intersect_key($calculator->calculate($first, $newcomer)['facts']->toArray(), ['first_result' => true]));
+
+        $second = self::insertFeedTime($container, $newcomer, $puzzle, 3900, 30);
+        self::assertFalse($calculator->calculate($second, $newcomer)['facts']->firstResult);
+    }
+
+    public function testTheReweighAppliesTodaysRulesToTheStoredRows(): void
+    {
+        self::seedHomeFeed(self::getContainer(), [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN]);
+        /** @var list<string> $ids */
+        $ids = $this->database->fetchFirstColumn("SELECT fe.id FROM feed_event fe JOIN puzzle_solving_time pst ON pst.id = fe.solving_time_id WHERE fe.kind = 'finish' AND pst.seconds_to_solve IS NOT NULL ORDER BY fe.id LIMIT 2");
+        self::assertCount(2, $ids);
+
+        // Written under the old rule: "beat own time by ≥ 10 %" alone was weight 2; now it is 1
+        $this->database->executeStatement(
+            "UPDATE feed_event fe SET weight = 2, facts = jsonb_build_object('own_best_previous', pst.seconds_to_solve * 2)
+            FROM puzzle_solving_time pst WHERE pst.id = fe.solving_time_id AND fe.id = :id",
+            ['id' => $ids[0]],
+        );
+        // A plain row with a wrong stored weight
+        $this->database->executeStatement("UPDATE feed_event SET weight = 3, facts = '{}'::jsonb WHERE id = :id", ['id' => $ids[1]]);
+
+        $handler = self::getContainer()->get(ReweighFeedEventsHandler::class);
+        $result = $handler(new ReweighFeedEvents(2));
+
+        self::assertGreaterThanOrEqual(2, $result['rows']);
+        self::assertGreaterThanOrEqual(2, $result['changed']);
+        self::assertSame(FeedWeight::CARD, (int) $this->scalar('SELECT weight FROM feed_event WHERE id = :id', ['id' => $ids[0]]));
+        self::assertSame(FeedWeight::PLAIN, (int) $this->scalar('SELECT weight FROM feed_event WHERE id = :id', ['id' => $ids[1]]));
+
+        // Idempotent
+        self::assertSame(0, $handler(new ReweighFeedEvents(2))['changed']);
     }
 
     public function testThePruneKeepsNinetyDays(): void

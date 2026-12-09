@@ -39,6 +39,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
     /** Files reading puzzle_solving_time without a marker */
     private const array DECIDED = [
         'MessageHandler/BackfillFeedEventsHandler.php' => self::D4 . ' The feed backfill inner-joins the tracker (docs/features/home-feed/phase-2-feed.md).',
+        'MessageHandler/ReweighFeedEventsHandler.php' => self::WRITE . ' Recomputes the stored weight of existing feed rows (finish rows exist for tracked results only).',
         'MessageHandler/RecordRoundResultsInFeedWhenPublished.php' => self::COUNTS,
         'Query/GetBeatYourTime.php' => self::SOLO . ' Both sides are solo results of a player (`player_id = :viewerId`, an inner join on the other player).',
         'ConsoleCommands/RecalculatePuzzleStatisticsConsoleCommand.php' => self::BACKGROUND,

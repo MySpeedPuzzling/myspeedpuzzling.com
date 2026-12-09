@@ -55,28 +55,57 @@ readonly final class GetBeatYourTime
         $dismissed = array_values(array_filter($dismissedFeedEventIds, static fn (string $id): bool => Uuid::isValid($id)));
         $notDismissed = $dismissed === []
             ? ''
-            : ' AND fe.id NOT IN (' . implode(', ', array_map(static fn (string $id): string => "'" . strtolower($id) . "'::uuid", $dismissed)) . ')';
+            : ' AND r.id NOT IN (' . implode(', ', array_map(static fn (string $id): string => "'" . strtolower($id) . "'::uuid", $dismissed)) . ')';
         $muted = array_values(array_filter($hiddenPlayerIds, static fn (string $id): bool => Uuid::isValid($id)));
         $notMuted = $muted === []
             ? ''
-            : ' AND pst.player_id NOT IN (' . implode(', ', array_map(static fn (string $id): string => "'" . strtolower($id) . "'::uuid", $muted)) . ')';
+            : ' AND r.player_id NOT IN (' . implode(', ', array_map(static fn (string $id): string => "'" . strtolower($id) . "'::uuid", $muted)) . ')';
 
+        // Driven from the window, not from the viewer's puzzles: the results tracked in the last 7 days (the tracked_at
+        // index, ~8k rows) on puzzles the viewer has a solo time on, each with its feed row - then the viewer's earlier
+        // times on the same puzzles by a hash join. Joining every time ever logged on the viewer's puzzles first (the
+        // statement before, 30-45 ms on production) read tens of thousands of old rows for nothing; this reads 4-12 ms.
+        // GetBeatYourTimeTest pins it to the earlier statement's answers.
         $sql = <<<SQL
-WITH my_puzzles AS MATERIALIZED (
-    SELECT DISTINCT t.puzzle_id
+WITH mine AS MATERIALIZED (
+    SELECT t.puzzle_id, t.seconds_to_solve, t.tracked_at
     FROM puzzle_solving_time t
     WHERE t.player_id = :viewerId
         AND t.puzzling_type = 'solo'
         AND t.seconds_to_solve IS NOT NULL
         AND t.suspicious = false
         AND t.pieces_placed IS NULL
+),
+recent AS MATERIALIZED (
+    SELECT fe.id, fe.occurred_at, fe.facts, pst.id AS time_id, pst.puzzle_id, pst.player_id, pst.seconds_to_solve
+    FROM puzzle_solving_time pst
+    JOIN feed_event fe ON fe.solving_time_id = pst.id
+    WHERE pst.tracked_at >= :since
+        AND pst.tracked_at <= :now
+        AND fe.kind = 'finish'
+        AND fe.occurred_at >= :since
+        AND fe.occurred_at <= :now
+        AND pst.puzzling_type = 'solo'
+        AND pst.seconds_to_solve IS NOT NULL
+        AND pst.suspicious = false
+        AND pst.pieces_placed IS NULL
+        AND pst.relay_result_id IS NULL
+        AND pst.player_id <> :viewerId
+        AND pst.puzzle_id IN (SELECT puzzle_id FROM mine)
+),
+beaten AS (
+    -- The viewer's best on the puzzle logged before that finish
+    SELECT r.id, MIN(m.seconds_to_solve) AS best
+    FROM recent r
+    JOIN mine m ON m.puzzle_id = r.puzzle_id AND m.tracked_at < r.occurred_at
+    GROUP BY r.id
 )
 SELECT
-    fe.id AS feed_event_id,
-    fe.occurred_at,
-    pst.id AS time_id,
-    pst.seconds_to_solve,
-    mine.best AS viewer_seconds,
+    r.id AS feed_event_id,
+    r.occurred_at,
+    r.time_id,
+    r.seconds_to_solve,
+    b.best AS viewer_seconds,
     actor.id AS actor_id,
     actor.name AS actor_name,
     actor.code AS actor_code,
@@ -85,39 +114,17 @@ SELECT
     p.id AS puzzle_id,
     p.name AS puzzle_name,
     CASE WHEN p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp THEN NULL ELSE p.image END AS puzzle_image
-FROM feed_event fe
-JOIN puzzle_solving_time pst ON pst.id = fe.solving_time_id
-JOIN my_puzzles ON my_puzzles.puzzle_id = pst.puzzle_id
-JOIN player actor ON actor.id = pst.player_id
-JOIN puzzle p ON p.id = pst.puzzle_id
-CROSS JOIN LATERAL (
-    SELECT MIN(m.seconds_to_solve) AS best
-    FROM puzzle_solving_time m
-    WHERE m.player_id = :viewerId
-        AND m.puzzle_id = pst.puzzle_id
-        AND m.puzzling_type = 'solo'
-        AND m.seconds_to_solve IS NOT NULL
-        AND m.suspicious = false
-        AND m.pieces_placed IS NULL
-        AND m.tracked_at < fe.occurred_at
-) mine
-WHERE fe.kind = 'finish'
-    AND fe.occurred_at >= :since
-    AND fe.occurred_at <= :now
-    AND pst.puzzling_type = 'solo'
-    AND pst.seconds_to_solve IS NOT NULL
-    AND pst.suspicious = false
-    AND pst.pieces_placed IS NULL
-    AND pst.relay_result_id IS NULL
-    AND pst.player_id <> :viewerId
-    AND actor.ranking_opted_out = false
+FROM beaten b
+JOIN recent r ON r.id = b.id
+JOIN player actor ON actor.id = r.player_id
+JOIN puzzle p ON p.id = r.puzzle_id
+WHERE actor.ranking_opted_out = false
     AND {$this->privateProfileAccess->sqlIsPublic('actor')}
     AND {$notSecret}
-    AND mine.best IS NOT NULL
-    AND pst.seconds_to_solve < mine.best
-    AND (fe.facts ->> 'prev_best_seconds' IS NULL OR CAST(fe.facts ->> 'prev_best_seconds' AS INT) >= mine.best)
-    {$this->hiddenPlayers->sqlExclude('pst.player_id')}{$notDismissed}{$notMuted}
-ORDER BY fe.occurred_at DESC
+    AND r.seconds_to_solve < b.best
+    AND (r.facts ->> 'prev_best_seconds' IS NULL OR CAST(r.facts ->> 'prev_best_seconds' AS INT) >= b.best)
+    {$this->hiddenPlayers->sqlExclude('r.player_id')}{$notDismissed}{$notMuted}
+ORDER BY r.occurred_at DESC, r.id DESC
 LIMIT :limit
 SQL;
 

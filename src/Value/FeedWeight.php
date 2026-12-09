@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Value;
 /**
  * What makes a finish worth a card (docs/features/home-feed/phase-2-feed.md "weight"), written with the row. A public
  * photo adds weight 1 at read time (photos can be made public or hidden later), so it is not part of the stored value.
- * The thresholds are provisional until the production measurement of build step 0.
+ * Re-tuned 2026-12-09 after the production measurement (docs/features/home-feed/ranking.md): "beat own time by
+ * ≥ 10 %" is weight 1, not 2 - repeat solves are a fifth of all finishes, and it alone put weight ≥ 2 at 20.5 % (the plan
+ * allows 15 %). Changing a rule here needs `myspeedpuzzling:feed:reweigh` once for the stored rows.
  */
 final class FeedWeight
 {
@@ -34,14 +36,14 @@ final class FeedWeight
         if (
             $facts->pbPrevious !== null
             || ($facts->rank !== null && $facts->rank <= 3 && ($facts->of ?? 0) >= self::MIN_SOLVERS_TOP3)
-            || ($facts->ownBestPrevious !== null && $seconds !== null && $seconds <= $facts->ownBestPrevious * 0.9)
             || ($facts->nthOfBrand !== null && $facts->nthOfBrand >= 50)
         ) {
             return self::BIG;
         }
 
         if (
-            ($facts->rank !== null && ($facts->of ?? 0) >= self::MIN_SOLVERS_TOP10_PERCENT && $facts->rank <= (int) ceil($facts->of * 0.1))
+            ($facts->ownBestPrevious !== null && $seconds !== null && $seconds <= $facts->ownBestPrevious * 0.9)
+            || ($facts->rank !== null && ($facts->of ?? 0) >= self::MIN_SOLVERS_TOP10_PERCENT && $facts->rank <= (int) ceil($facts->of * 0.1))
             || $facts->nthOfBrand !== null
             || $atEvent
         ) {

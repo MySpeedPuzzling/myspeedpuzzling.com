@@ -25,7 +25,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class WebTabBarTest extends WebTestCase
 {
     /**
-     * The full-screen tools and the sign-in pages: no tab bar (phase-1b-navigation.md "Excluded routes"). Displays,
+     * The full-screen tools: no tab bar (phase-1b-navigation.md "Excluded routes"; the sign-in pages keep it since
+     * Jan's phone test, 2026-12-09). Displays,
      * overlays, the judge's pages and the analytics studio have layouts of their own (no base header at all).
      */
     private const array EXCLUDED = [
@@ -36,7 +37,6 @@ final class WebTabBarTest extends WebTestCase
         'online_rounds/watch.html.twig' => 'watching an online round',
         'online_rounds/watch_unavailable.html.twig' => 'watching an online round',
         'participants_sheet/page.html.twig' => 'the participants sheet',
-        '_auth_layout.html.twig' => 'every sign-in, sign-up and reset page',
     ];
 
     private const array TABS = ['home', 'puzzles', 'add', 'community', 'me'];
@@ -100,6 +100,19 @@ final class WebTabBarTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="web-tab-me"][aria-current="page"]'));
     }
 
+    /** Jan 2026-12-09: a sign-in page without the bar is a dead end on a phone - it keeps the bar, Me lit */
+    public function testTheSignInPagesKeepTheBarWithMeLit(): void
+    {
+        $browser = self::createClient();
+
+        foreach ([$this->path('login', null, ['return' => $this->path('you')]), $this->path('register')] as $path) {
+            $crawler = $browser->request('GET', $path);
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('has-web-tab-bar', (string) $crawler->filter('html')->attr('class'), $path);
+            self::assertCount(1, $crawler->filter('[data-testid="web-tab-me"][aria-current="page"]'), $path);
+        }
+    }
+
     public function testAGuestsAddAndMeSignInFirstAndAreNotFollowed(): void
     {
         $browser = self::createClient();
@@ -144,14 +157,8 @@ final class WebTabBarTest extends WebTestCase
         }
     }
 
-    public function testTheFullScreenAndSignInPagesHaveNoBar(): void
+    public function testTheFullScreenPagesHaveNoBar(): void
     {
-        $guest = self::createClient();
-
-        foreach (['login', 'register'] as $route) {
-            $this->assertNoBar($guest->request('GET', $this->path($route, null)), $route);
-        }
-
         // Every page that empties the header block opts out of the bar too (the class on <html> and the bar go together)
         $emptied = 0;
 

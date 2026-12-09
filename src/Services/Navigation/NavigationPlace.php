@@ -77,8 +77,8 @@ enum NavigationPlace: string
         'player_favorite_puzzlers', 'puzzle_library', 'export_puzzler_data', 'player_galleries', 'player_photos',
         'player_ratings'];
 
-    /** The viewer's own pages (the shared account list and what hangs off it) */
-    private const array ME = ['you', 'my_profile', 'insights', 'xp_history', 'pairs_and_teams', 'my_galleries',
+    /** The viewer's own pages (the shared account list and what hangs off it); a guest's Me leads to sign-in */
+    private const array ME = ['you', 'login', 'register', 'my_profile', 'insights', 'xp_history', 'pairs_and_teams', 'my_galleries',
         'my_gallery', 'photo_wall', 'unlisted_puzzles', 'my_data', 'data_imports', 'edit_profile', 'membership',
         'affiliate_dashboard', 'push_notification_settings', 'my_co_puzzlers', 'my_activity'];
 

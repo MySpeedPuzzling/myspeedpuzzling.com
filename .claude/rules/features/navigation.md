@@ -53,7 +53,7 @@ disliked the October sidebar rework; item order and naming are tuned by Jan late
   jumped and lost the bar after a few scrolls - never bring a scroll-hide back).
 - **Anything fixed/sticky at the bottom must use `var(--tab-bar-height`** or be allowlisted with a reason
   (`BottomAnchoredElementsTest`, SCSS + inline styles). Modal sheets cover the bar instead.
-- **No bar** on pages with `{% set hide_tab_bar = true %}` (running stopwatch, `_auth_layout`, and **every page that
+- **No bar** on pages with `{% set hide_tab_bar = true %}` (running stopwatch and **every page that
   empties `block header`** - `WebTabBarTest`). The apps never get the bar, the new header or the ☰ dialog.
 - **☰ = the apps' site menu** (`_site_menu_dialog.html.twig`, a `<dialog>` + `showModal()`, `site_menu_controller.js`
   on `<body>`): the same parts as `native/more.html.twig` (`templates/_site_menu/*`: main tiles, Moderation/Admin with

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\Puzzled;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetYearRecap;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
+use SpeedPuzzling\Web\Results\Puzzled\RecapPersonalityReason;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCards;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardSignature;
@@ -50,6 +51,16 @@ final class PuzzledCardsTest extends KernelTestCase
 
         $morePieces = new PuzzledCardFacts($facts->playerId, $facts->year, $facts->tier, $facts->name, $facts->code, $facts->personality, $facts->solves, $facts->pieces + 1, $facts->seconds, $facts->activeDays, $facts->covers, $facts->colours, $facts->communityPuzzlers, $facts->communitySolves, $facts->communityPieces);
         self::assertNotSame($version, $cards->versionOf($morePieces, PuzzledCardVariant::Story, PuzzledCardStyle::Covers, 'en'));
+
+        // The why line is drawn: another count of the habit (or none) is another card
+        $versionOf = static fn (null|RecapPersonalityReason $reason): string => $cards->versionOf(
+            new PuzzledCardFacts($facts->playerId, $facts->year, $facts->tier, $facts->name, $facts->code, $facts->personality, $facts->solves, $facts->pieces, $facts->seconds, $facts->activeDays, $facts->covers, $facts->colours, $facts->communityPuzzlers, $facts->communitySolves, $facts->communityPieces, $reason),
+            PuzzledCardVariant::Story,
+            PuzzledCardStyle::Covers,
+            'en',
+        );
+        $reasons = [$versionOf(null), $versionOf(new RecapPersonalityReason(12, 40)), $versionOf(new RecapPersonalityReason(13, 40)), $versionOf(new RecapPersonalityReason(12, 41))];
+        self::assertCount(4, array_unique($reasons));
     }
 
     public function testTheFormatIsKnownBeforeDrawing(): void

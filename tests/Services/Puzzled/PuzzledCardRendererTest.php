@@ -13,6 +13,7 @@ use Psr\Log\NullLogger;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardImage;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardText;
+use SpeedPuzzling\Web\Results\Puzzled\RecapPersonalityReason;
 use SpeedPuzzling\Web\Services\Puzzled\JigsawGeometry;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardBackdrop;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardFonts;
@@ -134,15 +135,15 @@ final class PuzzledCardRendererTest extends KernelTestCase
         $canvas = self::decoded($image, 1200, 630);
         self::assertTextsPass($image, $canvas, PuzzledCardVariant::Og);
 
-        // Whose year and where: the name, the tier's line under the emblem (the personality, else the kind line; the
-        // community card says whose figures they are), the brand and the site - nothing else
+        // Whose year and where: the name, the tier's line under the emblem (the personality and why, else the kind
+        // line; the community card says whose figures they are), the brand and the site - nothing else
         $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts);
         self::assertSame($facts->name, $drawn[0]);
         self::assertContains(PuzzledCardRenderer::BRAND, $drawn);
         self::assertSame(PuzzledCardRenderer::SITE, $drawn[count($drawn) - 1]);
         $allowed = [$facts->name, PuzzledCardRenderer::BRAND, PuzzledCardRenderer::SITE];
         $expected = match ($tier) {
-            PuzzledTier::Full => ['The Metronome', 'My puzzle personality'],
+            PuzzledTier::Full => ['The Metronome', 'My puzzle personality', 'Puzzles in 11 of the 12 months'],
             PuzzledTier::Short => ['Piece by piece, my puzzle year'],
             PuzzledTier::Single => ['One puzzle, and it counts'],
             PuzzledTier::Community => ['Part of a year of puzzling', 'Our community in 2026'],
@@ -399,8 +400,12 @@ final class PuzzledCardRendererTest extends KernelTestCase
         $renderer = $this->renderer();
 
         $full = $renderer->describe(self::facts(PuzzledTier::Full), 'en');
-        self::assertSame('The Metronome', $full['line']);
+        self::assertSame('The Metronome. Puzzles in 11 of the 12 months', $full['line']);
         self::assertSame('1,234 puzzles, 1,246,345 pieces, 1,234 hours on the clock', $full['numbers']);
+
+        self::assertSame('The Metronome. Month after month, keeping the rhythm', $renderer->describe(self::facts(PuzzledTier::Full, reason: false), 'en')['line']);
+        self::assertSame('Piece by piece, my puzzle year', $renderer->describe(self::facts(PuzzledTier::Short), 'en')['line']);
+        self::assertSame('メトロノーム。12か月のうち11か月でパズル', $renderer->describe(self::facts(PuzzledTier::Full), 'ja')['line']);
 
         $community = $renderer->describe(self::facts(PuzzledTier::Community), 'ja');
         self::assertStringNotContainsString('≈', $full['numbers']);
@@ -694,7 +699,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
         $layout = $renderer->personalityLayout(self::facts(PuzzledTier::Full, personality: $personality), $locale);
         $expected = self::getContainer()->get(TranslatorInterface::class)->trans('puzzled.personality.' . $personality->value . '.name', locale: $locale);
 
-        foreach ($layout as $card => [$size, $lines]) {
+        foreach (['story' => $layout['story'], 'og' => $layout['og']] as $card => [$size, $lines]) {
             self::assertNotSame([], $lines, "{$card}: nothing drawn");
             self::assertLessThanOrEqual(2, count($lines), "{$card}: \"{$expected}\" takes more than two lines");
 
@@ -737,6 +742,150 @@ final class PuzzledCardRendererTest extends KernelTestCase
                 self::assertCount(1, $drawn, "{$locale} {$tier->value}: \"{$kicker}\" is not one line");
                 self::assertGreaterThanOrEqual(PuzzledCardRenderer::OG_MIN_TEXT, $drawn[0]->size);
             }
+        }
+    }
+
+    /**
+     * Every personality's why line in every locale, for every plural form and 4-digit figures, and its line when there
+     * is no count: whole on both cards - at most two lines, never cut, no letter lost, the Story's at 32 px or more,
+     * the og's at OG_MIN_TEXT px or more; a text without spaces (Japanese) is one line while it fits
+     */
+    #[DataProvider('personalitiesAndLocales')]
+    public function testEveryWhyLineFitsWhole(PuzzledPersonality $personality, string $locale): void
+    {
+        $renderer = $this->renderer();
+        $reasons = [null, new RecapPersonalityReason(1, 40), new RecapPersonalityReason(3, 40), new RecapPersonalityReason(7, 40), new RecapPersonalityReason(11, 12), new RecapPersonalityReason(12, 12), new RecapPersonalityReason(22, 40), new RecapPersonalityReason(1234, 1500)];
+
+        foreach ($reasons as $reason) {
+            $facts = self::facts(PuzzledTier::Full, personality: $personality, reason: $reason ?? false);
+            $expected = $renderer->why($facts, $locale);
+            self::assertNotNull($expected);
+            self::assertDoesNotMatchRegularExpression('/%[a-z]+%/', $expected, "{$locale}: a placeholder left in \"{$expected}\"");
+            $layout = $renderer->personalityLayout($facts, $locale);
+
+            foreach (['story' => [$layout['storyWhy'], 32.0], 'og' => [$layout['ogWhy'], PuzzledCardRenderer::OG_MIN_TEXT]] as $card => [$why, $floor]) {
+                self::assertNotNull($why, "{$card}: no why line");
+                [$size, $lines] = $why;
+                $label = sprintf('%s %s: "%s"', $card, $locale, $expected);
+                self::assertNotSame([], $lines, "{$label}: nothing drawn");
+                self::assertLessThanOrEqual(2, count($lines), "{$label} takes more than two lines");
+                self::assertGreaterThanOrEqual($floor, $size, "{$label} shrank to {$size} px");
+
+                foreach ($lines as $line) {
+                    self::assertStringEndsNotWith('…', $line, "{$label} was cut");
+                }
+
+                self::assertSame(
+                    preg_replace('/\s+/u', '', PuzzledCardFonts::normalize($expected)),
+                    preg_replace('/\s+/u', '', implode('', $lines)),
+                    "{$label} lost letters",
+                );
+
+                if (str_contains(PuzzledCardFonts::normalize($expected), ' ') === false && PuzzledCardFonts::width($expected, PuzzledCardFonts::MEDIUM, $floor) <= 462.0) {
+                    self::assertCount(1, $lines, "{$label} breaks between two characters");
+                }
+            }
+        }
+    }
+
+    /**
+     * The why line: the owner's own count when above 0 (formatted like the panel's figures), else the personality's
+     * line; only the full tier, never "you"
+     */
+    public function testTheWhyLineIsTheOwnersReasonElseTheLine(): void
+    {
+        $renderer = $this->renderer();
+
+        self::assertSame('Puzzles in 11 of the 12 months', $renderer->why(self::facts(PuzzledTier::Full), 'en'));
+        self::assertSame('Puzzles in every month of the year', $renderer->why(self::facts(PuzzledTier::Full, reason: new RecapPersonalityReason(12, 12)), 'en'));
+        self::assertSame('Month after month, keeping the rhythm', $renderer->why(self::facts(PuzzledTier::Full, reason: false), 'en'));
+        self::assertSame('Month after month, keeping the rhythm', $renderer->why(self::facts(PuzzledTier::Full, reason: new RecapPersonalityReason(0, 40)), 'en'));
+        self::assertSame('1,234 of 1,500 puzzles at events', $renderer->why(self::facts(PuzzledTier::Full, personality: PuzzledPersonality::EventRegular, reason: new RecapPersonalityReason(1234, 1500)), 'en'));
+        self::assertSame('1 of 40 puzzles at an event', $renderer->why(self::facts(PuzzledTier::Full, personality: PuzzledPersonality::EventRegular, reason: new RecapPersonalityReason(1, 40)), 'en'));
+        self::assertSame('68% of puzzles at the weekend', $renderer->why(self::facts(PuzzledTier::Full, personality: PuzzledPersonality::Weekender, reason: new RecapPersonalityReason(27, 40)), 'en'));
+        self::assertSame("3 z mých 40 puzzlí byla na akcích", $renderer->why(self::facts(PuzzledTier::Full, personality: PuzzledPersonality::EventRegular, reason: new RecapPersonalityReason(3, 40)), 'cs'));
+
+        foreach ([PuzzledTier::Short, PuzzledTier::Single, PuzzledTier::Community] as $tier) {
+            $facts = self::facts($tier, reason: new RecapPersonalityReason(3, 4));
+            self::assertNull($renderer->why($facts, 'en'));
+            self::assertNull($renderer->personalityLayout($facts, 'en')['storyWhy']);
+        }
+
+        // Written for whoever sees the card: never "you"/"your" (en), "tvůj/tvých" (cs), "dein/du" (de)
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+
+        foreach (['en' => '/\byour?\b/i', 'cs' => '/\btv(ůj|ých|oje|é)\b|\bty\b/iu', 'de' => '/\b(du|dein\w*)\b/iu', 'es' => '/\b(tus?|tú)\b/iu', 'fr' => '/\b(vous|vos|votre)\b/iu', 'ja' => '/あなた/u'] as $locale => $you) {
+            foreach ($translator->getCatalogue($locale)->all('messages') as $key => $text) {
+                if (preg_match('/^puzzled\.card\.(reason|line)\./', (string) $key) === 1) {
+                    self::assertIsString($text);
+                    self::assertDoesNotMatchRegularExpression($you, $text, "{$locale} {$key} speaks to the viewer");
+                }
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, PuzzledCardStyle}>
+     */
+    public static function localesAndStyles(): iterable
+    {
+        foreach (self::LOCALES as $locale) {
+            foreach (PuzzledCardStyle::cases() as $style) {
+                yield "{$locale}, {$style->value}" => [$locale, $style];
+            }
+        }
+    }
+
+    /**
+     * The longest why line of each locale (4-digit figures, the personality whose line is widest) under a long name,
+     * in every style, on both cards: inside its box, out of the Story's safe zones, inside the og, every contrast
+     */
+    #[DataProvider('localesAndStyles')]
+    public function testTheLongestWhyLinePassesTheImageChecks(string $locale, PuzzledCardStyle $style): void
+    {
+        $renderer = $this->renderer();
+        $reason = new RecapPersonalityReason(1234, 1500);
+        $longest = [-1.0, PuzzledPersonality::Steady];
+
+        foreach (PuzzledPersonality::cases() as $personality) {
+            $layout = $renderer->personalityLayout(self::facts(PuzzledTier::Full, personality: $personality, reason: $reason), $locale);
+            self::assertNotNull($layout['storyWhy']);
+            self::assertNotNull($layout['ogWhy']);
+            [$size, $lines] = $layout['storyWhy'];
+            $widest = 0.0;
+
+            foreach ($lines as $line) {
+                $widest = max($widest, PuzzledCardFonts::width($line, PuzzledCardFonts::MEDIUM, $size));
+            }
+
+            // Most lines first (the Story's, then the og's), then the widest
+            $score = count($lines) * 1000 + count($layout['ogWhy'][1]) * 100 + $widest / 10;
+
+            if ($score > $longest[0]) {
+                $longest = [$score, $personality];
+            }
+        }
+
+        $covers = $style === PuzzledCardStyle::Covers ? 9 : 0;
+        $facts = self::facts(PuzzledTier::Full, name: self::LONG_NAME, covers: $covers, personality: $longest[1], reason: $reason);
+        $why = $renderer->why($facts, $locale);
+        $bytes = self::noisyCovers($covers);
+
+        foreach (PuzzledCardVariant::cases() as $variant) {
+            $image = $renderer->draw($facts, $variant, $style, $locale, $bytes);
+            $canvas = self::decoded($image, $variant->width(), $variant->height());
+            self::assertTextsPass($image, $canvas, $variant);
+            self::assertLessThan($variant === PuzzledCardVariant::Og ? PuzzledCardRenderer::OG_MAX_BYTES : PuzzledCardRenderer::STORY_MAX_BYTES, strlen($image->content));
+
+            if ($variant === PuzzledCardVariant::Story) {
+                $pictures = $renderer->decodedCovers($facts, $bytes);
+                self::assertSafeZonesHoldOnlyTheBackground($canvas, $image->style, $pictures);
+                array_map(static fn (Imagick $picture): bool => $picture->clear(), $pictures);
+            }
+
+            $drawn = implode('', array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts));
+            self::assertStringContainsString((string) preg_replace('/\s+/u', '', PuzzledCardFonts::normalize((string) $why)), (string) preg_replace('/\s+/u', '', $drawn), "{$variant->value}: the why line is not drawn");
+            $canvas->clear();
         }
     }
 
@@ -796,7 +945,11 @@ final class PuzzledCardRendererTest extends KernelTestCase
         string $name = 'Věra Příkladová',
         int $covers = 0,
         PuzzledPersonality $personality = PuzzledPersonality::Steady,
+        null|false|RecapPersonalityReason $reason = null,
     ): PuzzledCardFacts {
+        // null: the full tier's everyday reason (11 of the 12 months); false: none (the card says the line)
+        $reason ??= $tier === PuzzledTier::Full ? new RecapPersonalityReason(11, 12) : null;
+
         $solves = match ($tier) {
             PuzzledTier::Full => 1234,
             PuzzledTier::Short => 3,
@@ -820,6 +973,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
             communityPuzzlers: 6789,
             communitySolves: 123456,
             communityPieces: 98765432,
+            personalityReason: $reason === false ? null : $reason,
         );
     }
 
@@ -931,8 +1085,10 @@ final class PuzzledCardRendererTest extends KernelTestCase
                     self::assertLessThanOrEqual($column[1] - 40, $text->x + $text->width, "{$label} sits at the panel's edge");
                 }
             } else {
-                // A link preview is small: nothing under OG_MIN_TEXT
+                // A link preview is small: nothing under OG_MIN_TEXT; everything inside the image
                 self::assertGreaterThanOrEqual(PuzzledCardRenderer::OG_MIN_TEXT, $text->size, "{$label} is too small for the og");
+                self::assertGreaterThanOrEqual(0, $text->top, "{$label} is above the og");
+                self::assertLessThanOrEqual($variant->height(), $text->top + $text->height, "{$label} is below the og");
             }
 
             // Contrast against the background sampled right next to the line, left and right: 4.5:1 - only large

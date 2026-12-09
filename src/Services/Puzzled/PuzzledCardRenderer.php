@@ -65,7 +65,7 @@ readonly final class PuzzledCardRenderer
     /**
      * Bump when the cards are drawn differently: every card gets a new version (and URL) at once
      */
-    public const int VERSION = 13;
+    public const int VERSION = 14;
 
     public const int STORY_MAX_BYTES = 1_500_000;
     public const int OG_MAX_BYTES = 300_000;
@@ -124,6 +124,12 @@ readonly final class PuzzledCardRenderer
     /** The footer sits under the numbers' panel, as one group */
     private const int FOOTER_GAP = 26;
     private const int DISC = 190;
+    /** The Story's why line under the personality's name: [size, smallest size, lines] */
+    private const array STORY_WHY = [38.0, 32.0, 2];
+    /** The og's why line: OG_MIN_TEXT at the smallest */
+    private const array OG_WHY = [32.0, self::OG_MIN_TEXT, 2];
+    /** The gap between the personality's name and its why line */
+    private const float WHY_GAP = 10.0;
 
     /**
      * @var list<array{string, string}> A card without any cover: two-stop tints of the brand, bold coral and indigo
@@ -300,7 +306,7 @@ readonly final class PuzzledCardRenderer
         // 3. The identity row
         $disc = self::DISC;
         $identityWidth = $column - $disc - self::discGap($disc) - self::TEXT_INSET;
-        $identity = $this->identityLayout($facts, $locale, $identityWidth, 36.0, 64.0, 44.0, $palette['small']);
+        $identity = $this->identityLayout($facts, $locale, $identityWidth, 36.0, 64.0, 44.0, $palette['small'], why: self::STORY_WHY);
         $identityHeight = max($disc, $identity['height']);
 
         // 4. The numbers' panel with the footer under it
@@ -455,7 +461,7 @@ readonly final class PuzzledCardRenderer
         $titleSize = self::fitSize(self::BRAND, PuzzledCardFonts::BLACK, 82.0, $width, $titleSpacing);
         $disc = self::OG_DISC;
         $identityWidth = $width - $disc - self::discGap($disc);
-        $identity = $this->identityLayout($facts, $locale, $identityWidth, self::OG_MIN_TEXT, 41.0, self::LARGE_TEXT, $palette['small'], self::OG_MIN_TEXT, 2, 2, self::OG_ONE_LINE_MIN);
+        $identity = $this->identityLayout($facts, $locale, $identityWidth, self::OG_MIN_TEXT, 41.0, self::LARGE_TEXT, $palette['small'], self::OG_MIN_TEXT, 2, 2, self::OG_ONE_LINE_MIN, self::OG_WHY);
         $identityHeight = max($disc, $identity['height']);
         $siteSize = self::OG_MIN_TEXT;
         $gap = 22.0;
@@ -495,20 +501,52 @@ readonly final class PuzzledCardRenderer
     }
 
     /**
-     * The personality's name as both cards lay it out - the Story's identity row and the og's - without drawing
-     * anything: [size, lines] each (for the text checks of every personality in every locale)
+     * The personality's name as both cards lay it out - the Story's identity row and the og's - and the why line
+     * under it on each, without drawing anything: [size, lines] each (for the text checks of every personality in
+     * every locale); the why lines are null without a personality
      *
-     * @return array{story: array{float, list<string>}, og: array{float, list<string>}}
+     * @return array{story: array{float, list<string>}, og: array{float, list<string>}, storyWhy: null|array{float, list<string>}, ogWhy: null|array{float, list<string>}}
      */
     public function personalityLayout(PuzzledCardFacts $facts, string $locale): array
     {
-        $story = $this->identityLayout($facts, $locale, self::STORY_COLUMN - self::DISC - self::discGap(self::DISC) - self::TEXT_INSET, 36.0, 64.0, 44.0, PuzzledCardFonts::SEMIBOLD);
-        $og = $this->identityLayout($facts, $locale, 1200 - 60 - self::OG_TEXT_LEFT - self::OG_DISC - self::discGap(self::OG_DISC), self::OG_MIN_TEXT, 41.0, self::LARGE_TEXT, PuzzledCardFonts::SEMIBOLD, self::OG_MIN_TEXT, 2, 2, self::OG_ONE_LINE_MIN);
+        $story = $this->identityLayout($facts, $locale, self::STORY_COLUMN - self::DISC - self::discGap(self::DISC) - self::TEXT_INSET, 36.0, 64.0, 44.0, PuzzledCardFonts::SEMIBOLD, why: self::STORY_WHY);
+        $og = $this->identityLayout($facts, $locale, 1200 - 60 - self::OG_TEXT_LEFT - self::OG_DISC - self::discGap(self::OG_DISC), self::OG_MIN_TEXT, 41.0, self::LARGE_TEXT, PuzzledCardFonts::SEMIBOLD, self::OG_MIN_TEXT, 2, 2, self::OG_ONE_LINE_MIN, self::OG_WHY);
 
         return [
             'story' => [$story['size'], $story['lines']],
             'og' => [$og['size'], $og['lines']],
+            'storyWhy' => $story['why'] === null ? null : [$story['why'][0], $story['why'][1]],
+            'ogWhy' => $og['why'] === null ? null : [$og['why'][0], $og['why'][1]],
         ];
+    }
+
+    /**
+     * Why this personality, written for whoever sees the card (never "you"): the owner's own number for the habit that
+     * won ("12 of 40 puzzles at events", puzzled.card.reason.*), else - no count above 0 - the personality's line
+     * (puzzled.card.line.*). Null without a personality (only the full tier has one).
+     */
+    public function why(PuzzledCardFacts $facts, string $locale): null|string
+    {
+        if ($facts->tier !== PuzzledTier::Full || $facts->personality === null) {
+            return null;
+        }
+
+        $key = $facts->personality->value;
+        $reason = $facts->personalityReason;
+
+        if ($reason === null || $reason->count <= 0) {
+            return $this->translator->trans('puzzled.card.line.' . $key, locale: $locale);
+        }
+
+        $format = new NumberFormatter($locale, NumberFormatter::DECIMAL);
+
+        return $this->translator->trans('puzzled.card.reason.' . $key, [
+            // %count% picks the plural form, %number% and %total% are drawn as the panel draws its figures
+            '%count%' => $reason->count,
+            '%number%' => (string) $format->format($reason->count),
+            '%total%' => (string) $format->format($reason->of),
+            '%percent%' => $reason->percent(),
+        ], locale: $locale);
     }
 
     /**
@@ -529,12 +567,14 @@ readonly final class PuzzledCardRenderer
     }
 
     /**
-     * The identity row's texts, fitted: a kicker ("My puzzle personality", the community's "Our community in 2026")
-     * and the bold line (the personality's name, else the tier's kind line) - shrunk to fit two balanced lines
+     * The identity row's texts, fitted: a kicker ("My puzzle personality", the community's "Our community in 2026"),
+     * the bold line (the personality's name, else the tier's kind line) - shrunk to fit two balanced lines - and, with
+     * $why ([size, smallest size, lines]), the personality's why line under the name in the kicker's weight
      *
-     * @return array{kicker: null|array{float, list<string>, string}, size: float, lines: list<string>, height: float}
+     * @param null|array{float, float, int} $why
+     * @return array{kicker: null|array{float, list<string>, string}, size: float, lines: list<string>, why: null|array{float, list<string>, string}, height: float}
      */
-    private function identityLayout(PuzzledCardFacts $facts, string $locale, float $width, float $kickerSize, float $size, float $minSize, string $kickerWeight = PuzzledCardFonts::MEDIUM, null|float $kickerMin = null, int $kickerLines = 1, int $boldLines = 2, null|float $oneLineMin = null): array
+    private function identityLayout(PuzzledCardFacts $facts, string $locale, float $width, float $kickerSize, float $size, float $minSize, string $kickerWeight = PuzzledCardFonts::MEDIUM, null|float $kickerMin = null, int $kickerLines = 1, int $boldLines = 2, null|float $oneLineMin = null, null|array $why = null): array
     {
         $kicker = null;
         $height = 0.0;
@@ -560,12 +600,27 @@ readonly final class PuzzledCardRenderer
             ? [$single, [PuzzledCardFonts::normalize($text)]]
             : PuzzledCardFonts::fit($text, PuzzledCardFonts::EXTRABOLD, $size, $minSize, $width, $boldLines);
 
-        return ['kicker' => $kicker, 'size' => $fitted, 'lines' => $lines, 'height' => $height + count($lines) * $fitted * 1.08 + $fitted * 0.12];
+        $height += count($lines) * $fitted * 1.08 + $fitted * 0.12;
+        $whyText = $why === null ? null : $this->why($facts, $locale);
+        $whyLayout = null;
+
+        if ($why !== null && $whyText !== null) {
+            // A text without spaces (Japanese) is one line while it fits at the smallest size: two lines would break
+            // it between any two characters (a number from its counter, a word in half)
+            $single = str_contains(PuzzledCardFonts::normalize($whyText), ' ') ? 0.0 : self::fitSize($whyText, $kickerWeight, $why[0], $width);
+            [$whySize, $whyLines] = $single >= $why[1]
+                ? [$single, [PuzzledCardFonts::normalize($whyText)]]
+                : PuzzledCardFonts::fit($whyText, $kickerWeight, $why[0], $why[1], $width, $why[2]);
+            $whyLayout = [$whySize, $whyLines, $kickerWeight];
+            $height += self::WHY_GAP + count($whyLines) * $whySize * 1.22;
+        }
+
+        return ['kicker' => $kicker, 'size' => $fitted, 'lines' => $lines, 'why' => $whyLayout, 'height' => $height];
     }
 
     /**
      * @param list<PuzzledCardText> $texts
-     * @param array{kicker: null|array{float, list<string>, string}, size: float, lines: list<string>, height: float} $identity
+     * @param array{kicker: null|array{float, list<string>, string}, size: float, lines: list<string>, why: null|array{float, list<string>, string}, height: float} $identity
      */
     private function drawIdentity(Imagick $canvas, array &$texts, PuzzledCardFacts $facts, PuzzledCardStyle $style, array $identity, int $disc, float $left, float $top, float $rowHeight, float $textWidth): void
     {
@@ -590,6 +645,16 @@ readonly final class PuzzledCardRenderer
         foreach ($identity['lines'] as $line) {
             $texts[] = $this->line($canvas, $line, PuzzledCardFonts::EXTRABOLD, $identity['size'], $x, $y, $textWidth, 'left', $palette['ink']);
             $y += $identity['size'] * 1.08;
+        }
+
+        if ($identity['why'] !== null) {
+            [$whySize, $whyLines, $whyWeight] = $identity['why'];
+            $y += $identity['size'] * 0.12 + self::WHY_GAP;
+
+            foreach ($whyLines as $whyLine) {
+                $texts[] = $this->line($canvas, $whyLine, $whyWeight, $whySize, $x, $y, $textWidth, 'left', $palette['ink']);
+                $y += $whySize * 1.22;
+            }
         }
     }
 
@@ -742,6 +807,12 @@ readonly final class PuzzledCardRenderer
         $line = $facts->tier === PuzzledTier::Full && $facts->personality !== null
             ? $this->translator->trans('puzzled.personality.' . $facts->personality->value . '.name', locale: $locale)
             : $this->translator->trans($this->tierLineKey($facts->tier), locale: $locale);
+        $why = $this->why($facts, $locale);
+
+        if ($why !== null) {
+            $line .= (str_starts_with($locale, 'ja') ? '。' : '. ') . $why;
+        }
+
         $numbers = array_map(static fn (array $number): string => $number[0] . ' ' . $number[1], $this->numbers($facts, $locale, about: false));
 
         return ['line' => $line, 'numbers' => implode(str_starts_with($locale, 'ja') ? '、' : ', ', $numbers)];

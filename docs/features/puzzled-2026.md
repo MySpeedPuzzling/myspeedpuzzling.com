@@ -173,7 +173,30 @@ line. Texts `puzzled.personality.<key>.reason` (`%count%` plural, `%total%`, wee
 | `steady` | Puzzles in 11 of the 12 months / Puzzles in every month of the year |
 | `marathoner` | 6 of your 40 puzzles had 1000 pieces or more |
 
-The share cards keep the name only (the identity row is fitted per locale; a count line there is not clearer).
+**The share cards say why too** (Jan 2026-12-09: "the shared image is missing info about the achievement - to make it
+interesting"): under the personality's name the full tier's Story and og cards carry a **why line**
+(`PuzzledCardRenderer::why()`, part of `PuzzledCardFacts` - `personalityReason`, the owner's own `count` / `of`, in
+the card's version hash). Written for whoever sees the card - neutral or first person ("my"), never "you": texts
+`puzzled.card.reason.<key>` (`%count%` picks the plural form, `%number%` and `%total%` are drawn formatted like the
+panel's figures, weekender `%percent%`). The same rule as the slide: no count above 0 → no number, the card says the
+personality's line instead, rewritten for the card (`puzzled.card.line.<key>`). Both were rendered side by side
+(`puzzled-lab/cards/reason-r1/`, `line-*` = the line); the number won - it is the player's own and says what the name
+means, where the line repeats the name in other words. Every `of` is the panel's puzzles figure (the solves), except
+weekender (a percent) and zen / explorer / steady (a count only).
+
+| Key | Card (en) |
+|---|---|
+| `perfectionist` | 34 of 120 puzzles done again, not a 1st try |
+| `weekender` | 68% of puzzles at the weekend |
+| `explorer` | Puzzles from 14 different brands |
+| `event_regular` | 12 of 40 puzzles at events |
+| `no_peeking` | 31 of 40 puzzles without a peek at the box |
+| `team_player` | 9 of 40 puzzles in a pair or team |
+| `zen` | 20 puzzles without a clock |
+| `steady` | Puzzles in 11 of the 12 months / Puzzles in every month of the year |
+| `marathoner` | 6 of 40 puzzles with 1000 pieces or more |
+
+Czech says "z mých 40 puzzlí" (first person keeps "z"/"ze" out of it), Japanese "40個中26個" (one line where it fits).
 
 ## The story page
 
@@ -330,7 +353,9 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
 - **Story:** one layout for every style. Instagram's profile bar covers the top 250 px and its reply bar the bottom
   340 px (`SAFE_TOP` / `SAFE_BOTTOM`): only background there; everything sits in the 1330 px band between: the name and
   "Puzzled 2026", the covers, the identity row (a white disc with the personality icon from
-  `public/img/puzzled/personality/`, or the site's puzzle icon in coral, next to a kicker and a bold line), the three
+  `public/img/puzzled/personality/`, or the site's puzzle icon in coral, next to a kicker, a bold line and - full
+  tier - the why line: the kicker's weight in the ink, 38 px down to 32 px, two balanced lines at most; a text
+  without spaces (Japanese) stays one line while it fits at 32 px, so it never breaks a number from its counter), the three
   numbers on a panel with the site and code under it. The covers take what the other blocks leave at the smallest gap
   (60 px; the grid whose pieces cover most of that box AND span most of its width: `storyGrid()`). **Every cover is a
   piece** (round 5): as many places as covers, or one more with the bottom row's first piece double-wide (5 as 3 + 2,
@@ -345,13 +370,14 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   5 as 3 + 2) and never
   scaled up past their source; on the right a 580 px column: the name (two lines before it shrinks, never under
   34 px - large text on every style), "Puzzled 2026", the identity row (a 96 px disc; the kicker and a personality's
-  name one line in every locale, `OG_ONE_LINE_MIN` 34 px, a tier's line two) and the site - no text under 30 px
+  name one line in every locale, `OG_ONE_LINE_MIN` 34 px, a tier's line two; the full tier's why line 32 px down to
+  30 px in two lines at most - the longest, fr perfectionist with 4-digit figures, takes 30 px) and the site - no text under 30 px
   (`OG_MIN_TEXT`). Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
 - **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a card without any cover is a
   pattern of tints - brand coral, indigo and pale ones, on Colour white, navy, indigo and soft pink (never coral on
   coral).
-- **Tiers:** full - covers, the personality icon with "My puzzle personality" and its name, puzzles / pieces /
-  hours; short - covers, the puzzle icon, a kind line; single - the one cover as one big piece, "One puzzle, and it
+- **Tiers:** full - covers, the personality icon with "My puzzle personality", its name and the why line, puzzles /
+  pieces / hours; short - covers, the puzzle icon, a kind line; single - the one cover as one big piece, "One puzzle, and it
   counts"; community - "Puzzles of the year" over the three podium covers (the middle one raised; two side by side,
   centred, the same height), "Our community in 2026", the community's totals, nothing of the player but name and
   code. A space-grouped figure (cs, fr: "351 708") is drawn with two no-break spaces between the groups (`GROUP_GAP`,
@@ -403,7 +429,8 @@ Jan saw the Close button cut off and a picker without a picture): the title, the
 
 - **Preview** of the chosen Story card: the very signed JPEG the buttons share, 9:16, rounded with a soft shadow, as
   tall as the slide allows (about 380-435 px at 390x844, 295-350 px at 360x740 - Japanese the lowest), not a link. Its alt says what
-  the card says (`puzzled.share.preview` with `PuzzledCardRenderer::describe()`: the bold line and the numbers).
+  the card says (`puzzled.share.preview` with `PuzzledCardRenderer::describe()`: the bold line - with the why line
+  after it on the full tier - and the numbers).
   Round 7 (no grey flash): once the default card is fetched, the other offered styles' Story cards are fetched one
   after another (`warmOthers()`: only on the share slide, only the owner's - nobody else gets URLs - sequential,
   aborted on disconnect; each card fetched once, a pick and the buttons share it), so a switch is an instant

@@ -129,7 +129,7 @@ the doc and this file when behaviour changes.
   `zeroRanksNobody()`: a habit the player does not have ranks 0 for event_regular, team_player, marathoner, zen,
   no_peeking. Habit values rounded to `YearRecapPersonResults::HABIT_SCALE` in SQL. `PersonalityParityTest` pins it.
 - **The reveal says why**: the player's own number for the winning habit (`habitCounts` → `YearRecap::personalityReason`,
-  never shown for a count of 0, never worded as a majority - the pick is relative) and what a personality is (doc
+  never shown for a count of 0, never worded as a majority - the pick is relative; the share cards say it too, "Share images") and what a personality is (doc
   "Why this one"). `sqlHabits()` and `sqlHabitCounts()` share one expression per habit (`habitHits()`) - change both
   through it, never one alone.
 - "About 1 in N puzzlers got this one too" from the snapshot's `personalities`; "more puzzles than N %" only from 50 % (cap 99) and
@@ -163,7 +163,11 @@ the doc and this file when behaviour changes.
   (`PuzzledCardBackdrop::palette()` / `mesh()`); Light's year is `TEXT_CORAL` (≥ 3.5:1 on its glows); every cover
   is a piece and every grid spans the column (`storyGrid()` / `wideCells()` / `gridCells()`, 5 as 3 + 2;
   `JigsawGeometry::cellIn()` for non-square cells); og texts ≥ 30 px (`OG_MIN_TEXT`), kickers and personality names
-  one line on the og; figures "≈N" (ja "約N"); no covers on Colour = white/navy/indigo/pink tiles; texts never leave their box
+  one line on the og; **the full tier's why line** under the personality's name on Story and og
+  (`PuzzledCardRenderer::why()`: the owner's own count from `PuzzledCardFacts::$personalityReason` -
+  `puzzled.card.reason.<key>`, `%count%` for the plural, `%number%`/`%total%` formatted - else, no count above 0,
+  `puzzled.card.line.<key>`; written for whoever sees the card, never "you"; two lines at most, a spaceless
+  (Japanese) one on one line while it fits; it is in the card's version hash and in `describe()`); figures "≈N" (ja "約N"); no covers on Colour = white/navy/indigo/pink tiles; texts never leave their box
   (`PuzzledCardRendererTest`). The puzzle icon is `PUZZLE_ICON`, pinned to `templates/_puzzle_icon.html.twig`.
 - **Bump `PuzzledCardRenderer::VERSION`** when the drawing changes - the card version (`PuzzledCards::versionOf()`, a
   hash of everything drawn incl. the emblem file) changes the URL; a URL's bytes never change.

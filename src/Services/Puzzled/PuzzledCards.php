@@ -60,6 +60,8 @@ readonly final class PuzzledCards
             $facts->communityPuzzlers,
             $facts->communitySolves,
             $facts->communityPieces,
+            $facts->personalityReason?->count,
+            $facts->personalityReason?->of,
             $emblem !== null ? hash_file('xxh128', $emblem) : null,
         ];
 

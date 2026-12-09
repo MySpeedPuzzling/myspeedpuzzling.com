@@ -63,7 +63,7 @@ final class HomepageController extends AbstractController
         return $this->render('homepage.html.twig', [
             'homepage_statistics' => $this->homepageStatistics->all(),
             'catalogue' => $this->catalogueNumbersProvider->numbers(),
-            'wall_rows' => $this->communityShowcase->wall(),
+            'wall_rows' => $this->communityShowcase->wall(CommunityShowcase::WALL_ROWS_WEB),
             // One snapshot for everybody, also for a signed-in visitor on /cs, /de, ...: it names only public players
             // nobody blocked, so no viewer's own rules are needed (a signed-in viewer's view never enters a shared cache)
             'community' => $this->communityShowcase->today(),

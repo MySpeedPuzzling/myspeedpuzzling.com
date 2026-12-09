@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\CatalogueNumbers;
 use SpeedPuzzling\Web\Services\CatalogueNumbersProvider;
+use SpeedPuzzling\Web\Services\CommunityShowcase;
+use SpeedPuzzling\Web\Tests\CommunityShowcaseScenario;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -34,6 +37,55 @@ final class HomepageControllerTest extends WebTestCase
         $this->assertSelectorExists('a[data-testid="homepage-sign-in"][href="/login"]');
         $this->assertSelectorExists('a[data-testid="homepage-browse"][href="/en/puzzle"]');
         $this->assertSelectorNotExists('[data-testid="homepage-add-puzzle"]');
+    }
+
+    public function testAGuestSeesFiveRowsOfTheWallWithoutRepeatingTheFirst(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        CommunityShowcaseScenario::coversOnSolvedPuzzles($connection);
+        /** @var list<string> $covers */
+        $covers = $connection->fetchFirstColumn(
+            'SELECT puzzle.image FROM puzzle_statistics INNER JOIN puzzle ON puzzle.id = puzzle_statistics.puzzle_id
+             WHERE puzzle_statistics.solved_times_count > 0 AND puzzle.approved = true',
+        );
+        self::assertGreaterThanOrEqual(CommunityShowcase::WALL_MINIMUM, count($covers), 'No canary: too few covers in the fixtures for a wall.');
+
+        $crawler = $browser->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        $wall = $crawler->filter('.home-hero [data-testid="cover-wall"]');
+        self::assertCount(1, $wall);
+        self::assertSame('true', $wall->attr('aria-hidden'));
+        $rows = $wall->filter('.cover-wall-row');
+        self::assertCount(5, $rows);
+        // Each row's six covers six times over (wide screens)
+        self::assertCount(5 * 6 * 6, $wall->filter('img'));
+        self::assertCount(1, $wall->filter('.cover-wall-row--last'));
+
+        $rowCovers = $rows->each(static fn (Crawler $row): array => array_slice(
+            $row->filter('img')->each(static fn (Crawler $image): string => (string) $image->attr('src')),
+            0,
+            CommunityShowcase::COVERS_PER_ROW,
+        ));
+        self::assertNotSame($rowCovers[0], $rowCovers[4], 'The fifth row repeats the first.');
+
+        // Every cover of the catalogue is on the wall (there are fewer than the wall's 30 tiles in the fixtures)
+        $html = $wall->html();
+        foreach ($covers as $cover) {
+            self::assertStringContainsString('/plain/' . $cover, $html);
+        }
+    }
+
+    public function testTodayInTheCommunityHidesASecretPuzzleAHeldBackImageAndAnUnapprovedUpload(): void
+    {
+        $browser = self::createClient();
+        CommunityShowcaseScenario::todaysSolves(self::getContainer()->get(Connection::class));
+
+        $crawler = $browser->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        CommunityShowcaseScenario::assertTodayShowsOnlyPublicCovers($crawler->filter('.home-today [data-testid="community-today"]'));
     }
 
     /**

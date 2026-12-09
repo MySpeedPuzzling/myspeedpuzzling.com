@@ -44,7 +44,7 @@
     {# ============ Hero: the cover wall + one message ============ #}
     <section class="home-hero{{ wall_rows is empty ? ' home-hero--plain' }}" data-testid="homepage-hero">
         {% if wall_rows is not empty %}
-            {{ include('_cover_wall.html.twig', {rows: wall_rows|merge([wall_rows|first]), modifier: 'web', passes: 6}) }}
+            {{ include('_cover_wall.html.twig', {rows: wall_rows, modifier: 'web', passes: 6}) }}
         {% endif %}
 
         <div class="container home-hero-container">

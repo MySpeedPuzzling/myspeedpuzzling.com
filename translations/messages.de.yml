@@ -6491,6 +6491,17 @@ official_results:
     "how_it_works_step1": "Teile deinen Empfehlungslink oder Code mit deiner Community"
     "how_it_works_step2": "Wenn jemand über deinen Link oder Code abonniert, wird er dein Unterstützer"
     "how_it_works_step3": "Du verdienst 10 % seiner Abo-Zahlung, solange er abonniert bleibt"
+    "clicks":
+      "title": "Link-Klicks"
+      "total": "Insgesamt %count%"
+      "last_days": "Letzte %days% Tage: %count%"
+      "pick_day": "tippe auf einen Tag, um ihn nach Stunden zu sehen"
+      "all_days": "Alle Tage"
+      "previous_day": "Vorheriger Tag"
+      "next_day": "Nächster Tag"
+      "that_day": "An diesem Tag: %count%"
+      "timezone": "Zeiten in %timezone%"
+      "how_counted": "Ein Klick zählt einmal pro Gerät: Wird dein Link auf demselben Gerät erneut geöffnet (auch am nächsten Tag), kommt kein weiterer Klick hinzu. Link-Vorschauen in Chat-Apps und deine eigenen Klicks werden nicht gezählt."
 "activity_calendar":
   "page_title": "Aktivitätskalender"
   "meta_description": "Der Aktivitätskalender von %name% auf MySpeedPuzzling: die Tage, an denen Puzzles gelegt wurden – solo, zu zweit oder im Team, Monat für Monat."

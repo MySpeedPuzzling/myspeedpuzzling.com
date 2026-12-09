@@ -6481,6 +6481,17 @@ official_results:
     "how_it_works_step1": "紹介リンクまたはコードをコミュニティと共有する"
     "how_it_works_step2": "あなたのリンクまたはコードでサブスクリプションに登録すると、サポーターになります"
     "how_it_works_step3": "サポーターがサブスクリプションを継続する限り、支払いの10%を獲得できます"
+    "clicks":
+      "title": "リンクのクリック数"
+      "total": "合計 %count%"
+      "last_days": "過去%days%日間: %count%"
+      "pick_day": "日をタップすると時間別に表示されます"
+      "all_days": "すべての日"
+      "previous_day": "前の日"
+      "next_day": "次の日"
+      "that_day": "この日: %count%"
+      "timezone": "時刻は %timezone%"
+      "how_counted": "クリックは端末ごとに1回だけ数えます。同じ端末でリンクをもう一度開いても（翌日でも）クリックは増えません。チャットアプリのリンクプレビューやご自身のクリックは数えません。"
 "activity_calendar":
   "page_title": "アクティビティカレンダー"
   "meta_description": "MySpeedPuzzlingでの%name%のアクティビティカレンダー。ソロ・ペア・チームでパズルを完成させた日を月ごとに表示します。"

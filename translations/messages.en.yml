@@ -6990,6 +6990,17 @@ referral:
         how_it_works_step1: "Share your referral link or code with your community"
         how_it_works_step2: "When someone subscribes using your link or code, they become your supporter"
         how_it_works_step3: "You earn 10% of their subscription payment for as long as they stay subscribed"
+        clicks:
+            title: "Link clicks"
+            total: "%count% in total"
+            last_days: "Last %days% days: %count%"
+            pick_day: "tap a day to see it by the hour"
+            all_days: "All days"
+            previous_day: "Previous day"
+            next_day: "Next day"
+            that_day: "%count% that day"
+            timezone: "Times in %timezone%"
+            how_counted: "A click counts once per device: opening your link again on the same device (also the next day) does not add another click. Link previews in chat apps and your own clicks are not counted."
 
 activity_calendar:
     page_title: "Activity calendar"

@@ -6566,6 +6566,17 @@ official_results:
     "how_it_works_step1": "Sdílejte svůj doporučovací odkaz nebo kód se svou komunitou"
     "how_it_works_step2": "Když se někdo přihlásí k odběru pomocí vašeho odkazu nebo kódu, stane se vaším podporovatelem"
     "how_it_works_step3": "Vyděláte 10 % z jeho platby za předplatné po celou dobu, co zůstane předplatitelem"
+    "clicks":
+      "title": "Kliknutí na odkaz"
+      "total": "Celkem %count%"
+      "last_days": "Posledních %days% dní: %count%"
+      "pick_day": "klepnutím na den ho uvidíte po hodinách"
+      "all_days": "Všechny dny"
+      "previous_day": "Předchozí den"
+      "next_day": "Další den"
+      "that_day": "Ten den: %count%"
+      "timezone": "Časy v pásmu %timezone%"
+      "how_counted": "Kliknutí se počítá jednou za zařízení: když někdo otevře váš odkaz na stejném zařízení znovu (i další den), další kliknutí se nepřičte. Náhledy odkazů v chatovacích aplikacích ani vaše vlastní kliknutí se nepočítají."
 "activity_calendar":
   "page_title": "Kalendář aktivity"
   "meta_description": "Kalendář aktivity hráče %name% na MySpeedPuzzling: dny se složenými puzzle – sólo, ve dvojici i v týmu – měsíc po měsíci."

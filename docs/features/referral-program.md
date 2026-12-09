@@ -32,6 +32,33 @@ At checkout success:
 
 For renewals, `CreateAffiliatePayout` is dispatched from the Stripe webhook (`invoice.payment_succeeded`). Both dispatches are idempotent via unique `stripe_invoice_id` constraint.
 
+## Link clicks
+
+The affiliate sees how many people opened their link: `/referral-program` shows a "Link clicks" card with the
+all-time total and a bar per day of the last 30 days. Tapping a bar (or `?day=YYYY-MM-DD`) shows that day by the hour,
+with previous/next day buttons, so the affiliate can tell when a post or a share worked. Days and hours are in the
+affiliate's own time zone (`player.timezone`, UTC while unknown).
+
+**How a click is counted** - no access log, `ReferralCookieSubscriber` already sees every `?ref=` visit: a click counts
+at the moment the `referral_ref` cookie gets the affiliate's code (Jan, 2026-12-09), i.e. when all of these hold:
+- the code belongs to a player in the program (not suspended), the request is a GET on the web (never in the apps),
+- the device's `referral_ref` cookie does not already hold this code - opening the link again on the same device, the
+  next day too, adds nothing,
+- the User-Agent is not a crawler or link-preview fetcher (`Value\LinkPreviewBot`: chat apps fetch the link for the
+  preview card without cookies, so every share would count), and not empty,
+- the visitor is not the affiliate themself (signed in).
+
+Known quirks of reusing the attribution cookie, accepted on purpose: A → B → A counts A twice (B's link overwrote the
+cookie); the cookie is cleared at checkout success and expires after 30 days, after which the device counts again.
+Clicks are informational and pay nothing, so a script looping requests with a browser User-Agent could inflate them -
+no rate limiting.
+
+Write path: the subscriber dispatches `RecordReferralClick` → `RecordReferralClickHandler` persists a `ReferralClick`
+(affiliate + `clickedAt` in UTC; no IP, no User-Agent). A failure is logged (warning) and never breaks the redirect.
+Read side: `Query\GetReferralClicks` (`totalCount`, `perDay` zero-filled, `perHour` 0-23), chart built in
+`AffiliateDashboardController`, bar clicks via `referral_clicks_chart_controller.js` (eager - it sets `onClick` in
+`chartjs:pre-connect`).
+
 ## Data Model
 
 No separate affiliate entity — referral program state lives on `Player`:
@@ -41,6 +68,7 @@ No separate affiliate entity — referral program state lives on `Player`:
 
 Entities:
 - **`Referral`** — links subscriber (`Player`) to affiliate (`Player`), with `ReferralSource` (link/code/manual) and timestamps
+- **`ReferralClick`** — one counted link click: affiliate (`Player`, cascade delete) + `clicked_at` (see "Link clicks")
 - **`AffiliatePayout`** — per-payment record with `stripe_invoice_id` (unique), amounts in cents, currency, `PayoutStatus` (pending/paid)
 
 ## Key Files
@@ -52,6 +80,7 @@ Entities:
 | Payout | `MessageHandler/CreateAffiliatePayoutHandler.php`, `Services/StripeWebhookHandler.php` |
 | Join | `MessageHandler/JoinReferralProgramHandler.php` |
 | Dashboard | `Controller/AffiliateDashboardController.php`, `templates/affiliate_dashboard.html.twig` |
+| Link clicks | `Entity/ReferralClick.php`, `Message/RecordReferralClick.php`, `MessageHandler/RecordReferralClickHandler.php`, `Value/LinkPreviewBot.php`, `Query/GetReferralClicks.php`, `assets/controllers/referral_clicks_chart_controller.js` |
 | Code input | `Component/ReferralCodeInput.php`, `templates/components/ReferralCodeInput.html.twig` |
 | Profile supporters | `Controller/PlayerProfileController.php`, `Query/GetAffiliateSupporters.php` |
 | Admin | `Controller/Admin/ReferralsOverviewController.php`, `Controller/Admin/ReferralDetailController.php`, `Controller/Admin/SuspendAffiliateController.php`, `Controller/Admin/UnsuspendAffiliateController.php`, `Query/GetAdminReferralsOverview.php`, `Query/GetAdminReferralDetail.php`, `templates/admin/referrals.html.twig`, `templates/admin/referral_detail.html.twig` |
@@ -63,7 +92,7 @@ Entities:
 - **Player profile dropdown** — same link (own profile only)
 - **Player profile page** — referral link copy + supporters list (own profile only for the link, supporters visible to all)
 - **Membership page** — referral code input card (always visible when not subscribed)
-- **`/referral-program`** — join CTA or dashboard with stats, referral link, supporters
+- **`/referral-program`** — join CTA or dashboard with stats, referral link, link clicks chart (per day / per hour), supporters
 - **`/admin/referrals`** — commissions overview: per-currency unpaid/paid totals + all affiliates sorted by unpaid commission (in admin topbar dropdown)
 - **`/admin/referrals/{playerId}`** — affiliate detail: contact info, per-currency totals, referred players (with subscription status), full commission list per Stripe invoice, suspend/unsuspend button (the former `/admin/affiliates` page was consolidated into this section)
 - **Flash message** — shown on `?ref=` visit after redirect

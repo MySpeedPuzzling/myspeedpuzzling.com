@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\EventSubscriber;
 
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
+use SpeedPuzzling\Web\Message\RecordReferralClick;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\PlatformDetector;
+use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\LinkPreviewBot;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ReferralCookieSubscriber implements EventSubscriberInterface
@@ -26,6 +32,9 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
         private PlayerRepository $playerRepository,
         private TranslatorInterface $translator,
         private RequestStack $requestStack,
+        private MessageBusInterface $messageBus,
+        private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -69,6 +78,8 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
             return;
         }
 
+        $this->countClick($request, $player->id->toString(), $player->code);
+
         // Add flash message
         $playerName = PlayerDisplayName::of($player->name, $player->code);
 
@@ -106,5 +117,36 @@ final readonly class ReferralCookieSubscriber implements EventSubscriberInterfac
         );
 
         $event->setResponse($response);
+    }
+
+    /**
+     * A click counts the moment the cookie gets this affiliate's code (docs/features/referral-program.md, "Link
+     * clicks"): the same device opening the same link again - tomorrow too - still holds the code and is not counted.
+     * Link-preview fetchers (chat apps keep no cookies) and the affiliate opening their own link are not counted either.
+     */
+    private function countClick(Request $request, string $affiliatePlayerId, string $affiliateCode): void
+    {
+        if (!$request->isMethod('GET')) {
+            return;
+        }
+
+        if ($request->cookies->get(self::COOKIE_NAME) === $affiliateCode) {
+            return;
+        }
+
+        if (LinkPreviewBot::matches($request->headers->get('User-Agent'))) {
+            return;
+        }
+
+        try {
+            if ($this->retrieveLoggedUserProfile->getProfile()?->playerId === $affiliatePlayerId) {
+                return;
+            }
+
+            $this->messageBus->dispatch(new RecordReferralClick($affiliatePlayerId));
+        } catch (\Throwable $e) {
+            // A lost click must never break the landing page
+            $this->logger->warning('Could not record a referral link click', ['exception' => $e]);
+        }
     }
 }

@@ -6557,6 +6557,17 @@ edition:
     "how_it_works_step1": "Partagez votre lien ou code de parrainage avec votre communauté"
     "how_it_works_step2": "Quand quelqu'un s'abonne via votre lien ou code, il devient votre soutien"
     "how_it_works_step3": "Vous gagnez 10 % de son paiement d'abonnement tant qu'il reste abonné"
+    "clicks":
+      "title": "Clics sur le lien"
+      "total": "%count% au total"
+      "last_days": "%days% derniers jours : %count%"
+      "pick_day": "touchez un jour pour le voir heure par heure"
+      "all_days": "Tous les jours"
+      "previous_day": "Jour précédent"
+      "next_day": "Jour suivant"
+      "that_day": "Ce jour-là : %count%"
+      "timezone": "Heures en %timezone%"
+      "how_counted": "Un clic compte une fois par appareil : si votre lien est rouvert sur le même appareil (même le lendemain), aucun clic n'est ajouté. Les aperçus de liens dans les messageries et vos propres clics ne sont pas comptés."
 
 "activity_calendar":
   "page_title": "Calendrier d'activité"

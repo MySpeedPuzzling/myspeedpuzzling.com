@@ -9,7 +9,9 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\ResultSocial\CommentsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
+use SpeedPuzzling\Web\Services\ResultSocial\ResultCommentRules;
 
 readonly final class GetNotifications
 {
@@ -19,6 +21,7 @@ readonly final class GetNotifications
         private ClockInterface $clock,
         private HiddenPlayers $hiddenPlayers,
         private ReactionsFeature $reactionsFeature,
+        private CommentsFeature $commentsFeature,
     ) {
     }
 
@@ -123,6 +126,8 @@ SQL;
         $actorNotHidden = $this->hiddenPlayers->sqlExclude('actor.id');
         $actorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('actor');
         $reactorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('np');
+        $commenterIsPrivate = $this->privateProfileAccess->sqlIsPrivate('cp');
+        $commentsForReader = self::commentsForReader('c', 'puzzle_solving_time');
 
         $notHidden = $this->notHidden();
         $socialShown = $this->socialRowsShown();
@@ -286,7 +291,41 @@ SELECT * FROM (
                 AND mine.pieces_placed IS NULL
         ) END AS faster_your_seconds,
         puzzle_solving_time.tracked_at AS result_tracked_at,
-        puzzle_solving_time.id AS result_time_id
+        puzzle_solving_time.id AS result_time_id,
+        -- ResultComments / ResultCommentReplies (docs/features/home-feed/phase-4-comments.md "Notifications"): read
+        -- now with the thread's rules for the reader - how many other people wrote, the newest one the reader may name
+        -- (never private to them, never blocked either way - the worker reveals nobody), the newest text and its id
+        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
+            SELECT COUNT(DISTINCT c.player_id) FROM result_comment c WHERE {$commentsForReader}
+        ) END AS comment_count,
+        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
+            SELECT cp.id FROM result_comment c INNER JOIN player cp ON cp.id = c.player_id
+            WHERE {$commentsForReader} AND {$commenterIsPrivate} = false
+            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
+        ) END AS comment_named_player_id,
+        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
+            SELECT cp.name FROM result_comment c INNER JOIN player cp ON cp.id = c.player_id
+            WHERE {$commentsForReader} AND {$commenterIsPrivate} = false
+            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
+        ) END AS comment_named_player_name,
+        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
+            SELECT cp.code FROM result_comment c INNER JOIN player cp ON cp.id = c.player_id
+            WHERE {$commentsForReader} AND {$commenterIsPrivate} = false
+            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
+        ) END AS comment_named_player_code,
+        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
+            SELECT cp.avatar FROM result_comment c INNER JOIN player cp ON cp.id = c.player_id
+            WHERE {$commentsForReader} AND {$commenterIsPrivate} = false
+            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
+        ) END AS comment_named_player_avatar,
+        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
+            SELECT c.content FROM result_comment c WHERE {$commentsForReader}
+            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
+        ) END AS comment_text,
+        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
+            SELECT c.id FROM result_comment c WHERE {$commentsForReader}
+            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
+        ) END AS comment_newest_id
     FROM page notification
     LEFT JOIN puzzle_solving_time ON notification.target_solving_time_id = puzzle_solving_time.id
     INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
@@ -438,7 +477,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN lent_puzzle_transfer lpt ON notification.target_transfer_id = lpt.id
     LEFT JOIN lent_puzzle lp ON lpt.lent_puzzle_id = lp.id
@@ -570,7 +616,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN puzzle_change_request pcr ON notification.target_change_request_id = pcr.id
     INNER JOIN puzzle ON pcr.puzzle_id = puzzle.id
@@ -697,7 +750,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN puzzle_merge_request pmr ON notification.target_merge_request_id = pmr.id
     INNER JOIN puzzle source_puzzle ON pmr.source_puzzle_id = source_puzzle.id
@@ -830,7 +890,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN sold_swapped_item ssi ON notification.target_sold_swapped_item_id = ssi.id
     INNER JOIN puzzle ON ssi.puzzle_id = puzzle.id
@@ -959,7 +1026,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN conversation conv ON notification.target_conversation_id = conv.id
     INNER JOIN player initiator ON conv.initiator_id = initiator.id
@@ -1088,7 +1162,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     -- … and the one about the reader's unlisted puzzles: it has no target either, and nothing of them is read here
     WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound')
@@ -1214,7 +1295,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN competition_round ON competition_round.id = notification.target_competition_round_id
     INNER JOIN competition ON competition.id = competition_round.competition_id
@@ -1342,7 +1430,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN puzzling_team ON puzzling_team.id = notification.target_puzzling_team_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -1470,7 +1565,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN guest_link_request ON guest_link_request.id = notification.target_guest_link_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -1600,7 +1702,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN partner_request ON partner_request.id = notification.target_partner_request_id
     INNER JOIN partner_listing ON partner_listing.id = partner_request.listing_id
@@ -1739,7 +1848,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN partner_listing ON partner_listing.id = notification.target_partner_listing_id
     INNER JOIN competition ON competition.id = partner_listing.competition_id
@@ -1870,7 +1986,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN borrow_request ON borrow_request.id = notification.target_borrow_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -2004,7 +2127,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN listing_request ON listing_request.id = notification.target_listing_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -2140,7 +2270,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     LEFT JOIN data_import_batch import_batch ON import_batch.id = notification.target_data_import_batch_id
     LEFT JOIN data_import_undo import_undo ON import_undo.id = notification.target_data_import_undo_id
@@ -2280,7 +2417,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     LEFT JOIN participant_link_request ON participant_link_request.id = notification.target_participant_link_request_id
     INNER JOIN competition_participant ON competition_participant.id = COALESCE(participant_link_request.participant_id, notification.target_competition_participant_id)
@@ -2411,7 +2555,14 @@ SELECT * FROM (
         NULL::varchar AS reaction_named_player_avatar,
         NULL::int AS faster_your_seconds,
         NULL::timestamp AS result_tracked_at,
-        NULL::uuid AS result_time_id
+        NULL::uuid AS result_time_id,
+        NULL::int AS comment_count,
+        NULL::uuid AS comment_named_player_id,
+        NULL::varchar AS comment_named_player_name,
+        NULL::varchar AS comment_named_player_code,
+        NULL::varchar AS comment_named_player_avatar,
+        NULL::text AS comment_text,
+        NULL::uuid AS comment_newest_id
     FROM page notification
     INNER JOIN competition ON competition.id = notification.target_competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
@@ -2458,11 +2609,17 @@ SQL;
     private function socialRowsShown(): string
     {
         $flagOn = $this->reactionsFeature->isOn() ? 'TRUE' : 'FALSE';
+        $commentsFlagOn = $this->commentsFeature->isOn() ? 'TRUE' : 'FALSE';
         $finisherPublic = PrivateProfileAccess::sqlPublicByOwnSetting('finisher');
+        $commentsForReader = self::commentsForReader('sc', 'spst');
 
         return <<<SQL
  AND (notification.type NOT IN ('ResultReactions', 'FasterThanYou') OR (
         ({$flagOn} OR EXISTS (SELECT 1 FROM player reader WHERE reader.id = notification.player_id AND reader.is_admin))
+        -- "Hide applause" (phase-4-comments.md): the reader's rows of it leave list and badge at once
+        AND (notification.type <> 'ResultReactions' OR EXISTS (
+            SELECT 1 FROM player reader WHERE reader.id = notification.player_id AND reader.reactions_opted_out = false
+        ))
         AND (notification.type <> 'ResultReactions' OR EXISTS (
             SELECT 1
             FROM puzzle_solving_time rpst
@@ -2491,6 +2648,49 @@ SQL;
                         AND before.tracked_at < fpst.tracked_at
                 )
         ))
+    ))
+    AND (notification.type NOT IN ('ResultComments', 'ResultCommentReplies') OR (
+        EXISTS (
+            SELECT 1 FROM player reader
+            WHERE reader.id = notification.player_id
+                AND ({$commentsFlagOn} OR reader.is_admin)
+                AND reader.comments_opted_out = false
+        )
+        AND EXISTS (
+            SELECT 1
+            FROM puzzle_solving_time spst
+                INNER JOIN result_comment sc ON sc.solving_time_id = spst.id
+            WHERE spst.id = notification.target_solving_time_id
+                AND spst.suspicious = false
+                AND spst.pieces_placed IS NULL
+                AND {$commentsForReader}
+        )
+    ))
+SQL;
+    }
+
+    /**
+     * The comments a ResultComments / ResultCommentReplies row is about, for its reader (docs/features/home-feed/
+     * phase-4-comments.md): on the row's result, by somebody else, shown to the reader by the thread's rules (not
+     * deleted, no block either way, not shadowed by an owner's block); for a reply row only replies in a sub-thread the
+     * reader is part of (their live top-level comment, or a live reply of theirs under the same comment).
+     */
+    private static function commentsForReader(string $comment, string $pst): string
+    {
+        $shown = ResultCommentRules::sqlShown($comment, $pst, 'notification.player_id', '');
+        $noBlock = ResultCommentRules::sqlNoBlockEitherWay($comment, 'notification.player_id');
+
+        return <<<SQL
+{$comment}.solving_time_id = {$pst}.id
+    AND {$comment}.player_id <> notification.player_id
+    AND {$shown}
+    AND {$noBlock}
+    AND (notification.type = 'ResultComments' OR {$comment}.parent_id IN (
+        SELECT mine.id FROM result_comment mine
+        WHERE mine.solving_time_id = {$pst}.id AND mine.player_id = notification.player_id AND mine.parent_id IS NULL AND mine.deleted_at IS NULL
+        UNION ALL
+        SELECT mine.parent_id FROM result_comment mine
+        WHERE mine.solving_time_id = {$pst}.id AND mine.player_id = notification.player_id AND mine.parent_id IS NOT NULL AND mine.deleted_at IS NULL
     ))
 SQL;
     }

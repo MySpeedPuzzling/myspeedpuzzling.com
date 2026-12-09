@@ -198,7 +198,7 @@ SQL;
 
         return new CommentThread(
             timeId: strtolower($timeId),
-            comments: array_values(array_slice($comments, $start, $end - $start)),
+            comments: array_slice($comments, $start, $end - $start),
             earlier: $start,
             count: $count,
         );

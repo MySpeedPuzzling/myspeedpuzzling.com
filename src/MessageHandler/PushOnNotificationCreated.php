@@ -36,6 +36,8 @@ readonly final class PushOnNotificationCreated
         private PushFanOut $pushFanOut,
         private RateLimiterFactoryInterface $pushReactionsPerResultLimiter,
         private RateLimiterFactoryInterface $pushReactionsPerPlayerLimiter,
+        private RateLimiterFactoryInterface $pushCommentsPerResultLimiter,
+        private RateLimiterFactoryInterface $pushCommentsPerPlayerLimiter,
         private ClockInterface $clock,
     ) {
     }
@@ -64,6 +66,10 @@ readonly final class PushOnNotificationCreated
         }
 
         if ($event->type === NotificationType::ResultReactions && $this->reactionPushAllowed($playerId, $notification) === false) {
+            return;
+        }
+
+        if (in_array($event->type, [NotificationType::ResultComments, NotificationType::ResultCommentReplies], true) && $this->commentPushAllowed($playerId, $notification) === false) {
             return;
         }
 
@@ -101,6 +107,24 @@ readonly final class PushOnNotificationCreated
     }
 
     /**
+     * A comments row pushes on its creation and on every reopen - at most once per result per 10 minutes (the bell row
+     * carries the rest) and 20 times a day per player; old results too - a comment is a person talking to you
+     * (docs/features/home-feed/phase-4-comments.md D-old-push)
+     */
+    private function commentPushAllowed(string $playerId, PlayerNotification $notification): bool
+    {
+        if ($notification->resultTimeId === null) {
+            return false;
+        }
+
+        if ($this->pushCommentsPerResultLimiter->create($playerId . '|' . strtolower($notification->resultTimeId))->consume()->isAccepted() === false) {
+            return false;
+        }
+
+        return $this->pushCommentsPerPlayerLimiter->create($playerId)->consume()->isAccepted();
+    }
+
+    /**
      * Everybody the bell row may name.
      *
      * @return list<string>
@@ -115,6 +139,7 @@ readonly final class PushOnNotificationCreated
             $notification->ratingOtherPlayerId,
             $notification->conversationInitiatorId,
             $notification->reactionNamedPlayerId,
+            $notification->commentNamedPlayerId,
         ];
 
         foreach ($notification->players ?? [] as $puzzler) {

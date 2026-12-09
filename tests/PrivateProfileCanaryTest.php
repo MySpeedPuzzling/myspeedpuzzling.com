@@ -2240,4 +2240,53 @@ final class PrivateProfileCanaryTest extends WebTestCase
             $this->restoreFeatureFlagEnv();
         }
     }
+
+    /**
+     * Reactions (docs/features/home-feed/phase-3-reactions-share.md "Read-side rules"): her applause names her to
+     * nobody she did not choose - not the bell row (nor its push, the worker reveals nobody), not "who applauded";
+     * the counts endpoint leaves out her own result for a stranger, and she gets no Share and no story card. Her
+     * friend's bell names her (the control).
+     */
+    public function testHerReactionsNameHerToNobodyButHerFriend(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+
+        try {
+            $browser = self::createClient();
+            $member = self::STRANGERS['member'];
+            // The friend's solo time and the member's solo time
+            $friendsTime = PuzzleSolvingTimeFixture::TIME_18;
+            $membersTime = PuzzleSolvingTimeFixture::TIME_24;
+            $limiter = self::getContainer()->get('limiter.reaction_notify_per_reactor');
+
+            TestingLogin::asPlayer($browser, self::OWNER);
+
+            foreach ([$friendsTime, $membersTime] as $timeId) {
+                $limiter->create(strtolower(self::OWNER) . '|' . $timeId)->reset();
+                $browser->request('POST', '/en/result/' . $timeId . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+                self::assertResponseIsSuccessful();
+            }
+
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/notifications'), 'Her friend\'s bell does not name her - it is no canary.');
+
+            TestingLogin::asPlayer($browser, $member);
+            $bell = $this->get($browser, '/en/notifications');
+            self::assertStringContainsString('data-notification-kind="reactions"', $bell, 'The member has no reactions row - it is no canary.');
+
+            foreach (['the member\'s bell' => $bell, 'who applauded the member' => $this->get($browser, '/en/result/' . $membersTime . '/applause'), 'who applauded the friend' => $this->get($browser, '/en/result/' . $friendsTime . '/applause')] as $where => $content) {
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$where} names her.");
+                self::assertStringNotContainsString(self::OWNER, $content, "{$where} carries her id.");
+                self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
+            }
+
+            // Her own result: no counts for a stranger, no Share for her
+            self::assertSame('{"counts":{}}', $this->get($browser, '/en/result-reactions/counts?ids=' . PuzzleSolvingTimeFixture::TIME_16));
+            TestingLogin::asPlayer($browser, self::OWNER);
+            $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_16 . '/share');
+            self::assertResponseStatusCodeSame(404);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
 }

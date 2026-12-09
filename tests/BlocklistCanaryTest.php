@@ -2133,4 +2133,62 @@ final class BlocklistCanaryTest extends WebTestCase
             $this->restoreFeatureFlagEnv();
         }
     }
+
+    /**
+     * Reactions (docs/features/home-feed/phase-3-reactions-share.md "Read-side rules"): the blocked player's applause
+     * is nowhere for the blocker - not in "who applauded", not named in the bell row; the counts endpoint leaves out
+     * the blocked player's result; and the blocked side still reacts with the same answer as anybody (no tell).
+     */
+    public function testReactionsNeverNameABlockedPlayerToTheBlocker(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            // The blocker's and the blocked player's solo times
+            $blockersTime = PuzzleSolvingTimeFixture::TIME_18;
+            $blockedsTime = PuzzleSolvingTimeFixture::TIME_24;
+            $limiter = self::getContainer()->get('limiter.reaction_notify_per_reactor');
+
+            foreach ([self::BLOCKED, self::BYSTANDER] as $reactor) {
+                $limiter->create(strtolower($reactor) . '|' . $blockersTime)->reset();
+                TestingLogin::asPlayer($browser, $reactor);
+                $browser->request('POST', '/en/result/' . $blockersTime . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+                self::assertResponseIsSuccessful();
+            }
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', '/en/result/' . $blockersTime . '/applause');
+            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'Who applauded does not name the player before the block - it is no canary.');
+            $browser->request('GET', '/en/result-reactions/counts?ids=' . $blockedsTime);
+            self::assertStringContainsString($blockedsTime, (string) $browser->getResponse()->getContent(), 'No counts before the block - it is no canary.');
+
+            $this->block();
+            $connection->executeStatement("UPDATE notification SET read_at = NULL WHERE player_id = :p AND type = 'ResultReactions'", ['p' => self::BLOCKER]);
+            self::ensureKernelShutdown();
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+
+            foreach (['/en/result/' . $blockersTime . '/applause', '/en/notifications'] as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                $content = (string) $browser->getResponse()->getContent();
+                self::assertStringNotContainsString(self::BLOCKED_NAME, $content, "{$url} names a player the viewer blocked.");
+                self::assertStringNotContainsString(self::BLOCKED, $content, "{$url} carries the id of a player the viewer blocked.");
+            }
+
+            $browser->request('GET', '/en/result-reactions/counts?ids=' . $blockedsTime);
+            self::assertSame('{"counts":{}}', (string) $browser->getResponse()->getContent());
+
+            // The blocked side: the same answer as anybody's, no new notification for the blocker
+            $notificationsBefore = $connection->fetchOne("SELECT COUNT(*) FROM notification WHERE player_id = :p", ['p' => self::BLOCKER]);
+            TestingLogin::asPlayer($browser, self::BLOCKED);
+            $browser->request('POST', '/en/result/' . $blockersTime . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '0'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+            self::assertResponseIsSuccessful();
+            self::assertEquals($notificationsBefore, $connection->fetchOne("SELECT COUNT(*) FROM notification WHERE player_id = :p", ['p' => self::BLOCKER]));
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
 }

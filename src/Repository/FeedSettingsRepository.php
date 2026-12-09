@@ -23,6 +23,15 @@ readonly final class FeedSettingsRepository
      * and one answer 500. So the first one creates the row with ON CONFLICT DO NOTHING - the other waits for it and
      * does nothing - and both load it. Native SQL because Doctrine has no upsert; it runs once per player.
      */
+    /**
+     * The player's row if they ever changed something - null = every default. Never creates one (the notification
+     * writers only read).
+     */
+    public function find(string $playerId): null|FeedSettings
+    {
+        return $this->entityManager->find(FeedSettings::class, $playerId);
+    }
+
     public function forPlayer(Player $player): FeedSettings
     {
         $settings = $this->entityManager->find(FeedSettings::class, $player->id);

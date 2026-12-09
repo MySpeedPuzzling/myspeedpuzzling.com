@@ -121,6 +121,9 @@ return App::config([
                 // The Puzzled 2026 public page switch (PuzzledPublicPageSwitchController, docs/features/puzzled-2026.md): on the
                 // story's share step, which the apps and the web open without writing a session
                 'puzzled_public_page',
+                // Reactions on a result and the story share (docs/features/home-feed/phase-3-reactions-share.md): on Home's
+                // finish cards and the result detail - also while the feed is off, so not the feed's id
+                'result_social',
             ],
         ],
     ],

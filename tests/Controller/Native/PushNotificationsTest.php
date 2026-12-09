@@ -238,7 +238,9 @@ final class PushNotificationsTest extends WebTestCase
         self::assertIsArray($saved);
         ksort($saved);
         self::assertSame(
-            ['catalogue' => true, 'events' => true, 'followed' => true, 'marketplace' => false, 'messages' => true, 'together' => true],
+            // The reactions categories are hidden while FEED_REACTIONS is off for this player: saving keeps their
+            // stored value - none yet, so their defaults (D-push-keep)
+            ['catalogue' => true, 'events' => true, 'faster' => false, 'followed' => true, 'marketplace' => false, 'messages' => true, 'reactions' => true, 'together' => true],
             $saved,
         );
     }

@@ -531,12 +531,22 @@
         {
             "patterns": [
                 "^/native/[^/?]+/menu(?:\\?.*)?$",
-                "^/native/[^/?]+/community/scope(?:\\?.*)?$"
+                "^/native/[^/?]+/community/scope(?:\\?.*)?$",
+                "^/[^/?]+/result/[^/?]+/applause(?:\\?.*)?$"
             ],
             "properties": {
                 "context": "modal",
                 "pull_to_refresh_enabled": false,
                 "modal_style": "medium"
+            }
+        },
+        {
+            "patterns": [
+                "^/[^/?]+/result/[^/?]+/share(?:\\?.*)?$"
+            ],
+            "properties": {
+                "context": "modal",
+                "pull_to_refresh_enabled": false
             }
         },
         {
@@ -709,6 +719,7 @@
                 "^/ravensburger-puzzle-month/[^/?]+/qr-code\\.png(?:\\?.*)?$",
                 "^/[^/?]+/manage-event-referees/[^/?]+/qr-code\\.svg(?:\\?.*)?$",
                 "^/result-image/[^/?]+(?:\\?.*)?$",
+                "^/[^/?]+/result/[^/?]+/story/[^/?]+\\.jpg(?:\\?.*)?$",
                 "^/tisk-zasedaciho-poradku-kola/[^/?]+(?:\\?.*)?$",
                 "^/en/print-round-seating/[^/?]+(?:\\?.*)?$",
                 "^/es/print-round-seating/[^/?]+(?:\\?.*)?$",
@@ -903,6 +914,7 @@
                 "^/ravensburger-puzzle-month/[^/?]+/qr-code\\.png(?:\\?.*)?$",
                 "^/[^/?]+/manage-event-referees/[^/?]+/qr-code\\.svg(?:\\?.*)?$",
                 "^/result-image/[^/?]+(?:\\?.*)?$",
+                "^/[^/?]+/result/[^/?]+/story/[^/?]+\\.jpg(?:\\?.*)?$",
                 "^/tisk-zasedaciho-poradku-kola/[^/?]+(?:\\?.*)?$",
                 "^/en/print-round-seating/[^/?]+(?:\\?.*)?$",
                 "^/es/print-round-seating/[^/?]+(?:\\?.*)?$",

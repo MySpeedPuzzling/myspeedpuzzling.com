@@ -305,7 +305,8 @@ SELECT
     c.edited_at,
     c.deleted_at,
     (c.parent_id IS NOT NULL) AS is_reply,
-    COALESCE(pst.finished_at, pst.tracked_at) AS result_at,
+    -- The day it was logged: a solve day known only to its month or year is never printed as a day here
+    pst.tracked_at AS result_at,
     CASE WHEN NOT {$secret} AND (pst.player_id = :playerId OR (COALESCE({$trackerPrivate}, false) = false {$notHidden})) THEN p.name END AS puzzle_name
 FROM result_comment c
     INNER JOIN puzzle_solving_time pst ON pst.id = c.solving_time_id

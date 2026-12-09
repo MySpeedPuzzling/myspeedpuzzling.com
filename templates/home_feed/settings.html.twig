@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{# Customize feed as a page: the apps' native modal (path configuration: a modal, the large detent, no pull-to-refresh)
+   and the web without script #}
+{% set hide_comparison_launcher = true %}
+{% block title %}{{ 'home_feed.settings.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="hf-settings-page">
+        <h1 class="hf-settings-title">{{ 'home_feed.settings.title'|trans }}</h1>
+        {{ include('home_feed/_settings_form.html.twig') }}
+    </div>
+{% endblock %}

@@ -1,0 +1,1250 @@
+// Home's feed (templates/home_feed/, docs/features/home-feed/phase-2-feed.md). Light only (the apps and the site have no
+// dark theme). Stacking, bottom to top: cards (a card with its ⋯ dropdown open: 5) → sticky chips (1010) → "↑ N new"
+// (1015) → header / tab bar (1030) → Bootstrap's offcanvas backdrop (1079) → the ⋯ sheet (Bootstrap's offcanvas, 1080 -
+// above its own backdrop, else every tap closes it) → toasts (1090).
+
+$hf-chip-selected-bg: mix($primary, $white, 18%);
+$hf-chip-selected-text: mix($primary, $black, 35%);
+// Small link text inside the feed: coral itself is 2.8:1 on white (fails AA below 18 px)
+$hf-link: $hf-chip-selected-text;
+$hf-card-radius: .875rem;
+
+// --- Layout: phones and the apps one column; the web from 992 px a left list, from 1200 px a right rail -------------
+
+.hf-layout {
+    display: block;
+    max-width: 640px;
+    margin: 0 auto;
+}
+
+.hf-rail {
+    display: none;
+}
+
+@include media-breakpoint-up(lg) {
+    .hf-layout-web {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 640px);
+        gap: 1.5rem;
+        max-width: none;
+        justify-content: center;
+
+        .hf-rail-left {
+            display: block;
+        }
+
+        // The vertical list replaces the chips row on desktop
+        .hf-chips-bar {
+            display: none;
+        }
+    }
+}
+
+@include media-breakpoint-up(xl) {
+    .hf-layout-web {
+        grid-template-columns: 200px minmax(0, 640px) 280px;
+
+        .hf-rail-right {
+            display: block;
+        }
+    }
+}
+
+.hf-rail {
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-height, 0px) + 1rem);
+    max-height: calc(100vh - var(--header-height, 0px) - 2rem);
+    overflow: auto;
+    padding-top: 1rem;
+}
+
+.hf-rail-links {
+    display: flex;
+    flex-direction: column;
+    gap: .375rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid $border-color;
+
+    a {
+        color: $gray-700;
+        text-decoration: none;
+
+        &:hover {
+            color: $primary;
+        }
+    }
+}
+
+.hf-rail-card {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    border-radius: $hf-card-radius;
+    background: $white;
+    box-shadow: $box-shadow-sm;
+}
+
+.hf-rail-title {
+    margin-bottom: .5rem;
+    font-size: .8125rem;
+    font-weight: $font-weight-semibold;
+    color: $gray-600;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.hf-rail-numbers {
+    font-size: 1.0625rem;
+    font-weight: $font-weight-semibold;
+    color: $gray-900;
+}
+
+.hf-rail-more {
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+}
+
+// --- Chips: one sticky row that scrolls sideways inside its own box, ⚙ pinned right -----------------------------------
+
+.hf-chips-bar {
+    position: sticky;
+    top: var(--header-height, 0px);
+    z-index: 1010;
+    margin: 0 -1rem;
+    padding: .5rem 1rem;
+    background: rgba($white, .96);
+    backdrop-filter: saturate(180%) blur(12px);
+}
+
+.hf-layout-app .hf-chips-bar {
+    top: 0;
+}
+
+.hf-chips {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+}
+
+.hf-chips-scroll {
+    display: flex;
+    flex: 1 1 auto;
+    gap: .5rem;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    // Room for the focus ring
+    padding: 2px;
+    margin: -2px;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.hf-chip {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: .375rem;
+    height: 34px;
+    padding: 0 .875rem;
+    border: 1px solid $gray-300;
+    border-radius: 999px;
+    color: $gray-800;
+    background: $white;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+
+    // 44 pt / 48 dp hit area around the 34 px chip
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -7px -2px;
+    }
+
+    &:hover {
+        color: $gray-900;
+        border-color: $gray-500;
+    }
+
+    &.is-selected {
+        border-color: transparent;
+        background: $hf-chip-selected-bg;
+        color: $hf-chip-selected-text;
+        font-weight: $font-weight-semibold;
+    }
+}
+
+// Android: M3 filter chips - 8 dp corners, a check on the selected one
+.hf-chips-android .hf-chip {
+    height: 32px;
+    border-radius: 8px;
+    border-color: $gray-500;
+
+    &::after {
+        inset: -8px -2px;
+    }
+
+    &.is-selected {
+        padding-left: .5rem;
+    }
+}
+
+.hf-customize {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -5px -.5rem -5px 0;
+    border-radius: 50%;
+    color: $gray-800;
+    font-size: 1.125rem;
+
+    &:hover {
+        background: $gray-100;
+        color: $primary;
+    }
+}
+
+// The desktop left list: the same tabs, vertical
+.hf-chips-vertical {
+    flex-direction: column;
+    align-items: stretch;
+
+    .hf-chips-scroll {
+        flex-direction: column;
+        gap: .25rem;
+        overflow: visible;
+    }
+
+    .hf-chip {
+        height: 40px;
+        padding: 0 .75rem;
+        border: 0;
+        border-radius: .625rem;
+        background: transparent;
+        font-size: .9375rem;
+
+        &::after {
+            inset: 0;
+        }
+
+        &:hover {
+            background: $gray-100;
+        }
+
+        &.is-selected {
+            background: $hf-chip-selected-bg;
+        }
+
+        .bi {
+            width: 1.25rem;
+        }
+    }
+}
+
+.hf-customize-link {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 40px;
+    margin-top: .25rem;
+    padding: .5rem .75rem;
+    line-height: 1.3;
+    border-radius: .625rem;
+    color: $gray-700;
+    font-size: .9375rem;
+    text-decoration: none;
+
+    &:hover {
+        background: $gray-100;
+        color: $primary;
+    }
+}
+
+// --- "↑ N new": floats under the chips, over the list - never pushes it -----------------------------------------------
+
+.hf-pill-region {
+    position: sticky;
+    top: calc(var(--header-height, 0px) + 3.5rem);
+    z-index: 1015;
+    height: 0;
+    display: flex;
+    justify-content: center;
+}
+
+.hf-layout-app .hf-pill-region {
+    top: 3.5rem;
+}
+
+.hf-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    height: 36px;
+    margin-top: .25rem;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 999px;
+    // Tonal on every platform: white on coral is 2.8:1 (D-design 10)
+    background: $hf-chip-selected-bg;
+    color: $hf-chip-selected-text;
+    font-size: .875rem;
+    font-weight: $font-weight-semibold;
+    box-shadow: 0 .375rem 1rem rgba($black, .18);
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+// Android: the M3 tonal pill, a little flatter
+.hf-pill-android {
+    box-shadow: 0 .125rem .5rem rgba($black, .16);
+}
+
+// --- "Since you were here" -------------------------------------------------------------------------------------------
+
+.hf-since {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem .5rem;
+    margin: .5rem 0 .75rem;
+    font-size: .875rem;
+    color: $gray-700;
+
+    .bi {
+        color: $gray-500;
+    }
+}
+
+.hf-since-lead {
+    font-weight: $font-weight-semibold;
+    color: $gray-800;
+}
+
+.hf-since-part {
+    max-width: 100%;
+    min-width: 0;
+    color: $hf-link;
+    text-decoration: none;
+    // A long part wraps inside itself, never past the screen edge (D-design 14)
+    white-space: normal;
+
+    & + &::before {
+        content: "·";
+        margin-right: .5rem;
+        color: $gray-500;
+        white-space: nowrap;
+    }
+}
+
+// --- The list and the cards --------------------------------------------------------------------------------------------
+
+.hf-list {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    padding-top: .5rem;
+    // The apps' floating tab bar never covers the last card, the sentinel or a toast
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem);
+    transition: opacity .15s;
+
+    &.is-dimmed {
+        opacity: .45;
+    }
+}
+
+.hf-card {
+    position: relative;
+    padding: .875rem 1rem;
+    border-radius: $hf-card-radius;
+    background: $white;
+    box-shadow: 0 1px 2px rgba($black, .06), 0 2px 10px rgba($black, .05);
+    // Break a word only when it cannot fit on a line alone ("Ravensbur-ger" never)
+    overflow-wrap: break-word;
+
+    // Its ⋯ dropdown open (desktop): above the next cards and its own stretched link
+    &:has(.hf-menu-items.show) {
+        z-index: 5;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+    }
+
+    p {
+        margin-bottom: 0;
+    }
+}
+
+// Above the stretched link: names, the puzzle, ⋯, the expanders, the strip
+.hf-above {
+    position: relative;
+    z-index: 2;
+}
+
+.hf-card-head {
+    // The site's `header` rule blurs what is behind it - that makes a stacking context at level 0, which put the card's
+    // stretched link (z 1) over ⋯ and its dropdown: a click opened the result instead
+    backdrop-filter: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    min-width: 0;
+    margin-bottom: .625rem;
+}
+
+.hf-people {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+}
+
+.hf-person {
+    display: inline-flex;
+    // The name first: the context line gives way before it (the name ends in "…" only when it is alone too long)
+    flex: 0 0 auto;
+    max-width: 100%;
+    align-items: center;
+    gap: .375rem;
+    min-width: 0;
+}
+
+// Names: one line with an ellipsis
+.hf-name {
+    max-width: 14rem;
+    overflow: hidden;
+    color: $gray-900;
+    font-weight: $font-weight-semibold;
+    font-size: .9375rem;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hf-more-people {
+    flex: none;
+    color: $gray-600;
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+// Why the card is here ("Following", "You", a country): gives way to the name, ends in "…"
+.hf-context {
+    flex: 0 100 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: $gray-600;
+    font-size: .8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// Compact ("12 min", "2 h"), the full date in its title
+.hf-when {
+    flex: none;
+    color: $gray-600;
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+.hf-card-body {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-width: 0;
+}
+
+.hf-puzzle-image {
+    flex: none;
+}
+
+.hf-puzzle {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+// Puzzle names: two lines
+.hf-puzzle-name {
+    display: -webkit-box;
+    overflow: hidden;
+    color: $gray-900;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.hf-puzzle-meta {
+    color: $gray-600;
+    font-size: .8125rem;
+}
+
+.hf-result {
+    flex: none;
+    text-align: right;
+}
+
+// Narrow phones: the time on its own row under the puzzle (the proposal's card), the puzzle text gets the full width
+@media (max-width: 399.98px) {
+    .hf-card-body {
+        flex-wrap: wrap;
+    }
+
+    .hf-card-finish .hf-result,
+    .hf-card-listing .hf-result {
+        flex-basis: 100%;
+        padding-left: calc(72px + .75rem);
+        text-align: left;
+    }
+
+    .hf-card-listing .hf-result:empty {
+        display: none;
+    }
+}
+
+.hf-time {
+    font-size: 1.25rem;
+    font-weight: $font-weight-bold;
+    color: $gray-900;
+}
+
+.hf-price {
+    font-size: 1.0625rem;
+    font-weight: $font-weight-semibold;
+    color: $gray-900;
+}
+
+.hf-listing-type {
+    display: block;
+    color: $gray-600;
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+// Narrow phones: price and "For sale" on one line under the puzzle
+@media (max-width: 399.98px) {
+    .hf-card-listing .hf-result {
+        display: flex;
+        align-items: baseline;
+        gap: .5rem;
+    }
+}
+
+// The fact line wraps and is never cut: it is the card's point
+.hf-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+    margin-top: .625rem;
+}
+
+.hf-fact {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .1875rem .5rem;
+    border-radius: 999px;
+    background: $gray-100;
+    color: $gray-800;
+    font-size: .8125rem;
+}
+
+.hf-fact-strong {
+    background: $hf-chip-selected-bg;
+    color: $hf-chip-selected-text;
+    font-weight: $font-weight-semibold;
+}
+
+.hf-caption {
+    display: -webkit-box;
+    margin-top: .5rem;
+    overflow: hidden;
+    color: $gray-800;
+    font-size: .9375rem;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.hf-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+    margin-top: .5rem;
+}
+
+.hf-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    color: $hf-link;
+    font-size: .8125rem;
+    text-decoration: none;
+}
+
+.hf-tag-plain {
+    color: $gray-600;
+}
+
+.hf-milestone {
+    margin-bottom: .5rem !important;
+    color: $hf-chip-selected-text;
+    font-size: 1.375rem;
+    font-weight: $font-weight-bold;
+    line-height: 1.2;
+}
+
+// Photos first: a swipeable strip on phones, a grid on desktop; never under a click of the card while swiped
+.hf-photos {
+    display: flex;
+    gap: .375rem;
+    margin: 0 -1rem .75rem;
+    padding: 0 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    cursor: pointer;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    .hf-photo {
+        flex: none;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        border-radius: .625rem;
+        scroll-snap-align: start;
+        background: $gray-100;
+    }
+
+    &.is-strip .hf-photo {
+        width: 82%;
+    }
+}
+
+@include media-breakpoint-up(lg) {
+    .hf-layout-web .hf-photos.is-strip {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        overflow: visible;
+
+        .hf-photo {
+            width: 100%;
+        }
+    }
+}
+
+.hf-head-end {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: .125rem;
+    margin: -.625rem -.75rem -.625rem auto;
+}
+
+// Ready for reactions (Phase 3): empty today, so it takes no room
+.hf-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .25rem;
+    margin: .5rem -.5rem -.375rem 0;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.hf-menu-button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: $gray-600;
+
+    &:hover,
+    &:focus-visible {
+        background: $gray-100;
+        color: $gray-900;
+    }
+}
+
+.hf-menu-item {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+    white-space: normal;
+}
+
+// Desktop's dropdown: wide enough for "Hide %name% from my feed" on one line
+.hf-menu-items {
+    z-index: 6;
+    min-width: 16rem;
+
+    .hf-menu-item {
+        white-space: nowrap;
+    }
+}
+
+// --- Group cards ------------------------------------------------------------------------------------------------------
+
+.hf-group-top {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+
+    .hf-head-end {
+        align-self: flex-start;
+        margin-top: -.5rem;
+    }
+}
+
+.hf-group-text {
+    min-width: 0;
+}
+
+.hf-group-title {
+    color: $gray-900;
+    font-weight: $font-weight-semibold;
+}
+
+.hf-group-meta {
+    color: $gray-600;
+    font-size: .8125rem;
+}
+
+.hf-stack {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+
+    .lb-avatar + .lb-avatar {
+        margin-left: -.375rem;
+    }
+
+    .lb-avatar-img {
+        box-shadow: 0 0 0 2px $white;
+    }
+}
+
+.hf-stack-more {
+    margin-left: .375rem;
+    color: $gray-600;
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+// Narrow phones: at most three faces, so the title keeps its width ("+N" counts the rest)
+@media (max-width: 399.98px) {
+    .hf-stack .lb-avatar:nth-of-type(n + 4) {
+        display: none;
+    }
+}
+
+.hf-expand {
+    position: relative;
+    z-index: 2;
+    margin-top: .5rem;
+
+    > summary {
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+}
+
+.hf-expand-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    padding: 0 .25rem;
+    border: 0;
+    color: $hf-link;
+    font-size: .875rem;
+}
+
+.hf-more-summary {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.hf-more-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.hf-more-chevron {
+    color: $gray-500;
+    transition: transform .2s;
+
+    [open] > summary & {
+        transform: rotate(180deg);
+    }
+}
+
+.hf-card-more {
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+
+    .hf-expand {
+        margin-top: 0;
+    }
+}
+
+.hf-compact-list {
+    margin: .25rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hf-compact {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    border-top: 1px solid $gray-100;
+    font-size: .875rem;
+
+    .hf-name {
+        max-width: 9rem;
+        font-size: .875rem;
+    }
+}
+
+.hf-compact-people {
+    display: inline-flex;
+    gap: .25rem;
+    min-width: 0;
+}
+
+.hf-compact-puzzle {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: $gray-700;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hf-compact-time {
+    margin-left: auto;
+    color: $gray-900;
+    font-weight: $font-weight-semibold;
+    text-decoration: none;
+
+    .hf-time {
+        font-size: .9375rem;
+    }
+}
+
+.hf-thumbs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .375rem;
+    max-width: calc(4 * 72px + 3 * .375rem);
+    margin-top: .5rem;
+
+    // The covers fill their column, never wider than the card
+    > a,
+    > a > * {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
+        object-fit: cover;
+    }
+}
+
+.hf-card-group > .hf-expand {
+    margin-top: .25rem;
+}
+
+.hf-results-link,
+.hf-dismiss {
+    color: $hf-link;
+}
+
+// The round card: its title beside the trophy, "Event results · N results" on its own line under it
+.hf-round-title {
+    min-width: 0;
+}
+
+.hf-round-label {
+    color: $gray-700;
+}
+
+.hf-event-icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: $hf-chip-selected-bg;
+    color: $hf-chip-selected-text;
+}
+
+.hf-card-note {
+    color: $gray-800;
+    font-size: .9375rem;
+
+    p + .btn {
+        margin-top: .5rem;
+    }
+}
+
+// --- Markers -----------------------------------------------------------------------------------------------------------
+
+.hf-marker {
+    padding: 1rem .5rem;
+    text-align: center;
+}
+
+.hf-caught-up {
+    .bi {
+        color: $success;
+        font-size: 1.75rem;
+    }
+}
+
+.hf-marker-title {
+    margin: .25rem 0 0;
+    font-weight: $font-weight-semibold;
+    color: $gray-900;
+}
+
+.hf-marker-text {
+    margin: 0;
+    color: $gray-600;
+    font-size: .875rem;
+}
+
+.hf-day {
+    text-align: left;
+    padding: 1.25rem 0 .25rem;
+    border-top: 1px solid $border-color;
+}
+
+.hf-day-title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: $font-weight-bold;
+    color: $gray-900;
+}
+
+// --- Loading -----------------------------------------------------------------------------------------------------------
+
+.hf-next {
+    display: flex;
+    justify-content: center;
+    min-height: 1px;
+}
+
+// Fixed height, below the fold: shown only after 300 ms of waiting
+.hf-skeleton {
+    display: none;
+    flex-direction: column;
+    gap: .5rem;
+    width: 100%;
+    height: 112px;
+    padding: 1rem;
+    border-radius: $hf-card-radius;
+    background: $white;
+
+    span {
+        display: block;
+        height: .875rem;
+        border-radius: .25rem;
+        background: $gray-200;
+    }
+
+    span:nth-child(1) { width: 40%; }
+    span:nth-child(2) { width: 75%; }
+    span:nth-child(3) { width: 55%; }
+}
+
+.hf-next.is-loading .hf-skeleton {
+    display: flex;
+}
+
+// --- The ⋯ sheet and the toasts --------------------------------------------------------------------------------------
+
+.hf-sheet {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    // Bootstrap's offcanvas layer, above its backdrop (1079)
+    z-index: $zindex-offcanvas;
+    display: flex;
+    flex-direction: column;
+    max-width: 640px;
+    max-height: 70vh;
+    margin: 0 auto;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    visibility: hidden;
+    background: $white;
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -.5rem 1.5rem rgba($black, .16);
+    transform: translateY(100%);
+    @include transition(transform .25s ease-in-out);
+
+    &.showing,
+    &.show:not(.hiding) {
+        transform: none;
+    }
+
+    &.showing,
+    &.hiding,
+    &.show {
+        visibility: visible;
+    }
+
+    .offcanvas-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1rem .5rem;
+    }
+
+    .offcanvas-body {
+        overflow-y: auto;
+        padding: 0 .5rem 1rem;
+    }
+
+    .hf-menu-item {
+        width: 100%;
+        padding: .625rem .75rem;
+        border: 0;
+        border-radius: .5rem;
+        background: transparent;
+        color: $gray-900;
+        font-size: 1rem;
+        text-align: left;
+        text-decoration: none;
+
+        &:hover,
+        &:active {
+            background: $gray-100;
+        }
+    }
+}
+
+.hf-toasts {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
+    left: 1rem;
+    z-index: 1090;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .5rem;
+    pointer-events: none;
+}
+
+.hf-toast {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .75rem;
+    max-width: 560px;
+    padding: .625rem .75rem .625rem 1rem;
+    border-radius: .75rem;
+    background: $gray-900;
+    color: $white;
+    font-size: .9375rem;
+    box-shadow: 0 .5rem 1.5rem rgba($black, .25);
+    pointer-events: auto;
+}
+
+.hf-toast-text {
+    margin: 0;
+}
+
+.hf-toast-actions {
+    display: flex;
+    gap: .25rem;
+
+    form {
+        display: inline;
+    }
+}
+
+.hf-toast-button {
+    min-height: 36px;
+    color: mix($primary, $white, 45%);
+    font-weight: $font-weight-semibold;
+    text-decoration: none;
+}
+
+// --- Customize feed ----------------------------------------------------------------------------------------------------
+
+.hf-settings-page {
+    max-width: 560px;
+    margin: 0 auto;
+}
+
+.hf-settings-title {
+    font-size: 1.375rem;
+    margin: .5rem 0 1rem;
+}
+
+.hf-settings-group {
+    margin-bottom: 1.5rem;
+}
+
+.hf-settings-heading {
+    margin-bottom: .5rem;
+    color: $gray-600;
+    font-size: .8125rem;
+    font-weight: $font-weight-semibold;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.hf-settings-row {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-height: 48px;
+    padding: .375rem 0;
+    border-bottom: 1px solid $gray-100;
+    cursor: pointer;
+
+    &.is-disabled {
+        color: $gray-500;
+        cursor: default;
+    }
+
+    > .bi {
+        flex: none;
+        width: 1.25rem;
+        color: $gray-600;
+    }
+}
+
+.hf-settings-label {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+
+    small {
+        color: $gray-600;
+        font-size: .8125rem;
+    }
+}
+
+.hf-settings-hint {
+    margin: .5rem 0 0;
+    color: $gray-600;
+    font-size: .875rem;
+}
+
+.hf-settings-pieces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+// The piece buckets as filter chips (M3 filter chip): outlined off, tonal with a check on - never solid coral
+.hf-bucket {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-height: 40px;
+    padding: 0 .875rem;
+    border: 1px solid $gray-400;
+    border-radius: .5rem;
+    background: $white;
+    color: $gray-800;
+    font-size: .875rem;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+
+    .bi {
+        display: none;
+    }
+}
+
+.btn-check:checked + .hf-bucket {
+    border-color: transparent;
+    background: $hf-chip-selected-bg;
+    color: $hf-chip-selected-text;
+
+    .bi {
+        display: inline;
+    }
+}
+
+.btn-check:focus-visible + .hf-bucket {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+}
+
+.hf-hidden-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hf-settings-actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .75rem 0 calc(env(safe-area-inset-bottom, 0px) + .75rem);
+    background: $white;
+    border-top: 1px solid $gray-100;
+}
+
+.hf-settings-done {
+    min-width: 8rem;
+    min-height: 44px;
+}
+
+.hf-skip:focus {
+    display: inline-block;
+    margin-bottom: .5rem;
+}

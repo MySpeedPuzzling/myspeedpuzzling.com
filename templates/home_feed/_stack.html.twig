@@ -1,0 +1,8 @@
+{# A group card's avatar stack: up to 5 public people, then "+N" (private people are counted, never pictured) #}
+{%- set stack = card.stack -%}
+<span class="hf-stack" aria-hidden="true">
+    {%- for member in stack -%}
+        {{- include('_player_avatar.html.twig', {player_id: member.playerId, name: player_display_name(member.playerName, member.playerCode), avatar: member.playerAvatar, country_code: member.playerCountry, size: 'sm'}) -}}
+    {%- endfor -%}
+    {%- if card.peopleCount > stack|length -%}<span class="hf-stack-more">+{{ (card.peopleCount - stack|length)|format_number }}</span>{%- endif -%}
+</span>

@@ -543,6 +543,16 @@
         },
         {
             "patterns": [
+                "^/[^/?]+/hub/feed/settings(?:\\?.*)?$"
+            ],
+            "properties": {
+                "context": "modal",
+                "pull_to_refresh_enabled": false,
+                "uri": "hotwire://fragment/web/modal/sheet"
+            }
+        },
+        {
+            "patterns": [
                 "^/native/[^/?]+/search(?:\\?.*)?$"
             ],
             "properties": {

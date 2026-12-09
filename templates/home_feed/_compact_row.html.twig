@@ -1,0 +1,14 @@
+{# One finish inside an expanded group: who, the puzzle (unless the group is one puzzle), the time - a link to the result #}
+<li class="hf-compact">
+    {% if row.members is not empty %}
+        <span class="hf-compact-people">{% for member in row.members|slice(0, 2) %}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs'}) }}{% endfor %}</span>
+    {% elseif row.actor is not null %}
+        <span class="hf-compact-people">{{ include('home_feed/_person.html.twig', {member: row.actor, size: 'xs'}) }}</span>
+    {% endif %}
+    {% if show_puzzle|default(true) %}
+        <a class="hf-compact-puzzle" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}">{{ row.puzzleName }}</a>
+    {% endif %}
+    <a class="hf-compact-time" href="{{ path('puzzle_result_detail', {timeId: row.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow">
+        {{- include('home_feed/_time.html.twig', {row: row}) -}}
+    </a>
+</li>

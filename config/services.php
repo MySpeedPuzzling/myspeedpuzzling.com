@@ -124,6 +124,8 @@ return static function (ContainerConfigurator $configurator): void {
     // The Times boards' shared best times (TimesBoardSnapshot) - on (Jan, 2026-12-05); off in .env.test for the same
     // reason as the guest cache, the board tests run once more with it on (docs/features/feature_flags.md)
     $parameters->set('env(TIMES_BOARD_SNAPSHOT)', '1');
+    // Home feed's guest rows, 30 seconds (HomeFeedGuestCache) - on; off in .env.test for the same reason
+    $parameters->set('env(HOME_FEED_GUEST_CACHE)', '1');
     $parameters->set('result_review_emails_per_day', '%env(int:RESULT_REVIEW_EMAILS_PER_DAY)%');
     $parameters->set('result_review_email_spacing_seconds', '%env(int:RESULT_REVIEW_EMAIL_SPACING_SECONDS)%');
 
@@ -218,6 +220,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(PUZZLED_2026_ANNOUNCEMENT)', '0');
     $parameters->set('puzzled2026Announcement', '%env(bool:PUZZLED_2026_ANNOUNCEMENT)%');
 
+    // Home feed (docs/features/feature_flags.md "HOME_FEED"): ships dark - Home stays the Recent activity tabs for
+    // everybody but admins until Jan switches it on (HomeFeedFeature). No .env line.
+    $parameters->set('env(HOME_FEED)', '0');
+    $parameters->set('homeFeed', '%env(bool:HOME_FEED)%');
+
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
 
@@ -278,6 +285,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$puzzled2026Announcement', '%puzzled2026Announcement%')
         // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
         ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/personality')
+        ->bind('$homeFeed', '%homeFeed%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')
@@ -411,6 +419,9 @@ return static function (ContainerConfigurator $configurator): void {
 
     $services->set(\SpeedPuzzling\Web\Services\TimesBoardGuestCache::class)
         ->arg('$enabled', '%env(bool:TIMES_BOARD_GUEST_CACHE)%');
+
+    $services->set(\SpeedPuzzling\Web\Services\HomeFeed\HomeFeedGuestCache::class)
+        ->arg('$enabled', '%env(bool:HOME_FEED_GUEST_CACHE)%');
 
     $services->set(\SpeedPuzzling\Web\Services\TimesBoardSnapshot::class)
         ->arg('$enabled', '%env(bool:TIMES_BOARD_SNAPSHOT)%');

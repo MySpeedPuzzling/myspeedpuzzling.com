@@ -1,0 +1,26 @@
+{# "Anna was faster than you on London Postcard · 38:41 vs your 41:12" (D2: overtakes only, neutral words - never
+   "defeated"). Dismiss → the inline "Stop showing these?" (D-beat). #}
+{% set beat = card.beat %}
+{% set name = player_display_name(beat.player.playerName, beat.player.playerCode) %}
+<article class="hf-card hf-card-beat" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ beat.occurredAt|date('U') }}">
+    <header class="hf-card-head">
+        <div class="hf-people">{{ include('home_feed/_person.html.twig', {member: beat.player}) }}</div>
+        {{ include('home_feed/_when.html.twig', {at: beat.occurredAt}) }}
+    </header>
+    <div class="hf-card-body">
+        <a class="hf-puzzle-image hf-above" href="{{ path('puzzle_detail', {puzzleId: beat.puzzleId}) }}" tabindex="-1" aria-hidden="true">{{ include('_puzzle_row_image.html.twig', {image: beat.puzzleImage, alt: '', position: 10, ratio: null}) }}</a>
+        <div class="hf-puzzle">
+            <p class="hf-group-title mb-1" id="{{ card.domId }}-head">{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}</p>
+            <span class="hf-puzzle-meta tabular-nums">{{ 'home_feed.card.beat_your_time_meta'|trans({'%time%': beat.seconds|puzzlingTime, '%yours%': beat.viewerSeconds|puzzlingTime}) }}</span>
+        </div>
+    </div>
+    <a class="stretched-link hf-card-link" href="{{ path('puzzle_result_detail', {timeId: beat.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'home_feed.card.open_result'|trans({'%puzzle%': beat.puzzleName}) }}"></a>
+    <footer class="feed-card-footer hf-card-foot">
+        <form method="post" action="{{ path('hub_feed_dismiss_beaten') }}" class="hf-above" data-action="submit->home-feed#cardAction">
+            <input type="hidden" name="_token" value="{{ csrf_token('home_feed') }}">
+            <input type="hidden" name="card" value="{{ card.domId }}">
+            <input type="hidden" name="event" value="{{ beat.feedEventId }}">
+            <button type="submit" class="btn btn-sm btn-link hf-dismiss">{{ 'home_feed.beaten.dismiss'|trans }}</button>
+        </form>
+    </footer>
+</article>

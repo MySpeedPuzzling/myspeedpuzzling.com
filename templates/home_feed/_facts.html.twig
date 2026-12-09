@@ -1,0 +1,41 @@
+{# The fact line - the card's point, wraps and is never cut (D-design 14). `row`: FeedRow. Ranks as "#3 of 214" (no
+   ordinals to translate); counts through format_number. #}
+{%- set facts = row.facts -%}
+{#- The fact the milestone headline already says is no chip too -#}
+{%- set headline = facts.nthResult is not null ? 'nth' : (facts.piecesMilestone is not null ? 'pieces' : (facts.firstOfPieces is not null ? 'first_of' : null)) -%}
+{%- set parts = [] -%}
+{%- if facts.puzzleRecord -%}
+    {%- set parts = parts|merge([{icon: 'bi-trophy-fill', text: 'home_feed.fact.puzzle_record'|trans, strong: true}]) -%}
+{%- elseif facts.rank is not null and facts.of is not null and facts.of >= 3 -%}
+    {%- set parts = parts|merge([{icon: 'bi-bar-chart', text: 'home_feed.fact.rank'|trans({'%rank%': facts.rank|format_number, '%of%': facts.of|format_number}), strong: facts.rank <= 3}]) -%}
+{%- endif -%}
+{%- if facts.pbPrevious is not null and row.seconds is not null -%}
+    {%- set parts = parts|merge([{icon: 'bi-lightning-charge-fill', text: 'home_feed.fact.pb'|trans({'%delta%': home_feed_delta(facts.pbPrevious - row.seconds), '%pieces%': row.piecesCount|format_number}), strong: true}]) -%}
+{%- elseif facts.ownBestPrevious is not null and row.seconds is not null -%}
+    {%- set parts = parts|merge([{icon: 'bi-arrow-repeat', text: 'home_feed.fact.own_best'|trans({'%delta%': home_feed_delta(facts.ownBestPrevious - row.seconds)}), strong: false}]) -%}
+{%- endif -%}
+{%- if facts.nthResult is not null and headline != 'nth' -%}
+    {%- set parts = parts|merge([{icon: 'bi-stars', text: 'home_feed.fact.nth_result'|trans({'%n%': facts.nthResult|format_number}), strong: true}]) -%}
+{%- endif -%}
+{%- if facts.piecesMilestone is not null and headline != 'pieces' -%}
+    {%- set parts = parts|merge([{icon: 'bi-stars', text: 'home_feed.fact.pieces_milestone'|trans({'%n%': facts.piecesMilestone|format_number}), strong: true}]) -%}
+{%- endif -%}
+{%- if facts.firstOfPieces is not null and headline != 'first_of' -%}
+    {%- set parts = parts|merge([{icon: 'bi-flag', text: 'home_feed.fact.first_of_pieces'|trans({'%pieces%': facts.firstOfPieces|format_number}), strong: true}]) -%}
+{%- endif -%}
+{%- if facts.nthOfBrand is not null and row.brandName is not null -%}
+    {%- set parts = parts|merge([{icon: 'bi-collection', text: 'home_feed.fact.nth_of_brand'|trans({'%n%': facts.nthOfBrand|format_number, '%brand%': row.brandName}), strong: false}]) -%}
+{%- endif -%}
+{%- if facts.firstTry -%}
+    {%- set parts = parts|merge([{icon: 'bi-1-circle', text: 'home_feed.fact.first_try'|trans, strong: false}]) -%}
+{%- endif -%}
+{%- if facts.unboxed -%}
+    {%- set parts = parts|merge([{icon: 'bi-box-seam', text: 'home_feed.fact.unboxed'|trans, strong: false}]) -%}
+{%- endif -%}
+{%- if parts is not empty -%}
+    <p class="hf-facts">
+        {%- for part in parts -%}
+            <span class="hf-fact{{ part.strong ? ' hf-fact-strong' }}"><i class="bi {{ part.icon }}" aria-hidden="true"></i> {{ part.text }}</span>
+        {%- endfor -%}
+    </p>
+{%- endif -%}

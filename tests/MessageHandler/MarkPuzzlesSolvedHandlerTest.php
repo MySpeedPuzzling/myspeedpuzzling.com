@@ -154,6 +154,20 @@ final class MarkPuzzlesSolvedHandlerTest extends KernelTestCase
         }
     }
 
+    public function testABacklogIsNoHomeFeedNews(): void
+    {
+        [$puzzleId] = $this->newPuzzles(1);
+        $this->mark([$puzzleId]);
+
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(\Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport::class, $transport);
+        $queued = array_filter(
+            $transport->getSent(),
+            static fn ($envelope): bool => $envelope->getMessage() instanceof \SpeedPuzzling\Web\Message\RecordResultInFeed,
+        );
+        self::assertSame([], $queued, 'A bulk backlog queues no Home feed row (docs/features/home-feed/phase-2-feed.md)');
+    }
+
     public function testItStillCountsAsASolveElsewhereTheWishlistLetsItGo(): void
     {
         [$puzzleId] = $this->newPuzzles(1);

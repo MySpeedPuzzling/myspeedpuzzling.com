@@ -15,7 +15,7 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
 | Phase | Scope | Plan | State |
 |-------|-------|------|-------|
 | 1 | Community: the state of the puzzling world | `phase-1-community.md` | decided, building (branch `home-feed-p1-community`) |
-| 2 | Feed v1 on a `feed_event` log | - | not started |
+| 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | plan decided 2026-12-09 (Decisions section), building (branch `home-feed-p2-feed`) |
 | 3 | Reactions (👏, ♡ Want it) + story-sized share card | - | not started |
 | 4 | Comments | - | not started |
 | 5 | Puzzle Q&A (questions routed to solvers, tips) | - | not started |
@@ -167,6 +167,15 @@ Plan: [`phase-1-community.md`](phase-1-community.md). In short:
 
 ### Phase 2 - Feed v1 on a `feed_event` log
 
+Plan: [`phase-2-feed.md`](phase-2-feed.md). It is decided (2026-12-09) and **wins over this summary where they
+differ**. **v1 built 2026-12-09, dark behind `HOME_FEED`** (draft PR; what is left: its "As built" and docs/TODO.md). Changes against this summary:
+- The Market listings (wishlist matches in All, every listing under Market) and the in-feed "Someone beat your time"
+  card are pulled forward from Phase 3. The notification stays in Phase 3.
+- The feed opens on All on every launch; the last chip is not remembered.
+- Customize opens as a modal sheet in the apps and as a modal on desktop.
+- Every kind is pruned at 90 days.
+- The assembler holds a default All feed to 60-120 cards per 24 h.
+
 - **The feed**: infinite scroll, Instagram/Facebook style but built around times; newest first; the last 24 h, then a
   "You're all caught up" marker, then earlier days summarised more tightly (each earlier day shows only its highlights).
 - **Every card says something beyond a time** (rank on the puzzle, personal best, first try, "her 100th
@@ -175,12 +184,12 @@ Plan: [`phase-1-community.md`](phase-1-community.md). In short:
   evening").
 - **Card kinds in v1**: finish, grouped finishes, busy player, achievement and milestone (people you follow one card
   each; everyone else's grouped), new puzzles (one card a day, a strip of covers, approved only), events this weekend
-  and live standings, day in numbers (once a day, 14-day chart, links to Community). Record, wishlist-for-sale and
-  new-puzzler cards come with Phase 3.
+  and live standings, day in numbers (once a day, 14-day chart, links to Community). Record (country / piece-count) and
+  new-puzzler cards come with Phase 3; wishlist-for-sale listings and the in-feed beat card moved into Phase 2.
 - **Ordering**: within each hour people you follow and photos first; rare moments always make it; plain results from
   people you don't follow are grouped by puzzle.
-- **Controls**: chips All · Following · Photos · Records · Market · Events (the app remembers the last chip); a
-  "Customize feed" sheet saved **per account** (iOS sheet, Android Material bottom sheet, web popover): finishes from
+- **Controls**: chips All · Following · Photos · Records · Market · Events (opens on All on every launch; the chip lasts for the visit - phase-2 D6); a
+  "Customize feed" sheet saved **per account** (the apps' modal sheet, a bottom offcanvas on phone web, a modal on desktop - phase-2 D-design 2/6): finishes from
   Everyone / My country / Following, each card kind on/off (incl. "Someone beat my time"), piece counts; "Show fewer
   like this" and "Hide this player's posts" in every card's ⋯ menu (plus Open the puzzle, Share).
 - **Live**: "Since you were here" line (newest item seen, per account, not per device), a divider where you left off,
@@ -191,8 +200,7 @@ Plan: [`phase-1-community.md`](phase-1-community.md). In short:
   JSON of facts computed **when the row is written** (a rank or a PB is true at that moment), occurred-at, visibility
   at that moment. **Privacy is checked when the feed is read** (a later block or private profile applies at once). Rows
   follow their source (deleted result, hidden photo, a time that needs verification, deleted account remove or hide
-  them). A **30-day backfill** at launch; plain finishes pruned after ~**90 days** (records and achievements kept
-  longer). One indexed query with a cursor per page; the everyone layer shared and cached, the personal layer
+  them). A **30-day backfill** at launch; every row pruned after **90 days** (phase-2 D5). One indexed query with a cursor per page; the everyone layer shared and cached, the personal layer
   (following, wishlist, settings) applied on top. `player_moment` (personal bests, milestones, first results - already
   stored with stable ids "for the future Hub feed") is an input.
 - **Desktop web**: the feed down the middle at a readable width, the chips as a filter list on the left, a right rail
@@ -207,8 +215,9 @@ Plan: [`phase-1-community.md`](phase-1-community.md). In short:
   how many want it). Bundled notifications ("Anna and 13 others…") and push.
 - **Story-sized share card** (photo, time, rank, PB, puzzle name, MySpeedPuzzling) opening the system share sheet with
   Instagram Stories in front; the link opens the finish on MSP.
-- Record cards, wishlist-for-sale cards ("A puzzle from your wishlist is for sale"), new-puzzler cards ("6 new
-  puzzlers from Czechia joined"), the "Someone beat your time" card + notification (decision above).
+- Record cards (country, piece count) and new-puzzler cards ("6 new puzzlers from Czechia joined").
+- The "Someone beat your time" **notification** + push, with the same overtake rule as the in-feed card. The card and
+  the wishlist-for-sale listings shipped in Phase 2.
 - Size estimate from the proposal: likes alone about a week.
 
 ### Phase 4 - Comments

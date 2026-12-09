@@ -1,0 +1,25 @@
+{# "Petr finished 3 puzzles this evening" + their covers, expands in place #}
+{% set first = card.rows|first %}
+{% set name = player_display_name(first.actor.playerName, first.actor.playerCode) %}
+<article class="hf-card hf-card-group" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ card.at|date('U') }}">
+    <header class="hf-card-head">
+        <div class="hf-people">{{ include('home_feed/_person.html.twig', {member: first.actor}) }}</div>
+        <div class="hf-head-end">
+            {{ include('home_feed/_when.html.twig', {at: card.at}) }}
+            {{ include('home_feed/_menu.html.twig', {card: card, row: first, step: 'finishes_from', hide_name: name, open_url: null, open_label: null}) }}
+        </div>
+    </header>
+    <p class="hf-group-title" id="{{ card.domId }}-head">{{ 'home_feed.card.busy'|trans({'%count%': card.rows|length}) }}</p>
+    <div class="hf-thumbs">
+        {% for item in card.rows|slice(0, 4) %}
+            <a class="hf-above" href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}" tabindex="-1" aria-hidden="true">{{ include('_puzzle_row_image.html.twig', {image: item.puzzleImage, alt: '', position: 10, ratio: item.puzzleImageRatio}) }}</a>
+        {% endfor %}
+    </div>
+    <details class="hf-expand">
+        <summary class="btn hf-expand-button"><span class="hf-expand-label">{{ 'home_feed.card.show_all'|trans }}</span></summary>
+        <ul class="hf-compact-list">
+            {% for item in card.rows %}{{ include('home_feed/_compact_row.html.twig', {row: item}) }}{% endfor %}
+        </ul>
+    </details>
+    <footer class="feed-card-footer hf-card-foot"></footer>
+</article>

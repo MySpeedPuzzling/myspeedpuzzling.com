@@ -399,6 +399,10 @@ function createCustomIndexes(): void
     $pdo->exec('CREATE INDEX IF NOT EXISTS custom_pst_player_puzzle_type ON puzzle_solving_time (player_id, puzzle_id, puzzling_type)');
     $pdo->exec('CREATE INDEX IF NOT EXISTS custom_pst_type_time_valid ON puzzle_solving_time (puzzling_type, seconds_to_solve) WHERE seconds_to_solve IS NOT NULL AND suspicious = false');
     $pdo->exec("CREATE INDEX IF NOT EXISTS custom_pst_team_puzzlers_gin ON puzzle_solving_time USING GIN ((team::jsonb->'puzzlers') jsonb_path_ops) WHERE team IS NOT NULL");
+    // Home feed (Version20261209012738)
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_feed_event_participants ON feed_event USING GIN (participant_ids)');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_feed_event_competition ON feed_event (competition_id, occurred_at) WHERE competition_id IS NOT NULL');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_feed_event_big ON feed_event (occurred_at) WHERE weight >= 2');
 
     // A player's newest times, the profile's Recent activity (Version20261027003000)
     $pdo->exec('CREATE INDEX IF NOT EXISTS custom_pst_player_tracked_at ON puzzle_solving_time (player_id, tracked_at)');

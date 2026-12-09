@@ -541,6 +541,15 @@
         },
         {
             "patterns": [
+                "^/[^/?]+/hub/feed/settings(?:\\?.*)?$"
+            ],
+            "properties": {
+                "context": "modal",
+                "pull_to_refresh_enabled": false
+            }
+        },
+        {
+            "patterns": [
                 "^/native/[^/?]+/search(?:\\?.*)?$"
             ],
             "properties": {

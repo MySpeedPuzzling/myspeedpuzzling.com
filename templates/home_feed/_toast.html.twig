@@ -1,0 +1,22 @@
+{# "You'll now see finishes from your country" + Undo + Customize feed (D7) - home_feed_controller.js keeps it ≥ 10 s,
+   longer while hovered or focused (WCAG 2.2.1) #}
+<div class="hf-toast" data-home-feed-toast>
+    <p class="hf-toast-text">{{ toast|trans(toast_parameters|default({})) }}</p>
+    <div class="hf-toast-actions">
+        {% if undo|default(null) is not null %}
+            <form method="post" action="{{ path('hub_feed_settings_change') }}" data-action="submit->home-feed#undo">
+                <input type="hidden" name="_token" value="{{ csrf_token('home_feed') }}">
+                <input type="hidden" name="setting" value="{{ undo.setting }}">
+                <input type="hidden" name="value" value="{{ undo.value }}">
+                <button type="submit" class="btn btn-sm btn-link hf-toast-button">{{ 'home_feed.toast.undo'|trans }}</button>
+            </form>
+        {% elseif undo_show_player|default(null) is not null %}
+            <form method="post" action="{{ path('hub_feed_show_player') }}" data-action="submit->home-feed#undo">
+                <input type="hidden" name="_token" value="{{ csrf_token('home_feed') }}">
+                <input type="hidden" name="event" value="{{ undo_show_player }}">
+                <button type="submit" class="btn btn-sm btn-link hf-toast-button">{{ 'home_feed.toast.undo'|trans }}</button>
+            </form>
+        {% endif %}
+        <a class="btn btn-sm btn-link hf-toast-button" href="{{ path('hub_feed_settings') }}"{% if is_web() %} data-turbo-frame="modal-frame"{% endif %}>{{ 'home_feed.toast.customize'|trans }}</a>
+    </div>
+</div>

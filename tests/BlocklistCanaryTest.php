@@ -48,6 +48,7 @@ final class BlocklistCanaryTest extends WebTestCase
     use ParticipantLinkSuggestionsSeeding;
     use TimesBoardSnapshotSwitch;
     use LeaderboardSeeding;
+    use HomeFeedSeeding;
     use OverridesFeatureFlagEnv;
 
     private const string BLOCKER = PlayerFixture::PLAYER_WITH_FAVORITES;
@@ -65,6 +66,11 @@ final class BlocklistCanaryTest extends WebTestCase
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
             ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
         );
+
+        // The bystander is an admin: Home is the feed for them (HOME_FEED, admins first) - its log needs rows
+        if ($url === '/en/hub') {
+            self::seedHomeFeed(self::getContainer(), [self::BLOCKED]);
+        }
 
         TestingLogin::asPlayer($browser, self::BYSTANDER);
         $browser->request('GET', $url);

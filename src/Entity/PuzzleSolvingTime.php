@@ -278,7 +278,11 @@ class PuzzleSolvingTime implements EntityWithEvents
         $this->piecesCountSnapshot = $puzzle->piecesCount;
 
         $this->recordThat(
-            new PuzzleSolved($this->id, $this->puzzle->id),
+            new PuzzleSolved(
+                $this->id,
+                $this->puzzle->id,
+                newsworthy: in_array($createdVia, [SolvingTimeSource::EventImport, SolvingTimeSource::SpreadsheetImport, SolvingTimeSource::Bulk], true) === false,
+            ),
         );
     }
 

@@ -1,0 +1,25 @@
+{# A round's official results went public: event + round, how many results (tracker-less imports counted). The podium is
+   not built yet (docs/TODO.md "Home feed"). #}
+{% set results_link = row.roundResultsLink %}
+{% set event_link = row.eventLink %}
+<article class="hf-card hf-card-round" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
+    <header class="hf-card-head">
+        <div class="hf-people"><span class="hf-event-icon"><i class="bi bi-trophy" aria-hidden="true"></i></span><p class="hf-group-title hf-round-title" id="{{ card.domId }}-head">{{ 'home_feed.card.round_results'|trans({'%round%': row.roundName, '%event%': row.eventLabel ?? ''}) }}</p></div>
+        <div class="hf-head-end">
+            {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
+            {{ include('home_feed/_menu.html.twig', {card: card, row: row, step: 'events', hide_name: null, open_url: event_link is not null ? path(event_link.route, event_link.parameters) : null, open_label: 'home_feed.menu.open_event'|trans}) }}
+        </div>
+    </header>
+    <p class="hf-group-meta">
+        <span class="hf-round-label">{{ 'home_feed.card.round_results_label'|trans }}</span>
+        {%- if row.facts.resultsCount %} · {{ 'home_feed.card.results_count'|trans({'%count%': row.facts.resultsCount}) }}{% endif %}
+    </p>
+    {% if results_link is not null %}
+        <a class="stretched-link hf-card-link" href="{{ path(results_link.route, results_link.parameters) }}" aria-label="{{ 'home_feed.card.results_link'|trans }}"></a>
+    {% endif %}
+    <footer class="feed-card-footer hf-card-foot">
+        {% if results_link is not null %}
+            <a class="btn btn-sm btn-link hf-above hf-results-link" href="{{ path(results_link.route, results_link.parameters) }}">{{ 'home_feed.card.results_link'|trans }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        {% endif %}
+    </footer>
+</article>

@@ -36,6 +36,7 @@ under `.claude/rules/features/` and in its doc.
 | The year of birth is never shown nor shared | only `GetPlayerProfile::byUserId()` selects `player.birth_year` (owner's row + download); an age-group filter derives the group in SQL, never selects the year | `BirthYearPrivacyCoverageTest` | players.md "Player's year of birth" |
 | Puzzle text search goes through one place | `PuzzleTextSearch` / `PuzzleSearchQuery` (`condition()`, `score()`, `barcodeCondition()`), never `ILIKE` on puzzle columns; paged sorts end on the puzzle id | `LegacyAlternativeNameCoverageTest` (old column) | catalogue.md "Puzzle names, EANs and brand codes" |
 | Notifications page first | every UNION branch of `GetNotifications::forPlayer()` reads `FROM page notification`, never `FROM notification` | - | players.md "Notifications" |
+| Home's feed (`feed_event`) stores no privacy | every rule above is applied when `GetHomeFeedRows` / `GetBeatYourTime` read the log; a new feed surface goes into `HomeFeedCanaryTest` | `HomeFeedCanaryTest`, `HomeFeedGateTest` | home-feed.md |
 | Statement budgets | a page with a `*QueryBudgetTest` (`tests/**/*QueryBudgetTest.php` - Events page, detail pages, Players page, Insights, exports…) keeps its pinned statement count | the page's `*QueryBudgetTest` | the feature's entry |
 
 Write-side rules that the same features depend on:

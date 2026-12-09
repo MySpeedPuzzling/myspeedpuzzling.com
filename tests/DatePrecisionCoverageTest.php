@@ -28,6 +28,9 @@ final class DatePrecisionCoverageTest extends TestCase
 
     /** Files reading the solve day in SQL without a word about its precision */
     private const array ANCHOR_IS_RIGHT = [
+        'MessageHandler/BackfillFeedEventsHandler.php' => 'Home feed backfill (docs/features/home-feed/phase-2-feed.md): skips a result logged more than 7 days after its solve day - a result known to its month or year has `finished_at` on the first day of it, so it is older still and skipped too.',
+        'Query/GetHomeFeedRows.php' => 'Home feed card: "Finished Tuesday" only when the solve day differs from the logged day; the writer never gives a row to a result known to its month or year (logged months after the first day of it).',
+        'Services/HomeFeed/FeedFactsCalculator.php' => self::ORDER . ' The feed facts (personal best, n-th result) use PlayerMomentDetector\'s order: solved, tracked, id.',
         'MessageHandler/SnapshotPlayerInsightsHandler.php' => self::INSIGHTS,
         'Query/AchievementSqlRules.php' => 'Night Owl: the logging day equals the solve day - never a spreadsheet import or a result of "Mark as solved" (`created_via`), and only those two store a precision.',
         'Query/FindSimilarSpeedPuzzler.php' => self::LONG_WINDOW,

@@ -1,0 +1,46 @@
+{#
+    The six chips (D6: every launch opens on All). One tablist everywhere (D-design 11): role=tab, aria-selected, a roving
+    tabindex and the arrow keys (home_feed_controller.js). The links are real (`?chip=`) for a reload without script;
+    the controller swaps the list in place - no navigation, no history entry (HIG segmented filters).
+    `vertical`: the desktop left rail's list, with "Customize feed…" under it.
+#}
+{% set chips = [
+    {chip: 'all', icon: 'bi-house'},
+    {chip: 'following', icon: 'bi-people'},
+    {chip: 'photos', icon: 'bi-image'},
+    {chip: 'records', icon: 'bi-trophy'},
+    {chip: 'market', icon: 'bi-shop'},
+    {chip: 'events', icon: 'bi-calendar-event'},
+] %}
+<div class="hf-chips{{ vertical ? ' hf-chips-vertical' : '' }}{{ is_android() ? ' hf-chips-android' : '' }}">
+    <div class="hf-chips-scroll" role="tablist" aria-label="{{ 'home_feed.chips.label'|trans }}"{% if vertical %} aria-orientation="vertical"{% endif %}>
+        {% for item in chips %}
+            {% set selected = feed_chip.value == item.chip %}
+            <a href="{{ path('hub', item.chip == 'all' ? {} : {chip: item.chip}) }}"
+               class="hf-chip{{ selected ? ' is-selected' }}"
+               role="tab"
+               aria-selected="{{ selected ? 'true' : 'false' }}"
+               aria-controls="hf-list"
+               tabindex="{{ selected ? '0' : '-1' }}"
+               data-chip="{{ item.chip }}"
+               data-action="click->home-feed#switchChip keydown->home-feed#chipKeys"
+               data-turbo="false">
+                {% if vertical %}<i class="bi {{ item.icon }}" aria-hidden="true"></i>{% elseif selected and is_android() %}<i class="bi bi-check2 hf-chip-check" aria-hidden="true"></i>{% endif %}
+                <span>{{ ('home_feed.chips.' ~ item.chip)|trans }}</span>
+            </a>
+        {% endfor %}
+    </div>
+
+    {# ⚙ Customize feed: hidden for guests (D14). Apps: a native modal (path configuration); web: the site modal #}
+    {% if logged_user.profile is not null %}
+        {% if vertical %}
+            <a class="hf-customize-link" href="{{ path('hub_feed_settings') }}" data-turbo-frame="modal-frame">
+                <i class="bi bi-sliders" aria-hidden="true"></i> {{ 'home_feed.chips.customize_more'|trans }}
+            </a>
+        {% else %}
+            <a class="hf-customize" href="{{ path('hub_feed_settings') }}"{% if is_web() %} data-turbo-frame="modal-frame"{% endif %} aria-label="{{ 'home_feed.chips.customize'|trans }}" title="{{ 'home_feed.chips.customize'|trans }}">
+                <i class="bi bi-sliders" aria-hidden="true"></i>
+            </a>
+        {% endif %}
+    {% endif %}
+</div>

@@ -391,6 +391,24 @@ final class PuzzledCardRendererTest extends KernelTestCase
         self::assertCount(1, array_filter($drawn, static fn (string $text): bool => str_contains($text, 'PZCARD')));
     }
 
+    /**
+     * The share step's preview alt: the card's bold line and its numbers as plain text - no "~" a screen reader would
+     * read out as "tilde"
+     */
+    public function testTheCardDescribesItselfAsText(): void
+    {
+        $renderer = $this->renderer();
+
+        $full = $renderer->describe(self::facts(PuzzledTier::Full), 'en');
+        self::assertSame('The Metronome', $full['line']);
+        self::assertSame('1,234 puzzles, 1,246,345 pieces, 1,234 hours on the clock', $full['numbers']);
+
+        $community = $renderer->describe(self::facts(PuzzledTier::Community), 'ja');
+        self::assertStringNotContainsString('~', $community['numbers']);
+        self::assertStringContainsString('6,789', $community['numbers']);
+        self::assertStringContainsString('、', $community['numbers']);
+    }
+
     public function testEveryTabCarriesItsOwnPicture(): void
     {
         $geometry = new JigsawGeometry();

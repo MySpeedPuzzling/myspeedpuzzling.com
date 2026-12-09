@@ -1462,7 +1462,8 @@ body {
     .pz-avs span,
     .pz-tix div,
     .pz-podium i,
-    .pz-pieces svg {
+    .pz-pieces svg,
+    .pz-preview-card {
         opacity: 1 !important;
         transform: none !important;
     }
@@ -1488,37 +1489,191 @@ body {
     }
 }
 
-// ---------------------------------------------------------------- share step: the card style picker
-// (templates/puzzled/_share_buttons.html.twig) - a radio group of labelled chips, each with a swatch of its look
+// ---------------------------------------------------------------- share step (templates/puzzled/_share_buttons.html.twig)
+// A column that takes the slide's free height: the preview of the chosen card grows into whatever is left after the
+// chips, the buttons and the quiet row - every phone fits it all (360x740 still shows a card over 220 px tall)
+
+.pz-share {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2.4cqw;
+    margin-top: 3.5cqw;
+}
+
+.pz-preview {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 40cqw;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+// The card's own 9:16 box, sized before the picture is there (no jump): as tall as the space, never wider than it
+.pz-preview-card {
+    position: relative;
+    height: min(100cqh, 100cqw * 16 / 9);
+    aspect-ratio: 9 / 16;
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, .14);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .12), 0 14px 32px -8px rgba(0, 0, 0, .35);
+    opacity: 0;
+    transform: translateY(4cqh) scale(.97);
+    pointer-events: none;
+
+    // Loading takes a moment: a soft band of light sweeps over the box (over the old card, which stays until the new
+    // one is decoded)
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .28) 50%, transparent 70%) -150% 0 / 250% 100% no-repeat;
+        opacity: 0;
+        transition: opacity .25s ease;
+    }
+
+    &.pz-preview-card--loading::after {
+        opacity: 1;
+        animation: pz-shimmer 1.2s linear infinite;
+    }
+}
+
+.pz-on .pz-preview-card {
+    animation: pz-pop .6s .2s cubic-bezier(.2, 1.2, .4, 1) forwards;
+}
+
+.pz-preview-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    -webkit-user-drag: none;
+}
+
+.pz-preview-img--next {
+    z-index: 1;
+    opacity: 0;
+    transition: opacity .3s ease;
+
+    &.pz-preview-img--in {
+        opacity: 1;
+    }
+}
+
+@keyframes pz-shimmer {
+    to {
+        background-position: 250% 0;
+    }
+}
+
+// "Image copied" and the like: a small pill over the bottom of the card - never pushes anything around
+.pz-share-status {
+    position: absolute;
+    left: 50%;
+    bottom: 3cqh;
+    z-index: 3;
+    max-width: 90cqw;
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(20, 24, 40, .82);
+    color: #fff;
+    font: 500 13px/1.3 Rubik, system-ui, sans-serif;
+    text-align: center;
+    transform: translateX(-50%);
+
+    &:empty {
+        display: none;
+    }
+}
+
+.pz-share-row {
+    display: flex;
+    gap: 2.4cqw;
+
+    > .pz-btn {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+}
+
+.pz-btn--small {
+    padding: 2.6cqw 2cqw;
+    font-size: 3.6cqw;
+}
+
+// Watch again, Close: quiet text links under the buttons
+.pz-quiet {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    gap: 6cqw;
+    margin-top: auto;
+    padding-top: 1.6cqw;
+}
+
+.pz-quiet-btn {
+    margin: 0;
+    padding: 1.6cqw 2cqw;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: 600 3.6cqw/1.2 Rubik, system-ui, sans-serif;
+    text-decoration: none;
+    opacity: .85;
+    cursor: pointer;
+
+    &:hover {
+        opacity: 1;
+        text-decoration: underline;
+    }
+}
+
+// The card style picker: a radio group of chips in ONE row, a swatch and a short label each; a little wider than the
+// buttons (German, Japanese), and where even that is too narrow it scrolls sideways under the slide's edge
 
 .pz-styles {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2cqw;
-    margin: 0;
-    padding: 0;
+    flex: none;
+    margin: 0 -7cqw;
+    padding: 0 2cqw;
     border: 0;
     min-width: 0;
+}
 
-    legend {
-        width: 100%;
-        margin: 0 0 1.6cqw;
-        padding: 0;
-        font: 600 3.4cqw/1.3 Rubik, system-ui, sans-serif;
-        opacity: .9;
+.pz-styles-row {
+    position: relative;
+    display: flex;
+    gap: 1.2cqw;
+    padding: .6cqw 5cqw;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+
+    &::-webkit-scrollbar {
+        display: none;
     }
 }
 
 .pz-style {
     position: relative;
+    flex: 1 0 auto;
     display: inline-flex;
     align-items: center;
-    gap: 1.8cqw;
-    padding: 1.6cqw 3.2cqw 1.6cqw 1.6cqw;
+    justify-content: center;
+    gap: 1.2cqw;
+    padding: 1.2cqw 2.2cqw 1.2cqw 1.2cqw;
     border-radius: 6cqw;
     background: rgba(255, 255, 255, .16);
     color: #fff;
-    font: 600 3.4cqw/1.2 Rubik, system-ui, sans-serif;
+    font: 600 3.1cqw/1.2 Rubik, system-ui, sans-serif;
+    white-space: nowrap;
     cursor: pointer;
     transition: background-color .15s ease, color .15s ease;
 
@@ -1538,14 +1693,14 @@ body {
 
     &:has(input:focus-visible) {
         outline: .6cqw solid #fff;
-        outline-offset: .6cqw;
+        outline-offset: -.6cqw;
     }
 }
 
 .pz-style-swatch {
     flex: none;
-    width: 6cqw;
-    height: 6cqw;
+    width: 4.4cqw;
+    height: 4.4cqw;
     border-radius: 50%;
     box-shadow: inset 0 0 0 .3cqw rgba(43, 52, 69, .18);
 }

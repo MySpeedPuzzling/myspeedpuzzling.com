@@ -23,11 +23,14 @@ readonly final class PuzzledCardUrls
         private PuzzledCards $puzzledCards,
         private PuzzledCardSignature $signature,
         private UrlGeneratorInterface $urlGenerator,
+        private PuzzledCardRenderer $renderer,
     ) {
     }
 
     /**
-     * @return array{style: string, story: string, og: string, styles: array<string, array{story: string, og: string}>}
+     * `about`: what the card says as text (PuzzledCardRenderer::describe()), for the share step's preview alt
+     *
+     * @return array{style: string, story: string, og: string, styles: array<string, array{story: string, og: string}>, year: int, about: array{line: string, numbers: string}}
      */
     public function forOwner(YearRecap $recap, PlayerProfile $owner, string $locale): array
     {
@@ -48,6 +51,8 @@ readonly final class PuzzledCardUrls
             'story' => $styles[$default->value]['story'] ?? '',
             'og' => $styles[$default->value]['og'] ?? '',
             'styles' => $styles,
+            'year' => $facts->year,
+            'about' => $this->renderer->describe($facts, $locale),
         ];
     }
 

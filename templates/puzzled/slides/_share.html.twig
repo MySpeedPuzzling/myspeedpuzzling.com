@@ -1,16 +1,19 @@
-{# The end: "That was your year", share the year's image (puzzled/_share_buttons.html.twig - the signed URLs of the
-   viewer's own cards; never in an admin's preview), watch it again, close. #}
+{# The end: "That was your year", the viewer's own share image - a preview of the chosen style with the ways to share
+   it (puzzled/_share_buttons.html.twig - the signed URLs of the viewer's own cards; never in an admin's preview, which
+   keeps the tumbling pieces) - then Watch again and Close as a quiet row. #}
 {%- import 'puzzled/_macros.html.twig' as pz -%}
 {%- set own = recap is not null and recap.solves > 0 -%}
+{%- set cardUrls = isAdminPreview ? null : puzzled_card_urls(owner, recap) -%}
 <p class="pz-k pz-pop">{{ (own ? 'puzzled.story.share.kicker' : 'puzzled.story.share.kicker_guest')|trans({'%year%': year}) }}</p>
-<p class="pz-mid pz-pop" style="--d:.1s">{{ 'puzzled.story.share.title'|trans }}</p>
-{{ pz.tumble(['#ffffff', '#ffc857', '#4e54c8', '#ffe1e1', '#1b2033']) }}
-<div class="pz-actions">
-    {%- if not isAdminPreview -%}
-        {{ include('puzzled/_share_buttons.html.twig', {cardUrls: puzzled_card_urls(owner, recap), isAdminPreview: isAdminPreview}) }}
-    {%- endif -%}
-    <button type="button" class="pz-btn" data-action="puzzled-story#replay">{{ 'puzzled.story.share.replay'|trans }}</button>
+<p class="pz-mid pz-mid--small pz-pop" style="--d:.1s">{{ 'puzzled.story.share.title'|trans }}</p>
+{%- if cardUrls is null -%}
+    {{ pz.tumble(['#ffffff', '#ffc857', '#4e54c8', '#ffe1e1', '#1b2033']) }}
+{%- else -%}
+    {{ include('puzzled/_share_buttons.html.twig', {cardUrls: cardUrls, isAdminPreview: isAdminPreview}) }}
+{%- endif -%}
+<div class="pz-quiet">
+    <button type="button" class="pz-quiet-btn" data-action="puzzled-story#replay">{{ 'puzzled.story.share.replay'|trans }}</button>
     {%- if is_web() -%}
-        <a class="pz-btn pz-btn--ghost" href="{{ closeUrl }}">{{ 'puzzled.story.close'|trans }}</a>
+        <a class="pz-quiet-btn" href="{{ closeUrl }}">{{ 'puzzled.story.close'|trans }}</a>
     {%- endif -%}
 </div>

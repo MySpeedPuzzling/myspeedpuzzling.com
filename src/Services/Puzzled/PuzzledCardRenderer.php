@@ -690,11 +690,28 @@ readonly final class PuzzledCardRenderer
     }
 
     /**
+     * What the card says, as text - the share step's preview reads it out (its alt): the bold line (the personality's
+     * name, else the tier's kind line) and the numbers, a figure and its label each ("120 puzzles, 64,000 pieces, 300
+     * hours on the clock" - the card's "~" left out, a screen reader would say "tilde")
+     *
+     * @return array{line: string, numbers: string}
+     */
+    public function describe(PuzzledCardFacts $facts, string $locale): array
+    {
+        $line = $facts->tier === PuzzledTier::Full && $facts->personality !== null
+            ? $this->translator->trans('puzzled.personality.' . $facts->personality->value . '.name', locale: $locale)
+            : $this->translator->trans($this->tierLineKey($facts->tier), locale: $locale);
+        $numbers = array_map(static fn (array $number): string => $number[0] . ' ' . $number[1], $this->numbers($facts, $locale, about: false));
+
+        return ['line' => $line, 'numbers' => implode(str_starts_with($locale, 'ja') ? '、' : ', ', $numbers)];
+    }
+
+    /**
      * The three big numbers of the card, each a figure and its label
      *
      * @return list<array{string, string}>
      */
-    private function numbers(PuzzledCardFacts $facts, string $locale): array
+    private function numbers(PuzzledCardFacts $facts, string $locale, bool $about = true): array
     {
         $format = new NumberFormatter($locale, NumberFormatter::DECIMAL);
         $figure = static fn (int $number): string => (string) $format->format($number);
@@ -717,14 +734,14 @@ readonly final class PuzzledCardRenderer
             [$figure($facts->pieces), $label('puzzled.card.pieces', $facts->pieces)],
         ];
 
-        $about = fn (int $number): string => $this->translator->trans('puzzled.card.about', ['%figure%' => $figure($number)], locale: $locale);
+        $approximately = fn (int $number): string => $about ? $this->translator->trans('puzzled.card.about', ['%figure%' => $figure($number)], locale: $locale) : $figure($number);
 
         if ($facts->seconds >= 3600) {
             $hours = (int) round($facts->seconds / 3600);
-            $numbers[] = [$about($hours), $label('puzzled.card.hours', $hours)];
+            $numbers[] = [$approximately($hours), $label('puzzled.card.hours', $hours)];
         } elseif ($facts->seconds > 0) {
             $minutes = max(1, (int) round($facts->seconds / 60));
-            $numbers[] = [$about($minutes), $label('puzzled.card.minutes', $minutes)];
+            $numbers[] = [$approximately($minutes), $label('puzzled.card.minutes', $minutes)];
         } elseif ($facts->activeDays > 0) {
             $numbers[] = [$figure($facts->activeDays), $label('puzzled.card.days', $facts->activeDays)];
         }

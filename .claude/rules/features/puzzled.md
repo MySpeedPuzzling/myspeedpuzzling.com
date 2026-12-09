@@ -141,10 +141,14 @@ the doc and this file when behaviour changes.
 - Fonts (`PuzzledCardFonts`): Rubik → Noto Sans JP subset (`assets/fonts/NotoSansJP/`, its README says how to cut it)
   → Droid fallback; by each font's `cmap`, never by locale; a character no font has is left out (no tofu).
 - `CardCache` kind `puzzled`, 48 h; a cover storage cannot read is a colour tile (warning), never a failed card.
-- Share slide (`_share_buttons.html.twig`, `puzzled_share_controller.js`): the style picker first (radio chips, one
-  signed URL per style; covers offered only with a cover picture, else light is the default); apps → the `share`
-  bridge with the chosen style's signed URL, falling back to the web buttons; web with file sharing → prefetch on slide show, `navigator.share`; else Save
-  image / Copy image / Copy link (the site's address only - the story URL is personal). Never in a preview.
+- Share slide (`slides/_share.html.twig`, `_share_buttons.html.twig`, `puzzled_share_controller.js`): fits a 360x740
+  phone whole - the title, a **preview** of the chosen Story card (the signed JPEG itself, 9:16, as tall as the slide
+  allows, not a link; alt = `PuzzledCardRenderer::describe()`; a new style cross-fades in once fetched + decoded, the
+  old card stays meanwhile, a shimmer only after 150 ms), the style chips in ONE row (swatch + short label, scrolls
+  sideways when too wide; covers only with a cover picture, else light is the default), ONE primary button (apps →
+  the `share` bridge, falling back to the web buttons; web with file sharing → prefetch on slide show,
+  `navigator.share`; else Save image), Copy image + Copy link side by side (the site's address only - the story URL
+  is personal), Watch again + Close as a quiet text row. Never in a preview (that keeps the tumbling pieces).
 
 ## Emblems
 

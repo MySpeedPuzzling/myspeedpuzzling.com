@@ -38,7 +38,7 @@ final class PuzzledCardTwigExtension extends AbstractExtension
     }
 
     /**
-     * @return null|array{style: string, story: string, og: string, styles: array<string, array{story: string, og: string}>}
+     * @return null|array{style: string, story: string, og: string, styles: array<string, array{story: string, og: string}>, year: int, about: array{line: string, numbers: string}}
      */
     public function cardUrls(PlayerProfile $owner, null|YearRecap $recap): null|array
     {

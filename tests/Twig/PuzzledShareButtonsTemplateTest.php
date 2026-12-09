@@ -20,8 +20,8 @@ use Twig\Environment;
 
 /**
  * The share slide's buttons (`puzzled/_share_buttons.html.twig`) with `puzzled_card_urls(owner, recap)`: the owner
- * gets the style picker (From my puzzles checked when the card has a cover picture, else Light), the controller, a
- * download link to the signed Story of the checked style and the Copy link button; an admin's `?as=` preview, a missing
+ * gets the preview of the checked style's card (its alt = what the card says), the style picker (From my puzzles
+ * checked when the card has a cover picture, else Light), the controller, a download link to the signed Story of the checked style and the Copy link button; an admin's `?as=` preview, a missing
  * recap and anybody but the owner get nothing - never a signed URL of somebody else's card.
  */
 final class PuzzledShareButtonsTemplateTest extends KernelTestCase
@@ -67,6 +67,18 @@ TWIG;
         foreach ($styles as $index => $radio) {
             self::assertStringContainsString('/card/story/' . $expected[$index] . '/', $urls[$index]);
         }
+
+        // The preview: the checked style's card itself, not a link; its alt says what the card says, per style
+        $preview = $crawler->filter('[data-puzzled-share-target="preview"] img');
+        self::assertCount(1, $preview);
+        self::assertSame($story, $preview->attr('src'));
+        self::assertCount(0, $crawler->filter('[data-puzzled-share-target="preview"] a, a [data-puzzled-share-target="preview"]'));
+        $alt = (string) $preview->attr('alt');
+        self::assertStringContainsString('Puzzled 2026', $alt);
+        self::assertMatchesRegularExpression('~\d+ (puzzles?|puzzlers?)~', $alt);
+        self::assertSame($alt, $checked->attr('data-preview-alt'));
+        $alts = $styles->each(static fn (Crawler $radio): string => (string) $radio->attr('data-preview-alt'));
+        self::assertCount(count($expected), array_unique($alts));
 
         $save = $crawler->filter('a[data-puzzled-share-target="save"]');
         self::assertSame($story, $save->attr('href'));

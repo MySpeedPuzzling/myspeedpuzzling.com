@@ -289,19 +289,31 @@ card at most an hour after its owner went private), not turned private for a sig
 
 ### The share slide
 
-`templates/puzzled/_share_buttons.html.twig` + `puzzled_share_controller.js`, never in an admin's preview:
+`templates/puzzled/slides/_share.html.twig` + `_share_buttons.html.twig` + `puzzled_share_controller.js`, never in
+an admin's preview (that keeps the tumbling pieces). The whole step fits a phone down to 360x740 (2026-12-09, after
+Jan saw the Close button cut off and a picker without a picture): the title, then a column that takes the rest -
 
-- **Card style** first: a radio group of labelled chips with a swatch each (`puzzled.share.style.*`), From my puzzles
-  checked when the card has a cover picture, else Light (`PuzzledCardUrls::offered()` / `defaultStyle()`). Picking
-  one makes its signed URL the one Share, Save, Copy image and the apps' `share` bridge use, and fetches it at once.
+- **Preview** of the chosen Story card: the very signed JPEG the buttons share, 9:16, rounded with a soft shadow, as
+  tall as the slide allows (about 450 px at 390x844, 345 px at 360x740 in Japanese), not a link. Its alt says what
+  the card says (`puzzled.share.preview` with `PuzzledCardRenderer::describe()`: the bold line and the numbers).
+  Picking another style keeps the shown card until the new one is fetched (the same fetch the buttons use, shown as
+  an object URL) and decoded, then cross-fades; a shimmer sweeps over it only when that takes over 150 ms. The box
+  has its size before the picture is there - no layout jump. Status messages ("Image copied") are a pill over it.
+- **Card style**: radio chips in one row, a swatch and a short label each (`puzzled.share.style.*`, "My puzzles" =
+  `covers_short`; the full name is the radio's accessible name); a row too wide for the screen scrolls sideways.
+  From my puzzles checked when the card has a cover picture, else Light (`PuzzledCardUrls::offered()` /
+  `defaultStyle()`). Picking one makes its signed URL the one the preview, Share, Save, Copy image and the apps'
+  `share` bridge use, and fetches it at once.
+- **One primary button**, then **Copy image + Copy link** side by side (smaller, Copy image only where the browser
+  can write images), then **Watch again + Close** as a quiet text row (Close only on the web). The primary button:
 
-- **Apps** (the shell advertises the `share` bridge component): one Share button - the native share sheet gets the
+- **Apps** (the shell advertises the `share` bridge component): Share - the native share sheet gets the
   signed URL; if the bridge cannot be reached, the web buttons appear - never a dead tap. `puzzled_card` is in
   `NativePathConfiguration::DOWNLOAD_ROUTES`, so a card URL is never a WebView visit.
-- **Web with file sharing** (`navigator.canShare({files})`): one Share button; the image is fetched as soon as the
-  slide shows (Safari drops the tap's user activation across a slow fetch).
-- **Otherwise:** Save image (download link), Copy image (`ClipboardItem` with a Promise, a JPEG turned into PNG),
-  Copy link - the **site's address only** (the story's URL is personal).
+- **Web with file sharing** (`navigator.canShare({files})`): Share; the image is fetched as soon as the slide shows
+  (Safari drops the tap's user activation across a slow fetch).
+- **Otherwise:** Save image (download link). Copy image is a `ClipboardItem` with a Promise (a JPEG turned into
+  PNG); Copy link copies the **site's address only** (the story's URL is personal).
 
 ## Personality icons
 

@@ -1904,6 +1904,10 @@ players:
         period_label: "Month"
         this_month: "%month% so far"
         last_month: "%month% final"
+        live: "Live"
+        status:
+            last_month: "Final standings · %month%"
+            this_month: "{0}%month% so far · ends today|{1}%month% so far · 1 day to go|]1,Inf[%month% so far · %count% days to go"
         measure_label: "Measure"
         measure:
             per_puzzler: "Per active puzzler"
@@ -1988,8 +1992,7 @@ players:
         week: "in the last 7 days"
         month: "in the last 30 days"
         last_month: "in %month%"
-        all_time: "since %year%"
-        all_time_empty: "so far"
+        all_time: "so far"
     facts:
       title: "The puzzling world in numbers"
       title_country: "%country% in numbers"

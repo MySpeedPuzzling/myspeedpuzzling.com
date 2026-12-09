@@ -41,6 +41,19 @@ final class CountryCupTest extends KernelTestCase
         self::assertSame('2026-08-01', $cup->getMonth(CountryCupPeriod::LastMonth)->format('Y-m-d'));
     }
 
+    public function testTheDaysLeftCountFromWhenTheNumbersWereComputed(): void
+    {
+        $this->insertCountry('cz', '2026-09-30 23:45:00');
+
+        // Computed on September's last day, read just after midnight: September's line, never October's 30 days
+        self::assertSame(0, $this->cup('2026-10-01 00:05:00')->getDaysLeft());
+    }
+
+    public function testTheDaysLeftWithoutNumbersFollowTheClock(): void
+    {
+        self::assertSame(22, $this->cup('2026-12-09 10:00:00')->getDaysLeft());
+    }
+
     public function testWithoutNumbersTheMonthsFollowTheClock(): void
     {
         $cup = $this->cup('2026-10-03 12:00:00');

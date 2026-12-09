@@ -1,4 +1,25 @@
 // Page frame and the person rows (foundation); the Community header, period switch and sections: _community.scss
+
+$players-surface-radius: 1rem;
+
+// A white card on the white page always carries the site's card shadow (Bootstrap's .shadow-sm, on most of the site's
+// cards) - with a hairline border, so its edge holds on a dim screen too
+@mixin players-surface {
+    border: 1px solid $border-color;
+    border-radius: $players-surface-radius;
+    background: $white;
+    box-shadow: $box-shadow-sm;
+}
+
+// The page's sections from a tablet up: a white card each (Most active, People, the countries, the Country Cup). On a
+// phone they stay flat and full width - a card there only narrows the content
+@mixin players-section-card {
+    @include media-breakpoint-up(md) {
+        @include players-surface;
+        padding: 1.375rem 1.5rem 1.25rem;
+    }
+}
+
 .players-page {
     display: flex;
     flex-direction: column;

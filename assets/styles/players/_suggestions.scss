@@ -42,9 +42,7 @@
     gap: .625rem;
     min-width: 0;
     padding: .875rem;
-    border: 1px solid $border-color;
-    border-radius: .75rem;
-    background: $white;
+    @include players-surface;
 
     &.players-suggestion-extra {
         display: none;

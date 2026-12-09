@@ -67,10 +67,9 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    border: 1px solid $gray-300;
-    border-radius: .625rem;
     overflow: hidden;
-    background: $white;
+    @include players-surface;
+    border-radius: .75rem;
 }
 
 .players-search-result {

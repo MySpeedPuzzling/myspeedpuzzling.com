@@ -1729,6 +1729,10 @@ competition_referees:
     "period_label": "月"
     "this_month": "%month%（途中経過）"
     "last_month": "%month%（確定）"
+    "live": "ライブ"
+    "status":
+      "last_month": "最終順位 · %month%"
+      "this_month": "{0}%month%の途中経過 · 本日まで|]0,Inf[%month%の途中経過 · 残り%count%日"
     "measure_label": "集計方法"
     "measure":
       "per_puzzler": "アクティブパズラー1人あたり"
@@ -1810,8 +1814,7 @@ competition_referees:
       "week": "過去7日間"
       "month": "過去30日間"
       "last_month": "%month%"
-      "all_time": "%year%年以降"
-      "all_time_empty": "これまで"
+      "all_time": "これまで"
   "facts":
     "title": "数字で見るパズルの世界"
     "title_country": "数字で見る%country%"

@@ -1401,6 +1401,10 @@ competition_referees:
     "period_label": "Monat"
     "this_month": "%month% bisher"
     "last_month": "%month% Endstand"
+    "live": "Live"
+    "status":
+      "last_month": "Endstand · %month%"
+      "this_month": "{0}%month% bisher · endet heute|{1}%month% bisher · noch 1 Tag|]1,Inf[%month% bisher · noch %count% Tage"
     "measure_label": "Wertung"
     "measure":
       "per_puzzler": "Pro aktivem Puzzler"
@@ -1482,8 +1486,7 @@ competition_referees:
       "week": "in den letzten 7 Tagen"
       "month": "in den letzten 30 Tagen"
       "last_month": "im %month%"
-      "all_time": "seit %year%"
-      "all_time_empty": "bisher"
+      "all_time": "bisher"
   "facts":
     "title": "Die Puzzlewelt in Zahlen"
     "title_country": "%country% in Zahlen"

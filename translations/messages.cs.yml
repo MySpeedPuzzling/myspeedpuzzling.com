@@ -1445,6 +1445,10 @@ competition_referees:
     "period_label": "Měsíc"
     "this_month": "Průběžné pořadí za %month%"
     "last_month": "Konečné pořadí za %month%"
+    "live": "Živě"
+    "status":
+      "last_month": "Konečné pořadí · %month%"
+      "this_month": "{0}%month% zatím · končí dnes|{1}%month% zatím · zbývá 1 den|[2,4]%month% zatím · zbývají %count% dny|[5,Inf[%month% zatím · zbývá %count% dní"
     "measure_label": "Měřítko"
     "measure":
       "per_puzzler": "Na aktivního puzzlera"
@@ -1526,8 +1530,7 @@ competition_referees:
       "week": "za posledních 7 dní"
       "month": "za posledních 30 dní"
       "last_month": "v měsíci %month%"
-      "all_time": "od roku %year%"
-      "all_time_empty": "zatím"
+      "all_time": "zatím"
   "facts":
     "title": "Svět puzzlí v číslech"
     "title_country": "%country% v číslech"

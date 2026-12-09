@@ -13,7 +13,10 @@ that would otherwise be forgotten. Newest section on top.
   cookies); the story as the full-screen modal (close / system Back, no white flash)
 - [ ] Native "share straight to Instagram Stories" button - needs new app builds (2027), would use the existing
   `FACEBOOK_APP_ID`; v1 shares through the system share sheet / the `share` bridge
-- [ ] share-card variants cut at the image gate: see STATE
+- [ ] Share cards on a fallback layout after the image gate: a Story with 5 covers shows 4, an og with 8 shows 6, the
+  ja figures carry no "約" (its glyph sat heavier than the digits) - a better layout ships only through the gate.
+  The reviewer's other notes: a single-cover og upscales one cover (soft), a community card's top line still names
+  the player, a private player's `#CODE` reads like a hashtag
 - [ ] Cut: sound in the story (WebAudio ticks)
 - [ ] Cut: the `perfectionist` (The Polisher) and `marathoner` (The Marathoner) emblems failed the image gate - the
   story shows a plain accent disc, the card the piece emblem; a new drawing ships only through the gate
@@ -38,6 +41,13 @@ that would otherwise be forgotten. Newest section on top.
   request - watch the traces after the launch; split the distributions out if it shows
 - [ ] After January: retire the flag (`feature_flags.md` "Remove when"); a Puzzled 2027 reuses the code - the year is
   `YEAR = 2026` in `PuzzledStoryController` / `PuzzledCardController` and in both route paths
+
+## Worktrees and the Docker VM (`docs/worktrees.md`, 2026-12-09)
+
+- [ ] Docker Desktop: 12 CPUs / 16 GB memory (Jan, Settings → Resources; restarts Docker). Today 8 / 8 = 1 slot for
+      heavy jobs; 12 / 16 = 3. CPUs are not reserved, memory is held until Docker restarts.
+- [ ] Seed a new worktree's test database from the main checkout's template (`CREATE DATABASE … TEMPLATE`) while the
+      migrations and fixtures are the same, instead of building it on the first test run.
 
 ## Home feed + Community (`docs/features/home-feed/README.md`, decided 2026-12-08)
 

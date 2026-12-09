@@ -673,3 +673,28 @@ Where the build differs from the plan above, and why:
   `UnfinishedResultsAreInvisibleTest` (the world facts replace the removed Home boards). The selected period surviving
   the apps' morph is `NativePageRefreshScriptTest::testTabsAControllerSwitchedStaySwitched` (the same controller).
 
+
+## Fixes and design pass (2026-12-09, Jan's feedback, straight to main)
+
+- **Sideways scroll on phones** (c12fd697d): each fact card's sentence is a `.visually-hidden` span (`position:
+  absolute`). With no positioned ancestor inside the sideways strip, those spans were placed against the page, outside
+  the strip's overflow clip, so every card past the screen's edge widened the document (972 px at 390 px) and phones
+  zoomed the whole page out. `.community-facts-strip` is now `position: relative`. Check: `scrollWidth` equals the
+  viewport at 320/360/390 px, web + iOS + Android user agents, all 6 locales, guest and signed in.
+- **Two surfaces, one rule each**: numbers sit on **grey stat tiles** (`$gray-200`: fact cards, country tiles); lists
+  of people and boards sit in **white cards with the site's card shadow** (`$box-shadow-sm` = `.shadow-sm`, hairline
+  `$border-color`, 1 rem radius - mixins `players-surface` / `players-section-card` in `players/_page.scss`). Jan's
+  rule: a white card on the white page always gets the shadow (Suggested for you, search results too). The section
+  cards (Most active, People, the countries, the Country Cup) start at **768 px (md)**; on a phone the sections stay
+  flat and full width (Jan: "good call to not be card on mobile"). Never a card in a card: inside the countries card
+  the tiles are grey.
+- **Facts on desktop**: always two full rows - `--community-fact-columns` = half the cards (rounded up), and with an
+  odd count the headline card (puzzles finished) takes both rows' first cell with a 2.75 rem number.
+- **Most active rows**: hairlines between rows, the count in medium weight, moment chips tinted coral (news, not
+  another grey pill).
+- **Country Cup months**: the tabs are just the month names ("November", "December"); the current month carries a
+  pulsing coral dot + "Live" (no pulse under `prefers-reduced-motion`). Under the title a status line follows the tab:
+  "Final standings · November" / "December so far · 22 days to go" (`players.cup.status.*`, "ends today" on the last
+  day). The old "%month% so far" / "%month% final" texts stay as the tabs' accessible names. Days left come from the
+  month the numbers were computed in (`CountryCup::getDaysLeft()`), so just after midnight on the 1st the line never
+  counts down the new month over the old month's numbers. On a phone the two switches stack.

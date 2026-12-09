@@ -5,7 +5,7 @@ Part 1). Worktree `.claude/worktrees/home-feed-p2`, branch `home-feed-p2-feed`, 
 on port 18094.
 
 Status: **plan decided, 2026-12-09.** The planner's 22 open questions and the business and design reviews are settled
-in [Decisions](#decisions), each with its reason, and the plan body below already follows them. Two calls are listed
+in [Decisions](#decisions), each with its reason, and the plan body below already follows them. Four calls are listed
 for Jan ([For Jan](#for-jan)). Each is built with the safest reversible default and does not block the build. Nothing
 is built yet.
 
@@ -84,16 +84,20 @@ For a default viewer (Everyone, all default switches) the cards of one hour are:
 
 | Part | Cards per hour | Rule |
 |------|----------------|------|
-| Followed players' and own finishes | as many as there are (median 3 follows, about 3-5 a day) | always their own card |
-| Rare moments (weight 3) | about 1 (measured in step 0) | always their own card, subject only to their kind switch |
-| Best of everyone (weight 1-2, not followed) | **at most 3** | picked by weight, then public photo, then newest |
-| Puzzle groups | about 0-2 | the leftovers of one puzzle in the hour with **≥ 3** finishers: "5 puzzlers finished Air Balloon Valley" |
-| "N more finishes" | **exactly 1** when anything is left | every remaining finish of the hour, avatar stack ≤ 5 + "+N", fastest timed one, expands in place |
-| Achievements of others | ≤ 1 group card | "31 puzzlers earned achievements", medallion stack |
-| Listings (wishlist matches), system cards, beat-your-time | about 0-1 | their own rules below |
+| Followed players' and own finishes | as many as there are (median 3 follows, about 3-5 a day) | always their own card, outside the cap |
+| Rare moments (weight 3) | about 1 (measured in step 0) | always their own card, subject only to their kind switch; outside the cap |
+| **Everything else, capped at 4 an hour** | ≤ 4 | ≤ 2 best of everyone (weight 1-2, not followed: by weight, then public photo, then newest) · ≤ 1 puzzle group (≥ 3 finishers) **or** busy player · exactly 1 "N more finishes" when anything is left (every other leftover, the uncarded puzzle groups and busy players included) |
+| Achievements of others | **one group card per page** (about 5 a day), not per hour | "31 puzzlers earned achievements", medallion stack |
+| Listings (wishlist matches), system cards, beat-your-time, discovery | about 5-8 a day | their own rules below (system ≤ 3 a day, beat ≤ 3 a day + 1) |
 
-Sum over 24 h: 24 × (3 + about 1 group + 1 "more") ≈ 100-120 at the peak, less at night, plus followed and system
-cards. The target is **60-120**.
+Sum over 24 h:
+
+| Count | Cards |
+|-------|-------|
+| Worst case (every hour busy) | 24 × (1 rare + 4) + 5 achievement groups + about 8 others ≈ **133** |
+| Expected | **about 80-110**: night hours (about a third of the day) carry a handful of finishes and fill 1-2 cards |
+
+The target is **60-120**. The hour cap (4) and the weight thresholds are the two knobs.
 
 **Build step 0 measures it before anything is pinned.** It runs a read-only SQL approximation of the weights on
 production over the 7 days before the build, and replays three days through `FeedAssembler`.
@@ -103,8 +107,8 @@ Pass criterion:
 - weight ≥ 1 is at most 40 %;
 - the replayed default All feed lands in 60-120 cards per 24 h.
 
-If it misses, the thresholds below move (top 10 %, ≥ 10 solvers, ≥ 10 % faster) and the hour's best-of-everyone cap
-moves (3), but the structure does not. The measured numbers go into "As built".
+If it misses, the thresholds below move (top 10 %, ≥ 10 solvers, ≥ 10 % faster) and the hour cap moves (4), but the
+structure does not. The measured numbers go into "As built".
 
 ## What Home looks like, top to bottom
 
@@ -278,8 +282,9 @@ rows, `RefreshedPageRowIdsTest`).
 | **"N more finishes"** | every other leftover finish of the hour | "23 more finishes · 18:00-19:00", avatar stack + "+N", fastest timed. Expands in place to compact rows (name, puzzle, time or relax). Never a single-row card: one leftover is shown as one compact row inside it. | everyone |
 | **Busy player** | ≥ 3 finishes of one actor in 6 hours, none picked for its own card | "Petr finished 3 puzzles this evening" (the viewer's time zone) + three thumbnails. Expands in place. | everyone |
 | **Milestone** | a `finish` row whose facts carry a milestone (50th … 5000th puzzle, 100k … 10M pieces) | the milestone big, the finish under it | everyone |
-| **Achievement** | a `badge` row | the badge art as a **static image** (no `holo_medal` controller, no masks). "Jana earned Marathoner · Gold". Followed players get one card each. Everyone else's are grouped per hour ("31 puzzlers earned achievements", medallion stack). | only badges of **members** (badges.md rule); never drop or recalculation earns (D-badge) |
-| **Listing** | a `listing` row | cover, puzzle, sell/swap/lend, condition, price. **The seller as the marketplace shows them: name and country flag, never a city.** "On your wishlist" when it matches. | **All**: only the viewer's wishlist matches. **Market**: every listing that the marketplace itself shows the viewer. |
+| **Achievement** | a `badge` row | the badge art as a **static image** (no `holo_medal` controller, no masks). "Jana earned Marathoner · Gold". Followed players get one card each. Everyone else's are grouped per page ("31 puzzlers earned achievements", medallion stack). | only badges of **members** (badges.md rule); never drop or recalculation earns (D-badge) |
+| **Listing** | a `listing` row | cover, puzzle, sell/swap/lend, condition, price. **The seller as the marketplace shows them: name and country flag, never a city.** "On your wishlist" when it matches. | **All**: only the viewer's wishlist matches. **Market**: every listing the marketplace shows the viewer, **minus** sellers private to the viewer and marketplace-banned sellers (D-listing). |
+| **Seller group** | ≥ 3 `listing` rows of one seller in an hour | "Kate listed 12 puzzles", a strip of covers, expands in place to the listings | Market chip (in All only the wishlist matches among them, each its own card) |
 | **Round results** | a `round_results` row (OfficialRoundResultsPublished) | event + round, and the podium (public names; masked "#" for private; blocked left out). "312 results" (tracker-less counted). Results →. | everyone; Events and Records chips |
 | **Beat your time** | read time, by the overtake rule (D2) | "Anna was faster than you on London Postcard · 38:41 vs your 41:12". Dismiss, then the inline "Stop showing these?" (D-beat). At most 3 a day, then one "2 more people were faster than you this week" card. | the viewer only; setting "Someone beat my time" |
 | **New puzzles** | the day's `new_puzzles` row | "11 new puzzles in the catalogue · today", a strip of covers (approved only, never secret), Browse → | setting "New puzzles"; once as a discovery card (D22) |
@@ -297,8 +302,8 @@ rows, `RefreshedPageRowIdsTest`).
 | Weight | When | Treatment |
 |--------|------|-----------|
 | 3 rare | Puzzle record (solo/pair/team) with **≥ 10 ranked solvers of that kind**. Milestone (nth puzzle, pieces). Their first finish of a piece count ≥ 1000 they never did before ("First 2000 ever"). | always its own card (only its kind switch can hide it); always in earlier-day highlights |
-| 2 big | Personal best on the piece count. Top 3 on a puzzle with ≥ 10 solvers. Beat own time on the puzzle by ≥ 10 %. nth of a brand at 50, 100, 250, 500. | a candidate for the hour's best-of-everyone 3, with a big photo; in earlier-day highlights |
-| 1 card | Top 10 % on a puzzle with ≥ 20 solvers. nth of a brand at 10 or 25. At an event. Has a public photo (decided at read time: photos can be made public or hidden later). | a candidate for the hour's 3, behind weight 2 |
+| 2 big | Personal best on the piece count. Top 3 on a puzzle with ≥ 10 solvers. Beat own time on the puzzle by ≥ 10 %. nth of a brand at 50, 100, 250, 500. | a candidate for the hour's 2 best of everyone, with a big photo; in earlier-day highlights |
+| 1 card | Top 10 % on a puzzle with ≥ 20 solvers. nth of a brand at 10 or 25. At an event. Has a public photo (decided at read time: photos can be made public or hidden later). | a candidate for the hour's 2, behind weight 2 |
 | 0 plain | Nothing else. **A first try alone is weight 0**: it only adds "First try" to the fact line of a card that has another reason, and to followed and own cards. A relax solve without a photo, milestone or brand count is weight 0. | groups / "more" (own card only for followed and own) |
 
 **Relax solves** (docs/features/relax-solves.md; `seconds_to_solve` NULL, not unfinished, not relay):
@@ -322,13 +327,14 @@ rows, `RefreshedPageRowIdsTest`).
 **Within each hour:**
 1. Followed and own cards.
 2. Rare cards.
-3. The hour's best of everyone (≤ 3; weight, then public photo, then newest).
-4. Puzzle groups.
-5. One "N more finishes".
+3. The hour's capped cards (≤ 4): the best of everyone (≤ 2), one puzzle group or busy player, one "N more finishes".
+
+The achievement group card closes the page.
 
 Followed players' weight-0 finishes still get their own card.
 
-Busy player wins over grouping when one actor has ≥ 3 leftover rows in 6 hours.
+For the one group slot, a busy player (one actor with ≥ 3 leftover rows in 6 hours) wins over a puzzle group. The
+other goes into "N more".
 
 **Earlier days** (past 24 h), one page per day, in the viewer's local day (`player.timezone`, then the country's zone,
 then UTC; guests UTC). A day shows:
@@ -348,7 +354,7 @@ The scan ends at the log's end (90 days) or, for Following / My country, at the 
 | **Following** | Rows whose `participant_ids` overlap the followed ids (`player.favorite_players`): actor or a registered pair/team member. No group cards (each its own). Scan bound 30 days. Guests: the sign-in card. |
 | **Photos** | Finishes whose photos are shown to the viewer (`ResultPhotosVisibility::sqlShownToOthers()`), photo first, no groups. |
 | **Records** | Finishes with a record-type fact (puzzle record, top 3, PB, beat own time) + round results. |
-| **Market** | Every listing the marketplace shows the viewer (the same visibility fragment as `GetMarketplaceListings`: published, not reserved, not own, not secret, seller not blocked either way, plus whatever that query applies to banned sellers). Wishlist matches first in each hour. |
+| **Market** | Every listing the marketplace shows the viewer (the same visibility fragment as `GetMarketplaceListings`: published, not reserved, not own, not secret, seller not blocked either way), **minus** sellers private to the viewer and sellers with `player.marketplace_banned = true`. A ban today only stops new listings (`AddPuzzleToSellSwapListHandler`), and the marketplace keeps the old ones; the feed does not promote them. Wishlist matches first in each hour. ≥ 3 of one seller in an hour form a seller group. |
 | **Events** | Round results, events this weekend, finishes at events (`competition_id IS NOT NULL`). |
 
 Guests get all six chips. ⚙ is **hidden** for guests. Following shows the sign-in card in the list.
@@ -367,7 +373,7 @@ shared list #688 introduces, gated by the flag (added on the rebase onto #688).
 | Market: wishlist matches | on/off | on |
 | Events and results | on/off (weekend card, live line, round results) | on |
 | Day in numbers | on/off | **off**, with a discovery card (D22) |
-| Someone beat my time | on/off | on; **off and not listed for players opted out of rankings** (D2) |
+| Someone beat my time | on/off | on; **default off for players opted out of rankings** (they can turn it on; D2) |
 | Piece counts | Under 500 · 500-999 · 1000-1499 · 1500+ (multi) | all |
 | Hidden players | list with "Show again" | empty |
 
@@ -476,7 +482,8 @@ a 15-minute delay on a PB card would be visible.
 | `hidden_player_ids` | jsonb list, ≤ 500 |
 | `dismissed_beaten` | jsonb list of `feed_event` ids, ≤ 200; entries older than 8 days dropped on write |
 | `seen_until_at` + `seen_until_id` | the newest card the player saw on Home, per account |
-| `updated_at` | also the settings version that Home compares after a sheet closes |
+| `settings_version` | an int bumped **only** by `change()`, `reset()`, `stepFinishesDown()`, `undoStep()`, `hidePlayer()` and `showPlayer()`, never by `sawUntil()` or `dismissBeaten()`. Home compares it after a sheet closes. (`updated_at` moves on every write, so a seen beacon on leaving would otherwise reload the list on every Back.) |
+| `updated_at` | timestamp |
 
 It changes only through named methods: `change()`, `stepFinishesDown()`, `undoStep()`, `hidePlayer()`, `showPlayer()`,
 `dismissBeaten()`, `sawUntil()` (only ever forward) and `reset()`. It is in the player's data download and is deleted
@@ -488,8 +495,10 @@ with the account (cascade). **No `last_chip`** (D6).
   when the evaluation announces** (D-badge).
   - `RecalculateBadgesForPlayer` gets `bool $announce = true`, which the handler passes through `BadgeEvaluator` to
     `Badge::earn()`.
-  - The bulk callers pass `false`: the `recalculate-badges` command (drops, `--sync`), `XpBackfillConsoleCommand`,
+  - The bulk callers pass `false`: at least the `recalculate-badges` command (drops, `--sync`), `XpBackfillConsoleCommand`,
     `RevertPuzzleMergeRequestHandler`, `ApprovePuzzleMergeRequestHandler` and `ApplyEventResultsTabHandler` (imports).
+    The full list is enumerated at build from every dispatcher of `RecalculateBadgesForPlayer`, and each is classed
+    organic or bulk in a test comment.
   - The add-result handlers keep dispatching the message unchanged, so the default `true` applies to them.
   - Async by the `Events\*` rule.
 - `PuzzleListedForSale(listingId)`, recorded by `SellSwapListItem` when created published and when it is published
@@ -627,7 +636,8 @@ POSTs (stateless token; the no-referrer gotcha, memory `project_no_referrer_brea
   - The background morph after Back / "shown again" updates only the parts around it (banners, Getting started).
   - The chip, the list, the scroll position and the "Since" line stay exactly as the copy had them.
   - The refresh GET's own chip state is therefore irrelevant, and no stored state is needed (D6).
-- **After a sheet closes.** A `data-feed-settings-version` element sits **outside** the hold. When the morph or "shown
+- **After a sheet closes.** A `data-feed-settings-version` element (`feed_settings.settings_version`, never `updated_at`)
+  sits **outside** the hold. When the morph or "shown
   again" brings a different version (Customize changed), the controller reloads the held list once from the top on the
   current chip. The player asked for that change, so it is not an unasked jump.
 - **Fresh data.** After the morph (`msp:page-refreshed`) and on "shown again", the controller asks `hub_feed_new_count`.
@@ -662,7 +672,7 @@ POSTs (stateless token; the no-referrer gotcha, memory `project_no_referrer_brea
 | Drafts and unapproved events | round results, event chips and the weekend card go through `IsCompetitionPubliclyVisible::SQL_CONDITION` (series picks: `COALESCE(c.series_id, pst.competition_series_id)`) | `DraftCanaryTest`, `DraftVisibilityCoverageTest`, `SeriesPickCanaryTest`, `SeriesPickQueryCoverageTest` |
 | Secret puzzles | `PuzzleSecrecy::sqlNotSecret()` on every row's puzzle (finish, listing, new puzzles); covers never shown while `hide_image_until` | `SecretPuzzleRouteCanaryTest` gets the new routes |
 | Photos | Only `ResultPhotosVisibility::sqlShownToOthers()` for others' results (owner switch, not imported, puzzle not hidden, nobody masked). Never `copy_photo` / `private/copies/`. A listing shows only its published listing photos. | `CopyPhotosPrivacyCanaryTest`, `ListingPhotosCanaryTest` add Home |
-| Listings | the marketplace's own visibility fragment; a test pins that a listing missing from `GetMarketplaceListings` for a viewer is missing from that viewer's feed (banned seller, reserved, blocked, secret) | `FeedListingParityTest` |
+| Listings | The marketplace's own visibility fragment, plus two feed-only exclusions: sellers private to the viewer and marketplace-banned sellers. A test pins that a listing missing from `GetMarketplaceListings` for a viewer is missing from that viewer's feed (reserved, blocked, secret), and that the two exclusions hold. | `FeedListingParityTest` |
 | Custom field values | never selected | `CustomValuesCoverageTest` (nothing to add; the new statements must pass) |
 | Members-only achievements | A badge row shows only while its owner has an active membership (the showcase's rule, read time). The owner's own unrevealed tiers are hidden from the owner (the reveal invite above the feed stays), and others see them at once (D4). Off entirely while `xp-launch` is off for non-admins. Drop and recalculation earns never become rows, and a re-dated badge is hidden (D-badge). | new `HomeFeedAchievementsTest` (incl. a `recalculate-badges --sync` run and a `date-achievements-from-history` run produce no visible card) |
 | Opted out of rankings | `rank` / `of` facts leave opted-out players out (the leaderboard's rule), and an opted-out actor's card shows no rank. Opted-out players are on neither side of "Beat your time". | `FeedFactsCalculatorTest`, `GetBeatYourTimeTest` |
@@ -763,7 +773,7 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
 - **`src/Results/HomeFeed/`:** `FeedRow`, `FeedPage`, and the card classes: `FinishCard`, `PuzzleGroupCard`,
   `MoreFinishesCard`, `BusyPlayerCard`, `AchievementCard`, `AchievementGroupCard`, `ListingCard`, `RoundResultsCard`,
   `BeatYourTimeCard`, `BeatYourTimeGroupCard`, `NewPuzzlesCard`, `EventsWeekendCard`, `DayNumbersCard`,
-  `DiscoveryCard`, `GuestFollowingCard`, `CaughtUpMarker`, `EarlierDayHeader`, `EndMarker`.
+  `DiscoveryCard`, `GuestFollowingCard`, `SellerListingsCard`, `CaughtUpMarker`, `EarlierDayHeader`, `EndMarker`.
 - **Controllers and form:** `src/Controller/HomeFeed/`, one controller per route in the endpoints table.
   `src/Form/FeedSettingsFormType.php`.
 - **`src/ConsoleCommands/`:** `FeedBackfillConsoleCommand`, `FeedRefreshSystemCardsConsoleCommand`,
@@ -795,7 +805,7 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
 - **Badges:**
   - `src/Entity/Badge.php`: `EntityWithEvents` + `BadgeEarned` in `earn()` when announced.
   - `src/Message/RecalculateBadgesForPlayer.php` + its handler + `BadgeEvaluator`: the `announce` flag, passed through.
-  - The five bulk callers pass `false` (D-badge).
+  - The bulk callers pass `false` (D-badge; enumerated at build).
 - **`src/Entity/SellSwapListItem.php`:** `PuzzleListedForSale` on create (published) and on publishing again.
 - **`src/Services/Community/PlayerMomentDetector.php`:** its personal-best SQL moves into the shared builder. The result
   is the same, and its tests are unchanged.
@@ -846,7 +856,7 @@ The existing `hub.*` keys stay while the flag is off. `hub.recent_activity`, `hu
   - `FeedFactsCalculatorTest`: rank/of with verification-needing and opted-out times, pairs vs solo, puzzle record with
     and without 10 solvers, PB = `PlayerMomentDetector`'s PB on the same data, own best, prev best, milestones, nth of
     brand, first of pieces, **relax**, weights.
-  - `FeedAssemblerTest`: hour slices; the **hour budget** (3 best + groups ≥ 3 + exactly one "more" card; a singleton
+  - `FeedAssemblerTest`: hour slices; the **hour budget** (≤ 2 best + ≤ 1 group or busy + exactly one "more" card; a singleton
     never gets a card of its own); following and own first; photos; busy player; earlier-day highlights cap with the
     photo pick; the split peak hour; the single marker (seen within 24 h vs not); relax never "fastest"; the **24 h card
     count of a replayed production-shaped day lands in 60-120**.
@@ -940,13 +950,13 @@ The existing `hub.*` keys stay while the flag is off. `hub.recent_activity`, `hu
 4. **Floods:**
    - a drop or recalculation earning many achievements at once is handled by the `announce` flag, the read-time
      `earned_at` check and the ≤ 3/hour guard;
-   - a seller listing 50 puzzles: listings are grouped per seller per hour ("Kate listed 12 puzzles");
+   - a seller listing 50 puzzles: the seller group card ("Kate listed 12 puzzles");
    - a backfilled history is handled by the 7-day skip;
    - everything else is held by the hour budget.
 5. **Beat-your-time noise.**
    - Only overtakes count, only solo and timed, only in the last 7 days.
    - At most 3 a day, with the rest in one card.
-   - Off for players opted out of rankings, plus the switch and the dismiss.
+   - Default off for players opted out of rankings, plus the switch and the dismiss.
 6. **Class B interplay** (Back copy, morph, appended pages).
    - The held block is always held, and the settings version is outside it.
    - `NativePageRefreshScriptTest`-style checks and the browser walk on both user agents.
@@ -978,7 +988,7 @@ are review items.
     logged before that finish.
   - Solo only on both sides; **pairs and teams are left out in v1**.
   - Relax times on either side never count. Neither do opted-out players, on either side.
-  - **The switch is off and not listed for viewers opted out of rankings.**
+  - **The switch defaults to off for viewers opted out of rankings.** It stays listed, so they can turn it on.
   - At most 3 a day, then one "N more people were faster than you this week" card.
   - Computed by its own 7-day statement, counted in the budget.
 
@@ -1011,8 +1021,9 @@ are review items.
   players find the cards.
 - **D-volume (blocker).**
   - The target is **60-120 cards per 24 h** for a default viewer.
-  - It is enforced by the assembler's hour budget (≤ 3 best-of-everyone cards an hour, puzzle groups of ≥ 3, one
-    "N more finishes").
+  - It is enforced by the assembler's hour cap: at most 4 non-followed, non-rare cards an hour (≤ 2 best of everyone,
+    ≤ 1 puzzle group or busy player, one "N more finishes"), and one achievement group per page. The worst case is
+    about 133 and the expected is 80-110.
   - A first try alone is weight 0. Weights stay provisional until the build step 0 measurement on production
     (read-only) passes.
 
@@ -1036,9 +1047,9 @@ are review items.
   beacon are dropped. *Why:* Jan's "opens on All". It also keeps Android Back from being caught on the tab root and
   needs no stored state for the morph.
 - **D7 "Show fewer like this".** It moves one **visible** Customize setting one step (the card → setting table),
-  with Undo in the toast. It is on every card except own and followed finishes, where only Hide changes anything. There
-  is no hidden 50 % sampling level. *Why:* the player can always see and undo what changed; simpler than three
-  invisible levels.
+  with Undo in the toast. It is on every card except own and followed finishes, where only Hide changes anything, Market
+  listings and the beat card. There is no hidden 50 % sampling level. *Why:* the player can always see and undo what
+  changed; simpler than three invisible levels. → **For Jan** ("on every card").
 - **D8 Hide a player.** A mute in the feed only (all chips), not a block, undone in Customize. The label is "Hide %name%
   from my feed". On pair/team cards it applies to the tracker; group cards have no Hide. *Why:* a block is a safety
   tool with site-wide effects, and the feed needs a light lever. There are no "posts".
@@ -1064,7 +1075,8 @@ are review items.
   "Since" line is frozen for the visit. *Why:* a refresh or Back a minute later must not remove the line or shift the
   held list.
 - **D-merge.** "You were here" and "You're all caught up" become one marker. When `seen_until` is within 24 h, it sits
-  there; otherwise it sits at 24 h. *Why:* two markers a few cards apart repeat each other (Instagram shows one).
+  there; otherwise it sits at 24 h. *Why:* two markers a few cards apart repeat each other (Instagram shows one). → **For
+  Jan** ("caught up after 24 h").
 - **D-since-links.** Each part of the "Since" line links to its chip. *Why:* cheap, and it answers "show me those".
 - **D-customize-entry.** Customize is reachable from ⚙, the desktop left list, and Me → Settings (one gated row on the
   You page, added on the rebase onto #688). *Why:* the proposal says so, and settings are where people look.
@@ -1142,8 +1154,10 @@ are review items.
   down). *Why:* the reviews.
 - **D-ttfb.** First page ≤ 25 cards, ≤ 250 ms server time p50 warm, ≤ 150 KB of feed HTML, measured and recorded.
 - **D-listing.** Listing cards show the seller exactly as the marketplace does (name + country flag, **never a city**),
-  through the marketplace's own visibility fragment (a parity test). **Sellers who are private to the viewer are left
-  out of the feed**, while the marketplace keeps listing them as it does today. → **For Jan** (privacy: the safest
+  through the marketplace's own visibility fragment (a parity test). Two exclusions apply in the feed only:
+  - **Sellers who are private to the viewer are left out**, while the marketplace keeps listing them as it does today.
+  - **Marketplace-banned sellers are left out.** A ban only stops new listings (`AddPuzzleToSellSwapListHandler`), and
+    the feed should not promote the old ones. This is moderation, not a privacy call. → **For Jan** (privacy: the safest
   default; showing them like the marketplace does would add no new exposure, but pushes them into other people's Home).
 
 ### For Jan
@@ -1154,8 +1168,18 @@ Each is built with the default named here, and each is a one-line change if Jan 
    stay fully endless. This deviates from the brief's "infinite scroll for web".
 2. **D-listing, private sellers:** left out of other people's feeds. The marketplace keeps showing them, unchanged.
    Turning them on would follow the marketplace exactly.
+3. **D7, "Show fewer like this":** Jan said "on every card". It is left out where it can change nothing:
+   - own finishes;
+   - followed players' finishes, where Hide is the lever;
+   - listings under the Market chip;
+   - the beat card, which has its own Stop.
+
+   Adding it there means choosing what it does (for example, on a followed finish = Hide).
+4. **D-merge, one marker:** Jan said a "caught up" marker "after 24 h". For a player who was here within the last 24 h,
+   the single marker sits where they left off ("You saw everything after this"), not at the 24 h line. Two markers is
+   the alternative.
 
 Worth a glance, though decided:
-- **D2:** "beat your time" counts only overtakes and is off for players who opted out of rankings.
+- **D2:** "beat your time" counts only overtakes, and it defaults to off for players who opted out of rankings.
 - **D5:** every kind is pruned at 90 days. Jan's words were "pruning after about 90 days"; the README's "records kept
   longer" is dropped.

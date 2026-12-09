@@ -5,13 +5,16 @@ Feature-sized plans keep their own checklist in `docs/features/<feature>/` - thi
 that would otherwise be forgotten. Newest section on top.
 
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
-- [ ] New Android build with `RouteWhenReady` (#707) to the closed test; after a few days check Play vitals that the
-  "setGraph() before getGraph()" crash is gone on builds with it
+- [ ] `RouteWhenReady` (#707) is in the closed test since build 1327 (2026-12-09); after a few days check Play vitals
+  (and Sentry `android`) that the "setGraph() before getGraph()" crash is gone on builds 1327+, then close #707
 - [ ] Report the Hotwire bug upstream (hotwired/hotwire-native-android, trace in keyboard.md §2)
-- [ ] Sentry in both shells + stuck-screen watchdog (#708, `docs/features/mobile-apps/crash-reporting.md`) - projects,
-  key rate limits and alerts set up 2026-12-09; SDK PRs in progress
-- [ ] Jan: store privacy answers C11 (Apple Crash Data) + C12 (Play Crash logs) and Sentry "Prevent storing of IP
-  addresses" before the first SDK build reaches testers (`store/privacy-answers.md`, STATUS.md "Jan's to-dos")
+- [x] Sentry in both shells + stuck-screen watchdog (#708, `docs/features/mobile-apps/crash-reporting.md`) - Android
+  #711 (build 1338), iOS #712 (TestFlight 2026-12-09)
+- [x] Store privacy answers C11 (Apple Crash Data) + C12 (Play Crash logs, sent for review) and Sentry "Prevent storing
+  of IP addresses" - 2026-12-09
+- [ ] First real reports from 1338 / the TestFlight build: Android frames deobfuscated (R8 mapping uploaded), iOS frames
+  symbolicated (dSYM upload step), release + environment right, `user` = installation id only, `user.geo` null
+- [ ] Not verified yet: Android ANR end to end, iOS watchdog / out-of-memory terminations (need real devices)
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 

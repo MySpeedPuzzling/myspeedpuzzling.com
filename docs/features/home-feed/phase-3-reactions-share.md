@@ -974,7 +974,18 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   finishes only (`QueueFeedEventWhenPuzzleSolved`), and the dedupe key stops a second run, so the backfill and the edit
   refresh never notify. `FeedEvent::recordedLive()` was therefore not added.
 - **Row placement** (D-row-place): the reactions row sits at the right end of the pieces · brand line
-  (`.hf-meta-line`), zero extra height; the screenshots in the PR are at 390 px in en, de and cs.
+  (`.hf-meta-line`), zero extra height. Measured at 390 px (en, de, cs; web, iOS, Android) and 320 px (all 6 locales,
+  web + iOS fr/ja + Android es, the widest case: 👏 3 and ♡ 2): one line everywhere, no wrap; at 320 px the meta text
+  keeps the piece number with an ellipsis ("1,000…", "1 000…", "1,000ピ…") - the word "pieces" and the brand go first.
+  That is a little short of the body's "1000 pieces…" bar; the footer-line fallback was not taken (Jan to judge on
+  the screenshots `web320-*-home.png`).
+- **Browser walk** (preview, player2): 👏 on an older attempt and on a feed card update in place and persist; ♡ on →
+  "Added to your wishlist"; ♡ off → "Removed from your wishlist · Undo", Undo restores the entry and the reaction; the
+  👏 count opens "who applauded" inline in the result detail. The result detail with `HOME_FEED` off is covered by
+  `ResultSocialGateTest` (no screenshot).
+- **Fixed during the walk**: ♡ showed on every attempt of the result detail (`with_want|default(true)` - Twig's
+  `default()` replaces `false`; now `??`, `testWantItOnlyOnTheOpenedAttempt`); a private player saw her own applause
+  as "1 private puzzler" (the viewer's own row is never masked, `testAPrivateApplauderSeesHerOwnRow`).
 - **The recap's "Share to story"** sits under the 800×800 card, not next to today's Share (that button floats on the
   card's corner and covered the link at 390 px). The share page's preview is sized by its width (9:16 kept in a narrow
   column).
@@ -996,7 +1007,13 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
 - **Not done in the build** (docs/TODO.md "Home feed phase 3"): build step 0 (production measurement of the "faster"
   fan-out and the `EXPLAIN`s - read-only, before the switch-on, N stays 10 until then), the drawn card's reference
   images, the node harness tests `ReactionsScriptTest` / `StoryShareScriptTest`, the Android channels and the share
-  bridge sending image + link (batched app build).
+  bridge sending image + link (batched app build). Cases of "Tests to add" without a test of their own: Undo
+  restoring the entry's own `removeOnCollectionAdd`, a result moved to another puzzle (its old wants leave the
+  count), the push limiters (6 h per result, 8 a day, none after 30 days), every pair/team member notified, no
+  applause from a member of the pair/team, the bell row left out once every reaction is withdrawn, the ICU plurals for
+  0/1/2/5/21 in every locale, `CopyPhotosPrivacyCanaryTest` for the card (it draws only `ResultCardPhoto`), the
+  `SecretPuzzleRouteCanaryTest` entry (the routes take a time id, not a puzzle id - secret puzzles are covered by
+  `ResultStoryCardControllerTest` and the reactable rule).
 
 ### Privacy policy lines - draft for Jan (D-legal), not in `privacy_policy.content_v2` yet
 

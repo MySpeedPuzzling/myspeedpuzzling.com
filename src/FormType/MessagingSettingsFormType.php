@@ -97,6 +97,21 @@ final class MessagingSettingsFormType extends AbstractType
             'row_attr' => ['id' => 'feature-request-emails'],
         ]);
 
+        // In MySpeedPuzzling: reactions to my results and "Someone was faster than me" (bell + push) - only while
+        // FEED_REACTIONS is visible (docs/features/home-feed/phase-3-reactions-share.md "Settings"); the second is the
+        // same stored switch as Customize feed's beat card
+        if ($options['show_reactions'] === true) {
+            $builder->add('notifyReactions', CheckboxType::class, [
+                'label' => 'edit_profile.notify_reactions',
+                'required' => false,
+            ]);
+            $builder->add('notifyFaster', CheckboxType::class, [
+                'label' => 'edit_profile.notify_faster',
+                'help' => $options['home_feed_visible'] === true ? 'edit_profile.notify_faster_feed_help' : null,
+                'required' => false,
+            ]);
+        }
+
         // The activity digest e-mail - shown once the XP launch switch is on (XpFeatureGate), admins before
         if ($options['show_content_digest'] === true) {
             $builder->add('contentDigestFrequency', EnumType::class, [
@@ -113,8 +128,12 @@ final class MessagingSettingsFormType extends AbstractType
         $resolver->setDefaults([
             'data_class' => MessagingSettingsFormData::class,
             'show_content_digest' => false,
+            'show_reactions' => false,
+            'home_feed_visible' => false,
         ]);
 
         $resolver->setAllowedTypes('show_content_digest', 'bool');
+        $resolver->setAllowedTypes('show_reactions', 'bool');
+        $resolver->setAllowedTypes('home_feed_visible', 'bool');
     }
 }

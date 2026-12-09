@@ -29,6 +29,10 @@ readonly final class EditMessagingSettings
         public null|bool $listingRequestEmails = null,
         /** Null = not on the form, keep the stored preference (docs/features/data-import/adding.md) */
         public null|bool $importEmails = null,
+        /** Null = not on the form (FEED_REACTIONS hidden), keep the stored preference (feed_settings.notify_reactions) */
+        public null|bool $notifyReactions = null,
+        /** Null = not on the form, keep it - the same stored switch as Customize feed's "Someone was faster than you" */
+        public null|bool $notifyFaster = null,
     ) {
     }
 }

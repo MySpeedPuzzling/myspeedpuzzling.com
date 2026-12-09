@@ -50,7 +50,8 @@ readonly final class RecordRoundResultsInFeedWhenPublished
             return;
         }
 
-        $resultsCount = (int) $this->database->fetchOne(
+        /** @var int|string $resultsCount */
+        $resultsCount = $this->database->fetchOne(
             'SELECT COUNT(*) FROM puzzle_solving_time WHERE competition_round_id = :roundId AND suspicious = false AND pieces_placed IS NULL',
             ['roundId' => $round->id->toString()],
         );
@@ -71,7 +72,7 @@ readonly final class RecordRoundResultsInFeedWhenPublished
             competitionRound: $round,
             piecesCount: null,
             weight: 2,
-            facts: (new FeedFacts(resultsCount: $resultsCount))->toArray(),
+            facts: (new FeedFacts(resultsCount: (int) $resultsCount))->toArray(),
             createdAt: $now,
         ));
     }

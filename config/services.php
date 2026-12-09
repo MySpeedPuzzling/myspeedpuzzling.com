@@ -218,6 +218,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(PUZZLED_2026_ANNOUNCEMENT)', '0');
     $parameters->set('puzzled2026Announcement', '%env(bool:PUZZLED_2026_ANNOUNCEMENT)%');
 
+    // Home feed (docs/features/feature_flags.md "HOME_FEED"): ships dark - Home stays the Recent activity tabs for
+    // everybody but admins until Jan switches it on (HomeFeedFeature). No .env line.
+    $parameters->set('env(HOME_FEED)', '0');
+    $parameters->set('homeFeed', '%env(bool:HOME_FEED)%');
+
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
 
@@ -278,6 +283,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$puzzled2026Announcement', '%puzzled2026Announcement%')
         // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
         ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/emblems')
+        ->bind('$homeFeed', '%homeFeed%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

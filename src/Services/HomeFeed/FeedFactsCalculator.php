@@ -209,7 +209,7 @@ SQL;
         $facts = new FeedFacts(
             rank: $rank,
             of: $of,
-            puzzleRecord: $rank === 1 && $of !== null && $of >= FeedWeight::MIN_SOLVERS_RECORD,
+            puzzleRecord: $rank === 1 && $of >= FeedWeight::MIN_SOLVERS_RECORD,
             pbPrevious: $solo && $seconds !== null && $piecesPrevious !== null && $seconds < $piecesPrevious ? $piecesPrevious : null,
             ownBestPrevious: $solo && $seconds !== null && $ownPrevious !== null && $seconds < $ownPrevious ? $ownPrevious : null,
             prevBestSeconds: $solo ? $ownPrevious : null,

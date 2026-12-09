@@ -12,7 +12,9 @@ use SpeedPuzzling\Web\Query\GetResultStoryFacts;
 use SpeedPuzzling\Web\Results\ResultSocial\ResultStoryFacts;
 use SpeedPuzzling\Web\Services\Card\CardCache;
 use SpeedPuzzling\Web\Value\CardKind;
+
 use function Sentry\trace;
+
 use Sentry\Tracing\SpanContext;
 
 /**

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\ResultSocial;
 
 use SpeedPuzzling\Web\Query\GetReactableResult;
-use SpeedPuzzling\Web\Query\GetResultReactions;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultStoryCard;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;

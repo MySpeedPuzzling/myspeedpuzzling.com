@@ -117,7 +117,7 @@ readonly final class ResultStoryCardRenderer
             return $card;
         }
 
-        $picture->autoOrientImage();
+        $picture->autoOrient();
         $picture->setImageColorspace(Imagick::COLORSPACE_SRGB);
         $width = $picture->getImageWidth();
         $height = $picture->getImageHeight();

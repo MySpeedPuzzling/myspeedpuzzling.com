@@ -35,9 +35,7 @@
     </div>
     <details class="hf-expand">
         <summary class="hf-link-more"><span>{{ 'home_feed.card.show_all'|trans }}</span><i class="bi bi-chevron-down hf-link-more-chevron" aria-hidden="true"></i></summary>
-        <ul class="hf-compact-list">
-            {% for puzzle in puzzles %}{{ include('home_feed/_compact_row.html.twig', {row: puzzle.row, rows: puzzle.rows, show_person: false}) }}{% endfor %}
-        </ul>
+        {{ include('home_feed/_group_body.html.twig', {card: card}) }}
     </details>
     <footer class="feed-card-footer hf-card-foot"></footer>
 </article>

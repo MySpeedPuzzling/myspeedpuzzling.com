@@ -135,6 +135,50 @@ readonly final class HomeFeedReader
     }
 
     /**
+     * A group card's rows, opened (hub_feed_group): the given ids read again through every condition of the All chip
+     * (blocks, privacy, verification, mutes - live), within the log, in the card's order. A row gone or hidden since the
+     * card was shown is left out; an id the viewer may not see brings nothing.
+     *
+     * @param list<string> $ids
+     * @return list<FeedRow>
+     */
+    public function groupRows(null|PlayerProfile $viewer, FeedPreferences $preferences, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $query = $this->query($viewer, FeedChip::All, $preferences, null, null, $this->clock->now()->modify('-' . self::LOG_DAYS . ' days'), count($ids));
+        $query = new FeedQuery(
+            viewerId: $query->viewerId,
+            viewerCountry: $query->viewerCountry,
+            followedIds: $query->followedIds,
+            chip: $query->chip,
+            preferences: $query->preferences,
+            before: null,
+            after: null,
+            notBefore: $query->notBefore,
+            limit: $query->limit,
+            ids: $ids,
+        );
+        $rows = [];
+
+        foreach ($this->getHomeFeedRows->pageRead($query, shareable: false)['rows'] as $row) {
+            $rows[$row->id] = $row;
+        }
+
+        $ordered = [];
+
+        foreach ($ids as $id) {
+            if (isset($rows[$id])) {
+                $ordered[] = $rows[$id];
+            }
+        }
+
+        return $ordered;
+    }
+
+    /**
      * A followed player (or the viewer) still puzzling: their new finishes continue a session already on screen. The
      * session becomes one busy card with the rows on screen and the new ones - on top, like every new card - and the
      * cards it replaces leave the list (FeedPage::$replaces): never the same finish twice. A session of fewer than 3

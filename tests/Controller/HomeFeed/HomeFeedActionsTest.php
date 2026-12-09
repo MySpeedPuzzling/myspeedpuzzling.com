@@ -105,6 +105,52 @@ final class HomeFeedActionsTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testAGroupsRowsLoadWhenItIsOpened(): void
+    {
+        $browser = self::createClient();
+        $container = self::getContainer();
+        /** @var list<string> $puzzles */
+        $puzzles = $container->get(Connection::class)->fetchFirstColumn('SELECT id FROM puzzle ORDER BY id LIMIT 6');
+        $timeIds = [];
+
+        // One player's six finishes in one 2-hour block, followed by nobody: a busy card of the leftovers
+        foreach ($puzzles as $index => $puzzle) {
+            $timeIds[] = self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_STRIPE, $puzzle, 3000 + $index, 5 + 5 * $index);
+        }
+
+        self::backfillHomeFeed($container);
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $crawler = $browser->request('GET', '/en/hub');
+        $page = (string) $browser->getResponse()->getContent();
+        $frame = $crawler->filter('#home-feed article.hf-card-busy details.hf-expand turbo-frame[loading="lazy"]');
+        self::assertCount(1, $frame, 'The busy card of 6 finishes has no lazy rows.');
+        self::assertCount(0, $frame->filter('a'), 'The rows came with the page.');
+        self::assertSame('_top', $frame->attr('target'));
+
+        $this->startCountingQueries($browser);
+        $rows = $browser->request('GET', (string) $frame->attr('src'));
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        // the profile, the session's remember-me check, settings, the rows
+        $this->assertQueryCountAtMost($browser, 4, 'a group\'s rows');
+        self::assertCount(1, $rows->filter('turbo-frame#' . $frame->attr('id') . '[target="_top"]'));
+        self::assertGreaterThanOrEqual(FeedCard::LAZY_MIN_ROWS, $rows->filter('li.hf-compact')->count());
+
+        // Every finish is somewhere: a card of its own on the page (the hour's best) or a row of the busy card
+        $html = (string) $browser->getResponse()->getContent();
+
+        foreach ($timeIds as $timeId) {
+            self::assertTrue(str_contains($html, $timeId) || str_contains($page, $timeId), 'A finish is neither a card nor a row.');
+        }
+
+        // A made-up list brings nothing, never an error
+        $browser->request('GET', '/en/hub/feed/group?type=busy&frame=feed-busy-018d0000-0000-7000-8000-000000000001-rows&rows=garbage.%2F%2F');
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, substr_count((string) $browser->getResponse()->getContent(), '<li class="hf-compact'));
+        $browser->request('GET', '/en/hub/feed/group?type=finish&frame=x&rows=');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testCustomizeFeedSavesEachSwitch(): void
     {
         $browser = self::createClient();

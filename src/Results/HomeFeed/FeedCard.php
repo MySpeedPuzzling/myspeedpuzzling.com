@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\HomeFeed;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\FeedRowIds;
 
 /**
  * One card or marker of Home's feed, as FeedAssembler placed it. `type` picks the template
@@ -36,6 +37,10 @@ readonly final class FeedCard
     // A new puzzler's first result (FeedPlanner, at most one per 2-hour block)
     public const string REASON_NEW_PUZZLER = 'new_puzzler';
 
+    // A group's expanded rows from this many on load when it is opened (hub_feed_group): three "N more" bodies were 200 KB
+    // of a 372 KB first page on production (docs/features/home-feed/ranking.md "Speed")
+    public const int LAZY_MIN_ROWS = 4;
+
     /**
      * @param list<FeedRow> $rows a group card's finishes
      * @param array<string, int|string|bool|null> $extra
@@ -50,6 +55,34 @@ readonly final class FeedCard
         public array $extra = [],
         public null|BeatYourTime $beat = null,
     ) {
+    }
+
+    /**
+     * The expanded rows come later, in a frame that loads on open (a group of 4+ finishes)
+     */
+    public function opensLater(): bool
+    {
+        return in_array($this->type, [self::MORE, self::BUSY, self::PUZZLE_GROUP], true) && count($this->rows) >= self::LAZY_MIN_ROWS;
+    }
+
+    /**
+     * The rows' feed_event ids for the frame's URL (FeedRowIds), in the card's order
+     */
+    public function rowKeys(): string
+    {
+        return FeedRowIds::encode(array_map(static fn (FeedRow $row): string => $row->id, $this->rows));
+    }
+
+    /**
+     * How many lines the expanded list has - the placeholder holds about their height until the frame comes
+     */
+    public function bodyLines(): int
+    {
+        return match ($this->type) {
+            self::MORE => count($this->byPlayer()),
+            self::BUSY => count($this->puzzles()),
+            default => count($this->rows),
+        };
     }
 
     public function isMarker(): bool

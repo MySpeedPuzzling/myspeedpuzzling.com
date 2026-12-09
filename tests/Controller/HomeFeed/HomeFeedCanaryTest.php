@@ -20,6 +20,8 @@ use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\FeedCursor;
+use SpeedPuzzling\Web\Value\FeedRowIds;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -80,6 +82,10 @@ final class HomeFeedCanaryTest extends WebTestCase
         yield 'New items' => ['/en/hub/feed/new?chip=all&after={written-after-all}'];
         // An earlier day (highlights only), reached with a cursor 24 hours back
         yield 'Earlier day' => ['/en/hub/feed?chip=all&cursor={day-ago}'];
+        // A group card's rows, loaded when it is opened (the rows' ids in the URL, read again through every condition);
+        // a busy card's rows name nobody (its head does), so they prove nothing here
+        yield 'Group rows (N more)' => ['/en/hub/feed/group?type=more&frame=feed-more-018d0000-0000-7000-8000-000000000001-rows&rows={all-rows}'];
+        yield 'Group rows (puzzle)' => ['/en/hub/feed/group?type=puzzle_group&frame=feed-group-018d0000-0000-7000-8000-000000000001-rows&rows={all-rows}'];
     }
 
     #[DataProvider('provideSurfaces')]
@@ -98,7 +104,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::BYSTANDER);
         $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        $content = (string) $browser->getResponse()->getContent();
+        $content = self::contentWithFrames($browser);
         self::assertTrue(
             str_contains($content, self::BLOCKED) || str_contains($content, self::BLOCKED_NAME),
             'The surface does not show the player to anyone - it is no canary.',
@@ -107,7 +113,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        $content = (string) $browser->getResponse()->getContent();
+        $content = self::contentWithFrames($browser);
         self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is shown the id of a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
     }
@@ -132,13 +138,13 @@ final class HomeFeedCanaryTest extends WebTestCase
             TestingLogin::asPlayer($browser, self::BLOCKED);
             $browser->request('GET', $url);
             self::assertResponseIsSuccessful();
-            $content = (string) $browser->getResponse()->getContent();
+            $content = self::contentWithFrames($browser);
             self::assertStringNotContainsString('href="/en/player-profile/' . self::BLOCKER, $content, "{$url}: the blocker is shown a player they blocked.");
             self::assertStringNotContainsString($blockerName, $content, "{$url}: the blocker is shown a player they blocked.");
 
             TestingLogin::asPlayer($browser, self::BLOCKER);
             $browser->request('GET', $url);
-            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), "{$url}: a block hides the other way too.");
+            self::assertStringContainsString(self::BLOCKED_NAME, self::contentWithFrames($browser), "{$url}: a block hides the other way too.");
         }
     }
 
@@ -181,7 +187,37 @@ final class HomeFeedCanaryTest extends WebTestCase
         return strtr($url, [
             '{written-after-all}' => (new FeedCursor(TestClock::now()->modify('-1 hour'), '00000000-0000-7000-8000-000000000000'))->toString(),
             '{day-ago}' => (new FeedCursor(TestClock::now()->modify('-24 hours'), 'ffffffff-ffff-ffff-ffff-ffffffffffff'))->toString(),
+            '{all-rows}' => str_contains($url, '{all-rows}') ? FeedRowIds::encode(self::feedEventIds($database)) : '',
         ]);
+    }
+
+    /**
+     * The response with the rows of its group cards' frames (they load on open - HomeFeedGroupController): a player the
+     * feed may not show must be in none of them, and a positive control may be in one
+     */
+    private static function contentWithFrames(KernelBrowser $browser): string
+    {
+        $content = (string) $browser->getResponse()->getContent();
+        preg_match_all('~<turbo-frame [^>]*src="([^"]*/hub/feed/group\?[^"]*)"~', $content, $matches);
+
+        foreach ($matches[1] as $src) {
+            $browser->request('GET', html_entity_decode($src));
+            self::assertResponseIsSuccessful();
+            $content .= (string) $browser->getResponse()->getContent();
+        }
+
+        return $content;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function feedEventIds(Connection $database): array
+    {
+        /** @var list<string> $ids */
+        $ids = $database->fetchFirstColumn('SELECT id FROM feed_event ORDER BY occurred_at DESC');
+
+        return $ids;
     }
 
     private static function follow(string $follower, string $followed): void
@@ -210,7 +246,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::FRIEND);
         $browser->request('GET', '/en/hub/feed?chip=all');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString(self::PRIVATE_NAME, (string) $browser->getResponse()->getContent(), 'Her friend does not see her - no canary.');
+        self::assertStringContainsString(self::PRIVATE_NAME, self::contentWithFrames($browser), 'Her friend does not see her - no canary.');
 
         foreach ([self::STRANGER, self::BYSTANDER] as $viewer) {
             TestingLogin::asPlayer($browser, $viewer);
@@ -218,7 +254,7 @@ final class HomeFeedCanaryTest extends WebTestCase
             foreach (['/en/hub', '/en/hub/feed?chip=all', '/en/hub/feed?chip=records', '/en/hub/feed?chip=photos'] as $url) {
                 $browser->request('GET', $url);
                 self::assertResponseIsSuccessful();
-                $content = (string) $browser->getResponse()->getContent();
+                $content = self::contentWithFrames($browser);
                 self::assertStringNotContainsString(self::PRIVATE_NAME, $content, "{$url}: a private player is named.");
                 self::assertStringNotContainsString(self::PRIVATE, $content, "{$url}: a private player's id is in the page.");
             }
@@ -227,7 +263,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         // Guests too
         $browser->getCookieJar()->clear();
         $browser->request('GET', '/en/hub');
-        self::assertStringNotContainsString(self::PRIVATE, (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString(self::PRIVATE, self::contentWithFrames($browser));
     }
 
     public function testATimeNeedingVerificationLeavesTheFeedAtOnce(): void
@@ -237,7 +273,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::BYSTANDER);
 
         $browser->request('GET', '/en/hub/feed?chip=all');
-        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent());
+        self::assertStringContainsString(self::BLOCKED_NAME, self::contentWithFrames($browser));
 
         self::getContainer()->get(Connection::class)->executeStatement(
             'UPDATE puzzle_solving_time SET suspicious = true WHERE player_id = :player',
@@ -246,7 +282,7 @@ final class HomeFeedCanaryTest extends WebTestCase
 
         foreach (['/en/hub/feed?chip=all', '/en/hub/feed?chip=records', '/en/hub/feed?chip=following'] as $url) {
             $browser->request('GET', $url);
-            $content = (string) $browser->getResponse()->getContent();
+            $content = self::contentWithFrames($browser);
             // Her listings stay on Market; no finish of hers is left
             self::assertStringNotContainsString(self::BLOCKED_NAME, $content, "{$url}: a time needing verification is shown.");
         }
@@ -269,7 +305,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::STRANGER);
         $browser->request('GET', '/en/hub/feed/settings');
         self::assertResponseIsSuccessful();
-        $content = (string) $browser->getResponse()->getContent();
+        $content = self::contentWithFrames($browser);
 
         self::assertStringContainsString('Admin User', $content, 'The list shows nobody - no canary.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'A player blocked either way is listed.');
@@ -285,7 +321,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, self::PRIVATE);
         $crawler = $browser->request('GET', '/en/hub/feed?chip=all');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString(self::PRIVATE_NAME, (string) $browser->getResponse()->getContent(), 'A private player is masked on her own cards.');
+        self::assertStringContainsString(self::PRIVATE_NAME, self::contentWithFrames($browser), 'A private player is masked on her own cards.');
         self::assertCount(0, $crawler->filter('.hf-card-finish .hf-person .lb-avatar-private'));
     }
 
@@ -354,7 +390,7 @@ final class HomeFeedCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, $viewer);
         $browser->request('GET', '/en/hub/feed?chip=market');
-        $shown = $listings((string) $browser->getResponse()->getContent());
+        $shown = $listings(self::contentWithFrames($browser));
         self::assertGreaterThan(0, $shown, 'Market shows no listing - no canary.');
 
         // Reserved: off the feed
@@ -363,15 +399,15 @@ final class HomeFeedCanaryTest extends WebTestCase
             ['seller' => $seller],
         );
         $browser->request('GET', '/en/hub/feed?chip=market');
-        self::assertSame($shown - 1, $listings((string) $browser->getResponse()->getContent()), 'A reserved listing is shown.');
+        self::assertSame($shown - 1, $listings(self::contentWithFrames($browser)), 'A reserved listing is shown.');
 
         // A marketplace-banned seller and a seller private to the viewer: none of theirs
         $database->executeStatement('UPDATE player SET marketplace_banned = true WHERE id = :seller', ['seller' => $seller]);
         $browser->request('GET', '/en/hub/feed?chip=market');
-        self::assertStringNotContainsString($seller, (string) $browser->getResponse()->getContent(), 'A banned seller is promoted.');
+        self::assertStringNotContainsString($seller, self::contentWithFrames($browser), 'A banned seller is promoted.');
         $database->executeStatement('UPDATE player SET marketplace_banned = false, is_private = true WHERE id = :seller', ['seller' => $seller]);
         $browser->request('GET', '/en/hub/feed?chip=market');
-        self::assertStringNotContainsString($seller, (string) $browser->getResponse()->getContent(), 'A private seller is shown.');
+        self::assertStringNotContainsString($seller, self::contentWithFrames($browser), 'A private seller is shown.');
 
         // The seller never sees their own listings in the feed
         $database->executeStatement('UPDATE player SET is_private = false WHERE id = :seller', ['seller' => $seller]);
@@ -379,7 +415,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         $browser->request('GET', '/en/hub/feed?chip=market');
         $ownListing = $database->fetchOne("SELECT id FROM feed_event WHERE kind = 'listing' AND actor_id = :seller LIMIT 1", ['seller' => $seller]);
         self::assertIsString($ownListing);
-        self::assertSame(0, substr_count((string) $browser->getResponse()->getContent(), 'feed-card-' . $ownListing), 'A seller is shown their own listing.');
+        self::assertSame(0, substr_count(self::contentWithFrames($browser), 'feed-card-' . $ownListing), 'A seller is shown their own listing.');
 
         // A round of a draft event is never shown - while it is public, it is (positive control)
         $roundId = CompetitionRoundFixture::ROUND_CZECH_FINAL;
@@ -398,12 +434,12 @@ final class HomeFeedCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, $viewer);
         $browser->request('GET', '/en/hub/feed?chip=events');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('feed-card-' . $round['id'], (string) $browser->getResponse()->getContent(), 'A public event\'s round is not shown - no canary.');
+        self::assertStringContainsString('feed-card-' . $round['id'], self::contentWithFrames($browser), 'A public event\'s round is not shown - no canary.');
 
         $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => $round['competition_id']]);
         $browser->request('GET', '/en/hub/feed?chip=events');
         self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString('feed-card-' . $round['id'], (string) $browser->getResponse()->getContent(), 'A draft event\'s round is shown.');
+        self::assertStringNotContainsString('feed-card-' . $round['id'], self::contentWithFrames($browser), 'A draft event\'s round is shown.');
     }
 
     public function testSomeoneFasterThanYouKeepsBlocksPrivacyMutesAndOvertakesOnly(): void
@@ -427,7 +463,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         TestingLogin::asPlayer($browser, $viewer);
         $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
-        $content = (string) $browser->getResponse()->getContent();
+        $content = self::contentWithFrames($browser);
         self::assertStringContainsString('feed-beat-' . $blockedEvent, $content, 'No beat card - no canary.');
         self::assertStringContainsString(self::BLOCKED_NAME, $content);
         // Private to the viewer: no card naming her, no id
@@ -441,7 +477,7 @@ final class HomeFeedCanaryTest extends WebTestCase
             ['viewer' => $viewer, 'hidden' => json_encode([self::BLOCKED])],
         );
         $browser->request('GET', '/en/hub');
-        self::assertStringNotContainsString('feed-beat-' . $blockedEvent, (string) $browser->getResponse()->getContent(), 'A muted player is on a beat card.');
+        self::assertStringNotContainsString('feed-beat-' . $blockedEvent, self::contentWithFrames($browser), 'A muted player is on a beat card.');
         $database->executeStatement('DELETE FROM feed_settings WHERE player_id = :viewer', ['viewer' => $viewer]);
 
         // Blocked: nowhere
@@ -450,7 +486,7 @@ final class HomeFeedCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'blocker' => $viewer, 'blocked' => self::BLOCKED],
         );
         $browser->request('GET', '/en/hub');
-        $content = (string) $browser->getResponse()->getContent();
+        $content = self::contentWithFrames($browser);
         self::assertStringNotContainsString(self::BLOCKED, $content, 'A blocked player\'s id is on a beat card.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'A blocked player is on a beat card.');
         $database->executeStatement('DELETE FROM user_block WHERE blocker_id = :viewer', ['viewer' => $viewer]);
@@ -461,7 +497,7 @@ final class HomeFeedCanaryTest extends WebTestCase
             ['id' => $blockedEvent],
         );
         $browser->request('GET', '/en/hub');
-        self::assertStringNotContainsString('feed-beat-' . $blockedEvent, (string) $browser->getResponse()->getContent(), 'A player already faster before is a beat card.');
+        self::assertStringNotContainsString('feed-beat-' . $blockedEvent, self::contentWithFrames($browser), 'A player already faster before is a beat card.');
     }
 
     public function testAPrivateMemberOfSomebodyElsesPairIsMasked(): void
@@ -486,7 +522,7 @@ final class HomeFeedCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, self::FRIEND);
         $browser->request('GET', '/en/hub/feed?chip=following');
-        $content = (string) $browser->getResponse()->getContent();
+        $content = self::contentWithFrames($browser);
         self::assertStringContainsString('feed-card-' . $pairEvent, $content, 'The pair\'s card is not shown - no canary.');
         self::assertStringContainsString(self::PRIVATE_NAME, $content, 'Her friend does not see her name - no canary.');
 
@@ -495,7 +531,7 @@ final class HomeFeedCanaryTest extends WebTestCase
         foreach (['/en/hub', '/en/hub/feed?chip=all', '/en/hub/feed?chip=following', '/en/hub/feed?chip=records'] as $url) {
             $browser->request('GET', $url);
             self::assertResponseIsSuccessful();
-            $content = (string) $browser->getResponse()->getContent();
+            $content = self::contentWithFrames($browser);
             self::assertStringContainsString('feed-card-' . $pairEvent, $content, "{$url}: the pair's card is not shown - no canary.");
             self::assertStringNotContainsString(self::PRIVATE_NAME, $content, "{$url}: a private pair member is named.");
             self::assertStringNotContainsString(self::PRIVATE, $content, "{$url}: a private pair member's id is in the page.");

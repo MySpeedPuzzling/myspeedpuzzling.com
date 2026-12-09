@@ -1,0 +1,19 @@
+{#
+    The body of a group card's <details> (docs/features/home-feed/ranking.md "Speed"): a group of 4+ finishes loads its
+    rows when it is opened - a lazy frame inside the closed <details> is not in view until then (HomeFeedGroupController,
+    the rows' feed_event ids in the URL, read again through every condition). Until they come a quiet placeholder of
+    about their height holds the place, no spinner. The frame targets the whole page (the rows' puzzle and player links
+    navigate it; a time opens in the modal). Apps: `#home-feed` is the held block, the refresh never morphs into it.
+#}
+{% if card.opensLater %}
+    {% set frame_id = card.domId ~ '-rows' %}
+    <turbo-frame id="{{ frame_id }}" class="d-block" target="_top" loading="lazy" src="{{ path('hub_feed_group', {type: card.type, frame: frame_id, rows: card.rowKeys}) }}">
+        <ul class="hf-compact-list hf-compact-pending" aria-hidden="true">
+            {% for i in 1..min(card.bodyLines, 8) %}
+                <li class="hf-compact"><span class="hf-compact-placeholder-thumb placeholder"></span><span class="placeholder col-6"></span></li>
+            {% endfor %}
+        </ul>
+    </turbo-frame>
+{% else %}
+    {{ include('home_feed/_group_rows.html.twig', {card: card}) }}
+{% endif %}

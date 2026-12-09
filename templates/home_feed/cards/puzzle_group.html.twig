@@ -18,9 +18,7 @@
     </div>
     <details class="hf-expand">
         <summary class="hf-link-more">{{ include('home_feed/_stack.html.twig', {card: card}) }}<span>{{ 'home_feed.card.show_all'|trans }}</span><i class="bi bi-chevron-down hf-link-more-chevron" aria-hidden="true"></i></summary>
-        <ul class="hf-compact-list">
-            {% for item in card.rows %}{{ include('home_feed/_compact_row.html.twig', {row: item, show_puzzle: false}) }}{% endfor %}
-        </ul>
+        {{ include('home_feed/_group_body.html.twig', {card: card}) }}
     </details>
     <footer class="feed-card-footer hf-card-foot"></footer>
 </article>

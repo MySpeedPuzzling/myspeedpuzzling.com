@@ -18893,7 +18893,7 @@ community_today:
     "show_month": "Voir ce mois-ci"
     "show_all_time": "Voir depuis toujours"
 puzzled:
-    admin_preview: "Aperçu administrateur : l'année de %player%. Lecture seule : rien ici ne peut être partagé ni modifié."
+    admin_preview: "Aperçu administrateur : l’année de %player%. Lecture seule : rien ici ne peut être partagé ni modifié."
     story:
         status: "Diapositive %current% sur %total%"
         roledescription: "story"
@@ -18904,8 +18904,8 @@ puzzled:
         next: "Diapositive suivante"
         puzzle_by: "%puzzle%, %brand%"
         intro:
-            kicker: "%name%, c'était votre"
-            kicker_community: "%name%, c'était notre"
+            kicker: "%name%, c’était votre"
+            kicker_community: "%name%, c’était notre"
             start: "Touchez pour commencer"
         pieces:
             quiz: "Petit jeu"
@@ -18919,14 +18919,14 @@ puzzled:
             placed: "Vous avez posé"
             unit: "pièce|pièces"
             area:
-                flat: "Posées côte à côte, vos images terminées couvrent environ %area% m² : le sol d'un petit appartement."
-                table_tennis: "Posées côte à côte, vos images terminées couvrent environ %area% m² : plus qu'une table de ping-pong."
-                table: "Posées côte à côte, vos images terminées couvrent environ %area% m² : plus qu'une table basse."
+                flat: "Posées côte à côte, vos images terminées couvrent environ %area% m² : le sol d’un petit appartement."
+                table_tennis: "Posées côte à côte, vos images terminées couvrent environ %area% m² : plus qu’une table de ping-pong."
+                table: "Posées côte à côte, vos images terminées couvrent environ %area% m² : plus qu’une table basse."
         hours:
             kicker: "Au chrono, environ"
             unit: "heure|heures"
-            days: "D'une seule traite, cela ferait %days% et %hours%."
-            days_only: "D'une seule traite, cela ferait %days%."
+            days: "D’une seule traite, cela ferait %days% et %hours%."
+            days_only: "D’une seule traite, cela ferait %days%."
             day_count: "%count% jour|%count% jours"
             hour_count: "%count% heure|%count% heures"
             untimed: "Les puzzles sans chrono comptent aussi. Ils gardent simplement leur secret."
@@ -18935,7 +18935,7 @@ puzzled:
             days: "%count% jour de puzzle|%count% jours de puzzle"
             months: "Puzzles par mois"
             month_puzzles: "%count% puzzle|%count% puzzles"
-            streak: "Plus longue série : %count% jour d'affilée, %dates%.|Plus longue série : %count% jours d'affilée, %dates%."
+            streak: "Plus longue série : %count% jour d’affilée, %dates%.|Plus longue série : %count% jours d’affilée, %dates%."
             best_month: "Votre mois le plus actif : %month%."
         colours:
             kicker: "Votre année en couleurs"
@@ -18955,15 +18955,15 @@ puzzled:
                 brown: "marron"
         first_last:
             kicker: "Le début et la fin"
-            title: "Votre premier et votre dernier puzzle de l'année"
+            title: "Votre premier et votre dernier puzzle de l’année"
             still_time: "Il est encore temps de changer le dernier."
         biggest:
             kicker: "Votre plus grand"
         speed:
             kicker: "Votre puzzle de %pieces% pièces le plus rapide"
-            new_best: "Nouveau meilleur temps personnel. Avant, c'était %before%."
+            new_best: "Nouveau meilleur temps personnel. Avant, c’était %before%."
             first_best: "Votre premier temps en %pieces% pièces, et déjà votre meilleur temps personnel."
-            waiting: "Votre meilleur temps, %best%, attend encore d'être battu."
+            waiting: "Votre meilleur temps, %best%, attend encore d’être battu."
         together:
             kicker: "Mieux ensemble"
             kicker_places: "Des gens et des lieux"
@@ -18987,7 +18987,7 @@ puzzled:
         see_you:
             kicker: "Et voilà pour %year%"
             title: "Rendez-vous en %next%"
-            text: "Chaque puzzle que vous ajouterez l'an prochain posera une nouvelle pièce de votre histoire %next%."
+            text: "Chaque puzzle que vous ajouterez l’an prochain posera une nouvelle pièce de votre histoire %next%."
         single:
             kicker: "En %year%, vous avez terminé"
             title: "Un puzzle, et il compte"
@@ -18997,8 +18997,8 @@ puzzled:
             kicker: "Vous et %puzzlers% puzzleur avez posé|Vous et %puzzlers% puzzleurs avez posé"
             kicker_guest: "Ensemble, %puzzlers% puzzleur a posé|Ensemble, %puzzlers% puzzleurs ont posé"
             pieces: "pièces en %year%"
-            percentile: "Vous avez terminé plus de puzzles qu'environ %percent% % d'entre eux."
-            podium: "Les puzzles de l'année"
+            percentile: "Vous avez terminé plus de puzzles qu’environ %percent% % d’entre eux."
+            podium: "Les puzzles de l’année"
             puzzlers: "%puzzlers% puzzleur|%puzzlers% puzzleurs"
         invite:
             kicker: "Votre histoire %year% vous attend"
@@ -19006,8 +19006,8 @@ puzzled:
             text: "Ajoutez un puzzle terminé et votre année commencera à se remplir, pièce par pièce."
             add: "Ajouter un puzzle"
         share:
-            kicker: "C'était votre %year%"
-            kicker_guest: "C'était %year%"
+            kicker: "C’était votre %year%"
+            kicker_guest: "C’était %year%"
             title: "Merci de faire des puzzles avec nous"
             replay: "Revoir"
             phone: "Continuer sur votre téléphone"
@@ -19028,8 +19028,8 @@ puzzled:
             name: "Puzzleur sans boîte"
             line: "Vous faites vos puzzles sans regarder la boîte."
         team_player:
-            name: "Esprit d'équipe"
-            line: "Les puzzles, c'est mieux à plusieurs, et vous le prouvez."
+            name: "Esprit d’équipe"
+            line: "Les puzzles, c’est mieux à plusieurs, et vous le prouvez."
         zen:
             name: "Puzzleur zen"
             line: "Vous faites souvent des puzzles pour le simple plaisir, sans chrono."
@@ -19043,9 +19043,9 @@ puzzled:
         personality: "Ma personnalité de puzzleur"
         short: "Pièce par pièce, mon année puzzle"
         single: "Un puzzle, et il compte"
-        community: "Au cœur d'une année de puzzles"
+        community: "Au cœur d’une année de puzzles"
         community_numbers: "Notre communauté en %year%"
-        about: "~%figure%"
+        about: "≈%figure%"
         puzzles: "puzzle|puzzles"
         pieces: "pièce|pièces"
         hours: "heure chronométrée|heures chronométrées"
@@ -19054,14 +19054,22 @@ puzzled:
         puzzlers: "puzzleur|puzzleurs"
     share:
         button: "Partager"
-        save: "Enregistrer l'image"
-        copy_image: "Copier l'image"
+        save: "Enregistrer l’image"
+        copy_image: "Copier l’image"
         copy_link: "Copier le lien"
         copied_image: "Image copiée"
         copied_link: "Lien copié"
-        failed: "Cela n'a pas fonctionné ici. Essayez plutôt Enregistrer l'image."
+        failed: "Cela n’a pas fonctionné ici. Essayez plutôt Enregistrer l’image."
         preparing: "Préparation de votre image…"
         text: "Mon année en puzzles : Puzzled 2026 sur MySpeedPuzzling"
+        preview: "Votre image Puzzled %year%, %style% : %line%. %numbers%"
+        style:
+            label: "Style de l’image"
+            light: "Clair"
+            dark: "Sombre"
+            colour: "Couleur"
+            covers: "Mes puzzles"
+            covers_short: "Mes puzzles"
     entry:
         menu: "%name% - votre année puzzle"
         card: "Votre année puzzle en une courte histoire."

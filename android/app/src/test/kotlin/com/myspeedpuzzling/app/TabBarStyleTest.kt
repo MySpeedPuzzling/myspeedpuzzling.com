@@ -45,11 +45,11 @@ class TabBarStyleTest {
 
     @Test
     fun theRingEndsOnTheSlotsBottomEdgeLikeTheGlyphs() {
-        val g = TabBarStyle.ringGeometry(34f, 24f, 1.5f, 1.5f)
-        // Outer edge of the ring = the 34 dp slot's bottom edge, where every glyph and the disc end
-        assertEquals(34f, g.centerY + g.ringRadius + 0.75f, 0.001f)
-        assertEquals(5f, g.avatarLeft, 0.001f)
-        assertEquals(14.25f, g.ringRadius, 0.001f)
+        val g = TabBarStyle.ringGeometry(TabBarStyle.ICON_DP, TabBarStyle.AVATAR_DP, TabBarStyle.RING_GAP_DP, TabBarStyle.RING_WIDTH_DP)
+        // Outer edge of the ring = the 28 dp slot's bottom edge, where every glyph and the disc end
+        assertEquals(28f, g.centerY + g.ringRadius + 0.75f, 0.001f)
+        assertEquals(3f, g.avatarLeft, 0.001f)
+        assertEquals(13.25f, g.ringRadius, 0.001f)
         // and its top stays inside the slot
         assertTrue(g.centerY - g.ringRadius - 0.75f >= 0f)
     }
@@ -63,21 +63,21 @@ class TabBarStyleTest {
             for (state in listOf("outline", "fill")) {
                 val xml = File(res, "drawable/ic_tab_${tab}_$state.xml").readText()
                 val top = Regex("""translateY="([0-9.]+)"""").find(xml)!!.groupValues[1].toFloat()
-                assertEquals("$tab $state", 34f, top + bottom, 0.01f)
+                assertEquals("$tab $state", 28f, top + bottom, 0.01f)
             }
         }
-        assertTrue(File(res, "drawable/ic_tab_add.xml").readText().contains("""android:width="34dp""""))
+        assertTrue(File(res, "drawable/ic_tab_add.xml").readText().contains("""android:width="28dp""""))
     }
 
     @Test
     fun theTileFitsANarrowItemAndStays71dpOnAWideOne() {
         val density = 3f
-        // 411 dp phone: an 82 dp item keeps the 71 x 64 dp tile
-        assertEquals(Pair(71f * density, 64f * density), TabTileDrawable.tileSize(82f * density, 80f * density, density))
+        // 411 dp phone: an 82 dp item of the 64 dp bar keeps the 71 x 52 dp tile
+        assertEquals(Pair(71f * density, 52f * density), TabTileDrawable.tileSize(82f * density, 64f * density, density))
         // 360 dp: a 72 dp item - 71 dp, half a dp of air each side
-        assertEquals(71f * density, TabTileDrawable.tileSize(72f * density, 80f * density, density).first, 0.01f)
+        assertEquals(71f * density, TabTileDrawable.tileSize(72f * density, 64f * density, density).first, 0.01f)
         // 320 dp: a 64 dp item - the tile shrinks to 63 dp instead of being clipped
-        assertEquals(63f * density, TabTileDrawable.tileSize(64f * density, 80f * density, density).first, 0.01f)
+        assertEquals(63f * density, TabTileDrawable.tileSize(64f * density, 64f * density, density).first, 0.01f)
     }
 
     @Test

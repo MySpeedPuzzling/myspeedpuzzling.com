@@ -14,7 +14,7 @@ import android.graphics.drawable.RippleDrawable
 import androidx.core.content.ContextCompat
 
 /**
- * The selected tab's tile (docs/features/mobile-apps/native-chrome.md "Tab bar"): behind icon and label, 71 x 64 dp
+ * The selected tab's tile (docs/features/mobile-apps/native-chrome.md "Tab bar"): behind icon and label, 71 x 52 dp
  * with 20 dp corners, but never wider than its item - on a phone narrower than ~355 dp the item is narrower than
  * 72 dp and a fixed tile was clipped. Drawn only when the item is checked (or always, as the ripple's mask).
  * A Drawable with a ConstantState: the bar copies its item background for every item.
@@ -79,13 +79,13 @@ class TabTileDrawable private constructor(private val state: TileState) : Drawab
 
     companion object {
         const val WIDTH_DP = 71f
-        const val HEIGHT_DP = 64f
+        const val HEIGHT_DP = 52f
         const val RADIUS_DP = 20f
         /** At least this much air to the item's edges */
         const val SIDE_GAP_DP = 0.5f
-        const val TOP_GAP_DP = 8f
+        const val TOP_GAP_DP = 6f
 
-        /** Pure (TabBarStyleTest): the tile's size in px inside an item of this size - 71 x 64 dp at most */
+        /** Pure (TabBarStyleTest): the tile's size in px inside an item of this size - 71 x 52 dp at most */
         fun tileSize(itemWidthPx: Float, itemHeightPx: Float, density: Float): Pair<Float, Float> = Pair(
             minOf(WIDTH_DP * density, itemWidthPx - 2 * SIDE_GAP_DP * density).coerceAtLeast(0f),
             minOf(HEIGHT_DP * density, itemHeightPx - 2 * TOP_GAP_DP * density).coerceAtLeast(0f),

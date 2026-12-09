@@ -19047,7 +19047,7 @@ puzzled:
         single: "Jedno puzzle, a to se počítá"
         community: "Součást roku plného puzzlí"
         community_numbers: "Naše komunita v roce %year%"
-        about: "~%figure%"
+        about: "≈%figure%"
         puzzles: "puzzle|puzzle|puzzlí"
         pieces: "dílek|dílky|dílků"
         hours: "hodina na stopkách|hodiny na stopkách|hodin na stopkách"
@@ -19064,6 +19064,14 @@ puzzled:
         failed: "Tady to nešlo. Zkus místo toho Uložit obrázek."
         preparing: "Připravuju tvůj obrázek…"
         text: "Můj puzzle rok: Puzzled 2026 na MySpeedPuzzling"
+        preview: "Tvůj obrázek Puzzled %year%, %style%: %line%. %numbers%"
+        style:
+            label: "Vzhled obrázku"
+            light: "Světlý"
+            dark: "Tmavý"
+            colour: "Barevný"
+            covers: "Z mých puzzle"
+            covers_short: "Moje puzzle"
     entry:
         menu: "%name% - tvůj puzzle rok"
         card: "Tvůj puzzle rok v jednom krátkém příběhu."

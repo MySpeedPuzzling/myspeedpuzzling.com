@@ -41,20 +41,14 @@ that would otherwise be forgotten. Newest section on top.
   cookies); the story as the full-screen modal (close / system Back, no white flash)
 - [ ] Native "share straight to Instagram Stories" button - needs new app builds (2027), would use the existing
   `FACEBOOK_APP_ID`; v1 shares through the system share sheet / the `share` bridge
-- [ ] Share cards on a fallback layout after the image gate: a Story with 5 covers shows 4, an og with 8 shows 6, the
-  ja figures carry no "約" (its glyph sat heavier than the digits) - a better layout ships only through the gate.
-  The reviewer's other notes: a single-cover og upscales one cover (soft), a community card's top line still names
-  the player, a private player's `#CODE` reads like a hashtag
+- [ ] Share cards, the image reviewer's open notes: a single-cover og upscales one cover (soft), a community card's
+  top line still names the player, a private player's `#CODE` reads like a hashtag
 - [ ] Cut: sound in the story (WebAudio ticks)
-- [ ] Cut: the `perfectionist` (The Polisher) and `marathoner` (The Marathoner) emblems failed the image gate - the
-  story shows a plain accent disc, the card the piece emblem; a new drawing ships only through the gate
-  (`tools/puzzled-art`)
 - [ ] Cut: the opt-in public page `/puzzled/2026/{code}` and its og card. Leftovers waiting for it:
   `PuzzledFeature::isPublicPageVisible()` (no caller), `player_year_recap.public_page_enabled(_at)` +
   `PlayerYearRecap::enablePublicPage()` / `disablePublicPage()` (nothing sets them), the og card variant (drawn and
   served, linked by no page), Copy link copying only the site's address
 - [ ] Cut: the share variants Collectible card, Receipt and Colour poster (`PuzzledCardVariant` has Story + og only)
-- [ ] Cut: the AI finishing pass on the emblems
 - [ ] Personality names in cs/de/es/fr are generic masculine (like the site's badge names) - decide whether to use
   gender-neutral wording instead
 - [ ] The announcement modal opens also for players without a 2026 puzzle (their story is the community's year) -
@@ -63,8 +57,8 @@ that would otherwise be forgotten. Newest section on top.
   `firstTries` - add slides or drop them from the payload (with a `RecapFacts::VERSION` bump)
 - [ ] Code comments cite the build plan and prototype, which are not in the repo ("PLAN §6.1 / §6.4 / §7.1",
   "prototype round 2", "(M4)"): `PuzzledCardRenderer`, `JigsawGeometry`, `PuzzledCardVariant`,
-  `_share_buttons.html.twig`, `puzzled_share_controller.js`, `PuzzledCardRendererTest`, `JigsawGeometryTest`,
-  `tools/puzzled-art/pieces.py` - point them at sections of the feature doc
+  `_share_buttons.html.twig`, `puzzled_share_controller.js`, `PuzzledCardRendererTest`, `JigsawGeometryTest` -
+  point them at sections of the feature doc
 - [ ] `GetYearRecap` decodes the whole community snapshot (with its habit distributions) on every story and card
   request - watch the traces after the launch; split the distributions out if it shows
 - [ ] After January: retire the flag (`feature_flags.md` "Remove when"); a Puzzled 2027 reuses the code - the year is
@@ -1526,6 +1520,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       events search, organizer name on one-time event rows. Promised to Sarah (MSP #544, follow-up F258).
 - [ ] Filter results and collection puzzles by the player's own fields and tags (My fields), e.g. to count puzzles
       bought vs. traded for in a year. Promised to Riley (MSP #548, follow-up F266).
+- [ ] Apps: Bootstrap modals as bottom sheets (the edit-time form, Suggest changes) look more like a pop-up - a visible
+      strip of dimmed page above a tall sheet and larger top corners (Material 3: 28 dp), scoped per platform; Allison's
+      screenshot. Promised to Allison (MSP #602, follow-up F278).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

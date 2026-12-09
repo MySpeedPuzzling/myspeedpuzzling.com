@@ -3,6 +3,14 @@
 {%- import 'puzzled/_macros.html.twig' as pz -%}
 {%- set tiles = recap is not null and recap.covers is not empty ? recap.covers : (recap.community.podium ?? [])|map(entry => entry.puzzle) -%}
 {%- set palette = ['#ffc857', '#42d697', '#8f6bff', '#ff8a5b', '#a3a7ff', '#fe9fb0'] -%}
+{#- Behind it the year's own covers, blurred into a wash ("From my puzzles", the share cards' default style) - over
+    navy with a soft coral and indigo glow when there are none -#}
+{%- set washCovers = tiles|filter(t => t is not null and t.image is not null)|slice(0, 4) -%}
+<div class="pz-wash{{ washCovers is empty ? ' pz-wash--glow' }}" aria-hidden="true">
+    {%- for cover in washCovers -%}
+        <img src="{{ cover.image|thumbnail('puzzle_small') }}" alt="" decoding="async">
+    {%- endfor -%}
+</div>
 <p class="pz-k pz-pop">
     {%- if recap is not null and recap.solves > 0 -%}
         {{ 'puzzled.story.intro.kicker'|trans({'%name%': name}) }}

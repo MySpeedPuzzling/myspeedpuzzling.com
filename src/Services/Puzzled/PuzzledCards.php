@@ -14,13 +14,14 @@ use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
 use SpeedPuzzling\Web\Services\Card\CardCache;
 use SpeedPuzzling\Web\Services\Card\CardVersion;
 use SpeedPuzzling\Web\Value\CardKind;
+use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
 
 /**
  * A player's "Puzzled" share images, kept on local disk like the gallery cards (CardCache, kind `puzzled`, 48 h):
- * `cards/puzzled/<playerId>/<version>.<png|jpg>`. The version is a hash of everything the card draws (versionOf()) -
- * a recompute that changes a number, a new name, privacy switched, another emblem or a new drawing gives a new version
- * and a new URL at once, so a URL's bytes never change. Covers are read from storage the way the
+ * `cards/puzzled/<playerId>/<version>.jpg`. The version is a hash of everything the card draws (versionOf()), its style
+ * included - a recompute that changes a number, a new name, privacy switched, another icon, another style or a new
+ * drawing gives a new version and a new URL at once, so a URL's bytes never change. Covers are read from storage the way the
  * result share card reads its photo; one that cannot be read becomes a colour tile, never a failed card.
  */
 readonly final class PuzzledCards
@@ -34,7 +35,7 @@ readonly final class PuzzledCards
     ) {
     }
 
-    public function versionOf(PuzzledCardFacts $facts, PuzzledCardVariant $variant, string $locale): string
+    public function versionOf(PuzzledCardFacts $facts, PuzzledCardVariant $variant, PuzzledCardStyle $style, string $locale): string
     {
         $emblem = $this->renderer->emblemFile($facts->personality);
 
@@ -42,6 +43,7 @@ readonly final class PuzzledCards
             PuzzledCardRenderer::VERSION,
             RecapFacts::VERSION,
             $variant->value,
+            $style->value,
             $locale,
             $facts->playerId,
             $facts->year,
@@ -66,7 +68,7 @@ readonly final class PuzzledCards
 
     /**
      * The file type of a card - known before drawing, so the URL carries it. Every card is a JPEG (since renderer
-     * version 4 also a Story without puzzle pictures, then a PNG); an old `png` URL no longer matches and is a 404.
+     * version 4; an old `png` URL no longer matches and is a 404).
      */
     public static function extensionOf(PuzzledCardFacts $facts, PuzzledCardVariant $variant): string
     {
@@ -86,16 +88,16 @@ readonly final class PuzzledCards
     /**
      * The card of these facts - kept when it was drawn before, else drawn now and kept
      */
-    public function get(PuzzledCardFacts $facts, PuzzledCardVariant $variant, string $locale): KeptResultImage
+    public function get(PuzzledCardFacts $facts, PuzzledCardVariant $variant, PuzzledCardStyle $style, string $locale): KeptResultImage
     {
-        $path = self::pathOf($facts->playerId, $this->versionOf($facts, $variant, $locale), self::extensionOf($facts, $variant));
+        $path = self::pathOf($facts->playerId, $this->versionOf($facts, $variant, $style, $locale), self::extensionOf($facts, $variant));
         $kept = $this->cardCache->read($path);
 
         if ($kept !== null) {
             return $kept;
         }
 
-        $image = $this->renderer->draw($facts, $variant, $locale, $this->covers($facts));
+        $image = $this->renderer->draw($facts, $variant, $style, $locale, $this->covers($facts));
         $this->cardCache->write($path, $image->content);
 
         return new KeptResultImage($image->content, $this->clock->now());

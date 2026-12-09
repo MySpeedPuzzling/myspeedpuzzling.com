@@ -21,7 +21,9 @@ use ImagickPixel;
 final class PuzzledCardFonts
 {
     public const string BLACK = 'black';
+    public const string EXTRABOLD = 'extrabold';
     public const string BOLD = 'bold';
+    public const string SEMIBOLD = 'semibold';
     public const string MEDIUM = 'medium';
     public const string REGULAR = 'regular';
 
@@ -70,6 +72,8 @@ final class PuzzledCardFonts
     {
         $chain = match ($weight) {
             self::BLACK => [self::FONTS . '/Rubik/Rubik-Black.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Bold.ttf'],
+            self::EXTRABOLD => [self::FONTS . '/Rubik/Rubik-ExtraBold.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Bold.ttf'],
+            self::SEMIBOLD => [self::FONTS . '/Rubik/Rubik-SemiBold.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Bold.ttf'],
             self::BOLD => [self::FONTS . '/Rubik/Rubik-Bold.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Bold.ttf'],
             self::MEDIUM => [self::FONTS . '/Rubik/Rubik-Medium.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Regular.ttf'],
             default => [self::FONTS . '/Rubik/Rubik-Regular.ttf', self::FONTS . '/NotoSansJP/NotoSansJP-Regular.ttf'],
@@ -83,11 +87,17 @@ final class PuzzledCardFonts
     }
 
     /**
-     * The text as it is drawn: the separators Rubik lacks swapped, line breaks and runs of spaces folded
+     * The text as it is drawn: the separators Rubik lacks swapped, line breaks and runs of spaces folded - except
+     * no-break spaces between two digits (a figure's group gap, PuzzledCardRenderer::GROUP_GAP: two of them)
      */
     public static function normalize(string $text): string
     {
-        return trim((string) preg_replace('/\s+/u', ' ', strtr($text, self::REPLACEMENTS)));
+        // A run of whitespace is one space, unless it is only no-break spaces with a digit on both sides
+        return trim((string) preg_replace_callback(
+            '/(\d?)(\s+)(?=(\d?))/u',
+            static fn (array $m): string => $m[1] . ($m[1] !== '' && $m[3] !== '' && preg_match('/^\x{00A0}+$/u', $m[2]) === 1 ? $m[2] : ' '),
+            strtr($text, self::REPLACEMENTS),
+        ));
     }
 
     /**
@@ -209,9 +219,16 @@ final class PuzzledCardFonts
 
             // Noto Sans JP's heaviest cut here is Bold: next to Rubik Black (the figures: 約40) and Rubik Bold it is
             // thickened by an outline in its own ink, so a Japanese run has the weight of the Latin around it
-            if (str_contains($file, 'NotoSansJP-Bold') && ($weight === self::BLACK || $weight === self::BOLD)) {
+            $thicken = match ($weight) {
+                self::BLACK => 0.045,
+                self::EXTRABOLD => 0.032,
+                self::BOLD => 0.02,
+                default => 0.0,
+            };
+
+            if ($thicken > 0 && str_contains($file, 'NotoSansJP-Bold')) {
                 $draw->setStrokeColor(new ImagickPixel($color));
-                $draw->setStrokeWidth($size * ($weight === self::BLACK ? 0.045 : 0.02));
+                $draw->setStrokeWidth($size * $thicken);
                 $draw->setStrokeAntialias(true);
             }
 
@@ -276,7 +293,8 @@ final class PuzzledCardFonts
      * The text broken into lines no wider than $maxWidth, at most $maxLines - the last one then ends with an ellipsis.
      * Breaks at spaces (and after a hyphen); Japanese and Chinese between characters, following kinsoku: no line starts
      * with small kana, ー or closing punctuation, none ends with opening punctuation. Two lines are balanced - the break
-     * that makes them most even, so no word is left alone on the second line.
+     * that makes them most even, so no word is left alone on the second line - nor one short word alone on the first
+     * (then even after a glue word of four letters or more).
      *
      * @return list<string>
      */
@@ -431,9 +449,32 @@ final class PuzzledCardFonts
                 }
             }
 
-            if ($best !== null) {
-                return $best;
+            if ($best === null) {
+                continue;
             }
+
+            // One short word alone on the first line ("Teil | eines Puzzlejahres"): a break after a longer glue word
+            // ("Teil eines | Puzzlejahres") when that is clearly more even
+            if ($allowed === $breaks && str_contains($best[0], ' ') === false && self::width($best[0], $weight, $size) < 0.5 * $bestWidth) {
+                foreach ($loose as $break) {
+                    $first = $slice(0, $break);
+                    $second = $slice($break, $count);
+                    $glue = self::wordBefore($characters, $characters[$break - 1] === ' ' ? $break - 1 : $break);
+
+                    if (mb_strlen($glue) < 4 || $fits($first) === false || $fits($second) === false) {
+                        continue;
+                    }
+
+                    $width = max(self::width($first, $weight, $size), self::width($second, $weight, $size));
+
+                    if ($width < $bestWidth * 0.85) {
+                        $best = [$first, $second];
+                        $bestWidth = $width;
+                    }
+                }
+            }
+
+            return $best;
         }
 
         return $lines;

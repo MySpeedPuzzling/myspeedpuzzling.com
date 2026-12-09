@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCards;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardSignature;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledFeature;
+use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,8 +20,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * A player's own "Puzzled 2026" share image (PuzzledCards): the Story 9:16 or the og 1200×630, in the language of
- * the URL. The `{version}` carries the owner and the server's signature (PuzzledCardSignature) - the apps' share bridge
+ * A player's own "Puzzled 2026" share image (PuzzledCards): the Story 9:16 or the og 1200×630, in the style the
+ * player picked (PuzzledCardStyle) and the language of the URL. The `{version}` carries the owner and the server's signature (PuzzledCardSignature) - the apps' share bridge
  * fetches it WITHOUT cookies, so the session is never asked: who may get it is decided by the card's owner alone
  * (PuzzledFeature::isOwnCardServed() - while the flag is off only an admin's own card, a non-admin's card is a 404 even
  * with a valid signature). Any part changed, an old card version, the wrong extension: 404. A GET never computes a
@@ -45,21 +46,23 @@ final class PuzzledCardController extends AbstractController
     }
 
     #[Route(
-        path: '/{_locale}/puzzled/2026/card/{variant}/{version}.{ext}',
+        path: '/{_locale}/puzzled/2026/card/{variant}/{style}/{version}.{ext}',
         name: 'puzzled_card',
         requirements: [
             '_locale' => 'en|cs|es|ja|fr|de',
             'variant' => 'story|og',
+            'style' => PuzzledCardStyle::ROUTE_REQUIREMENT,
             'version' => PuzzledCardSignature::PATTERN,
             'ext' => 'png|jpg',
         ],
         methods: ['GET'],
     )]
-    public function __invoke(Request $request, string $variant, string $version, string $ext): Response
+    public function __invoke(Request $request, string $variant, string $style, string $version, string $ext): Response
     {
         $cardVariant = PuzzledCardVariant::from($variant);
+        $cardStyle = PuzzledCardStyle::from($style);
         $locale = $request->getLocale();
-        $signed = $this->signature->verify($version, self::YEAR, $cardVariant, $locale);
+        $signed = $this->signature->verify($version, self::YEAR, $cardVariant, $cardStyle, $locale);
 
         if ($signed === null) {
             throw new NotFoundHttpException();
@@ -84,20 +87,20 @@ final class PuzzledCardController extends AbstractController
         // a kept file is served, so an old image (a real name, old covers) never outlives the facts it showed. The
         // story hands out the new URL.
         if (
-            $this->puzzledCards->versionOf($facts, $cardVariant, $locale) !== $signed['cardVersion']
+            $this->puzzledCards->versionOf($facts, $cardVariant, $cardStyle, $locale) !== $signed['cardVersion']
             || PuzzledCards::extensionOf($facts, $cardVariant) !== $ext
         ) {
             throw new NotFoundHttpException();
         }
 
         $kept = $this->puzzledCards->kept($owner->playerId, $signed['cardVersion'], $ext)
-            ?? $this->puzzledCards->get($facts, $cardVariant, $locale);
+            ?? $this->puzzledCards->get($facts, $cardVariant, $cardStyle, $locale);
 
         $isPng = str_starts_with($kept->content, "\x89PNG");
 
         $response = new Response($kept->content, Response::HTTP_OK, [
             'Content-Type' => $isPng ? 'image/png' : 'image/jpeg',
-            'Content-Disposition' => sprintf('inline; filename="puzzled-2026-%s.%s"', $cardVariant->value, $isPng ? 'png' : 'jpg'),
+            'Content-Disposition' => sprintf('inline; filename="puzzled-2026-%s-%s.%s"', $cardVariant->value, $cardStyle->value, $isPng ? 'png' : 'jpg'),
             'X-Robots-Tag' => 'noindex',
             'X-Content-Type-Options' => 'nosniff',
         ]);

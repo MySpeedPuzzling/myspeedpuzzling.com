@@ -48,6 +48,7 @@ import { keepScrollRestorationManualInApps } from './native_scroll_restoration.j
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
+import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
 import { getComponent } from '@symfony/ux-live-component';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
@@ -99,6 +100,12 @@ if (window.isNativeApp) {
     keepScrollRestorationManualInApps();
     // The add form after a save (Back from the recap, a re-tap of Add) starts at the top too (native_add_form_scroll.js)
     installNativeAddFormScroll();
+}
+
+// A sideways swipe on a strip (Trending, Your events, chips) is not taken by Android's pull-to-refresh at the top of a
+// page (native_horizontal_scroll.js) - Hotwire Android only spares vertical scrollers
+if (window.nativePlatform === 'android') {
+    installNativeHorizontalScroll(window);
 }
 
 // The apps' page cache (class A pages, NativeSnapshotPolicy): the rules that keep Turbo's copies honest - Hotwire iOS

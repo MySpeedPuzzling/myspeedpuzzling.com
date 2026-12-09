@@ -19,7 +19,7 @@ paths:
 
 Loaded automatically when you read or edit files of this area. Design of record (as built):
 `docs/features/puzzled-2026.md`; flags: `docs/features/feature_flags.md` "PUZZLED_2026" + "PUZZLED_2026_ANNOUNCEMENT";
-loose ends and cuts: `docs/TODO.md` "Puzzled 2026". The emblem tool `tools/puzzled-art/` has its own README. Update
+loose ends and cuts: `docs/TODO.md` "Puzzled 2026". The icon copy script is `tools/puzzled-art/personality_icons.py`. Update
 the doc and this file when behaviour changes.
 
 ## Rules that must hold
@@ -49,7 +49,7 @@ the doc and this file when behaviour changes.
   facts on every request: an outdated version is a 404 even when the file is still kept (a player who went private
   never keeps their name on an old card). Cache: `public, max-age=3600` only with the flag on, never immutable;
   `private, no-store` while dark.
-- **Emblems come only from `tools/puzzled-art`** (deterministic SVG from `JigsawGeometry` via `geometry.json`, no AI)
+- **Personality icons come only from `tools/badge-art`** (copied by `tools/puzzled-art/personality_icons.py`, no AI)
   and ship only after the **image quality gate** (doc "The image quality gate": automatic checks + an independent
   blind reviewer, every score ≥ 4). An image that fails is cut, never shipped "almost good". Piece shapes come only
   from `JigsawGeometry` - never drawn by hand or by a model.
@@ -69,7 +69,8 @@ the doc and this file when behaviour changes.
 - `puzzled_story` `GET /{_locale}/puzzled/2026` (`PuzzledStoryController`): always the signed-in player's own year;
   flag on + guest → sign-in and back. `?as={code}` = an admin's read-only preview (404 for anybody else before the code
   is read; "Admin preview" bar, no share buttons, no phone QR). `private, no-store`, `noindex`.
-- `puzzled_card` `GET /{_locale}/puzzled/2026/card/{story|og}/{version}.{png|jpg}` (`PuzzledCardController`), `noindex`.
+- `puzzled_card` `GET /{_locale}/puzzled/2026/card/{story|og}/{light|dark|colour|covers}/{version}.jpg`
+  (`PuzzledCardController`), `noindex`; the style is signed.
 - Entry points, all behind `puzzled_visible()`: the menu row in `templates/_account_menu_items.html.twig` (web
   dropdown, the apps' "You" page, an older shell's More page), `templates/puzzled/_entry_card.html.twig` on the Hub
   and on the player's OWN profile only (`PuzzledEntryPointsTest`). Web links carry `data-turbo="false"`.
@@ -127,25 +128,45 @@ the doc and this file when behaviour changes.
 ## Share images
 
 - `PuzzledCardRenderer` (Imagick) draws only from `PuzzledCardFacts` (the owner's own privacy decides the name:
-  private → `#CODE`; nothing of anybody else). Variants `PuzzledCardVariant`: Story 1080×1920 (safe zones
-  `SAFE_TOP` / `SAFE_BOTTOM`, PNG without pictures else JPEG ≤ `STORY_MAX_BYTES`) and og 1200×630 JPEG ≤
-  `OG_MAX_BYTES` (no page links it yet). Contrast ≥ 4.5:1, texts never leave their box (`PuzzledCardRendererTest`).
+  private → `#CODE`; nothing of anybody else) in one of four styles (`PuzzledCardStyle`: light, dark, colour,
+  covers = "From my puzzles", the default; backgrounds `PuzzledCardBackdrop`; covers without a readable picture is
+  drawn as light). Variants `PuzzledCardVariant`: Story 1080×1920 (Instagram's bars - top 250 px, bottom 340 px,
+  `SAFE_TOP`/`SAFE_BOTTOM` - hold only background, JPEG ≤ `STORY_MAX_BYTES`) and og 1200×630 JPEG ≤ `OG_MAX_BYTES` (no page links it yet). Contrast ≥
+  4.5:1 except large bold white text (Bold+, ≥ 32 px) on the Colour style's light top (≥ 3:1, `COLOUR_CONTRAST`);
+  From my puzzles ("Dusky", Jan 12-09) is a mesh of ONE hue family of the covers' colours (within 60°, never the
+  olive/brown band), each dark enough for white at 6:1, on a ground of the family's coolest hue - never a red
+  (`groundHue()`: crimson → plum) - mixed in OKLCH
+  (`PuzzledCardBackdrop::palette()` / `mesh()`); Light's year is `TEXT_CORAL` (≥ 3.5:1 on its glows); every cover
+  is a piece and every grid spans the column (`storyGrid()` / `wideCells()` / `gridCells()`, 5 as 3 + 2;
+  `JigsawGeometry::cellIn()` for non-square cells); og texts ≥ 30 px (`OG_MIN_TEXT`), kickers and personality names
+  one line on the og; figures "≈N" (ja "約N"); no covers on Colour = white/navy/indigo/pink tiles; texts never leave their box
+  (`PuzzledCardRendererTest`). The puzzle icon is `PUZZLE_ICON`, pinned to `templates/_puzzle_icon.html.twig`.
 - **Bump `PuzzledCardRenderer::VERSION`** when the drawing changes - the card version (`PuzzledCards::versionOf()`, a
   hash of everything drawn incl. the emblem file) changes the URL; a URL's bytes never change.
 - Fonts (`PuzzledCardFonts`): Rubik → Noto Sans JP subset (`assets/fonts/NotoSansJP/`, its README says how to cut it)
   → Droid fallback; by each font's `cmap`, never by locale; a character no font has is left out (no tofu).
 - `CardCache` kind `puzzled`, 48 h; a cover storage cannot read is a colour tile (warning), never a failed card.
-- Share slide (`_share_buttons.html.twig`, `puzzled_share_controller.js`): apps → the `share` bridge with the signed
-  URL, falling back to the web buttons; web with file sharing → prefetch on slide show, `navigator.share`; else Save
-  image / Copy image / Copy link (the site's address only - the story URL is personal). Never in a preview.
+- Share slide (`slides/_share.html.twig`, `_share_buttons.html.twig`, `puzzled_share_controller.js`): on the Dark
+  style's navy with glows (`.pz-wash--glow`; every text, chip and button ≥ 4.5:1; ja font stack with bold), fits a
+  360x740 phone whole - the title, a **preview** of the chosen Story card (the signed JPEG itself, 9:16, as tall as
+  the slide allows, not a link; alt = `PuzzledCardRenderer::describe()`; the other styles' cards are prefetched one
+  after another, so a switch cross-fades at once; one not ready keeps the old card and rings the tapped chip; every
+  control ≥ 44 px tall), the style chips in ONE row as wide as the buttons
+  (swatch + short label, scrolls sideways inside that column when too wide; covers only with a cover picture, else light is the default), ONE primary button (apps →
+  the `share` bridge, falling back to the web buttons; web with file sharing → prefetch on slide show,
+  `navigator.share`; else Save image), Copy image + Copy link side by side (the site's address only - the story URL
+  is personal), Watch again + Close as a quiet text row. Never in a preview (that keeps the tumbling pieces).
 
 ## Emblems
 
-- Shipped: weekender, explorer, event_regular, no_peeking, team_player, zen, steady
-  (`public/img/puzzled/emblems/<key>.{svg,png,webp}`). **Cut: perfectionist, marathoner** - no files;
-  `puzzled_emblem()` returns null → the story shows a plain accent disc with the name, the card the piece emblem.
+- **The personality icons are the approved achievement-badge icons** (Jan 2026-12-09, after rejecting hand-drawn
+  emblems as generic icon-pack art): `tools/puzzled-art/personality_icons.py` copies `tools/badge-art/icons/svg/<icon>-msp.svg`
+  to `public/img/puzzled/personality/<key>.{svg,png,webp}` (PNG 1024, icon only - the story and the cards draw the
+  white disc). All nine: perfectionist = muscle-memory loop, weekender = sofa, explorer = brand tag, event_regular =
+  trophy, no_peeking = crossed-out eye, team_player = group, zen = lotus, steady = calendar of ticks, marathoner =
+  mountain. A new personality picks or adds a badge-art icon of the same meaning - never a one-off drawing.
 - `JigsawGeometry` is the only piece source (`puzzled_piece_path()`, `puzzled_grid_lines()`, `puzzled_cell()`, the
-  cards, `tools/puzzled-art/geometry.json` - pinned by `JigsawGeometryExportTest`; shape by `JigsawGeometryTest`).
+  cards; shape by `JigsawGeometryTest`).
 
 ## Console
 

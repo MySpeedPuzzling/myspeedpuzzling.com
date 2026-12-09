@@ -87,13 +87,17 @@ final class PuzzledCardFonts
     }
 
     /**
-     * The text as it is drawn: the separators Rubik lacks swapped, line breaks and runs of spaces folded - a no-break
-     * space kept as it is (a figure's group gap, PuzzledCardRenderer::GROUP_GAP: two of them, never folded into one
-     * breakable space)
+     * The text as it is drawn: the separators Rubik lacks swapped, line breaks and runs of spaces folded - except
+     * no-break spaces between two digits (a figure's group gap, PuzzledCardRenderer::GROUP_GAP: two of them)
      */
     public static function normalize(string $text): string
     {
-        return trim((string) preg_replace('/[^\S\x{00A0}]+/u', ' ', strtr($text, self::REPLACEMENTS)));
+        // A run of whitespace is one space, unless it is only no-break spaces with a digit on both sides
+        return trim((string) preg_replace_callback(
+            '/(\d?)(\s+)(?=(\d?))/u',
+            static fn (array $m): string => $m[1] . ($m[1] !== '' && $m[3] !== '' && preg_match('/^\x{00A0}+$/u', $m[2]) === 1 ? $m[2] : ' '),
+            strtr($text, self::REPLACEMENTS),
+        ));
     }
 
     /**

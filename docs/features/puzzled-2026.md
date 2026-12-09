@@ -321,7 +321,7 @@ Noto Sans JP, Yu Gothic …) and 700/800 for the headline and the buttons. The w
 Jan saw the Close button cut off and a picker without a picture): the title, then a column that takes the rest -
 
 - **Preview** of the chosen Story card: the very signed JPEG the buttons share, 9:16, rounded with a soft shadow, as
-  tall as the slide allows (about 450 px at 390x844, 345 px at 360x740 in Japanese), not a link. Its alt says what
+  tall as the slide allows (about 380-435 px at 390x844, 295-350 px at 360x740 - Japanese the lowest), not a link. Its alt says what
   the card says (`puzzled.share.preview` with `PuzzledCardRenderer::describe()`: the bold line and the numbers).
   Round 7 (no grey flash): once the default card is fetched, the other offered styles' Story cards are fetched one
   after another (`warmOthers()`: only on the share slide, only the owner's - nobody else gets URLs - sequential,

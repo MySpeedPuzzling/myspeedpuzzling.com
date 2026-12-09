@@ -604,6 +604,10 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
             self::assertDoesNotMatchRegularExpression('/\x{00A0}\x{00A0}/u', $this->renderer()->describe(self::facts(PuzzledTier::Community), $locale)['numbers']);
         }
+
+        // Only a gap between two digits is kept: any other no-break space folds into a breakable one, as before
+        self::assertSame("351\u{00A0}\u{00A0}708", PuzzledCardFonts::normalize("351\u{00A0}\u{00A0}708"));
+        self::assertSame('Puzzled 2026 : à vous', PuzzledCardFonts::normalize("Puzzled\u{00A0}2026\u{00A0}:\u{00A0}à vous"));
     }
 
     public function testLinesBreakLikePeopleWrite(): void

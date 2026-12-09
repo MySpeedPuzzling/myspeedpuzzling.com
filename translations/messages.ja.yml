@@ -19150,12 +19150,10 @@ home_feed:
         rank: "このパズルで%of%人中%rank%位"
         pb: "%pieces%ピースの自己ベストを%delta%更新"
         own_best: "自分のタイムを%delta%更新"
-        first_try: "初挑戦"
         nth_result: "%n%個目のパズル"
         pieces_milestone: "%n%ピース達成"
         nth_of_brand: "%brand% %n%個目"
         first_of_pieces: "初めての%pieces%ピース"
-        unboxed: "箱なし"
         relax: "リラックス · タイムなし"
         finished_on: "%day%に完成"
     card:

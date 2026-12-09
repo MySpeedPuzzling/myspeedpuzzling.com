@@ -2,5 +2,5 @@
 {%- if row.seconds is not null -%}
     <span class="hf-time tabular-nums">{{ row.seconds|puzzlingTime }}</span>
 {%- else -%}
-    <span class="badge rounded-pill bg-secondary hf-relax"><i class="bi bi-cup-hot" aria-hidden="true"></i> {{ 'home_feed.fact.relax'|trans }}</span>
+    {{ include('_result_pill.html.twig', {kind: 'relax', label: 'home_feed.fact.relax'|trans}) }}
 {%- endif -%}

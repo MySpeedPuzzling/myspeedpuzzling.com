@@ -19184,12 +19184,10 @@ home_feed:
         rank: "%rank%. z %of% na tomto puzzle"
         pb: "Osobní rekord na %pieces% dílků o %delta%"
         own_best: "Překonaný vlastní čas o %delta%"
-        first_try: "Na první pokus"
         nth_result: "Puzzle č. %n%"
         pieces_milestone: "%n% složených dílků"
         nth_of_brand: "%brand% č. %n%"
         first_of_pieces: "První puzzle s %pieces% dílky"
-        unboxed: "Naslepo"
         relax: "Relax · bez času"
         finished_on: "Složeno: %day%"
     card:

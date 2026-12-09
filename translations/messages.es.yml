@@ -19189,12 +19189,10 @@ home_feed:
         rank: "#%rank% de %of% en este puzzle"
         pb: "Récord personal en %pieces% piezas por %delta%"
         own_best: "Mejoró su tiempo por %delta%"
-        first_try: "Primer intento"
         nth_result: "Puzzle n.º %n%"
         pieces_milestone: "%n% piezas colocadas"
         nth_of_brand: "%brand% n.º %n%"
         first_of_pieces: "Primer puzzle de %pieces% piezas"
-        unboxed: "Sin caja"
         relax: "Relax · sin tiempo"
         finished_on: "Terminado el %day%"
     card:

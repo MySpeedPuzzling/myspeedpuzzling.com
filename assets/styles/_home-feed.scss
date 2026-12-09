@@ -7,9 +7,6 @@
 // 2.8:1 on white, so a selected chip or tag keeps neutral dark text ($gray-900) with the coral icon and indicator; links
 // are coral, the site's link colour, at the semi-bold size the site already uses for them.
 $hf-tint: rgba($primary, .12);
-// The fact pills keep their look until the site-wide badge rework replaces them (another change) - only .hf-fact-strong
-$hf-fact-strong-bg: mix($primary, $white, 18%);
-$hf-fact-strong-text: mix($primary, $black, 35%);
 $hf-card-radius: .875rem;
 
 // --- Layout: phones and the apps one column; the web from 992 px a left list, from 1200 px a right rail -------------
@@ -587,21 +584,20 @@ $hf-card-radius: .875rem;
     margin-top: .625rem;
 }
 
-.hf-fact {
-    display: inline-flex;
-    align-items: center;
-    gap: .25rem;
-    padding: .1875rem .5rem;
-    border-radius: 999px;
-    background: $gray-100;
-    color: $gray-800;
-    font-size: .8125rem;
+// The result's pills (1st try, Unboxed - _result-pills.scss) a size up, then the facts as icon + grey text
+// (docs/features/result-badges.md) - the pills come first, so a long fact wraps without pushing them off
+.hf-facts .result-pill {
+    padding: 2px 8px;
+    font-size: .75rem;
 }
 
-.hf-fact-strong {
-    background: $hf-fact-strong-bg;
-    color: $hf-fact-strong-text;
-    font-weight: $font-weight-semibold;
+.hf-facts .result-fact {
+    font-size: .8125rem;
+    line-height: 1.35;
+}
+
+.hf-facts .result-fact + .result-fact {
+    margin-left: .25rem;
 }
 
 .hf-caption {

@@ -33,7 +33,7 @@
         </div>
     </div>
     {% if row.onWishlist %}
-        <p class="hf-facts"><span class="hf-fact hf-fact-strong"><i class="bi bi-heart-fill" aria-hidden="true"></i> {{ 'home_feed.card.listing.on_wishlist'|trans }}</span></p>
+        <p class="hf-facts"><span class="result-fact result-fact-win"><i class="bi bi-heart-fill" aria-hidden="true"></i><span>{{ 'home_feed.card.listing.on_wishlist'|trans }}</span></span></p>
     {% endif %}
     <a class="stretched-link hf-card-link" href="{{ path('marketplace_puzzle', {puzzleId: row.puzzleId}) }}" aria-label="{{ 'home_feed.menu.open_listing'|trans }}"></a>
     <footer class="feed-card-footer hf-card-foot"></footer>

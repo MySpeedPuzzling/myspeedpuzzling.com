@@ -19182,12 +19182,10 @@ home_feed:
         rank: "#%rank% sur %of% pour ce puzzle"
         pb: "Record personnel en %pieces% pièces de %delta%"
         own_best: "Son propre temps amélioré de %delta%"
-        first_try: "Premier essai"
         nth_result: "Puzzle n° %n%"
         pieces_milestone: "%n% pièces posées"
         nth_of_brand: "%brand% n° %n%"
         first_of_pieces: "Premier puzzle de %pieces% pièces"
-        unboxed: "Sans boîte"
         relax: "Relax · sans temps"
         finished_on: "Terminé %day%"
     card:

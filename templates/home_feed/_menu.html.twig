@@ -2,8 +2,7 @@
     The card's ⋯ (D7, D8, D-design 13): a bottom sheet on phones and in the apps (home_feed_controller.js copies this
     menu into #hf-card-menu), the card's own dropdown on desktop. Items per card kind; "Show fewer like this" moves one
     visible Customize setting one step. Forms post the card's feed_event id - never a player id.
-    Inputs: card, step (null|string: what "Show fewer" changes), hide_name (null|string), open_url, open_label, edit_url
-    (null|string: your own result's edit form - shown here below 360 px only, the post's footer has it from there),
+    Inputs: card, step (null|string: what "Show fewer" changes), hide_name (null|string), open_url, open_label,
     beat_event (optional: a "faster than you" card's feed_event id - "Hide this card" and "Stop showing these")
 #}
 {% set token = csrf_token('home_feed') %}
@@ -42,11 +41,6 @@
                 <input type="hidden" name="card" value="{{ card.domId }}">
                 <button type="submit" class="dropdown-item hf-menu-item"><i class="bi bi-eye-slash" aria-hidden="true"></i> {{ 'home_feed.menu.stop_beaten'|trans }}</button>
             </form>
-        {% endif %}
-        {% if edit_url|default(null) is not null %}
-            {#- Your own result's Edit: in the post's footer from 360 px, here below that - 320 px has no room for it next to the
-                footer's timestamp (phase-3-reactions-share.md "The post's footer") -#}
-            <a class="dropdown-item hf-menu-item hf-menu-edit-narrow" href="{{ edit_url }}" data-turbo-frame="modal-frame"><i class="bi bi-pencil" aria-hidden="true"></i> {{ 'forms.edit'|trans }}</a>
         {% endif %}
         {% if open_url is not null %}
             <a class="dropdown-item hf-menu-item" href="{{ open_url }}"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {{ open_label }}</a>

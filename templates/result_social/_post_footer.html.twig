@@ -1,12 +1,14 @@
 {#
     THE footer of a result (docs/features/home-feed/phase-3-reactions-share.md "The post's footer", Jan 2026-12-09): one
-    row under the text - on the left the actions, on the right one muted timestamp. A feed post's and the result detail's
-    attempts use it alike, so the two never drift apart.
+    row of actions under the text, evenly spaced - a feed post's and the result detail's attempts use it alike, so the
+    two never drift apart. The post's timestamp stays where it was: the feed's in the name line, the detail's date on the
+    attempt's first line (Jan: "put the 'ago' time back up").
 
-    Left, in this order, each a 44 px target (48 dp on Android) hanging into the row's padding - the visible row stays
-    20 px high: applause + count (_reactions.html.twig), comments (_comments_entry.html.twig - the phase-4 hook), share
+    In this order: applause + count (_reactions.html.twig), comments (_comments_entry.html.twig - the phase-4 hook), share
     (_post_share.html.twig), edit for whoever may change the result (the existing edit form in the site modal - never a
-    new form). Right: the stamp (`stamp`, already rendered: the feed's "2 h" / the detail's "8 Dec").
+    new form). The same 20 px between every icon (a count sits 4 px after its icon only when there is one - no empty
+    slot); every action's 44 px target (48 dp on Android) comes from padding hanging into the row, never from visible
+    space, so the visible row stays 20 px high.
 
     Inputs:
       - time_id (string)
@@ -16,23 +18,17 @@
       - comments_count (null|int)
       - share (bool), story (bool), puzzle_name (string), in_modal (bool)
       - edit_url (null|string): the edit form (data-turbo-frame="modal-frame")
-      - edit_narrow (bool): the edit icon also below 360 px - false on the feed, where 320 px has no room for it next to
-        the stamp: there Edit stays in ⋯ (measured, phase-3 doc)
-      - stamp (string, markup)
 #}
 <footer class="post-footer{{ is_android() ? ' is-android' }}">
-    <div class="post-actions">
-        {%- if counts is not null -%}
-            {{ include('result_social/_reactions.html.twig', {time_id: time_id, counts: counts, mode: mode, inline: inline|default(false), label: label|default(null), return_url: return_url|default(app.request.requestUri)}) }}
-        {%- endif -%}
-        {{- include('result_social/_comments_entry.html.twig', {time_id: time_id, url: comments_url|default(null), count: comments_count|default(null), in_modal: is_web()}) -}}
-        {%- if share|default(false) -%}
-            {{ include('result_social/_post_share.html.twig', {time_id: time_id, puzzle_name: puzzle_name, story: story|default(false), in_modal: in_modal|default(false)}) }}
-        {%- endif -%}
-        {%- if edit_url|default(null) is not null -%}
-            <a class="post-action post-edit hf-above{{ edit_narrow is defined and edit_narrow == false ? ' is-wide-only' }}" href="{{ edit_url }}" data-turbo-frame="modal-frame"
-               aria-label="{{ 'forms.edit'|trans }}" title="{{ 'forms.edit'|trans }}"><i class="bi bi-pencil" aria-hidden="true"></i></a>
-        {%- endif -%}
-    </div>
-    {{ stamp }}
+    {%- if counts is not null -%}
+        {{ include('result_social/_reactions.html.twig', {time_id: time_id, counts: counts, mode: mode, inline: inline|default(false), label: label|default(null), return_url: return_url|default(app.request.requestUri)}) }}
+    {%- endif -%}
+    {{- include('result_social/_comments_entry.html.twig', {time_id: time_id, url: comments_url|default(null), count: comments_count|default(null), in_modal: is_web()}) -}}
+    {%- if share|default(false) -%}
+        {{ include('result_social/_post_share.html.twig', {time_id: time_id, puzzle_name: puzzle_name, story: story|default(false), in_modal: in_modal|default(false)}) }}
+    {%- endif -%}
+    {%- if edit_url|default(null) is not null -%}
+        <a class="post-action post-edit hf-above" href="{{ edit_url }}" data-turbo-frame="modal-frame"
+           aria-label="{{ 'forms.edit'|trans }}" title="{{ 'forms.edit'|trans }}"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+    {%- endif -%}
 </footer>

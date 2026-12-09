@@ -1,3 +1,6 @@
-{# Compact "12 min", "2 h", "3 d" (home_feed.when.*), counted up by relative_time_controller.js with the same words; the
-   full date in the title. From 28 days the server's text stays. #}
-<time class="hf-when" datetime="{{ at|date('c') }}" title="{{ at|format_datetime('medium', 'short', locale: app.request.locale) }}" data-relative-time>{{ home_feed_when(at) }}</time>
+{# The post's one timestamp in the name line, before ⋯ (FeedTimeWords::stamp(), docs/features/home-feed/phase-3-reactions-share.md
+   "The post's footer", Jan 2026-12-09): "now" / "12 min" / "2 h" under 24 hours - counted up by relative_time_controller.js
+   and frozen there at 24 hours (data-relative-max), then the weekday ("Tue"), then a short date ("8 Dec"); the full date
+   and time in its title. #}
+{%- set stamp = home_feed_stamp(at) -%}
+<time class="hf-when" datetime="{{ at|date('c') }}" title="{{ at|format_datetime('medium', 'short', locale: app.request.locale) }}"{% if stamp.relative %} data-relative-time data-relative-max="86400"{% endif %}>{{ stamp.text }}</time>

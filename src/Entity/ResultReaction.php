@@ -20,9 +20,8 @@ use SpeedPuzzling\Web\Value\ReactionKind;
 
 /**
  * One reaction of one player on one result - the result is the post (docs/features/home-feed/phase-3-reactions-share.md
- * "Data"). One row per (result, player, kind); turning a reaction off deletes it. `puzzle` belonged to the removed "Want it" and
- * is never written any more - the column, its index and FK go in release 2 (docs/TODO.md "Applause"). Cascades with the
- * result, the reactor (account deletion) and the puzzle. Nothing else reads the counts (D-no-reuse).
+ * "Data"). One row per (result, player, kind - applause only since "Want it" was removed, 2026-12-09); turning it off deletes it.
+ * Cascades with the result and the reactor (account deletion). Nothing else reads the counts (D-no-reuse).
  */
 #[Entity]
 #[UniqueConstraint(name: 'result_reaction_unique', columns: ['solving_time_id', 'player_id', 'kind'])]
@@ -46,12 +45,8 @@ class ResultReaction
         #[Immutable]
         public ReactionKind $kind,
         #[Column(type: Types::DATETIME_IMMUTABLE)]
-        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Immutable]
         public DateTimeImmutable $createdAt,
-        #[ManyToOne]
-        #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
-        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
-        public null|Puzzle $puzzle = null,
     ) {
     }
 }

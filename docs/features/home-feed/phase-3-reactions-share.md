@@ -6,8 +6,9 @@ test databases `sp_hf3_test*`, preview on port 18097.
 
 Status: **plan, decided 2026-12-09.** Written from Jan's decisions (README, phase 2 Decisions, the phase brief of
 2026-12-09) and the code on `main` at `68886bc26`, then reviewed (business, design, privacy) and every open question
-decided - see [Decisions](#decisions). One item waits for Jan before the flag goes on for everybody (the privacy policy
-lines, [D-legal](#decisions)); nothing waits before the build.
+decided - see [Decisions](#decisions). One item waits for Jan: the privacy policy lines ([D-legal](#decisions)) are drafted in the PR
+but go into the live text only after his OK, and the flag goes on for everybody only after that. Nothing waits before
+the build or the (dark) merge.
 
 ## Goal
 
@@ -133,8 +134,10 @@ Jan's density rule (2026-12-09): **icon + count, tap to toggle, tap the count to
 **Placement on the finish card** ([D-row-place](#decisions)): at the right end of the existing pieces · brand line
 (`.hf-puzzle-meta`), the proposal mockup's `.line2` / `.kudos { margin-left: auto }` place - **zero extra height**. The
 meta text shortens with an ellipsis first. Rendered at 320 and 390 px in all 6 locales in build step 4 **before** the
-rest of the UI is built; only if the row cannot fit there in some locale at 320 px does it move to its own footer line
-(the measurement and the choice go into "As built").
+rest of the UI is built. **"Fits" means**: every target at its full 44/48 px width, no wrap, and at least the piece
+count of the meta text still visible ("1000 pieces…"). If the row does not fit that way in some locale at 320 px, it
+moves to its own footer line for every card (never smaller targets, never a per-locale layout); the measurement and the
+choice go into "As built".
 
 ```
 London Postcard                         38:41
@@ -176,8 +179,8 @@ London Postcard                         38:41
 
 ### Result detail ([D-q7](#decisions))
 
-- **👏 per attempt**: every attempt row gets 👏 + count (the toggle on every attempt that is not yours; the row hidden on
-  attempts with 0 applause except the opened one).
+- **👏 per attempt**: every attempt row shows 👏 (a toggle on every attempt that is not yours, its count when > 0; on
+  your own attempts the count only, nothing at 0).
 - **♡ once per page**, on the opened attempt's row (`aria-current`): every attempt is the same puzzle, so eight hearts
   would all mean "put this puzzle on my wishlist". The want reaction is recorded against the opened result.
 - **Share** for the owner (public result, flag visible): its own **icon + text button** "Share" (≥ 44 px, the size of the
@@ -298,7 +301,8 @@ heart; the reaction is what the owner hears about.
 - **Off** (filled → empty): `RemovePuzzleFromWishList` for the result's puzzle (the heart said "on your wishlist", so
   that is what goes) and the viewer's `want` reaction on this result, if any, is deleted. Toast "Removed from your
   wishlist" with **Undo**, which re-adds the entry with the `removeOnCollectionAdd` value it had (carried in the Undo
-  form) and the reaction if there was one.
+  form) and the reaction if there was one. A wishlist entry holds nothing else (`WishListItem`: player, puzzle,
+  `removeOnCollectionAdd`, `addedAt`); only `addedAt` becomes the time of the Undo.
 - A `want` reaction on another result of the same puzzle stays ("I wanted it after X" stays true for X's owner).
 - **Counts** count `want` rows whose `puzzle_id` is the result's current puzzle, so a result edited to another puzzle
   does not carry the old puzzle's wants. A puzzle merge rewrites `result_reaction.puzzle_id` to the surviving puzzle
@@ -333,7 +337,9 @@ precedent); over it the POST answers 429 and the row reverts with "Too many taps
   later reaction too). A reaction while the row exists calls `Notification::happenedAgain(DateTimeImmutable)`: it moves
   `notifiedAt` to now and, if the row was read, sets `readAt` back to null - the row returns to the top of the bell
   as unread. So the bell never shows two lines about one result. A reaction that only withdraws (off) never touches the
-  row.
+  row. **One reactor reopens or bumps the row at most once per result per 24 h** (Redis limiter
+  `reaction_notify_per_reactor`, key reactor + result), so toggling on/off/on cannot keep re-marking the owner's bell
+  unread; the counts in the text are read live anyway.
 - **Concurrent reactions:** `SetResultReaction` implements `SerializedByLock` with key `result-social:<timeId>`
   (`LockUntilCommittedMiddleware`), so two reactions at once see each other's notification row.
 - **The text is built when it is read** (`GetNotifications` branch, reading `FROM page notification`): the 👏 and ♡
@@ -364,14 +370,16 @@ precedent); over it the POST answers 429 and the row reverts with "Too many taps
   solo timed best on that puzzle (logged before the finish, not needing verification), where the finisher's previous
   best (`prev_best_seconds` fact) was none or not faster than the receiver's best. Private finishers never notify (a
   push names them; revealed-to-some is not worth the complexity).
-- **Sent an hour later, checked again then** ([D-faster-delay](#decisions)): `NotifyFasterThanYou(timeId)` is dispatched
-  with a `DelayStamp` of **60 minutes**. The handler re-reads the **live result row**, not the feed_event facts: it still
-  exists, its seconds and puzzle are the ones recorded, it is not `suspicious`, it has **no pending
-  `SuspiciousTimeCase`**, it is **not faster than the puzzle range's 99.9th-percentile pace**
-  (`SuspiciousTimeReference::p999Ppm` - what the twice-daily scan at 04:19 / 16:19 would raise; the scan itself is too
-  rare to wait for), and the finisher is still public and not opted out. The receivers, their bests and the caps are
+- **Sent an hour later, checked again then** ([D-faster-delay](#decisions)): `NotifyFasterThanYou(timeId, seconds,
+  puzzleId)` - the message carries the time and puzzle **as finished**, because the edit refresh rewrites the feed row -
+  is dispatched with a `DelayStamp` of **60 minutes**. The handler re-reads the **live result row**: it still exists,
+  its seconds and puzzle equal the message's, it is not `suspicious`, it has **no pending `SuspiciousTimeCase`**, the
+  **scan's own classifier does not raise it** (`SingleTimeSuspicionCheck::forEntry()`, the pace check the add form and
+  the twice-daily scan at 04:19 / 16:19 use - against the finisher's own times, or the range's 99.9th-percentile pace
+  `SuspiciousTimeReference::p999Ppm` for a player without times; it fails open: a range without a reference row is not
+  stopped by it), and the finisher is still public and not opted out. The receivers, their bests and the caps are
   computed at that moment too. Anything else → nothing is sent. A typo like 3:41 for 38:41 is either fixed within the
-  hour or stopped by the pace check.
+  hour or raised by the classifier. The pace check is a send-time gate **outside** the parity test below.
 - **Receivers also need:** `ReactionsFeature::isOnFor(receiver)`; the beat switch on (stored, else on unless opted out
   of rankings - `FeedCardKind::BeatYourTime->enabledByDefault()`); the finisher not in the receiver's feed mutes
   (`feed_settings.hidden_player_ids`); no block either way.
@@ -523,7 +531,7 @@ type = 'FasterThanYou'` - only if the EXPLAIN on production sizes asks for it (d
 |---|---|---|
 | `SetResultReaction(playerId, timeId, kind, on, ?keepRemoveOnCollectionAdd)` | `SetResultReactionHandler` | `SerializedByLock` (`result-social:<timeId>`); checks reactable + not owner; writes/deletes the row; ♡ dispatches `AddPuzzleToWishList` / `RemovePuzzleFromWishList` (nested, same transaction - the `AddPuzzleSolvingTimeHandler` precedent); calls `ReactionNotifications::reacted()` on "on" |
 | - | `ReactionNotifications` (service) | receivers, settings, blocks (a blocked reactor: nothing), create or `happenedAgain()` |
-| `NotifyFasterThanYou(timeId)` (async, `DelayStamp` 60 min) | `NotifyFasterThanYouHandler` | the live re-checks, `GetOvertakenPlayers::byFinish()`, caps, one `Notification` each |
+| `NotifyFasterThanYou(timeId, seconds, puzzleId)` (async, `DelayStamp` 60 min) | `NotifyFasterThanYouHandler` | the live re-checks, `GetOvertakenPlayers::byFinish()`, caps, one `Notification` each |
 | event `ResultRecordedInFeed` | `QueueFasterThanYouWhenRecorded` (sync listener → dispatch) | recorded only by `RecordResultInFeedHandler` through `FeedEvent::recordedLive()` |
 | `EditMessagingSettings` (changed) | `EditMessagingSettingsHandler` | two new nullable bools (`notifyReactions`, `notifyFaster`): `null` = not shown, leave as is |
 | `EditPushSettings` (changed via the controller) | - | the controller fills categories it did not show from the stored settings |
@@ -591,7 +599,7 @@ comes back stale.
 |---|---|---|
 | Blocked players never show | the react gate and `result_social_counts` use the viewer's own blocks only (the result detail's rule); the "who" list filters `HiddenPlayers`; a reaction from a player the receiver blocks (either way) creates or bumps no notification; the bell row and the push name only a nameable applauder; "faster" checks blocks either way when sent and `notHidden()` (actor) when read | `BlocklistCanaryTest`: the who list (feed sheet + detail inline), the counts endpoint (a blocked owner's result id left out), **the blocked side reacting to the blocker's result gets the same response as anyone else** and writes no row for the blocker, the bell row of `ResultReactions` (a blocked applauder never named, no new row or reopen from them), a `FasterThanYou` row from a later-blocked finisher gone. `BlocklistQueryCoverageTest`: the new statements |
 | Private players masked | private reactors only in the closing count line, no name/code/avatar/link/id; the bell row names a private applauder only when `PrivateProfileAccess` reveals them to the owner; **the push never names a private applauder** (the worker reveals nobody); "faster" never from a private finisher; no Share, no card and no og tags for a private owner; a private member never on a pair's card; `result_social_counts` leaves out a private player's result the viewer may not see | `PrivateProfileCanaryTest` (grep the private player's id and code in the who list, bell row, push body, share page, card URL, counts JSON; memory `project_masked_rows_leak_ids`); `PrivateProfileQueryCoverageTest` |
-| Times that need verification | no reactions row, no reacting, no card, no og tags; "faster" ignores them on both sides, waits an hour and re-checks (`suspicious`, a pending case, the 99.9 % pace), and its bell row disappears when the finisher's time is marked later | `SuspiciousTimeQueryCoverageTest` (new statements), handler tests |
+| Times that need verification | no reactions row, no reacting, no card, no og tags; "faster" ignores them on both sides, waits an hour and re-checks (`suspicious`, a pending case, the scan's classifier), and its bell row disappears when the finisher's time is marked later | `SuspiciousTimeQueryCoverageTest` (new statements), handler tests |
 | Tracker-less results | no row, no reacting (no owner) | `TrackerlessTimeCanaryTest` adds the result detail of an imported result |
 | Secret puzzles | no row, no Want it (`SecretPuzzleAccess`), no card, no "faster" | `SecretPuzzleRouteCanaryTest` gets the `result_social_*` routes |
 | Drafts / unapproved events | **none of the new surfaces prints an event or competition name**: not the reactions row, the who list, the bell rows, the pushes, the share page or the drawn card. If one ever gains an event tag (the feed card already has one, phase 2), it goes through `IsCompetitionPubliclyVisible` and into `DraftCanaryTest` | stated in the rule file |
@@ -652,7 +660,7 @@ The entry to add (the `HOME_FEED` shape):
   `templates/puzzle_result/_body.html.twig`, `templates/puzzle_result/detail.html.twig` (og), `added_time_recap.html.twig`
   (the link), the settings blocks, the two `GetNotifications` branches, the writers' receiver checks.
 - **Switch on:** Jan, after trying it as admin on production (web, iOS, Android) **and after approving the privacy policy
-  lines** ([D-legal](#decisions)). Kill switch: `0`.
+  lines and after they are live** ([D-legal](#decisions)). Kill switch: `0`.
 - **Kill switch runbook** (production write - only with Jan's OK in chat, as every production write): mark the two
   types read for non-admins so the bell badge matches the empty list:
   `UPDATE notification SET read_at = now() WHERE read_at IS NULL AND type IN ('ResultReactions', 'FasterThanYou') AND player_id NOT IN (<admin player ids>);`
@@ -680,7 +688,8 @@ The entry to add (the `HOME_FEED` shape):
   `share.html.twig` + `_share_buttons.html.twig`, `_react.stream.html.twig`, `_share_button.html.twig` (detail, recap).
 - `assets/controllers/reactions_controller.js`, `assets/controllers/story_share_controller.js`,
   `assets/styles/_result-social.scss`.
-- Rate limiters `result_social_react`, `push_reactions_per_result` (1 / 6 h), `push_reactions_per_player` (8 / 24 h).
+- Rate limiters `result_social_react`, `reaction_notify_per_reactor` (1 / 24 h per reactor + result),
+  `push_reactions_per_result` (1 / 6 h), `push_reactions_per_player` (8 / 24 h).
 - The migration (diff): `result_reaction`, `feed_settings.notify_reactions`.
 
 ### Change
@@ -708,7 +717,9 @@ The entry to add (the `HOME_FEED` shape):
 - `config/services.php` (flag), `config/packages/csrf.php` (`result_social`), `config/packages/rate_limiter.php` (+ test
   config).
 - `PuzzlerDataExporter`: a `reactions` section (the player's own: puzzle, kind, date - no other player's id).
-- Privacy policy V2 (`privacy_policy.content_v2`, 6 locales): lines on reactions ([D-legal](#decisions)).
+- Privacy policy: **draft** lines on reactions in 6 locales in the PR body and in this file's "As built" - **not** in
+  `privacy_policy.content_v2` (live on production) until Jan approves them; then a follow-up commit
+  ([D-legal](#decisions)).
 - Docs: `feature_flags.md`, `notifications.md`, `mobile-apps/push-notifications.md` (categories table),
   `result-share-image.md` (the story card beside it), `puzzle-result-detail.md`, `data-export.md`, `docs/TODO.md`
   (record cards; the apps' image + link; Android channels), README (Status table: record cards as their own item;
@@ -734,7 +745,7 @@ další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `O
 | `native_app.push.*` | `title.reactions` Applause · `title.want` Want it · `faster_body` %name% finished in %time% - ahead of your best %yours% (title = the puzzle name) · `categories.reactions.label` Reactions · `.help` Applause and "want it" on your results · `categories.faster.label` Someone was faster than you · `.help` A puzzler finished a puzzle you solved faster than your best |
 | `edit_profile.*` | `in_app_notifications` In MySpeedPuzzling · `notify_reactions` Reactions to my results · `notify_faster` Someone was faster than me · `notify_faster_feed_help` Also hides the card on Home |
 | `home_feed.*` | `menu.share` Share (key exists, unused) · `settings.kind.beat_your_time_help_notification` Also as a notification |
-| privacy policy V2 | the reactions lines ([D-legal](#decisions)) |
+| privacy policy V2 | the reactions lines - drafted in the PR, added to `privacy_policy.content_v2` only after Jan's OK ([D-legal](#decisions)) |
 
 ## Tests to add
 
@@ -748,14 +759,14 @@ další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `O
   already on the wishlist → no reaction; **result moved to another puzzle → its old wants leave the count, ♡ off acts
   on the shown puzzle**; merge rewrites `puzzle_id`.
 - `ReactionNotificationsTest` - one row per (receiver, result) ever: **two reactions with a read in between → the same
-  row, unread, at the top, no second row**; no actor stored; blocked reactor → nothing (no create, no bump, no reopen);
+  row, unread, at the top, no second row**; **one reactor toggling on/off/on reopens it once a day at most**; no actor stored; blocked reactor → nothing (no create, no bump, no reopen);
   setting off → nothing; flag off for the receiver → nothing (admin receiver → yes); team members each; concurrent
   reactions (lock) one row; pushes: one per row per 6 h, 8 per receiver per day, none for a result older than 30 days;
   a push never names a blocked applauder **nor a private one** (worker side).
 - `GetOvertakenPlayersTest` + `GetOvertakenPlayersParityTest` (against `GetBeatYourTime`, at send time, before caps).
 - `NotifyFasterThanYouTest` - live only (backfill and edit refresh write none); the 60-minute `DelayStamp`; **edited
   within the delay → nothing; deleted → nothing; edited slower than the receiver's best → nothing; marked suspicious or
-  a pending case → nothing; faster than the 99.9 % pace → nothing; finisher went private → nothing**; the caps at send
+  a pending case → nothing; raised by `SingleTimeSuspicionCheck` → nothing; no reference row → sent (fails open); finisher went private → nothing**; the caps at send
   time (10 per finish, followed first then nearest; 1 per puzzle per 24 h; 3 a day); mutes, opted-out default, private
   finisher, blocks, flag per receiver.
 - `GetNotificationsReactionsTest` - the texts (named / anonymous / private applauder revealed or not / want only /
@@ -782,7 +793,7 @@ další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `O
 0. **Measure on production, read-only** (before pinning the "faster" caps): over the 7 days before the build, for every
    live finish, the number of receivers by the overtake rule (distribution: median, p90, p99, max), how many of them
    follow the finisher, the receivers per day per player before and after the caps (10 per finish, 1 per puzzle per
-   day, 3 a day), how many finishes the 99.9 % pace check would stop, and the share of receivers with the app. Into
+   day, 3 a day), how many finishes the classifier check would stop, and the share of receivers with the app. Into
    "As built"; N may go down from 10.
 1. Flag: `ReactionsFeature`, Twig, `ResultSocialGateTest`, CSRF id.
 2. Data: entity, repository, enum, migration (diff on a scratch DB, never `migrate` on dev).
@@ -794,7 +805,7 @@ další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `O
 6. "Faster than you": event, listener, delayed async handler and its re-checks, `GetOvertakenPlayers` + parity.
 7. Story card: renderer, signature, controller, share page, `story_share_controller.js`, ⋯ Share, detail Share, recap
    link, og tags.
-8. Canary + budget tests, translations ×6, privacy policy lines ×6, docs, rule file, `feature_flags.md`,
+8. Canary + budget tests, translations ×6, privacy policy lines ×6 drafted (PR body, not the live text), docs, rule file, `feature_flags.md`,
    `docs/TODO.md`, README Status.
 9. Browser walk on the preview (port 18097): iOS and Android user agents at 390 px through the iframe wrapper, phone
    web 390 and 320 (also 320×568 for the share page), desktop 1280×720 and 1440; toggles, the toast and Undo **on the
@@ -806,7 +817,8 @@ další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `O
 1. Merge dark (`FEED_REACTIONS` unset = 0). Nothing changes for non-admins; admins see everything.
 2. Jan tries it as admin on production (web, iOS, Android): applaud between admin accounts, share a card to Instagram
    Stories from both apps.
-3. Jan approves the privacy policy lines (they ship in the V2 text with the merge; the flag waits for his OK).
+3. Jan approves the drafted privacy policy lines; a follow-up commit adds them to `privacy_policy.content_v2` (the merge
+   never publishes legal text he has not seen).
 4. `HOME_FEED=1` for everybody first (or together with step 5).
 5. `FEED_REACTIONS=1`.
 6. After a week on: read the reaction and notification numbers, the "faster" fan-out against step 0, push opt-outs,
@@ -818,7 +830,7 @@ další"). ICU plurals render for 0, 1, 2, 5, 21 in every locale (a test like `O
 
 1. **"Faster than you" fan-out and tone.** One fast first solve of a popular puzzle overtakes everyone slower (London
    Postcard: 1,718 solo players). Mitigation: 10 per finish (followed first), 1 per puzzle per day, 3 a day, the hour's
-   delay and live re-check, the 99.9 % pace check, the push off by default, neutral push words.
+   delay and live re-check, the scan's classifier at send time, the push off by default, neutral push words.
 2. **Push noise turns people off pushes altogether.** Mitigation: one row per result, a push at most every 6 h per
    result and 8 a day, none for old results, lock-screen threads that replace, two separate categories.
 3. **Engagement-bait drift.** Counts invite comparison. Mitigation: counts only on the result itself, never totals,
@@ -894,9 +906,9 @@ default and listed in the PR.
   site-wide (the result detail shows the result), and the blocked side must never be able to tell
   (player-blocklist.md).
 - **D-faster-delay:** 60 minutes, then the live re-checks: still exists, same time, not suspicious, no pending
-  `SuspiciousTimeCase`, not faster than the 99.9 % pace of its range, finisher still public. *Why:* the scan runs only
-  at 04:19 and 16:19, so waiting for it is not possible; the hour catches typo fixes and deletes, the pace check catches
-  what the scan would raise.
+  `SuspiciousTimeCase`, not raised by the scan's classifier (`SingleTimeSuspicionCheck`), finisher still public; the
+  message carries the seconds and puzzle as finished. *Why:* the scan runs only at 04:19 and 16:19, so waiting for it is
+  not possible; the hour catches typo fixes and deletes, the classifier catches what the scan would raise.
 - **D-want (♡ when the puzzle is owned, solved or already wished):** owned (in the viewer's collection) → no toggle;
   solved → no difference; already on the wishlist → the heart is filled. *Why:* wanting something you own means
   nothing; solving does not mean owning.
@@ -920,13 +932,14 @@ default and listed in the PR.
 - **D-card-look (full-bleed photo or photo over a white panel):** full bleed with a dark scrim, the proposal's mockup;
   small or wide box images drawn whole over a blurred copy. *Why:* it is what Jan approved in the proposal; the scrim
   keeps text readable on busy photos; renders in the PR.
-- **D-faster-row / D-beat-home (Edit profile wording):** "Someone was faster than me" plus the help text "Also hides
+- **D-beat-wording (Edit profile wording):** "Someone was faster than me" plus the help text "Also hides
   the card on Home" when the feed is visible to the viewer; the push category has its own label on the push page.
 - **D-legal (privacy policy) - needs Jan:** reactions make a new piece of personal data visible (who applauded, to the
   owner and to others who can see the result; private players masked) and store wants and reactions (in the data
   download, deleted with the account). Lines for the V2 privacy policy (`privacy_policy.content_v2`, in force since
-  2026-12-03) in 6 locales ship with the PR, the galleries / year-of-birth precedent. The flag goes on for everybody
-  only after Jan approves them.
+  2026-12-03) are drafted in 6 locales in the PR (the galleries / year-of-birth precedent) but added to the live text
+  only in a follow-up commit after Jan approves them, so the autonomous (dark) merge never publishes legal text. The
+  flag goes on for everybody only after they are live.
 
 ### Fixes the reviews asked for (now in the body)
 
@@ -936,7 +949,8 @@ default and listed in the PR.
   reachable, focus kept), so the feed-off case shows every message.
 - **D-react-answer:** the POST answers a morph stream; stale answers are dropped by a per-row sequence number; focus
   stays on the pressed button.
-- **D-one-row:** one bell row per (receiver, result) ever, reopened by a new reaction - no repeated lines.
+- **D-one-row:** one bell row per (receiver, result) ever, reopened by a new reaction (one reactor at most once a day
+  per result) - no repeated lines, no nagging.
 - **D-faster-row:** a "faster" bell row shows only while it is still true.
 - **D-words:** "your finish of %puzzle%" everywhere a reaction is described (relax solves have no time).
 - **D-og:** og tags on the result detail for a public result while the flag is visible (`noindex` stays).

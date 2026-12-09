@@ -656,8 +656,9 @@ $hf-chips-fade: 28px;
     gap: .5rem;
     min-width: 0;
 
-    // A pair's second name gives way (ends in "…") before it could run into the time
-    .hf-person + .hf-person {
+    // The names give way (end in "…") before they could run into the time - the line is not clipped (the flag), so
+    // every part must shrink instead of overflowing; the reason ("Following") goes first, the "New" tag never
+    > .hf-person {
         flex-shrink: 1;
     }
 }

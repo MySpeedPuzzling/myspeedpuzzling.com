@@ -107,8 +107,10 @@ else), Sentry Android Gradle plugin 6.28.0.
 - `ReportScrubber.kt`: the one sanitizer (pure Kotlin). A path template keeps only lowercase words joined by `-` / `_`;
   every other segment becomes `:id`. Scheme, host, port, user info, query and fragment always go. Free text: e-mail
   addresses → `[email]`, `token=` / `ticket=` / `return=` / `code=` … values → `:id`, every URL and bare path → its
-  template, UUIDs, runs of 20+ token characters with a digit (also push tokens), and numbers of 7+ digits → `:id`.
-  If anything throws, it answers `[scrubbed]`.
+  template (also a host without a scheme before a path, `myspeedpuzzling.com/en/…`), a percent-encoded URL goes
+  whole, UUIDs, runs of 20+ token characters with a digit (also push tokens), and numbers of 6+ digits (sign-in codes)
+  → `:id`. A short whole number after a key stays (`errorCode=-6`, `Code=-1001` are error codes). Map keys are
+  scrubbed like values. If anything throws, it answers `[scrubbed]`.
 - `ShellTrail.kt`: the shell's breadcrumbs (`app.visit`, `app.tab`, `app.sheet`, `app.bridge`, `app.webview`):
   - visits are proposed (`RouteWhenReady.kt`, with the action and the decision), dropped (no navigation graph),
     started, cold boot started, rendered, completed, failed (kind + status; `MspWebFragments.kt`,
@@ -214,8 +216,10 @@ Built 2026-12-09 (#708 PR). Sentry SDK **9.36.1** (`sentry-cocoa`, SwiftPM produ
   segment survives only as a lowercase word (`a-z`, `-`, `_`, `.`, ≤ 40 chars, a single word ≤ 20, not a hex run),
   anything else is `:id` (so the custom scheme's `com.myspeedpuzzling.app:/native-auth?token=…` → `/native-auth`,
   `/native/browser/t/<ticket>` → `/native/browser/t/:id`, `/g/LXTXPK` → `/g/:id`, Japanese paths → `:id`). In free text
-  also e-mails → `[email]`, UUIDs and long tokens (APNs) → `:id`, `token=`/`ticket=`/`return=`… values → `:id`.
-  Idempotent. Network breadcrumb categories are dropped.
+  also e-mails → `[email]`, UUIDs, long tokens (APNs) and numbers of 6+ digits (sign-in codes) → `:id`,
+  `token=`/`ticket=`/`code=`/`pwd=`/`sig=`… values → `:id` (a short whole number stays: `Code=-1001` is an error
+  code), a host without a scheme before a path goes, a percent-encoded URL goes whole, dictionary keys are scrubbed
+  like values - the same rules as Android's `ReportScrubber`. Idempotent. Network breadcrumb categories are dropped.
 - `StuckScreen.swift` - the watchdog: `StuckScreenClock` (pure) + `StuckScreenWatch` (1 s timer, owned by each
   `MspWebViewController`). Counts while the screen is in the window, top of its stack, nothing presented over that stack,
   app active; at most 2 s per tick (a suspended app adds nothing). Ended for good by `visitableDidRender` or the error
@@ -262,7 +266,7 @@ build sends with `MSP_SENTRY_DSN = https:/$()/…` (the iOS DSN) in `Config/Loca
 
 **Verified 2026-12-09** (simulator, iPhone 17, iOS 26.1, Release builds launched with `simctl` / an uncommitted
 XCUITest walk):
-- Unit tests + UI smoke as in CI: 181 unit tests pass (StoreKitBillingTests skipped as in CI).
+- Unit tests + UI smoke as in CI: 183 unit tests pass (StoreKitBillingTests skipped as in CI).
 - Test crash (`IOS-1`): arrived on the next launch as `EXC_BAD_ACCESS`, release `com.myspeedpuzzling.app@1.0.0+<build>`,
   `production` against myspeedpuzzling.com and `sandbox` against sandbox.myspeedpuzzling.com, tags `app.platform` /
   `app.build`, user = the SDK's installation id only (no e-mail, name, IP), breadcrumbs = path templates only. The

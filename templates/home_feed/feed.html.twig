@@ -29,6 +29,10 @@
         <twig:XpRevealInvite playerId="{{ logged_user.profile.playerId }}" />
     {% endif %}
 
+    {# The page's sideways guard (Jan 2026-12-09, his iPhone "allows scrolling all the ways"): nothing on Home may pan the page
+       sideways - each strip scrolls inside its own box. `overflow-x: clip` (no scroll container, so the sticky chips keep
+       working) over the container's padding too, so the chips bar's full-bleed edges are not cut #}
+    <div class="hf-page">
     {# home_feed_controller.js on the layout: the desktop left rail's chips are in its scope; #home-feed below is the
        apps' held block #}
     <div class="hf-layout{{ web ? ' hf-layout-web' : ' hf-layout-app' }}"
@@ -67,7 +71,8 @@
             {% endif %}
 
             {% if logged_user.profile is not null and puzzled_visible() %}
-                <div class="mt-3">{{ include('puzzled/_entry_card.html.twig', {placement: 'hub'}) }}</div>
+                {# Its animated blobs reach past the card; `contain: paint` keeps them inside it on every engine #}
+                <div class="mt-3 hf-entry-contained">{{ include('puzzled/_entry_card.html.twig', {placement: 'hub'}) }}</div>
             {% endif %}
 
             {% if getting_started is not null %}
@@ -98,12 +103,16 @@
                 {% if feed_since is not null %}
                     {{ include('home_feed/_since.html.twig', {since: feed_since}) }}
                 {% elseif feed_nothing_new %}
-                    {# Opened or refreshed with nothing new since the last visit: one calm line, never with the "Since" one;
-                       the controller hides it once "↑ N new" shows (it would no longer be true) #}
-                    <p class="hf-since hf-nothing-new" data-home-feed-target="nothingNew">
+                    {# Opened or refreshed with nothing new since the last visit: a calm status box, never with the "Since"
+                       line (Jan: "must be more notable so I do not start accidentally scrolling"); the controller hides it
+                       once "↑ N new" shows (it would no longer be true) #}
+                    <div class="hf-nothing-new" role="status" data-home-feed-target="nothingNew">
                         <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                        <span>{{ 'home_feed.since.nothing_new'|trans }}</span>
-                    </p>
+                        <span class="hf-nothing-new-text">{{ 'home_feed.since.nothing_new'|trans }}</span>
+                        {% if feed_seen_until is not null %}
+                            <span class="hf-nothing-new-when">{{ 'home_feed.since.last_visit'|trans({'%time%': feed_seen_until|format_datetime(pattern: feed_seen_until|date('Y-m-d', home_feed_zone()) == 'now'|date('Y-m-d', home_feed_zone()) ? 'HH:mm' : 'd MMM HH:mm', timezone: home_feed_zone(), locale: app.request.locale)}) }}</span>
+                        {% endif %}
+                    </div>
                 {% endif %}
 
                 <div class="hf-list" role="feed" aria-busy="false" aria-label="{{ 'home_feed.label'|trans }}" data-home-feed-target="list" id="hf-list">
@@ -139,6 +148,7 @@
                 {# "This weekend" and "Trending puzzles" are not built yet (docs/TODO.md "Home feed") #}
             </aside>
         {% endif %}
+    </div>
     </div>
 
 {% endblock %}

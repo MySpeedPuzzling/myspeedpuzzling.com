@@ -1316,6 +1316,17 @@ log (the production `EXPLAIN` at 32.7k rows is in "Follow-ups 2026-12-09"), the 
   50 popular puzzles hashes their 27.5k times; the heaviest solvers, 1-2k puzzles, take ~20 ms). Planning 2-14 ms. All
   under the 50 ms line - no index added.
 
+**Follow-ups 2026-12-09, round 2 (production bugs).**
+- **Home panned sideways on Jan's iPhone** (a vertical swipe moved the page in both axes). Neither Chromium nor WebKit
+  (iPhone 15 emulation) shows any page overflow at 375/390/393 px; the only boxes past the viewport are the Puzzled entry
+  card's animated blobs (clipped by its `overflow: hidden`, but animated with `will-change: transform` - the kind iOS can
+  still count) and the chip row's own chips. The fixes: the entry card's wrapper gets `contain: paint`, the photo strip
+  `overscroll-behavior-x: contain` (the chip row had it), and Home's page wrapper `.hf-page` clips sideways
+  (`overflow-x: clip` over the container's padding: no scroll container, so the sticky chips and rails still stick, and
+  the chips bar keeps its full-bleed edges). Needs a check on a real iPhone.
+- **"Nothing new since your last visit"** is a status box now (success tint, 1.25 rem check, body text, "Last visit
+  13:02" beside it on a wide feed and under it on a phone; 47 px on desktop, 61 px on a phone), the full feed width.
+
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes
   with the system cards);

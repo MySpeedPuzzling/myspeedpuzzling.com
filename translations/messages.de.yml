@@ -19167,6 +19167,7 @@ home_feed:
     since:
         line: "Seit deinem letzten Besuch:"
         nothing_new: "Nichts Neues seit deinem letzten Besuch"
+        last_visit: "Letzter Besuch %time%"
         followed_finishes: "{1}1 fertiges Puzzle von Leuten, denen du folgst|[0,Inf[%count% fertige Puzzles von Leuten, denen du folgst"
         pbs: "{1}1 persönliche Bestzeit|[0,Inf[%count% persönliche Bestzeiten"
         wishlist: "{1}1 Puzzle von deiner Wunschliste zu verkaufen|[0,Inf[%count% Puzzles von deiner Wunschliste zu verkaufen"

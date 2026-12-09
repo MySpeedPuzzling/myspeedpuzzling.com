@@ -19131,6 +19131,7 @@ home_feed:
     since:
         line: "前回の訪問以降："
         nothing_new: "前回の訪問以降、新しいものはありません"
+        last_visit: "前回の訪問 %time%"
         followed_finishes: "フォロー中の人の完成 %count%件"
         pbs: "自己ベスト %count%件"
         wishlist: "ほしいものリストのパズルの出品 %count%件"

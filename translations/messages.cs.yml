@@ -19165,6 +19165,7 @@ home_feed:
     since:
         line: "Od tvé poslední návštěvy:"
         nothing_new: "Od tvé poslední návštěvy nic nového"
+        last_visit: "Poslední návštěva %time%"
         followed_finishes: "{1}1 složení od lidí, které sleduješ|[0,Inf[%count% složení od lidí, které sleduješ"
         pbs: "{1}1 osobní rekord|[2,4]%count% osobní rekordy|[0,Inf[%count% osobních rekordů"
         wishlist: "{1}1 puzzle z tvého seznamu přání na prodej|[0,Inf[%count% puzzle z tvého seznamu přání na prodej"

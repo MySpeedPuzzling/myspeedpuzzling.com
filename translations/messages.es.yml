@@ -19170,6 +19170,7 @@ home_feed:
     since:
         line: "Desde tu última visita:"
         nothing_new: "Nada nuevo desde tu última visita"
+        last_visit: "Última visita %time%"
         followed_finishes: "{1}1 puzzle terminado por gente que sigues|[0,Inf[%count% puzzles terminados por gente que sigues"
         pbs: "{1}1 récord personal|[0,Inf[%count% récords personales"
         wishlist: "{1}1 puzzle de tu lista de deseos a la venta|[0,Inf[%count% puzzles de tu lista de deseos a la venta"

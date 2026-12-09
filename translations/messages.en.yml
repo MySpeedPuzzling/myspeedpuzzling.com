@@ -19423,6 +19423,7 @@ home_feed:
     since:
         line: "Since your last visit:"
         nothing_new: "Nothing new since your last visit"
+        last_visit: "Last visit %time%"
         followed_finishes: "{1}1 finish from people you follow|[0,Inf[%count% finishes from people you follow"
         pbs: "{1}1 personal best|[0,Inf[%count% personal bests"
         wishlist: "{1}1 puzzle from your wishlist for sale|[0,Inf[%count% puzzles from your wishlist for sale"

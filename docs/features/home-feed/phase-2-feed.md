@@ -1232,10 +1232,19 @@ remember-me check, settings, count).
 - Web: the ⋯ menu is a bottom sheet below 992 px and a dropdown from 992 px; Customize opens in the site modal on phones
   too (not a bottom offcanvas); no-JS saves only Reset, Done and Show again.
 
-**Tests:** `HomeFeedGateTest`, `HomeFeedCanaryTest`, `HomeFeedActionsTest` (+ budget), `HomeFeedWritersTest` (the add
-flow only queues, idempotence, backfill = live facts, prune), `FeedAssemblerTest`, `FeedCursorTest`; the coverage guards
-list the new readers with reasons. Not written: JS (node) tests of the controller, `FeedListingParityTest`, a
-`PlayerMomentDetector` parity test for the personal best.
+**Tests:** `HomeFeedGateTest`, `HomeFeedCanaryTest` (blocked, private incl. a private viewer's own cards unmasked,
+needs verification, the Hidden players list, photos shown only while the result shows them and never with "Finish
+photos" off, listings reserved / banned / private seller / own, a draft event's round), `HomeFeedActionsTest`
+(+ budget), `HomeFeedWritersTest` (the add flow only queues, idempotence, backfill = live facts, prune),
+`FeedAssemblerTest`, `FeedCursorTest`; the coverage guards list the new readers with reasons. Not written: JS (node)
+tests of the controller, a parity test against `GetMarketplaceListings`, a `PlayerMomentDetector` parity test for the
+personal best.
+
+**Fixed in review (2026-12-09):** the Photos chip asked "may the viewer see photos" without asking for a photo; a
+private viewer's own cards were masked for her; "↑ N new" put a second "N more finishes" of the same hour on top (it
+now reloads the list from the top on the chip); the desktop rail's chips were outside the controller (full page loads);
+the desktop ⋯ dropdown did not close on an outside click; plural messages crashed on a count of 0 (`[0,Inf[`); the
+earlier-day header counted the highlights slice as "finishes" (now records and photos only).
 
 **Not measured yet:** build step 0 on production (weights, the 60-120 cards a day), `EXPLAIN` on a synthetic 150k-row
 log, the backfill's runtime per day on production (on the preview's fixture-sized log a day takes well under a second).

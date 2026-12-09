@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Controller\ResultSocial;
 
 use SpeedPuzzling\Web\Query\GetReactableResult;
 use SpeedPuzzling\Web\Query\GetResultReactions;
-use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
+use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,7 +30,7 @@ final class ResultReactionsController extends AbstractController
     public const int POPOVER_ROWS = 8;
 
     public function __construct(
-        readonly private ReactionsFeature $reactionsFeature,
+        readonly private ReactionsVisibility $reactionsVisibility,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private GetReactableResult $getReactableResult,
         readonly private GetResultReactions $getResultReactions,
@@ -47,7 +47,9 @@ final class ResultReactionsController extends AbstractController
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null || $this->reactionsFeature->isVisible() === false) {
+        // An opted-out viewer sees no applause anywhere (docs/features/home-feed/phase-4-comments.md); an owner's opt-out
+        // does not hide it from others
+        if ($viewer === null || $this->reactionsVisibility->forViewer() === false) {
             throw $this->createNotFoundException();
         }
 

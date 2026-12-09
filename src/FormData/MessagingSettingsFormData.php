@@ -25,6 +25,9 @@ final class MessagingSettingsFormData
     // FEED_REACTIONS (docs/features/home-feed/phase-3-reactions-share.md "Settings") - filled by the controller from feed_settings
     public bool $notifyReactions = true;
     public bool $notifyFaster = true;
+    // FEED_COMMENTS (docs/features/home-feed/phase-4-comments.md "Settings") - filled by the controller from feed_settings
+    public bool $notifyComments = true;
+    public bool $notifyCommentReplies = true;
 
     public static function fromPlayerProfile(PlayerProfile $playerProfile): self
     {

@@ -46,6 +46,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
+use SpeedPuzzling\Web\Services\ResultSocial\CommentsFeature;
+use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
+use SpeedPuzzling\Web\Services\ResultSocial\ReactionsVisibility;
 use SpeedPuzzling\Web\Value\FeedCardKind;
 
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
@@ -70,6 +73,9 @@ final class EditProfileController extends AbstractController
         readonly private GetOlderPrivateResultPhotos $getOlderPrivateResultPhotos,
         readonly private GetGallery $getGallery,
         readonly private ReactionsFeature $reactionsFeature,
+        readonly private ReactionsVisibility $reactionsVisibility,
+        readonly private CommentsFeature $commentsFeature,
+        readonly private CommentsVisibility $commentsVisibility,
         readonly private FeedSettingsRepository $feedSettingsRepository,
     ) {
     }
@@ -179,17 +185,25 @@ final class EditProfileController extends AbstractController
         $xpSurfacesVisible = $this->xpFeatureGate->isVisibleFor($player);
         // "In MySpeedPuzzling" switches (FEED_REACTIONS): read only while shown - no statement otherwise
         $reactionsVisible = $this->reactionsFeature->isVisible();
+        // Applause / comments shown to the player (flag + not opted out - docs/features/home-feed/phase-4-comments.md):
+        // their notification switches are hidden otherwise, the stored values kept
+        $reactionsShown = $this->reactionsVisibility->forViewer();
+        $commentsShown = $this->commentsVisibility->forViewer();
 
-        if ($reactionsVisible) {
+        if ($reactionsVisible || $commentsShown) {
             $feedSettings = $this->feedSettingsRepository->find($player->playerId);
             $messagingSettingsFormData->notifyReactions = $feedSettings->notifyReactions ?? true;
             $messagingSettingsFormData->notifyFaster = $feedSettings?->isKindOn(FeedCardKind::BeatYourTime, $player->rankingOptedOut)
                 ?? FeedCardKind::BeatYourTime->enabledByDefault($player->rankingOptedOut);
+            $messagingSettingsFormData->notifyComments = $feedSettings->notifyComments ?? true;
+            $messagingSettingsFormData->notifyCommentReplies = $feedSettings->notifyCommentReplies ?? true;
         }
 
         $messagingSettingsForm = $this->createForm(MessagingSettingsFormType::class, $messagingSettingsFormData, [
             'show_content_digest' => $xpSurfacesVisible,
             'show_reactions' => $reactionsVisible,
+            'show_reactions_notify' => $reactionsShown,
+            'show_comments' => $commentsShown,
         ]);
         $messagingSettingsForm->handleRequest($request);
 
@@ -208,8 +222,10 @@ final class EditProfileController extends AbstractController
                     $messagingSettingsFormData->borrowRequestEmails,
                     $messagingSettingsFormData->listingRequestEmails,
                     $messagingSettingsFormData->importEmails,
-                    $reactionsVisible ? $messagingSettingsFormData->notifyReactions : null,
+                    $reactionsShown ? $messagingSettingsFormData->notifyReactions : null,
                     $reactionsVisible ? $messagingSettingsFormData->notifyFaster : null,
+                    $commentsShown ? $messagingSettingsFormData->notifyComments : null,
+                    $commentsShown ? $messagingSettingsFormData->notifyCommentReplies : null,
                 )
             );
 
@@ -220,8 +236,12 @@ final class EditProfileController extends AbstractController
 
         $featuresOptionsFormData = FeaturesOptionsFormData::fromPlayerProfile($player);
 
+        // "Hide applause" / "Hide comments" show with their flag - also while opted out: it is where one turns it back on
+        $commentsVisible = $this->commentsFeature->isVisible();
         $featuresOptionsForm = $this->createForm(FeaturesOptionsFormType::class, $featuresOptionsFormData, [
             'show_experience_system' => $xpSurfacesVisible,
+            'show_reactions_opt_out' => $reactionsVisible,
+            'show_comments_opt_out' => $commentsVisible,
         ]);
         $featuresOptionsForm->handleRequest($request);
 
@@ -235,6 +255,8 @@ final class EditProfileController extends AbstractController
                     $xpSurfacesVisible ? $featuresOptionsFormData->experienceSystemOptedOut : null,
                     $xpSurfacesVisible ? $featuresOptionsFormData->karmaOptedOut : null,
                     $xpSurfacesVisible ? $featuresOptionsFormData->achievementsOptedOut : null,
+                    $commentsVisible ? $featuresOptionsFormData->commentsOptedOut : null,
+                    $reactionsVisible ? $featuresOptionsFormData->reactionsOptedOut : null,
                 )
             );
 

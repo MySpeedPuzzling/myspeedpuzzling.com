@@ -226,6 +226,11 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('env(FEED_REACTIONS)', '0');
     $parameters->set('feedReactions', '%env(bool:FEED_REACTIONS)%');
 
+    // Comments on results and their notifications (docs/features/feature_flags.md "FEED_COMMENTS",
+    // docs/features/home-feed/phase-4-comments.md): its own switch - ships dark, admins always (CommentsFeature). No .env line.
+    $parameters->set('env(FEED_COMMENTS)', '0');
+    $parameters->set('feedComments', '%env(bool:FEED_COMMENTS)%');
+
     // The candidate prediction model's rows (docs/features/feature_flags.md): live and by the backfill cron only while 1.
     $parameters->set('predictionCandidateRows', '%env(bool:PREDICTION_CANDIDATE_ROWS)%');
 
@@ -287,6 +292,7 @@ return static function (ContainerConfigurator $configurator): void {
         // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
         ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/personality')
         ->bind('$feedReactions', '%feedReactions%')
+        ->bind('$feedComments', '%feedComments%')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

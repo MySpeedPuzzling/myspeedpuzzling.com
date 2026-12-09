@@ -1730,6 +1730,10 @@ edit_profile:
         older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
 
 # docs/features/puzzle-names/README.md "Display"
+    in_app_notifications: "In MySpeedPuzzling"
+    notify_reactions: "Reactions to my results"
+    notify_faster: "Someone was faster than me"
+    notify_faster_feed_help: "Also hides the card on Home"
 puzzle_name_display:
     matched: "Matched: %name%"
     language_not_set: "language not set"
@@ -2228,6 +2232,15 @@ notifications:
     guest_link:
         requested: "%player% says you are “%guest%” in results you solved together. Is that you?"
         accepted: "%player% confirmed they are “%guest%”. Your results together are in their history now."
+    reactions:
+        applause_named_alone: "%name% applauded your finish of %puzzle%"
+        applause_named: "%name% and 1 other applauded your finish of %puzzle%|%name% and %count% others applauded your finish of %puzzle%"
+        applause_anonymous: "1 puzzler applauded your finish of %puzzle%|%count% puzzlers applauded your finish of %puzzle%"
+        and_want: "1 wants this puzzle|%count% want this puzzle"
+        want_only: "1 puzzler wants %puzzle% after your finish|%count% puzzlers want %puzzle% after your finish"
+    faster:
+        text: "%name% was faster than you on %puzzle%"
+        vs_yours: "vs your %yours%"
 
 xp:
     level_chip: "Lv %level%"
@@ -17810,6 +17823,9 @@ native_app:
             events: "Events and results"
             catalogue: "Puzzle catalogue"
             followed: "Puzzlers you follow"
+            reactions: "Applause"
+            want: "Want it"
+            faster: "Someone was faster than you"
         categories:
             messages:
                 label: "Messages"
@@ -17829,6 +17845,12 @@ native_app:
             followed:
                 label: "Puzzlers you follow"
                 help: "Every result a puzzler you follow adds - this can be a lot"
+            reactions:
+                label: "Reactions"
+                help: "Applause and \"want it\" on your results"
+            faster:
+                label: "Someone was faster than you"
+                help: "A puzzler finished a puzzle you solved faster than your best"
         settings:
             title: "Push notifications"
             intro: "Choose what your phone tells you about. Everything stays on the Notifications page either way."
@@ -17867,6 +17889,8 @@ native_app:
             result_saved:
                 title: "We'll tell you when a friend posts a time"
                 text: "Allow notifications to hear when a puzzler you follow adds a time. You can change it anytime in Push notifications."
+        faster_body: "%name% finished in %time% - ahead of your best %yours%"
+        faster_body_no_best: "%name% finished in %time%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -19628,6 +19652,7 @@ home_feed:
             wishlist: "Puzzles from your wishlist for sale or swap"
             events: "Round results of events"
             beat_your_time: "When someone gets faster than your best time on a puzzle"
+            beat_your_time_notification: "Also as a notification."
         pieces: "Piece counts"
         pieces_bucket:
             under_500: "Under 500"
@@ -19664,3 +19689,41 @@ home_feed:
         day: "%count% d"
         now: "now"
         delta_seconds: "%count% s"
+reactions:
+    applaud: "Applaud"
+    want: "Want it"
+    want_help: "Want it - adds the puzzle to your wishlist"
+    count_applause: "1 applause|%count% applause"
+    count_want: "1 wants this puzzle|%count% want this puzzle"
+    who_label: "See who applauded (%count%)"
+    who_title: "Applause"
+    who_more: "Show more"
+    who_empty: "Nobody to show here."
+    private_more: "and 1 private puzzler|and %count% private puzzlers"
+    added_wishlist: "Added to your wishlist"
+    removed_wishlist: "Removed from your wishlist"
+    undo: "Undo"
+    failed: "That didn't work - try again"
+    too_many: "Too many taps - try again in a minute"
+    sign_in: "Sign in to applaud"
+    sign_in_want: "Sign in to add it to your wishlist"
+share_card:
+    title: "Share your result"
+    share: "Share"
+    share_story: "Share to story"
+    save: "Save image"
+    copy_link: "Copy link"
+    copied: "Link copied"
+    back: "Back"
+    preview_alt: "Your finish of %puzzle%: %facts%"
+    text: "My finish of %puzzle% - MySpeedPuzzling"
+    failed: "Sharing didn't work - try Save image"
+    who_sees: "Your name, your picture and this result go out with the image."
+    pieces: "%count% pieces"
+    personal_best: "Personal best"
+    rank: "%rank% of %total%"
+    relax: "Relax"
+    with: "with %names%"
+og:
+    result_title: "%name%: %time% on %puzzle%"
+    result_title_relax: "%name% finished %puzzle%"

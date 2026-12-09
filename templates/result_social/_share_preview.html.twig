@@ -7,7 +7,7 @@
 {% set fact_words = [] %}
 {% if facts.seconds is not null %}{% set fact_words = fact_words|merge([facts.seconds|puzzlingTime]) %}{% else %}{% set fact_words = fact_words|merge(['share_card.relax'|trans]) %}{% endif %}
 {% if facts.personalBest %}{% set fact_words = fact_words|merge(['share_card.personal_best'|trans]) %}{% endif %}
-{% if facts.rank is not null %}{% set fact_words = fact_words|merge(['share_card.rank'|trans({'%rank%': facts.rank, '%total%': facts.total})|striptags]) %}{% endif %}
+{% if facts.rank is not null and facts.total is not null %}{% set fact_words = fact_words|merge([result_story_rank(facts.rank, facts.total)]) %}{% endif %}
 <div class="story-share-preview">
     <img src="{{ card_url }}" alt="{{ 'share_card.preview_alt'|trans({'%puzzle%': facts.puzzleName, '%facts%': fact_words|join(', ')}) }}"
          width="1080" height="1920" decoding="async" data-story-share-target="preview" data-action="load->story-share#previewLoaded">

@@ -9,7 +9,9 @@ use SpeedPuzzling\Web\Results\HomeFeed\FeedCard;
 use SpeedPuzzling\Web\Results\ResultSocial\ReactionCounts;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\ResultSocial\ResultStoryCardRenderer;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultStoryUrls;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -24,6 +26,8 @@ final class ResultSocialTwigExtension extends AbstractExtension
         readonly private ResultStoryUrls $resultStoryUrls,
         readonly private GetResultReactions $getResultReactions,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private ResultStoryCardRenderer $resultStoryCardRenderer,
+        readonly private RequestStack $requestStack,
     ) {
     }
 
@@ -66,6 +70,8 @@ final class ResultSocialTwigExtension extends AbstractExtension
             new TwigFunction('result_story_card_url', $this->resultStoryUrls->cardUrl(...)),
             new TwigFunction('result_story_share_url', $this->resultStoryUrls->sharePageUrl(...)),
             new TwigFunction('result_reaction_feed_counts', $this->feedCounts(...)),
+            // The story card's rank words, as drawn ("12th of 214")
+            new TwigFunction('result_story_rank', fn (int $rank, int $total): string => $this->resultStoryCardRenderer->rankText($rank, $total, $this->requestStack->getCurrentRequest()?->getLocale() ?? 'en')),
         ];
     }
 }

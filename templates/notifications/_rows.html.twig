@@ -588,7 +588,7 @@
                     {% else %}
                         {{ 'notifications.reactions.applause_anonymous'|trans({'%count%': notification.reactionApplause, '%puzzle%': puzzle_html})|raw }}
                     {% endif %}
-                    {%- if notification.reactionWant > 0 %}{{ 'notifications.reactions.and_want'|trans({'%count%': notification.reactionWant}) }}{% endif %}
+                    {%- if notification.reactionWant > 0 %} · {{ 'notifications.reactions.and_want'|trans({'%count%': notification.reactionWant}) }}{% endif %}
                 {% endif %}
             </td>
 

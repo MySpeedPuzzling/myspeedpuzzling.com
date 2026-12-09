@@ -258,7 +258,7 @@ readonly final class ResultStoryCardRenderer
         }
 
         if ($facts->rank !== null && $facts->total !== null) {
-            $pills[] = [$this->trans('share_card.rank', $locale, ['%rank%' => $facts->rank, '%total%' => $facts->total]), self::INK_DEFAULT];
+            $pills[] = [$this->rankText($facts->rank, $facts->total, $locale), self::INK_DEFAULT];
         }
 
         return $pills;
@@ -290,6 +290,19 @@ readonly final class ResultStoryCardRenderer
             PuzzledCardFonts::annotate($card, $text, PuzzledCardFonts::SEMIBOLD, $size, $ink, $x + $padding, $top + 43);
             $x += $width + 16;
         }
+    }
+
+    /**
+     * "12th of 214" in each locale's own pattern (share_card.rank, no translated suffix): the place as the locale writes
+     * an ordinal - en 12th, cs 12., fr 12e, es 12.º; de "Platz 12", ja "214人中12位" take the plain number
+     */
+    public function rankText(int $rank, int $total, string $locale): string
+    {
+        $place = in_array($locale, ['en', 'cs', 'fr', 'es'], true)
+            ? (string) (new \NumberFormatter($locale, \NumberFormatter::ORDINAL))->format($rank)
+            : (string) $rank;
+
+        return $this->trans('share_card.rank', $locale, ['%rank%' => $place, '%total%' => number_format($total, 0, '', ' ')]);
     }
 
     /**

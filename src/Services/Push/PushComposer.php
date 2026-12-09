@@ -283,7 +283,7 @@ final readonly class PushComposer
         };
 
         if ($n->reactionWant > 0) {
-            $text .= $this->trans('notifications.reactions.and_want', ['%count%' => $n->reactionWant]);
+            $text .= ' · ' . $this->trans('notifications.reactions.and_want', ['%count%' => $n->reactionWant]);
         }
 
         return $text;

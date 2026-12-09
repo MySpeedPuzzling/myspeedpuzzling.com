@@ -628,6 +628,15 @@
   "guest_link":
     "requested": "%player% さんが、一緒に解いた結果の「%guest%」はあなただと言っています。あなたですか？"
     "accepted": "%player% さんが「%guest%」であることを承認しました。一緒に解いた結果が相手の履歴にも加わりました。"
+  reactions:
+      applause_named_alone: "%name%さんが%puzzle%の完成に拍手しました"
+      applause_named: "%name%さんほか%count%人が%puzzle%の完成に拍手しました"
+      applause_anonymous: "%count%人のパズラーが%puzzle%の完成に拍手しました"
+      and_want: "%count%人がこのパズルをほしがっています"
+      want_only: "あなたの完成を見て%count%人のパズラーが%puzzle%をほしがっています"
+  faster:
+      text: "%name%さんが%puzzle%であなたより速く完成しました"
+      vs_yours: "あなたは%yours%"
 "claim_voucher":
   "title": "バウチャーを利用する"
   "intro": "バウチャーコードを入力して、メンバーシップの特典を受け取りましょう。"
@@ -1571,6 +1580,10 @@ competition_referees:
     "older_button": "以前の写真%count%枚を他の人に表示"
     "older_confirm": "以前の写真%count%枚を他の人に表示しますか？各結果でいつでもオフに戻せます。"
     "older_shown": "%count%件の結果の写真が他の人にも表示されるようになりました。"
+  in_app_notifications: "MySpeedPuzzling内"
+  notify_reactions: "自分の結果へのリアクション"
+  notify_faster: "自分より速いパズラー"
+  notify_faster_feed_help: "ホームのカードも非表示になります"
 "puzzle_name_display":
   "matched": "一致：%name%"
   "language_not_set": "言語未設定"
@@ -17520,6 +17533,9 @@ native_app:
             events: "イベントと結果"
             catalogue: "パズルカタログ"
             followed: "フォロー中のパズラー"
+            reactions: "拍手"
+            want: "ほしい"
+            faster: "あなたより速いパズラーがいました"
         categories:
             messages:
                 label: "メッセージ"
@@ -17539,6 +17555,12 @@ native_app:
             followed:
                 label: "フォロー中のパズラー"
                 help: "フォロー中のパズラーが追加するすべての結果 - 多くなることがあります"
+            reactions:
+                label: "リアクション"
+                help: "あなたの結果への拍手と「ほしい」"
+            faster:
+                label: "あなたより速いパズラー"
+                help: "あなたが完成したパズルを、あなたのベストより速く完成したパズラーがいたとき"
         settings:
             title: "プッシュ通知"
             intro: "スマートフォンに知らせる内容を選んでください。通知ページにはどちらにしてもすべて残ります。"
@@ -17577,6 +17599,8 @@ native_app:
             result_saved:
                 title: "フレンドがタイムを記録したらお知らせします"
                 text: "通知を許可すると、フォロー中のパズラーがタイムを追加したときにお知らせします。プッシュ通知の設定からいつでも変更できます。"
+        faster_body: "%name%さんが%time%で完成 - あなたのベスト%yours%より速い記録です"
+        faster_body_no_best: "%name%さんが%time%で完成"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -19336,6 +19360,7 @@ home_feed:
             wishlist: "ほしいものリストのパズルの販売・交換"
             events: "イベントのラウンド結果"
             beat_your_time: "誰かがあなたのベストタイムより速く完成したとき"
+            beat_your_time_notification: "通知でもお知らせします。"
         pieces: "ピース数"
         pieces_bucket:
             under_500: "500未満"
@@ -19372,3 +19397,41 @@ home_feed:
         day: "%count%日"
         now: "今"
         delta_seconds: "%count%秒"
+reactions:
+    applaud: "拍手する"
+    want: "ほしい"
+    want_help: "ほしい - このパズルをほしいものリストに追加"
+    count_applause: "拍手 %count%"
+    count_want: "%count%人がこのパズルをほしがっています"
+    who_label: "拍手した人 (%count%)"
+    who_title: "拍手"
+    who_more: "さらに表示"
+    who_empty: "表示できる人はいません。"
+    private_more: "ほか非公開のパズラー%count%人"
+    added_wishlist: "ほしいものリストに追加しました"
+    removed_wishlist: "ほしいものリストから外しました"
+    undo: "元に戻す"
+    failed: "うまくいきませんでした - もう一度お試しください"
+    too_many: "タップが多すぎます - 1分後にお試しください"
+    sign_in: "ログインして拍手する"
+    sign_in_want: "ログインしてほしいものリストに追加"
+share_card:
+    title: "結果をシェア"
+    share: "シェア"
+    share_story: "ストーリーでシェア"
+    save: "画像を保存"
+    copy_link: "リンクをコピー"
+    copied: "リンクをコピーしました"
+    back: "戻る"
+    preview_alt: "%puzzle%の完成記録: %facts%"
+    text: "%puzzle%を完成しました - MySpeedPuzzling"
+    failed: "シェアできませんでした - 画像を保存をお試しください"
+    who_sees: "画像と一緒に、あなたの名前・写真・この結果が共有されます。"
+    pieces: "%count%ピース"
+    personal_best: "自己ベスト"
+    rank: "%total%人中%rank%位"
+    relax: "リラックス"
+    with: "%names%と一緒に"
+og:
+    result_title: "%name%: %puzzle%を%time%で完成"
+    result_title_relax: "%name%が%puzzle%を完成"

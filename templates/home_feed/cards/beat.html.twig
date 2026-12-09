@@ -11,7 +11,7 @@
         {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: beat.puzzleId}) -}}
     </span>
     <header class="hf-card-head">
-        <div class="hf-people">{{ include('home_feed/_person.html.twig', {member: beat.player, size: 'sm'}) }}</div>
+        <div class="hf-people">{{ include('home_feed/_person.html.twig', {member: beat.player}) }}</div>
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: beat.occurredAt}) }}
             {{ include('home_feed/_menu.html.twig', {card: card, row: null, step: null, hide_name: null, open_url: path('puzzle_detail', {puzzleId: beat.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans, beat_event: beat.feedEventId}) }}

@@ -648,12 +648,13 @@ $hf-chips-fade: 28px;
     margin-bottom: .125rem;
 }
 
+// No clipping here: the avatar's flag sits on its corner, 4 px past it (_player_avatar.html.twig, as on the leaderboards)
+// - an `overflow: hidden` cut it. The names end in "…" by themselves
 .hf-people {
     display: flex;
     align-items: center;
     gap: .5rem;
     min-width: 0;
-    overflow: hidden;
 
     // A pair's second name gives way (ends in "…") before it could run into the time
     .hf-person + .hf-person {
@@ -667,7 +668,7 @@ $hf-chips-fade: 28px;
     flex: 0 0 auto;
     max-width: 100%;
     align-items: center;
-    gap: .375rem;
+    gap: .5rem;
     min-width: 0;
 }
 
@@ -771,11 +772,6 @@ $hf-chips-fade: 28px;
     color: $gray-900;
 }
 
-@include media-breakpoint-down(sm) {
-    .hf-context-country {
-        display: none;
-    }
-}
 
 .hf-beat-delta {
     color: $gray-900;

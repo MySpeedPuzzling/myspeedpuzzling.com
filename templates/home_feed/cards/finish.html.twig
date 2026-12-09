@@ -25,7 +25,7 @@
                 {% for member in row.members|slice(0, 3) %}{{ include('home_feed/_person.html.twig', {member: member, size: 'sm'}) }}{% endfor %}
                 {% if row.members|length > 3 %}<span class="hf-more-people">+{{ row.members|length - 3 }}</span>{% endif %}
             {% elseif row.actor is not null %}
-                {{ include('home_feed/_person.html.twig', {member: row.actor, size: 'sm'}) }}
+                {{ include('home_feed/_person.html.twig', {member: row.actor}) }}
             {% endif %}
             {# Why the card is here: the list puts own and followed cards first within an hour, so it says so #}
             {% set context = [] %}
@@ -34,12 +34,9 @@
                 {% set context = context|merge(['home_feed.context.you'|trans]) %}
             {% elseif card.reason == 'followed' %}
                 {% set context = context|merge(['home_feed.context.following'|trans]) %}
-            {% elseif row.actor is not null and not row.actor.isPrivate and row.actor.playerCountry is not null and row.members is empty %}
-                {% set context = context|merge([row.actor.playerCountry|upper|country_name]) %}
-                {% set country_only = context|length == 1 %}
             {% endif %}
-            {# A country alone is the first thing to go on a phone (the flag already says it); "You", "Following" stay #}
-            {% if context is not empty %}<span class="hf-context{{ country_only|default(false) ? ' hf-context-country' }}">{{ context|join(' · ') }}</span>{% endif %}
+            {# Never the country's name: the flag on the avatar says it (Jan, 2026-12-09) #}
+            {% if context is not empty %}<span class="hf-context">{{ context|join(' · ') }}</span>{% endif %}
         </div>
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}

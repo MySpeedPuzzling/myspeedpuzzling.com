@@ -5,7 +5,7 @@
     <span class="hf-row-thumb diff-corner-host">{{ lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio, hiDpiFilter: 'puzzle_medium') }}{{ include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) }}</span>
     <header class="hf-card-head">
         <div class="hf-people">
-            {% if row.actor is not null %}{{ include('home_feed/_person.html.twig', {member: row.actor, size: 'sm'}) }}{% endif %}
+            {% if row.actor is not null %}{{ include('home_feed/_person.html.twig', {member: row.actor}) }}{% endif %}
         </div>
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}

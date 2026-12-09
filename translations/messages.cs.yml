@@ -1760,7 +1760,6 @@ competition_referees:
       applause_named_alone: "%name% ti tleská za složení puzzle %puzzle%"
       applause_named: "%name% a %count% další ti tleskají za složení puzzle %puzzle%|%name% a %count% další ti tleskají za složení puzzle %puzzle%|%name% a %count% dalších ti tleská za složení puzzle %puzzle%"
       applause_anonymous: "%count% skládač ti tleská za složení puzzle %puzzle%|%count% skládači ti tleskají za složení puzzle %puzzle%|%count% skládačů ti tleská za složení puzzle %puzzle%"
-      and_want: "%count% skládač chce tohle puzzle|%count% skládači chtějí tohle puzzle|%count% skládačů chce tohle puzzle"
       want_only: "%count% skládač chce %puzzle% po tvém složení|%count% skládači chtějí %puzzle% po tvém složení|%count% skládačů chce %puzzle% po tvém složení"
   faster:
       text: "%name% – rychlejší než ty na %puzzle%"
@@ -3185,6 +3184,15 @@ recap_progress:
     <p>Fotky vašich výsledků vidíte jen vy a ostatní z daného výsledku, dokud u výsledku nezapnete „Ukázat ostatním“; v nastavení si můžete nechat přepínač u nových fotek předem zapnout, nebo ukázat všechny starší fotky najednou. Pak fotky vidí každý, kdo vidí výsledek – fotky soukromého profilu dál vidí jen ti, kdo profil vidět smí. Kdykoli to můžete zase vypnout; fotky, které z výsledku odstraníte, smažeme. Moderátoři MySpeedPuzzling vidí fotky výsledku, ukázané ostatním i neukázané, když kontrolují jeho čas nebo nahlášení. Kdokoli přihlášený může nahlásit název nebo popis galerie a zablokovat z ní jejího vlastníka; moderátoři MySpeedPuzzling pak mohou galerii skrýt a vidí ji pak už jen její vlastník.</p>
     <p>Fotky, které ukazujete ostatním, můžete sdílet ještě dvěma způsoby. <strong>Váš odkaz na fotky</strong> („Sdílet moje fotky“) ukazuje všechny a také každou fotku, kterou ostatním ukážete později. <strong>Galerie</strong> jsou výběry vašich vlastních složených puzzle, které si sami sestavíte; každá má název a popis a vidíte ji jen vy, nebo ji vidí lidé, které vyberete, kdokoli, kdo má její odkaz, nebo každý, kdo vidí váš profil – rozhodujete o tom u každé galerie zvlášť a kdykoli to můžete změnit. Odkaz nebo galerie ukazuje jen fotky, které ukazujete ostatním; fotky dvojice nebo týmu se řídí přepínačem daného výsledku a soukromím všech, kdo v něm jsou. Odkaz může otevřít kdokoli, kdo ho má – i lidé bez účtu – a může ho předat dál; se soukromým profilem sdílíte odkazem své jméno a profilový obrázek až po potvrzení upozornění. Sdílení můžete kdykoli zastavit nebo odkaz obnovit a starý odkaz hned přestane fungovat. Lidé, které pro galerii vyberete, ji najdou pod „Sdíleno s tebou“ a na vašem profilu; nikomu nepřijde upozornění, a pokud máte soukromý profil, otevřou ji, jen když jsou i na vašem seznamu lidí, kteří vidí váš profil. Stránky odkazů a galerií vyhledávače nikdy neindexují.</p>
     <p>Fotky na stránce „Fotky“ akce vidí každý, kdo vidí akci, i lidé bez účtu, a vyhledávače je nikdy neindexují. Jakmile je fotka odstraněna, smažeme ji z našeho úložiště a odkaz, který přestal fungovat, už svou stránku neotevře; kopie, kterou už někdo otevřel, mu může zůstat v prohlížeči a naše mezipaměť obrázků a náš poskytovatel sítě (Cloudflare) mohou fotku ještě doručit tomu, kdo má její přesnou adresu, dokud tato kopie nevyprší. Pokud svou fotku z Komunity smažete ve chvíli, kdy se posuzuje její nahlášení, zmizí všem okamžitě a soubor si ponecháme, dokud nahlášení nevyřešíme – pak ho smažeme.</p>
+    <h3 class="h5">Potlesk a sdílení výsledků</h3>
+    <ul>
+        <li>Když výsledku zatleskáte, uložíme váš potlesk: výsledek, váš účet a kdy jste tleskali.</li>
+        <li>Kdo výsledek vidí, vidí i to, kolikrát se mu tleskalo. Přihlášení hráči, kteří výsledek vidí, vidí i to, kdo tleskal: vaše jméno se tam a v upozornění majiteli výsledku zobrazí jen tehdy, když máte veřejný profil nebo jste jim dovolili vás vidět – jinak se jen započítáte – a nikdy hráči, který vás zablokoval.</li>
+        <li>Majitel výsledku se o potlesku dozví v upozorněních a, pokud používá push notifikace, i v telefonu; obojí lze vypnout v nastavení.</li>
+        <li>Potlesk můžete kdykoli vzít zpět. Je součástí stažení vašich dat a smaže se s vaším účtem nebo s výsledkem.</li>
+        <li>Když složíte puzzle rychleji, než je nejlepší čas jiných hráčů na tomto puzzle, až deset z nich může dostat upozornění s vaším jménem a časem – jen pokud máte veřejný profil a nevyřadili jste se z žebříčků. Tato upozornění si mohou vypnout.</li>
+        <li>Obrázek výsledku do příběhu vzniká, až když ho chcete sdílet, jen pro vaše vlastní veřejné výsledky a sdílet ho můžete jen vy. Na našich serverech ho uchováváme nejvýše 48 hodin.</li>
+    </ul>
     <h3 class="h5">Kontrola výsledků a žebříčky</h3>
     <ul>
         <li>Automatická kontrola porovnává každý čas s ostatními časy téhož hráče a s obtížností puzzle. Když čas vypadá chybně, posoudí ho moderátoři MySpeedPuzzling – zkušení hráči, které jsme jmenovali –, a to i u soukromého profilu. Pokud rozhodnou, že čas potřebuje ověření, nezapočítává se do žebříčků a statistik. Rozhoduje vždy člověk.</li>
@@ -3201,7 +3209,7 @@ recap_progress:
     <p>Když se stanete členem přes doporučovací odkaz nebo kód některého hráče, získává tento hráč podíl z vašich plateb za členství a na jeho profilu jste uvedeni mezi jeho podporovateli – s vaším jménem, pokud nemáte soukromý profil.</p>
     <p>Právním základem pro údaje v tomto bodě je plnění smlouvy – poskytování funkcí, které používáte, včetně galerií, odkazů na fotky a nahrávání fotek do akcí (čl. 6 odst. 1 písm. b) GDPR); u kontroly výsledků, souhrnů nahraných fotek, otevření konverzace administrátorem, bezpečnostních kopií smazaných výsledků, kopií e-mailů, jmen dalších lidí a uvedení doporučených členů mezi podporovateli náš oprávněný zájem na férových výsledcích, bezpečné komunitě a funkční, bezpečné službě (čl. 6 odst. 1 písm. f) GDPR). Proti tomu můžete vznést námitku (bod 17).</p>
     <p>Pokud máte jakékoliv dotazy k ochraně osobních údajů nebo si nejste jisti, zda je něco dostatečně srozumitelné, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Poslední aktualizace: 8. prosince 2026</small></em></p>
+    <p><em><small>Poslední aktualizace: 9. prosince 2026</small></em></p>
 
 "support":
   "meta":

@@ -46,8 +46,10 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
 
-- [ ] Privacy policy lines for reactions (Jan, D-legal): approve the draft in PR #706, then a follow-up commit adds them
-  to `privacy_policy.content_v2` in 6 locales; `FEED_REACTIONS=1` only after they are live
+- [x] Privacy policy lines for reactions (Jan, D-legal): in `privacy_policy.content_v2`, 6 locales, applause only
+  (phase doc "Follow-ups after the merge")
+- [ ] Remove ♡ "Want it" (Jan 2026-12-09, after the feedback round) together with the reactions redesign: the reaction,
+  `want_only` bell rows, the ♡ toggle, the push title `want`
 - [ ] Switch on (Jan): `FEED_REACTIONS=1` after trying it as admin on production (web, iOS, Android) - applaud between
   admin accounts, share a card to Instagram Stories from both apps
 - [ ] Build step 0, read-only on production before the switch-on: the "faster" fan-out over 7 days (receivers per

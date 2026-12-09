@@ -105,6 +105,11 @@ final class GetInsightsSoloResultsTest extends KernelTestCase
             "INSERT INTO puzzle_tag (puzzle_id, tag_key, score, uncertain, source, updated_at) VALUES (:puzzle, 'trait.dark', 0.9, false, 'analysis', " . TestClock::SQL_NOW . "), (:puzzle, 'theme.animals', 0.9, false, 'analysis', " . TestClock::SQL_NOW . "), (:puzzle, 'style.photo', 0.7, false, 'analysis', " . TestClock::SQL_NOW . ")",
             ['puzzle' => PuzzleFixture::PUZZLE_500_01],
         );
+        // An uncertain trait (the analysis' sources disagreed) is no trait
+        $this->connection->executeStatement(
+            "INSERT INTO puzzle_tag (puzzle_id, tag_key, score, uncertain, source, updated_at) VALUES (:puzzle, 'style.watercolour', 0.6, true, 'analysis', " . TestClock::SQL_NOW . ")",
+            ['puzzle' => PuzzleFixture::PUZZLE_500_01],
+        );
 
         $results = $this->query->forPlayer(PlayerFixture::PLAYER_REGULAR);
         $onShelf = 0;

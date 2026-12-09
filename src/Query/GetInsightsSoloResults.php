@@ -96,6 +96,8 @@ SELECT
         SELECT json_agg(t.tag_key ORDER BY t.tag_key)
         FROM puzzle_tag t
         WHERE t.puzzle_id = pst.puzzle_id AND t.tag_key IN (:tagKeys)
+            -- Never a tag the analysis assigned while its sources disagreed: a guess is no trait to rate the player on
+            AND t.uncertain = false
     ) AS image_tag_keys
 FROM puzzle_solving_time pst
 INNER JOIN puzzle p ON p.id = pst.puzzle_id

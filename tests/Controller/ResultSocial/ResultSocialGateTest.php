@@ -137,7 +137,7 @@ final class ResultSocialGateTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/result/' . self::OTHERS_TIME);
 
         self::assertResponseIsSuccessful();
-        self::assertSame($reactions ? 1 : 0, $crawler->filter('.rx-' . self::OTHERS_TIME . '.rx-w')->count());
+        self::assertCount($reactions ? 1 : 0, $crawler->filter('.rx-' . self::OTHERS_TIME . '.rx-w'));
     }
 
     #[DataProvider('provideFlagCombinations')]

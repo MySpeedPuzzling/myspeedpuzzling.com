@@ -14,7 +14,6 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
  * Reactions on results end to end (docs/features/home-feed/phase-3-reactions-share.md "Reactions: the rules",
@@ -40,7 +39,6 @@ final class ResultReactionsTest extends WebTestCase
 
         // The per-reactor notification limiter outlives the test (the cache is not rolled back)
         $limiter = self::getContainer()->get('limiter.reaction_notify_per_reactor');
-        assert($limiter instanceof RateLimiterFactoryInterface);
         foreach ([PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_PRIVATE, PlayerFixture::PLAYER_WITH_STRIPE] as $reactor) {
             $limiter->create(strtolower($reactor) . '|' . self::TIME)->reset();
         }
@@ -83,7 +81,7 @@ final class ResultReactionsTest extends WebTestCase
         $this->react(self::TIME, 'applause', true);
 
         self::assertSame(1, $this->notifications(self::OWNER, 'ResultReactions'));
-        self::assertSame(1, (int) $database->fetchOne("SELECT COUNT(*) FROM notification WHERE player_id = :owner AND type = 'ResultReactions' AND read_at IS NULL", ['owner' => self::OWNER]));
+        self::assertSame(1, self::int($database->fetchOne("SELECT COUNT(*) FROM notification WHERE player_id = :owner AND type = 'ResultReactions' AND read_at IS NULL", ['owner' => self::OWNER])));
     }
 
     public function testNobodyApplaudsTheirOwnResult(): void
@@ -279,9 +277,7 @@ final class ResultReactionsTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
 
         $this->browser->request('GET', '/en/result-reactions/counts?ids=' . self::TIME);
-        $counts = json_decode((string) $this->browser->getResponse()->getContent(), true);
-        self::assertIsArray($counts);
-        self::assertSame(1, $counts['counts'][self::TIME]['applause'] ?? null);
+        self::assertStringContainsString('"' . self::TIME . '":{"applause":1,', (string) $this->browser->getResponse()->getContent());
 
         $this->block(PlayerFixture::PLAYER_REGULAR, self::OWNER);
         self::ensureKernelShutdown();
@@ -333,12 +329,17 @@ final class ResultReactionsTest extends WebTestCase
 
     private function reactions(string $timeId, string $kind): int
     {
-        return (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM result_reaction WHERE solving_time_id = :time AND kind = :kind', ['time' => $timeId, 'kind' => $kind]);
+        return self::int(self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM result_reaction WHERE solving_time_id = :time AND kind = :kind', ['time' => $timeId, 'kind' => $kind]));
     }
 
     private function notifications(string $playerId, string $type): int
     {
-        return (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM notification WHERE player_id = :player AND type = :type', ['player' => $playerId, 'type' => $type]);
+        return self::int(self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM notification WHERE player_id = :player AND type = :type', ['player' => $playerId, 'type' => $type]));
+    }
+
+    private static function int(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : 0;
     }
 
     private function block(string $blocker, string $blocked): void

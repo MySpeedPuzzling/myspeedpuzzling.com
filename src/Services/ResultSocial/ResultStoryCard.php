@@ -12,10 +12,9 @@ use SpeedPuzzling\Web\Query\GetResultStoryFacts;
 use SpeedPuzzling\Web\Results\ResultSocial\ResultStoryFacts;
 use SpeedPuzzling\Web\Services\Card\CardCache;
 use SpeedPuzzling\Web\Value\CardKind;
+use Sentry\Tracing\SpanContext;
 
 use function Sentry\trace;
-
-use Sentry\Tracing\SpanContext;
 
 /**
  * A result's story card (docs/features/home-feed/phase-3-reactions-share.md "The story share card"): the public facts,

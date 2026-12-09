@@ -131,7 +131,8 @@ keep `$box-shadow-sm`. The site has no dark mode (only `analytics_studio.scss` a
 
 Jan's density rule (2026-12-09): **icon + count, tap to toggle, tap the count to see who; no big buttons.**
 
-**Placement on the finish card** ([D-row-place](#decisions)): at the right end of the existing pieces · brand line
+**Placement on the finish card** ([D-row-place](#decisions)) - *superseded after review: the row is the card's own
+footer line, see "As built"*: at the right end of the existing pieces · brand line
 (`.hf-puzzle-meta`), the proposal mockup's `.line2` / `.kudos { margin-left: auto }` place - **zero extra height**. The
 meta text shortens with an ellipsis first. Rendered at 320 and 390 px in all 6 locales in build step 4 **before** the
 rest of the UI is built. **"Fits" means**: every target at its full 44/48 px width, no wrap, and at least the piece

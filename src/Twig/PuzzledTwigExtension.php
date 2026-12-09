@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Twig;
 
-use SpeedPuzzling\Web\Services\Puzzled\PuzzledFeature;
+use SpeedPuzzling\Web\Query\IsHintDismissed;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledStoryAvailability;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\HintType;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * `puzzled_visible()` for templates that link to the viewer's Puzzled 2026 story (the menu row, the profile banner,
- * the homepage card): a link to a page that 404s for the viewer is never rendered. The controllers ask PuzzledFeature
- * directly.
+ * `puzzled_visible()` for templates that link to the viewer's Puzzled 2026 story (the menu row): the gate AND a year
+ * with a solve (PuzzledStoryAvailability) - a link to a page that 404s for the viewer, or that would only send them to
+ * the Hub, is never rendered. The controllers ask PuzzledFeature directly. `puzzled_entry_shown()`: the entry card on the Hub and the own profile - visible, and not hidden by the
+ * player with its × (HintType::Puzzled2026Entry); the menu row keeps `puzzled_visible()`.
  *
  * `puzzled_emblem(key)`: the public path of a personality's emblem, null when it ships without one (an emblem that
  * failed the image gate is cut, never shown broken - the slide draws a plain accent disc instead).
@@ -20,9 +23,10 @@ use Twig\TwigFunction;
 final class PuzzledTwigExtension extends AbstractExtension
 {
     public function __construct(
-        readonly private PuzzledFeature $puzzledFeature,
+        readonly private PuzzledStoryAvailability $puzzledStoryAvailability,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private string $puzzledEmblemDirectory,
+        readonly private IsHintDismissed $isHintDismissed,
     ) {
     }
 
@@ -33,13 +37,25 @@ final class PuzzledTwigExtension extends AbstractExtension
     {
         return [
             new TwigFunction('puzzled_visible', $this->isVisible(...)),
+            new TwigFunction('puzzled_entry_shown', $this->isEntryShown(...)),
             new TwigFunction('puzzled_emblem', $this->emblem(...)),
         ];
     }
 
     public function isVisible(): bool
     {
-        return $this->puzzledFeature->isVisibleTo($this->retrieveLoggedUserProfile->getProfile());
+        return $this->puzzledStoryAvailability->isStoryFor($this->retrieveLoggedUserProfile->getProfile());
+    }
+
+    public function isEntryShown(): bool
+    {
+        $profile = $this->retrieveLoggedUserProfile->getProfile();
+
+        if ($profile === null || $this->puzzledStoryAvailability->isStoryFor($profile) === false) {
+            return false;
+        }
+
+        return ($this->isHintDismissed)($profile->playerId, HintType::Puzzled2026Entry) === false;
     }
 
     public function emblem(string $personality): null|string

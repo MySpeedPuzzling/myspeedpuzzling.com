@@ -171,7 +171,7 @@ Every story starts with `intro` and ends with `share`; `community` comes right b
 | `last_piece` | full | a personality - the reveal |
 | `see_you` | short, single | "see you in 2027" instead of a personality (also full without one) |
 | `community` | all | the snapshot has pieces - pieces odometer, percentile, podium |
-| `invite` | community | an invitation to log a puzzle |
+| `invite` | community | an invitation to log a puzzle - reached by nobody since 2026-12-09 (no story without a solve) |
 | `share` | all | always |
 
 `together`: masked people are counted together ("… and 2 more puzzlers"); events are tickets, never with a day.
@@ -387,18 +387,32 @@ passed the badges' own gate (`tools/badge-art/qa.py`); the cards' outcome is rec
    every score ≥ 4; any score ≤ 2 is a hard fail.
 4. A few fix rounds, then the image is cut (a card variant → a simpler layout or none).
 
+## Who gets a story
+
+The gate (`PuzzledFeature::isVisibleTo()`) AND **a year with at least one solve** (`PuzzledStoryAvailability`,
+`HasYearInPuzzles` - one EXISTS over `YearRecapPersonResults::sqlOfPlayer()` with `is_solve`, the tier's own
+definition). Jan 2026-12-09: a year without a solve has nothing to tell, so it gets nothing - no menu row, no entry card,
+no announcement; the story URL (after the gate's 404) and an admin's `?as=` preview of such a player send to the Hub.
+Unfinished, suspicious and secret-puzzle results are no solve. The answer is kept per request (`ResetInterface`): the
+menu row asks on every page.
+
 ## Entry points and the announcement modal
 
-All behind `puzzled_visible()`:
+All behind `puzzled_visible()` (the gate AND a year with a solve):
 
-- **Menu row** "Puzzled 2026 - your year in puzzles" (`templates/_account_menu_items.html.twig`): the web avatar
-  dropdown, the apps' "You" page, an older shell's More page.
+- **Menu row** "Puzzled 2026 - your year in puzzles" (`templates/_account_menu_items.html.twig`, icon
+  `bi-calendar-heart`): the web avatar dropdown, the apps' "You" page, an older shell's More page. Never hidden.
 - **Card** `templates/puzzled/_entry_card.html.twig` on the **Hub** (the signed-in Home of web and apps) and on the
-  player's **own** profile. The marketing homepage has none.
+  player's **own** profile. The marketing homepage has none. The whole card is the year's colour: soft coral, plum and
+  indigo blobs drifting slowly like a lava lamp on navy (`_puzzled-entry.scss`; still with reduced motion; dim enough
+  that white text keeps 4.5:1), white text and chevron, the site's puzzle icon (Jan 2026-12-09: no sparkles - they
+  read as "AI"). The title is a stretched link. **×** hides the card for good for this player, on both places and every
+  device (`HintType::Puzzled2026Entry` through `dismiss-hint`; `puzzled_entry_shown()` = gate AND not hidden); its
+  label says where the story stays: the account menu.
 - **Announcement modal** "Your Puzzled 2026 is ready" (`AnnouncementModal::Puzzled2026`,
   `templates/modals/announcements/_puzzled_2026.html.twig`, `docs/features/announcement-modals.md`), **web only**.
   `Puzzled2026AnnouncementRule`: only when its own switch `PUZZLED_2026_ANNOUNCEMENT` is on **and**
-  `PuzzledFeature::isVisibleTo()` lets the viewer in; while off nothing is claimed. It does not check for 2026 results.
+  `PuzzledStoryAvailability::isStoryFor()` (the gate and a solve of the year); while off nothing is claimed.
 
 `PuzzledEntryPointsTest`: every entry point and the modal per flag/switch state and viewer.
 

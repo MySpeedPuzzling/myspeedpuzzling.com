@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledStoryAvailability;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\Puzzled\StoryPlan;
@@ -25,6 +26,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * signed-in player's own year - the URL carries no player. PuzzledFeature decides who gets it: while the flag is off
  * everybody but an admin gets a 404 - a guest too, so no sign-in redirect hints at the page (that is why there is no
  * #[IsGranted] here). Once the flag is on, a guest goes through the sign-in and back (LoginEntryPoint).
+ *
+ * A year without a solve has no story (PuzzledStoryAvailability, Jan 2026-12-09): after the gate, the player is sent to
+ * the Hub - so is an admin's preview of such a player, which shows what the player gets.
  *
  * `?as={code}`: an admin's read-only preview of another player's story (any tier while the feature is dark) - a 404
  * for everybody else, even with the flag on, before the code is even looked up. The page shows the "Admin preview"
@@ -46,6 +50,7 @@ final class PuzzledStoryController extends AbstractController
         readonly private PlayerRepository $playerRepository,
         readonly private GetPlayerProfile $getPlayerProfile,
         readonly private EnsureYearRecap $ensureYearRecap,
+        readonly private PuzzledStoryAvailability $puzzledStoryAvailability,
         readonly private GetYearRecap $getYearRecap,
         readonly private NameTagQrCode $qrCode,
     ) {
@@ -82,6 +87,11 @@ final class PuzzledStoryController extends AbstractController
             throw new NotFoundHttpException();
         }
 
+        // Only after the gate (a 404 above tells nothing): a year without a solve has no story - the Hub instead
+        if ($this->puzzledStoryAvailability->hasYear($viewer) === false) {
+            return $this->redirectToRoute('hub');
+        }
+
         return $this->story($viewer, false);
     }
 
@@ -95,8 +105,13 @@ final class PuzzledStoryController extends AbstractController
 
         // Case-insensitive like every code lookup; an unknown code is a 404 (PlayerNotFound)
         $player = $this->playerRepository->getByCode($code);
+        $owner = $this->getPlayerProfile->byId($player->id->toString());
 
-        return $this->story($this->getPlayerProfile->byId($player->id->toString()), true);
+        if ($this->puzzledStoryAvailability->hasYear($owner) === false) {
+            return $this->redirectToRoute('hub');
+        }
+
+        return $this->story($owner, true);
     }
 
     private function story(PlayerProfile $owner, bool $isAdminPreview): Response

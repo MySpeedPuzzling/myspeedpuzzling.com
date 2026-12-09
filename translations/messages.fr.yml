@@ -19073,6 +19073,7 @@ puzzled:
     entry:
         menu: "%name% - votre année puzzle"
         card: "Votre année puzzle en une courte histoire."
+        hide: "Masquer - tu retrouveras %name% dans ton menu"
     announcement:
         title: "Votre %name% est prêt"
         text: "Votre année puzzle racontée en une courte histoire. Prenez quelques minutes pour regarder en arrière."

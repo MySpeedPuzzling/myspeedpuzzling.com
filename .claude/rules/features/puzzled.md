@@ -71,11 +71,16 @@ the doc and this file when behaviour changes.
   is read; "Admin preview" bar, no share buttons, no phone QR). `private, no-store`, `noindex`.
 - `puzzled_card` `GET /{_locale}/puzzled/2026/card/{story|og}/{light|dark|colour|covers}/{version}.jpg`
   (`PuzzledCardController`), `noindex`; the style is signed.
+- **No solve of the year = no story** (`PuzzledStoryAvailability::isStoryFor()` = the gate AND `HasYearInPuzzles`,
+  memoized per request): `puzzled_visible()`, the announcement rule and the story controller (after the gate's 404,
+  own story and `?as=` → Hub) ask it. The community tier is reached by nobody (TODO: remove).
 - Entry points, all behind `puzzled_visible()`: the menu row in `templates/_account_menu_items.html.twig` (web
   dropdown, the apps' "You" page, an older shell's More page), `templates/puzzled/_entry_card.html.twig` on the Hub
-  and on the player's OWN profile only (`PuzzledEntryPointsTest`). Web links carry `data-turbo="false"`.
+  and on the player's OWN profile only (`PuzzledEntryPointsTest`). Web links carry `data-turbo="false"`. The card
+  asks `puzzled_entry_shown()` (the gate AND not hidden): × hides it for good per player (`HintType::Puzzled2026Entry`,
+  dismiss-hint); the menu row (icon `bi-calendar-heart`, never sparkles) always stays.
 - Announcement modal `AnnouncementModal::Puzzled2026` (web only): `Puzzled2026AnnouncementRule` = its own switch
-  `PUZZLED_2026_ANNOUNCEMENT` AND `PuzzledFeature::isVisibleTo()`. It does not check for 2026 results.
+  `PUZZLED_2026_ANNOUNCEMENT` AND `PuzzledStoryAvailability::isStoryFor()`.
 
 ## Data
 

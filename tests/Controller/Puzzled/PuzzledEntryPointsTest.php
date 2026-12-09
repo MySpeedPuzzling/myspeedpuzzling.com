@@ -76,12 +76,12 @@ final class PuzzledEntryPointsTest extends WebTestCase
         // Web: the avatar dropdown on any page, the Hub card, the own profile's banner
         $pages = [
             'web menu' => [self::ORDINARY_PAGE, [], '.navbar-avatar-toggle + .dropdown-menu a.dropdown-item[data-testid="menu-puzzled"]'],
-            'Hub card' => ['/en/hub', [], '[data-testid="puzzled-entry-hub"]'],
-            'Hub card in the app' => ['/en/hub', ['HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state', 'top-bar')], '[data-testid="puzzled-entry-hub"]'],
+            'Hub card' => ['/en/hub', [], '[data-testid="puzzled-entry-hub"] a.puzzled-entry__title'],
+            'Hub card in the app' => ['/en/hub', ['HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state', 'top-bar')], '[data-testid="puzzled-entry-hub"] a.puzzled-entry__title'],
         ];
 
         if ($player !== null) {
-            $pages['own profile banner'] = ['/en/player-profile/' . $player, [], '[data-testid="puzzled-entry-profile"]'];
+            $pages['own profile banner'] = ['/en/player-profile/' . $player, [], '[data-testid="puzzled-entry-profile"] a.puzzled-entry__title'];
             // The apps: the "You" page of a top-bar shell, the More page of an older one - tiles of the same list
             $pages['the apps\' "You" page'] = ['/native/en/you', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')], '[data-testid="native-you-account"] a.native-menu-tile[href="' . self::STORY_URL . '"]'];
             $pages['an older shell\'s More page'] = ['/native/en/more', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state')], 'a.native-menu-tile[href="' . self::STORY_URL . '"]'];
@@ -124,12 +124,12 @@ final class PuzzledEntryPointsTest extends WebTestCase
 
         // The story is a standalone page with its own assets: a Turbo visit would load it twice on the web
         $crawler = $browser->request('GET', '/en/hub');
-        self::assertSame('false', $crawler->filter('[data-testid="puzzled-entry-hub"]')->attr('data-turbo'));
+        self::assertSame('false', $crawler->filter('[data-testid="puzzled-entry-hub"] a.puzzled-entry__title')->attr('data-turbo'));
         self::assertSame('false', $crawler->filter('a[data-testid="menu-puzzled"]')->attr('data-turbo'));
 
         // The apps need the Turbo visit: the path configuration opens it as the full-screen story modal
         $crawler = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
-        self::assertNull($crawler->filter('[data-testid="puzzled-entry-hub"]')->attr('data-turbo'));
+        self::assertNull($crawler->filter('[data-testid="puzzled-entry-hub"] a.puzzled-entry__title')->attr('data-turbo'));
 
         // A tile of the apps carries the short name only
         $crawler = $browser->request('GET', '/native/en/you', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
@@ -140,6 +140,29 @@ final class PuzzledEntryPointsTest extends WebTestCase
         $crawler = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state', 'top-bar')]);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('a[href="' . self::STORY_URL . '"]'));
+    }
+
+    public function testHiddenCardStaysHiddenAndTheMenuKeepsTheStory(): void
+    {
+        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertCount(1, $crawler->filter('[data-testid="puzzled-entry-hub"] button.puzzled-entry__close'));
+
+        // × posts the hint (dismiss-hint) - hidden for good, on the Hub and the own profile, on every device
+        $browser->request('POST', '/en/dismiss-hint', ['type' => 'puzzled_2026_entry']);
+        self::assertResponseStatusCodeSame(204);
+
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-entry-hub"]'));
+        $crawler = $browser->request('GET', '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR);
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-entry-profile"]'));
+
+        // The story stays where the ×'s label says: the account menu
+        $crawler = $browser->request('GET', self::ORDINARY_PAGE);
+        self::assertCount(1, $crawler->filter('a.dropdown-item[data-testid="menu-puzzled"][href="' . self::STORY_URL . '"]'));
     }
 
     /**

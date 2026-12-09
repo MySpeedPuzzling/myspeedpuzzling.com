@@ -57,7 +57,8 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
         // + the viewer's going/follow rows, the permissions statement and the signed-in overhead (4)
         yield 'series, player' => [self::HARBOR, PlayerFixture::PLAYER_REGULAR, 9];
         // The same for an admin: the navbar's XP ring reads the viewer's own profile row (no query of its own)
-        yield 'series, organiser' => [self::HARBOR, PlayerFixture::PLAYER_ADMIN, 9];
+        // The organiser rows are an admin: + the Puzzled 2026 menu row's solve check (PuzzledStoryAvailability, 2026-12-09)
+        yield 'series, organiser' => [self::HARBOR, PlayerFixture::PLAYER_ADMIN, 10];
         // Nothing coming: no going counts
         yield 'series without editions, guest' => [self::SUMMIT, null, 2];
         yield 'series without editions, player' => [self::SUMMIT, PlayerFixture::PLAYER_REGULAR, 8];
@@ -68,12 +69,12 @@ final class DetailPagesQueryBudgetTest extends WebTestCase
         // "Were you there? Link my results" (LinkMyResultsEntry, one count over the viewer's own times; none for a guest
         // or an event that has not started - Hilltop below)
         yield 'edition, player' => [self::SEASON_ONE, PlayerFixture::PLAYER_REGULAR, 21];
-        yield 'edition, organiser' => [self::SEASON_ONE, PlayerFixture::PLAYER_ADMIN, 21];
+        yield 'edition, organiser' => [self::SEASON_ONE, PlayerFixture::PLAYER_ADMIN, 22];
         // Below the old wjpc-2024 page (16): round puzzles are no longer read a second time; the marketplace card's one.
         // Hilltop has a pairs round in person: a partner finder - its card's one statement for a signed-in player only
         yield 'event, guest' => [self::HILLTOP, null, 12];
         yield 'event, player' => [self::HILLTOP, PlayerFixture::PLAYER_REGULAR, 20];
-        yield 'event, organiser' => [self::HILLTOP, PlayerFixture::PLAYER_ADMIN, 20];
+        yield 'event, organiser' => [self::HILLTOP, PlayerFixture::PLAYER_ADMIN, 21];
     }
 
     #[DataProvider('providePages')]

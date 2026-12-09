@@ -287,7 +287,8 @@ final class PuzzledCardFonts
      * The text broken into lines no wider than $maxWidth, at most $maxLines - the last one then ends with an ellipsis.
      * Breaks at spaces (and after a hyphen); Japanese and Chinese between characters, following kinsoku: no line starts
      * with small kana, ー or closing punctuation, none ends with opening punctuation. Two lines are balanced - the break
-     * that makes them most even, so no word is left alone on the second line.
+     * that makes them most even, so no word is left alone on the second line - nor one short word alone on the first
+     * (then even after a glue word of four letters or more).
      *
      * @return list<string>
      */
@@ -442,9 +443,32 @@ final class PuzzledCardFonts
                 }
             }
 
-            if ($best !== null) {
-                return $best;
+            if ($best === null) {
+                continue;
             }
+
+            // One short word alone on the first line ("Teil | eines Puzzlejahres"): a break after a longer glue word
+            // ("Teil eines | Puzzlejahres") when that is clearly more even
+            if ($allowed === $breaks && str_contains($best[0], ' ') === false && self::width($best[0], $weight, $size) < 0.5 * $bestWidth) {
+                foreach ($loose as $break) {
+                    $first = $slice(0, $break);
+                    $second = $slice($break, $count);
+                    $glue = self::wordBefore($characters, $characters[$break - 1] === ' ' ? $break - 1 : $break);
+
+                    if (mb_strlen($glue) < 4 || $fits($first) === false || $fits($second) === false) {
+                        continue;
+                    }
+
+                    $width = max(self::width($first, $weight, $size), self::width($second, $weight, $size));
+
+                    if ($width < $bestWidth * 0.85) {
+                        $best = [$first, $second];
+                        $bestWidth = $width;
+                    }
+                }
+            }
+
+            return $best;
         }
 
         return $lines;

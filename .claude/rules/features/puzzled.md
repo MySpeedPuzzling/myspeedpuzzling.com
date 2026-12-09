@@ -132,8 +132,9 @@ the doc and this file when behaviour changes.
   covers = "From my puzzles", the default; backgrounds `PuzzledCardBackdrop`; covers without a readable picture is
   drawn as light). Variants `PuzzledCardVariant`: Story 1080×1920 (Instagram's bars - top 250 px, bottom 340 px,
   `SAFE_TOP`/`SAFE_BOTTOM` - hold only background, JPEG ≤ `STORY_MAX_BYTES`) and og 1200×630 JPEG ≤ `OG_MAX_BYTES` (no page links it yet). Contrast ≥
-  4.5:1 except white on the Colour style's coral (≥ 3:1, large text's floor, `COLOUR_CONTRAST`; so SemiBold or heavier
-  there), texts never leave their box
+  4.5:1 except large bold white text (Bold+, ≥ 32 px) on the Colour style's light top (≥ 3:1, `COLOUR_CONTRAST`);
+  From my puzzles is a mesh of the covers' colours, each dark enough for white (`PuzzledCardBackdrop::palette()`);
+  og texts ≥ 30 px (`OG_MIN_TEXT`), texts never leave their box
   (`PuzzledCardRendererTest`). The puzzle icon is `PUZZLE_ICON`, pinned to `templates/_puzzle_icon.html.twig`.
 - **Bump `PuzzledCardRenderer::VERSION`** when the drawing changes - the card version (`PuzzledCards::versionOf()`, a
   hash of everything drawn incl. the emblem file) changes the URL; a URL's bytes never change.

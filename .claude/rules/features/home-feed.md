@@ -15,6 +15,10 @@ paths:
   - "src/**/*FeedPlayer*"
   - "src/**/MarkFeedSeen*"
   - "src/**/GetBeatYourTime.php"
+  - "src/**/GetFeedViewerSets.php"
+  - "src/**/*FeedDailyStat*"
+  - "src/**/*FeedStats*"
+  - "src/**/ReweighFeedEvents*"
   - "src/**/*BeatenTime*"
   - "src/**/*FeedRefresh*"
   - "src/**/*FeedHidden*"
@@ -31,8 +35,9 @@ paths:
 # Home feed (Home as the catch-up feed)
 
 Loaded when you touch the feed's code, templates, assets or docs. Design of record:
-`docs/features/home-feed/phase-2-feed.md` (plan, decisions D1-D22 and the design decisions, "As built"); master plan
-`docs/features/home-feed/README.md`. Update both when behaviour changes.
+`docs/features/home-feed/phase-2-feed.md` (plan, decisions D1-D22 and the design decisions, "As built"); the All
+chip's ranking `docs/features/home-feed/ranking.md`; master plan `docs/features/home-feed/README.md`. Update them when
+behaviour changes.
 
 - **Ships dark** behind `HOME_FEED` (`HomeFeedFeature::isVisible()` = admins, or the flag on; feature_flags.md). Off:
   `hub` renders today's `hub.html.twig` statement for statement; every `hub_feed_*` route 404s (`HomeFeedGateTest` reads
@@ -57,17 +62,31 @@ Loaded when you touch the feed's code, templates, assets or docs. Design of reco
   `ResultPhotosVisibility`, the marketplace's listing rule + private-to-viewer and marketplace-banned sellers out, the
   feed mutes (`feed_settings.hidden_player_ids`). Guards: `HomeFeedCanaryTest` (blocked, private, needs verification,
   Hidden players list) - **add a new feed surface there**.
-- **Assembly** (`FeedAssembler`, PHP only): All's last 24 h in whole hours - own/followed and rare (weight 3) cards
-  always, then ≤ 2 best, ≤ 1 busy player or puzzle group (≥ 3 people, a pair = 2), exactly one "N more" (a weak finish
-  never gets its own card); then one earlier local day per page (`highlightsOnly`, ≤ 12 cards); other chips one card a
-  row, 25 a page (Following scans 30 days). One caught-up marker (seen within 24 h: there; else at 24 h), settled once across pages (`seen=done`); it marks where
+- **Ranking "Balanced"** (Jan 2026-12-09, `ranking.md`): All's last 24 h are planned by `FeedPlanner` (PHP only, no
+  clock) with `FeedScore` (S = notable + photo + min(you, 60) + novelty, ≥ 25; no stored score - weights are code).
+  Units = absolute 2-hour UTC blocks × part (new since the seen mark / seen); multi-row cards never cross one. Own and
+  followed always (session 3+ = busy card, lift 120 min), rare always (one player's in a block = streak via the busy
+  card, lift 60), one new puzzler's first result per block (`first_result` fact, public only, takes an hour slot), the
+  hour's best of everyone in 1-3 slots by volume with penalties (lift 20), per unit one busy/group + one "N more".
+  `FeedPlan::order()`: part first, then moment + lift, then the diversity pass. A lift is minutes, never decay.
+- **Pages**: `GetHomeFeedRows::candidates()` (the window's narrow rows, same `conditions()`) + `GetFeedViewerSets`
+  (viewer's puzzles + best solo time, partners, wishlist, collection; live) → plan → `pageRead()` of the page's time
+  range only. The window is anchored at the page mark (uuid7, `fe.id <= mark`); the cursor carries the block edge +
+  mark (`FeedCursor::$pageMark`), a page = whole blocks until 25 cards or 400 rows: no row twice or skipped. No cache
+  for a signed-in viewer. Then one earlier local day per page (`FeedAssembler::earlierDay()`, `highlightsOnly`,
+  ≤ 12 cards); other chips one card a row, 25 a page (Following scans 30 days). One caught-up marker (between the
+  parts; else at 24 h), settled once across pages (`seen=done`); it marks where
   the part seen before this visit starts and only moves with that mark. Nothing after the mark (own rows aside) =
   "Nothing new since your last visit" instead of the "Since" line, no marker, `seen=done` for every later read (the pill
   never puts a marker under the cards it brings). The seen beacon goes after 2 s with the top in view (and on leaving if
   the top moved). "↑ N new"
-  counts rows written after the read mark (uuid7 in the top cursor), never by moment. A guest's rows: 30 s
-  `HomeFeedGuestCache`. Beat your
-  time (`GetBeatYourTime`, overtakes only, solo, 7 days, ≤ 3 + "N more") on the first All page.
+  counts rows written after the read mark (uuid7 in the top cursor), never by moment; a tap plans only those rows and
+  prepends them as a block of their own (the list below never changes). A guest's window rows: 30 s
+  `HomeFeedGuestCache`. Beat your time (`GetBeatYourTime`, overtakes only, solo, 7 days, ≤ 3 + "N more", driven from
+  the results tracked in 7 days - `GetBeatYourTimeTest` pins parity) on the first All page. Cards: "You: 41:12"
+  (`extra.viewer_seconds`), "New puzzler · first puzzle logged". Counters `feed_daily_stats` (no player id; Redis
+  per request via `FeedStatsRecorder`, daily `myspeedpuzzling:feed:snapshot-stats`); read-only
+  `myspeedpuzzling:feed:replay` (replay / `--viewer --time`). `FeedWeight` changes need `myspeedpuzzling:feed:reweigh`.
 - **Settings** `feed_settings` (`FeedSettings`, one row per player on the first change): Finishes from, kind switches
   (`FeedCardKind` - only kinds that exist are listed: no dead controls), piece buckets, hidden players, dismissed beat
   cards, seen mark (forward only), `settings_version`. Every change is a `ChangeFeedSetting` (autosave, "Show fewer",

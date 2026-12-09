@@ -75,7 +75,8 @@ final class FeedPlannerTest extends TestCase
             }
 
             if ($page['more']) {
-                self::assertGreaterThanOrEqual(25, count($page['cards']));
+                $pageRows = array_sum(array_map(static fn (FeedPlannedCard $card): int => count($card->rowIds), $page['cards']));
+                self::assertTrue(count($page['cards']) >= 25 || $pageRows >= FeedPlan::MAX_ROWS_PER_PAGE, 'A page ended before its budget');
                 self::assertSame(0, $page['bottom']->getTimestamp() % FeedPlanner::BLOCK_SECONDS, 'A page ends at a 2-hour block edge');
             }
 

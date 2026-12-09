@@ -1,0 +1,170 @@
+# Home feed ranking: "Balanced"
+
+The All chip of Home's feed (`HOME_FEED`, still dark: admins only) picks and orders its cards with a score, and keeps
+the order tied to time. Jan chose variant **B · Balanced** on 2026-12-09 from the proposal "A smarter Home feed that
+stays in time order" (measurements on 30 days of production, a replay of 5-8 December through three variants, the
+cost of every statement). Following, Photos, Records, Market and Events stay in plain time order: a chip is a filter,
+and filters do not reorder.
+
+## Jan's decisions (2026-12-09)
+
+1. **Variant B · Balanced.**
+2. **Lifts:** up to 2 h for the viewer's own finishes and people they follow, 1 h for records and milestones, 20 min for
+   everything else. A fixed number of minutes, never a score that decays with the clock: reloads and pages never
+   reshuffle.
+3. **The viewer's own time** on cards of puzzles they solved: "You: 41:12" - the compact time, the fact style
+   (`result-fact`), no faster/slower words. Not on their own cards.
+4. **A card for a new puzzler's first result:** public profiles only, at most one per 2 hours.
+5. **Weight re-tune:** "beat own time by ≥ 10 %" moves from weight 2 to 1; the stored rows re-weighed once
+   (`myspeedpuzzling:feed:reweigh`).
+6. **Leftovers per 2-hour block:** 12 "N more" cards a day instead of 24.
+7. **No feed cache for signed-in players**, as long as a fresh first page renders fast; infinite scroll asks for the
+   next page early and never jumps. The "Someone beat your time" statement rewritten (its cost was most of the page's).
+8. **`feed_daily_stats`:** aggregate counters, no player ids.
+
+## The score (`FeedScore`)
+
+Worked out when the feed is read, from the facts stored on the row and the viewer's own lists. No score is stored, so
+a weight is a code change, never a backfill.
+
+    S = N notable + P photo + min(R you, 60) + V novelty      a card of its own needs S ≥ 25 (after the penalties)
+
+| N - notable (facts) | points | R - you | points |
+|---|---|---|---|
+| Puzzle record (≥ 10 solvers) | 60 | Puzzled with you (a pair/team partner, not hidden) | 30 |
+| Milestone (50th… puzzle, 100k… pieces) | 50 | You solved this puzzle | 15 |
+| First 1000+ ever | 40 | On your wishlist / in your collection | 15 / 8 |
+| Personal best on the piece count | 25 + gain % (≤ 15) | Your country (a country with ≥ 10 % of all finishes) | 8 (3) |
+| Top 3 with ≥ 10 solvers | 25 / 20 / 15 | Within your usual piece counts (p10-p90) | 4 |
+| Top 10 % with ≥ 20 solvers | 12 | **V - novelty** | |
+| Brand count 50+ / 10, 25 | 20 / 8 | A rarely seen country (< 1 finish a day, 30 days) | 10 |
+| Beat own time by ≥ 10 % | 10 | A new puzzler's first result (choosing among them) | 25 |
+| At an event | 8 | **P** - a finish photo shown to the viewer | 15 |
+| 2000+ / 1000+ pieces | 8 / 4 | | |
+| First try | +3, only next to another fact | | |
+
+- R is capped at 60 and is 0 for a masked actor (no "Puzzled with you" can name anybody). Follower counts and
+  reactions are never inputs.
+- A switched-off kind (Records, Milestones, Finish photos) earns nothing, as `FeedScore::effectiveWeight()` (the old
+  `FeedAssembler::effectiveWeight()`, which now delegates to it).
+- The country baseline (`FeedCountryBaseline`): `community_scope_stats.solves30d` per country (the 15-minute community
+  cron; it counts imports too, close enough for a flag), an hour in `home_feed_baseline_cache`.
+
+## The plan (`FeedPlanner`, `FeedPlan`)
+
+PHP only, no SQL and no clock: the same rows and context always give the same plan.
+
+- **Units.** Every row belongs to one absolute 2-hour UTC block and one part: new since the seen mark, or seen before
+  (no seen mark = one part). Every multi-row card is cut at both edges.
+- **In this order, newest hour first:**
+  1. own and followed finishes - always a card; a session of 3+ (gaps under 45 min) in one unit is one busy card;
+     lift 120;
+  2. rare moments (stored weight 3 after the switches: a record of ≥ 10, a milestone, a first 1000+) - always a card;
+     one player's rare rows in one unit are one streak (rendered by the busy card); lift 60;
+  3. one new puzzler's first result per block (the best by score), taking one of its hour's slots; lift 20;
+  4. the best of everyone per UTC hour: 1 slot (< 40 rows in the hour), 2 (< 90), 3 (90+), greedy by S minus the
+     penalties - −30 per earlier card of the player in the window, at most 2 such cards a player, −15 when the puzzle
+     already has a card in the block, −40 when the player's session (3+) already has one; S ≥ 25; lift 20;
+  5. per unit the leftovers: one busy player (3+ rows, public) or else one puzzle group (3+ people, a pair counts 2),
+     then one "N more" with the rest. Lift 0.
+  Wishlist listings and round results in All are cards of their own (lift 0).
+- **Order** (`FeedPlan::order()`): split first - the new part, then the seen part; each by moment + lift (ties: newer,
+  a finish before a group, the row id); then the diversity pass - never three cards of one player in a row, never two
+  of one puzzle side by side: swap with the next card that fits, at most 3 places down, never across the part.
+- **Pages** (`FeedPlan::page()`): whole blocks until the page holds 25 cards or 400 rows (a busy evening's groups
+  inline every leftover; at least one block). The page ends at a block edge.
+
+## Reading it (`HomeFeedReader`)
+
+- **The page mark.** The first All page makes a uuid7 just before reading; the window is the 24 hours up to its moment
+  (or the clock's, if earlier - tests freeze the clock) with `fe.id <= mark`. The next page's cursor
+  (`FeedCursor`, "moment|id|mark") carries the block edge where the page ended and the mark, so every page plans exactly
+  the same rows and takes the blocks under its edge: **no row twice, none skipped**. A row written after the mark is
+  only ever in "↑ N new". A cursor without a mark is an earlier day (or a tab from before the ranking: planned again
+  from a fresh mark, under its moment). A mark older than a week or no uuid7 → a fresh one.
+- **Statements on the first signed-in page:** settings, the window's rows (`GetHomeFeedRows::candidates()` - the same
+  `conditions()` as every feed read, narrow columns, ≤ 5,000 rows), the viewer's lists (`GetFeedViewerSets`, one
+  `UNION ALL`, live), the page's rows in full (`pageRead()` over the page's time range, live - privacy is checked again
+  there, a row gone since drops out of its card), "Since your last visit", beat your time. `HomeFeedActionsTest` pins
+  11 for the whole signed-in Home. A guest's window rows share the 30-second everyone layer (with the mark they were
+  read with); the page's rows are read live. Nothing else is cached for a signed-in viewer (decision 7).
+- **The caught-up marker** sits between the two parts (`placeSeenMarker()` finds the first card of the seen part);
+  "Nothing new since your last visit" is decided on the window's rows, as before.
+- **"↑ N new"** (`newerPage()`): the rows written after the top mark, planned on their own (one part, every block) and
+  put on top by `home_feed_controller.js` (prepend) - the list below keeps its DOM. Every counted row is in the block
+  exactly once: a card, its block's group or its own "N more". Card ids are the first row's feed_event id
+  (`feed-card-` / `feed-busy-` / `feed-group-` / `feed-more-`), unique because every row is in one card.
+- **Cards:** `FeedCard::$extra['viewer_seconds']` on a finish card of somebody else on a puzzle the viewer has a solo
+  time on → "You: 41:12" (`home_feed.fact.your_time`, `home_feed_delta()`); `FeedFacts::$firstResult` on a public
+  actor → "New puzzler · first puzzle logged" (`home_feed.fact.first_result`); a group's time span is its 2-hour block
+  (`extra.span`). Own and followed busy cards have no "Show fewer" / "Hide".
+- **Infinite scroll:** the next page is asked for 1.5 screens ahead (the observer's `rootMargin`); its place
+  (`.hf-next`, 112 px) is held from the start and the skeleton fades in after 300 ms - no pop, no jump.
+
+## Write side
+
+- `FeedFacts::$firstResult` (`first_result`): the actor's first result ever (`FeedFactsCalculator`, nth = 1). Rows
+  written before 2026-12-09 never carry it: the 24 h window fills itself within a day.
+- `FeedWeight`: "beat own time by ≥ 10 %" alone is weight 1. `myspeedpuzzling:feed:reweigh [--days=90]` dispatches
+  `ReweighFeedEvents` (not routed): the stored weights recomputed with `FeedWeight::of()` a UTC day at a time, only
+  changed rows written (a documented bulk UPDATE), idempotent.
+
+## "Someone beat your time" (`GetBeatYourTime`)
+
+Driven from the window: the results tracked in the last 7 days (the `tracked_at` index) on puzzles the viewer has a
+solo time on, each with its feed row, then the viewer's earlier times by a hash join. Every fragment as before
+(public actor, not secret, not hidden, not muted, not dismissed, not opted out, solo / timed / not needing
+verification / finished / no relay). `GetBeatYourTimeTest` pins it to the statement before (kept in the test) for
+every fixture viewer, with blocks, mutes and dismissals.
+
+## How we'll know (`feed_daily_stats`)
+
+- Table `feed_daily_stats` (`FeedDailyStat`): `day`, `platform` (web / ios / android), `chip` (or `any`), `metric`,
+  `count`; unique (day, platform, chip, metric). **No player id, no per-person row**; kept forever.
+- Metrics: `page_1` … `page_7`, `page_8_plus` (pages read by number - the `?page=` of the next-page URL, never in the
+  cursor), `caught_up` (the marker reached), `chip_view`, `card_<type>` and `card_finish_<reason>` (cards shown),
+  `visit_guest` / `visit_first` / `visit_back_1h` / `_1d` / `_7d` / `_later` (first All page by the seen mark's
+  age), `new_pill_tap`, `show_fewer`, `hide_player`.
+- Counted per request into `FeedStatsRecorder` (ResetInterface), written after the response by `FeedStatsSubscriber`:
+  one Redis pipeline on `redis-state` (`RedisFeedStatsCounter`, hash `feed_stats:{Ymd}`, kept 3 days). Copied daily by
+  `myspeedpuzzling:feed:snapshot-stats [--days=2]` (`SnapshotFeedStats`, not routed) - a GREATEST upsert, idempotent.
+  Cron on lily: `57 2 * * *`.
+- Return visits over weeks stay in `player_activity_day` (D1/D7 before and after the flag).
+
+## Replay and timing (`myspeedpuzzling:feed:replay`)
+
+Read-only, no message. `--days=7`: the plan of each of the last full UTC days for a guest with the default settings -
+cards per 24 h, kinds, the largest jump, the longest run of one player, planning time. `--viewer=<id> --time=25`: the
+first page built 25 times for that player (no Twig) with p50/p90 of the whole and of its statements.
+
+## Tests
+
+`FeedScoreTest` (each weight, first try alone = 0, a bare rank 1 = 0, R capped and silent for a masked actor, big and
+rare countries, the switches), `FeedPlannerTest` (a replayed day at production's hourly volume: no clock, every row once
+over the pages, pages at block edges, lifts bounded, nothing crosses the seen mark, diversity, binge → busy, records →
+streak, a session cut at the mark, slots by volume, one "N more" per block, one new puzzler per block, 60-120 cards),
+`HomeFeedRankingTest` (pages 1..n are the day once; a row written between pages only in "↑ N new", which holds exactly
+it; "You: 41:12" and the new puzzler in the HTML), `GetBeatYourTimeTest` (parity), `HomeFeedStatsTest`,
+`HomeFeedWritersTest` (first_result, the reweigh), `FeedWeightTest`, `FeedCursorTest` (the page mark),
+`FeedReplayConsoleCommandTest`. The canaries (`HomeFeedCanaryTest`, blocklist, private profiles) run the planned pages.
+
+## Replay of production (2026-12-09)
+
+The PHP planner over the four replayed days (5-8 December, hashed rows of the proposal; the new-puzzler signal
+approximated as a newcomer's first row in the window, like `sim.py`):
+
+| viewer | Sat | Sun | Mon | Tue | largest jump | longest same-player run |
+|---|---|---|---|---|---|---|
+| guest | 101 | 101 | 82 | 84 | 59 min | 2 |
+| newcomer (follows nobody) | 101 | 102 | 83 | 84 | 116 min (own) | 2 |
+| typical (DE, follows 5) | 107 | 108 | 88 | 87 | 119 min (followed) | 2 |
+| heavy (US, follows 29) | 115 | 108 | 89 | 87 | 119 min | 2 |
+
+Planning took 4-11 ms per 24 h in a development container. The feed as built gave 113-145.
+
+## Not built (docs/TODO.md "Home feed ranking")
+
+Lazy group frames (`hub_feed_group`), reason chips and "Why am I seeing this?", a dedicated streak card ("Noah set 3
+puzzle records today" - the busy card shows it now) and a "New · since 20:41" label over the "↑ N new" block, earlier
+days picked by score (still by weight), the per-actor caps of the new block seeded from the list, the admin-only
+`?feed_rank=` comparison, the mutual-follow ordering.

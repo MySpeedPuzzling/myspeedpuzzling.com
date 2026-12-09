@@ -330,8 +330,9 @@ final class HomeFeedActionsTest extends WebTestCase
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
-        // today's signed-in Home + settings, rows, beat your time, since
-        $this->assertQueryCountAtMost($browser, 14, 'Home with the feed, signed in');
+        // today's signed-in Home + settings, the window's rows, the viewer's lists, the page's rows, beat your time,
+        // since (the ranking, docs/features/home-feed/ranking.md: 11 measured)
+        $this->assertQueryCountAtMost($browser, 11, 'Home with the feed, signed in');
 
         $this->startCountingQueries($browser);
         $browser->request('GET', '/en/hub/feed?chip=market');

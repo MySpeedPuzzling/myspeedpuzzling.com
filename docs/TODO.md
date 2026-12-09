@@ -15,7 +15,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] System cards: new puzzles, events this weekend + the "Live now" line, day in numbers, their discovery cards (D10,
   D22) - not built; their Customize switches are not shown until they are
 - [ ] Seller group card on the Market chip; busy player over 6 hours (v1: within the hour)
-- [ ] The beat query's 5 min cache; a signed-in viewer's rows are read live (only a guest's rows are cached, 30 s)
+- [x] The beat query: rewritten instead of cached (4-12 ms on production, `ranking.md`); a signed-in viewer's rows are
+  read live (Jan 2026-12-09: no feed cache for signed-in players)
 - [ ] The round results card's podium (v1: event, round, number of results)
 - [ ] Desktop right rail: "This weekend: N events · N online" and "Trending puzzles" (from GetPopularPuzzles' chart),
   each cached 5 min - v1 shows "Today in the community" only
@@ -27,7 +28,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Phone web: Customize as a bottom offcanvas instead of the site modal; a no-JS save of the switches
 - [ ] "Since" words by the viewer's time zone (last night / this morning) - v1 says "Since your last visit"; the seen
   beacon's 5-minute throttle
-- [ ] Production measurement of the weights and the 60-120 cards a day (build step 0), `EXPLAIN` on a synthetic 150k log
+- [x] Production measurement of the weights and the 60-120 cards a day (build step 0) - `ranking.md` (replay 82-115)
+- [ ] `EXPLAIN` on a synthetic 150k log
 - [ ] The shared personal-best SQL builder with `PlayerMomentDetector` and a parity test
 - [ ] Me → Settings row "Customize feed" (after the navigation phase #688)
 - [ ] The "new achievement released" card; the M3 bottom sheet for Customize on Android if the walk asks for it
@@ -86,6 +88,16 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Live video (LiveKit) participant names follow the setting.
 - [ ] JSON surfaces (competitor state, standings JSON, studio) carry the shortened name but not the linked profile's name - add it if a client asks.
 - [ ] **Privacy, older than this feature:** the event page's who's-going list (`GetCompetitionParticipants::getConnectedParticipants()`, `templates/components/CompetitionParticipants.html.twig`) shows a linked private player's profile name and link to everybody - only her numbers are masked, while `docs/features/private-profile-allow-list.md` §2.3 lists "competition participant lists" among what only friends see. Decide with Jan; `ParticipantNamesCanaryTest` exempts that page from its "Jane Smith" check until then.
+
+## Home feed ranking (`docs/features/home-feed/ranking.md`, 2026-12-09)
+
+- [ ] A streak card of its own ("Noah set 3 puzzle records today") - v1 shows a streak through the busy card
+- [ ] A small "New · since 20:41" label over the block "↑ N new" puts on top; the new block's per-player caps seeded
+  from the list below
+- [ ] Group and "N more" contents as lazy frames on open (`hub_feed_group`), reason chips, "Why am I seeing this?" in ⋯
+- [ ] Earlier days' highlights picked by `FeedScore` (v1: by weight)
+- [ ] Admin-only `?feed_rank=fresh|balanced` comparison; mutual follows as an ordering signal
+- [ ] Two weeks of `feed_daily_stats` before any weight changes; a look at the numbers after the switch-on
 
 ## Home feed + Community (`docs/features/home-feed/README.md`, decided 2026-12-08)
 

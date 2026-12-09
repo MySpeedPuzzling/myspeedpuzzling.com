@@ -15,6 +15,9 @@ use DateTimeZone;
  */
 readonly final class FeedPlan
 {
+    // The rows a page reads in full (the feed before planning read 400 a slice)
+    public const int MAX_ROWS_PER_PAGE = 400;
+
     /**
      * @param array<int, list<FeedPlannedCard>> $blocks block start (unix) => its cards, newest block first
      */
@@ -24,15 +27,17 @@ readonly final class FeedPlan
     }
 
     /**
-     * The blocks under `$edge` (all of them when null) until the page holds at least `$minCards` cards, in reading
+     * The blocks under `$edge` (all of them when null) until the page holds at least `$minCards` cards or `$maxRows`
+     * rows (a busy evening's groups inline every leftover row - the page stays light), at least one block, in reading
      * order. `bottom` = where the page ends (the next page's edge), `more` = blocks are left under it.
      *
      * @return array{cards: list<FeedPlannedCard>, bottom: null|DateTimeImmutable, more: bool}
      */
-    public function page(null|DateTimeImmutable $edge, int $minCards): array
+    public function page(null|DateTimeImmutable $edge, int $minCards, int $maxRows = self::MAX_ROWS_PER_PAGE): array
     {
         $edgeAt = $edge?->getTimestamp();
         $cards = [];
+        $rows = 0;
         $bottom = null;
         $more = false;
 
@@ -41,7 +46,7 @@ readonly final class FeedPlan
                 continue;
             }
 
-            if (count($cards) >= $minCards) {
+            if ($cards !== [] && (count($cards) >= $minCards || $rows >= $maxRows)) {
                 $more = true;
 
                 break;
@@ -51,6 +56,7 @@ readonly final class FeedPlan
                 // An edge inside a block (a cursor of the feed before planning): only what lies under it
                 if ($edgeAt === null || $card->at->getTimestamp() < $edgeAt) {
                     $cards[] = $card;
+                    $rows += count($card->rowIds);
                 }
             }
 

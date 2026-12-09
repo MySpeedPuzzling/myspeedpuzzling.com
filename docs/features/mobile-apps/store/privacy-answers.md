@@ -196,6 +196,10 @@ ratings; no admin action that clears an avatar / bio / comment (content-reports.
   events), Health or Wellness No.
 - Google Play: Data safety updated with C9 (live audio/video processed ephemerally) and sent for review; Purchase
   history stays Optional (nobody has to buy - Jan 2026-12-03); target audience 13+, IARC ratings as above, ads No.
+- **Crash reporting (2026-12-09, #708):** App Store Connect App Privacy published with C11 (Crash Data: App
+  Functionality, not linked, no tracking - 15 data types). Play Data safety C12 saved (Crash logs: collected, not
+  shared, not ephemeral, required, App functionality + Analytics) - waiting in the Publishing overview to be sent once
+  the alpha 1.0.0 (1327) review clears. Sentry "Prevent storing of IP addresses" on in `android` and `ios`.
 - **To update (2026-12-07, year of birth in Edit profile):** App Store Connect App Privacy - "Other Data" purposes
   unchanged, note now covers the year of birth (confirmed by Jan 2026-12-07: it is for age-group filters - no change in
   App Store Connect). Google Play Data safety: no change

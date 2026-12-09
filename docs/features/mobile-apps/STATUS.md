@@ -115,8 +115,11 @@ Membership) opening in the browser is by design.
 
 ## Jan's to-dos (long lead time first)
 
-- [ ] **Crash reporting (#708, 2026-12-09) - before the first build with the Sentry SDK goes to the closed test /
-      App Store review**: Play Console → App content → Data safety: "App info and performance - Crash logs" = Yes,
+- [ ] **Crash reporting (#708, 2026-12-09)** - done by Claude in Jan's signed-in Chrome 2026-12-09: Sentry IP
+      setting on in both projects; App Store Connect App Privacy published with Crash Data (15 types). **Open: Play
+      Data safety is saved but not sent for review** - sending it would restart the review of the alpha 1.0.0 (1327)
+      release running since 2026-12-09; send it from the Publishing overview once that clears, before an SDK build
+      goes to the closed test. Originally: Play Console → App content → Data safety: "App info and performance - Crash logs" = Yes,
       collected, not shared, required, App functionality + Analytics (privacy-answers.md C12). App Store Connect → App
       Privacy: "Crash Data" = Yes, not linked, no tracking, App Functionality (C11). Sentry → both projects `android`,
       `ios` → Settings → Security & Privacy → "Prevent Storing of IP Addresses" on (Claude's browser is not signed in

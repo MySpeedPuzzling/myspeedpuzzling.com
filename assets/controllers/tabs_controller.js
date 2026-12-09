@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { pageScrollY, scrollPageTo } from '../page_scroller.js';
 import { Tab } from 'bootstrap';
 
 export default class extends Controller {
@@ -36,9 +37,10 @@ export default class extends Controller {
             const targetElement = document.querySelector(hash);
             if (targetElement) {
                 const navHeight = document.querySelector('.nav').offsetHeight; // Adjust this selector as needed
-                const offsetPosition = targetElement.offsetTop - navHeight - 60; // Additional spacing above the target
+                // Where it stands in the page (offsetTop would move with the phone web's scroller - page_scroller.js)
+                const offsetPosition = targetElement.getBoundingClientRect().top + pageScrollY() - navHeight - 60; // Additional spacing above the target
 
-                window.scrollTo({
+                scrollPageTo({
                     top: offsetPosition,
                     behavior: 'smooth' // Smooth scroll is optional
                 });

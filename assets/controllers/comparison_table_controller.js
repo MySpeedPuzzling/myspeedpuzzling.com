@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { onPageScroll } from '../page_scroller.js';
 
 /**
  * Table view of the compare page (docs/features/player-comparison.md): keeps the subjects' header row on screen while
@@ -31,7 +32,8 @@ export default class extends Controller {
         this.floatTarget.replaceChildren(this.scroller);
 
         this.onPageChange = () => this.schedule(false);
-        window.addEventListener('scroll', this.onPageChange, { passive: true });
+        // The page's scroll, wherever it scrolls (the phone web's #page-scroller - page_scroller.js)
+        this.offScroll = onPageScroll(this.onPageChange);
         window.addEventListener('resize', this.onPageChange, { passive: true });
 
         this.resizeObserver = new ResizeObserver(() => this.schedule(false, true));
@@ -41,7 +43,7 @@ export default class extends Controller {
     }
 
     disconnect() {
-        window.removeEventListener('scroll', this.onPageChange);
+        this.offScroll();
         window.removeEventListener('resize', this.onPageChange);
         this.resizeObserver.disconnect();
         this.mutationObserver.disconnect();

@@ -8,8 +8,8 @@
       Stopwatch (signed in), Send feedback, Messages, Notifications, the avatar with its panel (variant C) - guests:
       Sign in (+ Register ≥ 1200). Place icons and the search field ≥ 1400; full width and tighter below 1200.
     - < 992 px (variant A): a slim top bar - logo, search, Send feedback, Messages, Notifications, ☰ (guests: logo,
-      search, feedback, Sign in, ☰) - with the apps' tab bar at the bottom (_web_tab_bar.html.twig) and the ☰ dialog
-      (_site_menu_dialog.html.twig), both rendered after the header.
+      search, feedback, Sign in, ☰) - with the apps' tab bar at the bottom (_web_tab_bar.html.twig, rendered by
+      base.html.twig after the page's scroller) and the ☰ dialog (_site_menu_dialog.html.twig, rendered after the header).
     The active place comes from nav_place() (NavigationPlace). Statements: the unread counts of the old header and, for
     moderators, one queue-count statement shared with the ☰ dialog (HeaderQueryBudgetTest).
 #}
@@ -183,6 +183,3 @@
     </div>
 </header>
 {{ include('_site_menu_dialog.html.twig') }}
-{% if not hide_tab_bar|default(false) %}
-    {{ include('_web_tab_bar.html.twig') }}
-{% endif %}

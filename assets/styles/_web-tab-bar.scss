@@ -2,7 +2,16 @@
 // the apps' Home · Puzzles · Add · Community · Me below 992 px. ONE mechanism for its state: the server puts
 // `has-web-tab-bar` on <html>, web_tab_bar_controller.js only toggles `keyboard-closed` there, and everything is
 // derived here - the bar's room `--tab-bar-height` (0 while a keyboard hides it), the lift of every bottom bar
-// (BottomAnchoredElementsTest). Always on screen, except under the keyboard. No inner scroller.
+// (BottomAnchoredElementsTest). Always on screen, except under the keyboard - and, in the "hide" mode Jan is comparing,
+// slid away with the header while the page scrolls down (below).
+//
+// The page scrolls in its own box on phone web, never the document (#page-scroller, base.html.twig; Jan 2026-12-09
+// after LinkedIn's mobile web): a document that never scrolls keeps iOS Safari's toolbar where it is, so neither the
+// bar nor the header moves with it, and the first tap after a scroll is not swallowed by Safari. The scroller is as
+// tall as the screen: the sticky header stays inside it (every `top: var(--header-height)` and `scroll-margin-top` of
+// the site keeps its meaning) and the bar stays `position: fixed` over its end, outside it (a `bottom:
+// var(--tab-bar-height)` keeps its meaning, the scroller pads its end by the bar). Code reads the page's scroll through
+// assets/page_scroller.js.
 
 $tab-bar-height: 3.5rem; // 56 px: the apps' bar, every slot ≥ 44 px tall (Material's 48 dp met)
 $tab-bar-compact: 2.5rem; // landscape phones: icon and label side by side, like iOS
@@ -21,6 +30,7 @@ $tab-selected-glyph: #e5484d; // the apps' selected glyph and the Add tile
 $tab-selected-label: #c22b2f; // the apps' selected label (6.0:1 on white)
 $tab-idle: #4b566b; // 7.4:1 on white
 $tab-motion: .25s cubic-bezier(.2, .8, .2, 1);
+$chrome-motion: .22s cubic-bezier(.2, .8, .2, 1); // the bars away and back in "hide" mode: compositor-only
 
 // Only while a text field has the keyboard (touch screens only - a mouse focus in a narrow window keeps the bar; a
 // <select> never opens one, and a focus without a keyboard gets `keyboard-closed` from the controller). Otherwise the
@@ -49,6 +59,12 @@ html.site-menu-open {
     overflow: hidden;
 }
 
+// The page's scroller: a plain part of the page (no box of its own) wherever the document scrolls - a desktop, a tablet
+// ≥ 992, the apps never get it, nor a page without the bar; the chat page sizes itself (_conversation-page.scss)
+.page-scroller {
+    display: contents;
+}
+
 .web-tab-bar {
     display: none;
 }
@@ -57,9 +73,42 @@ html.site-menu-open {
     html.has-web-tab-bar {
         --tab-bar-height: calc(#{$tab-bar-height} + #{$tab-bar-safe-area});
 
-        // The end of the page is never under the bar (a static room: the bar is always shown at the end of a page)
+        // The document never scrolls: the body is the screen, the page scrolls in #page-scroller
         body:not(.conversation-page) {
-            padding-bottom: calc(#{$tab-bar-height} + #{$tab-bar-safe-area} + var(--import-said-height, 0px));
+            height: 100vh;
+            height: 100dvh;
+            min-height: 0;
+            overflow: hidden;
+            padding-bottom: 0;
+
+            > .page-scroller {
+                // The containing block of what is absolutely placed in the page (no positioned parent): it scrolls with
+                // the page and never stretches the document (which would scroll again). Never a transform, filter,
+                // contain or will-change here - that would capture every fixed element of the page
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+                overflow-x: hidden;
+                overflow-y: auto;
+                // The end of the page never pulls the document (it cannot scroll) or reloads it in Chrome
+                overscroll-behavior-y: contain;
+                // The end of the page is never under the bar (a static room: the bar is always shown at the end of a page)
+                padding-bottom: calc(#{$tab-bar-height} + #{$tab-bar-safe-area} + var(--import-said-height, 0px));
+                // Focus moved into view, #anchor jumps and scrollIntoView stop above the bar here too (WCAG 2.4.11)
+                scroll-padding-bottom: var(--tab-bar-height);
+
+                // As the document's (app.scss): #anchor jumps glide; code that must jump says `behavior: 'instant'`
+                @media (prefers-reduced-motion: no-preference) {
+                    scroll-behavior: smooth;
+                }
+            }
+        }
+
+        // An open overlay holds the page still (the document's own locks hold a document that does not scroll here)
+        &:is(.site-menu-open, .ev-sheet-open) .page-scroller,
+        body:is(.modal-open, .global-search-shown) > .page-scroller {
+            overflow-y: hidden;
         }
 
         // A dropdown that opens downward near the bottom (a row's "…" menu) sits above the bar, below the modals
@@ -89,6 +138,32 @@ html.site-menu-open {
         border-top: 1px solid rgba($gray-900, .08);
         background: $white;
         transition: transform $tab-motion, visibility 0s linear 0s;
+    }
+
+    // "hide" / "home" (_web_nav_mode.html.twig, page_scroller_controller.js toggles `nav-chrome-away`): scrolling down
+    // slides the header up and the bar down - a transform only, so the scroller keeps its size and nothing below moves;
+    // the content shows through where they were. Back on a short scroll up, near the top and at the end of the page
+    html:is(.navmode-hide, .navmode-home).has-web-tab-bar body:not(.conversation-page) > .page-scroller > .site-header {
+        transition: transform $chrome-motion;
+    }
+
+    html.nav-chrome-away.has-web-tab-bar {
+        body:not(.conversation-page) > .page-scroller > .site-header {
+            transform: translateY(calc(-100% - .5rem));
+        }
+
+        .web-tab-bar {
+            transform: translateY(calc(100% + 1px));
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html:is(.navmode-hide, .navmode-home).has-web-tab-bar {
+            body:not(.conversation-page) > .page-scroller > .site-header,
+            .web-tab-bar {
+                transition: none;
+            }
+        }
     }
 }
 
@@ -246,7 +321,7 @@ html.site-menu-open {
     html.has-web-tab-bar {
         --tab-bar-height: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area});
 
-        body:not(.conversation-page) {
+        body:not(.conversation-page) > .page-scroller {
             padding-bottom: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area} + var(--import-said-height, 0px));
         }
     }

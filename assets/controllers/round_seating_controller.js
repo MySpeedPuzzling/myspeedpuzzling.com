@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { scrollPageBy } from '../page_scroller.js';
 import { officialResultsRequest, newClientId, isGone } from '../official_results_api.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -728,7 +729,7 @@ export default class extends Controller {
                 const shift = event.item.getBoundingClientRect().top - before;
 
                 if (shift !== 0) {
-                    window.scrollBy({ top: shift, behavior: 'instant' });
+                    scrollPageBy({ top: shift, behavior: 'instant' });
                 }
             },
             onEnd: () => {
@@ -742,7 +743,7 @@ export default class extends Controller {
                 const shift = this.seatedListTarget.getBoundingClientRect().top - before;
 
                 if (shift !== 0) {
-                    window.scrollBy({ top: shift, behavior: 'instant' });
+                    scrollPageBy({ top: shift, behavior: 'instant' });
                 }
             },
         };

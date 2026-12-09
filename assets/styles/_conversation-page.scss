@@ -14,7 +14,10 @@ body.conversation-page {
     height: var(--chat-viewport-height, 100dvh);
     height: calc(var(--chat-viewport-height, 100dvh) - var(--tab-bar-height, 0px));
 
-    > header {
+    // The phone web's page scroller is `display: contents` here (_web-tab-bar.scss): the chat sizes itself, so the
+    // header is the body's flex item either way
+    > header,
+    > .page-scroller > header {
         flex-shrink: 0;
     }
 

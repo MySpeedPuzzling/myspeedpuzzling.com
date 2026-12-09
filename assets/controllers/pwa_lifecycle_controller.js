@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { pageScrollY } from '../page_scroller.js';
 import { canStartPull, PullGesture } from '../pull_to_refresh.js';
 
 const STALE_THRESHOLD_MS = 15 * 60 * 1000; // 15 minutes
@@ -238,7 +239,7 @@ export default class extends Controller {
         }
 
         this._gesture.start(touch.clientX, touch.clientY, canStartPull(event.target, {
-            scrollY: window.scrollY,
+            scrollY: pageScrollY(),
             overlayOpen: this._overlayOpen(),
             styleOf: (element) => window.getComputedStyle(element),
         }), event.touches.length);
@@ -260,7 +261,7 @@ export default class extends Controller {
         const touch = event.touches[0];
         const wasPulling = this._gesture.pulling;
 
-        if (!touch || !this._gesture.move(touch.clientX, touch.clientY, { scrollY: window.scrollY, cancelable: event.cancelable })) {
+        if (!touch || !this._gesture.move(touch.clientX, touch.clientY, { scrollY: pageScrollY(), cancelable: event.cancelable })) {
             if (wasPulling) {
                 this._resetIndicator();
             }

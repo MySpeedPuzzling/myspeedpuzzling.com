@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { scrollRoot } from '../page_scroller.js';
 
 /**
  * The web tab bar (_web_tab_bar.html.twig, docs/features/home-feed/phase-1b-navigation.md "Behaviour per browser").
@@ -10,6 +11,10 @@ import { Controller } from '@hotwired/stimulus';
  * - `keyboard-closed` - a focused field with no keyboard on screen (an autofocus, Android's Back closing the keyboard
  *   but leaving the field focused): the CSS rule that hides the bar while a text field has focus is switched off until
  *   a keyboard shows up (the visual viewport shrinks).
+ * A tap on the tab of the place you are in, with the page scrolled, glides it back to the top instead of loading the
+ * tab again (the apps' "Tab re-tap", F11 - native-chrome.md; a jump under prefers-reduced-motion); at the top the tab's
+ * link is followed as before. The phone web's page scrolls in its own box (page_scroller.js), so Safari's tap on the
+ * status bar no longer does it - LinkedIn has neither (Jan 2026-12-09).
  */
 export default class extends Controller {
     connect() {
@@ -24,15 +29,37 @@ export default class extends Controller {
             this.noteKeyboard();
         };
 
+        this.onClick = (event) => this.retap(event);
+
         window.visualViewport?.addEventListener('resize', this.onResize, { passive: true });
         document.addEventListener('focusin', this.onFocusIn);
+        this.element.addEventListener('click', this.onClick);
         this.noteKeyboard();
     }
 
     disconnect() {
         window.visualViewport?.removeEventListener('resize', this.onResize);
         document.removeEventListener('focusin', this.onFocusIn);
+        this.element.removeEventListener('click', this.onClick);
         this.root.classList.remove('has-web-tab-bar', 'keyboard-closed');
+    }
+
+    // Runs before Turbo's own click handling on the document, which leaves a prevented click alone
+    retap(event) {
+        const tab = event.target instanceof Element ? event.target.closest('a.web-tab[aria-current="page"]') : null;
+
+        if (tab === null || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        const root = scrollRoot();
+
+        if (root.scrollTop <= 0) {
+            return;
+        }
+
+        event.preventDefault();
+        root.scrollTo({ top: 0, left: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
 
     // A focused text field and the keyboard: none on screen (never opened - an autofocus, a hardware keyboard - or closed

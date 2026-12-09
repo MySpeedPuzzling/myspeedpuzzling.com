@@ -1,0 +1,7 @@
+{# The phone web's bars while the page scrolls (docs/features/home-feed/phase-1b-navigation.md "Inner scroller"), until
+   Jan picks one (then the loser goes, with this switch): "always" (default) = the header and the tab bar always on
+   screen; "hide" = they slide away while scrolling down and come back on a scroll up (LinkedIn's Home), on every page;
+   "home" = only on Home (LinkedIn: Home hides, the other tabs keep the bar). `?navmode=hide|home|always` on any address
+   stores the choice for this browser (localStorage `msp-navmode`, "always" forgets it); the class on <html> is set
+   here, before the first paint. Web only, ES5, fails open. #}
+<script>(function () { try { var m = /[?&]navmode=(hide|home|always)(&|$)/.exec(window.location.search), s = window.localStorage; if (m) { if (m[1] === 'always') { s.removeItem('msp-navmode'); } else { s.setItem('msp-navmode', m[1]); } } var v = s.getItem('msp-navmode'); if (v === 'hide' || v === 'home') { document.documentElement.classList.add('navmode-' + v); } } catch (e) {} })();</script>

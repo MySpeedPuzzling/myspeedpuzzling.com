@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { scrollPageBy } from '../page_scroller.js';
 import * as Turbo from '@hotwired/turbo';
 
 /**
@@ -635,9 +636,9 @@ export default class extends Controller {
         const box = element.getBoundingClientRect();
 
         if (box.top < top) {
-            window.scrollBy({ top: box.top - top, behavior: 'auto' });
+            scrollPageBy({ top: box.top - top, behavior: 'auto' });
         } else if (!toTop && box.bottom > bottom) {
-            window.scrollBy({ top: Math.min(box.bottom - bottom, box.top - top), behavior: 'auto' });
+            scrollPageBy({ top: Math.min(box.bottom - bottom, box.top - top), behavior: 'auto' });
         }
     }
 

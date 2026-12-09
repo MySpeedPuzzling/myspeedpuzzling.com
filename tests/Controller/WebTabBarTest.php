@@ -182,6 +182,41 @@ final class WebTabBarTest extends WebTestCase
         }
     }
 
+    /**
+     * The phone web's page scrolls in #page-scroller, not the document (phase-1b-navigation.md "Inner scroller"): it holds
+     * the header, the page and the footer - the header stays sticky inside it, so every `top: var(--header-height)`
+     * keeps its meaning - and the bar follows it, outside, with the script that puts the position back on Back right
+     * after it. The apps and the pages without the bar get no scroller (their document scrolls as before).
+     */
+    public function testThePageScrollsInItsOwnBoxWhereTheBarIs(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_REGULAR);
+
+        foreach (['hub', 'puzzles', 'faq', 'puzzle_add'] as $route) {
+            $crawler = $browser->request('GET', $this->path($route));
+            self::assertResponseIsSuccessful();
+
+            $scroller = $crawler->filter('body > #page-scroller');
+            self::assertCount(1, $scroller, $route);
+            self::assertSame('page-scroller', $scroller->attr('data-controller'));
+            self::assertSame($route === 'hub' ? 'true' : null, $scroller->attr('data-page-scroller-home-value'), 'only Home slides the bars away in "home" mode');
+            self::assertCount(1, $scroller->filter('#page-scroller > header.site-header'), "{$route}: the header scrolls in it (sticky)");
+            self::assertCount(1, $scroller->filter('#page-scroller > main#main-content'), $route);
+            self::assertCount(1, $scroller->filter('#page-scroller > footer.site-footer'), $route);
+            self::assertCount(0, $scroller->filter('[data-testid="web-tab-bar"]'), "{$route}: the bar is fixed outside it");
+            self::assertSame(['script', 'nav'], array_slice($crawler->filter('body > #page-scroller ~ *')->each(static fn (Crawler $node): string => $node->nodeName()), 0, 2), 'the restore script runs right after the scroller, then the bar');
+            self::assertSame('false', $crawler->filter('body > #page-scroller + script')->attr('data-turbo-eval'), 'a Turbo visit starts at the top: the restore script is not run again');
+            self::assertCount(1, $crawler->filter('body > a.visually-hidden-focusable[href="#main-content"]'), 'the skip link stays first in <body>');
+        }
+
+        $crawler = $browser->request('GET', $this->path('faq'), server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
+        self::assertCount(0, $crawler->filter('#page-scroller'), 'never in the apps');
+        self::assertStringNotContainsString('msp-navmode', (string) $browser->getResponse()->getContent(), 'nor the web\'s mode switch');
+
+        $html = (string) file_get_contents(__DIR__ . '/../../templates/base.html.twig');
+        self::assertSame(3, substr_count($html, "{% if is_web() and not hide_tab_bar|default(false) %}"), 'the scroller (opened, closed with the bar) goes with the class on <html> - one condition');
+    }
+
     /** The add-result form must never break: the bar is there with Add active, and the form's buttons are no part of it */
     public function testTheAddResultFormKeepsWorkingWithTheBar(): void
     {

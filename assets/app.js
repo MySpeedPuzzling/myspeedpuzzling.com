@@ -44,6 +44,7 @@ installDefaultOptionBadges();
 // After a sign-out (or another player signing in) the live result entry's saved rounds and drafts of the previous
 // player leave the device (competition toolkit C4, live_entry_device.js) - one localStorage read on every other device
 import { leftLiveEntryCleanup } from './live_entry_device.js';
+import { rememberBackTarget } from './page_scroller.js';
 import { keepScrollRestorationManualInApps } from './native_scroll_restoration.js';
 import { installNativeAddFormScroll } from './native_add_form_scroll.js';
 import { installNativePageCache } from './native_page_cache.js';
@@ -59,9 +60,12 @@ Turbo.config.drive.progressBarDelay = 0;
 // This ensures iOS swipe-back, browser back/forward buttons all work identically to a non-Turbo site.
 // Not in the native apps: there Back pops a native screen and Hotwire Native runs its own restore visit -
 // a full page load would fight it (docs/features/mobile-apps/README.md D3).
+// On phone web the page scrolls in #page-scroller, which no browser restores: the entry's scroll key goes along to the
+// full load (page_scroller.js, _page_scroller_restore.html.twig puts the position back before the first paint).
 document.addEventListener('turbo:visit', function(event) {
     if (event.detail.action === 'restore' && !window.isNativeApp) {
         event.preventDefault();
+        rememberBackTarget(event.detail.url);
         window.location.href = event.detail.url;
     }
 });

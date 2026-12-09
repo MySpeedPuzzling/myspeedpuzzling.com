@@ -266,10 +266,10 @@ SELECT * FROM (
         -- current puzzle) and the newest applauder the reader may name - not private to the reader and no block either
         -- way (the worker reveals nobody, so a push never names a private applauder)
         CASE WHEN notification.type = 'ResultReactions' THEN (
-            SELECT COUNT(*) FROM result_reaction rr WHERE rr.solving_time_id = puzzle_solving_time.id AND rr.kind = 'applause'
+            SELECT COUNT(rr.id) FROM result_reaction rr WHERE rr.solving_time_id = puzzle_solving_time.id AND rr.kind = 'applause'
         ) END AS reaction_applause,
         CASE WHEN notification.type = 'ResultReactions' THEN (
-            SELECT COUNT(*) FROM result_reaction rr WHERE rr.solving_time_id = puzzle_solving_time.id AND rr.kind = 'want' AND rr.puzzle_id = puzzle_solving_time.puzzle_id
+            SELECT COUNT(rr.id) FROM result_reaction rr WHERE rr.solving_time_id = puzzle_solving_time.id AND rr.kind = 'want' AND rr.puzzle_id = puzzle_solving_time.puzzle_id
         ) END AS reaction_want,
         named.id AS reaction_named_player_id,
         named.name AS reaction_named_player_name,

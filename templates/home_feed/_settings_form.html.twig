@@ -41,7 +41,7 @@
                 <i class="bi {{ item.icon }}" aria-hidden="true"></i>
                 <span class="hf-settings-label">
                     {{ ('home_feed.settings.kind.' ~ item.kind)|trans }}
-                    <small>{{ ('home_feed.settings.kind_help.' ~ item.kind)|trans }}</small>
+                    <small>{{ ('home_feed.settings.kind_help.' ~ item.kind)|trans }}{% if item.kind == 'beat_your_time' and reactions_visible() %} {{ 'home_feed.settings.kind_help.beat_your_time_notification'|trans }}{% endif %}</small>
                 </span>
                 <span class="form-check form-switch m-0">
                     <input class="form-check-input" type="checkbox" role="switch" name="kind_{{ item.kind }}"

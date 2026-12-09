@@ -69,6 +69,11 @@ class FeedSettings
         // The chip Home opens on (Jan 2026-12-09: "remember it any time I come back") - null = All
         #[Column(length: 20, nullable: true)]
         public null|FeedChip $lastChip = null,
+        // "Reactions to my results" (docs/features/home-feed/phase-3-reactions-share.md "Settings"): the bell and push of
+        // ResultReactions - Edit profile's switch, not a Customize feed setting, so it never moves settingsVersion
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(options: ['default' => true])]
+        public bool $notifyReactions = true,
     ) {
     }
 
@@ -163,6 +168,12 @@ class FeedSettings
         $this->updatedAt = $now;
 
         return true;
+    }
+
+    public function changeNotifyReactions(bool $on, DateTimeImmutable $now): void
+    {
+        $this->notifyReactions = $on;
+        $this->updatedAt = $now;
     }
 
     public function isKindOn(FeedCardKind $kind, bool $rankingOptedOut): bool

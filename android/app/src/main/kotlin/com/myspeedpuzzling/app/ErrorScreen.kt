@@ -211,7 +211,7 @@ object ErrorScreen {
 }
 
 /**
- * Tells our server that a page failed to load in the app (no crash-reporting SDK in v1): the URL, the kind of
+ * Tells our server that a page failed to load in the app (the crash report only gets a breadcrumb, ShellTrail): the URL, the kind of
  * failure, the HTTP status, the app version (in the user agent). Fire and forget; offline it cannot arrive.
  */
 object VisitErrorBeacon {

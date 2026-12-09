@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\HomeFeed;
 
 use SpeedPuzzling\Web\Message\ResetFeedSettings;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,7 +18,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class HomeFeedSettingsResetController extends AbstractController
 {
     public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
     ) {
@@ -30,7 +28,7 @@ final class HomeFeedSettingsResetController extends AbstractController
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null || $this->homeFeedFeature->isVisible() === false) {
+        if ($viewer === null) {
             throw $this->createNotFoundException();
         }
 

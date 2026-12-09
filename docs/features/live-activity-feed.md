@@ -3,6 +3,9 @@
 Status: **built 2026-10-02** (smart polling, ring, ticking labels; Mercure deliberately not used). Jan's decisions are in
 §11, what was built and how it was verified in §12.
 
+**Since 2026-12-09 Home (the Hub) is the catch-up feed** (docs/features/home-feed/phase-2-feed.md) - the Hub's two
+Recent activity tabs are gone; everything below about the Hub is history, and it applies to the Recent activity page.
+
 **Idea.** Make the Hub and the global Recent activity page feel live:
 - a small ring fills up until the next automatic refresh;
 - the "3 seconds ago" labels count up every second instead of standing still.
@@ -589,7 +592,7 @@ Animations that the controller starts for every refresh cycle (`currentTime` = t
 2. **Auto-refresh on the Hub and the global Recent activity page only.** Homepage and profile do not
    refresh; their labels still count up.
 3. **New rows appear by themselves**, no "N new results" pill. *(Superseded on Home by the feed of
-   docs/features/home-feed/phase-2-feed.md behind `HOME_FEED`: new rows wait behind "↑ N new" - the list never moves.
+   docs/features/home-feed/phase-2-feed.md (for everybody since 2026-12-09): new rows wait behind "↑ N new" - the list never moves.
    The Recent activity page keeps this rule.)*
 4. **Stop after 30 min without interaction**, and resume on the next interaction.
 5. **WCAG 2.2.2:** the ring pauses and resumes (§8).

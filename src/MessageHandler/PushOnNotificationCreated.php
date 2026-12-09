@@ -13,7 +13,10 @@ use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\Push\PushComposer;
 use SpeedPuzzling\Web\Services\Push\PushFanOut;
 use SpeedPuzzling\Web\Value\PushCategory;
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Value\NotificationType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
  * A bell notification's push (docs/features/mobile-apps/push-notifications.md). Most notifications belong to players
@@ -22,6 +25,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 #[AsMessageHandler]
 readonly final class PushOnNotificationCreated
 {
+    public const int REACTIONS_PUSH_DAYS = 30;
+
     public function __construct(
         private GetPushTargets $getPushTargets,
         private GetNotifications $getNotifications,
@@ -29,6 +34,9 @@ readonly final class PushOnNotificationCreated
         private PlayerRepository $playerRepository,
         private PushComposer $pushComposer,
         private PushFanOut $pushFanOut,
+        private RateLimiterFactoryInterface $pushReactionsPerResultLimiter,
+        private RateLimiterFactoryInterface $pushReactionsPerPlayerLimiter,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -55,6 +63,10 @@ readonly final class PushOnNotificationCreated
             return;
         }
 
+        if ($event->type === NotificationType::ResultReactions && $this->reactionPushAllowed($playerId, $notification) === false) {
+            return;
+        }
+
         $message = $this->pushComposer->forNotification(
             $notification,
             $event->notificationId->toString(),
@@ -64,6 +76,28 @@ readonly final class PushOnNotificationCreated
         if ($message !== null) {
             $this->pushFanOut->send($playerId, $deviceIds, $message);
         }
+    }
+
+    /**
+     * A reactions row pushes on its creation and on every reopen - but at most once per result per 6 hours and 8 times
+     * a day per player, and only for results of the last 30 days: applause on an old result goes to the bell only
+     * (docs/features/home-feed/phase-3-reactions-share.md D-push-batch)
+     */
+    private function reactionPushAllowed(string $playerId, PlayerNotification $notification): bool
+    {
+        if ($notification->resultTrackedAt === null || $notification->resultTimeId === null) {
+            return false;
+        }
+
+        if ($notification->resultTrackedAt < $this->clock->now()->modify('-' . self::REACTIONS_PUSH_DAYS . ' days')) {
+            return false;
+        }
+
+        if ($this->pushReactionsPerResultLimiter->create($playerId . '|' . strtolower($notification->resultTimeId))->consume()->isAccepted() === false) {
+            return false;
+        }
+
+        return $this->pushReactionsPerPlayerLimiter->create($playerId)->consume()->isAccepted();
     }
 
     /**
@@ -80,6 +114,7 @@ readonly final class PushOnNotificationCreated
             $notification->ownerPlayerId,
             $notification->ratingOtherPlayerId,
             $notification->conversationInitiatorId,
+            $notification->reactionNamedPlayerId,
         ];
 
         foreach ($notification->players ?? [] as $puzzler) {

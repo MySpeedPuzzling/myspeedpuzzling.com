@@ -70,6 +70,65 @@ final class PushComposerTest extends KernelTestCase
     }
 
     /**
+     * @return iterable<string, array{string, array<string, mixed>, list<string>, list<string>}>
+     */
+    public static function reactionsAndFaster(): iterable
+    {
+        foreach (PushComposer::LOCALES as $locale) {
+            yield "applause named, alone {$locale}" => [$locale, ['reactionApplause' => 1, 'reactionNamedPlayerId' => self::ID, 'reactionNamedPlayerName' => 'Anna'], ['Anna', 'Night Sky'], []];
+            yield "applause named + others {$locale}" => [$locale, ['reactionApplause' => 4, 'reactionNamedPlayerId' => self::ID, 'reactionNamedPlayerName' => 'Anna'], ['Anna', '3', 'Night Sky'], []];
+            // A private applauder (or one blocked either way) reaches the composer without a name: a count only
+            yield "applause anonymous {$locale}" => [$locale, ['reactionApplause' => 2], ['2', 'Night Sky'], ['Anna']];
+            yield "faster, still ahead of the reader's best {$locale}" => [$locale, ['fasterYourSeconds' => 4000], ['Jane Example', '1:00:00', '1:06:40'], []];
+            yield "faster, the reader has a newer best {$locale}" => [$locale, ['fasterYourSeconds' => 3000], ['Jane Example', '1:00:00'], ['50:00']];
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $fields
+     * @param list<string> $present
+     * @param list<string> $absent
+     */
+    #[DataProvider('reactionsAndFaster')]
+    public function testReactionsAndFasterPushesInEveryLocale(string $locale, array $fields, array $present, array $absent): void
+    {
+        self::bootKernel();
+        $type = array_key_exists('fasterYourSeconds', $fields) ? NotificationType::FasterThanYou : NotificationType::ResultReactions;
+        $message = self::getContainer()->get(PushComposer::class)->forNotification(self::notification($type, extra: [...$fields, 'resultTimeId' => self::ID]), self::ID, $locale);
+
+        self::assertNotNull($message);
+        // The result detail (its localized path)
+        self::assertStringEndsWith('/' . self::ID, $message->path);
+        self::assertDoesNotMatchRegularExpression('/%[a-z_]+%|\{[a-z_]+\}/', $message->title . ' ' . $message->body, 'a placeholder is left');
+
+        foreach ($present as $needle) {
+            self::assertStringContainsString($needle, $message->body);
+        }
+
+        foreach ($absent as $needle) {
+            self::assertStringNotContainsString($needle, $message->body);
+        }
+
+        // Never a " · " (Jan 2026-12-09)
+        self::assertStringNotContainsString('·', $message->body);
+
+        // "Faster" is titled by the puzzle - neutral, never race-first; a lock-screen slot per puzzle / per result
+        if ($type === NotificationType::FasterThanYou) {
+            self::assertSame('Night Sky', $message->title);
+        }
+    }
+
+    public function testTheApplauseText(): void
+    {
+        self::bootKernel();
+        $fields = ['reactionApplause' => 4, 'reactionNamedPlayerId' => self::ID, 'reactionNamedPlayerName' => 'Anna', 'resultTimeId' => self::ID];
+        $message = self::getContainer()->get(PushComposer::class)->forNotification(self::notification(NotificationType::ResultReactions, extra: $fields), self::ID, 'en');
+
+        self::assertNotNull($message);
+        self::assertSame('Anna and 3 others applauded your finish of Night Sky', $message->body);
+    }
+
+    /**
      * docs/features/galleries.md §4.8 (Q 9): "New community photos at …" stays in the app's list - no push in v1
      */
     public function testEventCommunityPhotosAreNeverPushed(): void
@@ -183,81 +242,87 @@ final class PushComposerTest extends KernelTestCase
         self::assertStringStartsWith('#PLAYER2 edited your shared result for', $message->body);
     }
 
-    private static function notification(NotificationType $type, bool $targetIsPrivate = false, string $teamName = 'Speedsters'): PlayerNotification
+    /**
+     * @param array<string, mixed> $extra more named constructor arguments (the reactions and "faster" fields)
+     */
+    private static function notification(NotificationType $type, bool $targetIsPrivate = false, string $teamName = 'Speedsters', array $extra = []): PlayerNotification
     {
-        return new PlayerNotification(
-            notifiedAt: new DateTimeImmutable('2026-10-14 12:00:00'),
-            readAt: null,
-            notificationType: $type,
-            targetPlayerId: self::ID,
-            targetPlayerName: $targetIsPrivate ? null : 'Jane Example',
-            targetPlayerAvatar: null,
-            targetPlayerCountry: null,
-            puzzleId: self::ID,
-            puzzleName: 'Night Sky',
-            manufacturerName: 'Ravensburger',
-            piecesCount: 1000,
-            time: 3600,
-            firstAttempt: true,
-            unboxed: false,
-            puzzleImage: null,
-            puzzleImageRatio: null,
-            teamId: self::ID,
-            players: null,
-            transferId: self::ID,
-            fromPlayerId: self::ID,
-            fromPlayerName: 'Jane Example',
-            toPlayerId: self::ID,
-            toPlayerName: 'John Example',
-            ownerPlayerId: self::ID,
-            ownerPlayerName: 'Jane Example',
-            lendingPuzzleId: self::ID,
-            lendingPuzzleName: 'Night Sky',
-            lendingManufacturerName: 'Ravensburger',
-            lendingPiecesCount: 1000,
-            changeRequestId: self::ID,
-            changeRequestPuzzleId: self::ID,
-            changeRequestPuzzleName: 'Night Sky',
-            mergeRequestId: self::ID,
-            mergeRequestPuzzleId: self::ID,
-            mergeRequestPuzzleName: 'Night Sky',
-            soldSwappedItemId: self::ID,
-            ratingPuzzleName: 'Night Sky',
-            ratingOtherPlayerName: 'Jane Example',
-            ratingOtherPlayerId: self::ID,
-            conversationId: self::ID,
-            conversationInitiatorId: self::ID,
-            conversationInitiatorName: 'Jane Example',
-            conversationIsMarketplace: true,
-            conversationPuzzleName: 'Night Sky',
-            targetPlayerIsPrivate: $targetIsPrivate,
-            teamName: $teamName,
-            guestLinkRequestId: self::ID,
-            guestLinkGuestName: 'Guest Puzzler',
-            roundId: self::ID,
-            roundName: 'Final',
-            roundSlug: 'final',
-            roundCompetitionName: 'Winter Cup',
-            roundCompetitionSlug: 'winter-cup',
-            roundSeriesSlug: null,
-            partnerRequestId: self::ID,
-            partnerRequestKind: PartnerKind::Pair,
-            partnerCompetitionName: 'Winter Cup',
-            partnerCompetitionSlug: 'winter-cup',
-            borrowRequestId: self::ID,
-            borrowItemsTotal: 3,
-            borrowItemsYes: 2,
-            listingRequestId: self::ID,
-            listingItemsTotal: 3,
-            listingItemsYes: 1,
-            importId: self::ID,
-            importFileName: 'times.xlsx',
-            importRowsAdded: 12,
-            importResultsTakenBack: 4,
-            participantLinkCompetitionId: self::ID,
-            participantLinkCompetitionName: 'Winter Cup',
-            participantLinkCompetitionSlug: 'winter-cup',
-            participantLinkParticipantName: 'Jane E.',
-        );
+        $arguments = [
+            'notifiedAt' => new DateTimeImmutable('2026-10-14 12:00:00'),
+            'readAt' => null,
+            'notificationType' => $type,
+            'targetPlayerId' => self::ID,
+            'targetPlayerName' => $targetIsPrivate ? null : 'Jane Example',
+            'targetPlayerAvatar' => null,
+            'targetPlayerCountry' => null,
+            'puzzleId' => self::ID,
+            'puzzleName' => 'Night Sky',
+            'manufacturerName' => 'Ravensburger',
+            'piecesCount' => 1000,
+            'time' => 3600,
+            'firstAttempt' => true,
+            'unboxed' => false,
+            'puzzleImage' => null,
+            'puzzleImageRatio' => null,
+            'teamId' => self::ID,
+            'players' => null,
+            'transferId' => self::ID,
+            'fromPlayerId' => self::ID,
+            'fromPlayerName' => 'Jane Example',
+            'toPlayerId' => self::ID,
+            'toPlayerName' => 'John Example',
+            'ownerPlayerId' => self::ID,
+            'ownerPlayerName' => 'Jane Example',
+            'lendingPuzzleId' => self::ID,
+            'lendingPuzzleName' => 'Night Sky',
+            'lendingManufacturerName' => 'Ravensburger',
+            'lendingPiecesCount' => 1000,
+            'changeRequestId' => self::ID,
+            'changeRequestPuzzleId' => self::ID,
+            'changeRequestPuzzleName' => 'Night Sky',
+            'mergeRequestId' => self::ID,
+            'mergeRequestPuzzleId' => self::ID,
+            'mergeRequestPuzzleName' => 'Night Sky',
+            'soldSwappedItemId' => self::ID,
+            'ratingPuzzleName' => 'Night Sky',
+            'ratingOtherPlayerName' => 'Jane Example',
+            'ratingOtherPlayerId' => self::ID,
+            'conversationId' => self::ID,
+            'conversationInitiatorId' => self::ID,
+            'conversationInitiatorName' => 'Jane Example',
+            'conversationIsMarketplace' => true,
+            'conversationPuzzleName' => 'Night Sky',
+            'targetPlayerIsPrivate' => $targetIsPrivate,
+            'teamName' => $teamName,
+            'guestLinkRequestId' => self::ID,
+            'guestLinkGuestName' => 'Guest Puzzler',
+            'roundId' => self::ID,
+            'roundName' => 'Final',
+            'roundSlug' => 'final',
+            'roundCompetitionName' => 'Winter Cup',
+            'roundCompetitionSlug' => 'winter-cup',
+            'roundSeriesSlug' => null,
+            'partnerRequestId' => self::ID,
+            'partnerRequestKind' => PartnerKind::Pair,
+            'partnerCompetitionName' => 'Winter Cup',
+            'partnerCompetitionSlug' => 'winter-cup',
+            'borrowRequestId' => self::ID,
+            'borrowItemsTotal' => 3,
+            'borrowItemsYes' => 2,
+            'listingRequestId' => self::ID,
+            'listingItemsTotal' => 3,
+            'listingItemsYes' => 1,
+            'importId' => self::ID,
+            'importFileName' => 'times.xlsx',
+            'importRowsAdded' => 12,
+            'importResultsTakenBack' => 4,
+            'participantLinkCompetitionId' => self::ID,
+            'participantLinkCompetitionName' => 'Winter Cup',
+            'participantLinkCompetitionSlug' => 'winter-cup',
+            'participantLinkParticipantName' => 'Jane E.',
+        ];
+
+        // @phpstan-ignore argument.type (the named arguments above, with the case's own fields)
+        return new PlayerNotification(...[...$arguments, ...$extra]);
     }
 }

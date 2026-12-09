@@ -42,6 +42,18 @@ A new branch reads `FROM page notification` like the others - never `FROM notifi
 A page can come back shorter than asked when a branch drops one of its rows (its target vanished between the two,
 or a hidden player in a group). "Show more" is decided by asking one row more than the page.
 
+## Reactions and "faster than you" (FEED_REACTIONS, 2026-12-09)
+
+Two types of the solving-time branch (docs/features/home-feed/phase-3-reactions-share.md "Notifications"):
+
+- `ResultReactions` - one row per (receiver, result) ever, reopened (`Notification::happenedAgain()`: `notified_at`
+  moves, `read_at` clears) by a new reaction. No actor is stored: the branch reads the counts now (`COUNT(rr.id)` - the
+  badge guard counts `COUNT(*)` statements) and the newest applauder the reader may name (not private to the reader,
+  no block either way). Left out once every reaction was withdrawn.
+- `FasterThanYou` - written an hour after a live finish (`NotifyFasterThanYouHandler`), the finisher as actor; shown
+  only while still true (finisher public, time not needing verification, still faster than the reader's best among the
+  times logged before the finish). "vs your 41:12" while the reader's best now is still slower.
+
 ## The bell's count
 
 `countUnreadForPlayer()` runs on every page a signed-in player opens (~720k times a day). It counts up to

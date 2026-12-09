@@ -1,0 +1,9 @@
+{# "Who applauded" in the desktop popover (reactions_who_controller.js): the number, the first 8 rows, "See all N" -
+   the site modal. Its markup is the server's only: names go through the same escaping as the rows everywhere. #}
+<div class="rx-popover-head">
+    <span class="rx-popover-title">{{ 'reactions.who_title'|trans }}</span>
+    <span class="rx-popover-count">{{ 'reactions.who_count'|trans({'%count%': total}) }}</span>
+</div>
+<div class="rx-popover-body">
+    {{ include('result_social/_reactors.html.twig', {popover: true}) }}
+</div>

@@ -1,8 +1,9 @@
-{# A group card's avatar stack: up to 5 public people, then "+N" different people (private ones are counted, never pictured; one person with several finishes is one) #}
+{# A group card's avatar stack: up to 5 public people, then "+N" = what the expanded list holds beyond them (a puzzle
+   group's results, the "N more" card's players - FeedCard::stackRest(); private people are counted, never pictured) #}
 {%- set stack = card.stack -%}
 <span class="hf-stack" aria-hidden="true">
     {%- for member in stack -%}
         {{- include('_player_avatar.html.twig', {player_id: member.playerId, name: player_display_name(member.playerName, member.playerCode), avatar: member.playerAvatar, country_code: member.playerCountry, size: 'sm'}) -}}
     {%- endfor -%}
-    {%- if card.puzzlerCount > stack|length -%}<span class="hf-stack-more">+{{ (card.puzzlerCount - stack|length)|format_number }}</span>{%- endif -%}
+    {%- if card.stackRest > 0 -%}<span class="hf-stack-more">+{{ card.stackRest|format_number }}</span>{%- endif -%}
 </span>

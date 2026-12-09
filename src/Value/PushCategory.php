@@ -18,10 +18,25 @@ enum PushCategory: string
     case Catalogue = 'catalogue';
     // "A puzzler you follow added a time" - 99.7 % of all notifications, so off until the player turns it on
     case Followed = 'followed';
+    // 👏 and ♡ on the player's results (docs/features/home-feed/phase-3-reactions-share.md) - listed only while
+    // FEED_REACTIONS is visible
+    case Reactions = 'reactions';
+    // "Someone was faster than you" - off until the player turns it on (D-faster-push: never buzz a phone about being
+    // slower by default; the bell row is on for everybody)
+    case Faster = 'faster';
 
     public function enabledByDefault(): bool
     {
-        return $this !== self::Followed;
+        return $this !== self::Followed && $this !== self::Faster;
+    }
+
+    /**
+     * Shown on the Push notifications page only with the feature on for the viewer (ReactionsFeature) - a hidden
+     * category keeps its stored value when the page is saved
+     */
+    public function isReactionsCategory(): bool
+    {
+        return $this === self::Reactions || $this === self::Faster;
     }
 
     /**
@@ -31,7 +46,7 @@ enum PushCategory: string
     {
         return match ($this) {
             self::Messages, self::Marketplace, self::Together, self::Followed => 'community',
-            self::Events => 'home',
+            self::Events, self::Reactions, self::Faster => 'home',
             self::Catalogue => 'puzzles',
         };
     }
@@ -91,6 +106,9 @@ enum PushCategory: string
             NotificationType::ModeratorInvitationReceived => self::Catalogue,
 
             NotificationType::SubscribedPlayerAddedTime => self::Followed,
+
+            NotificationType::ResultReactions => self::Reactions,
+            NotificationType::FasterThanYou => self::Faster,
         };
     }
 }

@@ -1,4 +1,4 @@
-{# With autoRefresh (Hub, Recent activity) it refreshes itself while somebody looks and shows "Auto-update in …"
+{# With autoRefresh (the Recent activity page) it refreshes itself while somebody looks and shows "Auto-update in …"
    (controllers/live_refresh_controller.js, docs/features/live-activity-feed.md); the "… ago" labels count up everywhere
    (controllers/relative_time_controller.js) #}
 <div {{ attributes.defaults({
@@ -21,7 +21,7 @@
             <div class="custom-table-wrapper ps-wrapper mt-4">
                 <table class="table table-hover ps-table mb-0">
                     <tbody>
-                        {% set row_id_prefix = this.favoritesOnly ? 'favorites' : (this.playerId is not null ? 'player' : 'all') %}
+                        {% set row_id_prefix = this.playerId is not null ? 'player' : 'all' %}
                         {# Members see each puzzle's difficulty on the image's corner (null for everyone else) #}
                         {% set difficulty_tiers = this.difficultyTiers %}
                         {% for item in this.items %}

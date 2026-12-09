@@ -26,11 +26,15 @@ class MspApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // First, so a crash anywhere after this is reported (crash-reporting.md; release builds - debug only with a DSN)
+        CrashReporting.start(this)
 
         // The site recognises the app by this prefix (AppUserAgent.kt, src/Services/PlatformDetector.php)
         Hotwire.config.applicationUserAgentPrefix = AppUserAgent.prefix(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
         Hotwire.config.webViewDebuggingEnabled = BuildConfig.DEBUG
         Hotwire.config.logger.logLevel = if (BuildConfig.DEBUG) HotwireLogLevel.DEBUG else HotwireLogLevel.NONE
+        // Hotwire tells the app of a dead WebView renderer only in its log: reported from there (RenderProcessWatch)
+        Hotwire.config.logger = RenderProcessWatch(Hotwire.config.logger)
 
         // Native features the web asks for by name (assets/native_bridge.js); the names go into the user agent, so
         // the site shows e.g. the social sign-in buttons only to a shell that can run them

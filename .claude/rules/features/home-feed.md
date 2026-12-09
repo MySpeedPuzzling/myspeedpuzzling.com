@@ -24,12 +24,21 @@ paths:
   - "src/**/*FeedHidden*"
   - "src/Controller/HubController.php"
   - "templates/home_feed/**"
-  - "templates/hub.html.twig"
   - "assets/**/home_feed*"
   - "assets/styles/_home-feed.scss"
   - "docs/features/home-feed/**"
   - "tests/**/HomeFeed/**"
   - "tests/**/*HomeFeed*"
+  - "src/**/ResultSocial/**"
+  - "src/**/*Reaction*"
+  - "src/**/*FasterThanYou*"
+  - "src/Query/GetOvertakenPlayers.php"
+  - "src/Query/GetResultStoryFacts.php"
+  - "templates/result_social/**"
+  - "assets/**/reactions*"
+  - "assets/**/story_share*"
+  - "assets/styles/_result-social.scss"
+  - "tests/**/ResultSocial/**"
 ---
 
 # Home feed (Home as the catch-up feed)
@@ -39,9 +48,11 @@ Loaded when you touch the feed's code, templates, assets or docs. Design of reco
 chip's ranking `docs/features/home-feed/ranking.md`; master plan `docs/features/home-feed/README.md`. Update them when
 behaviour changes.
 
-- **Ships dark** behind `HOME_FEED` (`HomeFeedFeature::isVisible()` = admins, or the flag on; feature_flags.md). Off:
-  `hub` renders today's `hub.html.twig` statement for statement; every `hub_feed_*` route 404s (`HomeFeedGateTest` reads
-  them from the router - a new route fails until listed). The writers, backfill and prune run whatever the flag says.
+- **Always on since 2026-12-09** (the `HOME_FEED` flag is removed - feature_flags.md "Retired"): `hub` always renders
+  `home_feed/feed.html.twig`; the old Recent activity Home is gone, the Recent activity page stays (D15). Every
+  `hub_feed_*` route keeps only its own rules - guests get the reads and the seen beacon, Customize sends them to sign
+  in, personal actions 404 (`HomeFeedGateTest` reads the routes from the router - a new one fails until listed with
+  its guest rule).
 - **The log** `feed_event` (append-only, `FeedEvent`): `kind` (`FeedEventKind`), `dedupe_key` unique (`finish:<time>`,
   `listing:<id>`, `round:<id>`), `occurred_at` (finish = `tracked_at`), actor (FK cascade), `participant_ids` jsonb
   (actor + registered pair/team members, GIN `custom_feed_event_participants` - filter with one
@@ -63,16 +74,23 @@ behaviour changes.
   feed mutes (`feed_settings.hidden_player_ids`). Guards: `HomeFeedCanaryTest` (blocked, private, needs verification,
   Hidden players list) - **add a new feed surface there**.
 - **Most recent first** (Jan 2026-12-09 evening, reverting "Balanced" - `ranking.md` top): All's last 24 h in strict
-  time order, every finish shown; `FeedPlanner` only groups (one player's session of 3+ = busy card, one puzzle by 3+
-  people = puzzle group, gaps < 45 min), a group at its newest row; facts only decorate. No lift, no score, no "N more".
+  time order, every finish shown; `FeedPlanner` only groups (one player's session of 3+ = busy card, one puzzle's 3+ results (never a pair's members) = puzzle
+  group, counted and stacked by results, gaps < 45 min), a group at its newest row; facts only decorate. No lift, no score, no "N more".
 - **Pages**: `GetHomeFeedRows::candidates()` (the window's narrow rows, same `conditions()`) + `GetFeedViewerSets`
   (the viewer's best solo time per puzzle; live) → groups → `pageRead()` of the page's time range only. The window is
   anchored at the page mark (uuid7, `fe.id <= mark`); the cursor = the last card's moment + first row id + mark
   (`FeedCursor::$pageMark`), 25 cards or 150 rows a page: no card twice or skipped. Infinite scroll: the sentinel
   `.hf-next` is observed 1.5 screens ahead, `fetchText()` loads the fragment (missing until 2026-12-09 - scrolling never
   loaded; `HomeFeedNewItemsScriptTest`). No cache
-  for a signed-in viewer. Then one earlier local day per page (`FeedAssembler::earlierDay()`, `highlightsOnly`,
-  ≤ 12 cards); other chips one card a row, 25 a page (Following scans 30 days). One caught-up marker (before the first card at or
+  for a signed-in viewer. **Earlier days** (Jan 2026-12-09, `ranking.md` "Earlier days complete"): each local day
+  complete, read whole under the same mark, grouped by the same planner, paged by the same card keyset (cursor: a day's
+  start = edge + `LAST_ID`, a card = moment + first row id; the window is `>= windowEdge()`, a day `< ` it), its header
+  on its first page; an empty day = one probe to the next row's day. Endless: the web waits for "Show more"
+  (`FeedPage::$showMore`) only past a week of earlier days (`ENDLESS_EARLIER_DAYS`, D19 replaced); the apps never.
+  **Group rows load on open**: a busy card / puzzle group of 4+ (`FeedCard::opensLater()`) holds a lazy `turbo-frame`
+  in its closed `<details>` (`_group_body.html.twig`, placeholder rows built like the rows - no jump), loaded from
+  `hub_feed_group` (the rows' feed_event ids in the URL, `FeedRowIds`, read again through every All condition,
+  `FeedQuery::$ids`; a canary surface). Other chips one card a row, 25 a page (Following scans 30 days). One caught-up marker (before the first card at or
   under the seen mark; else at 24 h), settled once across pages (`seen=done`); it marks where
   the part seen before this visit starts and only moves with that mark. Nothing after the mark (own rows aside) =
   "Nothing new since your last visit" instead of the "Since" line, no marker, `seen=done` for every later read (the pill
@@ -94,7 +112,7 @@ behaviour changes.
 - **Look** (Jan 2026-12-09): the site's primary + `rgba($primary, .12)` only, no darkened reds (fact pills excepted
   until the badge rework); selected = tint + primary icon (row chips a primary edge, the desktop list none), dark text; compact rows
   (`.hf-row-card`: 64 px picture, name line, puzzle + right-aligned time, meta, facts; 8 px between cards, 12 px inside);
-  names, puzzles, brands and pieces are never cut (they wrap), and no " · " anywhere - the meta is icon items
+  below 460 px the posts are white edge-to-edge blocks on an 8 px `$gray-200` band with a soft shadow (no cards); group cards end in a "Show all N …" footer row; names, puzzles, brands and pieces are never cut (they wrap), and no " · " anywhere - the meta is icon items
   (`_meta.html.twig`);
   every card action in ⋯ (the beat card's too); members see the difficulty corner on puzzle pictures and the skill tier
   icon beside names (`HomeFeedTiers`, two statements a page, `home_feed_tiers()` in `_cards.html.twig`; none for
@@ -108,5 +126,66 @@ behaviour changes.
   `#home-feed` is the held block of the class B route (`data-live-ignore` - the morph keeps chips, pages and scroll; new
   rows only via "↑ N new"), Customize is `NativePathConfiguration::FEED_SETTINGS_ROUTES` (modal, default detent, no
   pull-to-refresh), Done → `/refresh_historical_location`. Web: chips + left list / right rail from 992 / 1200 px,
-  Customize in `modal-frame`, "Show more" for earlier days (D19). Card ids are feed_event ids or hour+puzzle keys -
+  Customize in `modal-frame`, "Show more" past a week of earlier days (D19 replaced). Card ids are feed_event ids or hour+puzzle keys -
   never a player id. Statement budget pinned in `HomeFeedActionsTest`.
+
+## Phase 3: applause, the post's footer, the story share card, "faster than you" notifications
+
+Design of record `docs/features/home-feed/phase-3-reactions-share.md` (rules, Decisions, "As built", and first "As built:
+the post's footer" - Jan's round 2, 2026-12-09).
+
+- **Own switch `FEED_REACTIONS`** (`ReactionsFeature`: `isVisible()` session = admins or the flag; `isOnFor(isAdmin)`
+  for a receiver / card owner without a session; Twig `reactions_visible()`) - the only switch left, the feed itself
+  is always on. Every `result_social_*` route 404s while hidden (`ResultSocialGateTest` reads
+  them from the router). Stateless CSRF id `result_social`.
+- **Applause lives on the result** (`result_reaction`: time, player, kind `applause` (`ReactionKind`); ♡ "Want it" was
+  removed 2026-12-09 in two releases - the code, then the `puzzle_id` column (`Version20261209211239`); **every reader
+  filters `kind = 'applause'`** and a `kind=want` POST is a 404). One per player/result; no applause on one's own
+  result (any member), a time that needs verification, an unfinished, relay or tracker-less result, or a secret puzzle
+  (`GetReactableResult`, checked again under the lock in `SetResultReactionHandler`).
+- **Blocks**: the owner blocked the reactor → accepted with the same answer, never notified, never named (the blocked
+  side can't tell). Counts are unfiltered aggregates; names are filtered (`HiddenPlayers`), private reactors are one
+  closing line "and N private puzzlers" with no id. Guests: counts as text, a tap signs in, no who list.
+- **Counts**: one statement per page of finish cards (`result_reaction_feed_counts(cards)` in `_cards.html.twig`, never
+  inside the guest row cache) or per result detail; `result_social_counts` refreshes a held block (apps, bfcache).
+  Budgets in `ResultSocialQueryBudgetTest`.
+- **Bell**: one `ResultReactions` row per (receiver, result) ever, reopened by a new reaction (one reactor at most once
+  a day, limiter `reaction_notify_per_reactor`); no actor stored - `GetNotifications` reads the counts now and the
+  newest applauder the reader may name (never private, never blocked either way - the push worker reveals nobody);
+  left out once every reaction is withdrawn. Which reaction/faster rows exist is ONE fragment,
+  `GetNotifications::socialRowsShown()` (flag or admin, a reaction still there, faster still true), used by the page
+  CTE, the badge count and the oldest-unread read alike - never a filter after the LIMIT. Counts in that statement are `COUNT(rr.id)`: the bell-badge guard counts
+  `COUNT(*)` statements. Push category `reactions` (on), limiters per result (6 h) and per receiver (8/day), none for a
+  result older than 30 days.
+- **"Faster than you"** (`FasterThanYou`): `RecordResultInFeedHandler` (live finishes only - the dedupe key stops the
+  backfill and edits) dispatches `NotifyFasterThanYou` with a 60-minute `DelayStamp` (async); the handler re-checks the
+  live row (same seconds and puzzle, not suspicious, no pending case, not raised by `SingleTimeSuspicionCheck`,
+  finisher public) and asks `GetOvertakenPlayers::byFinish()` - phase 2's overtake rule from the finish (parity with
+  `GetBeatYourTime` pinned in `NotifyFasterThanYouHandlerTest`), blocks either way, the beat switch (shared with the
+  feed card), feed mutes, the flag per receiver, ≤ 10 per finish (followers first), 1 per puzzle and 3 per receiver per
+  24 h. The bell row shows only while still true (finisher public by own setting - `PrivateProfileAccess::sqlPublicByOwnSetting()` - and not opted out of rankings). Push category `faster` (off by default), titled by the puzzle.
+- **The post's footer** (`result_social/_post_footer.html.twig`, only while `reactions_visible()` - else no footer):
+  one row of actions under the text, **the same 20 px between every icon** (a count 4 px after its icon only when
+  there is one - never an empty slot; 44 px targets / 48 dp from padding hanging into the row, never visible space):
+  applause + count (`_reactions.html.twig`, Phosphor clapping hands `_applause_icon.html.twig`, grey outline / primary
+  fill, 280 ms pop, label "Applaud Anna's finish"), comments (**`_comments_entry.html.twig` = THE phase-4 hook**: phase 4
+  replaces its body, nothing else; today a bubble to the result detail on a post, nothing on the detail), share
+  (`_post_share.html.twig`, `bi-box-arrow-up` everywhere: a link for everybody, + "Story image" for the tracker of a
+  public result), edit for your own (the existing `edit_time` modal - never a new form). **The timestamp stays in the
+  name line** (Jan: "put the 'ago' time back up"): `home_feed/_when.html.twig` = `FeedTimeWords::stamp()` ("2 h" → "Tue"
+  → "8 Dec") on every feed card; the name line is a flex row, so a short name stays beside its avatar at 320 px. The
+  detail keeps each attempt's date on its first line; its footer is actions only. `reactions_controller.js` chains one
+  result's POSTs in tap order and posts the hands' label back for the morph.
+- **Who applauded**: "You" first, then followed (★), then newest; header count from the same statement; phones the site
+  modal sheet / the apps' native sheet, desktop web a popover of 8 + "See all" (`reactions_who_controller.js`,
+  `?popover=1` + `Turbo-Frame: rx-popover`), the detail inline.
+- **Story card** 1080×1920 JPEG (`ResultStoryCardRenderer`, Imagick; text laid out first, a contained picture never
+  under the text - `ResultStoryCardRendererTest`; bump `VERSION` on any drawing change), the tracker's own public result only; signed URL per
+  time + locale (`ResultStorySignature`, no session - the apps' share bridge downloads it), privacy checked live on
+  every request, `private, no-cache`. Share page (web: Web Share API with the file, download fallback); apps: ⋯ →
+  Share hands the image to the share bridge. og tags on the result detail while visible.
+- **Settings**: Edit profile "In MySpeedPuzzling" switches (`feed_settings.notify_reactions`; "faster" = the feed's
+  beat switch), the apps' push page lists the two categories only while visible - a hidden one keeps its stored value.
+- **Guards**: `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `HtmlEscapingCanaryTest` (both bell rows print `raw`),
+  the coverage lists, `ResultStoryCardControllerTest`, `PushComposerTest`. The privacy policy lines (applause only) are
+  live; the flag goes on for everybody together with phase 4 (the footer's comment bubble).

@@ -328,6 +328,12 @@ SQL;
             $parameters['upToId'] = strtolower($query->upToId);
         }
 
+        // A group card's rows (hub_feed_group): validated uuids as one array parameter - the statement text stays the same
+        if ($query->ids !== []) {
+            $where[] = 'fe.id = ANY(CAST(:ids AS UUID[]))';
+            $parameters['ids'] = '{' . implode(',', self::uuids($query->ids)) . '}';
+        }
+
         $own = $viewerId !== null ? self::participantsOverlap([$viewerId]) : 'false';
         $followed = self::participantsOverlap(self::uuids($query->followedIds));
         $notSecret = PuzzleSecrecy::sqlNotSecret('p');
@@ -378,10 +384,6 @@ SQL;
         };
 
         $where[] = $kindOf;
-
-        if ($query->highlightsOnly) {
-            $where[] = "(fe.weight >= " . FeedWeight::BIG . " OR fe.kind <> 'finish' OR pst.finished_puzzle_photo IS NOT NULL OR {$own} OR {$followed})";
-        }
 
         $hidden = self::uuids($preferences->hiddenPlayerIds);
 

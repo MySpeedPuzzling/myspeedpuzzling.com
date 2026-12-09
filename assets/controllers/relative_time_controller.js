@@ -51,6 +51,13 @@ export default class extends Controller {
             }
 
             const elapsed = serverNow - at;
+
+            // A label that stops counting at an age (a post footer's stamp: past 24 hours the server writes the weekday)
+            const max = Number(label.dataset.relativeMax);
+
+            if (max > 0 && elapsed >= max) {
+                continue;
+            }
             const text = formatRelativeTime(elapsed, this.messagesValue, this.localeValue);
 
             if (text === null) {

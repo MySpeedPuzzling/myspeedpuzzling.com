@@ -7,7 +7,7 @@
     typing")
 #}
 {%- macro own_result(line) -%}
-    {%- set date = line.date|date('d.m.Y') -%}
+    {%- set date = line.date|format_date('medium') -%}
     {%- set names = line.with|map(name => name ?: 'first_try.a_puzzler'|trans)|join(', ') -%}
     {%- set time = line.time.secondsToSolve is not null ? ' (' ~ line.time.secondsToSolve|puzzlingTime ~ ')' : '' -%}
     {%- if line.with is empty -%}
@@ -43,7 +43,7 @@
                     {% endfor %}
                 </ul>
                 {% if not assessment.isOlderThanHolds %}
-                    <p class="mb-2">{{ 'first_try.moving.newer'|trans({'%date%': assessment.solvedAt|date('d.m.Y')}) }}</p>
+                    <p class="mb-2">{{ 'first_try.moving.newer'|trans({'%date%': assessment.solvedAt|format_date('medium')}) }}</p>
                 {% endif %}
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-action="first-try-check#undo">
                     {{ 'first_try.action.undo'|trans }}
@@ -55,7 +55,7 @@
                 <p class="mb-1">{{ 'first_try.tolerated.body'|trans }}</p>
                 <ul class="mb-2 ps-3">
                     {% for line in assessment.holdLines %}
-                        <li>{{ line.kind == 'own' ? _self.own_result(line) : 'first_try.line.teammate_hold'|trans({'%name%': line.person.name, '%date%': line.date|date('d.m.Y')}) }}</li>
+                        <li>{{ line.kind == 'own' ? _self.own_result(line) : 'first_try.line.teammate_hold'|trans({'%name%': line.person.name, '%date%': line.date|format_date('medium')}) }}</li>
                     {% endfor %}
                 </ul>
                 <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -78,7 +78,7 @@
                     {% endfor %}
                 </ul>
                 {% if assessment.isOlderThanHolds %}
-                    <p class="mb-2">{{ 'first_try.own.older'|trans({'%date%': assessment.solvedAt|date('d.m.Y')}) }}</p>
+                    <p class="mb-2">{{ 'first_try.own.older'|trans({'%date%': assessment.solvedAt|format_date('medium')}) }}</p>
                 {% endif %}
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-sm btn-primary" data-action="first-try-check#move">
@@ -98,7 +98,7 @@
                         {% if line.kind == 'own' %}
                             <li>{{ _self.own_result(line) }}</li>
                         {% else %}
-                            <li>{{ 'first_try.line.teammate_hold'|trans({'%name%': line.person.name, '%date%': line.date|date('d.m.Y')}) }}</li>
+                            <li>{{ 'first_try.line.teammate_hold'|trans({'%name%': line.person.name, '%date%': line.date|format_date('medium')}) }}</li>
                         {% endif %}
                     {% endfor %}
                 </ul>
@@ -116,9 +116,9 @@
                 <ul class="mb-2 ps-3">
                     {% for line in assessment.earlierLines %}
                         {% if line.kind == 'own' %}
-                            <li>{{ 'first_try.line.own_earlier'|trans({'%date%': line.date|date('d.m.Y')}) }}</li>
+                            <li>{{ 'first_try.line.own_earlier'|trans({'%date%': line.date|format_date('medium')}) }}</li>
                         {% else %}
-                            <li>{{ 'first_try.line.teammate_earlier'|trans({'%name%': line.person.name, '%date%': line.date|date('d.m.Y')}) }}</li>
+                            <li>{{ 'first_try.line.teammate_earlier'|trans({'%name%': line.person.name, '%date%': line.date|format_date('medium')}) }}</li>
                         {% endif %}
                     {% endfor %}
                 </ul>

@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Controller\HomeFeed;
 
 use SpeedPuzzling\Web\Message\HideFeedPlayer;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedActionResponder;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,7 +20,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class HomeFeedHidePlayerController extends AbstractController
 {
     public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
         readonly private HomeFeedActionResponder $responder,
@@ -33,7 +31,7 @@ final class HomeFeedHidePlayerController extends AbstractController
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null || $this->homeFeedFeature->isVisible() === false) {
+        if ($viewer === null) {
             throw $this->createNotFoundException();
         }
 

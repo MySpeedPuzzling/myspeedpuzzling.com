@@ -39,7 +39,7 @@
                     <a href="{{ path('puzzle_detail', {puzzleId: removal.puzzleId}) }}" class="fw-medium">{{ removal.puzzleName }}</a>
                     {% if removal.secondsToSolve is not null %}· {{ removal.secondsToSolve|puzzlingTime }}{% endif %}
                     · {{ result_date(removal.solvedAt, removal.datePrecision) }}<br>
-                    <span class="text-muted">{{ 'review_results.removed.row'|trans({'%saved%': removal.savedAt|date('d.m.Y H:i:s'), '%removed%': removal.removedAt|date('d.m.Y')}) }}</span>
+                    <span class="text-muted">{{ 'review_results.removed.row'|trans({'%saved%': removal.savedAt|format_datetime('medium', 'medium'), '%removed%': removal.removedAt|format_date('medium')}) }}</span>
                     <a href="{{ path('added_time_recap', {timeId: removal.keptTimeId}) }}" class="text-muted ms-1">{{ 'review_results.removed.kept'|trans }}</a>
                 </span>
                 <form method="post" action="{{ path('review_results_undo_removal', {removalId: removal.removalId}) }}">

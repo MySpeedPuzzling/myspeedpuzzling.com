@@ -111,6 +111,14 @@ of the test database and five kinds of viewer. Keep new per-subject columns insi
   per player *and* pieces count; the unpinned join listed every attempt once per computed pieces count
   (`testAnotherPiecesCountSkillDoesNotDuplicateAttempts`).
 
+## Reactions and Share (FEED_REACTIONS, 2026-12-09)
+
+While `reactions_visible()`: a compact reactions row per attempt (👏 count; ♡ Want it on the opened attempt only, D-q7),
+"who applauded" inline under the row, the tracker's **Share** (the story card) for a public result, and og tags for a
+public result (`noindex` stays). One extra statement for the counts of every attempt
+(`ResultSocialQueryBudgetTest`). The page is refreshed when shown again in the apps (`NativeSnapshotPolicy`). Rules:
+docs/features/home-feed/phase-3-reactions-share.md.
+
 ## Members
 
 The progress chart (`Chart:PlayerPuzzleTimesChart`, ≥ 2 timed attempts) is members-only. Non-members get the locked

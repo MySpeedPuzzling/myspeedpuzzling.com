@@ -1,0 +1,21 @@
+{#
+    THE comments entry of a result's footer (docs/features/home-feed/phase-3-reactions-share.md "The post's footer" -
+    PHASE 4 HOOK): phase 4 (docs/features/home-feed/phase-4-comments.md) replaces this partial's body with its count and
+    its tap; every caller already passes what it needs. Nothing else renders a comment entry in a footer.
+
+    Today (before phase 4): the chat bubble with no count. On a feed post it opens the result detail (`url`); on the
+    result detail (`url` null) it renders nothing - there is no thread to open yet.
+
+    Inputs:
+      - time_id (string)
+      - url (null|string): where the bubble goes - the result detail on a feed post (with the site modal on the web)
+      - count (null|int): the comment count once phase 4 reads it (hidden at 0)
+      - in_modal (bool): the link opens in the site modal (web)
+#}
+{%- if url|default(null) is not null -%}
+    <a class="post-action post-comments" href="{{ url }}" rel="nofollow"{% if in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}
+       aria-label="{{ 'reactions.comments'|trans }}" title="{{ 'reactions.comments'|trans }}">
+        {{- include('_comment_icon.html.twig') -}}
+        <span class="post-count">{{ count|default(0) > 0 ? count|format_number }}</span>
+    </a>
+{%- endif -%}

@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardDefaults;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardSteps;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationSelectChoices;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Value\CountryCode;
@@ -62,7 +63,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * country, date, start time, "it lasts more days"; the rest under "More details".
  *
  * - New event (`event_wizard_basics`): the first save creates the draft and, on the one-round path, its single round
- *   (StartEventWizardDraft) - start = the date + start time in the zone of the event's country (RoundTimezone), name =
+ *   (StartEventWizardDraft) - start = the date + start time in the zone of the event's country (RoundTimezone; a country
+ *   with several clocks - US, Canada, Australia… - asks it, "Time zone", EventWizardBasicsFormType), name =
  *   its category, the default time limit, reveal delay and an automatic colour (EventWizardDefaults).
  * - A draft again (`event_wizard_basics_edit`): EditCompetition, and the single round's start follows the date and the
  *   time (SaveEventWizardBasics) - a draft without a round gets it now. Only for a draft on a path with wizard steps -
@@ -147,11 +149,22 @@ final class EventWizardBasicsController extends AbstractController
         $calendar = $progress->path === EventWizardPath::Calendar;
         $withoutRound = $progress->path === EventWizardPath::SeveralRounds || $calendar;
 
-        $form = $this->createForm(EventWizardBasicsFormType::class, $formData, [
+        $formOptions = [
             'action' => $request->getRequestUri(),
             'start_time' => $withoutRound === false,
             'calendar' => $calendar,
-        ]);
+            'country' => $formData->locationCountryCode,
+        ];
+        $form = $this->createForm(EventWizardBasicsFormType::class, $formData, $formOptions);
+
+        // The time zone list is built for the country sent - it may have changed on the page (read through the form:
+        // the field's values are not the codes)
+        $sent = $request->isMethod('POST') ? $request->request->all()[$form->getName()] ?? null : null;
+        $sentCountry = is_array($sent) && $form->has('timezone') ? EventWizardBasicsFormType::sentCountry($form->get('locationCountryCode'), $sent['locationCountryCode'] ?? null) : null;
+
+        if ($sentCountry !== null && $sentCountry !== $formData->locationCountryCode) {
+            $form = $this->createForm(EventWizardBasicsFormType::class, $formData, [...$formOptions, 'country' => $sentCountry]);
+        }
 
         // A new event's id travels with the page (kept on a refused submit): a second submit of it creates nothing twice
         if ($competition === null) {
@@ -160,6 +173,14 @@ final class EventWizardBasicsController extends AbstractController
 
         if ($round !== null) {
             $form->get('startTime')->setData(RoundTimezone::toLocal($round->startsAt, $round->displayTimezone())->format('H:i'));
+        }
+
+        // The zone: the round's, when it is one of the country's - else the country's default
+        if ($form->has('timezone')) {
+            $roundZone = $round?->displayTimezone();
+            $form->get('timezone')->setData($roundZone !== null && in_array($roundZone, LeagueWizardTimezones::ofCountry($formData->locationCountryCode), true)
+                ? $roundZone
+                : LeagueWizardTimezones::defaultOf($formData->locationCountryCode));
         }
         $form->get('multiDay')->setData($formData->dateFrom !== null && $formData->dateTo !== null && $formData->dateFrom->format('Y-m-d') !== $formData->dateTo->format('Y-m-d'));
 
@@ -179,10 +200,17 @@ final class EventWizardBasicsController extends AbstractController
             assert($data->dateFrom !== null && $startTime !== null);
             $countryCode = $data->locationCountryCode;
 
-            // The round's zone: the event's country's - unless the organiser chose another on the round's own page
-            $timezone = RoundTimezone::resolve(null, $countryCode);
-            if ($round !== null && $round->timezone !== null && $round->timezone !== RoundTimezone::resolve(null, $competition->locationCountryCode)) {
-                $timezone = $round->timezone;
+            $chosenZone = $form->has('timezone') ? $form->get('timezone')->getData() : null;
+
+            if (LeagueWizardTimezones::hasSeveralClocks($countryCode) && is_string($chosenZone) && in_array($chosenZone, LeagueWizardTimezones::ofCountry($countryCode), true)) {
+                // A country with several clocks: the zone the organiser chose
+                $timezone = $chosenZone;
+            } else {
+                // The round's zone: the event's country's - unless the organiser chose another on the round's own page
+                $timezone = RoundTimezone::resolve(null, $countryCode);
+                if ($round !== null && $round->timezone !== null && $round->timezone !== RoundTimezone::resolve(null, $competition->locationCountryCode)) {
+                    $timezone = $round->timezone;
+                }
             }
 
             try {

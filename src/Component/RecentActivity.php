@@ -26,9 +26,6 @@ final class RecentActivity
     public null|string $playerId = null;
 
     #[LiveProp]
-    public bool $favoritesOnly = false;
-
-    #[LiveProp]
     public int $showLimit = 0;
 
     #[LiveProp]
@@ -36,7 +33,7 @@ final class RecentActivity
 
     /**
      * Refreshes itself every minute while somebody looks, with the "Auto-update in …" status line
-     * (controllers/live_refresh_controller.js) - the Hub and the global Recent activity page only.
+     * (controllers/live_refresh_controller.js) - the global Recent activity page only.
      */
     #[LiveProp]
     public bool $autoRefresh = false;
@@ -119,16 +116,6 @@ final class RecentActivity
     {
         if ($this->playerId !== null) {
             return $this->getRecentActivity->forPlayer($this->playerId, $this->limit);
-        }
-
-        if ($this->favoritesOnly) {
-            $profile = $this->retrieveLoggedUserProfile->getProfile();
-
-            if ($profile === null) {
-                return [];
-            }
-
-            return $this->getRecentActivity->ofPlayerFavorites($this->limit, $profile->playerId);
         }
 
         return $this->getRecentActivity->latest($this->limit);

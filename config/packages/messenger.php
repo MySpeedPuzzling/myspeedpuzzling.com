@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
 use SpeedPuzzling\Web\Message\DeletePageSectionImages;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
+use SpeedPuzzling\Web\Message\NotifyFasterThanYou;
 use SpeedPuzzling\Web\Message\RecordResultInFeed;
 use SpeedPuzzling\Web\Message\RefreshResultInFeed;
 use SpeedPuzzling\Web\Message\CheckOnlineFinishPhoto;
@@ -192,6 +193,8 @@ return App::config([
                 // e-mail on `async`
                 RecordResultInFeed::class => 'async',
                 RefreshResultInFeed::class => 'async',
+                // "Someone was faster than you", an hour after the finish (DelayStamp) - docs/features/home-feed/phase-3-reactions-share.md
+                NotifyFasterThanYou::class => 'async',
                 BackfillFeedEvents::class => 'imports',
                 // Reading an uploaded spreadsheet into the import's tables: downloads and parses the file outside a
                 // transaction (HandledOutsideTransaction), writes through small messages of its own - not routed:

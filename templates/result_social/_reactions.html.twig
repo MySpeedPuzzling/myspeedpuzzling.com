@@ -1,0 +1,59 @@
+{#
+    The applause control of one result (docs/features/home-feed/phase-3-reactions-share.md "The applause control", Jan's
+    pick 2026-12-09): the clapping hands + the count, tap the hands to applaud, tap the count to see who. Rendered only
+    while reactions_visible(). Carries the time id only - never a player id (HomeFeedCanaryTest).
+
+    Inputs:
+      - time_id (string)
+      - counts (ReactionCounts)
+      - mode: 'react' (somebody else's result, signed in) | 'own' (counts only) | 'guest' (count as text, a tap signs in)
+      - inline (bool): the result detail's bar - "who" opens inline under the attempt; else the feed post (under the
+        64 px picture) - "who" opens the site modal (web phones), a popover (web desktop) or the apps' sheet
+      - label (null|string): the hands' accessible name - "Applaud Anna's finish" (reactions.applaud_finish); null = a
+        result whose owner is not named to the viewer ("Applaud")
+      - return_url (string): where a guest's sign-in returns - the caller's page, never a feed fragment (default: this
+        request's URI)
+    The count slot is reserved even at 0 (CSS), so the hands never move under the finger when a count appears. Own result
+    with no applause: nothing.
+    The classes rx-<time id> + rx-inline/rx-sheet are the react answer's morph targets (_react.stream); the answer gets
+    the label back from the POST (the client sends the hands' aria-label), so a morph keeps the owner's name.
+#}
+{%- set tid = time_id|lower -%}
+{%- set applause = counts.applause -%}
+{%- set inline = inline|default(false) -%}
+{%- set label = label|default(null) is not empty ? label : 'reactions.applaud'|trans -%}
+{%- set return_url = return_url|default(app.request.requestUri) -%}
+{%- set who_url = path('result_social_reactions', {timeId: tid}) -%}
+{%- if mode != 'own' or applause > 0 -%}
+<div class="rx-row rx-{{ tid }} {{ inline ? 'rx-inline' : 'rx-sheet' }}{{ is_android() ? ' rx-android' }} hf-above"
+     id="rx-{{ inline ? 'i' : 's' }}-{{ tid }}"
+     {% if mode == 'react' %}data-controller="reactions"
+     data-reactions-url-value="{{ path('result_social_react', {timeId: tid}) }}"
+     data-reactions-counts-url-value="{{ path('result_social_counts') }}"
+     data-reactions-token-value="{{ csrf_token('result_social') }}"
+     data-reactions-time-value="{{ tid }}"
+     data-reactions-failed-value="{{ 'reactions.failed'|trans }}"
+     data-reactions-close-value="{{ 'forms.close'|trans }}"{% endif %}
+     data-rx-time="{{ tid }}"
+     {% if mode != 'react' %}data-controller="reactions-refresh" data-reactions-refresh-counts-url-value="{{ path('result_social_counts') }}"{% endif %}>
+    {%- if mode == 'react' -%}
+        <button type="button" class="rx-glyph rx-clap{{ counts.applauded ? ' is-on' }}" aria-pressed="{{ counts.applauded ? 'true' : 'false' }}"
+                aria-label="{{ label }}" title="{{ label }}"
+                data-action="reactions#toggle" data-kind="applause">{{ include('_applause_icon.html.twig') }}</button>
+    {%- elseif mode == 'guest' -%}
+        <a class="rx-glyph rx-clap" href="{{ path('login', {return: return_url}) }}" rel="nofollow" data-turbo-frame="_top"
+           aria-label="{{ 'reactions.sign_in'|trans }}" title="{{ 'reactions.sign_in'|trans }}">{{ include('_applause_icon.html.twig') }}</a>
+    {%- else -%}
+        <span class="rx-glyph rx-clap is-static" aria-hidden="true">{{ include('_applause_icon.html.twig') }}</span>
+    {%- endif -%}
+    {%- if mode != 'guest' and applause > 0 -%}
+        {#- Web: the site modal (a sheet on phones), a popover on desktop (reactions_who_controller.js); the apps: their
+            native sheet (data-turbo-frame="_top", NativePathConfiguration::REACTIONS_SHEET_ROUTES); the detail: inline -#}
+        <a class="rx-count rx-count-link" href="{{ who_url }}" rel="nofollow" data-rx-count="applause"
+           {% if inline %}data-turbo-frame="rx-who-{{ tid }}"{% elseif is_web() %}data-turbo-frame="modal-frame" data-controller="reactions-who" data-action="reactions-who#open" data-reactions-who-popover-url-value="{{ path('result_social_reactions', {timeId: tid, popover: 1}) }}"{% else %}data-turbo-frame="_top"{% endif %}
+           aria-label="{{ 'reactions.who_label'|trans({'%count%': applause}) }}">{{ applause|format_number }}</a>
+    {%- else -%}
+        <span class="rx-count" data-rx-count="applause"{% if applause > 0 %} aria-label="{{ 'reactions.count_applause'|trans({'%count%': applause}) }}"{% endif %}>{{ applause > 0 ? applause|format_number }}</span>
+    {%- endif -%}
+</div>
+{%- endif -%}

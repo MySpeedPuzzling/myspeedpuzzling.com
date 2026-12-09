@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Message\DismissHint;
 use SpeedPuzzling\Web\Query\GetGettingStartedProgress;
 use SpeedPuzzling\Web\Query\GetPlayerReviewCounts;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedView;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\HintType;
@@ -24,7 +23,6 @@ final class HubController extends AbstractController
         readonly private GetGettingStartedProgress $getGettingStartedProgress,
         readonly private GetPlayerReviewCounts $getPlayerReviewCounts,
         readonly private MessageBusInterface $messageBus,
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private HomeFeedView $homeFeedView,
     ) {
     }
@@ -66,11 +64,8 @@ final class HubController extends AbstractController
             'getting_started_folded' => $gettingStarted !== null && $gettingStarted->hasLoggedPuzzle,
         ];
 
-        // Home's feed (docs/features/home-feed/phase-2-feed.md) behind HOME_FEED: admins first. With the flag off the
-        // page is today's, statement for statement - the check reads the session's roles only
-        $response = $this->homeFeedFeature->isVisible()
-            ? $this->render('home_feed/feed.html.twig', [...$parameters, ...$this->homeFeedView->firstPage($request, $profile)])
-            : $this->render('hub.html.twig', $parameters);
+        // Home is the catch-up feed (docs/features/home-feed/phase-2-feed.md), for everybody since 2026-12-09
+        $response = $this->render('home_feed/feed.html.twig', [...$parameters, ...$this->homeFeedView->firstPage($request, $profile)]);
 
         if ($gettingStarted !== null && $gettingStarted->isComplete()) {
             // Everything ticked: this render shows the "all set" state, and it is the last one

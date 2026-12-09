@@ -144,7 +144,8 @@ export default class extends Controller {
         this.observer.disconnect();
         const next = this.currentNext();
 
-        // The web after the first 24 hours: "Show more" per earlier day, so the footer can be reached (D19)
+        // The web past a week of earlier days: "Show more", so the footer can be reached (D19 replaced 2026-12-09); a page
+        // that failed to load waits for its "Show more" too
         if (next !== null && next.dataset.manual !== 'true') {
             this.observer.observe(next);
         }

@@ -9,21 +9,35 @@
 {% set viewer_id = logged_user.profile ? logged_user.profile.playerId : null %}
 {% set actor_name = row.actor is not null and not row.actor.isPrivate ? player_display_name(row.actor.playerName, row.actor.playerCode) : null %}
 {% set record_type = row.facts.recordType %}
+{% set rx = row.timeId is not null ? (rx_counts|default({}))[row.timeId|lower]|default(null) : null %}
+{#- The post's footer (FEED_REACTIONS, phase-3-reactions-share.md "The post's footer", Jan 2026-12-09): applause, comments,
+    share and edit in one evenly spaced row; the timestamp stays in the name line. While reactions are hidden from the
+    viewer the card has no footer -#}
+{% set post_footer = rx is not null %}
+{% set rx_own = viewer_id is not null and row.involves(viewer_id) %}
+{% set rx_names = row.members is not empty
+    ? row.members|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))
+    : (actor_name is not null ? [actor_name] : []) %}
 {% set milestone = row.facts.milestone or row.facts.firstOfPieces is not null %}
 {% set step = card.reason in ['own', 'followed'] ? null : (milestone ? 'milestones' : (record_type ? 'records' : 'finishes_from')) %}
-<article class="hf-card hf-row-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ milestone ? ' is-milestone' }}"
+<article class="hf-card hf-row-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ card.reason == 'followed' ? ' is-followed' }}{{ milestone ? ' is-milestone' }}"
          id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
-    <span class="hf-row-thumb hf-above diff-corner-host">
-        <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
-            {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio, hiDpiFilter: 'puzzle_medium') -}}
-        </a>
-        {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
+    <span class="hf-row-thumb hf-above">
+        <span class="diff-corner-host">
+            <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+                {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio, hiDpiFilter: 'puzzle_medium') -}}
+            </a>
+            {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
+        </span>
+        {#- Solved by several people: a quiet word under the picture (it fits 64 px in all 6 locales), never "Solo" - the
+            names line shows each of them, so no "Pair" / "Team" there (Jan, 2026-12-09) -#}
+        {%- if row.isGroup %}<span class="hf-solvers">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif -%}
     </span>
     <header class="hf-card-head" id="{{ card.domId }}-head">
         <div class="hf-people">
             {% if row.members is not empty %}
-                {% for member in row.members|slice(0, 3) %}{{ include('home_feed/_person.html.twig', {member: member, size: 'sm'}) }}{% endfor %}
-                {% if row.members|length > 3 %}<span class="hf-more-people">+{{ row.members|length - 3 }}</span>{% endif %}
+                {# Every member, wrapping (names are never hidden - Jan, 2026-12-09) #}
+                {% for member in row.members %}{{ include('home_feed/_person.html.twig', {member: member, size: 'sm'}) }}{% endfor %}
             {% elseif row.actor is not null %}
                 {{ include('home_feed/_person.html.twig', {member: row.actor}) }}
                 {#- A new puzzler's first result: a short "New" tag after the name, not a long fact line -#}
@@ -31,15 +45,13 @@
             {% endif %}
             {# Why the card is here: the list puts own and followed cards first within an hour, so it says so #}
             {% set context = [] %}
-            {% if row.isGroup %}{% set context = context|merge([(row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans]) %}{% endif %}
             {% if card.reason == 'own' or (viewer_id is not null and row.involves(viewer_id)) %}
                 {% set context = context|merge(['home_feed.context.you'|trans]) %}
-            {% elseif card.reason == 'followed' %}
-                {% set context = context|merge(['home_feed.context.following'|trans]) %}
             {% endif %}
             {# Never the country's name: the flag on the avatar says it (Jan, 2026-12-09) #}
             {% for reason in context %}<span class="hf-context">{{ reason }}</span>{% endfor %}
         </div>
+        {# ⋯ → Share to story: the tracker's own public result (D-q13, D-q16) - the story card's gate is the tracker's #}
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
             {{ include('home_feed/_menu.html.twig', {
@@ -107,5 +119,21 @@
 
     <a class="stretched-link hf-card-link" href="{{ path('puzzle_result_detail', {timeId: row.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'home_feed.card.open_result'|trans({'%puzzle%': row.puzzleName}) }}"></a>
 
-    <footer class="feed-card-footer hf-card-foot"></footer>
+    {#- A guest's sign-in returns to Home, never to a feed fragment; the phase-4 comments entry is the footer's
+        _comments_entry.html.twig -#}
+    {% if post_footer %}
+        {{ include('result_social/_post_footer.html.twig', {
+            time_id: row.timeId,
+            counts: rx,
+            mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
+            inline: false,
+            label: rx_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': rx_names|join(', ')}) : null,
+            return_url: app.request.attributes.get('_route') in ['hub_feed_page', 'hub_feed_new_items'] ? path('hub') : app.request.requestUri,
+            comments_url: path('puzzle_result_detail', {timeId: row.timeId}),
+            share: true,
+            story: viewer_id is not null and row.actorId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld and not rx.secret,
+            puzzle_name: row.puzzleName,
+            edit_url: rx_own ? path('edit_time', {timeId: row.timeId, context: 'puzzle-detail'}) : null,
+        }) }}
+    {% endif %}
 </article>

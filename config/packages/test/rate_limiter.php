@@ -26,6 +26,22 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],
+            // Per player, outliving the test like push_per_player: the reaction limits are tested with their own factories
+            'result_social_react' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'push_reactions_per_result' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '6 hours',
+            ],
+            'push_reactions_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '24 hours',
+            ],
             'push_register' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,

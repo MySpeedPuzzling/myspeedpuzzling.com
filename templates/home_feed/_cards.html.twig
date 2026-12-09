@@ -3,6 +3,9 @@
 {# Members: the puzzles' difficulty corner and the people's skill tier icon, as the old Recent activity showed them - read
    once for the page (two statements), null for everyone else. Includes see it through the context #}
 {% set feed_tiers = home_feed_tiers(cards) %}
+{# Reactions on the finish cards (FEED_REACTIONS, phase-3-reactions-share.md): one counts statement per page, none while
+   the feature is hidden from the viewer #}
+{% set rx_counts = result_reaction_feed_counts(cards) %}
 {% for card in cards %}
-    {{ include('home_feed/cards/' ~ card.type ~ '.html.twig', {card: card, row: card.row, feed_chip: feed_chip}) }}
+    {{ include('home_feed/cards/' ~ card.type ~ '.html.twig', {card: card, row: card.row, feed_chip: feed_chip, rx_counts: rx_counts}) }}
 {% endfor %}

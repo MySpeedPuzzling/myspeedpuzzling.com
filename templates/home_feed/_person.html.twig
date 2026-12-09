@@ -15,10 +15,13 @@
             {%- from 'puzzle_intelligence/_macros.html.twig' import skill_icon -%}
             <span class="hf-skill">{{ skill_icon(skill_tier, size|default('') == 'xs' ? 14 : 16) }}</span>
         {%- endif -%}
+        {#- A followed player: the site's favourite star before the name, as on the leaderboards and the old Recent activity -#}
+        {%- set followed = logged_user.profile is not null and member.playerId is not null and member.playerId in logged_user.profile.favoritePlayers -%}
+        {%- set star = followed ? '<i class="ci-star-filled text-warning hf-followed-star" aria-hidden="true"></i><span class="visually-hidden">' ~ ('home_feed.context.following'|trans|e) ~ ': </span>' : '' -%}
         {%- if member.playerId is not null and link|default(true) -%}
-            <a class="hf-name hf-above" href="{{ path('player_profile', {playerId: member.playerId}) }}">{{ name }}</a>
+            <a class="hf-name hf-above" href="{{ path('player_profile', {playerId: member.playerId}) }}">{{ star|raw }}{{ name }}</a>
         {%- else -%}
-            <span class="hf-name">{{ name }}</span>
+            <span class="hf-name">{{ star|raw }}{{ name }}</span>
         {%- endif -%}
     </span>
 {%- endif -%}

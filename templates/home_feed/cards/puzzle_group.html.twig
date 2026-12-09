@@ -1,5 +1,6 @@
-{# "5 puzzlers finished Air Balloon Valley · fastest 31:05" - the hour's leftovers of one puzzle, ≥ 3 people (a pair
-   counts 2, D21); expands in place (a <details>: the apps' morph keeps it open) #}
+{# "4 finishes of Air Balloon Valley" + pieces, brand, the hour and the fastest time - one puzzle's 3+ results close
+   together (FeedPlanner: results, never a pair's or team's members); one row per result when expanded, so the count,
+   the "+N" of the stack and the rows agree. Expands in place (a <details>: the apps' morph keeps it open) #}
 {% set row = card.rows|first %}
 {% set fastest = card.fastest %}
 {% set zone = home_feed_zone() %}
@@ -12,18 +13,19 @@
             {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
         </span>
         <div class="hf-group-text">
-            <p class="hf-group-title" id="{{ card.domId }}-head">{{ 'home_feed.card.puzzle_group'|trans({'%count%': card.peopleCount, '%puzzle%': row.puzzleName}) }}</p>
-            {{ include('home_feed/_group_meta.html.twig', {card: card, zone: zone, fastest: fastest, puzzlers: null}) }}
+            <p class="hf-group-title" id="{{ card.domId }}-head">{{ 'home_feed.card.puzzle_group_finishes'|trans({'%count%': card.rows|length, '%puzzle%': row.puzzleName}) }}</p>
+            {% set group_items = [{icon: 'bi-clock', text: include('home_feed/_hour_span.html.twig', {card: card, zone: zone})}] %}
+            {% if fastest is not null %}{% set group_items = group_items|merge([{icon: 'bi-stopwatch', text: 'home_feed.card.fastest'|trans({'%time%': home_feed_delta(fastest.seconds)})}]) %}{% endif %}
+            {{ include('home_feed/_meta.html.twig', {pieces: row.piecesCount, brand: row.brandName, items: group_items}) }}
         </div>
         <div class="hf-head-end">
             {{ include('home_feed/_menu.html.twig', {card: card, row: null, step: 'finishes_from', hide_name: null, open_url: path('puzzle_detail', {puzzleId: row.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans}) }}
         </div>
     </div>
     <details class="hf-expand">
-        <summary class="hf-link-more">{{ include('home_feed/_stack.html.twig', {card: card}) }}<span>{{ 'home_feed.card.show_all'|trans }}</span><i class="bi bi-chevron-down hf-link-more-chevron" aria-hidden="true"></i></summary>
-        <ul class="hf-compact-list">
-            {% for item in card.rows %}{{ include('home_feed/_compact_row.html.twig', {row: item, show_puzzle: false}) }}{% endfor %}
-        </ul>
+        {# The post's footer: the faces and "Show all 5 finishes" - the group's results #}
+        <summary class="hf-show-all">{{ include('home_feed/_stack.html.twig', {card: card}) }}<span>{{ 'home_feed.card.show_all_finishes'|trans({'%count%': card.rows|length, '%n%': card.rows|length|format_number}) }}</span><i class="bi bi-chevron-down hf-link-more-chevron" aria-hidden="true"></i></summary>
+        {{ include('home_feed/_group_body.html.twig', {card: card}) }}
     </details>
     <footer class="feed-card-footer hf-card-foot"></footer>
 </article>

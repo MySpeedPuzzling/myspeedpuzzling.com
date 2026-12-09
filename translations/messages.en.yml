@@ -1728,6 +1728,11 @@ edit_profile:
         older_button: "Show 1 older photo to others|Show all %count% older photos to others"
         older_confirm: "Show 1 older photo to others? You can switch it off again on its result.|Show all %count% older photos to others? You can switch them off again on each result."
         older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
+    in_app_notifications: "In MySpeedPuzzling"
+    notify_reactions: "Reactions to my results"
+    notify_reactions_help: "Applause on your results"
+    notify_faster: "Someone was faster than me"
+    notify_faster_feed_help: "Also hides the card on Home"
 
 # docs/features/puzzle-names/README.md "Display"
 puzzle_name_display:
@@ -2129,10 +2134,6 @@ hub:
         description: "Speed puzzling hub with latest results, player rankings, and puzzle statistics. See who's solving fastest and track community progress."
     welcome: "Welcome puzzler!"
     welcome_back: "Welcome back"
-    recent_activity: "Recent activity"
-    recent_favorites_activity: "Favorites"
-    no_favorites: "You have no favorite players. Add some and follow their activity here."
-    not_logged: "You are nog logged in - to use full potential of what this platform offers to you, log in."
     seo_suffix: "- Speed Puzzling Community"
 
 statistics:
@@ -2228,6 +2229,13 @@ notifications:
     guest_link:
         requested: "%player% says you are “%guest%” in results you solved together. Is that you?"
         accepted: "%player% confirmed they are “%guest%”. Your results together are in their history now."
+    reactions:
+        applause_named_alone: "%name% applauded your finish of %puzzle%"
+        applause_named: "%name% and 1 other applauded your finish of %puzzle%|%name% and %count% others applauded your finish of %puzzle%"
+        applause_anonymous: "1 puzzler applauded your finish of %puzzle%|%count% puzzlers applauded your finish of %puzzle%"
+    faster:
+        text: "%name% was faster than you on %puzzle%"
+        vs_yours: "vs your %yours%"
 
 xp:
     level_chip: "Lv %level%"
@@ -3705,6 +3713,15 @@ privacy_policy:
         <p>The photos of your results are seen only by you and the others in each result until you switch on “Show to others” for a result; in your settings you can have the switch start on for new photos, or show all your older photos at once. Then everyone who can see the result sees its photos – the photos of a private profile stay seen only by those allowed to see it. You can switch it off again at any time; photos you remove from a result are deleted. MySpeedPuzzling's moderators see a result's photos, shown to others or not, when they check its time or a report about it. Anyone signed in can report a gallery's title or description and block its owner from it; MySpeedPuzzling's moderators can then hide the gallery, which only its owner still sees.</p>
         <p>You can share the photos you show to others in two more ways. <strong>Your photo link</strong> (“Share my photos”) shows all of them, and every photo you show to others later. <strong>Galleries</strong> are sets of your own finished puzzles that you put together, each with a title and a description, seen only by you, by the people you choose, by anyone who has its link, or by everyone who can see your profile – you decide for each gallery and can change it at any time. A link or a gallery shows only the photos you show to others; the photos of a pair or a team follow that result's switch and the privacy of everyone in it. Anyone who has a link can open it – also people without an account – and pass it on; with a private profile you share your name and profile picture by a link only after confirming a warning. You can stop sharing or reset a link at any time, and the old link stops working at once. The people you choose for a gallery find it under “Shared with you” and on your profile; nobody is notified, and with a private profile they open it only when they are also on your list of who can see your profile. Pages of links and galleries are never indexed by search engines.</p>
         <p>Photos on an event's Photos page are shown to everybody who can see the event, also to people without an account, and are never indexed by search engines. Once a photo is removed it is deleted from our storage, and a link that stops working no longer opens its page; a copy someone already opened can stay in their browser, and our image cache and our network provider (Cloudflare) can still deliver a photo to someone who has its exact address until that copy expires. If you delete a Community photo of yours while a report about it is being reviewed, it disappears for everybody at once, and we keep the file until the report is resolved – then it is deleted.</p>
+        <h3 class="h5">Applause and sharing your results</h3>
+        <ul>
+            <li>When you applaud a result, we store your applause: the result, your account and when you applauded.</li>
+            <li>Anyone who can see a result sees how many times it was applauded. Signed-in players who can see it can also see who applauded: your name is shown there, and in the notification to the result's owner, only if your profile is public or you have allowed them to see it – otherwise you are only counted – and never to a player who has blocked you.</li>
+            <li>The result's owner is told about applause among their notifications and, if they use push notifications, on their phone; both can be switched off in the settings.</li>
+            <li>You can take your applause back at any time. It is part of your data download and is deleted with your account or with the result.</li>
+            <li>When you finish a puzzle faster than other players' best time on it, up to ten of them can get a notification with your name and time – only if your profile is public and you have not opted out of rankings. They can switch these notifications off.</li>
+            <li>The story image of a result is made when you want to share it, only for your own public results, and only you can share it. We keep the image on our servers for at most 48 hours.</li>
+        </ul>
         <h3 class="h5">Checking results and rankings</h3>
         <ul>
             <li>An automatic check compares each time with the same player's other times and with the puzzle's difficulty. When a time looks wrong, MySpeedPuzzling's moderators – experienced players appointed by us – review it, and can see it even if the profile is private. If they decide that the time needs verification, it is not counted in rankings and statistics. The decision is always made by a person.</li>
@@ -3721,7 +3738,7 @@ privacy_policy:
         <p>When you become a member through a player's referral link or code, that player earns a share of your membership payments, and you are listed among their supporters on their profile – with your name, unless your profile is private.</p>
         <p>The legal basis for the data in this section is the performance of a contract – providing the features you use, including galleries, photo links and uploading photos to events (Art. 6(1)(b) GDPR); for checking results, the summaries of uploaded photos, administrators opening a conversation, the safety copies of deleted results, the copies of e-mails, the names of other people and listing referred members as supporters, our legitimate interest in fair results, a safe community and a working, secure service (Art. 6(1)(f) GDPR). You can object to these (section 17).</p>
         <p>If you have any questions about personal data protection or if you are unsure whether something is sufficiently clear, please contact us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-        <p><em><small>Last updated: 8 December 2026</small></em></p>
+        <p><em><small>Last updated: 9 December 2026</small></em></p>
 
 support:
     meta:
@@ -16570,6 +16587,9 @@ event_wizard:
         country_help: "It also sets the time zone of the start."
         more_details: "More details (description, website, logo, co-organisers…)"
         secret_would_be_revealed: "This moves the start earlier, so the secret puzzle would be revealed earlier too. Change the start on the round's own page, where you can confirm it."
+        timezone: "Time zone"
+        timezone_help: "The start time is in this time zone."
+        timezone_check: "Check the time zone - the list now starts with the zones of the country you chose."
     puzzle:
         title: "Puzzle & format"
         who_competes: "Who competes?"
@@ -17810,6 +17830,8 @@ native_app:
             events: "Events and results"
             catalogue: "Puzzle catalogue"
             followed: "Puzzlers you follow"
+            reactions: "Applause"
+            faster: "Someone was faster than you"
         categories:
             messages:
                 label: "Messages"
@@ -17829,6 +17851,12 @@ native_app:
             followed:
                 label: "Puzzlers you follow"
                 help: "Every result a puzzler you follow adds - this can be a lot"
+            reactions:
+                label: "Reactions"
+                help: "Applause on your results"
+            faster:
+                label: "Someone was faster than you"
+                help: "A puzzler finished a puzzle you solved faster than your best"
         settings:
             title: "Push notifications"
             intro: "Choose what your phone tells you about. Everything stays on the Notifications page either way."
@@ -17867,6 +17895,8 @@ native_app:
             result_saved:
                 title: "We'll tell you when a friend posts a time"
                 text: "Allow notifications to hear when a puzzler you follow adds a time. You can change it anytime in Push notifications."
+        faster_body: "%name% finished in %time% - ahead of your best %yours%"
+        faster_body_no_best: "%name% finished in %time%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -19555,8 +19585,10 @@ home_feed:
         milestone: "%n% puzzles finished"
         open_result: "Open the result: %puzzle%"
         puzzle_group: "%count% puzzlers finished %puzzle%"
+        puzzle_group_finishes: "{1}1 finish of %puzzle%|[0,Inf[%count% finishes of %puzzle%"
         fastest: "fastest %time%"
-        show_all: "Show all"
+        show_all_puzzles: "{1}Show 1 puzzle|[0,Inf[Show all %n% puzzles"
+        show_all_finishes: "{1}Show 1 finish|[0,Inf[Show all %n% finishes"
         more: "{1}1 more finish|[0,Inf[%count% more finishes"
         busy: "Finished %count% puzzles"
         new_tag: "New"
@@ -19628,6 +19660,7 @@ home_feed:
             wishlist: "Puzzles from your wishlist for sale or swap"
             events: "Round results of events"
             beat_your_time: "When someone gets faster than your best time on a puzzle"
+            beat_your_time_notification: "Also as a notification."
         pieces: "Piece counts"
         pieces_bucket:
             under_500: "Under 500"
@@ -19664,3 +19697,42 @@ home_feed:
         day: "%count% d"
         now: "now"
         delta_seconds: "%count% s"
+reactions:
+    applaud: "Applaud"
+    applaud_finish: "Applaud %name%'s finish"
+    comments: "Comments"
+    count_applause: "1 applause|%count% applause"
+    who_label: "See who applauded (%count%)"
+    who_title: "Applause"
+    who_count: "1 puzzler|%count% puzzlers"
+    who_you: "You"
+    who_followed: "You follow them"
+    who_see_all: "See all %count%"
+    who_more: "Show more"
+    who_empty: "Nobody to show here."
+    private_more: "and 1 private puzzler|and %count% private puzzlers"
+    failed: "That didn't work - try again"
+    too_many: "Too many taps - try again in a minute"
+    sign_in: "Sign in to applaud"
+share_card:
+    title: "Share your result"
+    share: "Share"
+    share_story: "Share to story"
+    story_image: "Story image"
+    share_link: "Share link"
+    save: "Save image"
+    copy_link: "Copy link"
+    copied: "Link copied"
+    back: "Back"
+    preview_alt: "Your finish of %puzzle%: %facts%"
+    text: "My finish of %puzzle% - MySpeedPuzzling"
+    failed: "Sharing didn't work - try Save image"
+    who_sees: "Your name, your profile picture and this result go out with the image."
+    pieces: "%count% pieces"
+    personal_best: "Personal best"
+    rank: "%rank% of %total%"
+    relax: "Relax"
+    with: "with %names%"
+og:
+    result_title: "%name%: %time% on %puzzle%"
+    result_title_relax: "%name% finished %puzzle%"

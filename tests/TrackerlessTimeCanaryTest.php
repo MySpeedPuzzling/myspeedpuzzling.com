@@ -75,6 +75,7 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
     use TimesBoardSnapshotSwitch;
     use TrackerlessTimeSeeding;
     use UnfinishedResultSeeding;
+    use OverridesFeatureFlagEnv;
 
     private const string PUZZLE = PuzzleFixture::PUZZLE_1000_01;
     private const string PALS = 'Puzzle Pals';
@@ -92,6 +93,32 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
     protected function setUp(): void
     {
         $this->browser = self::createClient();
+    }
+
+    /**
+     * Reactions (docs/features/home-feed/phase-3-reactions-share.md): an imported result has no tracker, so nobody to
+     * applaud - no reactions row on its result detail, and a react POST on it writes nothing
+     */
+    public function testAnImportedResultHasNoReactions(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+
+        try {
+            self::ensureKernelShutdown();
+            $this->browser = self::createClient();
+            [$pals] = $this->seed();
+            TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+            $detail = $this->page('/en/result/' . $pals->id->toString());
+            self::assertStringContainsString(self::PALS, $detail, 'The imported result is not shown - no canary.');
+            self::assertStringNotContainsString('rx-row', $detail);
+
+            $this->browser->request('POST', '/en/result/' . $pals->id->toString() . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+            self::assertResponseStatusCodeSame(404);
+            self::assertEquals(0, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM result_reaction WHERE solving_time_id = :id', ['id' => $pals->id->toString()]));
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 
     public function testPagesShowEveryAnonymousTeamAsItsOwnResult(): void

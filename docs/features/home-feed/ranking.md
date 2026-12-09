@@ -1,6 +1,6 @@
 # Home feed ranking: "Balanced"
 
-The All chip of Home's feed (`HOME_FEED`, still dark: admins only) picks and orders its cards with a score, and keeps
+The All chip of Home's feed (on for everybody since 2026-12-09) picks and orders its cards with a score, and keeps
 the order tied to time. Jan chose variant **B · Balanced** on 2026-12-09 from the proposal "A smarter Home feed that
 stays in time order" (measurements on 30 days of production, a replay of 5-8 December through three variants, the
 cost of every statement). Following, Photos, Records, Market and Events stay in plain time order: a chip is a filter,
@@ -18,7 +18,11 @@ same people or same puzzle etc)". Also: "the infinite scrolling does not work, g
 - **Strict most recent first** on All's 24 hours: no lift (own and followed included), no selection, no "N more"
   leftovers - every finish is visible in time order. `FeedPlanner` is a grouping pass only:
   1. one player's session - 3+ finishes with gaps under 45 minutes - is one busy card (public players);
-  2. of the rest, one puzzle finished by 3+ people (a pair counts 2) with gaps under 45 minutes is one puzzle group;
+  2. of the rest, one puzzle with 3+ results (solving times - a pair's or team's result is one) with gaps under 45
+     minutes is one puzzle group: "4 finishes of …", the pieces and brand on the icon meta line, the avatars plus "+N"
+     = its results, one row each when expanded. A group left with fewer than 3 results at read time (a block, a private
+     profile) shows them as cards of their own. (Fixed 2026-12-09: one team result of 4 people made "4 puzzlers
+     finished … +3" over one row - the rule counted people, the stack counted distinct members, the rows were results);
   3. every other row its own card.
   A group sits at the moment of its newest row. Facts (record, personal best, "You: 41:12", "New puzzler") only decorate
   cards (`FeedCard::$reason` is own / followed / new_puzzler / rare / chip - the menu and the context line read it).
@@ -30,12 +34,94 @@ same people or same puzzle etc)". Also: "the infinite scrolling does not work, g
   merged with `X-Feed-Replaces`).
 - **Removed:** `FeedScore` and its test, `FeedCountryBaseline` and its cache pool, lifts, slots, the diversity pass,
   2-hour blocks, "N more" leftovers. `GetFeedViewerSets` reads only the viewer's best solo time per puzzle. The weight
-  re-tune and the stored `first_result` fact stay (earlier days still pick highlights by weight).
+  re-tune and the stored `first_result` fact stay (the weight now only names a finish "rare" for its menu; earlier
+  days are complete since the section below).
 - **Infinite scroll:** `home_feed_controller.js` called `this.fetchText()`, which had never existed (phase 2, #691): every
   next-page load threw, the `catch` turned the sentinel manual, and the list never grew by scrolling (the access log
   showed the same page-2 URL fetched again and again by the hidden "Show more" link). Now `fetchText()` exists, and a
   page that fails shows its "Show more" as a button for a retry. `HomeFeedNewItemsScriptTest` (jsdom, the real
   controller) scrolls two pages and fails one.
+
+## Earlier days complete (Jan, 2026-12-09, later the same evening)
+
+Jan: earlier days "COMPLETE and newest-first, with the SAME grouping as today's part"; infinite scroll continues through
+them, stable, with the day headers; the weight-picked highlights go.
+
+**As built:**
+- **A day** is the viewer's local day (`HomeFeedReader::zoneOf()`; guests UTC) - the first earlier day only its part
+  before the window. It is read whole (`GetHomeFeedRows::candidates()`, the same `conditions()` as every read, narrow
+  columns) under the reading's page mark (`fe.id <= mark`), grouped by `FeedPlanner` exactly as the 24 hours (a
+  session of 3+ = busy card, one puzzle by 3+ people = puzzle group, each at its newest row), paged by
+  `FeedPlan::page()` (25 cards or 150 rows), then the page's rows read in full (`hydrate()`). The day's first page opens
+  with its header ("Earlier · Monday 7 December - N records, N photos", counted over the whole day). A page never runs
+  into the next day: the next day is the next page.
+- **Cursors** (`FeedCursor`, the mark carried through every page, never a page number): a day's start is the edge where
+  the page above ended + `LAST_ID` (the window's start, then each day's start); a card of a day is its moment + first
+  row id - the day is the local day of that moment, the rest of the day under it is planned again from the same rows.
+  `windowEdge()` is the window's start in whole seconds (what the statement compares): the window reads `>= edge`, an
+  earlier day `< edge` - every row in exactly one part. A cursor without a mark (a tab from before) gets a fresh one.
+- **Quiet days:** a day with nothing to show (a narrow "Finishes from", a quiet sandbox) costs one probe - the newest row
+  under it over the rest of the log, `LIMIT 1` - and the read goes on with that row's day, so there is never a run of
+  empty pages (at most 3 days a request). The log's end gives the end marker.
+- **Endless** (D19 replaced, Jan: an "endless feed like Instagram/Facebook"): the web loads a week of earlier days by
+  itself (`HomeFeedReader::ENDLESS_EARLIER_DAYS` = 7, counted from the window's edge), then each next page waits for
+  "Show more" (`FeedPage::$showMore`) so the footer can be reached; "Show more" is otherwise only the retry of a page
+  that failed and the no-JS link. The apps are endless to the 90-day end.
+- **Removed:** `FeedAssembler::earlierDay()` and `EARLIER_DAY_CARDS` (12 highlights by weight, photos, own and
+  followed), `FeedQuery::$highlightsOnly`. The partial index `custom_feed_event_big` (`weight >= 2`) served only them
+  (docs/TODO.md).
+- **Tests:** `HomeFeedRankingTest::testEarlierDaysAreCompleteMostRecentFirstGroupedAndPagedOnce` (three earlier days:
+  every finish once across the pages, a row written after the reading on no page, most recent first across pages and
+  days, each card under its day's header, a session = one busy card and a puzzle of three = one group, the web's
+  "Show more" only past the week, the end marker). The canaries read an earlier day as before.
+- **Seen in the preview** (2026-12-09, synthetic 4 days of ~87 finishes): 231 cards over three earlier days by scrolling
+  alone on phone web, desktop web, iOS and Android user agents - no card twice, most recent first throughout.
+
+## Group rows load on open (2026-12-09, again)
+
+Built in 980429701 (+ the canary fix e6dac14ae), reverted in 19b27677b together with a "first page ~10 cards" change
+(176536a70) that stays out; back now for the busy cards and puzzle groups of most recent first.
+
+- A group of **4-300 finishes** (`FeedCard::LAZY_MIN_ROWS` / `LAZY_MAX_ROWS`: a busy card, a puzzle group, the rare
+  "N more" of a player turned private since the plan; above 300 the ids would make the URL longer than the 8 KB a proxy
+  may allow, so such a group - a whole event's puzzle - stays inline) holds a `loading="lazy"` turbo-frame (target `_top`) inside its closed `<details>`
+  (`_group_body.html.twig`) - out of view until opened, so its rows never come with the page. Smaller groups stay
+  inline.
+- **Reserved height:** until the rows come, placeholder rows built like the real ones (a busy player's puzzle: 40 px
+  picture, name line, sub line; a puzzle's person: one line) - the same height at every font size, so nothing jumps.
+  Measured in the preview: 0 px between placeholder and rows on phone web, desktop web (where `rem` is 18 px), iOS and
+  Android user agents; the rows came ~50 ms after opening. Since names and puzzles wrap instead of being cut (round 8),
+  a row whose name runs onto a second line is taller than its placeholder - it grows below, never moves what is above.
+- `hub_feed_group` (`HomeFeedGroupController`, gated like every `hub_feed_*` route): the rows' feed_event ids in the
+  URL (`FeedRowIds`, 22 base64url characters each, at most 500), read again through every condition of the All chip
+  (`FeedQuery::$ids`, `fe.id = ANY(:ids)`) - a made-up list shows nothing the viewer may not see; personal,
+  `private, no-store`; 4 statements (+2 for a member's difficulty corners and skill tiers, `home_feed_tiers([card])`).
+- **Apps:** Home is a class B refresh route; `#home-feed` is its held block (`data-live-ignore`) and a loaded
+  `turbo-frame[src]` is never morphed (`native_page_refresh.js` `LOADED_PARTS`), so an opened group survives the
+  refresh.
+- **Tests:** `HomeFeedActionsTest::testAGroupsRowsLoadWhenItIsOpened` (a busy card of 6: lazy, no rows in the page,
+  the frame's rows within 4 statements, a made-up list brings nothing, a wrong type 404s), `HomeFeedGateTest` (the
+  route), `HomeFeedCanaryTest` (every page read with its frames; the frame itself a surface, "N more" and puzzle group).
+- **Size and speed.** Most recent first has no "N more" bodies any more (they were the 200 KB of 372 that the first
+  build saved), so the saving is now only the rows of busy cards and puzzle groups. Local preview (capped container,
+  guest, synthetic data, lazy rows on / off): a first page holding a session of 8 and a puzzle of 6 people 209 / 216 KB;
+  every page from the window to the log's end 846 / 866 KB; TTFB within noise (31-40 ms p50 either way). Production:
+  "Measured on production (2026-12-09, guest)" below. No signed-in measurement on production this time.
+
+## Measured on production (2026-12-09, guest)
+
+25 sequential guest GETs of `/en/hub` from inside the production web container (`curl` against the app's own port with
+a browser user agent - the app's time, no network, the bot protection not involved), the first one warming the 30 s
+guest layer:
+- **Before this change** (most recent first, `HOME_FEED` already 1, earlier days as highlights, group rows inline):
+  161 KB, TTFB p50 35 ms, p90 38 ms (the first request 98 ms). The guest's first page held 25 single finish cards and no
+  group, so lazy rows could not change it.
+- **After** (2e24dba5a): 184 KB, TTFB p50 47 ms, p90 61 ms (the first request 101 ms). The page held one lazy group,
+  whose rows (7.3 KB) now come on open in 8 ms. Not one change's effect: 40dbefcd8 (names never cut, icon meta) went
+  live between the two runs and the 24 hours held other cards, so the 12 ms and 23 KB are not this change's cost.
+- **Pages:** the 24 hours were 29 pages (~720 cards) that evening, a next page 100-113 KB; over 30 pages no card twice
+  and every card most recent first; page 30 opened the first earlier day (Tuesday 8 December).
+- A signed-in measurement from Jan's browser is still open (docs/TODO.md).
 
 The sections below describe "Balanced" as it was built and measured on 2026-12-09; they are history now.
 
@@ -223,7 +309,6 @@ Planning took 4-11 ms per 24 h in a development container. The feed as built gav
 
 ## Not built (docs/TODO.md "Home feed ranking")
 
-Lazy group frames (`hub_feed_group`), reason chips and "Why am I seeing this?", a dedicated streak card ("Noah set 3
-puzzle records today" - the busy card shows it now) and a "New · since 20:41" label over the "↑ N new" block, earlier
-days picked by score (still by weight), the per-actor caps of the new block seeded from the list, the admin-only
+Reason chips and "Why am I seeing this?", a dedicated streak card ("Noah set 3
+puzzle records today" - the busy card shows it now) and a "New · since 20:41" label over the "↑ N new" block, the per-actor caps of the new block seeded from the list, the admin-only
 `?feed_rank=` comparison, the mutual-follow ordering.

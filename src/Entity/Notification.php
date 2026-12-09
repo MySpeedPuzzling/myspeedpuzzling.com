@@ -133,4 +133,16 @@ class Notification implements EntityWithEvents
         // The phone's push (docs/features/mobile-apps/push-notifications.md) - after the flush, asynchronously
         $this->recordThat(new NotificationCreated($this->id, $this->player->id, $this->type));
     }
+
+    /**
+     * The same thing happened again (ResultReactions: one row per receiver and result, ever - docs/features/home-feed/
+     * phase-3-reactions-share.md "Notifications"): the row moves to the top of the bell and is unread again, and it may
+     * push again (NotificationCreated - the push has its own limits)
+     */
+    public function happenedAgain(DateTimeImmutable $now): void
+    {
+        $this->notifiedAt = $now;
+        $this->readAt = null;
+        $this->recordThat(new NotificationCreated($this->id, $this->player->id, $this->type));
+    }
 }

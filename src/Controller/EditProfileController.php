@@ -44,6 +44,9 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
+use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
+use SpeedPuzzling\Web\Value\FeedCardKind;
 
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class EditProfileController extends AbstractController
@@ -66,6 +69,8 @@ final class EditProfileController extends AbstractController
         readonly private GetLivingStoreSubscription $getLivingStoreSubscription,
         readonly private GetOlderPrivateResultPhotos $getOlderPrivateResultPhotos,
         readonly private GetGallery $getGallery,
+        readonly private ReactionsFeature $reactionsFeature,
+        readonly private FeedSettingsRepository $feedSettingsRepository,
     ) {
     }
 
@@ -172,9 +177,19 @@ final class EditProfileController extends AbstractController
         $messagingSettingsFormData = MessagingSettingsFormData::fromPlayerProfile($player);
 
         $xpSurfacesVisible = $this->xpFeatureGate->isVisibleFor($player);
+        // "In MySpeedPuzzling" switches (FEED_REACTIONS): read only while shown - no statement otherwise
+        $reactionsVisible = $this->reactionsFeature->isVisible();
+
+        if ($reactionsVisible) {
+            $feedSettings = $this->feedSettingsRepository->find($player->playerId);
+            $messagingSettingsFormData->notifyReactions = $feedSettings->notifyReactions ?? true;
+            $messagingSettingsFormData->notifyFaster = $feedSettings?->isKindOn(FeedCardKind::BeatYourTime, $player->rankingOptedOut)
+                ?? FeedCardKind::BeatYourTime->enabledByDefault($player->rankingOptedOut);
+        }
 
         $messagingSettingsForm = $this->createForm(MessagingSettingsFormType::class, $messagingSettingsFormData, [
             'show_content_digest' => $xpSurfacesVisible,
+            'show_reactions' => $reactionsVisible,
         ]);
         $messagingSettingsForm->handleRequest($request);
 
@@ -193,6 +208,8 @@ final class EditProfileController extends AbstractController
                     $messagingSettingsFormData->borrowRequestEmails,
                     $messagingSettingsFormData->listingRequestEmails,
                     $messagingSettingsFormData->importEmails,
+                    $reactionsVisible ? $messagingSettingsFormData->notifyReactions : null,
+                    $reactionsVisible ? $messagingSettingsFormData->notifyFaster : null,
                 )
             );
 

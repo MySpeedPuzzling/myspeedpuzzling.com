@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\EditMessagingSettings;
 use SpeedPuzzling\Web\Message\PushNewsletterSubscriberToListmonk;
+use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\PlayerAccountEmail;
+use SpeedPuzzling\Web\Value\FeedCardKind;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -19,6 +22,8 @@ readonly final class EditMessagingSettingsHandler
         private PlayerRepository $playerRepository,
         private MessageBusInterface $messageBus,
         private PlayerAccountEmail $playerAccountEmail,
+        private FeedSettingsRepository $feedSettingsRepository,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -59,6 +64,19 @@ readonly final class EditMessagingSettingsHandler
 
         if ($message->importEmails !== null) {
             $player->changeImportEmails($message->importEmails);
+        }
+
+        if ($message->notifyReactions !== null || $message->notifyFaster !== null) {
+            $settings = $this->feedSettingsRepository->forPlayer($player);
+            $now = $this->clock->now();
+
+            if ($message->notifyReactions !== null && $settings->notifyReactions !== $message->notifyReactions) {
+                $settings->changeNotifyReactions($message->notifyReactions, $now);
+            }
+
+            if ($message->notifyFaster !== null && $settings->isKindOn(FeedCardKind::BeatYourTime, $player->rankingOptedOut) !== $message->notifyFaster) {
+                $settings->switchKind(FeedCardKind::BeatYourTime, $message->notifyFaster, $now);
+            }
         }
 
         $playerEmail = $newsletterChanged ? $this->playerAccountEmail->ofPlayer($player) : null;

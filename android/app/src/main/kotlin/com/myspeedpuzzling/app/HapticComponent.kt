@@ -20,6 +20,7 @@ class HapticComponent(
 ) : BridgeComponent<HotwireDestination>(name, delegate) {
 
     override fun onReceive(message: Message) {
+        ShellTrail.bridge(message)
         if (message.event != "feedback") return
 
         val kind = try {

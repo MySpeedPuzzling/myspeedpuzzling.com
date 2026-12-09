@@ -989,7 +989,7 @@ $hf-chips-fade: 28px;
     margin: -.75rem -.625rem -.75rem auto;
 }
 
-// Ready for reactions (Phase 3): empty today, so it takes no room
+// The reactions row (phase 3, _result-social.scss .has-reactions); empty = no room
 .hf-card-foot {
     display: flex;
     align-items: center;
@@ -1233,6 +1233,14 @@ $hf-chips-fade: 28px;
     img {
         object-fit: cover;
     }
+}
+
+// A group's rows still on their way (_group_body.html.twig): built like the rows, so of their height; quiet, no animation
+.hf-compact-placeholder-thumb {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: $border-radius-sm;
 }
 
 .hf-compact-main {
@@ -1834,7 +1842,145 @@ $hf-chips-fade: 28px;
 }
 
 // The difficulty corner sits on the picture's corner; the row card's thumbnail keeps its grid cell
-.hf-row-card > .hf-row-thumb.diff-corner-host {
+.hf-row-card > .hf-row-thumb.diff-corner-host,
+.hf-row-card > .hf-row-thumb > .diff-corner-host {
     display: block;
     width: 64px;
+}
+
+// "Pair" / "Team" under a multi-person result's picture: small, muted, centred on the 64 px column
+.hf-solvers {
+    display: block;
+    width: 64px;
+    margin-top: .25rem;
+    color: $gray-600;
+    font-size: .75rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+}
+
+// Small phones (< 460 px, web and the apps): the posts go edge to edge (Jan, 2026-12-09) - white blocks on an 8 px band
+// of the site's light grey with a soft shadow under each, so where a post ends reads at a glance ("A4 + shadow"); no
+// card border, radius or side margin; the content keeps 1 rem from the screen edge (and the safe area in landscape).
+// From 460 px the posts are cards with the site's card shadow on the white page - no grey there
+$hf-post-shadow: 0 1px 2px rgba($black, .06);
+
+@media (max-width: 459.98px) {
+    .hf-list {
+        gap: 8px;
+        margin-inline: -1rem;
+        padding-top: 8px;
+        background: $gray-200;
+
+        > .hf-card {
+            padding: .75rem max(1rem, env(safe-area-inset-right)) .75rem max(1rem, env(safe-area-inset-left));
+            border: 0;
+            border-radius: 0;
+            box-shadow: $hf-post-shadow;
+        }
+
+        // Markers, the earlier days' headers and the loader: white blocks too, the same edge
+        > .hf-marker,
+        > .hf-day,
+        > .hf-next {
+            padding-inline: 1rem;
+            background: $white;
+        }
+
+        // A photo strip runs to the screen's edges too
+        .hf-photos {
+            margin-inline: -1rem;
+            padding-inline: 1rem;
+        }
+    }
+
+    // "Nothing new since your last visit": a full-width tinted band, not a floating box
+    .hf-nothing-new {
+        margin-inline: -1rem;
+        margin-bottom: 0;
+        padding-inline: 1rem;
+        border-width: 1px 0;
+        border-radius: 0;
+    }
+}
+
+// A followed player: the site's favourite star before the name (_person.html.twig), and on a followed player's post a
+// quiet primary edge on its left - an inset shadow, so nothing moves; on a small phone's edge-to-edge row it runs along
+// the screen's edge (Jan, 2026-12-09: "visually different from others ... very decently")
+.hf-followed-star {
+    margin-right: .25rem;
+    font-size: .8125em;
+    vertical-align: .05em;
+}
+
+.hf-card.is-followed {
+    box-shadow: inset 3px 0 0 rgba($primary, .55), $box-shadow-sm;
+}
+
+@media (max-width: 459.98px) {
+    .hf-list > .hf-card.is-followed {
+        box-shadow: inset 3px 0 0 rgba($primary, .55), $hf-post-shadow;
+    }
+}
+
+// "Show all 42 puzzles ⌄" on group and busy cards: the post's own footer - a full-width row under a hairline, centred,
+// in the meta size and primary ink, 44 px to tap (Jan picked "B4 with smaller text"). Open, it stays above the rows
+.hf-expand > summary.hf-show-all {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    min-height: 44px;
+    margin: .5rem -.75rem 0;
+    padding: 0 .75rem;
+    border-top: 1px solid $border-color;
+    color: $primary;
+    font-size: .8125rem;
+    font-weight: $font-weight-medium;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: .2em;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -2px;
+    }
+
+    .hf-stack {
+        margin-right: .25rem;
+    }
+}
+
+// Closed, the row is the post's last thing: it reaches the card's bottom edge
+.hf-expand:not([open]) > summary.hf-show-all {
+    margin-bottom: -.75rem;
+}
+
+.hf-expand[open] > summary.hf-show-all {
+    border-bottom: 1px solid $border-color;
+}
+
+@media (max-width: 459.98px) {
+    .hf-list > .hf-card .hf-expand > summary.hf-show-all {
+        margin-inline: -1rem;
+    }
+}
+
+// The name line (Jan 2026-12-09 evening, "put the 'ago' time back up"): the people take the width left of "2 h ⋯" and
+// wrap there - between people, and only a name wider than that wraps inside itself; a short name always stays beside
+// its avatar on the first line. (The float this replaced reserved the width of "12 min ⋯" on every post and pushed a
+// short name under it at 320 px.) The base rules above: .hf-card-head is the flex row, .hf-people the wrapping column
+.hf-card-head > .hf-people {
+    line-height: 1.75rem;
 }

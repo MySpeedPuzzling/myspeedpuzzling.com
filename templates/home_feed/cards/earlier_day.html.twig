@@ -1,4 +1,4 @@
-{# "Sunday 6 December" and the day's highlights as icon items - records, photos (the viewer's days, D9) #}
+{# "Sunday 6 December" and the whole day's counts as icon items - records, photos (every finish the viewer may see; the viewer's days, D9) #}
 <div class="hf-marker hf-day" id="{{ card.domId }}" role="separator">
     {% set day = card.at|format_datetime(pattern: 'EEEE d MMMM', locale: app.request.locale) %}
     <p class="hf-day-title">{{ day|slice(0, 1)|upper ~ day|slice(1) }}</p>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\HomeFeed;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\FeedRowIds;
 
 /**
  * One card or marker of Home's feed, as FeedAssembler placed it. `type` picks the template
@@ -36,6 +37,13 @@ readonly final class FeedCard
     // A new puzzler's first result (FeedPlanner, at most one per 2-hour block)
     public const string REASON_NEW_PUZZLER = 'new_puzzler';
 
+    // A group's expanded rows from this many on load when it is opened (hub_feed_group): three "N more" bodies were 200 KB
+    // of a 372 KB first page on production (docs/features/home-feed/ranking.md "Group rows load on open")
+    public const int LAZY_MIN_ROWS = 4;
+    // ...and up to this many: the rows' ids ride the frame's URL (23 characters a row), kept under the 8 KB a proxy may
+    // allow; a bigger group (a whole event's puzzle) renders its rows inline as before
+    public const int LAZY_MAX_ROWS = 300;
+
     /**
      * @param list<FeedRow> $rows a group card's finishes
      * @param array<string, int|string|bool|null> $extra
@@ -50,6 +58,36 @@ readonly final class FeedCard
         public array $extra = [],
         public null|BeatYourTime $beat = null,
     ) {
+    }
+
+    /**
+     * The expanded rows come later, in a frame that loads on open (a group of 4-300 finishes)
+     */
+    public function opensLater(): bool
+    {
+        $rows = count($this->rows);
+
+        return in_array($this->type, [self::MORE, self::BUSY, self::PUZZLE_GROUP], true) && $rows >= self::LAZY_MIN_ROWS && $rows <= self::LAZY_MAX_ROWS;
+    }
+
+    /**
+     * The rows' feed_event ids for the frame's URL (FeedRowIds), in the card's order
+     */
+    public function rowKeys(): string
+    {
+        return FeedRowIds::encode(array_map(static fn (FeedRow $row): string => $row->id, $this->rows));
+    }
+
+    /**
+     * How many lines the expanded list has - the placeholder holds about their height until the frame comes
+     */
+    public function bodyLines(): int
+    {
+        return match ($this->type) {
+            self::MORE => count($this->byPlayer()),
+            self::BUSY => count($this->puzzles()),
+            default => count($this->rows),
+        };
     }
 
     public function isMarker(): bool
@@ -183,6 +221,18 @@ readonly final class FeedCard
             static fn (array $block): array => [...$block, 'puzzles' => self::byPuzzle($block['rows'])],
             $blocks,
         ));
+    }
+
+    /**
+     * The "+N" after a group card's avatars: what the expanded list holds beyond the people pictured - a puzzle group's
+     * results (one row each, a pair's or team's result once), the "N more" card's players (one block each). Never its
+     * people: one team result of 4 is one row (Jan 2026-12-09, "it says 4 puzzlers and +3 but clicking shows only…")
+     */
+    public function stackRest(): int
+    {
+        $items = $this->type === self::MORE ? count($this->byPlayer()) : count($this->rows);
+
+        return max(0, $items - count($this->stack()));
     }
 
     /**

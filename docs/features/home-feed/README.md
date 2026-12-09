@@ -8,15 +8,16 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
   https://claude.ai/artifact/VeHj5ddMbZZmbNs61JK3kp. The parts that matter are summarized here; when the two differ,
   **this file wins** (the decisions below were taken after the proposal was written, see "Where the proposal is
   overruled").
-- Phase 1 plan: [`phase-1-community.md`](phase-1-community.md).
+- Phase 1 plan: [`phase-1-community.md`](phase-1-community.md). Phase 2: [`phase-2-feed.md`](phase-2-feed.md). Phase 3:
+  [`phase-3-reactions-share.md`](phase-3-reactions-share.md).
 
 ## Status
 
 | Phase | Scope | Plan | State |
 |-------|-------|------|-------|
-| 1 | Community: the state of the puzzling world | `phase-1-community.md` | decided, building (branch `home-feed-p1-community`) |
-| 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | plan decided 2026-12-09 (Decisions section), building (branch `home-feed-p2-feed`) |
-| 3 | Reactions (👏, ♡ Want it) + story-sized share card | - | not started |
+| 1 | Community: the state of the puzzling world | `phase-1-community.md` | shipped 2026-12-09 (#680); fixes since straight to main |
+| 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | merged 2026-12-09 (#691), on for everybody the same day (`HOME_FEED` removed); follow-ups (compact cards, "Nothing new") on main |
+| 3 | Reactions (👏, ♡ Want it), story-sized share card, "faster than you" notification | `phase-3-reactions-share.md` | built 2026-12-09, draft PR #706, dark behind its own flag `FEED_REACTIONS`; privacy policy lines wait for Jan |
 | 4 | Comments | - | not started |
 | 5 | Puzzle Q&A (questions routed to solvers, tips) | - | not started |
 | later | Community posts (the community blog), Challenges | - | deferred |
@@ -168,7 +169,7 @@ Plan: [`phase-1-community.md`](phase-1-community.md). In short:
 ### Phase 2 - Feed v1 on a `feed_event` log
 
 Plan: [`phase-2-feed.md`](phase-2-feed.md). It is decided (2026-12-09) and **wins over this summary where they
-differ**. **v1 built 2026-12-09, dark behind `HOME_FEED`** (draft PR; what is left: its "As built" and docs/TODO.md). Changes against this summary:
+differ**. **v1 merged 2026-12-09 (#691), on for everybody the same day** (the `HOME_FEED` flag removed 2026-12-09); what is left is in docs/TODO.md "Home feed". Changes against this summary:
 - The Market listings (wishlist matches in All, every listing under Market) and the in-feed "Someone beat your time"
   card are pulled forward from Phase 3. The notification stays in Phase 3.
 - The feed opens on All on every launch; the last chip is not remembered.
@@ -210,6 +211,16 @@ differ**. **v1 built 2026-12-09, dark behind `HOME_FEED`** (draft PR; what is le
   page.
 
 ### Phase 3 - Reactions + share card
+
+Plan: [`phase-3-reactions-share.md`](phase-3-reactions-share.md) (2026-12-09). It **wins over this summary where they
+differ**. Changes against this summary:
+- **Its own switch, `FEED_REACTIONS`** (Jan 2026-12-09: "keep different switch for the feed itself and for the
+  reactions"): admins always, `1` = everybody. (The feed's own `HOME_FEED` was removed 2026-12-09 - the feed is
+  always on.)
+- One notification type for both reactions (one row per receiver and result ever, reopened by a new reaction); nobody
+  is named for ♡ (wishlists are private by default) - count only.
+- Record cards and new-puzzler cards are not in this phase (D-q1): record cards are their own item in docs/TODO.md, the
+  new-puzzler card ships with the smart ranking.
 
 - Two reactions on results: **👏** (well done) and **♡ Want it** (puts the puzzle on the wishlist and tells the owner
   how many want it). Bundled notifications ("Anna and 13 others…") and push.

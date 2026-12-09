@@ -5,9 +5,10 @@
     never an image - both apps' share components share either an image or a link.
 
     Required variables: url (absolute), title, label, class
-    Optional: copied_label (default "Link copied"), icon (a Bootstrap icon name, default box-arrow-up)
+    Optional: copied_label (default "Link copied"), icon (a Bootstrap icon name, default box-arrow-up), icon_only (the
+    label is for screen readers only and "Link copied" shows as a check on the icon - a post footer's share)
 #}
-<button type="button" class="{{ class }}"
+<button type="button" class="{{ class }}"{% if icon_only|default(false) %} title="{{ label }}"{% endif %}
     {{ stimulus_controller('share-link', {
         url: url,
         title: title,
@@ -15,6 +16,6 @@
     }) }}
     {{ stimulus_action('share-link', 'share') }}
 >
-    <i class="bi bi-{{ icon|default('box-arrow-up') }} me-1" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
-    <span aria-live="polite" {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
+    <i class="bi bi-{{ icon|default('box-arrow-up') }}{{ icon_only|default(false) ? '' : ' me-1' }}" aria-hidden="true" {{ stimulus_target('share-link', 'icon') }}></i>
+    <span aria-live="polite"{% if icon_only|default(false) %} class="visually-hidden"{% endif %} {{ stimulus_target('share-link', 'label') }}>{{ label }}</span>
 </button>

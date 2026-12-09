@@ -20,6 +20,7 @@ class AppSettingsComponent(
 ) : BridgeComponent<HotwireDestination>(name, delegate) {
 
     override fun onReceive(message: Message) {
+        ShellTrail.bridge(message)
         if (message.event != "open") return
 
         val activity = delegate.destination.fragment.activity ?: return

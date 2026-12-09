@@ -22,6 +22,9 @@ final class MessagingSettingsFormData
     public bool $importEmails = true;
     public FeatureRequestEmails $featureRequestEmails = FeatureRequestEmails::Upvoted;
     public ContentDigestFrequency $contentDigestFrequency = ContentDigestFrequency::Weekly;
+    // FEED_REACTIONS (docs/features/home-feed/phase-3-reactions-share.md "Settings") - filled by the controller from feed_settings
+    public bool $notifyReactions = true;
+    public bool $notifyFaster = true;
 
     public static function fromPlayerProfile(PlayerProfile $playerProfile): self
     {

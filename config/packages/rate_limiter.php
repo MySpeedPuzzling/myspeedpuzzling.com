@@ -140,6 +140,31 @@ return App::config([
                 'limit' => 20,
                 'interval' => '10 minutes',
             ],
+            // Reactions on results (docs/features/home-feed/phase-3-reactions-share.md "Rate limit"): taps per player
+            'result_social_react' => [
+                'policy' => 'sliding_window',
+                'limit' => 120,
+                'interval' => '10 minutes',
+            ],
+            // One reactor bumps (reopens) a result's ResultReactions row at most once a day - on/off/on never keeps
+            // re-marking the owner's bell unread (key: reactor + result)
+            'reaction_notify_per_reactor' => [
+                'policy' => 'fixed_window',
+                'limit' => 1,
+                'interval' => '24 hours',
+            ],
+            // A ResultReactions push at most every 6 hours per receiver and result (D-push-batch) ...
+            'push_reactions_per_result' => [
+                'policy' => 'fixed_window',
+                'limit' => 1,
+                'interval' => '6 hours',
+            ],
+            // ... and at most 8 reaction pushes per receiver a day
+            'push_reactions_per_player' => [
+                'policy' => 'sliding_window',
+                'limit' => 8,
+                'interval' => '24 hours',
+            ],
             // Registering a phone's push token (RegisterPushDeviceController): a page does it once, a token rotation again
             'push_register' => [
                 'policy' => 'sliding_window',

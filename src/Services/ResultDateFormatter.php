@@ -9,6 +9,7 @@ use DateTimeInterface;
 use DateTimeZone;
 use IntlDateFormatter;
 use IntlDatePatternGenerator;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Value\DatePrecision;
 use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -26,6 +27,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * |           | prints: "15 Mar 2021" (en-GB), "Mar 15, 2021" (en) |              |        |
  * | `numeric` | "15.03.2021" - what `|date('d.m.Y')` prints in the | "Mar 2021"   | "2021" |
  * |           | compact lists and leaderboards                     |              |        |
+ * | `compact` | "8 Dec" this year, "8 Dec 2025" another year (ICU  | "Mar 2021"   | "2021" |
+ * |           | skeletons `dMMM` / `yMMMd`) - a feed post's stamp  |              |        |
+ * |           | past a week (FeedTimeWords::stamp())               |              |        |
  *
  * **A day is written exactly as the templates wrote it before precision existed** - the same pattern, the same zone
  * (Twig's `date.timezone`), the same locale: nothing changes for a result that knows its day. The month and the year
@@ -39,6 +43,7 @@ final class ResultDateFormatter implements ResetInterface
 {
     public const string STYLE_MEDIUM = 'medium';
     public const string STYLE_NUMERIC = 'numeric';
+    public const string STYLE_COMPACT = 'compact';
 
     /** Twig's `date.timezone` (config/packages/twig.php): the zone every `|date` and `|format_date` of the site writes in */
     public const string DISPLAY_TIMEZONE = 'Europe/Prague';
@@ -51,6 +56,7 @@ final class ResultDateFormatter implements ResetInterface
 
     public function __construct(
         readonly private TranslatorInterface $translator,
+        readonly private ClockInterface $clock,
     ) {
     }
 
@@ -70,6 +76,13 @@ final class ResultDateFormatter implements ResetInterface
                 return $shown->format('d.m.Y');
             }
 
+            if ($style === self::STYLE_COMPACT) {
+                $thisYear = $this->clock->now()->setTimezone(new DateTimeZone(self::DISPLAY_TIMEZONE))->format('Y') === $shown->format('Y');
+                $formatted = $this->formatter($locale, self::DISPLAY_TIMEZONE, $this->pattern($thisYear ? 'dMMM' : 'yMMMd', $locale))->format($shown);
+
+                return is_string($formatted) && $formatted !== '' ? $formatted : $shown->format('Y-m-d');
+            }
+
             $formatted = $this->formatter($locale, self::DISPLAY_TIMEZONE, null)->format($shown);
 
             return is_string($formatted) && $formatted !== '' ? $formatted : $shown->format('Y-m-d');
@@ -77,7 +90,7 @@ final class ResultDateFormatter implements ResetInterface
 
         $skeleton = match (true) {
             $precision === DatePrecision::Year => 'y',
-            $style === self::STYLE_NUMERIC => 'yMMM',
+            $style === self::STYLE_NUMERIC, $style === self::STYLE_COMPACT => 'yMMM',
             default => 'yMMMM',
         };
         // The first day of the period as stored - its own year and month, whatever zone anything is shown in

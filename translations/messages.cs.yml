@@ -1282,6 +1282,11 @@ competition_referees:
     "older_button": "Ukázat ostatním 1 starší fotku|Ukázat ostatním všechny %count% starší fotky|Ukázat ostatním všech %count% starších fotek"
     "older_confirm": "Ukázat ostatním 1 starší fotku? U jejího výsledku ji můžete zase skrýt.|Ukázat ostatním všechny %count% starší fotky? U každého výsledku je můžete zase skrýt.|Ukázat ostatním všech %count% starších fotek? U každého výsledku je můžete zase skrýt."
     "older_shown": "Fotky 1 výsledku teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní."
+  in_app_notifications: "V MySpeedPuzzling"
+  notify_reactions: "Reakce na moje výsledky"
+  notify_reactions_help: "Potlesk u tvých výsledků"
+  notify_faster: "Někdo byl rychlejší než já"
+  notify_faster_feed_help: "Skryje také kartu na Domů"
 "puzzle_name_display":
   "matched": "Shoda: %name%"
   "language_not_set": "jazyk neuveden"
@@ -1663,10 +1668,6 @@ competition_referees:
     "description": "Speed puzzling hub s nejnovějšími výsledky, žebříčky hráčů a statistikami puzzlí. Zjisti kdo skládá nejrychleji a sleduj pokrok komunity."
   "welcome": "Vítej puzzlere!"
   "welcome_back": "Vítej zpět"
-  "recent_activity": "Poslední aktivita"
-  "recent_favorites_activity": "Oblíbení"
-  "no_favorites": "Nemáte žádné hráče v oblíbených. Přidejte si a sledujte zde jejich aktivitu."
-  "not_logged": "Nejste přihlášení - pro využití plného potenciálu toho, co vám platforma nabízí se přihlašte."
   "seo_suffix": "- Speed Puzzling Komunita"
 "statistics":
   "puzzle_solved": "Složených puzzlí"
@@ -1755,6 +1756,13 @@ competition_referees:
   "guest_link":
     "requested": "%player% říká, že jste „%guest%“ ve výsledcích, které jste skládali spolu. Jste to vy?"
     "accepted": "%player% potvrdil(a), že je „%guest%“. Vaše společné výsledky jsou teď i v jeho/její historii."
+  reactions:
+      applause_named_alone: "%name% ti tleská za složení puzzle %puzzle%"
+      applause_named: "%name% a %count% další ti tleskají za složení puzzle %puzzle%|%name% a %count% další ti tleskají za složení puzzle %puzzle%|%name% a %count% dalších ti tleská za složení puzzle %puzzle%"
+      applause_anonymous: "%count% skládač ti tleská za složení puzzle %puzzle%|%count% skládači ti tleskají za složení puzzle %puzzle%|%count% skládačů ti tleská za složení puzzle %puzzle%"
+  faster:
+      text: "%name% – rychlejší než ty na %puzzle%"
+      vs_yours: "tvůj čas %yours%"
 
 xp:
     level_chip: "Lv %level%"
@@ -3175,6 +3183,15 @@ recap_progress:
     <p>Fotky vašich výsledků vidíte jen vy a ostatní z daného výsledku, dokud u výsledku nezapnete „Ukázat ostatním“; v nastavení si můžete nechat přepínač u nových fotek předem zapnout, nebo ukázat všechny starší fotky najednou. Pak fotky vidí každý, kdo vidí výsledek – fotky soukromého profilu dál vidí jen ti, kdo profil vidět smí. Kdykoli to můžete zase vypnout; fotky, které z výsledku odstraníte, smažeme. Moderátoři MySpeedPuzzling vidí fotky výsledku, ukázané ostatním i neukázané, když kontrolují jeho čas nebo nahlášení. Kdokoli přihlášený může nahlásit název nebo popis galerie a zablokovat z ní jejího vlastníka; moderátoři MySpeedPuzzling pak mohou galerii skrýt a vidí ji pak už jen její vlastník.</p>
     <p>Fotky, které ukazujete ostatním, můžete sdílet ještě dvěma způsoby. <strong>Váš odkaz na fotky</strong> („Sdílet moje fotky“) ukazuje všechny a také každou fotku, kterou ostatním ukážete později. <strong>Galerie</strong> jsou výběry vašich vlastních složených puzzle, které si sami sestavíte; každá má název a popis a vidíte ji jen vy, nebo ji vidí lidé, které vyberete, kdokoli, kdo má její odkaz, nebo každý, kdo vidí váš profil – rozhodujete o tom u každé galerie zvlášť a kdykoli to můžete změnit. Odkaz nebo galerie ukazuje jen fotky, které ukazujete ostatním; fotky dvojice nebo týmu se řídí přepínačem daného výsledku a soukromím všech, kdo v něm jsou. Odkaz může otevřít kdokoli, kdo ho má – i lidé bez účtu – a může ho předat dál; se soukromým profilem sdílíte odkazem své jméno a profilový obrázek až po potvrzení upozornění. Sdílení můžete kdykoli zastavit nebo odkaz obnovit a starý odkaz hned přestane fungovat. Lidé, které pro galerii vyberete, ji najdou pod „Sdíleno s tebou“ a na vašem profilu; nikomu nepřijde upozornění, a pokud máte soukromý profil, otevřou ji, jen když jsou i na vašem seznamu lidí, kteří vidí váš profil. Stránky odkazů a galerií vyhledávače nikdy neindexují.</p>
     <p>Fotky na stránce „Fotky“ akce vidí každý, kdo vidí akci, i lidé bez účtu, a vyhledávače je nikdy neindexují. Jakmile je fotka odstraněna, smažeme ji z našeho úložiště a odkaz, který přestal fungovat, už svou stránku neotevře; kopie, kterou už někdo otevřel, mu může zůstat v prohlížeči a naše mezipaměť obrázků a náš poskytovatel sítě (Cloudflare) mohou fotku ještě doručit tomu, kdo má její přesnou adresu, dokud tato kopie nevyprší. Pokud svou fotku z Komunity smažete ve chvíli, kdy se posuzuje její nahlášení, zmizí všem okamžitě a soubor si ponecháme, dokud nahlášení nevyřešíme – pak ho smažeme.</p>
+    <h3 class="h5">Potlesk a sdílení výsledků</h3>
+    <ul>
+        <li>Když výsledku zatleskáte, uložíme váš potlesk: výsledek, váš účet a kdy jste tleskali.</li>
+        <li>Kdo výsledek vidí, vidí i to, kolikrát se mu tleskalo. Přihlášení hráči, kteří výsledek vidí, vidí i to, kdo tleskal: vaše jméno se tam a v upozornění majiteli výsledku zobrazí jen tehdy, když máte veřejný profil nebo jste jim dovolili vás vidět – jinak se jen započítáte – a nikdy hráči, který vás zablokoval.</li>
+        <li>Majitel výsledku se o potlesku dozví v upozorněních a, pokud používá push notifikace, i v telefonu; obojí lze vypnout v nastavení.</li>
+        <li>Potlesk můžete kdykoli vzít zpět. Je součástí stažení vašich dat a smaže se s vaším účtem nebo s výsledkem.</li>
+        <li>Když složíte puzzle rychleji, než je nejlepší čas jiných hráčů na tomto puzzle, až deset z nich může dostat upozornění s vaším jménem a časem – jen pokud máte veřejný profil a nevyřadili jste se z žebříčků. Tato upozornění si mohou vypnout.</li>
+        <li>Obrázek výsledku do příběhu vzniká, až když ho chcete sdílet, jen pro vaše vlastní veřejné výsledky a sdílet ho můžete jen vy. Na našich serverech ho uchováváme nejvýše 48 hodin.</li>
+    </ul>
     <h3 class="h5">Kontrola výsledků a žebříčky</h3>
     <ul>
         <li>Automatická kontrola porovnává každý čas s ostatními časy téhož hráče a s obtížností puzzle. Když čas vypadá chybně, posoudí ho moderátoři MySpeedPuzzling – zkušení hráči, které jsme jmenovali –, a to i u soukromého profilu. Pokud rozhodnou, že čas potřebuje ověření, nezapočítává se do žebříčků a statistik. Rozhoduje vždy člověk.</li>
@@ -3191,7 +3208,7 @@ recap_progress:
     <p>Když se stanete členem přes doporučovací odkaz nebo kód některého hráče, získává tento hráč podíl z vašich plateb za členství a na jeho profilu jste uvedeni mezi jeho podporovateli – s vaším jménem, pokud nemáte soukromý profil.</p>
     <p>Právním základem pro údaje v tomto bodě je plnění smlouvy – poskytování funkcí, které používáte, včetně galerií, odkazů na fotky a nahrávání fotek do akcí (čl. 6 odst. 1 písm. b) GDPR); u kontroly výsledků, souhrnů nahraných fotek, otevření konverzace administrátorem, bezpečnostních kopií smazaných výsledků, kopií e-mailů, jmen dalších lidí a uvedení doporučených členů mezi podporovateli náš oprávněný zájem na férových výsledcích, bezpečné komunitě a funkční, bezpečné službě (čl. 6 odst. 1 písm. f) GDPR). Proti tomu můžete vznést námitku (bod 17).</p>
     <p>Pokud máte jakékoliv dotazy k ochraně osobních údajů nebo si nejste jisti, zda je něco dostatečně srozumitelné, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Poslední aktualizace: 8. prosince 2026</small></em></p>
+    <p><em><small>Poslední aktualizace: 9. prosince 2026</small></em></p>
 
 "support":
   "meta":
@@ -16322,6 +16339,9 @@ event_wizard:
         country_help: "Určuje také časové pásmo začátku."
         more_details: "Další údaje (popis, web, logo, spoluorganizátoři…)"
         secret_would_be_revealed: "Tím se začátek posune dřív, takže by se dřív odhalilo i tajné puzzle. Začátek změňte na vlastní stránce kola, kde to můžete potvrdit."
+        timezone: "Časové pásmo"
+        timezone_help: "Čas začátku platí v tomto časovém pásmu."
+        timezone_check: "Zkontrolujte časové pásmo – seznam teď začíná pásmy země, kterou jste vybrali."
     puzzle:
         title: "Puzzle a formát"
         who_competes: "Kdo soutěží?"
@@ -17554,6 +17574,8 @@ native_app:
             events: "Akce a výsledky"
             catalogue: "Katalog puzzlí"
             followed: "Skládači, které sleduješ"
+            reactions: "Potlesk"
+            faster: "Někdo byl rychlejší než ty"
         categories:
             messages:
                 label: "Zprávy"
@@ -17573,6 +17595,12 @@ native_app:
             followed:
                 label: "Skládači, které sleduješ"
                 help: "Každý výsledek, který přidá skládač, kterého sleduješ - může jich být hodně"
+            reactions:
+                label: "Reakce"
+                help: "Potlesk u tvých výsledků"
+            faster:
+                label: "Někdo byl rychlejší než ty"
+                help: "Skládač složil puzzle, které máš složené, rychleji než tvůj rekord"
         settings:
             title: "Push notifikace"
             intro: "Vyber si, o čem ti má telefon dát vědět. Na stránce Notifikace zůstane všechno tak jako tak."
@@ -17611,6 +17639,8 @@ native_app:
             result_saved:
                 title: "Dáme ti vědět, až kamarád přidá čas"
                 text: "Povol upozornění a dozvíš se, když skládač, kterého sleduješ, přidá čas. Změnit to můžeš kdykoli v Push notifikacích."
+        faster_body: "%name% – čas %time%, před tvým rekordem %yours%"
+        faster_body_no_best: "%name% – čas %time%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -19297,8 +19327,10 @@ home_feed:
         milestone: "%n% složených puzzle"
         open_result: "Otevřít výsledek: %puzzle%"
         puzzle_group: "{1}%count% puzzler složil %puzzle%|[2,4]%count% puzzleři složili %puzzle%|[0,Inf[%count% puzzlerů složilo %puzzle%"
+        puzzle_group_finishes: "{1}%count% složení: %puzzle%|[2,4]%count% složení: %puzzle%|[0,Inf[%count% složení: %puzzle%"
         fastest: "nejrychleji %time%"
-        show_all: "Zobrazit vše"
+        show_all_puzzles: "{1}Zobrazit 1 puzzle|[2,4]Zobrazit všechna %n% puzzle|[0,Inf[Zobrazit všech %n% puzzle"
+        show_all_finishes: "{1}Zobrazit 1 složení|[2,4]Zobrazit všechna %n% složení|[0,Inf[Zobrazit všech %n% složení"
         more: "{1}Ještě 1 složení|[0,Inf[Ještě %count% složení"
         busy: "{1}Složil/a 1 puzzle|[2,4]Složil/a %count% puzzle|[0,Inf[Složil/a %count% puzzle"
         new_tag: "Nový"
@@ -19370,6 +19402,7 @@ home_feed:
             wishlist: "Puzzle z tvého seznamu přání na prodej nebo výměnu"
             events: "Výsledky kol na akcích"
             beat_your_time: "Když někdo složí puzzle rychleji než tvůj nejlepší čas"
+            beat_your_time_notification: "Také jako oznámení."
         pieces: "Počet dílků"
         pieces_bucket:
             under_500: "Do 500"
@@ -19406,3 +19439,42 @@ home_feed:
         day: "%count% d"
         now: "teď"
         delta_seconds: "%count% s"
+reactions:
+    applaud: "Zatleskat"
+    applaud_finish: "Potlesk pro %name%"
+    comments: "Komentáře"
+    count_applause: "%count% potlesk|%count% potlesky|%count% potlesků"
+    who_label: "Kdo tleskal (%count%)"
+    who_title: "Potlesk"
+    who_count: "%count% skládač|%count% skládači|%count% skládačů"
+    who_you: "Ty"
+    who_followed: "Sleduješ"
+    who_see_all: "Zobrazit všech %count%"
+    who_more: "Zobrazit další"
+    who_empty: "Nikoho tu nelze zobrazit."
+    private_more: "a %count% soukromý skládač|a %count% soukromí skládači|a %count% soukromých skládačů"
+    failed: "Nepovedlo se - zkus to znovu"
+    too_many: "Příliš mnoho klepnutí - zkus to za minutu"
+    sign_in: "Přihlas se a zatleskej"
+share_card:
+    title: "Sdílej svůj výsledek"
+    share: "Sdílet"
+    share_story: "Sdílet do příběhu"
+    story_image: "Obrázek do příběhu"
+    share_link: "Sdílet odkaz"
+    save: "Uložit obrázek"
+    copy_link: "Kopírovat odkaz"
+    copied: "Odkaz zkopírován"
+    back: "Zpět"
+    preview_alt: "Tvoje složení puzzle %puzzle%: %facts%"
+    text: "Moje složení puzzle %puzzle% - MySpeedPuzzling"
+    failed: "Sdílení se nepovedlo - zkus Uložit obrázek"
+    who_sees: "S obrázkem odchází tvoje jméno, profilová fotka a tento výsledek."
+    pieces: "%count% dílků"
+    personal_best: "Osobní rekord"
+    rank: "%rank% z %total%"
+    relax: "Relax"
+    with: "s: %names%"
+og:
+    result_title: "%name%: %time% na %puzzle%"
+    result_title_relax: "%name% složil(a) %puzzle%"

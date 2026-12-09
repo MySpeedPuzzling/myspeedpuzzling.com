@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Push;
 
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\PartnerFinder\PartnerFinderUrls;
+use SpeedPuzzling\Web\Services\PuzzlingTimeFormatter;
 use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\PushCategory;
@@ -36,6 +37,7 @@ final readonly class PushComposer
         private UrlGeneratorInterface $urlGenerator,
         private LocaleSwitcher $localeSwitcher,
         private PartnerFinderUrls $partnerFinderUrls,
+        private PuzzlingTimeFormatter $puzzlingTimeFormatter,
     ) {
     }
 
@@ -220,6 +222,16 @@ final readonly class PushComposer
                     ? $this->path('participants_sheet', ['competitionId' => $n->participantLinkCompetitionId, 'tab' => 'people', 'filter' => 'asks'])
                     : $this->eventPath($n->participantLinkCompetitionSlug, $n->participantLinkSeriesSlug),
             ],
+            NotificationType::ResultReactions => [
+                $this->reactionsText($n),
+                $n->resultTimeId !== null ? $this->path('puzzle_result_detail', ['timeId' => $n->resultTimeId]) : $notifications,
+            ],
+            NotificationType::FasterThanYou => [
+                $n->fasterYourSeconds !== null && $n->time !== null && $n->fasterYourSeconds > $n->time
+                    ? $this->trans('native_app.push.faster_body', ['%name%' => $actor, '%time%' => $this->puzzlingTimeFormatter->shortTime($n->time), '%yours%' => $this->puzzlingTimeFormatter->shortTime($n->fasterYourSeconds)])
+                    : $this->trans('native_app.push.faster_body_no_best', ['%name%' => $actor, '%time%' => $this->puzzlingTimeFormatter->shortTime($n->time ?? 0)]),
+                $n->resultTimeId !== null ? $this->path('puzzle_result_detail', ['timeId' => $n->resultTimeId]) : $notifications,
+            ],
             // Never pushed (forNotification() answers null first) - the text the list shows, should that ever change
             NotificationType::EventCommunityPhotosAdded => [
                 $this->trans('event_photos.notification.added', ['%event%' => $n->participantLinkCompetitionName ?? '']),
@@ -233,11 +245,39 @@ final readonly class PushComposer
 
         return new PushMessage(
             category: $category,
-            title: $this->trans('native_app.push.title.' . $category->value),
+            // Reactions: "Applause"; "faster": the puzzle's name - neutral, never race-first
+            title: match ($type) {
+                NotificationType::ResultReactions => $this->trans('native_app.push.title.reactions'),
+                NotificationType::FasterThanYou => $n->puzzleName ?? $this->trans('native_app.push.title.faster'),
+                default => $this->trans('native_app.push.title.' . $category->value),
+            },
             body: self::shorten($body),
             path: $path,
-            threadId: 'notification-' . $notificationId,
+            // One lock-screen slot per result (reactions) / per puzzle (faster): a new push replaces, never stacks
+            threadId: match ($type) {
+                NotificationType::ResultReactions => 'reactions-' . ($n->resultTimeId ?? $notificationId),
+                NotificationType::FasterThanYou => 'faster-' . ($n->puzzleId ?? $notificationId),
+                default => 'notification-' . $notificationId,
+            },
         );
+    }
+
+    /**
+     * The bell row's words (notifications/_rows.html.twig), plain: "Anna and 3 others applauded your finish of London
+     * Postcard". The named applauder comes from the
+     * read model, which in the worker reveals nobody: never a private player, never one blocked either way.
+     */
+    private function reactionsText(PlayerNotification $n): string
+    {
+        $puzzle = $n->puzzleName ?? '';
+
+        $named = $n->reactionNamedPlayerDisplayName();
+
+        return match (true) {
+            $named !== null && $n->reactionApplause === 1 => $this->trans('notifications.reactions.applause_named_alone', ['%name%' => $named, '%puzzle%' => $puzzle]),
+            $named !== null => $this->trans('notifications.reactions.applause_named', ['%count%' => $n->reactionApplause - 1, '%name%' => $named, '%puzzle%' => $puzzle]),
+            default => $this->trans('notifications.reactions.applause_anonymous', ['%count%' => $n->reactionApplause, '%puzzle%' => $puzzle]),
+        };
     }
 
     private function lendingText(NotificationType $type, PlayerNotification $n): string

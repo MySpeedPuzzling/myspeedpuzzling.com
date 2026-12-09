@@ -1238,6 +1238,11 @@ competition_referees:
     "older_button": "1 älteres Foto anderen zeigen|Alle %count% älteren Fotos anderen zeigen"
     "older_confirm": "1 älteres Foto anderen zeigen? Sie können es bei seinem Ergebnis wieder ausschalten.|Alle %count% älteren Fotos anderen zeigen? Sie können sie bei jedem Ergebnis wieder ausschalten."
     "older_shown": "Die Fotos von 1 Ergebnis sehen jetzt auch andere.|Die Fotos von %count% Ergebnissen sehen jetzt auch andere."
+  in_app_notifications: "In MySpeedPuzzling"
+  notify_reactions: "Reaktionen auf meine Ergebnisse"
+  notify_reactions_help: "Applaus für deine Ergebnisse"
+  notify_faster: "Jemand war schneller als ich"
+  notify_faster_feed_help: "Blendet auch die Karte auf Start aus"
 "puzzle_name_display":
   "matched": "Treffer: %name%"
   "language_not_set": "Sprache nicht angegeben"
@@ -1619,10 +1624,6 @@ competition_referees:
     "description": "Speed Puzzling Hub mit neuesten Ergebnissen, Spieler-Rankings und Puzzle-Statistiken. Sehen Sie, wer am schnellsten löst und verfolgen Sie den Community-Fortschritt."
   "welcome": "Willkommen Puzzler!"
   "welcome_back": "Willkommen zurück"
-  "recent_activity": "Neueste Aktivität"
-  "recent_favorites_activity": "Favoriten"
-  "no_favorites": "Sie haben keine Lieblingsspieler. Fügen Sie einige hinzu und verfolgen Sie ihre Aktivität hier."
-  "not_logged": "Sie sind nicht angemeldet - um das volle Potenzial dieser Plattform zu nutzen, melden Sie sich an."
   "seo_suffix": "- Speed Puzzling Community"
 "statistics":
   "puzzle_solved": "Puzzle gelöst"
@@ -1711,6 +1712,13 @@ competition_referees:
   "guest_link":
     "requested": "%player% sagt, du bist „%guest%“ in Ergebnissen, die ihr zusammen gepuzzelt habt. Bist du das?"
     "accepted": "%player% hat bestätigt, „%guest%“ zu sein. Eure gemeinsamen Ergebnisse sind jetzt auch in deren Verlauf."
+  reactions:
+      applause_named_alone: "%name% applaudiert deinem Ergebnis bei %puzzle%"
+      applause_named: "%name% und 1 weiterer Puzzler applaudieren deinem Ergebnis bei %puzzle%|%name% und %count% weitere applaudieren deinem Ergebnis bei %puzzle%"
+      applause_anonymous: "1 Puzzler applaudiert deinem Ergebnis bei %puzzle%|%count% Puzzler applaudieren deinem Ergebnis bei %puzzle%"
+  faster:
+      text: "%name% war schneller als du bei %puzzle%"
+      vs_yours: "gegenüber deinen %yours%"
 
 xp:
     level_chip: "Lv %level%"
@@ -3092,6 +3100,15 @@ badges:
     <p>Die Fotos Ihrer Ergebnisse sehen nur Sie und die anderen im jeweiligen Ergebnis, bis Sie bei einem Ergebnis „Anderen zeigen“ einschalten; in Ihren Einstellungen können Sie den Schalter für neue Fotos eingeschaltet starten lassen oder alle älteren Fotos auf einmal zeigen. Dann sieht jeder, der das Ergebnis sehen kann, seine Fotos – die Fotos eines privaten Profils sehen weiterhin nur die, die es sehen dürfen. Sie können es jederzeit wieder ausschalten; Fotos, die Sie aus einem Ergebnis entfernen, werden gelöscht. Die Moderatoren von MySpeedPuzzling sehen die Fotos eines Ergebnisses, ob anderen gezeigt oder nicht, wenn sie seine Zeit oder eine Meldung dazu prüfen. Jede angemeldete Person kann den Titel oder die Beschreibung einer Galerie melden und deren Besitzer von dort aus blockieren; die Moderatoren von MySpeedPuzzling können die Galerie dann ausblenden, die danach nur noch ihr Besitzer sieht.</p>
     <p>Die Fotos, die Sie anderen zeigen, können Sie auf zwei weitere Arten teilen. <strong>Ihr Fotolink</strong> („Meine Fotos teilen“) zeigt sie alle, und auch jedes Foto, das Sie anderen später zeigen. <strong>Galerien</strong> sind Zusammenstellungen Ihrer eigenen fertigen Puzzles, die Sie selbst auswählen, jede mit einem Titel und einer Beschreibung, sichtbar entweder nur für Sie, für die Personen, die Sie auswählen, für alle, die ihren Link haben, oder für alle, die Ihr Profil sehen können – Sie entscheiden das für jede Galerie und können es jederzeit ändern. Ein Link oder eine Galerie zeigt nur die Fotos, die Sie anderen zeigen; die Fotos eines Paares oder Teams folgen dem Schalter dieses Ergebnisses und der Privatsphäre aller, die dazugehören. Wer einen Link hat, kann ihn öffnen – auch Personen ohne Konto – und weitergeben; mit einem privaten Profil teilen Sie Ihren Namen und Ihr Profilbild über einen Link erst, nachdem Sie einen Hinweis bestätigt haben. Sie können das Teilen jederzeit beenden oder einen Link erneuern, und der alte Link funktioniert sofort nicht mehr. Die Personen, die Sie für eine Galerie auswählen, finden sie unter „Mit dir geteilt“ und auf Ihrem Profil; niemand wird benachrichtigt, und bei einem privaten Profil öffnen sie sie nur, wenn sie auch auf Ihrer Liste der Personen stehen, die Ihr Profil sehen können. Seiten von Links und Galerien werden nie von Suchmaschinen indexiert.</p>
     <p>Die Fotos auf der Seite „Fotos“ einer Veranstaltung sieht jeder, der die Veranstaltung sehen kann, auch Personen ohne Konto, und sie werden nie von Suchmaschinen indexiert. Sobald ein Foto entfernt ist, wird es aus unserem Speicher gelöscht, und ein Link, der nicht mehr funktioniert, öffnet seine Seite nicht mehr; eine Kopie, die jemand bereits geöffnet hat, kann in seinem Browser bleiben, und unser Bildercache und unser Netzwerkanbieter (Cloudflare) können ein Foto noch an jemanden ausliefern, der seine genaue Adresse hat, bis diese Kopie abläuft. Wenn Sie ein eigenes Community-Foto löschen, während eine Meldung dazu geprüft wird, verschwindet es sofort für alle, und wir behalten die Datei, bis die Meldung erledigt ist – dann wird sie gelöscht.</p>
+    <h3 class="h5">Applaus und das Teilen Ihrer Ergebnisse</h3>
+    <ul>
+        <li>Wenn Sie einem Ergebnis applaudieren, speichern wir Ihren Applaus: das Ergebnis, Ihr Konto und wann Sie applaudiert haben.</li>
+        <li>Wer ein Ergebnis sehen kann, sieht, wie oft ihm applaudiert wurde. Angemeldete Spieler, die es sehen können, sehen auch, wer applaudiert hat: Ihr Name erscheint dort und in der Benachrichtigung an den Besitzer des Ergebnisses nur, wenn Ihr Profil öffentlich ist oder Sie ihnen erlaubt haben, Sie zu sehen – sonst werden Sie nur mitgezählt – und nie einem Spieler, der Sie blockiert hat.</li>
+        <li>Der Besitzer des Ergebnisses erfährt von Applaus in seinen Benachrichtigungen und, wenn er Push-Benachrichtigungen nutzt, auf seinem Telefon; beides lässt sich in den Einstellungen abschalten.</li>
+        <li>Sie können Ihren Applaus jederzeit zurücknehmen. Er ist Teil Ihres Datendownloads und wird mit Ihrem Konto oder mit dem Ergebnis gelöscht.</li>
+        <li>Wenn Sie ein Puzzle schneller legen als die Bestzeit anderer Spieler bei diesem Puzzle, können bis zu zehn von ihnen eine Benachrichtigung mit Ihrem Namen und Ihrer Zeit bekommen – nur wenn Ihr Profil öffentlich ist und Sie sich nicht von den Ranglisten abgemeldet haben. Sie können diese Benachrichtigungen abschalten.</li>
+        <li>Das Story-Bild eines Ergebnisses entsteht erst, wenn Sie es teilen möchten, nur für Ihre eigenen öffentlichen Ergebnisse, und nur Sie können es teilen. Wir bewahren das Bild höchstens 48 Stunden auf unseren Servern auf.</li>
+    </ul>
     <h3 class="h5">Prüfung von Ergebnissen und Ranglisten</h3>
     <ul>
         <li>Eine automatische Prüfung vergleicht jede Zeit mit den anderen Zeiten desselben Spielers und mit der Schwierigkeit des Puzzles. Wirkt eine Zeit falsch, prüfen sie die Moderatoren von MySpeedPuzzling – erfahrene Spieler, die wir ernannt haben –, auch bei einem privaten Profil. Entscheiden sie, dass die Zeit eine Überprüfung braucht, wird sie in Ranglisten und Statistiken nicht gezählt. Die Entscheidung trifft immer ein Mensch.</li>
@@ -3108,7 +3125,7 @@ badges:
     <p>Wenn Sie über den Empfehlungslink oder -code eines Spielers Mitglied werden, erhält dieser Spieler einen Anteil an Ihren Mitgliedszahlungen, und Sie werden auf seinem Profil unter seinen Unterstützern aufgeführt – mit Ihrem Namen, sofern Ihr Profil nicht privat ist.</p>
     <p>Rechtsgrundlage für die Daten in diesem Abschnitt ist die Erfüllung eines Vertrags – die Bereitstellung der Funktionen, die Sie nutzen, einschließlich der Galerien, der Fotolinks und des Hochladens von Fotos zu Veranstaltungen (Art. 6 Abs. 1 lit. b DSGVO); für die Prüfung von Ergebnissen, die Zusammenfassungen hochgeladener Fotos, das Öffnen einer Unterhaltung durch Administratoren, die Sicherheitskopien gelöschter Ergebnisse, die Kopien von E-Mails, die Namen anderer Personen und die Nennung geworbener Mitglieder als Unterstützer unser berechtigtes Interesse an fairen Ergebnissen, einer sicheren Community und einem funktionierenden, sicheren Dienst (Art. 6 Abs. 1 lit. f DSGVO). Sie können dem widersprechen (Abschnitt 17).</p>
     <p>Wenn Sie Fragen zum Schutz personenbezogener Daten haben oder unsicher sind, ob etwas ausreichend klar ist, kontaktieren Sie uns bitte unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    <p><em><small>Zuletzt aktualisiert: 8. Dezember 2026</small></em></p>
+    <p><em><small>Zuletzt aktualisiert: 9. Dezember 2026</small></em></p>
 
 "support":
   "meta":
@@ -16324,6 +16341,9 @@ event_wizard:
         country_help: "Legt auch die Zeitzone des Beginns fest."
         more_details: "Weitere Angaben (Beschreibung, Website, Logo, Mitveranstalter…)"
         secret_would_be_revealed: "Dadurch rückt der Beginn nach vorn, und das geheime Puzzle würde ebenfalls früher enthüllt. Ändern Sie den Beginn auf der Seite der Runde, wo Sie es bestätigen können."
+        timezone: "Zeitzone"
+        timezone_help: "Die Startzeit gilt in dieser Zeitzone."
+        timezone_check: "Prüfen Sie die Zeitzone – die Liste beginnt jetzt mit den Zeitzonen des gewählten Landes."
     puzzle:
         title: "Puzzle & Format"
         who_competes: "Wer tritt an?"
@@ -17556,6 +17576,8 @@ native_app:
             events: "Events und Ergebnisse"
             catalogue: "Puzzle-Katalog"
             followed: "Puzzler, denen du folgst"
+            reactions: "Applaus"
+            faster: "Jemand war schneller als du"
         categories:
             messages:
                 label: "Nachrichten"
@@ -17575,6 +17597,12 @@ native_app:
             followed:
                 label: "Puzzler, denen du folgst"
                 help: "Jedes Ergebnis eines Puzzlers, dem du folgst - das können viele sein"
+            reactions:
+                label: "Reaktionen"
+                help: "Applaus für deine Ergebnisse"
+            faster:
+                label: "Jemand war schneller als du"
+                help: "Ein Puzzler hat ein Puzzle, das du gelegt hast, schneller als deine Bestzeit gelegt"
         settings:
             title: "Push-Benachrichtigungen"
             intro: "Wähle, worüber dein Handy dich informiert. Auf der Seite Benachrichtigungen bleibt ohnehin alles."
@@ -17613,6 +17641,8 @@ native_app:
             result_saved:
                 title: "Wir sagen dir Bescheid, wenn Freunde eine Zeit eintragen"
                 text: "Erlaube Benachrichtigungen, um zu erfahren, wenn ein Puzzler, dem du folgst, eine Zeit einträgt. Du kannst das jederzeit unter Push-Benachrichtigungen ändern."
+        faster_body: "%name% in %time% - vor deiner Bestzeit %yours%"
+        faster_body_no_best: "%name% in %time%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -19299,8 +19329,10 @@ home_feed:
         milestone: "%n% Puzzles fertig"
         open_result: "Ergebnis öffnen: %puzzle%"
         puzzle_group: "{1}1 Puzzler hat %puzzle% gelegt|[0,Inf[%count% Puzzler haben %puzzle% gelegt"
+        puzzle_group_finishes: "{1}1 Mal gelegt: %puzzle%|[0,Inf[%count% Mal gelegt: %puzzle%"
         fastest: "am schnellsten %time%"
-        show_all: "Alle anzeigen"
+        show_all_puzzles: "{1}1 Puzzle anzeigen|[0,Inf[Alle %n% Puzzles anzeigen"
+        show_all_finishes: "{1}1 Ergebnis anzeigen|[0,Inf[Alle %n% Ergebnisse anzeigen"
         more: "{1}1 weiteres fertiges Puzzle|[0,Inf[%count% weitere fertige Puzzles"
         busy: "{1}1 Puzzle gelegt|[0,Inf[%count% Puzzles gelegt"
         new_tag: "Neu"
@@ -19372,6 +19404,7 @@ home_feed:
             wishlist: "Puzzles deiner Wunschliste zum Verkaufen oder Tauschen"
             events: "Rundenergebnisse von Events"
             beat_your_time: "Wenn jemand ein Puzzle schneller legt als deine Bestzeit"
+            beat_your_time_notification: "Auch als Benachrichtigung."
         pieces: "Teileanzahl"
         pieces_bucket:
             under_500: "Unter 500"
@@ -19408,3 +19441,42 @@ home_feed:
         day: "%count% T."
         now: "jetzt"
         delta_seconds: "%count% s"
+reactions:
+    applaud: "Applaudieren"
+    applaud_finish: "Applaus für %name%"
+    comments: "Kommentare"
+    count_applause: "1 Applaus|%count% Applaus"
+    who_label: "Wer applaudiert hat (%count%)"
+    who_title: "Applaus"
+    who_count: "1 Puzzler|%count% Puzzler"
+    who_you: "Du"
+    who_followed: "Du folgst"
+    who_see_all: "Alle %count% ansehen"
+    who_more: "Mehr anzeigen"
+    who_empty: "Hier gibt es niemanden zu zeigen."
+    private_more: "und 1 privater Puzzler|und %count% private Puzzler"
+    failed: "Das hat nicht geklappt - versuch es noch einmal"
+    too_many: "Zu oft getippt - versuch es in einer Minute noch mal"
+    sign_in: "Melde dich an, um zu applaudieren"
+share_card:
+    title: "Teile dein Ergebnis"
+    share: "Teilen"
+    share_story: "In der Story teilen"
+    story_image: "Story-Bild"
+    share_link: "Link teilen"
+    save: "Bild speichern"
+    copy_link: "Link kopieren"
+    copied: "Link kopiert"
+    back: "Zurück"
+    preview_alt: "Dein Ergebnis bei %puzzle%: %facts%"
+    text: "Mein Ergebnis bei %puzzle% - MySpeedPuzzling"
+    failed: "Teilen hat nicht geklappt - versuch Bild speichern"
+    who_sees: "Mit dem Bild teilst du deinen Namen, dein Profilbild und dieses Ergebnis."
+    pieces: "%count% Teile"
+    personal_best: "Persönliche Bestzeit"
+    rank: "Platz %rank% von %total%"
+    relax: "Relax"
+    with: "mit %names%"
+og:
+    result_title: "%name%: %time% bei %puzzle%"
+    result_title_relax: "%name% hat %puzzle% gelegt"

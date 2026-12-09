@@ -1,0 +1,471 @@
+// Applause, the result's footer and the story share page (docs/features/home-feed/phase-3-reactions-share.md "The post's
+// footer", Jan 2026-12-09). One row of actions under the text - applause + count, comments, share, edit - with the SAME
+// 20 px between every icon (Jan: "the gap between icons is weird, there should be the same spacing"): a count sits 4 px
+// after its icon only when there is one, never an empty reserved slot. Every target is 44 × 44 px (48 dp on Android) and
+// comes from padding hanging into the row (negative margins), never from visible space - the visible row stays 20 px.
+// Colours: the primary and its tint only, greys.
+//
+// The arithmetic (web; Android in brackets): an icon action = 12 (14) padding around its 20 px icon, -2 (-4) margin on
+// each side - two neighbours' icons stand 12 - 2 - 2 + 12 = 20 px apart. The hands put their extra padding on the left
+// (20 + 20 + 4 = 44): the count's own target starts right after them, 4 px from the icon, and ends with 12 (14) px.
+
+// --- The footer row ---------------------------------------------------------------------------------------------------
+
+.post-footer {
+    position: relative;
+    // Above the card's stretched link on every platform: a near miss never opens the result detail behind it
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    height: 20px;
+    margin-top: .25rem;
+    // The hands' 20 px of left padding hang into the space before the text column: the icon lines up with the text
+    margin-left: -20px;
+    font-size: .8125rem;
+    line-height: 1;
+    color: $gray-700;
+
+    // A footer without applause (your own result with none yet): its first icon lines up with the text too
+    > :first-child:not(.rx-row) {
+        margin-left: 8px;
+    }
+}
+
+.hf-row-card > .post-footer {
+    grid-column: 2;
+}
+
+// An icon action (comments, share, edit): the 20 px icon in a 44 px target
+.post-action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 44px;
+    height: 44px;
+    margin: -12px -2px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: $gray-700;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    > .bi {
+        font-size: 1.125rem;
+        line-height: 1;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -6px;
+    }
+}
+
+.post-share-menu {
+    display: flex;
+    flex: none;
+}
+
+.post-count {
+    font-variant-numeric: tabular-nums;
+    font-weight: $font-weight-medium;
+    color: $gray-700;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.post-icon,
+.rx-clap-icon {
+    display: inline-flex;
+    font-size: 1.25rem;
+    line-height: 1;
+
+    svg {
+        display: block;
+    }
+}
+
+@media (hover: hover) {
+    .post-action:hover {
+        background: $gray-100;
+        color: $gray-900;
+    }
+}
+
+// --- Applause: the hands toggle, the count opens "who" -----------------------------------------------------------------
+
+.rx-row {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 20px;
+    margin-right: -2px;
+    line-height: 1;
+    font-size: .8125rem;
+    color: $gray-700;
+}
+
+// The hands: 20 px padding on the left, 4 on the right - the count (when there is one) starts 4 px after the icon
+.rx-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -12px 0;
+    padding: 0 4px 0 20px;
+    border: 0;
+    background: transparent;
+    color: $gray-700;
+    font: inherit;
+    text-decoration: none;
+    border-radius: 999px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &.is-static {
+        cursor: default;
+        color: $gray-600;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -6px;
+    }
+}
+
+// Not applauded: the grey outline; applauded: the primary fill - the shape changes with the colour, plus aria-pressed
+// (never the colour alone, WCAG 1.4.11)
+.rx-clap-icon .rx-clap-f {
+    display: none;
+}
+
+.rx-clap.is-on {
+    color: $primary;
+
+    .rx-clap-icon .rx-clap-o {
+        display: none;
+    }
+
+    .rx-clap-icon .rx-clap-f {
+        display: block;
+    }
+}
+
+// The bell row's filled hands (filled: true) - its only drawing
+.notification-reaction-icon .rx-clap-icon .rx-clap-f {
+    display: block;
+}
+
+// The count: right after the hands, its own target (the who list) ending 12 px after the number; no number = an 8 px
+// spacer, so the next icon is the same 20 px away as everywhere else
+.rx-count {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    margin: -12px 0;
+    padding: 0 12px 0 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: $font-weight-medium;
+    color: $gray-700;
+    white-space: nowrap;
+
+    &:empty {
+        width: 8px;
+        padding: 0;
+    }
+}
+
+a.rx-count-link {
+    text-decoration: none;
+    color: $gray-900;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.rx-clap.is-on + .rx-count {
+    color: $gray-900;
+    font-weight: $font-weight-semibold;
+}
+
+@media (hover: hover) {
+    button.rx-glyph:hover,
+    a.rx-glyph:hover {
+        color: $primary;
+    }
+}
+
+// The tap: a short scale pop with a little overshoot - none under reduced motion
+.rx-pop .rx-clap-icon {
+    animation: rx-pop .28s cubic-bezier(.2, 1.6, .4, 1);
+}
+
+@keyframes rx-pop {
+    40% {
+        transform: scale(1.28);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rx-pop .rx-clap-icon {
+        animation: none;
+    }
+}
+
+// Android: 48 dp targets (M3 icon buttons) - the server says it (is_android()); the same 20 px between icons
+.post-footer.is-android {
+    margin-left: -24px;
+
+    > :first-child:not(.rx-row) {
+        margin-left: 10px;
+    }
+
+    .post-action {
+        min-width: 48px;
+        height: 48px;
+        margin: -14px -4px;
+        padding: 0 14px;
+    }
+
+    .rx-row {
+        margin-right: -4px;
+    }
+
+    .rx-glyph {
+        width: 48px;
+        height: 48px;
+        margin: -14px 0;
+        padding: 0 4px 0 24px;
+    }
+
+    .rx-count {
+        height: 48px;
+        margin: -14px 0;
+        padding-right: 14px;
+
+        &:empty {
+            width: 10px;
+            padding: 0;
+        }
+    }
+}
+
+// The result detail: the attempt's footer sits under its pills
+.pr-attempt .post-footer {
+    margin-top: .375rem;
+}
+
+// --- Who applauded ----------------------------------------------------------------------------------------------------
+
+.rx-who-count {
+    margin-left: .25rem;
+    color: $gray-600;
+    font-size: .875rem;
+    font-weight: $font-weight-normal;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.rx-who-row.is-you .rx-who-name {
+    font-weight: $font-weight-semibold;
+}
+
+.rx-who-star {
+    flex: none;
+    color: $primary;
+    font-size: .75rem;
+}
+
+.rx-who-all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: $font-weight-medium;
+}
+
+// The desktop popover under a post's count (reactions_who_controller.js): 8 rows + "See all"
+.rx-popover {
+    position: absolute;
+    z-index: 1040;
+    width: 18rem;
+    max-width: calc(100vw - 16px);
+    padding: .5rem 0 .25rem;
+    border: 1px solid $gray-200;
+    border-radius: $border-radius-lg;
+    background: $white;
+    box-shadow: $box-shadow;
+}
+
+.rx-popover-head {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+    padding: .25rem 1rem .5rem;
+    border-bottom: 1px solid $gray-200;
+}
+
+.rx-popover-title {
+    color: $gray-900;
+    font-weight: $font-weight-semibold;
+}
+
+.rx-popover-count {
+    color: $gray-600;
+    font-size: .875rem;
+}
+
+.rx-popover-body {
+    max-height: 24rem;
+    overflow-y: auto;
+    padding: 0 1rem;
+}
+
+.rx-popover-loading {
+    display: flex;
+    justify-content: center;
+    gap: .375rem;
+    padding: 1.25rem 0;
+
+    span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: $gray-400;
+    }
+}
+
+.rx-who-inline {
+    margin-top: .5rem;
+    padding: .5rem .75rem;
+    border-radius: $border-radius;
+    background: $gray-100;
+}
+
+.rx-who-inline-title {
+    font-size: .75rem;
+    font-weight: $font-weight-semibold;
+    color: $gray-600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-bottom: .25rem;
+}
+
+.rx-who-row + .rx-who-row {
+    border-top: 1px solid $gray-200;
+}
+
+.rx-who-link {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+    color: $gray-900;
+    text-decoration: none;
+
+    &:hover .rx-who-name {
+        text-decoration: underline;
+    }
+}
+
+.rx-who-name {
+    font-weight: $font-weight-medium;
+    min-width: 0;
+    // Names are never cut - a long one wraps
+    overflow-wrap: anywhere;
+}
+
+// Share: its own icon + text button, the size of the feed's ⋯ (≥ 44 px)
+.rx-share-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-height: 44px;
+    margin-top: .25rem;
+    padding: 0 .75rem;
+    font-size: .875rem;
+}
+
+// The share page: the preview sized by the height available, a shimmer behind it - no jump when the image arrives
+.story-share {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
+}
+
+.story-share-preview {
+    position: relative;
+    // Sized by its width, capped by the height available: a fixed height with `max-width` broke 9:16 in a narrow
+    // column (the image was cropped on both sides)
+    aspect-ratio: 9 / 16;
+    width: min(100%, calc(min(62vh, 100dvh - 14rem) * 9 / 16));
+    height: auto;
+    border-radius: $border-radius-lg;
+    overflow: hidden;
+    background: linear-gradient(100deg, $gray-200 30%, $gray-100 50%, $gray-200 70%);
+    background-size: 300% 100%;
+    animation: story-shimmer 1.4s linear infinite;
+    box-shadow: $box-shadow-sm;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    &.is-loaded {
+        animation: none;
+        background: $gray-200;
+    }
+}
+
+@keyframes story-shimmer {
+    to {
+        background-position: -100% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .story-share-preview {
+        animation: none;
+    }
+}
+
+.story-share-actions {
+    display: flex;
+    gap: .5rem;
+    width: 100%;
+    justify-content: center;
+
+    .btn {
+        min-height: 44px;
+    }
+
+    @include media-breakpoint-down(sm) {
+        flex-direction: column;
+
+        .btn {
+            width: 100%;
+        }
+    }
+}
+
+// The recap's "Share to story" link next to today's Share
+.recap-story-share .rx-share-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: $font-weight-medium;
+}

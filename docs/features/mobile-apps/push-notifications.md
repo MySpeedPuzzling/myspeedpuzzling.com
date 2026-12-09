@@ -136,7 +136,11 @@ a page routed earlier was replaced and the tab left blank (Android emulator, 202
 completion-handler delegate methods: with the async ones UIKit aborted on a tap (simulator, 2026-12-02). Android channels = categories, created at
 start (the player can silence one in the OS too). Importance since Night 2026-12-04 ([native-chrome.md](native-chrome.md)
 "Night 2026-12-04"): `messages` + `together` high (heads-up), `marketplace` + `events` default (sound, no heads-up),
-`catalogue` + `followed` low (silent); each with the settings page's help text as its description, coral accent. A tap
+`catalogue` + `followed` low (silent); each with the settings page's help text as its description, coral accent. Two categories for phase 3 of the home feed
+(docs/features/home-feed/phase-3-reactions-share.md, `FEED_REACTIONS`): `reactions` (on by default) and `faster` (off
+by default - never buzz a phone about being slower unless asked), both opening the Home tab, listed on the Push
+notifications page only while the feature is visible (a hidden one keeps its stored value). Their Android channels come
+with the next batched app build (docs/TODO.md) - until then they fall back to the default channel. A tap
 reaches MainActivity only through the non-exported alias `PushOpen` (FcmClient's `click_action` unchanged).
 
 ## Asking for permission (soft ask, 2026-12-03)

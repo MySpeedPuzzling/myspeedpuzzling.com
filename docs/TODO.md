@@ -8,14 +8,18 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] New Android build with `RouteWhenReady` (#707) to the closed test; after a few days check Play vitals that the
   "setGraph() before getGraph()" crash is gone on builds with it
 - [ ] Report the Hotwire bug upstream (hotwired/hotwire-native-android, trace in keyboard.md §2)
-- [ ] Sentry in both shells + stuck-visit detection + store privacy answers (#708)
+- [ ] Sentry in both shells + stuck-screen watchdog (#708, `docs/features/mobile-apps/crash-reporting.md`) - projects,
+  key rate limits and alerts set up 2026-12-09; SDK PRs in progress
+- [ ] Jan: store privacy answers C11 (Apple Crash Data) + C12 (Play Crash logs) and Sentry "Prevent storing of IP
+  addresses" before the first SDK build reaches testers (`store/privacy-answers.md`, STATUS.md "Jan's to-dos")
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 
 - [ ] After the deploy (Claude): the prune crontab line on lily (`47 3 * * *`; no system-cards cron in v1), then
   `myspeedpuzzling:feed:backfill --days=1` at night (timed), then `--days=30`; read-only `EXPLAIN` of the feed
   statements on production before the flag goes on
-- [ ] Switch on (Jan): `HOME_FEED=1` after a look as admin on web, iOS and Android
+- [x] Switch on (Jan): `HOME_FEED=1` after a look as admin on web, iOS and Android - on 2026-12-09, flag removed the
+  same day (feature_flags.md "Retired: `HOME_FEED`")
 - [ ] Achievements in the feed: `BadgeEarned` with the `announce` flag on `RecalculateBadgesForPlayer` (bulk callers
   `false`), the achievement card + group card, members only, re-dated badges hidden (D4, D-badge) - not built in v1
 - [ ] System cards: new puzzles, events this weekend + the "Live now" line, day in numbers, their discovery cards (D10,
@@ -39,6 +43,37 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The shared personal-best SQL builder with `PlayerMomentDetector` and a parity test
 - [ ] Me → Settings row "Customize feed" (after the navigation phase #688)
 - [ ] The "new achievement released" card; the M3 bottom sheet for Customize on Android if the walk asks for it
+
+## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
+
+- [x] Privacy policy lines for reactions (Jan, D-legal): in `privacy_policy.content_v2`, 6 locales, applause only
+  (phase doc "Follow-ups after the merge")
+- [x] Remove ♡ "Want it", release 1 (code, 2026-12-09): the kind, the wishlist path, the toggle, `want_only`, the push
+  title, the translations; every reader asks for `kind = 'applause'` (phase doc "As built: the post's footer")
+- [x] Remove ♡ "Want it", release 2 (2026-12-09): production and the sandbox held no want rows, so no delete; the
+  migration `Version20261209211239` drops `result_reaction.puzzle_id` (+ FK and index), with the entity field, the merge
+  handler's rewrite and the FK coverage entry
+- [ ] Switch `FEED_REACTIONS` on for everybody together with phase 4 (comments): the post footer's comment bubble only
+  opens the result detail until the thread exists there (`result_social/_comments_entry.html.twig`)
+- [ ] The post footer on the other result lists (Jan 2026-12-09: "on the puzzle detail and/or results"): the profile's
+  results, the puzzle page's leaderboard rows and Recent activity show no applause yet, so they keep their layout; the
+  footer partial `result_social/_post_footer.html.twig` is the one to reuse
+- [ ] Switch on (Jan): `FEED_REACTIONS=1` after trying it as admin on production (web, iOS, Android) - applaud between
+  admin accounts, share a card to Instagram Stories from both apps
+- [ ] Build step 0, read-only on production before the switch-on: the "faster" fan-out over 7 days (receivers per
+  finish median/p90/p99/max, followers, per player per day before/after the caps, classifier stops, share with the
+  app); `EXPLAIN` of the counts statement (≤ 25 ids), `GetOvertakenPlayers::byFinish()` on London Postcard and the
+  most-solved puzzle, the two notification branches with the heaviest reader - into the phase doc's "As built"
+- [ ] Batched app build (not this phase - no Swift/Kotlin change): Android channels `reactions` and `faster` in
+  `PushNotifications.kt`; the `share` bridge component sending the image **and** the link
+- [ ] Record cards (country record, piece-count record) as their own feed item; the new-puzzler card ships with the
+  smart ranking (D-q1)
+- [ ] Reference images for the drawn card (`tests/fixtures/result-story/`: photo, small box image, Japanese, long German
+  name, 2-line puzzle name, relax, pair with a private member) and the node harness tests `ReactionsScriptTest` /
+  `StoryShareScriptTest` - not written in the build
+- [ ] After a week on: reaction and notification numbers, the "faster" fan-out against step 0, push opt-outs, how many
+  turned the `faster` push on
+- [ ] Revisit with phase 4's "allow comments": reactions off on one's own results (D-optout)
 
 ## Puzzled 2026 (`docs/features/puzzled-2026.md`, 2026-12-08)
 
@@ -105,7 +140,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Most recent first (Jan reverted "Balanced" the same day): a week of `feed_daily_stats` (pages read, cards by kind)
   before any new ordering idea; the replay command prints cards per day
 - [ ] First page under 150 ms total / 60 ms DB (measured 163 ms TTFB p50 with "Balanced"; re-measure most recent first)
-- [ ] Earlier days' highlights: still picked by weight - decide whether they should also be most recent first
+- [x] Earlier days: complete, most recent first, grouped like the 24 hours (Jan 2026-12-09, `ranking.md` "Earlier days
+  complete"); the web loads a week of them by itself, then "Show more"
+- [x] Group rows load on open (busy cards, puzzle groups of 4+ - `ranking.md` "Group rows load on open")
+- [ ] Drop the partial index `custom_feed_event_big` (`weight >= 2`): only the earlier days' highlights read it (a
+  migration, Jan's call; also `docs/database-indexes.md` and `tests/bootstrap.php`)
+- [ ] A signed-in first-page measurement on production (Jan's browser, 25 runs) after most recent first + lazy group rows
 
 ## Home feed + Community (`docs/features/home-feed/README.md`, decided 2026-12-08)
 
@@ -1752,6 +1792,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       `puzzleExists`, results counts and the edition's `puzzle_count`, the image aspect ratio while hidden, `/me`
       predicted time answering 200, the add-time EAN lookup no longer finding an image-only secret puzzle (a player may
       add a duplicate).
+- [ ] The wizard's several-rounds Structure step starts every round in the default zone of the event's country - a
+      US Central/Mountain/Pacific organiser still fixes each round on its Edit page. Ask "Time zone" there as Basics and
+      the series' Dates step do (`creation-wizard.md` "Ask only what cannot be inferred", 2026-12-09).
 - [ ] Prague-formatted dates still in `events.html.twig:68` and the edition/event detail meta descriptions.
 - [ ] Deleting a whole event or series does not ask before revealing secret puzzles other events hold (round deletion
       and puzzle removal do - `SecretRevealPreview`).

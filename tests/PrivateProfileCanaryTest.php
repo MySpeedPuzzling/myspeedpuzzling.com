@@ -53,6 +53,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
     use TimesBoardSnapshotSwitch;
     use LeaderboardSeeding;
     use OverridesFeatureFlagEnv;
+    use HomeFeedSeeding;
 
     private const string OWNER = PlayerFixture::PLAYER_PRIVATE;
     private const string OWNER_NAME = 'Jane Smith';
@@ -2236,6 +2237,120 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsStringIgnoringCase('player2', $content, "The public page carries her code for {$who}.");
                 self::assertStringContainsString('no-store', (string) $guest->getResponse()->headers->get('Cache-Control'));
             }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Reactions (docs/features/home-feed/phase-3-reactions-share.md "Read-side rules"): her applause names her to
+     * nobody she did not choose - not the bell row (nor its push, the worker reveals nobody), not "who applauded";
+     * the counts endpoint leaves out her own result for a stranger, and she gets no Share and no story card. Her
+     * friend's bell names her (the control).
+     */
+    public function testHerReactionsNameHerToNobodyButHerFriend(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+
+        try {
+            $browser = self::createClient();
+            $member = self::STRANGERS['member'];
+            // The friend's solo time and the member's solo time
+            $friendsTime = PuzzleSolvingTimeFixture::TIME_18;
+            $membersTime = PuzzleSolvingTimeFixture::TIME_24;
+            $limiter = self::getContainer()->get('limiter.reaction_notify_per_reactor');
+
+            TestingLogin::asPlayer($browser, self::OWNER);
+
+            foreach ([$friendsTime, $membersTime] as $timeId) {
+                $limiter->create(strtolower(self::OWNER) . '|' . $timeId)->reset();
+                $browser->request('POST', '/en/result/' . $timeId . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+                self::assertResponseIsSuccessful();
+            }
+
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/notifications'), 'Her friend\'s bell does not name her - it is no canary.');
+
+            TestingLogin::asPlayer($browser, $member);
+            $bell = $this->get($browser, '/en/notifications');
+            self::assertStringContainsString('data-notification-kind="reactions"', $bell, 'The member has no reactions row - it is no canary.');
+
+            foreach (['the member\'s bell' => $bell, 'who applauded the member' => $this->get($browser, '/en/result/' . $membersTime . '/applause'), 'who applauded the friend' => $this->get($browser, '/en/result/' . $friendsTime . '/applause')] as $where => $content) {
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$where} names her.");
+                self::assertStringNotContainsString(self::OWNER, $content, "{$where} carries her id.");
+                self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
+            }
+
+            // Her own result: no counts for a stranger, no Share for her
+            self::assertSame('{"counts":{}}', $this->get($browser, '/en/result-reactions/counts?ids=' . PuzzleSolvingTimeFixture::TIME_16));
+            TestingLogin::asPlayer($browser, self::OWNER);
+            $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_16 . '/share');
+            self::assertResponseStatusCodeSame(404);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * The "Someone was faster than you" bell row (docs/features/home-feed/phase-3-reactions-share.md "FasterThanYou")
+     * names the finisher in a place nobody is revealed in: written while she was public, it goes from every bell once
+     * she turns private - her friend's included - and once she opts out of rankings (the feed card's rule).
+     */
+    public function testFasterThanYouBellRowGoesOnceTheFinisherIsPrivateOrOptedOut(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            /** @var string $puzzle */
+            $puzzle = $connection->fetchOne('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) AND p.hide_until IS NULL ORDER BY id LIMIT 1');
+            $readers = [self::STRANGERS['member'], self::FRIEND];
+
+            foreach ($readers as $i => $reader) {
+                self::insertFeedTime(self::getContainer(), $reader, $puzzle, 3000 + $i, 60 * 24 * 3);
+            }
+
+            $finish = self::insertFeedTime(self::getContainer(), self::OWNER, $puzzle, 2500, 30);
+
+            foreach ($readers as $reader) {
+                $connection->executeStatement(
+                    "INSERT INTO notification (id, type, notified_at, player_id, target_solving_time_id, actor_player_id) VALUES (:id, 'FasterThanYou', " . TestClock::SQL_NOW . ', :player, :time, :actor)',
+                    ['id' => Uuid::uuid7()->toString(), 'player' => $reader, 'time' => $finish, 'actor' => self::OWNER],
+                );
+            }
+
+            // Public when it was written: the control
+            $connection->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+            TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+            $bell = $this->get($browser, '/en/notifications');
+            self::assertStringContainsString('data-notification-kind="faster"', $bell, 'No "faster than you" row while she is public - it is no canary.');
+            self::assertStringContainsString(self::OWNER_NAME, $bell, 'The row does not name the finisher while she is public - it is no canary.');
+
+            $connection->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
+
+            foreach ($readers as $reader) {
+                self::ensureKernelShutdown();
+                $browser = self::createClient();
+                TestingLogin::asPlayer($browser, $reader);
+                $bell = $this->get($browser, '/en/notifications');
+                self::assertStringNotContainsString('data-notification-kind="faster"', $bell, "{$reader}'s bell still lists the row of a private finisher.");
+
+                if ($reader === self::FRIEND) {
+                    continue;
+                }
+
+                self::assertStringNotContainsString(self::OWNER_NAME, $bell, 'The bell names her.');
+                self::assertStringNotContainsString(self::OWNER, $bell, 'The bell carries her id.');
+                self::assertStringNotContainsStringIgnoringCase('player2', $bell, 'The bell carries her code.');
+            }
+
+            // Public again but opted out of rankings: the feed card's rule leaves her out too
+            $connection->executeStatement('UPDATE player SET is_private = false, ranking_opted_out = true WHERE id = :id', ['id' => self::OWNER]);
+            self::ensureKernelShutdown();
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, self::STRANGERS['member']);
+            self::assertStringNotContainsString('data-notification-kind="faster"', $this->get($browser, '/en/notifications'), 'The row of a finisher opted out of rankings is still listed.');
         } finally {
             $this->restoreFeatureFlagEnv();
         }

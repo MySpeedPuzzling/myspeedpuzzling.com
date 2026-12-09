@@ -21,41 +21,6 @@ final class HubControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
-    public function testFeedRefreshesItselfWithItsStatusOnTheShowMoreRow(): void
-    {
-        $browser = self::createClient();
-
-        $crawler = $browser->request('GET', '/en/hub');
-
-        // A guest has no favourites tab: one feed, refreshing itself
-        $feed = $crawler->filter('[data-controller~="live"][data-controller~="live-refresh"]');
-        self::assertCount(1, $feed);
-
-        // "Show more" on the left, the status line on the right - never morphed by a re-render
-        $status = $feed->filter('.ra-footer .ra-show-more + .live-refresh-status[data-live-ignore][aria-pressed="false"][data-live-refresh-target="status"]');
-        self::assertCount(1, $status);
-        self::assertSame('Auto-update in 60 seconds', $status->filter('[data-live-refresh-target="text"]')->text());
-        self::assertCount(2, $status->filter('[data-live-refresh-target="fill"]'));
-        self::assertCount(1, $status->filter('.live-refresh-icon-pause'));
-
-        // docs/features/live-activity-feed.md: the library's blind setInterval polled from tabs nobody looked at
-        self::assertCount(0, $crawler->filter('[data-poll]'));
-
-        // The greeting is for screen readers only; both tabs fit on one line (no <br>)
-        self::assertCount(1, $crawler->filter('h1.visually-hidden'));
-        $feedTabs = $crawler->filter('.nav-tabs')->first();
-        self::assertSame(['Recent activity', 'Favorites'], $feedTabs->filter('.media-tab-title')->each(static fn ($tab): string => $tab->text()));
-        self::assertCount(0, $feedTabs->filter('.media-tab-title br'));
-
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-        $crawler = $browser->request('GET', '/en/hub');
-
-        // All activity + the favourites tab's lazy placeholder, which gets its controller once it has rendered
-        self::assertCount(2, $crawler->filter('.tab-content [data-controller~="live"]'));
-        self::assertCount(1, $crawler->filter('[data-controller~="live-refresh"]'));
-        self::assertCount(0, $crawler->filter('[data-poll]'));
-    }
-
     public function testLoggedInUserCanAccessPage(): void
     {
         $browser = self::createClient();
@@ -171,7 +136,7 @@ final class HubControllerTest extends WebTestCase
 
     /**
      * docs/features/home-feed/phase-1-community.md: Statistics and Most active moved to the Community page, Most solved
-     * is the Puzzles tab's Popular chart - Home is the feed until Phase 2.
+     * is the Puzzles tab's Popular chart - Home is the catch-up feed (phase-2-feed.md), no Recent activity tabs.
      */
     public function testHomeIsTheFeedAlone(): void
     {
@@ -180,7 +145,10 @@ final class HubControllerTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/hub');
 
         self::assertResponseIsSuccessful();
-        self::assertCount(1, $crawler->filter('.col-lg-8.offset-lg-2 #recent-activity'));
+        self::assertCount(1, $crawler->filter('#home-feed'));
+        self::assertCount(0, $crawler->filter('#recent-activity, #recent-favorites-activity'));
+        // The greeting is for screen readers only
+        self::assertCount(1, $crawler->filter('h1.visually-hidden'));
 
         foreach (['MostActiveSoloPlayers', 'MostSolvedPuzzles', 'GlobalStatistics'] as $component) {
             self::assertStringNotContainsString($component, (string) $browser->getResponse()->getContent(), $component);

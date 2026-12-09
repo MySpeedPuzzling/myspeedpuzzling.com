@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\HomeFeed;
 
 use SpeedPuzzling\Web\Services\HomeFeed\FeedSettingsProvider;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FeedChip;
@@ -24,7 +23,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class HomeFeedNewCountController extends AbstractController
 {
     public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private HomeFeedReader $reader,
         readonly private FeedSettingsProvider $settingsProvider,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -35,10 +33,6 @@ final class HomeFeedNewCountController extends AbstractController
     #[Route(path: '/{_locale}/hub/feed/new-count', name: 'hub_feed_new_count', methods: ['GET'])]
     public function __invoke(Request $request): JsonResponse
     {
-        if ($this->homeFeedFeature->isVisible() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $after = FeedCursor::tryFromString($request->query->get('after'));
         $count = 0;
 

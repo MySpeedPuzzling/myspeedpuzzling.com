@@ -20,7 +20,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Home's feed with the flag on (docs/features/home-feed/phase-2-feed.md): the first page per chip and platform, the
+ * Home's feed (docs/features/home-feed/phase-2-feed.md): the first page per chip and platform, the
  * next page, Customize feed's autosave (204 / 422), "Show fewer like this" moving one visible setting, "Hide %name%",
  * the beat card's dismiss and stop, the seen beacon (forward only), one caught-up marker across the pages, a guest's
  * 30-second row cache with its read mark - and the statement budget of Home.
@@ -33,12 +33,6 @@ final class HomeFeedActionsTest extends WebTestCase
 
     private const string VIEWER = PlayerFixture::PLAYER_REGULAR;
     private const string IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Hotwire Native iOS; MySpeedPuzzling iOS/1.0.0; build/1300; bridge-components: [button tab-links share haptic search overlay link-menu]';
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->overrideFeatureFlagEnv('HOME_FEED', true);
-    }
 
     protected function tearDown(): void
     {
@@ -103,6 +97,52 @@ final class HomeFeedActionsTest extends WebTestCase
         // A cursor that does not decode is the first page, never an error
         $browser->request('GET', '/en/hub/feed?cursor=garbage');
         self::assertResponseIsSuccessful();
+    }
+
+    public function testAGroupsRowsLoadWhenItIsOpened(): void
+    {
+        $browser = self::createClient();
+        $container = self::getContainer();
+        /** @var list<string> $puzzles */
+        $puzzles = $container->get(Connection::class)->fetchFirstColumn('SELECT id FROM puzzle ORDER BY id LIMIT 6');
+        $timeIds = [];
+
+        // One player's six finishes 5 minutes apart: one session, a busy card
+        foreach ($puzzles as $index => $puzzle) {
+            $timeIds[] = self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_STRIPE, $puzzle, 3000 + $index, 5 + 5 * $index);
+        }
+
+        self::backfillHomeFeed($container);
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $crawler = $browser->request('GET', '/en/hub');
+        $page = (string) $browser->getResponse()->getContent();
+        $frame = $crawler->filter('#home-feed article.hf-card-busy details.hf-expand turbo-frame[loading="lazy"]');
+        self::assertCount(1, $frame, 'The busy card of 6 finishes has no lazy rows.');
+        self::assertCount(0, $frame->filter('a'), 'The rows came with the page.');
+        self::assertSame('_top', $frame->attr('target'));
+
+        $this->startCountingQueries($browser);
+        $rows = $browser->request('GET', (string) $frame->attr('src'));
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
+        // the profile, the session's remember-me check, settings, the rows
+        $this->assertQueryCountAtMost($browser, 4, 'a group\'s rows');
+        self::assertCount(1, $rows->filter('turbo-frame#' . $frame->attr('id') . '[target="_top"]'));
+        self::assertGreaterThanOrEqual(FeedCard::LAZY_MIN_ROWS, $rows->filter('li.hf-compact')->count());
+
+        // Every finish is a row of the busy card (or, on the page, a card of its own)
+        $html = (string) $browser->getResponse()->getContent();
+
+        foreach ($timeIds as $timeId) {
+            self::assertTrue(str_contains($html, $timeId) || str_contains($page, $timeId), 'A finish is neither a card nor a row.');
+        }
+
+        // A made-up list brings nothing, never an error
+        $browser->request('GET', '/en/hub/feed/group?type=busy&frame=feed-busy-018d0000-0000-7000-8000-000000000001-rows&rows=garbage.%2F%2F');
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, substr_count((string) $browser->getResponse()->getContent(), '<li class="hf-compact'));
+        $browser->request('GET', '/en/hub/feed/group?type=finish&frame=x&rows=');
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testCustomizeFeedSavesEachSwitch(): void

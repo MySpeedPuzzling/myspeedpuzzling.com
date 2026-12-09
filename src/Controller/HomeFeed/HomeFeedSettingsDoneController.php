@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\HomeFeed;
 
 use SpeedPuzzling\Web\Controller\Native\NativeHistoricalLocationController;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\PlatformDetector;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,15 +17,10 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class HomeFeedSettingsDoneController extends AbstractController
 {
-    public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
-    ) {
-    }
-
     #[Route(path: '/{_locale}/hub/feed/settings/done', name: 'hub_feed_settings_done', methods: ['POST'])]
     public function __invoke(Request $request): Response
     {
-        if ($this->homeFeedFeature->isVisible() === false || $this->getUser() === null) {
+        if ($this->getUser() === null) {
             throw $this->createNotFoundException();
         }
 

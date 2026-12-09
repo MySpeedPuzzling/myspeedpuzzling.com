@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Leagues;
 
+use DateTimeImmutable;
 use DateTimeZone;
+use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * The time zones a league wizard place may be in (creation-wizard.md "A league"): the IANA list, a country's own zones
@@ -38,6 +40,51 @@ final readonly class LeagueWizardTimezones
         $zones = self::ofCountry($countryCode);
 
         return count($zones) === 1 ? $zones[0] : null;
+    }
+
+    /**
+     * Whether the country's zones keep more than one clock (US, Canada, Australia, Mexico, Brazil, Russia, Spain with the
+     * Canaries, Portugal with the Azores…) - the event wizard then asks the zone. Zones keeping the same clock all year
+     * (Germany's Berlin and Busingen, Malaysia's two) are one answer, not a question.
+     * Compared in winter and in summer, so zones differing only in summer count as two.
+     */
+    public static function hasSeveralClocks(null|string $countryCode): bool
+    {
+        $zones = self::ofCountry($countryCode);
+
+        if (count($zones) < 2) {
+            return false;
+        }
+
+        // Mid-winter and mid-summer: zones differing only with daylight saving count as two clocks. Fixed days, not
+        // the clock - the answer is a property of the zones, the same on every request
+        $winter = new DateTimeImmutable('2026-01-15 12:00:00', new DateTimeZone('UTC'));
+        $summer = new DateTimeImmutable('2026-07-15 12:00:00', new DateTimeZone('UTC'));
+        $clocks = [];
+
+        foreach ($zones as $zone) {
+            $timezone = new DateTimeZone($zone);
+            $clocks[$timezone->getOffset($winter) . '|' . $timezone->getOffset($summer)] = true;
+        }
+
+        return count($clocks) > 1;
+    }
+
+    /**
+     * The zone an event of the country starts in unless the organiser picks another: its default (RoundTimezone), or
+     * its first zone when that default is not one of its own (Antarctica, Greenland…). Null for no country.
+     */
+    public static function defaultOf(null|string $countryCode): null|string
+    {
+        $zones = self::ofCountry($countryCode);
+
+        if ($zones === []) {
+            return null;
+        }
+
+        $default = RoundTimezone::resolve(null, $countryCode);
+
+        return in_array($default, $zones, true) ? $default : $zones[0];
     }
 
     public static function isZone(string $zone): bool

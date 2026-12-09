@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\HomeFeed;
 use SpeedPuzzling\Web\Message\ChangeFeedSetting;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedSettingsProvider;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedActionResponder;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FeedCardKind;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,7 +25,6 @@ final class HomeFeedShowFewerController extends AbstractController
     public const array STEPS = ['finishes_from', 'records', 'milestones', 'wishlist', 'events'];
 
     public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private FeedSettingsProvider $settingsProvider,
         readonly private MessageBusInterface $messageBus,
@@ -39,7 +37,7 @@ final class HomeFeedShowFewerController extends AbstractController
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null || $this->homeFeedFeature->isVisible() === false) {
+        if ($viewer === null) {
             throw $this->createNotFoundException();
         }
 

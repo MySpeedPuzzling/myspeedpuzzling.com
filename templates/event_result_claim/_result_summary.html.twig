@@ -17,7 +17,7 @@
         {% endif %}
     </div>
     {% if context.competitionName is not null %}
-        <div class="fs-sm text-muted">{{ context.competitionName }} · {{ context.solvedAt|date('d.m.Y') }}</div>
+        <div class="fs-sm text-muted">{{ context.competitionName }} · {{ context.solvedAt|format_date('medium') }}</div>
     {% endif %}
     {% if context.isRelay %}
     <div class="fs-sm text-muted">

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetExportableCollections;
 use SpeedPuzzling\Web\Query\GetExportableLendBorrowHistory;
 use SpeedPuzzling\Web\Query\GetExportableLentOut;
 use SpeedPuzzling\Web\Query\GetExportableEventPhotos;
+use SpeedPuzzling\Web\Query\GetExportableReactions;
 use SpeedPuzzling\Web\Query\GetExportablePreviouslyOwned;
 use SpeedPuzzling\Web\Query\GetExportablePuzzleSolveSummary;
 use SpeedPuzzling\Web\Query\GetExportableSellSwap;
@@ -25,6 +26,7 @@ use SpeedPuzzling\Web\Results\Export\ExportableCollectionItem;
 use SpeedPuzzling\Web\Results\Export\ExportableLendBorrowTransfer;
 use SpeedPuzzling\Web\Results\Export\ExportableLentPuzzle;
 use SpeedPuzzling\Web\Results\Export\ExportableEventPhoto;
+use SpeedPuzzling\Web\Results\Export\ExportableReaction;
 use SpeedPuzzling\Web\Results\Export\ExportablePreviouslyOwned;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzle;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzleSolveSummary;
@@ -89,6 +91,7 @@ readonly final class PuzzleLibraryExportBuilder
         private GetExportableSoldSwapped $getExportableSoldSwapped,
         private GetExportablePreviouslyOwned $getExportablePreviouslyOwned,
         private GetExportableEventPhotos $getExportableEventPhotos,
+        private GetExportableReactions $getExportableReactions,
         private GetExportablePuzzleSolveSummary $getExportablePuzzleSolveSummary,
         private GetCollectionDisplayMode $getCollectionDisplayMode,
         private ResolvePuzzleListInsights $resolvePuzzleListInsights,
@@ -126,6 +129,7 @@ readonly final class PuzzleLibraryExportBuilder
         $soldSwapped = $this->getExportableSoldSwapped->byPlayerId($playerId);
         $previouslyOwned = $this->getExportablePreviouslyOwned->byPlayerId($playerId);
         $eventPhotos = $this->getExportableEventPhotos->byPlayerId($playerId);
+        $reactions = $this->getExportableReactions->byPlayerId($playerId);
 
         $puzzleIds = [];
         foreach ([$collectionItems, $wishList, $lentOut, $borrowed, $history, $sellSwap, $soldSwapped, $previouslyOwned] as $items) {
@@ -244,6 +248,15 @@ readonly final class PuzzleLibraryExportBuilder
                 rows: array_map(
                     static fn (ExportableEventPhoto $photo): array => $photo->toColumns(),
                     $eventPhotos,
+                ),
+            ),
+            new ExportSection(
+                name: 'reactions',
+                description: 'Your applause on results (docs/features/home-feed/phase-3-reactions-share.md). Withdrawn applause is not kept.',
+                columns: ExportableReaction::COLUMNS,
+                rows: array_map(
+                    static fn (ExportableReaction $reaction): array => $reaction->toColumns(),
+                    $reactions,
                 ),
             ),
         ];

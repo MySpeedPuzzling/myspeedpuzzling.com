@@ -1,0 +1,19 @@
+{#
+    The answer of an applause (ReactToResultController, D-react-answer): every applause control of this result on the
+    page is morphed in place - the feed post and an open result detail at once; the pressed button keeps its focus. The
+    hands' label ("Applaud Anna's finish") comes back from the POST, so the morph keeps the name. Then the site-wide toast
+    (#toast-container) for errors only.
+#}
+{% set tid = result.timeId|lower %}
+{% if counts is not null %}
+    {% for inline in [false, true] %}
+        <turbo-stream action="replace" method="morph" targets=".rx-{{ tid }}.{{ inline ? 'rx-inline' : 'rx-sheet' }}">
+            <template>
+                {{ include('result_social/_reactions.html.twig', {time_id: tid, counts: counts, mode: 'react', inline: inline, label: label|default(null)}) }}
+            </template>
+        </turbo-stream>
+    {% endfor %}
+{% endif %}
+{% if toast is not null %}
+    {{ include('_toast_stream.html.twig', {message: toast|trans, type: toast_type}) }}
+{% endif %}

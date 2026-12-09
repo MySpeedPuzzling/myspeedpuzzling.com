@@ -4,7 +4,7 @@ Part of the Home feed + Community project ([README](README.md), proposal https:/
 Part 1). Worktree `.claude/worktrees/home-feed-p2`, branch `home-feed-p2-feed`, test databases `sp_hf2_test*`, preview
 on port 18094.
 
-Status: **v1 built, 2026-12-09, dark behind `HOME_FEED` (draft PR, waits for Jan's OK).** The plan and its
+Status: **v1 built 2026-12-09 and on for everybody the same day; the `HOME_FEED` flag was removed on 2026-12-09.** The plan and its
 [Decisions](#decisions) are below; what was built, what deviates and what is left is in [As built](#as-built). Four
 calls are listed for Jan ([For Jan](#for-jan)).
 
@@ -15,7 +15,7 @@ PR #688, renames the remaining "Hub" words, and this phase adds none. Home stops
 becomes an **endless catch-up feed**:
 - the last 24 hours, newest first;
 - a "You're all caught up" marker;
-- then earlier days as highlights.
+- then earlier days as highlights (since 2026-12-09: complete, newest first, grouped as the 24 hours - "As built").
 
 Every card says something beyond a time, and weaker finishes are grouped. The reader decides the mix with the chips,
 Customize feed and "Show fewer like this". Underneath is an append-only `feed_event` log, written by Messenger handlers
@@ -39,6 +39,7 @@ Done when:
    puzzles, copy photos and members-only achievements. Each new surface is in its canary test, and the statement budget
    is pinned.
 5. It ships dark behind `HOME_FEED`, with admins seeing it first. With the flag off, Home is byte-for-byte today's Home.
+   *(Done: on for everybody since 2026-12-09, the flag and the old Home removed the same day - [As built](#as-built).)*
 
 Out of scope (README phases 3-5 and later):
 - reactions (👏, ♡ Want it), the share card, comments, puzzle Q&A, community posts and challenges;
@@ -49,7 +50,7 @@ Out of scope (README phases 3-5 and later):
 
 The global Recent activity page (`recent_activity`) and the web homepage stay as they are.
 
-SEO: `hub.html.twig` is already `noindex, follow`, and every new endpoint is `noindex`. `?chip=` gets no canonical
+SEO: Home (`hub`) is already `noindex, follow`, and every new endpoint is `noindex`. `?chip=` gets no canonical
 variant: the canonical stays `hub`.
 
 Dark mode does not apply. The apps are light only (native-chrome.md, iOS `UIUserInterfaceStyle = Light`, Android
@@ -117,7 +118,7 @@ structure does not. The measured numbers go into "As built".
 | 2 | Review banner, achievements reveal invite, Getting started | top of Home | unchanged, above the feed |
 | 3 | Chips | - | **All · Following · Photos · Records · Market · Events**, with ⚙ (Customize feed) pinned to the row's right edge. The row is sticky (D-design 7). |
 | 4 | "Since you were here" line | - | one line, e.g. "Since last night: 8 finishes from people you follow · 2 personal bests · 1 puzzle from your wishlist is for sale". Each part is a shortcut to its chip (Following, Records, Market). Signed in, All chip, first page only, only when something counts. Frozen for the visit (D20). |
-| 5 | Feed | two `RecentActivity` tabs (Everyone / Favorites) | the card list. One marker where the player left off or at 24 h (D-merge). Earlier days as highlights. Infinite scroll (D19). |
+| 5 | Feed | two `RecentActivity` tabs (Everyone / Favorites) | the card list. One marker where the player left off or at 24 h (D-merge). Earlier days as highlights (complete since 2026-12-09). Infinite scroll (D19). |
 | 6 | "↑ N new" | rows appear by themselves every 60 s | new items wait behind a floating pill under the sticky chips; the list never moves |
 | 7 | Desktop rails (≥ 1200 px) | - | left: the chips as a vertical filter list + "Customize feed…". Right: the Community snapshot (today's numbers, this weekend's events, trending puzzles). |
 
@@ -199,7 +200,8 @@ The apps keep the phone layout at every width, tablets included: no left list an
   Events page's filters precedent).
 - **"↑ N new"**: floating under the sticky chips.
 - **Infinite scroll through the first 24 h, then "Show more"** buttons for earlier days, so the site footer (Discover /
-  Track / Learn, legal, newsletter) can be reached. A "Skip the feed" skip link sits before the list (D19).
+  Track / Learn, legal, newsletter) can be reached. A "Skip the feed" skip link sits before the list (D19 - replaced
+  2026-12-09: endless through a week of earlier days, see D19).
 
 ### Web, desktop (≥ 992 px)
 
@@ -341,8 +343,9 @@ Followed players' weight-0 finishes still get their own card.
 For the one group slot, a busy player (one actor with ≥ 3 leftover rows in 6 hours) wins over a puzzle group. The
 other goes into "N more".
 
-**Earlier days** (past 24 h), one page per day, in the viewer's local day (`player.timezone`, then the country's zone,
-then UTC; guests UTC). A day shows:
+**Earlier days** (past 24 h) - *replaced 2026-12-09: every day complete, newest first, grouped and paged like the 24
+hours ("As built", `ranking.md` "Earlier days complete"); the highlights below are history.* One page per day, in the
+viewer's local day (`player.timezone`, then the country's zone, then UTC; guests UTC). A day shows:
 - the header with the day's counts;
 - then at most 12 cards: weight 3, then weight 2, then **the day's best 3 public photo finishes** (a small extra
   statement, below), then followed players' and the viewer's own.
@@ -445,7 +448,8 @@ anyone still shows to a "Following" reader unless Records is off. That is the "b
 - `(kind, occurred_at)`: Market, Events, system cards.
 - `(competition_id, occurred_at)` partial `WHERE competition_id IS NOT NULL`.
 - `(weight, occurred_at)` partial `WHERE weight >= 2`: earlier-day highlights. Use a `custom_*` index where Doctrine
-  cannot express the partial (`.claude/rules/database.md`).
+  cannot express the partial (`.claude/rules/database.md`). Unused since 2026-12-09 (earlier days are read whole) -
+  docs/TODO.md.
 - The FK indexes.
 
 **Bounded scans:**
@@ -713,7 +717,7 @@ That is **today + 5 cold, today + 4 warm**.
 | Endpoint | Statements | Budget |
 |----------|------------|--------|
 | `hub_feed_page` (recent) | profile + settings + rows + personal | **≤ 4** |
-| `hub_feed_page` (earlier day) | + day photos | **≤ 5** |
+| `hub_feed_page` (earlier day) | profile + settings + the day's rows + viewer sets + the page's rows (+ a probe per empty day) | ≤ 6 (not pinned by a test) |
 | `hub_feed_new_count` | profile + settings + 1 count | **≤ 3** |
 | `hub_feed_new_items` | the same as a recent page | **≤ 4** |
 | `hub_feed_settings` GET | (hidden players' names: 1) | **≤ 3** |
@@ -744,23 +748,13 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
 - **Settings**: read once per request (`GetFeedSettings`, memoized in a `ResetInterface` service for FrankenPHP worker
   mode).
 
-## Feature flag (`HOME_FEED`, docs/features/feature_flags.md)
+## Feature flag (`HOME_FEED`) - removed 2026-12-09
 
-- **Wiring.** The env var `HOME_FEED` → parameter `homeFeed` (`config/services.php`, default `0` as an `env(...)`
-  parameter; **no `.env` line**, the `PUZZLED_2026` precedent) → `Services\HomeFeed\HomeFeedFeature::isVisibleTo(?PlayerProfile)`.
-  It returns true for `ADMIN_ACCESS` (admins only, not moderators; D16), or when the flag is on (guests included). It is
-  the single decision point. The Twig function `home_feed_visible()` serves the few template branches, including the
-  Me → Settings row.
-- **Off.** `hub` renders today's `hub.html.twig` with the two `RecentActivity` tabs, byte-identical (a golden test).
-  Every `hub_feed_*` route answers 404 to non-admins.
-- **Not gated.** The writers, the backfill, the system-cards cron and the prune run whatever the flag says, so the log
-  is full the day the flag goes on.
-- **Tests.** `HomeFeedGateTest` reads every `hub_feed_*` route from the router and asks each as a guest, a player and an
-  admin, with the flag off and on (`overrideFeatureFlagEnv('HOME_FEED', …)`). A new route fails it until it is listed.
-- **Switch on.** Jan, after looking at it on production as admin.
-- **Remove when.** A few weeks after it is on for everybody. Then these go: the flag, `RecentActivity` on Home, the old
-  Home template and the `hub.recent_*` keys. The component stays for the Recent activity page, which **stays as it is**
-  (D15), and for the profile. This section moves to "Retired".
+The feed shipped dark behind `HOME_FEED` (admins first, every `hub_feed_*` route a 404 for everybody else) and went on
+for everybody on 2026-12-09. Jan the same day: "you can remove the switch since it is online for everyone already
+now". The flag, `HomeFeedFeature`, the Twig function `home_feed_visible()`, the old Home (`hub.html.twig` with the two
+`RecentActivity` tabs) and its `hub.recent_*` / `hub.no_favorites` / `hub.not_logged` keys are gone; the component
+stays for the Recent activity page (D15) and the profile. docs/features/feature_flags.md "Retired: `HOME_FEED`".
 
 ## Code: add, change
 
@@ -775,7 +769,7 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
   `PruneFeedEvents`, `ChangeFeedSetting`, `ResetFeedSettings`, `ShowFewerFeedCards`, `UndoShowFewerFeedCards`,
   `HideFeedPlayer`, `ShowFeedPlayer`, `DismissBeatenTime`, `StopShowingBeatenTimes`, `MarkFeedSeen`.
 - **`src/MessageHandler/`:** the handlers in the write-path table + one per settings message.
-- **`src/Services/HomeFeed/`:** `HomeFeedFeature`, `FeedFactsCalculator`, `FeedAssembler`, `FeedSettingsProvider`
+- **`src/Services/HomeFeed/`:** `FeedFactsCalculator`, `FeedAssembler`, `FeedSettingsProvider`
   (memoized, `ResetInterface`), `FeedEveryoneLayerCache`.
 - **`src/Query/`:**
   - `GetHomeFeedRows`, `GetHomeFeedPersonalRows`, `GetBeatYourTime`, `GetHomeFeedDayPhotos`,
@@ -791,7 +785,7 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
   `src/Form/FeedSettingsFormType.php`.
 - **`src/ConsoleCommands/`:** `FeedBackfillConsoleCommand`, `FeedRefreshSystemCardsConsoleCommand`,
   `FeedPruneConsoleCommand`.
-- **Twig extension:** `src/Twig/HomeFeedTwigExtension.php` (`home_feed_visible()`).
+- **Twig extension:** `src/Twig/HomeFeedTwigExtension.php` (the `home_feed_*` helpers).
 - **`templates/home_feed/`:**
   - pages and parts: `feed.html.twig` (Home with the feed), `_chips.html.twig`, `_since.html.twig`, `_cards.html.twig`
     (dispatch by card class);
@@ -813,8 +807,8 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
 
 ### Change
 
-- **`src/Controller/HubController.php`:** branch on `HomeFeedFeature`. The feed path adds `GetHomeFeedRows`,
-  `FeedAssembler` and settings. The old path is untouched.
+- **`src/Controller/HubController.php`:** renders the feed (`HomeFeedView::firstPage()`: `GetHomeFeedRows`,
+  `FeedAssembler` and settings). The old Recent activity Home went with the flag (2026-12-09).
 - **Badges:**
   - `src/Entity/Badge.php`: `EntityWithEvents` + `BadgeEarned` in `earn()` when announced.
   - `src/Message/RecalculateBadgesForPlayer.php` + its handler + `BadgeEvaluator`: the `announce` flag, passed through.
@@ -835,7 +829,7 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
   - `CLAUDE.md`'s table gets one row.
   - `.claude/rules/queries.md` gets the feed in the canary rows where a rule needs a word.
   - `.claude/rules/translations.md` gets the neutral "faster than you" note.
-- **Docs:** `docs/features/feature_flags.md` gets the `HOME_FEED` section. `docs/features/live-activity-feed.md` gets a
+- **Docs:** `docs/features/feature_flags.md` gets the `HOME_FEED` section (retired 2026-12-09). `docs/features/live-activity-feed.md` gets a
   line that Home's feed now uses "↑ N new" (decision 3 superseded for Home). `docs/TODO.md` gets the follow-ups: the
   "new achievement released" card, the M3 bottom sheet if the walk asks for it, and the re-tap check on both shells.
 - **Tests:** listed below.
@@ -874,7 +868,7 @@ The existing `hub.*` keys stay while the flag is off. `hub.recent_activity`, `hu
     photo pick; the split peak hour; the single marker (seen within 24 h vs not); relax never "fastest"; the **24 h card
     count of a replayed production-shaped day lands in 60-120**.
   - `FeedCursorTest` (round trip, garbage → first page), `FeedSettingsTest` (defaults, explicit-false vs missing,
-    forward-only seen, the step down/undo, the dismissed list bound), `HomeFeedFeatureTest`.
+    forward-only seen, the step down/undo, the dismissed list bound).
 - **Queries:**
   - `GetBeatYourTimeTest`: the overtake rule; solo only; relax on either side never; opted-out on either side never;
     private actor; dismissed; the 3-a-day cap + the week card.
@@ -943,7 +937,7 @@ The existing `hub.*` keys stay while the flag is off. `hub.recent_activity`, `hu
    - checks the row counts and runs the read-only `EXPLAIN` on production.
 3. The flag stays off for everyone but admins. Jan looks at Home as admin (web, iOS, Android).
 4. Jan sets `HOME_FEED=1` on the box → everybody. The kill switch is `0` (the log keeps being written).
-5. The flag is removed a few weeks later (above).
+5. The flag is removed a few weeks later (above). *(Done: on 2026-12-09 and removed the same day - Jan's call.)*
 
 ## Risks
 
@@ -1082,7 +1076,11 @@ are review items.
   a different job from Home's highlights.
 - **D16 Who sees it first.** Admins only. *Why:* Jan looks first, as with `PUZZLED_2026`, and it is reversible.
 - **D18 Piece buckets.** Under 500 · 500-999 · 1000-1499 · 1500+. *Why:* every count belongs to exactly one bucket.
-- **D19 Endless.** The apps are endless, with old pages recycled into same-height placeholders. The web scrolls
+- **D19 Endless** - *replaced 2026-12-09 (Jan: an "endless feed like Instagram/Facebook"; "going to the end does not
+  load more"): the web scrolls by itself through the 24 hours and a week of earlier days
+  (`HomeFeedReader::ENDLESS_EARLIER_DAYS` = 7), then each next page waits for "Show more" so the footer can be reached;
+  "Show more" is otherwise only the retry of a page that failed and the no-JS link. The apps stay endless to the log's
+  end.* As first decided: the apps are endless, with old pages recycled into same-height placeholders. The web scrolls
   infinitely through the first 24 h, then shows "Show more" buttons per earlier day so the footer can be reached, plus
   a "Skip the feed" link and the footer's key links in the desktop left rail. There is no cap and no "see the Recent
   activity page" end. *Why:* "endless" (Jan). Infinite scroll that hides the footer is a known web accessibility trap,
@@ -1186,7 +1184,8 @@ are review items.
 Each is built with the default named here, and each is a one-line change if Jan wants it the other way.
 
 1. **D19, web after 24 h:** "Show more" buttons instead of automatic loading, so the footer can be reached. The apps
-   stay fully endless. This deviates from the brief's "infinite scroll for web".
+   stay fully endless. This deviates from the brief's "infinite scroll for web". *Answered 2026-12-09: endless through
+   a week of earlier days, then "Show more" (D19).*
 2. **D-listing, private sellers:** left out of other people's feeds. The marketplace keeps showing them, unchanged.
    Turning them on would follow the marketplace exactly.
 3. **D7, "Show fewer like this":** Jan said "on every card". It is left out where it can change nothing:
@@ -1206,6 +1205,14 @@ Worth a glance, though decided:
   longer" is dropped.
 
 ## As built
+
+**Flag removed (2026-12-09).** The feed is on for everybody; `HOME_FEED`, `HomeFeedFeature` and
+`home_feed_visible()` are gone and `hub` always renders `home_feed/feed.html.twig`. The old Home (`hub.html.twig`,
+the Recent activity + Favorites tabs, `RecentActivity`'s `favoritesOnly` mode) and the keys `hub.recent_activity`,
+`hub.recent_favorites_activity`, `hub.no_favorites`, `hub.not_logged` went with it. Every `hub_feed_*` route keeps only
+its own rules - a guest gets the reads (`hub_feed_page`, `_new_count`, `_new_items`, `_group`) and the seen beacon (a
+no-op without a viewer), the sign-in page for Customize, a 404 for every personal action; `HomeFeedGateTest` pins it per
+route. `HOME_FEED_GUEST_CACHE` stays. The Recent activity page stays (D15).
 
 **Ordering (2026-12-09):** the All chip's 24 hours were planned ("Balanced"), then the same evening shown most recent
 first with sessions and one puzzle's finishes grouped - `ranking.md`. The weight re-tune ("beat own time by ≥ 10 %" = weight 1) and the
@@ -1235,7 +1242,8 @@ Built 2026-12-09 on branch `home-feed-p2-feed` (commits "Home feed: …"). The r
 - `GetHomeFeedRows` is one keyset statement for every chip and both layers (the "personal layer" - own rows of a private
   viewer, revealed private players, wishlist matches - lives in the same statement through `PrivateProfileAccess` and an
   `EXISTS` on `wish_list_item`). Earlier days read with `highlightsOnly` (weight ≥ 2, a photo, a listing or round, own or
-  followed) instead of a separate day-photos statement. `GetBeatYourTime`, `GetFeedSettings`, `GetFeedHiddenPlayers` and
+  followed) instead of a separate day-photos statement - removed 2026-12-09: an earlier day is read whole through
+  `candidates()` like the 24 hours. `GetBeatYourTime`, `GetFeedSettings`, `GetFeedHiddenPlayers` and
   `sinceSummary()` (one statement with three `FILTER` counts) complete it.
 - **The everyone layer, partly cached:** a guest's rows (no viewer, default settings) are kept 30 s by
   `HomeFeedGuestCache` (`HOME_FEED_GUEST_CACHE`, off in tests), keyed by the statement, its parameters and the
@@ -1417,6 +1425,55 @@ cover moved to the top-left (the corner is the difficulty's).
   (its title says "Relax, no time").
 - Measured on the preview (long pair names, long puzzle and brand names): no truncated text and no " · " at
   320/390/1280 px, the Safari engine and both app user agents (before: 219 dots and cut names/puzzles).
+
+**Follow-ups 2026-12-09, round 9 (earlier days complete, group rows on open) - `ranking.md`.**
+- *Earlier days* (Jan: complete and newest first, the same grouping as today): an earlier day is the viewer's local day
+  read whole under the reading's page mark (`candidates()`), grouped by `FeedPlanner` (a session of 3+ = busy card, one
+  puzzle by 3+ people = puzzle group) and paged by the same keyset over its cards (25 cards / 150 rows), its header on
+  the day's first page. The cursor carries the mark through every page (`FeedCursor`: a day's start = the edge with
+  `LAST_ID`, a card = its moment + first row id); the first earlier day ends exactly where the window starts (whole
+  seconds), so no row is in both. A day with nothing to show costs one probe (the newest row under it), never a run of
+  empty pages. Gone: `FeedAssembler::earlierDay()` and its 12-card highlights, `FeedQuery::$highlightsOnly`.
+- *Endless web* (D19 replaced): a week of earlier days loads by itself, then "Show more" (`FeedPage::$showMore`).
+- *Group rows load on open* (built in 980429701, reverted with the "~10-card first page" in 19b27677b, back without
+  the latter): a busy card or puzzle group of 4+ finishes holds a lazy `turbo-frame` (`_group_body.html.twig`) inside
+  its closed `<details>`, loaded from `hub_feed_group` when opened, with placeholder rows built like the real ones (no
+  jump). The rows' feed_event ids in the URL (`FeedRowIds`) are read again through every condition of the All chip.
+  Members' difficulty corners and skill tiers come with the rows (`home_feed_tiers([card])`).
+
+**Follow-ups 2026-12-09, round 10 (edge to edge on small phones).** Below 460 px (phone web and the apps) the posts are
+rows, not cards: no border, radius, shadow or side margin, a full-width hairline between them, the content 1 rem from
+the screen edge (the safe area in landscape); "Nothing new" is a full-width tinted band. From 460 px the cards stay.
+Measured at 375 px: the text column 241 → 267 px (+26), posts in the first 844 px 5 → 6. The hairline was picked over
+an 8 px grey gap band: the band costs one post a screen (5 at 375 px) and adds a second colour, while the rich posts
+already separate by their pictures and name lines - the old Recent activity table was hairline rows too.
+
+**Follow-ups 2026-12-09, round 11 (followed players).** The "Following" word is gone: a followed player has the site's
+favourite star before their name (`ci-star-filled text-warning`, as on the leaderboards and the old Recent activity;
+"Following" for screen readers), wherever their name is in the feed - never on a masked (private) person. A followed
+player's post adds one quiet cue: a 3 px primary edge on its left (an inset shadow - nothing moves), on the cards and
+along the screen's edge on the small phones' rows. Picked over a faint primary tint (b - reads as a selected or
+highlighted state and lowers the pills' contrast) and the name in primary ink (c - reads as a link and is lost on a
+pair line). "You" keeps its word.
+
+**Follow-ups 2026-12-09, round 12 (pairs and teams).** No "Pair" / "Team" in the name line any more: every member is
+on the post (avatar, tier, star, name - all of them, no "+N"), and a quiet "Pair" / "Team" sits under the 64 px
+picture, never "Solo". The longest word of the six locales ("Dvojice") measures 41-46 px at 320-1280 px (the label is
+.75 rem, the root grows to 112.5 % on desktop) - it fits 64 px everywhere, so the label stays. The name line flows
+around "12 min ⋯" (pinned top-right, a float keeps its room on the first line only): people wrap between them onto
+the card's full width, a person moves to the next line whole, a name wraps inside only when it alone is wider.
+
+**Follow-ups 2026-12-09, round 13 (Jan's picks from the variants page).**
+- *Post separation, "A4 + shadow":* below 460 px the posts are white edge-to-edge blocks on an 8 px band of the site's
+  light grey (`$gray-200`) with a soft shadow under each (`0 1px 2px rgba(0,0,0,.06)`, `$hf-post-shadow`) - the
+  hairline is gone; markers, earlier-day headers and the loader are white blocks too; "Nothing new" stays a green band;
+  a followed post keeps its coral left edge (with the shadow). From 460 px: the cards with the site's card shadow on
+  the white page, no grey (the switch at 459/460 px: grey band + square blocks → white page + rounded cards).
+- *"Show all", "B4 with smaller text":* every busy and puzzle-group card ends in a full-width footer row under a
+  hairline - "Show all 42 puzzles ⌄" (a player's session) / "Show all 5 finishes ⌄" (a puzzle group, with its faces),
+  centred, 13 px, medium weight, primary ink, 44 px to tap; the count is the card's results (the line above says the
+  same). Open, the row stays above the rows with a hairline under it. 6 locales with plurals
+  (`home_feed.card.show_all_puzzles` / `show_all_finishes`).
 
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes

@@ -207,6 +207,33 @@ final class PushNotificationsTest extends WebTestCase
         self::assertSame([PlayerFixture::PLAYER_REGULAR], array_column($this->devices(), 'player_id'));
     }
 
+    /**
+     * The reactions categories show only with FEED_REACTIONS on for the viewer (docs/features/home-feed/
+     * phase-3-reactions-share.md "Settings"): while they are hidden, saving the page keeps what is stored for them -
+     * a hidden switch is never read as "off", nor a stored "on" lost
+     */
+    public function testAHiddenCategoryKeepsItsStoredValue(): void
+    {
+        $browser = $this->signedInApp();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO push_settings (player_id, categories) VALUES (:id, CAST(:categories AS jsonb)) ON CONFLICT (player_id) DO UPDATE SET categories = EXCLUDED.categories',
+            ['id' => PlayerFixture::PLAYER_REGULAR, 'categories' => '{"faster": true, "reactions": false}'],
+        );
+
+        $crawler = $browser->request('GET', '/en/push-notifications');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#push-category-faster'), 'The flag is off for a non-admin - the switch is hidden.');
+        $browser->submit($crawler->filter('[data-testid="push-settings-form"]')->form());
+        self::assertResponseStatusCodeSame(303);
+
+        $categories = self::getContainer()->get(Connection::class)->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);
+        self::assertIsString($categories);
+        $saved = json_decode($categories, true);
+        self::assertIsArray($saved);
+        self::assertTrue($saved['faster']);
+        self::assertFalse($saved['reactions']);
+    }
+
     public function testTheSwitchesPageSavesTheCategories(): void
     {
         $browser = $this->signedInApp();
@@ -238,7 +265,9 @@ final class PushNotificationsTest extends WebTestCase
         self::assertIsArray($saved);
         ksort($saved);
         self::assertSame(
-            ['catalogue' => true, 'events' => true, 'followed' => true, 'marketplace' => false, 'messages' => true, 'together' => true],
+            // The reactions categories are hidden while FEED_REACTIONS is off for this player: saving keeps their
+            // stored value - none yet, so their defaults (D-push-keep)
+            ['catalogue' => true, 'events' => true, 'faster' => false, 'followed' => true, 'marketplace' => false, 'messages' => true, 'reactions' => true, 'together' => true],
             $saved,
         );
     }

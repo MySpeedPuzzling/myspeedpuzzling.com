@@ -17,82 +17,12 @@ use SpeedPuzzling\Web\Value\FeedWeight;
 
 /**
  * Turns feed rows into cards (docs/features/home-feed/phase-2-feed.md "Ordering and grouping"). PHP only, no SQL.
- * The All chip's last 24 hours come from FeedPlanner (most recent first, docs/features/home-feed/ranking.md); here:
- * earlier days as highlights (at most 12 cards a day), every other chip one card a row, and the one caught-up marker.
+ * The All chip's cards come from FeedPlanner - the 24 hours and the earlier days alike, most recent first
+ * (docs/features/home-feed/ranking.md); here: every other chip one card a row, and the one caught-up marker.
  */
 final class FeedAssembler
 {
     public const int CARDS_PER_PAGE = 25;
-    public const int EARLIER_DAY_CARDS = 12;
-
-    /**
-     * An earlier day of the All chip: its highlights - rare, then big, then the best 3 photo finishes, then the viewer's
-     * own and followed players' - at most 12, newest first under the day's header
-     *
-     * @param list<FeedRow> $rows the day, newest first
-     * @param list<string> $followedIds
-     * @return list<FeedCard>
-     */
-    public function earlierDay(DateTimeImmutable $day, array $rows, null|string $viewerId, array $followedIds, FeedPreferences $preferences): array
-    {
-        $picked = [];
-        $add = function (FeedRow $row, string $reason) use (&$picked): void {
-            if (!isset($picked[$row->id]) && count($picked) < self::EARLIER_DAY_CARDS) {
-                $picked[$row->id] = $this->single($row, $reason);
-            }
-        };
-
-        foreach ([FeedWeight::RARE, FeedWeight::BIG] as $weight) {
-            foreach ($rows as $row) {
-                if ($row->kind === FeedEventKind::Finish && self::effectiveWeight($row, $preferences) >= $weight) {
-                    $add($row, $weight === FeedWeight::RARE ? FeedCard::REASON_RARE : FeedCard::REASON_BEST);
-                }
-            }
-        }
-
-        foreach ($rows as $row) {
-            if ($row->kind !== FeedEventKind::Finish) {
-                $add($row, FeedCard::REASON_CHIP);
-            }
-        }
-
-        if ($preferences->isOn(FeedCardKind::Photos)) {
-            $photos = array_values(array_filter($rows, static fn (FeedRow $row): bool => $row->hasPhoto()));
-            usort($photos, static fn (FeedRow $a, FeedRow $b): int => [$b->weight, $b->occurredAt] <=> [$a->weight, $a->occurredAt]);
-
-            foreach (array_slice($photos, 0, 3) as $row) {
-                $add($row, FeedCard::REASON_BEST);
-            }
-        }
-
-        foreach ($rows as $row) {
-            if ($row->kind === FeedEventKind::Finish && $viewerId !== null && $row->involves($viewerId)) {
-                $add($row, FeedCard::REASON_OWN);
-            } elseif ($row->kind === FeedEventKind::Finish && $row->involvesAny($followedIds)) {
-                $add($row, FeedCard::REASON_FOLLOWED);
-            }
-        }
-
-        if ($picked === []) {
-            return [];
-        }
-
-        $cards = array_values($picked);
-        usort($cards, static fn (FeedCard $a, FeedCard $b): int => $b->at <=> $a->at);
-
-        $records = count(array_filter($rows, static fn (FeedRow $row): bool => $row->facts->isRecordType()));
-        $photoCount = count(array_filter($rows, static fn (FeedRow $row): bool => $row->hasPhoto()));
-
-        return [
-            new FeedCard(
-                type: FeedCard::EARLIER_DAY,
-                domId: 'feed-day-' . $day->format('Y-m-d'),
-                at: $day,
-                extra: ['records' => $records, 'photos' => $photoCount, 'finishes' => count($rows)],
-            ),
-            ...$cards,
-        ];
-    }
 
     /**
      * Every other chip: each row its own card, newest first

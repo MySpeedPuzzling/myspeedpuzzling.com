@@ -30,10 +30,19 @@ class RouteWhenReadyDecisionHandler(
 
     override fun matches(proposal: VisitProposal, configuration: NavigatorConfiguration): Boolean = true
 
-    override fun handle(proposal: VisitProposal, configuration: NavigatorConfiguration, activity: HotwireActivity): Router.Decision =
-        RouteWhenReady.decide(hasGraph(configuration, activity), handlers, proposal, configuration) { handler ->
+    override fun handle(proposal: VisitProposal, configuration: NavigatorConfiguration, activity: HotwireActivity): Router.Decision {
+        val graphReady = hasGraph(configuration, activity)
+        val decision = RouteWhenReady.decide(graphReady, handlers, proposal, configuration) { handler ->
             handler.handle(proposal, configuration, activity)
         }
+        // The crash report's trail (ShellTrail): every proposal by its path template, the drops marked
+        if (graphReady) {
+            ShellTrail.visitProposed(configuration.name, proposal.location, proposal.options.action.name.lowercase(), decision.name.lowercase())
+        } else {
+            ShellTrail.visitDropped(configuration.name, proposal.location)
+        }
+        return decision
+    }
 }
 
 object RouteWhenReady {

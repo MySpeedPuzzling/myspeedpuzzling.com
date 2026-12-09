@@ -5,8 +5,8 @@ Feature-sized plans keep their own checklist in `docs/features/<feature>/` - thi
 that would otherwise be forgotten. Newest section on top.
 
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
-- [ ] `RouteWhenReady` (#707) is in the closed test since build 1327 (2026-12-09); after a few days check Play vitals
-  (and Sentry `android`) that the "setGraph() before getGraph()" crash is gone on builds 1327+, then close #707
+- [x] `RouteWhenReady` (#707, closed 2026-12-10) in the closed test since build 1327; a recurrence would show in
+  Sentry `android` / Play vitals
 - [ ] Report the Hotwire bug upstream (hotwired/hotwire-native-android, trace in keyboard.md §2)
 - [x] Sentry in both shells + stuck-screen watchdog (#708, `docs/features/mobile-apps/crash-reporting.md`) - Android
   #711 (build 1338), iOS #712 + #720 (TestFlight build 1306, 2026-12-10)

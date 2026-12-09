@@ -39,8 +39,8 @@ final readonly class FeedTimeWords
     }
 
     /**
-     * The one timestamp at the right end of a post's footer (docs/features/home-feed/phase-3-reactions-share.md "The
-     * post's footer", Jan 2026-12-09): when the post appeared - "now" / "12 min" / "2 h" under 24 hours (counted up by
+     * A feed post's one timestamp in its name line (docs/features/home-feed/phase-3-reactions-share.md "The post's
+     * footer", Jan 2026-12-09): when the post appeared - "now" / "12 min" / "2 h" under 24 hours (counted up by
      * relative_time_controller.js, `relative`), then the weekday ("Tue") within the week, then a short date ("8 Dec",
      * "8 Dec 2025" in another year). In the page's locale and Twig's display zone.
      *

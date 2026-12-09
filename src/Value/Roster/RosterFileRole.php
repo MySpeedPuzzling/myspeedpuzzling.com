@@ -15,4 +15,9 @@ enum RosterFileRole: string
     case Orders = 'orders';
     /** One row per answered form: the captain, the team name, maybe a partner */
     case Questionnaire = 'questionnaire';
+    /**
+     * One row per team, no order number: the ticket type, the captain, the e-mail and the team name - a whole roster in
+     * one file, never joined with another (RosterJoin numbers its rows - RosterJoin::listTicket())
+     */
+    case ParticipantList = 'participant_list';
 }

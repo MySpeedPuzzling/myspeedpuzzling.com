@@ -1977,60 +1977,10 @@ $hf-post-shadow: 0 1px 2px rgba($black, .06);
     }
 }
 
-// The name line: "2 min ⋯" sits at the top right and the people flow around it - the first line leaves its room (a
-// float the width of "12 min ⋯"), every next line has the card's full width, so a pair or a team wraps between people
-// and a long name stays whole (Jan, 2026-12-09: names always visible). A person is one unit (avatar, tier, star, name)
-// that moves to the next line whole; only a name wider than the whole line wraps inside itself
-.hf-card-head {
-    position: relative;
-    display: block;
-
-    > .hf-head-end {
-        position: absolute;
-        top: 0;
-        right: 0;
-        margin: -.75rem -.625rem 0 0;
-    }
-
-    > .hf-people {
-        display: block;
-        line-height: 1.75rem;
-
-        &::before {
-            content: "";
-            float: right;
-            width: 6.5rem;
-            height: 1.5rem;
-        }
-
-        // A post with its footer (phase-3-reactions-share.md "The post's footer"): the time-ago is down there, so the
-        // name line keeps room for ⋯ only - a short name stays beside its avatar on the first line at 320 px
-        .has-post-footer > & {
-            &::before {
-                width: 2.25rem;
-            }
-        }
-
-        > .hf-person,
-        > .hf-context,
-        > .hf-new-tag,
-        > .hf-event-icon {
-            vertical-align: middle;
-            margin-right: .5rem;
-        }
-
-        > .hf-person {
-            display: inline-flex;
-        }
-
-        > .hf-context,
-        > .hf-new-tag {
-            display: inline-block;
-            line-height: 1.2;
-        }
-
-        > .hf-round-title {
-            display: inline;
-        }
-    }
+// The name line (Jan 2026-12-09 evening, "put the 'ago' time back up"): the people take the width left of "2 h ⋯" and
+// wrap there - between people, and only a name wider than that wraps inside itself; a short name always stays beside
+// its avatar on the first line. (The float this replaced reserved the width of "12 min ⋯" on every post and pushed a
+// short name under it at 320 px.) The base rules above: .hf-card-head is the flex row, .hf-people the wrapping column
+.hf-card-head > .hf-people {
+    line-height: 1.75rem;
 }

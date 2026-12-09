@@ -149,7 +149,7 @@ the post's footer" - Jan's round 2, 2026-12-09).
   is always on. Every `result_social_*` route 404s while hidden (`ResultSocialGateTest` reads
   them from the router). Stateless CSRF id `result_social`.
 - **Applause lives on the result** (`result_reaction`: time, player, kind `applause` (`ReactionKind`); ♡ "Want it" was
-  removed 2026-12-09 - old `want` rows and the `puzzle_id` column wait for release 2 (docs/TODO.md), so **every reader
+  removed 2026-12-09 in two releases - the code, then the `puzzle_id` column (`Version20261209211239`); **every reader
   filters `kind = 'applause'`** and a `kind=want` POST is a 404). One per player/result; no applause on one's own
   result (any member), a time that needs verification, an unfinished, relay or tracker-less result, or a secret puzzle
   (`GetReactableResult`, checked again under the lock in `SetResultReactionHandler`).
@@ -174,16 +174,17 @@ the post's footer" - Jan's round 2, 2026-12-09).
   `GetBeatYourTime` pinned in `NotifyFasterThanYouHandlerTest`), blocks either way, the beat switch (shared with the
   feed card), feed mutes, the flag per receiver, ≤ 10 per finish (followers first), 1 per puzzle and 3 per receiver per
   24 h. The bell row shows only while still true (finisher public by own setting - `PrivateProfileAccess::sqlPublicByOwnSetting()` - and not opted out of rankings). Push category `faster` (off by default), titled by the puzzle.
-- **The post's footer** (`result_social/_post_footer.html.twig`, only while `reactions_visible()` - else the post and
-  the detail stay as before): one row under the text - left applause + count (`_reactions.html.twig`, Phosphor clapping
-  hands `_applause_icon.html.twig`, grey outline / primary fill, 280 ms pop, label "Applaud Anna's finish"), comments
-  (**`_comments_entry.html.twig` = THE phase-4 hook**: phase 4 replaces its body, nothing else; today a bubble to the
-  result detail on a post, nothing on the detail), share (`_post_share.html.twig`: a link for everybody, + "Story image"
-  for the tracker of a public result), edit for your own (the existing `edit_time` modal - never a new form; in ⋯ below
-  360 px), right one stamp (`.post-stamp`). 44 px targets (48 dp Android) hanging into the row, the count its own 44 px,
-  8 px between items. Feed: the time-ago moves from the name line into the footer (`FeedTimeWords::stamp()`: "2 h" →
-  "Tue" → "8 Dec"), share leaves ⋯. Detail: every attempt's footer with its compact date + "#N" on the right
-  (`result_date(…, 'compact')`), the PPM and deltas move onto the first line. `reactions_controller.js` chains one
+- **The post's footer** (`result_social/_post_footer.html.twig`, only while `reactions_visible()` - else no footer):
+  one row of actions under the text, **the same 20 px between every icon** (a count 4 px after its icon only when
+  there is one - never an empty slot; 44 px targets / 48 dp from padding hanging into the row, never visible space):
+  applause + count (`_reactions.html.twig`, Phosphor clapping hands `_applause_icon.html.twig`, grey outline / primary
+  fill, 280 ms pop, label "Applaud Anna's finish"), comments (**`_comments_entry.html.twig` = THE phase-4 hook**: phase 4
+  replaces its body, nothing else; today a bubble to the result detail on a post, nothing on the detail), share
+  (`_post_share.html.twig`, `bi-box-arrow-up` everywhere: a link for everybody, + "Story image" for the tracker of a
+  public result), edit for your own (the existing `edit_time` modal - never a new form). **The timestamp stays in the
+  name line** (Jan: "put the 'ago' time back up"): `home_feed/_when.html.twig` = `FeedTimeWords::stamp()` ("2 h" → "Tue"
+  → "8 Dec") on every feed card; the name line is a flex row, so a short name stays beside its avatar at 320 px. The
+  detail keeps each attempt's date on its first line; its footer is actions only. `reactions_controller.js` chains one
   result's POSTs in tap order and posts the hands' label back for the morph.
 - **Who applauded**: "You" first, then followed (★), then newest; header count from the same statement; phones the site
   modal sheet / the apps' native sheet, desktop web a popover of 8 + "See all" (`reactions_who_controller.js`,

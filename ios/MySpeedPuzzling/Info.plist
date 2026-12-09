@@ -40,6 +40,9 @@
 	<string>$(MSP_LINK_HOST)</string>
 	<key>MSPStoreBilling</key>
 	<string>$(MSP_STORE_BILLING)</string>
+	<!-- Crash reports (CrashReporting.swift): set for Release, empty in Debug -->
+	<key>MSPSentryDSN</key>
+	<string>$(MSP_SENTRY_DSN)</string>
 	<!-- Only the Debug build talks to the local Docker stack over http (project.yml: MSP_ALLOWS_LOCAL_NETWORKING) -->
 #if MSP_ALLOWS_LOCAL_NETWORKING
 	<key>NSAppTransportSecurity</key>

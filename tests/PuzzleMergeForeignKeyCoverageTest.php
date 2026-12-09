@@ -27,7 +27,6 @@ final class PuzzleMergeForeignKeyCoverageTest extends KernelTestCase
         'collection_item.puzzle_id' => 'moved onto the survivor, one already there for the same collection dropped',
         'competition_round_puzzle.puzzle_id' => 'moved onto the survivor, one already in the same round dropped',
         'conversation.puzzle_id' => 'moved onto the survivor',
-        'result_reaction.puzzle_id' => 'rewritten onto the survivor in one bulk statement (a ♡ want names the puzzle that was wanted; the results move there too - docs/features/home-feed/phase-3-reactions-share.md), no unique key on it to clash on',
         'data_import_puzzle.puzzle_id' => 'moved onto the survivor (DataImportPuzzle::puzzleMergedInto()) - a player\'s import paired a puzzle of their file with it; one per import and puzzle key, no unique key on the puzzle to clash on',
         'duplicate_puzzle_signal.puzzle_a_id' => 'deleted with the puzzle - the daily detection finds a pair with the survivor again',
         'duplicate_puzzle_signal.puzzle_b_id' => 'deleted with the puzzle - the daily detection finds a pair with the survivor again',

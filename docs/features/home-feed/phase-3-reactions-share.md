@@ -1,9 +1,10 @@
 # Phase 3 - Applause, the post's footer, the story share card and "Someone was faster than you" notifications
 
 > **Changed after the feedback round (Jan 2026-12-09) - read ["As built: the post's footer"](#as-built-the-posts-footer-2026-12-09-round-2)
-> first.** ♡ "Want it" is removed (release 1 of 2: code; the data waits, docs/TODO.md), the 👏 emoji is the Phosphor
-> clapping hands, and the reactions row became the post's footer (applause, comments entry, share, edit, the one
-> timestamp). The ♡ rules, D-want, D-want-keep, D-q4, D-q7 and "The reactions row" below are history.
+> first.** ♡ "Want it" is removed (both releases: the code, then the `puzzle_id` column), the 👏 emoji is the Phosphor
+> clapping hands, and the reactions row became the post's footer (applause, comments entry, share, edit - evenly
+> spaced; the timestamp stays in the name line). The ♡ rules, D-want, D-want-keep, D-q4, D-q7 and "The reactions row"
+> below are history.
 
 Part of the Home feed + Community project ([README](README.md), proposal https://claude.ai/artifact/VeHj5ddMbZZmbNs61JK3kp,
 Part 3 "I'm leaving Instagram for this"). Worktree `.claude/worktrees/home-feed-p3`, branch `home-feed-p3-reactions`,
@@ -1137,49 +1138,53 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
 
 ## As built: the post's footer (2026-12-09, round 2)
 
-Jan's picks after the design round (proposal artifact https://claude.ai/artifact/KF9NJ4wQNFZzEz3fb27HEn): "footer, and
-also move the feed time there to the right (like Instagram)", "the share would be kept next to the applause, and maybe
-even edit when it is your own time", one compact timestamp, and Want it removed.
+Jan's picks after the design round (proposal artifact https://claude.ai/artifact/KF9NJ4wQNFZzEz3fb27HEn): a footer of
+actions like Instagram's ("the share would be kept next to the applause, and maybe even edit when it is your own time"),
+one compact timestamp, and Want it removed. His feedback on the first live version (the same evening) changed three
+things: "put the 'ago' time back up, it looks weird" (the timestamp in the footer's right end), "the gap between icons
+is weird, there should be the same spacing" (an empty count slot at 0) and "use the rectangle with arrow" (the share
+glyph). This section is the state after that.
 
 **The footer** (`result_social/_post_footer.html.twig`, used by the feed post and the result detail's attempts alike):
-one row under the text column. Left, in this order: applause + count (`_reactions.html.twig`), comments
-(`_comments_entry.html.twig`), share (`_post_share.html.twig`), edit (your own result). Right: one muted timestamp
-(`.post-stamp`, tabular numerals, the size of the meta). Every action is a 44 × 44 px target (48 dp on Android, `is-android`)
-hanging 12 px (14 px) into the row's padding - the visible row stays 20 px high; the applause count has a target of its
-own (44 px wide, measured in the design round: it used to be 26 px overlapping the hands by 10 px) and the items stand
-8 px apart. Only while `reactions_visible()`: with reactions hidden the post and the detail stay exactly as they were.
+one row of actions under the text column - applause + count (`_reactions.html.twig`), comments
+(`_comments_entry.html.twig`), share (`_post_share.html.twig`), edit (your own result). **The same 20 px between every
+icon**: a count sits 4 px after its icon only when there is one - no empty reserved slot (`.rx-count:empty` is an 8 px
+spacer that keeps the 20 px). Every target is 44 × 44 px (48 dp on Android, `is-android`) and comes from padding that hangs
+into the row (negative margins), never from visible space: an icon action is 12 px of padding around its 20 px icon with
+-2 px margins (12 - 2 - 2 + 12 = 20); the hands put their padding on the left (20 + icon + 4), so the count's own target
+(the who list, 12 px after the number) starts right after them. The visible row stays 20 px. Only while
+`reactions_visible()`: with reactions hidden the post and the detail have no footer.
 
-**Feed post** (`home_feed/cards/finish.html.twig`, `has-post-footer`): the time-ago leaves the name line - the name line
-is the people and ⋯ only, and its reserved room shrinks from 6.5 rem to 2.25 rem, so a short name stays beside its avatar
-on the first line at 320 px (before, "9 h ⋯" pushed it under). The stamp (`FeedTimeWords::stamp()`, Twig
-`home_feed_stamp()`, `home_feed/_stamp.html.twig`): "now" / "12 min" / "2 h" under 24 hours (counted up by
-`relative_time_controller.js`, frozen at 24 hours by `data-relative-max`), then the weekday ("Tue") within the week, then a
-short date ("8 Dec", "8 Dec 2025" in another year - `ResultDateFormatter::STYLE_COMPACT`, ICU skeletons `dMMM` /
-`yMMMd`), the full date and time in `title`. The solve day stays in the meta ("Finished Tue") only when it differs from
-the logging day - never two timestamps on the right. Share leaves ⋯ for the footer; **Edit** (the existing edit form in
-the site modal, `edit_time` with `context: puzzle-detail` - the form and its handlers untouched; the modal answer closes and
-refreshes the page) sits in the footer from 360 px and in ⋯ below that (`.post-edit.is-wide-only` /
-`.hf-menu-edit-narrow`): at 320 px the text column is 212 px - applause, count, comments and share take 176 px of
-targets, the stamp ~40 px, no room for a fifth 44 px target without wrapping (measured, below).
+**Feed post** (`home_feed/cards/finish.html.twig`): the timestamp stays in the name line before ⋯ (`home_feed/_when.html.twig`
+- every feed card): `FeedTimeWords::stamp()` (Twig `home_feed_stamp()`) - "now" / "12 min" / "2 h" under 24 hours
+(counted up by `relative_time_controller.js`, frozen at 24 hours by `data-relative-max`), then the weekday ("Tue")
+within the week, then a short date ("8 Dec", "8 Dec 2025" in another year - `ResultDateFormatter::STYLE_COMPACT`, ICU
+skeletons `dMMM` / `yMMMd`), the full date and time in `title`. The solve day stays in the meta ("Finished Tue") only when
+it differs from the logging day. The name line is a flex row (the float that reserved the width of "12 min ⋯" on every
+post is gone): the people take the width left of "2 h ⋯" and wrap there, so a short name stays beside its avatar on the
+first line at 320 px (the float pushed it under). Share left ⋯ for the footer; **Edit** (the existing edit form in the
+site modal, `edit_time` with `context: puzzle-detail` - the form and its handlers untouched; the modal answer closes and
+refreshes the page) is in the footer at every width - without the timestamp there, four icons and their counts take
+~175 of the 212 px the text column has at 320 px.
 
-**Result detail** (`puzzle_result/_body.html.twig`): every attempt's footer - applause where the attempt gets it, the
-opened attempt also comments (the hook renders nothing on the detail until phase 4: there is no thread to open), share
-and edit; on the right the attempt's own date, compact (`result_date(…, 'compact')`, the precision kept: "Mar 2021",
-"2021") with its "#N". The date leaves the first line, the PPM and the deltas take its place - so the attempt gains no
-row. Older attempts keep their inline ✎; the opened one's edit is in the footer. The separate "Share" button is gone.
+**Result detail** (`puzzle_result/_body.html.twig`): every attempt that gets applause has the footer under its pills -
+applause, and on the opened attempt also comments (the hook renders nothing on the detail until phase 4: there is no
+thread to open), share and edit. The date stays on the attempt's first line as before (the same reason as the feed's
+time). The opened attempt's ✎ is in its footer; older attempts keep their inline ✎. The separate "Share" button is gone.
 
 **Share** (`result_social/_post_share.html.twig`): for everybody a link to the result (`_share_link_button.html.twig`,
 icon only: the system share sheet, the apps' `share` bridge, else the link is copied and the icon turns into a check);
 the tracker of a public result gets a small menu instead - "Story image" (the existing story share: the share page on the
-web, the bridge with the image in the apps) and "Share link". The platform's glyph: `bi-box-arrow-up` on iOS, `bi-share`
-elsewhere.
+web, the bridge with the image in the apps) and "Share link". The glyph is the box with the arrow up (`bi-box-arrow-up`)
+on every platform - the one the site's other Share buttons use.
 
 **Icons**: `_applause_icon.html.twig` (Phosphor `hands-clapping` regular + fill, both inline, the CSS swaps them on
 `.is-on`) and `_comment_icon.html.twig` (Phosphor `chat-circle`), `assets/icons/phosphor/` with the MIT licence - the
-16 / 256 line weighs as the Lucide puzzle piece. Idle `$gray-700`, applauded `$primary`; a 280 ms scale pop
-(`cubic-bezier(.2, 1.6, .4, 1)`, none under reduced motion), a `light` haptic in the apps. The hands' accessible name is
-"Applaud Anna's finish" (`reactions.applaud_finish`, the names that are public to the viewer; "Applaud" otherwise); the
-react answer gets it back from the POST (`label`) so the morph keeps it. The bell row's 👏 is the filled icon.
+16 / 256 line weighs as the Lucide puzzle piece and Bootstrap Icons. Idle `$gray-700`, applauded `$primary`; a 280 ms
+scale pop (`cubic-bezier(.2, 1.6, .4, 1)`, none under reduced motion), a `light` haptic in the apps. The hands' accessible
+name is "Applaud Anna's finish" (`reactions.applaud_finish`, the names that are public to the viewer; "Applaud"
+otherwise); the react answer gets it back from the POST (`label`) so the morph keeps it. The bell row's 👏 is the filled
+icon.
 
 **The phase-4 hook - comments.** `result_social/_comments_entry.html.twig` is THE comments entry of a footer; phase 4
 replaces its body (count + tap) and nothing else. Its inputs: `time_id`, `url` (the feed passes the result detail; the
@@ -1196,21 +1201,15 @@ under the count (`reactions_who_controller.js`, `?popover=1` + `Turbo-Frame: rx-
 site modal; Escape, an outside click and a visit close it); the result detail: inline under the attempt. 50 a page with
 "Show more".
 
-**Want it, release 1** (code): `ReactionKind::Want`, the wishlist path of `SetResultReactionHandler`, the want fields of
-`ReactionCounts` / `GetResultReactions` / `SetResultReaction` / the react controller and its Undo toast (the toast's
-action button went with it), `reaction_want` (17 branches of `GetNotifications`), `want_only` and the push title `want`,
-the heart sync of `reactions_controller.js`, its styles and translations. Every reader asks for `kind = 'applause'` (the
-counts, the who list, `socialRowsShown()`, the export) - an old `want` row is never hydrated. A POST with `kind=want` is a
-404. Release 2 (the data, then the `puzzle_id` column) waits for Jan: the statements are in docs/TODO.md.
+**Want it, removed in two releases.** Release 1 (code): `ReactionKind::Want`, the wishlist path of
+`SetResultReactionHandler`, the want fields of `ReactionCounts` / `GetResultReactions` / `SetResultReaction` / the react
+controller and its Undo toast (the toast's action button went with it), `reaction_want` (17 branches of
+`GetNotifications`), `want_only` and the push title `want`, the heart sync of `reactions_controller.js`, its styles and
+translations; every reader asks for `kind = 'applause'`; a POST with `kind=want` is a 404. Release 2: production and
+the sandbox held no want rows (production had no reactions at all), so no delete - the migration
+`Version20261209211239` drops `result_reaction.puzzle_id` with its FK and index, and the entity's `puzzle`, the bulk
+rewrite in `ApprovePuzzleMergeRequestHandler` and its `PuzzleMergeForeignKeyCoverageTest` entry went with it.
 
-**Measured footer** (preview on the fixtures + 12 synthetic posts, 2026-12-09; screenshots in the delivery report):
-
-| | 390 web, iOS, Android | 320 web | 1280 desktop |
-|---|---|---|---|
-| Feed post vs the old reactions row | 0 px on 12 of 12 | **-24 px** on 11 of 12 (the name line no longer wraps under "9 h ⋯"), 0 on the long-name post | +0.3 px |
-| Result detail attempt | 96 → 78 px; your own 147 → 78 px | - | 115 → 92 px |
-
-Targets at 390 (CSS px from the screen's left): hands 72-116, count 116-160 (its own 44 px - no overlap), comments
-168-212, share 220-264, your edit 272-316, the stamp from 355 - nothing wraps. At 320 the same four end at 264 and the
-stamp starts at 285: a fifth 44 px target would end at 316, so Edit stays in ⋯ below 360 px. Android 48 dp each.
-
+**Measured** (preview on the fixtures + 12 synthetic posts, 2026-12-09, after Jan's feedback): see the delivery
+report's screenshots - the feed post as tall as before the footer existed plus the 24 px row (the time back in the name
+line), the 20 px between every pair of icons, every target 44 px (48 dp).

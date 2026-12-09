@@ -6,6 +6,8 @@ import WebKit
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // First: a crash anywhere below is reported (CrashReporting.swift, docs/features/mobile-apps/crash-reporting.md)
+        CrashReporting.start()
         // The top bar: the page's white in every state and transition, sheets too (TopBar.swift TopBarAppearance); on iOS
         // 26+ a tab's web screens set the system's Liquid Glass bar over it (GlassTopBar.swift, the factory below)
         GlassTopBar.applyAppearance()

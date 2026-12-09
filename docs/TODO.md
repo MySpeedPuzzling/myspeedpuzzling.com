@@ -5,13 +5,16 @@ Feature-sized plans keep their own checklist in `docs/features/<feature>/` - thi
 that would otherwise be forgotten. Newest section on top.
 
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
-- [ ] New Android build with `RouteWhenReady` (#707) to the closed test; after a few days check Play vitals that the
-  "setGraph() before getGraph()" crash is gone on builds with it
+- [ ] `RouteWhenReady` (#707) is in the closed test since build 1327 (2026-12-09); after a few days check Play vitals
+  (and Sentry `android`) that the "setGraph() before getGraph()" crash is gone on builds 1327+, then close #707
 - [ ] Report the Hotwire bug upstream (hotwired/hotwire-native-android, trace in keyboard.md §2)
-- [ ] Sentry in both shells + stuck-screen watchdog (#708, `docs/features/mobile-apps/crash-reporting.md`) - projects,
-  key rate limits and alerts set up 2026-12-09; SDK PRs in progress
-- [ ] Jan: store privacy answers C11 (Apple Crash Data) + C12 (Play Crash logs) and Sentry "Prevent storing of IP
-  addresses" before the first SDK build reaches testers (`store/privacy-answers.md`, STATUS.md "Jan's to-dos")
+- [x] Sentry in both shells + stuck-screen watchdog (#708, `docs/features/mobile-apps/crash-reporting.md`) - Android
+  #711 (build 1338), iOS #712 (TestFlight 2026-12-09)
+- [x] Store privacy answers C11 (Apple Crash Data) + C12 (Play Crash logs, sent for review) and Sentry "Prevent storing
+  of IP addresses" - 2026-12-09
+- [ ] First real reports from 1338 / the TestFlight build: Android frames deobfuscated (R8 mapping uploaded), iOS frames
+  symbolicated (dSYM upload step), release + environment right, `user` = installation id only, `user.geo` null
+- [ ] Not verified yet: Android ANR end to end, iOS watchdog / out-of-memory terminations (need real devices)
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 
@@ -72,21 +75,14 @@ that would otherwise be forgotten. Newest section on top.
   (phase doc "Follow-ups after the merge")
 - [x] Remove ♡ "Want it", release 1 (code, 2026-12-09): the kind, the wishlist path, the toggle, `want_only`, the push
   title, the translations; every reader asks for `kind = 'applause'` (phase doc "As built: the post's footer")
-- [ ] Remove ♡ "Want it", release 2 - **ask Jan before any DELETE**. Read-only first, on production:
-  `SELECT kind, count(*), count(puzzle_id) AS with_puzzle FROM result_reaction GROUP BY kind;` and the bell rows kept
-  only by wants: `SELECT count(*) FROM notification n WHERE n.type = 'ResultReactions' AND NOT EXISTS (SELECT 1 FROM
-  result_reaction rr WHERE rr.solving_time_id = n.target_solving_time_id AND rr.kind = 'applause');`. Then (after his
-  OK) `DELETE FROM result_reaction WHERE kind = 'want';` and, optional, the want-only rows:
-  `DELETE FROM notification n WHERE n.type = 'ResultReactions' AND NOT EXISTS (SELECT 1 FROM result_reaction rr WHERE
-  rr.solving_time_id = n.target_solving_time_id);`. The next release: a generated migration that repeats the want
-  DELETE, then drops `FK_3D21814D9816812`, `IDX_3D21814D9816812` and `result_reaction.puzzle_id`; with it go
-  `ResultReaction::$puzzle`, the bulk rewrite in `ApprovePuzzleMergeRequestHandler` (`r.puzzle = :survivor`) and its
-  `PuzzleMergeForeignKeyCoverageTest` entry. Old wishlist entries a ♡ made stay (nothing tells them apart)
+- [x] Remove ♡ "Want it", release 2 (2026-12-09): production and the sandbox held no want rows, so no delete; the
+  migration `Version20261209211239` drops `result_reaction.puzzle_id` (+ FK and index), with the entity field, the merge
+  handler's rewrite and the FK coverage entry
 - [ ] Switch `FEED_REACTIONS` on for everybody together with phase 4 (comments): the post footer's comment bubble only
   opens the result detail until the thread exists there (`result_social/_comments_entry.html.twig`)
-- [ ] The post footer on the other result lists (Jan 2026-12-09: "on the puzzle detail and/or results" - applause with
-  the date at the right): the profile's results, the puzzle page's leaderboard rows and Recent activity show no
-  reactions yet, so they keep their layout; the footer partial `result_social/_post_footer.html.twig` is the one to reuse
+- [ ] The post footer on the other result lists (Jan 2026-12-09: "on the puzzle detail and/or results"): the profile's
+  results, the puzzle page's leaderboard rows and Recent activity show no applause yet, so they keep their layout; the
+  footer partial `result_social/_post_footer.html.twig` is the one to reuse
 - [ ] Switch on (Jan): `FEED_REACTIONS=1` after trying it as admin on production (web, iOS, Android) - applaud between
   admin accounts, share a card to Instagram Stories from both apps
 - [ ] Build step 0, read-only on production before the switch-on: the "faster" fan-out over 7 days (receivers per
@@ -407,6 +403,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
 - [ ] "Enter times" from a league page opens the live results entry, whose back link goes to the event's rounds, not back to the league
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
+- [ ] Roster page copy still names only the three ticketing exports: `league_roster.intro`, `join.not_recognised`,
+      `join.no_orders` ("no order numbers") and `whitelist` ("the e-mail from the questionnaire") - mention the
+      participant list (`ParticipantListFormat`, roster-import.md) in all 6 locales
 - [ ] A ticket is stored trimmed + lower-cased, so the teams page shows `t-1001` for the organiser's `T-1001` - keeping the typed spelling needs a schema change (the unique index `league_entrant_ticket_unique` on `league_id, external_id` becomes a functional `lower(external_id)` index, or a second display column), and the ticket queries match on the stored value
 
 ## Mobile apps - the Profile tab's "You" page (`docs/features/mobile-apps/native-chrome.md` "You page", 2026-12-05)
@@ -1146,9 +1145,10 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 
 ## Online competitions (`docs/features/online-competitions/`, round clock - stream D)
 
-- [ ] Open the scheduled start ("Start in 10 s", "Start at a set time", "Cancel the start") to every organiser once
-      the test cups are done: drop `can_schedule` in `manage_round_stopwatch.html.twig` and the `requiredAttribute`
-      of `ScheduleRoundStartController` / `CancelRoundStartController` (feature_flags.md `ONLINE_ROUNDS_FOR_ORGANISERS`).
+- [x] Open the scheduled start ("Start in 10 s", "Start at a set time", "Cancel the start") to every organiser: done
+      2026-12-09 with the retired flag `ONLINE_ROUNDS_FOR_ORGANISERS` (join-link.md D1). The `scheduling_unavailable`
+      texts (`competition.stopwatch.flash.*`, `online_rounds.control.error.*`) are no longer produced - drop them with
+      the next texts pass.
 - [ ] The acting player of a scheduled start and of a cancel is carried by the messages but not stored anywhere yet
       (no column) - add it when the control room or the review needs to say who started a round.
 - [x] A stopwatch page left open across the deploy that added the CSRF token fails its first action (Start, Stop,
@@ -1821,9 +1821,6 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       `puzzleExists`, results counts and the edition's `puzzle_count`, the image aspect ratio while hidden, `/me`
       predicted time answering 200, the add-time EAN lookup no longer finding an image-only secret puzzle (a player may
       add a duplicate).
-- [ ] The wizard's several-rounds Structure step starts every round in the default zone of the event's country - a
-      US Central/Mountain/Pacific organiser still fixes each round on its Edit page. Ask "Time zone" there as Basics and
-      the series' Dates step do (`creation-wizard.md` "Ask only what cannot be inferred", 2026-12-09).
 - [ ] Prague-formatted dates still in `events.html.twig:68` and the edition/event detail meta descriptions.
 - [ ] Deleting a whole event or series does not ask before revealing secret puzzles other events hold (round deletion
       and puzzle removal do - `SecretRevealPreview`).

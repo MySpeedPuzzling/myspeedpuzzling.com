@@ -1,13 +1,13 @@
 // Applause, the result's footer and the story share page (docs/features/home-feed/phase-3-reactions-share.md "The post's
-// footer", Jan 2026-12-09). One row under the text: the actions on the left (applause + count, comments, share, edit),
-// one muted timestamp on the right. Colours: the primary and its tint only, greys. Every target is 44 × 44 px (48 dp on
-// Android) and hangs into the row's padding, so the visible row stays 20 px high; the count has a target of its own.
-
-$post-target: 44px;
-$post-target-android: 48px;
-// A target hangs 12 px above and below the 20 px row (14 px on Android)
-$post-hang: 12px;
-$post-hang-android: 14px;
+// footer", Jan 2026-12-09). One row of actions under the text - applause + count, comments, share, edit - with the SAME
+// 20 px between every icon (Jan: "the gap between icons is weird, there should be the same spacing"): a count sits 4 px
+// after its icon only when there is one, never an empty reserved slot. Every target is 44 × 44 px (48 dp on Android) and
+// comes from padding hanging into the row (negative margins), never from visible space - the visible row stays 20 px.
+// Colours: the primary and its tint only, greys.
+//
+// The arithmetic (web; Android in brackets): an icon action = 12 (14) padding around its 20 px icon, -2 (-4) margin on
+// each side - two neighbours' icons stand 12 - 2 - 2 + 12 = 20 px apart. The hands put their extra padding on the left
+// (20 + 20 + 4 = 44): the count's own target starts right after them, 4 px from the icon, and ends with 12 (14) px.
 
 // --- The footer row ---------------------------------------------------------------------------------------------------
 
@@ -16,60 +16,23 @@ $post-hang-android: 14px;
     // Above the card's stretched link on every platform: a near miss never opens the result detail behind it
     z-index: 2;
     display: flex;
-    // When the actions and the stamp don't fit on one line (320 px, two-digit counts, Android's 48 dp targets, the
-    // owner's Edit), the stamp moves to its own line on the right - never on top of an action
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: .25rem .5rem;
-    min-height: 20px;
+    height: 20px;
     margin-top: .25rem;
+    // The hands' 20 px of left padding hang into the space before the text column: the icon lines up with the text
+    margin-left: -20px;
     font-size: .8125rem;
     line-height: 1;
     color: $gray-700;
+
+    // A footer without applause (your own result with none yet): its first icon lines up with the text too
+    > :first-child:not(.rx-row) {
+        margin-left: 8px;
+    }
 }
 
 .hf-row-card > .post-footer {
     grid-column: 2;
-}
-
-.post-actions {
-    display: flex;
-    flex: none;
-    align-items: center;
-    // 8 px between one item's target and the next (Jan's measured spacing)
-    gap: 8px;
-}
-
-// The first item's icon on the text's edge, whichever item comes first: the hands sit at the right end of their 44 px
-// target (_reactions: .rx-clap), the comments bubble after its own padding, an icon action in the middle of its target
-.post-actions > .rx-row:first-child {
-    margin-left: -20px;
-}
-
-.post-actions > .post-comments:first-child {
-    margin-left: -.625rem;
-}
-
-.post-actions > .post-action:not(.post-comments):first-child,
-.post-actions > .post-share-menu:first-child {
-    margin-left: -12px;
-}
-
-.post-stamp {
-    margin-left: auto;
-}
-
-.post-stamp {
-    flex: none;
-    color: $gray-600;
-    font-size: .8125rem;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-
-    .pr-attempt-number {
-        margin-left: 6px;
-    }
 }
 
 // An icon action (comments, share, edit): the 20 px icon in a 44 px target
@@ -78,10 +41,11 @@ $post-hang-android: 14px;
     flex: none;
     align-items: center;
     justify-content: center;
-    min-width: $post-target;
-    height: $post-target;
-    margin: (-$post-hang) 0;
-    padding: 0;
+    gap: 4px;
+    min-width: 44px;
+    height: 44px;
+    margin: -12px -2px;
+    padding: 0 12px;
     border: 0;
     border-radius: 999px;
     background: transparent;
@@ -102,22 +66,19 @@ $post-hang-android: 14px;
     }
 }
 
-// The comments entry carries its count inside its own target (one tap = the thread)
-.post-comments {
-    // The bubble always .625rem into its target (with or without a count), so a first-in-row bubble lines up with the text
-    justify-content: flex-start;
-    gap: .3125rem;
-    padding: 0 .625rem;
-}
-
-.post-count:empty {
-    display: none;
+.post-share-menu {
+    display: flex;
+    flex: none;
 }
 
 .post-count {
     font-variant-numeric: tabular-nums;
     font-weight: $font-weight-medium;
     color: $gray-700;
+
+    &:empty {
+        display: none;
+    }
 }
 
 .post-icon,
@@ -131,27 +92,10 @@ $post-hang-android: 14px;
     }
 }
 
-.post-share-menu {
-    flex: none;
-}
-
 @media (hover: hover) {
     .post-action:hover {
         background: $gray-100;
         color: $gray-900;
-    }
-}
-
-// Your own result's Edit: from 360 px in the footer; below that in ⋯ (320 px has no room next to the stamp - measured)
-@media (max-width: 359.98px) {
-    .post-edit.is-wide-only {
-        display: none;
-    }
-}
-
-@media (min-width: 360px) {
-    .hf-menu-edit-narrow {
-        display: none;
     }
 }
 
@@ -164,19 +108,21 @@ $post-hang-android: 14px;
     flex: none;
     align-items: center;
     height: 20px;
+    margin-right: -2px;
     line-height: 1;
     font-size: .8125rem;
     color: $gray-700;
 }
 
+// The hands: 20 px padding on the left, 4 on the right - the count (when there is one) starts 4 px after the icon
 .rx-glyph {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: $post-target;
-    height: $post-target;
-    margin: (-$post-hang) 0;
-    padding: 0;
+    width: 44px;
+    height: 44px;
+    margin: -12px 0;
+    padding: 0 4px 0 20px;
     border: 0;
     background: transparent;
     color: $gray-700;
@@ -195,13 +141,6 @@ $post-hang-android: 14px;
         outline: 2px solid $primary;
         outline-offset: -6px;
     }
-}
-
-// The hands at the right end of their 44 px target: the count's own target starts right after it, and the number
-// still reads as the hands' (6 px apart)
-.rx-clap {
-    justify-content: flex-end;
-    padding-right: 4px;
 }
 
 // Not applauded: the grey outline; applauded: the primary fill - the shape changes with the colour, plus aria-pressed
@@ -227,18 +166,23 @@ $post-hang-android: 14px;
     display: block;
 }
 
-// The count: its own 44 px target (the who list), the slot kept at 0 so the hands never move when a count appears
+// The count: right after the hands, its own target (the who list) ending 12 px after the number; no number = an 8 px
+// spacer, so the next icon is the same 20 px away as everywhere else
 .rx-count {
     display: inline-flex;
     align-items: center;
-    min-width: $post-target;
-    min-height: $post-target;
-    margin: (-$post-hang) 0;
-    padding: 0 .25rem 0 2px;
+    height: 44px;
+    margin: -12px 0;
+    padding: 0 12px 0 0;
     font-variant-numeric: tabular-nums;
     font-weight: $font-weight-medium;
     color: $gray-700;
     white-space: nowrap;
+
+    &:empty {
+        width: 8px;
+        padding: 0;
+    }
 }
 
 a.rx-count-link {
@@ -258,7 +202,6 @@ a.rx-count-link {
 @media (hover: hover) {
     button.rx-glyph:hover,
     a.rx-glyph:hover {
-        background: $gray-100;
         color: $primary;
     }
 }
@@ -280,48 +223,45 @@ a.rx-count-link {
     }
 }
 
-// Android: 48 dp targets (M3 icon buttons) - the server says it (is_android())
+// Android: 48 dp targets (M3 icon buttons) - the server says it (is_android()); the same 20 px between icons
 .post-footer.is-android {
-    .post-action,
+    margin-left: -24px;
+
+    > :first-child:not(.rx-row) {
+        margin-left: 10px;
+    }
+
+    .post-action {
+        min-width: 48px;
+        height: 48px;
+        margin: -14px -4px;
+        padding: 0 14px;
+    }
+
+    .rx-row {
+        margin-right: -4px;
+    }
+
     .rx-glyph {
-        min-width: $post-target-android;
-        height: $post-target-android;
-        margin-top: -$post-hang-android;
-        margin-bottom: -$post-hang-android;
+        width: 48px;
+        height: 48px;
+        margin: -14px 0;
+        padding: 0 4px 0 24px;
     }
 
     .rx-count {
-        min-width: $post-target-android;
-        min-height: $post-target-android;
-        margin-top: -$post-hang-android;
-        margin-bottom: -$post-hang-android;
-    }
+        height: 48px;
+        margin: -14px 0;
+        padding-right: 14px;
 
-    .post-actions > .rx-row:first-child {
-        margin-left: -24px;
-    }
-
-    .post-actions > .post-action:not(.post-comments):first-child,
-    .post-actions > .post-share-menu:first-child {
-        margin-left: -14px;
-    }
-}
-
-// The result detail: the attempt's first line carries the PPM and the deltas where the date was (the date is in the
-// footer now), its footer sits under the pills
-.pr-attempt-line.is-footer-layout {
-    align-items: baseline;
-
-    > .pr-attempt-lead {
-        flex: 1 1 auto;
-        min-width: 0;
-
-        > .pr-attempt-meta {
-            margin-top: 0;
+        &:empty {
+            width: 10px;
+            padding: 0;
         }
     }
 }
 
+// The result detail: the attempt's footer sits under its pills
 .pr-attempt .post-footer {
     margin-top: .375rem;
 }

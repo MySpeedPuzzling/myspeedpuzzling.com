@@ -62,10 +62,13 @@
         {% for attempt in result.attempts %}
             {% set is_focus = attempt.timeId == result.focusTimeId %}
             <li class="pr-attempt"{% if is_focus %} aria-current="true"{% endif %}>
-                {#- The footer layout (FEED_REACTIONS visible, phase-3-reactions-share.md "The post's footer", Jan 2026-12-09): the
-                    date leaves the first line for the footer's right end, the PPM and the deltas take its place - so the
-                    attempt gains no row for its footer. While reactions are hidden the attempt stays as it was -#}
+                {#- The attempt's footer (FEED_REACTIONS visible, phase-3-reactions-share.md "The post's footer"): its date stays on
+                    the first line (Jan 2026-12-09: "put the time back up"), the footer under the pills is actions only -#}
                 {% set bar_layout = reactions_visible() %}
+                {% set rx = (reaction_counts|default({}))[attempt.timeId|lower]|default(null) %}
+                {% set rx_reactable = rx is not null and not attempt.suspicious and attempt.piecesPlaced is null and attempt.trackedByPlayerId is not null and not rx.secret %}
+                {#- The opened attempt's edit lives in its footer - only when it has one -#}
+                {% set edit_in_footer = bar_layout and is_focus and rx_reactable and attempt.isEditableBy(viewer_id) %}
                 {% set attempt_meta %}
 
                 {% if attempt.time is not null %}
@@ -106,15 +109,11 @@
                     </div>
                 {% endif %}
                 {% endset %}
-                <div class="pr-attempt-line{{ bar_layout ? ' is-footer-layout' }}">
-                    {% if bar_layout %}
-                        <div class="pr-attempt-lead">{{ attempt_meta }}</div>
-                    {% else %}
+                <div class="pr-attempt-line">
                     <span class="pr-attempt-date">
                         {{- result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) -}}
                         <span class="pr-attempt-number" title="{{ 'puzzle_result.attempt_number'|trans({'%number%': attempts_count - loop.index0}) }}">#{{ attempts_count - loop.index0 }}</span>
                     </span>
-                    {% endif %}
 
                     <span class="text-nowrap">
                         {% if attempt.time is not null %}
@@ -130,27 +129,24 @@
                             </span>
                         {% endif %}
 
-                        {% if attempt.isEditableBy(viewer_id) and not (bar_layout and is_focus) %}
+                        {% if attempt.isEditableBy(viewer_id) and not edit_in_footer %}
                             {{ include('_edit_time_button.html.twig', {timeId: attempt.timeId, context: 'puzzle-detail'}) }}
                         {% endif %}
                     </span>
                 </div>
-                {% if not bar_layout %}{{ attempt_meta }}{% endif %}
+                {{ attempt_meta }}
 
                 {{ include('_leaderboard_time_badges.html.twig', {time: attempt}) }}
 
-                {% set rx = (reaction_counts|default({}))[attempt.timeId|lower]|default(null) %}
-                {% set rx_reactable = rx is not null and not attempt.suspicious and attempt.piecesPlaced is null and attempt.trackedByPlayerId is not null and not rx.secret %}
-                {% if bar_layout %}
+                {% if bar_layout and rx_reactable %}
                     {#- The attempt's footer (phase-3-reactions-share.md "The post's footer"): applause on every attempt that gets
                         it, the opened attempt also comments (the phase-4 hook), share for everybody (the tracker of a public
                         result: the story image + the link) and edit for whoever may change it - the existing edit form in the
-                        site modal; on the right the attempt's own date and number. "Who applauded" opens inline under it -#}
+                        site modal. "Who applauded" opens inline under it -#}
                     {% set rx_own = viewer_id is not null and (attempt.trackedByPlayerId == viewer_id or viewer_id in attempt.memberPlayerIds) %}
                     {% set attempt_names = result.isGroup
                         ? (result.players ?? [])|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))
                         : (result.player.isPrivate ? [] : [player_display_name(result.player.playerName, result.player.playerCode)]) %}
-                    {% set attempt_stamp %}<span class="post-stamp"><time datetime="{{ result_date_machine(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) }}" title="{{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision, 'medium') }}">{{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision, 'compact') }}</time><span class="pr-attempt-number" title="{{ 'puzzle_result.attempt_number'|trans({'%number%': attempts_count - loop.index0}) }}">#{{ attempts_count - loop.index0 }}</span></span>{% endset %}
                     {#- Comments (FEED_COMMENTS, phase-4-comments.md): the opened attempt's bubble jumps to its thread below the
                         attempts, another attempt's opens its own detail - only once it has comments the viewer is shown -#}
                     {% set rc_attempt = (comment_summaries|default({}))[attempt.timeId|lower]|default(null) %}
@@ -170,9 +166,7 @@
                         story: is_focus and rx_reactable and viewer_id is not null and attempt.trackedByPlayerId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld,
                         puzzle_name: result.puzzleName,
                         in_modal: result_in_modal|default(false),
-                        edit_url: is_focus and attempt.isEditableBy(viewer_id) ? path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) : null,
-                        edit_narrow: true,
-                        stamp: attempt_stamp,
+                        edit_url: edit_in_footer ? path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) : null,
                     }) }}
                     {% if rx_shown %}<turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>{% endif %}
                 {% endif %}

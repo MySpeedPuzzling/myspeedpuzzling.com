@@ -8,7 +8,6 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -23,7 +22,6 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class AnalyticsStudioLinksTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
@@ -32,13 +30,6 @@ final class AnalyticsStudioLinksTest extends WebTestCase
     private const string DISPLAYS = '/en/manage-displays/' . self::EVENT;
     private const string ONLINE_EVENT = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string CONTROL_ROOM = '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control';
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testTheDisplaysPageLinksEverySluggedRound(): void
     {
@@ -76,7 +67,6 @@ final class AnalyticsStudioLinksTest extends WebTestCase
 
     public function testTheControlRoomLinksTheRoundsStudio(): void
     {
-        $this->overrideFeatureFlagEnv('ONLINE_ROUNDS_FOR_ORGANISERS', true);
         $browser = $this->browser();
         $this->database()->executeStatement(
             'INSERT INTO competition_maintainer (competition_id, player_id) VALUES (:competition, :player) ON CONFLICT DO NOTHING',

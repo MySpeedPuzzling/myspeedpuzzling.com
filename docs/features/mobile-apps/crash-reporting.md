@@ -107,8 +107,10 @@ else), Sentry Android Gradle plugin 6.28.0.
 - `ReportScrubber.kt`: the one sanitizer (pure Kotlin). A path template keeps only lowercase words joined by `-` / `_`;
   every other segment becomes `:id`. Scheme, host, port, user info, query and fragment always go. Free text: e-mail
   addresses → `[email]`, `token=` / `ticket=` / `return=` / `code=` … values → `:id`, every URL and bare path → its
-  template, UUIDs, runs of 20+ token characters with a digit (also push tokens), and numbers of 7+ digits → `:id`.
-  If anything throws, it answers `[scrubbed]`.
+  template (also a host without a scheme before a path, `myspeedpuzzling.com/en/…`), a percent-encoded URL goes
+  whole, UUIDs, runs of 20+ token characters with a digit (also push tokens), and numbers of 6+ digits (sign-in codes)
+  → `:id`. A short whole number after a key stays (`errorCode=-6`, `Code=-1001` are error codes). Map keys are
+  scrubbed like values. If anything throws, it answers `[scrubbed]`.
 - `ShellTrail.kt`: the shell's breadcrumbs (`app.visit`, `app.tab`, `app.sheet`, `app.bridge`, `app.webview`):
   - visits are proposed (`RouteWhenReady.kt`, with the action and the decision), dropped (no navigation graph),
     started, cold boot started, rendered, completed, failed (kind + status; `MspWebFragments.kt`,
@@ -193,4 +195,96 @@ adb shell am start -n com.myspeedpuzzling.app/com.myspeedpuzzling.app.MainActivi
   letters-only secret into a path.
 
 ### iOS
-(pending)
+Built 2026-12-09 (#708 PR). Sentry SDK **9.36.1** (`sentry-cocoa`, SwiftPM product `Sentry`, static; `ios/project.yml`).
+
+**Files** (`ios/MySpeedPuzzling/`):
+- `CrashReporting.swift` - `start()` is the first line of `AppDelegate.didFinishLaunching`. Starts only with a DSN
+  (`MSPSentryDSN` in Info.plist ← `MSP_SENTRY_DSN`: set in `Config/Release.xcconfig`, empty in `Debug.xcconfig`) and
+  never while hosting unit tests. Environment from `Environment.baseURL`: `production` / `sandbox` / `development`
+  (anything else, e.g. the local stack). Release = SDK default. Tags `app.platform=ios`, `app.build`.
+  Options: crash handler, app hangs (2 s), watchdog terminations (which is how the SDK reports OOM on iOS), auto
+  sessions on; **`enableSwizzling = false`** (so no network/touch/screen breadcrumbs, no failed-request events, no
+  automatic spans - page titles carry player names), plus network breadcrumbs, failed requests, network tracking,
+  performance tracing, UIViewController/user-interaction/file/CoreData tracing explicitly off, `tracesSampleRate` nil,
+  no screenshot, no view hierarchy, replay rates 0, `sendDefaultPii` off, `maxBreadcrumbs` 150. `beforeBreadcrumb` and
+  `beforeSend` run every crumb and event through the sanitizer; `beforeSend` also drops `request` and `serverName` and
+  keeps only `user.id` (the SDK's installation id) plus an empty `user.geo` - Sentry looks a city up from the
+  connection IP unless the event brings a geo of its own (`CrashReporting.noLocation`). Not on the scope: a user there
+  stops the SDK from adding its installation id (tried - events came without a user). Also: `BridgeTrail` (bridge component + event, a page's `connect`s
+  coalesced into one crumb), `webContentProcessTerminated`, `reportStuckScreen`.
+- `DiagnosticsScrubber.swift` - the sanitizer (pure). A URL or path → path template: no scheme/host/query/fragment; a
+  segment survives only as a lowercase word (`a-z`, `-`, `_`, `.`, ≤ 40 chars, a single word ≤ 20, not a hex run),
+  anything else is `:id` (so the custom scheme's `com.myspeedpuzzling.app:/native-auth?token=…` → `/native-auth`,
+  `/native/browser/t/<ticket>` → `/native/browser/t/:id`, `/g/LXTXPK` → `/g/:id`, Japanese paths → `:id`). In free text
+  also e-mails → `[email]`, UUIDs, long tokens (APNs) and numbers of 6+ digits (sign-in codes) → `:id`,
+  `token=`/`ticket=`/`code=`/`pwd=`/`sig=`… values → `:id` (a short whole number stays: `Code=-1001` is an error
+  code), a host without a scheme before a path goes, a percent-encoded URL goes whole, dictionary keys are scrubbed
+  like values - the same rules as Android's `ReportScrubber`. Idempotent. Network breadcrumb categories are dropped.
+- `StuckScreen.swift` - the watchdog: `StuckScreenClock` (pure) + `StuckScreenWatch` (1 s timer, owned by each
+  `MspWebViewController`). Counts while the screen is in the window, top of its stack, nothing presented over that stack,
+  app active; at most 2 s per tick (a suspended app adds nothing). Ended for good by `visitableDidRender` or the error
+  screen. The event: message `Screen stuck without a page`, warning, fingerprint `["screen-stuck", <template>]`, tags
+  `screen.path` / `screen.visit` / `screen.web_view_attached`, context `stuck_screen` (path, `visit` = `proposed` -
+  never started - or `started`, seconds waited, web view attached, the web view's own path, `document.readyState` if the
+  page answers within 1 s, `in_sheet`). A sheet's own screen counts (it is in front); the screen under it does not.
+  Hotwire's session ready state is private in 1.3.1 - `document.readyState` stands for it.
+- `WebProcessWatch.swift` + `MspWebView.navigationDelegate` (TabBar.swift) - a proxy in front of Hotwire's navigation
+  delegate (Session / ColdBootVisit) reports `webViewWebContentProcessDidTerminate` (a breadcrumb per web view; one
+  warning event `Web content process terminated` per burst within 1 s - iOS ends several tabs' processes at once -
+  with `count`, `paths`, fingerprint `["webview-process-terminated"]`, tag `app.in_foreground`) and passes it on, so
+  Hotwire's own reload still runs. Only where Hotwire's delegate handles the termination (Session): during a cold boot
+  (ColdBootVisit has no handler) WebKit reloads by itself and nothing is reported. Background terminations are sent
+  too (tagged `app.in_foreground=no`) - filter or drop them in Sentry if they turn out to be noise. Reading
+  `navigationDelegate` back returns Hotwire's delegate (ColdBootVisit compares it).
+- Breadcrumbs from the shell (category: message, path template in `data.path`): `visit` proposed
+  (`SceneController.handle`, with context/presentation), started (`showVisitableActivityIndicator` - Hotwire skips it for
+  a cached snapshot or a page refresh), rendered (`visitableDidRender`), completed (`requestDidFinish` = the visit's
+  request finished), failed (`visitableDidFailRequest`, `error` kind + `status`); `tab` selected / started over;
+  `sheet` opened / closed (a sheet's root screen); `bridge` (FrameGuard's `OwnPageOnlyHandler`, the one place every
+  bridge message passes); `webview`; `watchdog`. The SDK adds app lifecycle, connectivity and memory warnings.
+- `PrivacyInfo.xcprivacy` - Crash Data (not linked, not tracking, app functionality) + the SDK's required-reason APIs
+  (system boot time 35F9.1, file timestamp C617.1; UserDefaults was already there). The SDK's own manifest also ships
+  in `Frameworks/Sentry.framework`.
+- Tests: `DiagnosticsScrubberTests`, `StuckScreenTests`, `CrashReportingTests` (event scrubbing with Sentry's own types).
+- CI: `ios.yml` TestFlight job, step "Upload dSYMs to Sentry" after the App Store Connect upload - sentry-cli 3.8.4
+  (sha256-pinned) `debug-files upload --org speedpuzzling --project ios --type dsym <archive>/dSYMs`; without the
+  `SENTRY_AUTH_TOKEN` secret it warns and passes.
+
+**How to send a test event**: the launch argument `-MSPSentrySelfTest crash` crashes the app 5 s after launch (the report
+goes out on the next launch); `-MSPSentrySelfTest hang` blocks the main thread for 4 s instead. It is compiled only into Debug or a build with `MSP_SENTRY_SELFTEST` on the command line,
+never into a shipped build:
+```bash
+cd ios && xcodebuild -project MySpeedPuzzling.xcodeproj -scheme MySpeedPuzzling -configuration Release \
+  -destination "id=<simulator>" -derivedDataPath build/rel CODE_SIGNING_ALLOWED=NO \
+  'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MSP_SENTRY_SELFTEST' build
+xcrun simctl install <simulator> build/rel/Build/Products/Release-iphonesimulator/MySpeedPuzzling.app
+xcrun simctl launch <simulator> com.myspeedpuzzling.app -MSPSentrySelfTest crash   # crashes after 5 s
+xcrun simctl launch <simulator> com.myspeedpuzzling.app                            # sends it
+```
+Launch with `simctl`, not from Xcode: an attached debugger swallows the crash and turns off hang tracking. A Debug
+build sends with `MSP_SENTRY_DSN = https:/$()/…` (the iOS DSN) in `Config/Local.xcconfig`.
+
+**Verified 2026-12-09** (simulator, iPhone 17, iOS 26.1, Release builds launched with `simctl` / an uncommitted
+XCUITest walk):
+- Unit tests + UI smoke as in CI: 183 unit tests pass (StoreKitBillingTests skipped as in CI).
+- Test crash (`IOS-1`): arrived on the next launch as `EXC_BAD_ACCESS`, release `com.myspeedpuzzling.app@1.0.0+<build>`,
+  `production` against myspeedpuzzling.com and `sandbox` against sandbox.myspeedpuzzling.com, tags `app.platform` /
+  `app.build`, user = the SDK's installation id only (no e-mail, name, IP), breadcrumbs = path templates only. The
+  event's `app_id` equals the local dSYM's UUID (`dwarfdump --uuid`): symbolicatable once the TestFlight job uploads
+  the dSYMs (no frames are symbolicated without them).
+- Stuck screen (`IOS-2`): a local proxy in front of the Docker stack that never answers `/native/tab/community`
+  (Release build with `MSP_BASE_URL` set to it - local only). The preloaded hidden Community tab stayed silent for 20 s;
+  shown, it reported 15 s later: `screen.path=/native/tab/community`, `visit=started`, web view attached, fingerprint
+  `screen-stuck` + path.
+- Web content process terminated (`IOS-3`): the app's WebContent processes killed - one event for the burst (4 web
+  views: `count` + `paths`), a breadcrumb each, and Hotwire's reload still rendered the page in front.
+- App hang (`IOS-4`): `-MSPSentrySelfTest hang` - "App Hang Fully Blocked", 4.4-5.2 s.
+- Silent in a normal session: tab switches (incl. the preloaded tabs), push + back, the sign-in sheet (`sheet opened` /
+  `sheet closed` crumbs), each screen up ≥ 18 s - no event.
+- Not verified: watchdog / out-of-memory terminations (need a device and real memory pressure), the background pause
+  of the watchdog end to end (unit test only), `tab started over` (needs a signed-in account), the dSYM upload (needs
+  the `SENTRY_AUTH_TOKEN` secret in the TestFlight job - never ran).
+- No location (`IOS-4` hang, `IOS-1` crash from the previous run, build 9008): `user.id` = the installation id,
+  `user.ip` and `user.geo` null.
+- Open, seen on the events: Sentry's server-side scrubber shows the bridge crumb `connect auth-state` as `[Filtered]`
+  (the word "auth").

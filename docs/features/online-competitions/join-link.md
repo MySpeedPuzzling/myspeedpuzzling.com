@@ -1,0 +1,151 @@
+# Join link, simple timer, pairs & teams online, the puzzle at GO
+
+**Status:** contract, 2026-12-09 - binding for every stream below. Plan page with the screens: the private artifact
+"Online Join Link Plan". Asked for by an organiser of national virtual events (one shared link, guests or MSP accounts,
+solo / pair / team of up to four, one remote clock, a tap records the time, export, the puzzle hidden until GO).
+
+**The hard rule:** nothing that exists changes behaviour unless an organiser switches the new setting on. Additive
+migration only, defaults reproduce today, characterisation tests pin today first (stream F) and stay unchanged.
+
+## 1. Jan's decisions (2026-12-09)
+
+| # | Decision |
+|---|---|
+| D1 | **No feature flag, everyone from day 1.** `ONLINE_ROUNDS_FOR_ORGANISERS`, `OnlineRoundsFeature` and the flag half of `ONLINE_ROUNDS_MANAGE` go: managing online timing = `COMPETITION_EDIT` (the voter may stay as a thin alias or go - stream F decides by the smaller diff). Scheduled start ("Start in 10 s", "Start at") for every organiser. `feature_flags.md` entry removed and listed under "Retired". |
+| D2 | **Wizard:** an online event's Extras step gets an "Online timing" row (off by default; switched on: how people take part, anyone with the link can join). The "Get ready" checklist gets a join link row and a test-run tip. In-person events unchanged. |
+| D3 | **Default mode for a newly enabled round = simple timer** (`camera_mode = none`). Camera mode stays one tap away, marked **beta** with one line on what it needs (a phone stand, light). Rounds enabled before this ship keep `required`. |
+| D4 | **Times recorded automatically:** on by default when the camera is not used, off by default with the camera. A Finished tap becomes the official result once its 10 s undo window has passed. The organiser can correct any time. |
+| D5 | **Teammates - both ways:** typed names (each guest member gets a claim link to share), and a signed-in joiner may pick partners from their co-puzzlers - the pick only **sends a request**; the member stays a plain name until the picked player accepts. Nobody is linked without saying yes (the consent rule of `GuestLinkRequest`). |
+| D6 | **Joining closes when the round's stopwatch starts**; the organiser can switch it to "until the round ends". |
+| D7 | **E-mail optional** on the join form; stored in the organiser-private `CompetitionParticipant.email`; if given, the personal link is mailed. |
+| D8 | **Camera mode with a pair/team:** the person holding the phone consents for everyone at the table; the text says so. The simple timer needs no photo consent. |
+
+UI bar (Jan): modern, clean, compact, great UX on a phone first; three platforms (web, iOS app, Android app) per
+CLAUDE.md. Online page styles stay in their own Encore entries (`compete`, `online_rounds`, a new one for the join page
+if needed - never `app.scss`).
+
+## 2. Data model (one generated migration, additive)
+
+| Table | Column | Type / default | Meaning |
+|---|---|---|---|
+| `competition` | `online_join_token` | varchar, nullable, unique | the shareable secret (`OnlineToken` format); null = no join link |
+| `competition` | `online_join_token_created_at` | timestamp, nullable | |
+| `online_round` | `join_open` | bool, default false | the join page offers this round |
+| `online_round` | `join_closes` | varchar enum `at_start` / `round_end`, default `at_start` | D6 |
+| `online_round` | `camera_mode` | varchar enum `required` / `none`, default `required` | `none` = simple timer (D3: new enables write `none`) |
+| `online_round` | `confirmation` | varchar enum `review` / `automatic`, default `review` | D4 |
+| `competition_team` | `online_captain_round_id` | FK `competition_participant_round`, nullable, ON DELETE SET NULL | the member row that holds the team's `online_entry` |
+| `online_entry` | `auto_confirmed_at` | timestamp, nullable | the review shows "recorded automatically" |
+| `competition_join_invite` (new) | id, participant_round (member row), invited_player, invited_by_player, created_at, answered_at, answer (`accepted`/`declined`) | | D5 co-puzzler picks |
+
+Enum values added to string columns (no DB change): `ParticipantSource::JoinLink` (`join_link`),
+`ParticipantLinkMethod::JoinLink` (`join_link`, the joiner) and `::JoinInvite` (`join_invite`, an accepted pick).
+
+## 3. Behaviour
+
+### 3.1 Simple timer (`camera_mode = none`)
+- No camera step, no frame grabber, no periodic photos, no finish burst, no media uploads, detection forced `off`,
+  video/see-each-other/studio forced off and hidden in the settings form. `readiness()`: `canBeReady = clockOk`.
+- The welcome screen keeps a short consent-free intro (what happens, keep the page open); no photo consent.
+- Finished + the existing 10 s "I tapped by mistake" undo + time-up pieces question unchanged.
+- `OnlineParticipantSettings` gains `camera` and `autoConfirm`; `settingsHash` covers them (open pages update live via
+  the existing `online.settings` push). The mode is locked once the clock leaves `waiting` (like detection).
+
+### 3.2 Automatic confirmation (`confirmation = automatic`)
+- `RecordOnlineEntryEventsHandler`, on a newly stored `finish.button` or `timeup.pieces`, dispatches
+  `AutoConfirmOnlineFinish {entryId}` with a `DelayStamp` of 12 s on the async transport (verify the transport supports
+  delay - doctrine/redis both do).
+- Its handler (under `CompetitionParticipantsLock`) re-reads: round still `automatic`; the entry has no confirmed
+  result; the round entry (participant round or team) has **no result at all** (an organiser's result always wins);
+  the last tap is not undone. Then the same code path as `ConfirmOnlineResultHandler` (source `button`, the tapped
+  moment; for time-up the reported pieces), sets `online_entry.auto_confirmed_at`. Idempotent.
+- Safety net: when the round's clock ends (stop or time limit passed), pending taps are confirmed the same way
+  (`AutoConfirmOnlineRound {roundId}` dispatched by the stop handler and by a time-limit sweep - stream A picks the
+  cheapest reliable trigger).
+- Participant page: "Your time is recorded" (not "being verified") once confirmed; live results of the round are the
+  existing round results page.
+- Review page: auto rows marked; correcting = the existing confirm of another moment / editing the result.
+
+### 3.3 Pairs and teams online
+- `OnlineTimingAvailability`: `NotSolo` removed (`InPersonEvent`, `PickFormat` stay).
+- One `online_entry` per team, keyed by the captain's member row (`online_captain_round_id`: the joiner; for teams the
+  organiser added, the first member who opens a link). Every member's personal link resolves to the team's entry; one
+  device at a time through the existing `activeDeviceId` takeover.
+- `ConfirmOnlineResultHandler` (and auto confirm) write `RoundEntryRef team:<id>` in duo/team rounds.
+- State JSON gains `team {id, name, members[{name}]}|null`; the top bar shows the team's display name
+  (`RoundResultEntry::displayName()` rules); control room, review, accuracy rows are per team.
+- Camera consent text for a team (D8). Members' privacy: a member linked to a private/blocked player is shown like
+  everywhere else (`PrivateProfileAccess`, `HiddenPlayers`) on every new surface.
+
+### 3.4 The join link
+- **Organiser:** "Join link" card on the Online timing page (and the wizard row): switch "Anyone with the link can
+  join" (creates the token on first use), copy, QR, regenerate (old link dead at once), per round `join_open` and
+  `join_closes`. Joiners appear live on the participants sheet as normal rows (source `join_link`).
+- **Routes:** `GET /join/{token}` (locale-free, 302 like `compete_link`) → `online_join_page`
+  `/{_locale}/join/{token}` (translated paths) GET + POST. `noindex`, `no-store`, token redacted in logs/Sentry like
+  `compete_*`, own rate limiters (per IP, per event), Turnstile (`TurnstileVerifier`) for guests only. Works for draft
+  events (the token is the right, as with personal links); the public event page never shows the join link.
+- **Form (one screen):** round chooser when several rounds are open (each labelled Solo / Pair / Team of N); signed in
+  = "You" chip (no name field); guest = name; partners: name fields (pair 1, team `teamSize - 1`, the last ones
+  optional down to 2 people) with a co-puzzler picker for signed-in joiners (D5, `GetCoPuzzlers`, blocked players
+  never offered); optional team name; country (prefilled from the player / Accept-Language); optional e-mail (D7);
+  Turnstile.
+- **`JoinOnlineRound`** {competitionId, roundId, joinToken, playerId|null, members[{name, country, pickedPlayerId|null}],
+  teamName|null, email|null, knownParticipantToken|null} - handler under `CompetitionParticipantsLock`, every check
+  before the first change (rolled-back-handler rule):
+  1. token matches, event online, round has `join_open`, clock `waiting`/`scheduled` (or not ended with `round_end`);
+  2. member count fits the category (pair = 2 incl. the joiner, team = 2..teamSize or 2..20 when unset); names
+     non-empty, ≤ 255, trimmed; no picked player twice; a picked player not blocked either way;
+  3. capacity / waitlist of a registration-managed event (existing `JoinCompetitionHandler` rules);
+  4. signed in: `CompetitionSelfJoin::takeOwnRow()` (+ `ParticipantLinkMethod::JoinLink`); guest: the participant
+     behind `knownParticipantToken` (same browser, same event) or a new `CompetitionParticipant` (source `join_link`);
+     the joiner already entered in this round → refuse `already_joined` (the page shows their link instead);
+  5. `CompetitionParticipantRound` rows, a `CompetitionTeam` (name, captain = the joiner's row) for duo/team,
+     `onlineToken` for the joiner (`OnlinePersonalLinks`), `claimToken` for every guest member, a
+     `competition_join_invite` + notification per picked player;
+  6. e-mail stored and the link mailed after commit.
+- **After joining:** "You're in" - the personal link (button + QR), saved in the browser (cookie scoped to the join
+  path, holds the participant token for step 4), mailed if an e-mail was given; for each guest member a claim link
+  with Copy/Share; for each pick "Request sent to X".
+- **Accepting a pick:** notification → page → Accept links the picked player to that member row
+  (`ParticipantLinkMethod::JoinInvite`, the player's other rows at this event released by `CompetitionSelfJoin`'s
+  rules) / Decline leaves the name. Declined and unanswered invites change nothing.
+- **Results to profiles:** unchanged - after publishing, linked members get the existing notification with
+  "Add to my profile" pre-filled as a pair/team time.
+
+### 3.5 The puzzle at GO
+- `OnlineRoundState` adds `puzzle {name, brand, pieces, imageUrl}|null`, filled **only** when `RoundPuzzlesVisibleNow`
+  shows the round's single puzzle to the public; the piece-count rule of today stays. `stateHash()` includes whether
+  the puzzle is shown, so phones refetch at the reveal (they already refetch right after the start; the stopwatch
+  topic's `puzzlesRevealed` push triggers it too).
+- Waiting screen: a hatched placeholder "Revealed at GO" when hidden, the picture when public. Running: name + picture
+  above the clock, compact.
+- `SecretPuzzleRoutesTest` / reveal tests cover the state endpoint: no name, image URL or code before the reveal.
+
+### 3.6 Wizard and checklist (D2)
+- Extras row "Online timing" only for an online event with rounds: off by default; on → "How people take part"
+  (Simple timer / Camera on the puzzle - beta), "Anyone with the link can join" (on by default once timing is on),
+  written through `SaveEventWizardExtras` in its one transaction via `EnableOnlineRound` + the new settings / join
+  messages. Already enabled → "added - Manage".
+- Get ready: "Join link - share it" row (copy, x joined) when the join link is on; "Do a test run" tip.
+
+## 4. Streams (orchestrated, one worktree + agent each, `bin/worktree` gates, a read-only review per stream)
+
+| Stream | Contents | Depends on |
+|---|---|---|
+| F | flag removal (D1); entity fields + enums + the generated migration; characterisation tests of today (state JSON per mode, solo confirm, stopwatch, link generation, availability) | - |
+| A | simple timer + automatic confirmation (solo) | F |
+| B | pairs & teams online (organiser-added teams) | F |
+| D | puzzle at GO | F |
+| C | join link + co-puzzler invites + e-mail | F, B |
+| W | wizard Extras row + Get ready rows | A, C |
+| T | texts in 6 locales (one translator agent per locale), plural tests | A-W |
+| V | browser walk on dev, sandbox demo (3 phones), Jan's real-phone pass; docs (README, STATUS, rules, TODO) | all |
+
+## 5. Guards every stream keeps
+- Messages + handlers for every write, no flush in repositories, plain repositories, `Uuid::uuid7()`.
+- New public surfaces (join page, state additions) into `DraftCanaryTest`, `ParticipantNamesCanaryTest`,
+  `HtmlEscapingCanaryTest` (team and member names), `SecretPuzzleRoutesTest`, `BlocklistCanaryTest` /
+  `PrivateProfileCanaryTest` where players are listed.
+- Full-page POSTs redirect or answer 422; the join form is a full page (not the modal frame).
+- Existing tests are never edited to make a change pass; F's characterisation tests stay unchanged to the end.

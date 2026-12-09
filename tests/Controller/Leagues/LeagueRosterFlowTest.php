@@ -103,6 +103,36 @@ final class LeagueRosterFlowTest extends WebTestCase
         self::assertResponseRedirects(self::IMPORT_URL, 303);
     }
 
+    /**
+     * A registration site's participant list uploaded alone: a roster - a choice per League value, the file's order, no
+     * city, state or phone on the page or in the stash.
+     */
+    public function testAParticipantListUploadedAloneIsPreviewed(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $this->upload([$this->copy('participant-list.csv')]);
+        $location = (string) $this->browser->getResponse()->headers->get('Location');
+        self::assertMatchesRegularExpression('#^' . self::IMPORT_URL . '/[0-9a-f]{32}$#', $location);
+
+        $crawler = $this->browser->request('GET', $location);
+        $this->assertResponseIsSuccessful();
+        $page = $crawler->filter('main')->text();
+        self::assertStringNotContainsString('league_roster.', $page, 'Untranslated key');
+        self::assertStringContainsString('participant list', $crawler->filter('[data-roster-files]')->text());
+        self::assertCount(4, $crawler->filter('[data-roster-team]'));
+        self::assertStringContainsString('Avery Example', $crawler->filter('[data-roster-team]')->first()->text());
+
+        foreach (['Monday - Team of 2-Open Competitive Division', 'Tuesdays - Team of 2- Development Division', 'Tuesdays - Team of 2 Open Competitive Division'] as $league) {
+            self::assertCount(1, $crawler->filter('#league-roster-choices select[name="tickets[' . ColumnMapping::ticketKey($league) . '][division]"]'), $league);
+        }
+
+        foreach (['555-02', 'Springfield', 'Illinois'] as $never) {
+            self::assertStringNotContainsString($never, $page);
+        }
+        $this->assertStashHoldsNo(['555-02', 'Springfield', 'Shelbyville', 'Illinois', 'Wisconsin', 'Cell Phone']);
+    }
+
     public function testAFileNobodyRecognisesIsAnsweredOnThePage(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);

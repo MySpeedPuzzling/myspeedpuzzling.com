@@ -2,14 +2,14 @@
     A result footer's share (docs/features/home-feed/phase-3-reactions-share.md "The post's footer"): for everybody a link
     to the result (the system share sheet, the apps' share bridge, else the link is copied - share_link_controller.js);
     the tracker of a public result gets a small menu instead: "Story image" (the story card - the share page on the
-    web, the share bridge with the image in the apps) and "Share link". The platform's own glyph: iOS's box-and-arrow,
-    the three-node share elsewhere.
+    web, the share bridge with the image in the apps) and "Share link". The box with the arrow up on every platform.
 
     Inputs: time_id, puzzle_name, story (bool: the viewer may share the story image), in_modal (bool: the story share page
     opens over the result detail's modal - its Back returns there)
 #}
 {%- set tid = time_id|lower -%}
-{%- set share_icon = is_ios() ? 'box-arrow-up' : 'share' -%}
+{#- The box with the arrow up on every platform (Jan 2026-12-09: "use the rectangle with arrow") -#}
+{%- set share_icon = 'box-arrow-up' -%}
 {%- set share_url = url('puzzle_result_detail', {timeId: tid}) -%}
 {%- if story -%}
     <div class="dropdown post-share-menu hf-above">

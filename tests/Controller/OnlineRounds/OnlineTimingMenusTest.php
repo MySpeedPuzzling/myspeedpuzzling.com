@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TestingViewer;
@@ -26,25 +25,16 @@ use Twig\Environment;
  * Where an organiser finds online timing (docs/features/online-competitions/, stream C1): "Online timing" in an online
  * event's ⋯ menu (events/_manage_items.html.twig, to the personal links page with its rounds) and "Online timing" +
  * "Personal links" among the round tools of a round that uses it (official_results/_round_tool_links.html.twig) - only
- * for whom the feature is on, without a statement where nothing is offered, nothing for any other event or round.
+ * for the event's organisers (COMPETITION_EDIT), nothing for any other event or round.
  */
 final class OnlineTimingMenusTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
     use QueryCountAssertions;
 
-    private const string FLAG = 'ONLINE_ROUNDS_FOR_ORGANISERS';
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string ROUND_WITHOUT = '018d0050-0000-0000-0000-0000000001d1';
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testTheMenuOfAnOnlineEventLeadsToOnlineTiming(): void
     {
@@ -65,43 +55,40 @@ final class OnlineTimingMenusTest extends WebTestCase
         self::assertNull($this->menuLink($crawler, 'Online timing'));
     }
 
-    public function testAnOrganiserSeesItOnlyWhileTheFlagIsOn(): void
+    public function testAnOrganiserSeesItAndAPlayerWithoutCompetitionEditDoesNot(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, false);
         $browser = self::createClient();
         $this->connection($browser)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => self::ORGANISER]);
         TestingLogin::asPlayer($browser, self::ORGANISER);
 
         $crawler = $browser->request('GET', '/en/event-actions/competition/' . self::COMPETITION, server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
         self::assertResponseIsSuccessful();
-        self::assertNull($this->menuLink($crawler, 'Online timing'));
-
-        self::ensureKernelShutdown();
-        $this->overrideFeatureFlagEnv(self::FLAG, true);
-        $browser = self::createClient();
-        TestingLogin::asPlayer($browser, self::ORGANISER);
-
-        $crawler = $browser->request('GET', '/en/event-actions/competition/' . self::COMPETITION, server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
         self::assertNotNull($this->menuLink($crawler, 'Online timing'));
+
+        // Olivia's player - a participant, no organiser
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/event-actions/competition/' . self::COMPETITION, server: ['HTTP_TURBO_FRAME' => 'event-manage-menu']);
+        self::assertNull($this->menuLink($crawler, 'Online timing'));
     }
 
     /**
-     * "You organize" lists every item's actions inline - the entry rides on the permissions every item asks anyway
+     * "You organize" lists every item's actions inline - the entry rides on the permissions every item asks anyway: the
+     * page runs the same statements whether the event is online (the entry offered) or not
      */
     public function testYouOrganizeOffersItWithoutAStatementPerItem(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, false);
         $browser = self::createClient();
         $this->connection($browser)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => self::ORGANISER]);
+        $this->connection($browser)->executeStatement('UPDATE competition SET is_online = false WHERE id = :id', ['id' => self::COMPETITION]);
         TestingLogin::asPlayer($browser, self::ORGANISER);
         $browser->request('GET', '/en/you-organize');
         $this->startCountingQueries($browser);
         $crawler = $browser->request('GET', '/en/you-organize');
-        $flagOff = $this->queryCount($browser);
+        $notOffered = $this->queryCount($browser);
         self::assertCount(0, $crawler->filter('a[href^="/en/online-competitions/"]'));
 
+        $this->connection($browser)->executeStatement('UPDATE competition SET is_online = true WHERE id = :id', ['id' => self::COMPETITION]);
         self::ensureKernelShutdown();
-        $this->overrideFeatureFlagEnv(self::FLAG, true);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, self::ORGANISER);
         $browser->request('GET', '/en/you-organize');
@@ -109,7 +96,7 @@ final class OnlineTimingMenusTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/you-organize');
 
         self::assertCount(1, $crawler->filter('a[href^="/en/online-competitions/' . self::COMPETITION . '/links"]'));
-        self::assertSame($flagOff, $this->queryCount($browser), implode("\n", $this->executedSql($browser)));
+        self::assertSame($notOffered, $this->queryCount($browser), implode("\n", $this->executedSql($browser)));
     }
 
     public function testARoundUsingOnlineTimingGetsItsTools(): void
@@ -136,17 +123,36 @@ final class OnlineTimingMenusTest extends WebTestCase
         self::assertArrayNotHasKey('online', $this->roundTools(OfficialResultsFixture::ROUND_GROUP_A, false));
     }
 
-    public function testAViewerTheFeatureIsOffForGetsNoToolsAndCostsNoStatement(): void
+    public function testAViewerWithoutCompetitionEditGetsNoTools(): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, false);
         self::bootKernel();
-        self::getContainer()->get(Connection::class)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => self::ORGANISER]);
+        // The Results Cup's organiser - not an organiser of the Online Test Cup
         $this->viewer(self::ORGANISER);
 
-        $this->roundTools(self::ROUND, true);
-        self::assertSame(0, $this->statementsOf(fn () => $this->roundTools(self::ROUND, true)));
         self::assertArrayNotHasKey('online', $this->roundTools(self::ROUND, true));
         self::assertArrayNotHasKey('online-links', $this->roundTools(self::ROUND, true));
+    }
+
+    /**
+     * Before the flag was retired a viewer it was off for cost no statement; now a signed-in viewer costs two per page
+     * (the event's rounds, the COMPETITION_EDIT check - both read once, D1), a guest still costs none.
+     */
+    public function testWhatAViewerWithoutCompetitionEditCosts(): void
+    {
+        self::bootKernel();
+        $request = Request::create('/en/manage-event-rounds/x');
+        $request->setLocale('en');
+        self::getContainer()->get(RequestStack::class)->push($request);
+
+        self::assertSame(0, $this->statementsOf(fn () => $this->roundTools(self::ROUND, true)));
+
+        $this->viewer(self::ORGANISER);
+        self::getContainer()->get(RetrieveLoggedUserProfile::class)->getProfile();
+
+        self::assertSame(2, $this->statementsOf(function (): void {
+            $this->roundTools(self::ROUND, true);
+            $this->roundTools(self::ROUND, true);
+        }));
     }
 
     public function testTheRoundsOfAnEventAreReadOnceForAllItsRounds(): void

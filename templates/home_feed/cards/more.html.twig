@@ -1,7 +1,7 @@
 {# "23 more finishes · 18:00-19:00": every other finish of the hour (D-singletons) - a weak finish never gets a card of its
    own; expands in place to compact rows #}
 {% set fastest = card.fastest %}
-{% set zone = logged_user.profile and logged_user.profile.timezone ? logged_user.profile.timezone : 'UTC' %}
+{% set zone = home_feed_zone() %}
 <article class="hf-card hf-card-more" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ card.at|date('U') }}">
     <details class="hf-expand">
         <summary class="hf-more-summary">

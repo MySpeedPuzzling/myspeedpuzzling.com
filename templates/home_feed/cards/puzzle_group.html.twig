@@ -2,7 +2,7 @@
    counts 2, D21); expands in place (a <details>: the apps' morph keeps it open) #}
 {% set row = card.rows|first %}
 {% set fastest = card.fastest %}
-{% set zone = logged_user.profile and logged_user.profile.timezone ? logged_user.profile.timezone : 'UTC' %}
+{% set zone = home_feed_zone() %}
 <article class="hf-card hf-card-group" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ card.at|date('U') }}">
     <div class="hf-group-top">
         <a class="hf-puzzle-image hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">

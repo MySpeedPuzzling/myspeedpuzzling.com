@@ -29,16 +29,29 @@
         </span>
     {%- endfor -%}
 </h1>
+{#- Each tile IS its jigsaw piece: an SVG of its cell plus a margin for the knobs (JigsawGeometry: the tabs bulge at
+    most 26 of the cell's 100), clipped by puzzled_cell() - its own picture or colour fills its tabs, which reach into
+    the neighbour's blanks. The same grid (seed 11) as the seams drawn over it once the pieces have landed. -#}
 <div class="pz-mos" aria-hidden="true">
     {%- for n in 0..11 -%}
+        {%- set c = n % 4 -%}
+        {%- set r = n // 4 -%}
+        {%- set x = c * 100 - 30 -%}
+        {%- set y = r * 100 - 30 -%}
         {%- set fly = '--i:' ~ n ~ ';--fx:' ~ ((n * 37 % 17 - 8) * 10) ~ 'cqw;--fy:' ~ ((n * 53 % 13 - 3) * 14) ~ 'cqw;--fr:' ~ ((n * 29 % 11 - 5) * 14) ~ 'deg' -%}
         {%- set tile = tiles[n] ?? null -%}
-        {%- if tile is not null and tile.image is not null -%}
-            <img class="pz-tile" src="{{ tile.image|thumbnail('puzzle_small') }}" alt="" style="{{ fly }}" decoding="async"{% if n < 4 %} fetchpriority="high"{% endif %}>
-        {%- else -%}
-            <span class="pz-tile" style="{{ fly }};background:{{ palette[n % palette|length] }}"></span>
-        {%- endif -%}
+        <svg class="pz-tile" viewBox="{{ x }} {{ y }} 160 160" style="{{ fly }};left:{{ x / 4 }}%;top:{{ y / 3 }}%" focusable="false">
+            <clipPath id="pz-intro-piece-{{ n }}"><path d="{{ puzzled_cell(c, r, 4, 3, 11) }}"/></clipPath>
+            <g clip-path="url(#pz-intro-piece-{{ n }})">
+                {%- if tile is not null and tile.image is not null -%}
+                    <rect x="{{ x }}" y="{{ y }}" width="160" height="160" fill="{{ palette[n % palette|length] }}"/>
+                    <image href="{{ tile.image|thumbnail('puzzle_small') }}" x="{{ x }}" y="{{ y }}" width="160" height="160" preserveAspectRatio="xMidYMid slice"/>
+                {%- else -%}
+                    <rect x="{{ x }}" y="{{ y }}" width="160" height="160" fill="{{ palette[n % palette|length] }}"/>
+                {%- endif -%}
+            </g>
+        </svg>
     {%- endfor -%}
-    <svg viewBox="0 0 400 300" preserveAspectRatio="none"><path d="{{ puzzled_grid_lines(4, 3, 11) }}" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+    <svg class="pz-mos-seams" viewBox="0 0 400 300" preserveAspectRatio="none"><path d="{{ puzzled_grid_lines(4, 3, 11) }}" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
 </div>
 <p class="pz-s">{{ 'puzzled.story.intro.start'|trans }}</p>

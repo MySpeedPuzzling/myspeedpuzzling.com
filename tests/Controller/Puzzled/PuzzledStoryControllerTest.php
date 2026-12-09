@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Puzzled;
 
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Services\Puzzled\JigsawGeometry;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -66,6 +67,7 @@ final class PuzzledStoryControllerTest extends WebTestCase
         // The guess: three "about" answers, one right
         self::assertCount(3, $crawler->filter('[data-testid="puzzled-slide-pieces"] [data-correct]'));
         self::assertCount(1, $crawler->filter('[data-testid="puzzled-slide-pieces"] [data-correct="1"]'));
+        self::assertIntroIsAJigsaw($crawler);
     }
 
     /**
@@ -167,6 +169,7 @@ final class PuzzledStoryControllerTest extends WebTestCase
         $crawler = $this->adminPreviewOf('storynone');
 
         self::assertSame(['intro', 'community', 'invite', 'share'], self::slides($crawler));
+        self::assertIntroIsAJigsaw($crawler);
         // The preview never invites anybody to add a puzzle on their behalf
         self::assertCount(0, $crawler->filter('[data-testid="puzzled-slide-invite"] a'));
     }
@@ -237,6 +240,29 @@ final class PuzzledStoryControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         return $crawler;
+    }
+
+    /**
+     * The intro's mosaic: 12 tiles, each its own jigsaw piece - clipped by its cell of the same grid as the seams
+     * (JigsawGeometry, seed 11), its box the cell plus room for the knobs - never a square with knobs drawn over it
+     */
+    private static function assertIntroIsAJigsaw(Crawler $crawler): void
+    {
+        $geometry = new JigsawGeometry();
+        $edges = $geometry->edges(4, 3, 11);
+        $tiles = $crawler->filter('[data-testid="puzzled-slide-intro"] .pz-mos svg.pz-tile');
+        self::assertCount(12, $tiles);
+
+        foreach ($tiles as $n => $tile) {
+            $piece = new Crawler($tile);
+            $c = $n % 4;
+            $r = intdiv($n, 4);
+            self::assertSame($geometry->cell($c, $r, 4, 3, $edges), $piece->filter('[id^="pz-intro-piece-"] path')->attr('d'), "tile {$n}");
+            self::assertSame(sprintf('%d %d 160 160', $c * 100 - 30, $r * 100 - 30), $piece->attr('viewBox'), "tile {$n}");
+            self::assertGreaterThan(0, $piece->filter('g[clip-path] rect, g[clip-path] image')->count(), "tile {$n}");
+        }
+
+        self::assertSame($geometry->gridLines(4, 3, $edges), $crawler->filter('[data-testid="puzzled-slide-intro"] .pz-mos-seams path')->attr('d'));
     }
 
     /**

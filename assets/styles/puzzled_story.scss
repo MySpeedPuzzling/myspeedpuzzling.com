@@ -649,19 +649,20 @@ body {
 
 .pz-mos {
     position: relative;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    aspect-ratio: 4 / 3;
     margin-top: 6cqw;
 
+    // A piece: its cell (a quarter of the width, a third of the height) plus 30 of 100 on every side for the knobs,
+    // placed by the template (left/top) - it scales with the slide, the outline is the SVG's own
     > .pz-tile {
-        display: block;
-        width: 100%;
-        aspect-ratio: 1;
-        object-fit: cover;
+        position: absolute;
+        width: 40%; // 160 of 400
+        height: 53.3333%; // 160 of 300
+        overflow: visible;
         opacity: 0;
     }
 
-    > svg {
+    > .pz-mos-seams {
         position: absolute;
         inset: 0;
         width: 100%;
@@ -675,7 +676,7 @@ body {
     animation-delay: calc(var(--i) * 70ms + .2s);
 }
 
-.pz-on .pz-mos > svg {
+.pz-on .pz-mos > .pz-mos-seams {
     animation: pz-fadein .5s 1.4s forwards;
 }
 
@@ -1475,7 +1476,7 @@ body {
     .pz-pop,
     .pz-word .pz-w span,
     .pz-mos > .pz-tile,
-    .pz-mos > svg,
+    .pz-mos > .pz-mos-seams,
     .pz-months i,
     .pz-months small,
     .pz-code i,

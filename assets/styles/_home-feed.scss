@@ -1072,7 +1072,8 @@ $hf-card-radius: .875rem;
 .hf-toasts {
     position: fixed;
     right: 1rem;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
+    // Above the phone web's tab bar too (its room includes the home indicator); the apps as before
+    bottom: max(calc(env(safe-area-inset-bottom, 0px) + 5.5rem), calc(var(--tab-bar-height, 0px) + 1rem));
     left: 1rem;
     z-index: 1090;
     display: flex;
@@ -1237,6 +1238,11 @@ $hf-card-radius: .875rem;
     padding: .75rem 0 calc(env(safe-area-inset-bottom, 0px) + .75rem);
     background: $white;
     border-top: 1px solid $gray-100;
+}
+
+// The plain page (not the modal, a sheet over the bar): above the phone web's tab bar
+main .hf-settings-actions {
+    bottom: var(--tab-bar-height, 0px);
 }
 
 .hf-settings-done {

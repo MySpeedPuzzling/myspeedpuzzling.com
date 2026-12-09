@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { Dropdown, Offcanvas } from 'bootstrap';
 import * as Turbo from '@hotwired/turbo';
+import { pageScrollY, scrollPageTo } from '../page_scroller.js';
 
 /**
  * Home's feed (docs/features/home-feed/phase-2-feed.md): infinite scroll, the chips (in place - no navigation), "↑ N new"
@@ -289,10 +290,11 @@ export default class extends Controller {
             // The list's top just under the sticky chips, without animation
             const chips = this.element.querySelector('.hf-chips-bar');
             const offset = chips ? chips.getBoundingClientRect().height : 0;
-            const top = list.getBoundingClientRect().top + window.scrollY - offset - this.headerHeight();
+            // The page's scroll wherever it scrolls (the phone web's box - page_scroller.js)
+            const top = list.getBoundingClientRect().top + pageScrollY() - offset - this.headerHeight();
 
-            if (window.scrollY > top) {
-                window.scrollTo({ top, behavior: 'instant' });
+            if (pageScrollY() > top) {
+                scrollPageTo({ top, behavior: 'instant' });
             }
         } catch (error) {
             if (error?.name !== 'AbortError') {
@@ -379,8 +381,8 @@ export default class extends Controller {
             await this.reloadList();
         } finally {
             this.hidePill();
-            const top = this.element.getBoundingClientRect().top + window.scrollY - this.headerHeight();
-            window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+            const top = this.element.getBoundingClientRect().top + pageScrollY() - this.headerHeight();
+            scrollPageTo({ top: Math.max(0, top), behavior: 'smooth' });
         }
     }
 

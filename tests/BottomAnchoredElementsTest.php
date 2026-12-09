@@ -26,6 +26,8 @@ final class BottomAnchoredElementsTest extends TestCase
         '_xp-recap.scss :: .recap-sheet' => 'the XP recap sheet (z-index 1045) - covers the bar',
         '_multiscan.scss :: .multiscan-sheet' => 'a modal sheet (z-index 1045 over its own backdrop) - covers the bar',
         '_puzzle-search.scss :: @mixin puzzle-filters-bottom-sheet' => 'the puzzle filter sheet - offcanvas z-index (1045), covers the bar',
+        '_home-feed.scss :: .hf-sheet' => 'the feed card\'s ⋯ sheet - offcanvas z-index, over its own backdrop - covers the bar',
+        '_home-feed.scss :: .hf-settings-actions' => 'Customize feed\'s actions inside the modal (a sheet over the bar); the plain page lifts them by `main .hf-settings-actions`',
         // Excluded routes and own layouts: no tab bar there
         'analytics_studio.scss :: .as-gone' => 'the analytics studio - its own layout (no site header, no tab bar)',
         'analytics_studio.scss :: .as-notice' => 'the analytics studio - its own layout',

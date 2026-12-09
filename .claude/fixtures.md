@@ -422,8 +422,9 @@ day. Its own competition, so no other fixture's rounds change. Made-up names.
 | `EVENT_CONSENT_CONNECTED`, `EVENT_READY_CONNECTED` | `consent.given` (+1 s) and `device.ready` (+5 min, payload browser + camera 1920×1080) - UUIDv7 ids, received 120 ms after their moment | no finish yet: `taps` 0, `candidates` 0 |
 | `MEDIA_EMPTY_MAT_CONNECTED` | `empty_mat` photo, primary store, key `online/<competition>/<round>/<participant>/<media>.jpg`, `image/jpeg`, 182 000 bytes declared, uploaded and verified | |
 
-PLAYER_ADMIN may manage it (`ONLINE_ROUNDS_MANAGE` - admins always); for an organiser who is no admin use the Results
-Cup (PLAYER_WITH_STRIPE) with `ONLINE_ROUNDS_FOR_ORGANISERS` on.
+PLAYER_ADMIN may manage it (`ONLINE_ROUNDS_MANAGE` = `COMPETITION_EDIT`); for an organiser who is no admin make
+PLAYER_WITH_STRIPE (the Results Cup's organiser) a `competition_maintainer` of it - without that row they are the
+"organiser without COMPETITION_EDIT" the access tests refuse.
 
 ## Tags
 

@@ -54,6 +54,23 @@ Two types of the solving-time branch (docs/features/home-feed/phase-3-reactions-
   only while still true (finisher public, time not needing verification, still faster than the reader's best among the
   times logged before the finish). "vs your 41:12" while the reader's best now is still slower.
 
+## Comments (FEED_COMMENTS, 2026-12-09)
+
+Two more types of the solving-time branch (docs/features/home-feed/phase-4-comments.md "Notifications"), written by
+`CommentNotifications` - one row per (receiver, result) and type, ever, reopened by every new comment like
+`ResultReactions`; no actor stored:
+
+- `ResultComments` - other players' comments on the reader's result (every registered owner but the commenter).
+- `ResultCommentReplies` - replies in a sub-thread the reader is part of (their top-level comment, or a reply of
+  theirs under it), only for a reader who may still open the result (`PrivateProfileAccess::sqlResultOpenTo()`, at
+  write time and in `socialRowsShown()`: a tracker gone private, an allow list changed or a block since ends them).
+- Read now with the thread's rules for the reader (`GetNotifications::commentsForReader()`): how many other people
+  wrote, and the newest comment **with its own author** (one LATERAL) - the author named only when not private to the
+  reader and no block either way, so a quote never sits under somebody else's name ("3 people commented" + the text
+  when its author is masked). A shadowed comment (its author blocked by any owner) notifies nobody.
+- Left out of list and badge while the reader does not see comments (flag, "Hide comments"), with the switches
+  `feed_settings.notify_comments` / `notify_comment_replies` off for new rows only.
+
 ## The bell's count
 
 `countUnreadForPlayer()` runs on every page a signed-in player opens (~720k times a day). It counts up to

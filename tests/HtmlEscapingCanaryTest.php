@@ -102,6 +102,47 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * Comments (docs/features/home-feed/phase-4-comments.md "Text"): the comment's text in the thread, the bell row
+     * (printed with raw - escaped by hand) and "Your comments"; the commenter's name and the puzzle's in the bell row
+     */
+    public function testCommentsInTheThreadTheBellRowAndYourComments(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            $connection->executeStatement('UPDATE player SET name = :name WHERE id = :id', ['name' => self::PAYLOAD, 'id' => PlayerFixture::PLAYER_REGULAR]);
+
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $browser->request('POST', '/en/result/' . PuzzleSolvingTimeFixture::TIME_18 . '/comments', ['_token' => 'csrf-token', 'text' => self::PAYLOAD], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+            self::assertResponseIsSuccessful();
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the comment stream answer');
+
+            $browser->request('GET', '/en/my-comments');
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'Your comments');
+
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+            $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_18);
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the thread');
+
+            // The puzzle's name only for the bell row: the result detail's picture carries it in an alt attribute
+            $connection->executeStatement(
+                'UPDATE puzzle SET name = :name WHERE id = (SELECT puzzle_id FROM puzzle_solving_time WHERE id = :time)',
+                ['name' => 'Puzzle ' . self::PAYLOAD, 'time' => PuzzleSolvingTimeFixture::TIME_18],
+            );
+            $browser->request('GET', '/en/notifications');
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('data-notification-kind="comments"', $content, 'No comments row - no canary.');
+            $this->assertEscaped($content, 'the comments bell row');
+            self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The comments row does not name its puzzle - no canary.');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
      * The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md): a puzzle's name on its
      * row (next to "N pieces", a raw translation) and its Trending tile, an event's name and place on its card
      */
@@ -128,11 +169,6 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
             $browser->request('POST', '/en/result/' . PuzzleSolvingTimeFixture::TIME_18 . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
             self::assertResponseIsSuccessful();
-            // And an old "Want it" row (before the release-2 cleanup): the row names the applause only, the want counts nowhere
-            $connection->executeStatement(
-                "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at, puzzle_id) SELECT :id, t.id, :player, 'want', " . TestClock::SQL_NOW . ', t.puzzle_id FROM puzzle_solving_time t WHERE t.id = :time',
-                ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'time' => PuzzleSolvingTimeFixture::TIME_18],
-            );
 
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
             $browser->request('GET', '/en/notifications');

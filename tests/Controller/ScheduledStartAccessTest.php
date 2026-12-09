@@ -7,23 +7,18 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The scheduled start of the round stopwatch is online timing's prototype until the test cups are done
- * (docs/features/feature_flags.md "ONLINE_ROUNDS_FOR_ORGANISERS"): "Start in 10 s", "Start at a set time" and "Cancel
- * the start" only for ONLINE_ROUNDS_MANAGE - admins, organisers while the flag is on. Start / Stop / Reset stay for every
- * organiser.
+ * The scheduled start of the round stopwatch ("Start in 10 s", "Start at a set time", "Cancel the start") is for every
+ * organiser of the event (COMPETITION_EDIT) - the flag ONLINE_ROUNDS_FOR_ORGANISERS that held it back was retired
+ * 2026-12-09 (docs/features/online-competitions/join-link.md D1). A player without COMPETITION_EDIT is refused.
  */
-final class ScheduledStartFeatureFlagTest extends WebTestCase
+final class ScheduledStartAccessTest extends WebTestCase
 {
-    use OverridesFeatureFlagEnv;
-
-    private const string FLAG = 'ONLINE_ROUNDS_FOR_ORGANISERS';
     private const string ROUND = OfficialResultsFixture::ROUND_GROUP_A;
     // The Results Cup's organiser - not an admin
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
@@ -31,53 +26,17 @@ final class ScheduledStartFeatureFlagTest extends WebTestCase
     private const string SCHEDULE = '/en/round-stopwatch/' . self::ROUND . '/schedule';
     private const string CANCEL = '/en/round-stopwatch/' . self::ROUND . '/cancel';
 
-    protected function tearDown(): void
+    public function testAnOrganiserSchedulesAndCancelsTheStart(): void
     {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
-    public function testAnOrganiserWithoutTheFlagSeesNoSchedulingActions(): void
-    {
-        $browser = $this->browser(flag: false, player: self::ORGANISER);
+        $browser = $this->browser(self::ORGANISER);
 
         $page = $browser->request('GET', self::MANAGE);
-
         self::assertResponseIsSuccessful();
-        self::assertCount(0, self::scheduling($page));
-        // Start, Stop and Reset stay
+        self::assertCount(3, self::scheduling($page), '"Start in 10 s", "Start at a set time", "Cancel the start"');
+        // Start, Stop and Reset as before
         self::assertCount(1, $page->filter('form[action="/en/start-round-stopwatch/' . self::ROUND . '"]'));
         self::assertCount(1, $page->filter('form[action="/en/stop-round-stopwatch/' . self::ROUND . '"]'));
         self::assertCount(1, $page->filter('form[action="/en/reset-round-stopwatch/' . self::ROUND . '"]'));
-    }
-
-    public function testAnOrganiserWithoutTheFlagIsRefusedOnBothRoutes(): void
-    {
-        $browser = $this->browser(flag: false, player: self::ORGANISER);
-
-        foreach ([self::SCHEDULE, self::CANCEL] as $url) {
-            $browser->request('POST', $url, ['_token' => 'csrf-token', 'countdown' => '10'], [], ['HTTP_ORIGIN' => 'http://localhost', 'HTTP_ACCEPT' => 'application/json']);
-
-            self::assertResponseStatusCodeSame(403);
-            self::assertSame('{"error":"scheduling_unavailable"}', $browser->getResponse()->getContent());
-        }
-
-        // The form of a page left open before - said, nothing changes
-        $browser->request('POST', self::SCHEDULE, ['_token' => 'csrf-token', 'countdown' => '10'], [], ['HTTP_ORIGIN' => 'http://localhost']);
-
-        self::assertResponseRedirects(self::MANAGE);
-        self::assertNull($this->stopwatchStatus());
-        $browser->followRedirect();
-        self::assertSelectorTextContains('.alert', 'not available for this event yet');
-    }
-
-    public function testTheFlagOpensTheSchedulingToTheOrganiser(): void
-    {
-        $browser = $this->browser(flag: true, player: self::ORGANISER);
-
-        $page = $browser->request('GET', self::MANAGE);
-        self::assertCount(3, self::scheduling($page), '"Start in 10 s", "Start at a set time", "Cancel the start"');
 
         $browser->request('POST', self::SCHEDULE, ['_token' => 'csrf-token', 'countdown' => '10'], [], ['HTTP_ORIGIN' => 'http://localhost']);
 
@@ -90,9 +49,9 @@ final class ScheduledStartFeatureFlagTest extends WebTestCase
         self::assertNull($this->stopwatchStatus());
     }
 
-    public function testAdminsScheduleWhileTheFlagIsOff(): void
+    public function testAdminsSchedule(): void
     {
-        $browser = $this->browser(flag: false, player: PlayerFixture::PLAYER_ADMIN);
+        $browser = $this->browser(PlayerFixture::PLAYER_ADMIN);
 
         $page = $browser->request('GET', self::MANAGE);
         self::assertCount(3, self::scheduling($page));
@@ -103,11 +62,24 @@ final class ScheduledStartFeatureFlagTest extends WebTestCase
         self::assertSame('scheduled', $this->stopwatchStatus());
     }
 
-    private function browser(bool $flag, string $player): KernelBrowser
+    public function testAPlayerWithoutCompetitionEditIsRefused(): void
     {
-        // Before the kernel boots - the flag is a container parameter
-        $this->overrideFeatureFlagEnv(self::FLAG, $flag);
+        $browser = $this->browser(PlayerFixture::PLAYER_REGULAR);
 
+        $browser->request('GET', self::MANAGE);
+        self::assertResponseStatusCodeSame(403);
+
+        foreach ([self::SCHEDULE, self::CANCEL] as $url) {
+            $browser->request('POST', $url, ['_token' => 'csrf-token', 'countdown' => '10'], [], ['HTTP_ORIGIN' => 'http://localhost', 'HTTP_ACCEPT' => 'application/json']);
+
+            self::assertResponseStatusCodeSame(403);
+        }
+
+        self::assertNull($this->stopwatchStatus());
+    }
+
+    private function browser(string $player): KernelBrowser
+    {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, $player);
 

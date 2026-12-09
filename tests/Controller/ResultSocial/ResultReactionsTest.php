@@ -167,31 +167,11 @@ final class ResultReactionsTest extends WebTestCase
     }
 
     /**
-     * An old `want` row (before the release-2 cleanup) is never counted, listed or exported - every reader asks for
-     * applause only
-     */
-    public function testAnOldWantRowCountsNowhere(): void
-    {
-        $database = self::getContainer()->get(Connection::class);
-        $database->executeStatement(
-            "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at, puzzle_id) VALUES (:id, :time, :player, 'want', " . TestClock::SQL_NOW . ', :puzzle)',
-            ['id' => Uuid::uuid7()->toString(), 'time' => self::TIME, 'player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_1000_01],
-        );
-        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
-
-        $this->browser->request('GET', '/en/result-reactions/counts?ids=' . self::TIME);
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString('"applause":0', (string) $this->browser->getResponse()->getContent());
-
-        $this->browser->request('GET', '/en/result/' . self::TIME . '/applause');
-        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, (string) $this->browser->getResponse()->getContent());
-    }
-
-    /**
      * The result detail's footer (phase-3-reactions-share.md "The post's footer"): applause on every attempt that gets
-     * it, the opened attempt's footer also shares; the date sits at the footer's right end, never on the first line
+     * it, the opened attempt's footer ends in ⋯ with the share items; the date stays on each attempt's first line (Jan:
+     * "put the time back up") - the footer is actions only
      */
-    public function testTheDetailFooterCarriesApplauseShareAndTheDate(): void
+    public function testTheDetailFooterCarriesApplauseAndShare(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
 
@@ -199,10 +179,11 @@ final class ResultReactionsTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         self::assertGreaterThan(1, $crawler->filter('.pr-attempt .post-footer .rx-row')->count(), 'One attempt only - the test needs two.');
-        self::assertCount(1, $crawler->filter('.pr-attempt[aria-current] .post-footer .post-share'));
-        self::assertCount(1, $crawler->filter('.pr-attempt .post-share'));
-        self::assertCount(0, $crawler->filter('.pr-attempt-line .pr-attempt-date'));
-        self::assertCount($crawler->filter('.pr-attempt')->count(), $crawler->filter('.pr-attempt .post-footer .post-stamp'));
+        // Share is in the opened attempt's ⋯ (Jan: "move the share under the 3 dots")
+        self::assertCount(1, $crawler->filter('.pr-attempt[aria-current] .post-footer .post-more [data-controller="share-link"]'));
+        self::assertCount(1, $crawler->filter('.pr-attempt .post-more'));
+        self::assertCount($crawler->filter('.pr-attempt')->count(), $crawler->filter('.pr-attempt-line .pr-attempt-date'));
+        self::assertCount(0, $crawler->filter('.post-footer time'));
         self::assertStringContainsString('Applaud ', (string) $crawler->filter('.rx-' . self::TIME . ' .rx-clap')->attr('aria-label'));
     }
 

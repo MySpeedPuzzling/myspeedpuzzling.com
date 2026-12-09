@@ -1,5 +1,0 @@
-{# The post footer's one timestamp (FeedTimeWords::stamp(), phase-3-reactions-share.md "The post's footer"): "2 h" under
-   24 hours - counted up by relative_time_controller.js and frozen there at 24 hours (data-relative-max), then "Tue",
-   then "8 Dec"; the full date and time in its title. Input: at #}
-{%- set stamp = home_feed_stamp(at) -%}
-<time class="post-stamp" datetime="{{ at|date('c') }}" title="{{ at|format_datetime('medium', 'short', locale: app.request.locale) }}"{% if stamp.relative %} data-relative-time data-relative-max="86400"{% endif %}>{{ stamp.text }}</time>

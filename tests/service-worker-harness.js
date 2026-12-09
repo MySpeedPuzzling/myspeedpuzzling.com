@@ -13,6 +13,14 @@
 // the worker's failure report are recorded in `reports` and never fail or
 // count as fetches. Timers fire at once and their delays are recorded.
 //
+// `preload` gives the fetch event a `preloadResponse` (navigation preload): 'page' resolves with a document whose
+// body is "PRELOADED", 'redirect' with a 302, 'none' with undefined (no preload was sent), 'rejects' rejects like a
+// failed request. Without it the event has no such property, as in a browser without the API.
+//
+// `activate` runs the activate handler instead of a fetch: 'supported' has `registration.navigationPreload`,
+// 'refused' makes its enable() reject, 'missing' has no such API. The result's `activation` says whether preload was
+// asked for and whether the worker still claimed its clients.
+//
 // Requests are plain objects on purpose: `new Request(url, { mode: 'navigate' })`
 // throws by specification, so a real navigation request cannot be constructed.
 
@@ -87,13 +95,26 @@ async function run(scenario) {
             return Promise.resolve(new Response('FRESH', { headers }));
         },
     };
+    const activation = { preloadEnabled: 0, claimed: false };
+
     sandbox.self = {
         location: { origin: ORIGIN },
         navigator: { onLine: scenario.onLine !== false },
         addEventListener: (type, handler) => { handlers[type] = handler; },
         skipWaiting: () => Promise.resolve(),
-        clients: { claim: () => Promise.resolve() },
+        clients: { claim: () => { activation.claimed = true; return Promise.resolve(); } },
     };
+
+    if (scenario.activate === 'supported' || scenario.activate === 'refused') {
+        sandbox.self.registration = {
+            navigationPreload: {
+                enable: () => {
+                    activation.preloadEnabled++;
+                    return scenario.activate === 'refused' ? Promise.reject(new Error('InvalidStateError')) : Promise.resolve();
+                },
+            },
+        };
+    }
 
     vm.runInNewContext(source, sandbox);
 
@@ -109,25 +130,51 @@ async function run(scenario) {
     let answer = null;
     const pending = [];
 
-    handlers.fetch({
+    if (scenario.activate) {
+        let activating = Promise.resolve();
+        handlers.activate({ waitUntil: (promise) => { activating = Promise.resolve(promise); } });
+        await activating;
+
+        return { name: scenario.name, intercepted: false, status: null, body: null, cacheReads: [], cacheWrites: [], networkFetches: [], reports: [], delays: [], activation };
+    }
+
+    const event = {
         request,
         respondWith: (response) => { answer = Promise.resolve(response); },
         waitUntil: (promise) => { pending.push(Promise.resolve(promise).catch(() => {})); },
-    });
+    };
+
+    if (scenario.preload === 'page') {
+        event.preloadResponse = Promise.resolve(new Response('PRELOADED', { headers: { 'Content-Type': 'text/html; charset=UTF-8' } }));
+    } else if (scenario.preload === 'redirect') {
+        event.preloadResponse = Promise.resolve(new Response(null, { status: 302, headers: { Location: '/en/login' } }));
+    } else if (scenario.preload === 'none') {
+        event.preloadResponse = Promise.resolve(undefined);
+    } else if (scenario.preload === 'rejects') {
+        event.preloadResponse = Promise.reject(new TypeError('Load failed'));
+        // A request the worker never reads (not a navigation) must not end the process as an unhandled rejection
+        event.preloadResponse.catch(() => {});
+    }
+
+    handlers.fetch(event);
 
     const result = {
         name: scenario.name,
         intercepted: answer !== null,
+        status: null,
         body: null,
         cacheReads: log.cacheReads,
         cacheWrites: log.cacheWrites,
         networkFetches: log.networkFetches,
         reports: log.reports,
         delays: log.delays,
+        activation: null,
     };
 
     if (answer !== null) {
-        result.body = await (await answer).text();
+        const response = await answer;
+        result.status = response.status;
+        result.body = await response.text();
     }
 
     // Background work (the revalidation half of stale-while-revalidate writes

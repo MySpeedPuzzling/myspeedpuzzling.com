@@ -1,0 +1,9 @@
+{#
+    A refused edit (EditResultCommentController): its edit form again, with the typed text and the message under the
+    field. Inputs: comment_id, time_id, content, error
+#}
+<turbo-stream action="replace" target="rc-body-{{ comment_id }}">
+    <template>
+        {{ include('result_comments/_edit_form.html.twig', {comment_id: comment_id, time_id: time_id, content: content, error: error}) }}
+    </template>
+</turbo-stream>

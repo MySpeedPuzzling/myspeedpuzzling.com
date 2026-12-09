@@ -6,3 +6,7 @@ MSP_ASSOCIATED_DOMAINS_MODE =
 // Store billing (the store-subscription bridge component): `xcodebuild ... MSP_STORE_BILLING=NO` builds without it
 // (docs/features/mobile-apps/store-billing-bridge.md)
 MSP_STORE_BILLING = YES
+// Crash, hang and stuck-screen reports go to Sentry project speedpuzzling/ios (CrashReporting.swift,
+// docs/features/mobile-apps/crash-reporting.md). Not a secret: a DSN only lets one send events, and it is in every binary.
+// `$()` keeps `//` from starting a comment, as in MSP_BASE_URL
+MSP_SENTRY_DSN = https:/$()/6d5ccab6e6602b1dabe7db3035f8bee0@o4506172941991936.ingest.us.sentry.io/4512572738109440

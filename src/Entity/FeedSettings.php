@@ -74,6 +74,14 @@ class FeedSettings
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(options: ['default' => true])]
         public bool $notifyReactions = true,
+        // "Comments on my results" and "Replies to my comments" (docs/features/home-feed/phase-4-comments.md
+        // "Settings"): the bell and push of ResultComments / ResultCommentReplies - Edit profile's switches
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(options: ['default' => true])]
+        public bool $notifyComments = true,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(options: ['default' => true])]
+        public bool $notifyCommentReplies = true,
     ) {
     }
 
@@ -173,6 +181,18 @@ class FeedSettings
     public function changeNotifyReactions(bool $on, DateTimeImmutable $now): void
     {
         $this->notifyReactions = $on;
+        $this->updatedAt = $now;
+    }
+
+    public function changeNotifyComments(bool $on, DateTimeImmutable $now): void
+    {
+        $this->notifyComments = $on;
+        $this->updatedAt = $now;
+    }
+
+    public function changeNotifyCommentReplies(bool $on, DateTimeImmutable $now): void
+    {
+        $this->notifyCommentReplies = $on;
         $this->updatedAt = $now;
     }
 

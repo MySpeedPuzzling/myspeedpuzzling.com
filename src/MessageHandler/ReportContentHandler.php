@@ -15,6 +15,9 @@ use SpeedPuzzling\Web\Exceptions\ReportedContentNotFound;
 use SpeedPuzzling\Web\Exceptions\SellSwapListItemNotFound;
 use SpeedPuzzling\Web\Message\ReportContent;
 use SpeedPuzzling\Web\Query\GetEventPhotos;
+use SpeedPuzzling\Web\Query\GetReactableResult;
+use SpeedPuzzling\Web\Query\GetResultComments;
+use SpeedPuzzling\Web\Repository\ResultCommentRepository;
 use SpeedPuzzling\Web\Query\GetGallery;
 use SpeedPuzzling\Web\Repository\ContentReportRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -57,6 +60,9 @@ readonly final class ReportContentHandler
         private GetGallery $getGallery,
         private GalleryReportProof $galleryReportProof,
         private GetEventPhotos $getEventPhotos,
+        private GetResultComments $getResultComments,
+        private GetReactableResult $getReactableResult,
+        private ResultCommentRepository $resultCommentRepository,
     ) {
     }
 
@@ -135,6 +141,7 @@ readonly final class ReportContentHandler
                 ReportedContentType::Listing => [...$this->listing($subjectId, $reporter), null],
                 ReportedContentType::Gallery => [...$this->gallery($subjectId, $reporter, $galleryProof), null],
                 ReportedContentType::EventPhoto => $this->eventPhoto($subjectId, $reporter),
+                ReportedContentType::ResultComment => [...$this->resultComment($subjectId, $reporter), null],
             };
         } catch (PlayerNotFound | PuzzleSolvingTimeNotFound | SellSwapListItemNotFound) {
             throw new ReportedContentNotFound();
@@ -283,6 +290,38 @@ readonly final class ReportContentHandler
             'Uploaded by' => $uploader !== null ? self::playerLabel($uploader) : '(Official - the event\'s team)',
             'Photo' => $photo->path,
         ]), $photo->path];
+    }
+
+    /**
+     * A comment on a result (docs/features/home-feed/phase-4-comments.md): only one the reporter is shown on a result
+     * they can open, never their own - else not found. The copy keeps the text (and the parent's for a reply), the
+     * result and the puzzle; the reported player is the author, found by the comment id.
+     *
+     * @return array{Player, string}
+     * @throws PlayerNotFound
+     */
+    private function resultComment(string $commentId, Player $reporter): array
+    {
+        $shown = $this->getResultComments->shownTo($commentId, $reporter->id->toString());
+
+        if (
+            $shown === null
+            || strtolower($shown['author_id']) === $reporter->id->toString()
+            || $this->getReactableResult->forViewer([$shown['time_id']], $reporter->id->toString()) === []
+        ) {
+            throw new ReportedContentNotFound();
+        }
+
+        $comment = $this->resultCommentRepository->get($shown['id']);
+
+        return [$comment->player, self::lines([
+            'Comment by' => self::playerLabel($comment->player),
+            'Comment' => $comment->content,
+            'In reply to' => $comment->parent?->content,
+            'On the result of' => $comment->solvingTime->player !== null ? self::playerLabel($comment->solvingTime->player) : null,
+            'Result' => $comment->solvingTime->id->toString(),
+            'Puzzle' => sprintf('%s (%d pieces)', $comment->solvingTime->puzzle->name, $comment->solvingTime->puzzle->piecesCount),
+        ])];
     }
 
     private static function playerLabel(Player $player): string

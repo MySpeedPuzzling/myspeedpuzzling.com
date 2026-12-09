@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\SellSwapListItemFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\CopyPhotoLimits;
@@ -36,7 +37,7 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         $document = $this->build(PlayerFixture::PLAYER_WITH_STRIPE);
 
         self::assertSame(
-            ['collections', 'collection_items', 'wishlist', 'lent_out', 'borrowed', 'lend_borrow_history', 'sell_swap', 'sell_swap_events', 'sold_swapped', 'previously_owned', 'event_photos', 'reactions'],
+            ['collections', 'collection_items', 'wishlist', 'lent_out', 'borrowed', 'lend_borrow_history', 'sell_swap', 'sell_swap_events', 'sold_swapped', 'previously_owned', 'event_photos', 'reactions', 'comments'],
             array_map(static fn (ExportSection $section): string => $section->name, $document->sections),
         );
 
@@ -299,6 +300,36 @@ final class PuzzleLibraryExportBuilderTest extends KernelTestCase
         self::assertTrue($section->rows[0]['hidden_by_event']);
         self::assertIsString($section->rows[0]['photo_url']);
         self::assertStringEndsWith('/original/' . $path, $section->rows[0]['photo_url']);
+    }
+
+    /**
+     * The comments section (docs/features/data-export.md "comments"): the player's own words only - never another
+     * player's comment on their result or anywhere else
+     */
+    public function testCommentsHoldOnlyThePlayersOwnWords(): void
+    {
+        self::bootKernel();
+        $database = self::getContainer()->get(Connection::class);
+        $mine = Uuid::uuid7()->toString();
+        $theirs = Uuid::uuid7()->toString();
+
+        foreach ([[$mine, PlayerFixture::PLAYER_WITH_STRIPE, 'My own words'], [$theirs, PlayerFixture::PLAYER_ADMIN, 'Somebody else on the same result']] as [$id, $player, $text]) {
+            $database->executeStatement(
+                'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (:id, :time, :player, :content, ' . TestClock::SQL_NOW . ')',
+                ['id' => $id, 'time' => PuzzleSolvingTimeFixture::TIME_18, 'player' => $player, 'content' => $text],
+            );
+        }
+
+        $rows = $this->section($this->build(PlayerFixture::PLAYER_WITH_STRIPE), 'comments')->rows;
+
+        self::assertSame([$mine], array_column($rows, 'comment_id'));
+        self::assertSame('My own words', $rows[0]['text']);
+        self::assertSame(PuzzleSolvingTimeFixture::TIME_18, $rows[0]['result_id']);
+        self::assertSame('false', $rows[0]['is_reply']);
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_ADMIN, (string) json_encode($rows));
+
+        // The result's owner gets none of the comments on their result
+        self::assertSame([], $this->section($this->build(PlayerFixture::PLAYER_WITH_FAVORITES), 'comments')->rows);
     }
 
     private function build(string $playerId): ExportDocument

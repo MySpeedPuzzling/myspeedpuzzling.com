@@ -28,8 +28,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * | `numeric` | "15.03.2021" - what `|date('d.m.Y')` prints in the | "Mar 2021"   | "2021" |
  * |           | compact lists and leaderboards                     |              |        |
  * | `compact` | "8 Dec" this year, "8 Dec 2025" another year (ICU  | "Mar 2021"   | "2021" |
- * |           | skeletons `dMMM` / `yMMMd`) - the bottom-right     |              |        |
- * |           | date of a post's footer and the result detail      |              |        |
+ * |           | skeletons `dMMM` / `yMMMd`) - a feed post's stamp  |              |        |
+ * |           | past a week (FeedTimeWords::stamp())               |              |        |
  *
  * **A day is written exactly as the templates wrote it before precision existed** - the same pattern, the same zone
  * (Twig's `date.timezone`), the same locale: nothing changes for a result that knows its day. The month and the year

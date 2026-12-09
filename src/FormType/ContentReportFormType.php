@@ -37,7 +37,7 @@ final class ContentReportFormType extends AbstractType
             ContentReportReason::cases(),
             // A gallery's words are reported here, its photos as their results (docs/features/galleries.md §4.3)
             static fn (ContentReportReason $reason): bool => match ($reason) {
-                ContentReportReason::InappropriatePhoto => in_array($type, [ReportedContentType::Listing, ReportedContentType::Gallery], true) === false,
+                ContentReportReason::InappropriatePhoto => in_array($type, [ReportedContentType::Listing, ReportedContentType::Gallery, ReportedContentType::ResultComment], true) === false,
                 default => true,
             },
         ));

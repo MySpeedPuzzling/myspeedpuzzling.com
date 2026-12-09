@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Security;
 
-use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundsFeature;
-use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -13,8 +11,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * May set up and run online timing of the competition (subject = competition id, docs/features/online-competitions/):
- * an organiser of the event (COMPETITION_EDIT) for whom the feature is on (OnlineRoundsFeature - admins always,
- * organisers while ONLINE_ROUNDS_FOR_ORGANISERS is on).
+ * every organiser of the event - an alias of COMPETITION_EDIT since the flag ONLINE_ROUNDS_FOR_ORGANISERS was retired
+ * (2026-12-09, join-link.md D1). Kept as its own attribute so the online pages name what they guard.
  *
  * @extends Voter<string, string>
  */
@@ -23,8 +21,6 @@ final class OnlineRoundsVoter extends Voter
     public const string ONLINE_ROUNDS_MANAGE = 'ONLINE_ROUNDS_MANAGE';
 
     public function __construct(
-        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
-        private readonly OnlineRoundsFeature $onlineRoundsFeature,
         private readonly AccessDecisionManagerInterface $accessDecisionManager,
     ) {
     }
@@ -36,12 +32,6 @@ final class OnlineRoundsVoter extends Voter
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, null|Vote $vote = null): bool
     {
-        $profile = $this->retrieveLoggedUserProfile->getProfile();
-
-        if ($profile === null || $this->onlineRoundsFeature->isAvailableTo($profile->playerId) === false) {
-            return false;
-        }
-
         return $this->accessDecisionManager->decide($token, [CompetitionEditVoter::COMPETITION_EDIT], $subject);
     }
 }

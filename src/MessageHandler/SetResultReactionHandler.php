@@ -40,7 +40,12 @@ readonly final class SetResultReactionHandler
     {
         $result = $this->getReactableResult->forViewer([$message->solvingTimeId], $message->playerId)[strtolower($message->solvingTimeId)] ?? null;
 
-        if ($result === null || $result->canBeReactedToBy($message->playerId) === false) {
+        if ($result === null || $result->canBeReactedToBy($message->playerId, $message->on) === false) {
+            throw new ResultNotReactable();
+        }
+
+        // A player who hid applause sees no reactions row at all (docs/features/home-feed/phase-4-comments.md)
+        if ($this->playerRepository->get($message->playerId)->reactionsOptedOut) {
             throw new ResultNotReactable();
         }
 

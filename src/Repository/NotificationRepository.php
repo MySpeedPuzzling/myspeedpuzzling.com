@@ -231,6 +231,32 @@ readonly final class NotificationRepository
     }
 
     /**
+     * Switching applause or comments back on (docs/features/home-feed/phase-4-comments.md D-switch-on-read): the
+     * player's unread rows of those types were hidden while opted out, so they come back read - weeks-old rows never
+     * light up the badge. A genuine bulk update: one player's rows of given types, never loaded one by one.
+     *
+     * @param list<NotificationType> $types
+     */
+    public function markTypesReadForPlayer(string $playerId, array $types): void
+    {
+        if ($types === []) {
+            return;
+        }
+
+        $this->entityManager->createQueryBuilder()
+            ->update(Notification::class, 'n')
+            ->set('n.readAt', ':time')
+            ->where('n.player = :playerId')
+            ->andWhere('n.readAt IS NULL')
+            ->andWhere('n.type IN (:types)')
+            ->setParameter('time', $this->clock->now())
+            ->setParameter('playerId', $playerId)
+            ->setParameter('types', array_map(static fn (NotificationType $type): string => $type->value, $types))
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
      * A bulk DELETE on purpose (prune cron): millions of rows on the first run, loading them is not an option. Native
      * SQL for the batch LIMIT, which DQL has not - one batch per call, so every batch commits on its own and no
      * transaction holds a million row locks.

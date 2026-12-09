@@ -32,7 +32,7 @@ readonly final class RosterUpload
 
     /**
      * Is this single upload a ticketing export beyond doubt (RosterExportFormat::recognisedAlone() - a tickets or orders
-     * export by columns no participant list has)? Then it goes through the roster join and its whitelist. Every other
+     * export by columns no participant list has, or a registration site's participant list by its own set of columns)? Then it goes through the roster join and its whitelist. Every other
      * single file keeps the participant import's own path exactly. Reads only the first rows of each sheet.
      */
     public function isRoster(UploadedFile $file): bool

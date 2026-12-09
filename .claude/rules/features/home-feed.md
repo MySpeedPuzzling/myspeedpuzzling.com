@@ -23,6 +23,16 @@ paths:
   - "src/**/*FeedRefresh*"
   - "src/**/*FeedHidden*"
   - "src/Controller/HubController.php"
+  - "src/**/ResultComments/**"
+  - "src/**/*ResultComment*"
+  - "src/**/*CommentsFeature*"
+  - "src/**/*CommentsVisibility*"
+  - "src/**/*ReactionsVisibility*"
+  - "templates/result_comments/**"
+  - "assets/**/result_comments*"
+  - "assets/styles/_result-comments.scss"
+  - "tests/**/ResultComments/**"
+  - "docs/features/home-feed/phase-4-comments.md"
   - "templates/home_feed/**"
   - "assets/**/home_feed*"
   - "assets/styles/_home-feed.scss"
@@ -139,7 +149,7 @@ the post's footer" - Jan's round 2, 2026-12-09).
   is always on. Every `result_social_*` route 404s while hidden (`ResultSocialGateTest` reads
   them from the router). Stateless CSRF id `result_social`.
 - **Applause lives on the result** (`result_reaction`: time, player, kind `applause` (`ReactionKind`); ♡ "Want it" was
-  removed 2026-12-09 - old `want` rows and the `puzzle_id` column wait for release 2 (docs/TODO.md), so **every reader
+  removed 2026-12-09 in two releases - the code, then the `puzzle_id` column (`Version20261209211239`); **every reader
   filters `kind = 'applause'`** and a `kind=want` POST is a 404). One per player/result; no applause on one's own
   result (any member), a time that needs verification, an unfinished, relay or tracker-less result, or a secret puzzle
   (`GetReactableResult`, checked again under the lock in `SetResultReactionHandler`).
@@ -164,16 +174,18 @@ the post's footer" - Jan's round 2, 2026-12-09).
   `GetBeatYourTime` pinned in `NotifyFasterThanYouHandlerTest`), blocks either way, the beat switch (shared with the
   feed card), feed mutes, the flag per receiver, ≤ 10 per finish (followers first), 1 per puzzle and 3 per receiver per
   24 h. The bell row shows only while still true (finisher public by own setting - `PrivateProfileAccess::sqlPublicByOwnSetting()` - and not opted out of rankings). Push category `faster` (off by default), titled by the puzzle.
-- **The post's footer** (`result_social/_post_footer.html.twig`, only while `reactions_visible()` - else the post and
-  the detail stay as before): one row under the text - left applause + count (`_reactions.html.twig`, Phosphor clapping
-  hands `_applause_icon.html.twig`, grey outline / primary fill, 280 ms pop, label "Applaud Anna's finish"), comments
-  (**`_comments_entry.html.twig` = THE phase-4 hook**: phase 4 replaces its body, nothing else; today a bubble to the
-  result detail on a post, nothing on the detail), share (`_post_share.html.twig`: a link for everybody, + "Story image"
-  for the tracker of a public result), edit for your own (the existing `edit_time` modal - never a new form; in ⋯ below
-  360 px), right one stamp (`.post-stamp`). 44 px targets (48 dp Android) hanging into the row, the count its own 44 px,
-  8 px between items. Feed: the time-ago moves from the name line into the footer (`FeedTimeWords::stamp()`: "2 h" →
-  "Tue" → "8 Dec"), share leaves ⋯. Detail: every attempt's footer with its compact date + "#N" on the right
-  (`result_date(…, 'compact')`), the PPM and deltas move onto the first line. `reactions_controller.js` chains one
+- **The post's footer** (`result_social/_post_footer.html.twig`, only while `reactions_visible()` - else no footer):
+  one row of actions under the text, **the same 20 px between every icon** (a count 4 px after its icon only when
+  there is one - never an empty slot; 44 px targets / 48 dp from padding hanging into the row, never visible space):
+  applause + count (`_reactions.html.twig`, Phosphor clapping hands `_applause_icon.html.twig`, grey outline / primary
+  fill, 280 ms pop, label "Applaud Anna's finish"), comments (**`_comments_entry.html.twig` = THE phase-4 hook**: phase 4
+  replaces its body, nothing else; today a bubble to the result detail on a post, nothing on the detail), edit for your
+  own (the existing `edit_time` modal - never a new form); icons 2 px over 1.25 rem (`--post-icon`). **Share is in ⋯**
+  (`_share_menu_items.html.twig`, `bi-box-arrow-up`: "Share link" for everybody, + "Story image" for the tracker of a
+  public result) - the feed post's ⋯ in its name line, a ⋯ at the detail footer's right end. **The timestamp stays in the
+  name line** (Jan: "put the 'ago' time back up"): `home_feed/_when.html.twig` = `FeedTimeWords::stamp()` ("2 h" → "Tue"
+  → "8 Dec") on every feed card; the name line is a flex row, so a short name stays beside its avatar at 320 px. The
+  detail keeps each attempt's date on its first line; its footer is actions only. `reactions_controller.js` chains one
   result's POSTs in tap order and posts the hands' label back for the morph.
 - **Who applauded**: "You" first, then followed (★), then newest; header count from the same statement; phones the site
   modal sheet / the apps' native sheet, desktop web a popover of 8 + "See all" (`reactions_who_controller.js`,
@@ -188,3 +200,47 @@ the post's footer" - Jan's round 2, 2026-12-09).
 - **Guards**: `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `HtmlEscapingCanaryTest` (both bell rows print `raw`),
   the coverage lists, `ResultStoryCardControllerTest`, `PushComposerTest`. The privacy policy lines (applause only) are
   live; the flag goes on for everybody together with phase 4 (the footer's comment bubble).
+
+## Phase 4: comments on results, opt-outs of comments and of applause
+
+Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions, "As built").
+
+- **Own switch `FEED_COMMENTS`** (`CommentsFeature`, the `ReactionsFeature` shape); every `result_comments_*` route
+  404s while hidden (`ResultCommentsGateTest` reads them from the router). Stateless CSRF id `result_comments`.
+- **Opt-outs on `player`**: `comments_opted_out`, `reactions_opted_out` ("Hide comments" / "Hide applause" in Features
+  options). One decision service per feature - `CommentsVisibility` / `ReactionsVisibility::forViewer()` (session),
+  `forReceiver(Player)` (writers, push), `sqlOwnersAccept($pst)` (SQL) - asked by every surface: Twig
+  `comments_shown()` / `reactions_shown()`; `reactions_visible()` keeps meaning the flag (Share, og, "faster"). An
+  owner's opt-out (any registered member of a pair/team) closes the result to new ones; what was given stays visible to
+  others (narrow D-optout-reach, for Jan) - and an earlier applauder may still take theirs back
+  (`ReactableResult::canBeReactedToBy($player, on: false)`). Opted-out readers' rows leave list and badge in
+  `socialRowsShown()`.
+- **`result_comment`**: one level (parent always top level), ≤ 1,000 chars (`ResultCommentText`), edit 15 min, soft
+  delete (`deleted_at`, `deleted_by`), text kept 30 days then erased by `myspeedpuzzling:prune-deleted-comments`
+  (daily on lily - crontab line with the deploy). FKs cascade with the result and the author; replies `SET NULL`.
+- **Gate** = `GetReactableResult` extended (`commentable`, `commentsAccepted`, `reactionsAccepted`,
+  `closedForVerification`); owners comment on their own result too. Muted players refused; rate limits
+  `comment_per_player` (10/10 min), `_day` (100), `comment_per_result_player` (20/day, owners 60).
+- **Thread rules 2-4 = `ResultCommentRules`** (one predicate for thread, counts and bell): not deleted, author not
+  hidden for the viewer, not shadowed - a comment whose author any owner blocks is shown to its author only and notifies
+  nobody (D-shadow). Counts = what the viewer is shown. A private author not revealed is "Hidden Puzzler" with no id,
+  code, name, avatar or link in the DOM; report / block by comment id.
+- **Surfaces**: the result detail's thread after the attempt list (`result_comments/_thread.html.twig`, guests get the
+  count + sign-in line), the 💬 + count in the post footer (phase 3's hook `result_social/_comments_entry.html.twig`:
+  the feed post opens the detail at `?focus=comments`, the opened attempt jumps to `#comments-<time>`, another attempt
+  opens its detail; no bubble for a viewer who hid comments; flag off = phase 3's bubble), "Your comments" (`/my-comments`, linked from Features
+  options when the player wrote one). Every POST answers a stream that morphs the whole thread and every
+  `.rc-entry-n-<time>` count on the page; without the stream header a 303. A refused **edit** answers only its
+  `rc-body-<id>` frame (typed text + message), Cancel = `result_comments_edit?cancel=1` (that frame only). "Show
+  earlier" answers the frame that asked (`rc-earlier-<time>` or the nested `…-<first id>`). Counts on a page shown
+  again from a cache: `result_comments_refresh_controller.js` → `result_comments_counts`. The comment head is a `<div>`
+  (never `<header>`: the fixed ⋯ dropdown).
+- **Bell**: `ResultComments` (owners) and `ResultCommentReplies` (sub-thread participants minus the owners who got the
+  owner row - only those who may still open the result, `PrivateProfileAccess::sqlResultOpenTo()`, at write time and in
+  `socialRowsShown()`), one row per (receiver, result, type), reopened per comment, no actor; the newest comment and
+  ITS author read live in one LATERAL (masked author = anonymous form, never another name with its words); push category
+  `comments` (1 per result per 10 min, 20 a day). Switches `feed_settings.notify_comments` / `notify_comment_replies`.
+- **Guards**: `ResultCommentsTest`, `CommentNotificationsTest`, `CommentsOptOutTest`, `ReactionsOptOutTest`,
+  `ResultCommentsQueryBudgetTest`, `CommentPluralsTest`, the
+  canaries (Blocklist, PrivateProfile, HtmlEscaping, HomeFeed, TrackerlessTime). Privacy policy lines drafted, not added.
+

@@ -600,13 +600,6 @@ readonly final class ApprovePuzzleMergeRequestHandler
                 'UPDATE SpeedPuzzling\Web\Entity\LentPuzzleTransfer t SET t.puzzle = :survivor WHERE t.puzzle = :merged'
             )->execute(['survivor' => $survivorPuzzle, 'merged' => $puzzleToMerge]);
 
-            // ♡ "Want it" reactions name the puzzle that was wanted (docs/features/home-feed/phase-3-reactions-share.md):
-            // the results move to the survivor, so their wants do too - a bulk rewrite like the transfers above (any
-            // number of rows, none of them loaded; the column is #[Immutable] for every other write)
-            $this->entityManager->createQuery(
-                'UPDATE SpeedPuzzling\Web\Entity\ResultReaction r SET r.puzzle = :survivor WHERE r.puzzle = :merged'
-            )->execute(['survivor' => $survivorPuzzle, 'merged' => $puzzleToMerge]);
-
             // Migrate sold/swapped items (historical records - no unique constraint)
             $soldSwappedItems = $this->entityManager->getRepository(SoldSwappedItem::class)->findBy(['puzzle' => $puzzleToMerge]);
             foreach ($soldSwappedItems as $item) {

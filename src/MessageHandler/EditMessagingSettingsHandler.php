@@ -66,7 +66,7 @@ readonly final class EditMessagingSettingsHandler
             $player->changeImportEmails($message->importEmails);
         }
 
-        if ($message->notifyReactions !== null || $message->notifyFaster !== null) {
+        if ($message->notifyReactions !== null || $message->notifyFaster !== null || $message->notifyComments !== null || $message->notifyCommentReplies !== null) {
             $settings = $this->feedSettingsRepository->forPlayer($player);
             $now = $this->clock->now();
 
@@ -76,6 +76,14 @@ readonly final class EditMessagingSettingsHandler
 
             if ($message->notifyFaster !== null && $settings->isKindOn(FeedCardKind::BeatYourTime, $player->rankingOptedOut) !== $message->notifyFaster) {
                 $settings->switchKind(FeedCardKind::BeatYourTime, $message->notifyFaster, $now);
+            }
+
+            if ($message->notifyComments !== null && $settings->notifyComments !== $message->notifyComments) {
+                $settings->changeNotifyComments($message->notifyComments, $now);
+            }
+
+            if ($message->notifyCommentReplies !== null && $settings->notifyCommentReplies !== $message->notifyCommentReplies) {
+                $settings->changeNotifyCommentReplies($message->notifyCommentReplies, $now);
             }
         }
 

@@ -20,6 +20,9 @@ use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantImportOperation
 use SpeedPuzzling\Web\Services\ParticipantImport\Roster\LeagueRosterPlanner;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\ColumnMapping;
+use SpeedPuzzling\Web\Value\ParticipantSheet;
+use SpeedPuzzling\Web\Value\Roster\RosterFile;
 use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\Roster\RosterTeam;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -329,6 +332,75 @@ final class LeagueRosterImportTest extends KernelTestCase
         );
         $plan = $this->plan(new RosterTable(teams: [new RosterTeam(2, 'T-4005', 'T-4005', 'Di Sample', 'Annex Ants', title: 'Harbour Hall Annex - Relaxed')], hasTitle: true));
         self::assertSame([LeagueRosterTeamPlan::NEW, 'HARBOUR  hall annex'], [$plan->teams[0]->status, $plan->teams[0]->place]);
+    }
+
+    /**
+     * A registration site's participant list uploaded alone (one row per captain, League = the ticket type, no order
+     * number): the choices per League value give its teams their division and venue, a League naming a venue's weekday
+     * ("Tuesdays") and a division needs none; a re-import of the same file updates, never duplicates; city, state and
+     * phone reach nothing stored.
+     */
+    public function testAParticipantListPreviewsPerLeagueValueAndAReImportDuplicatesNothing(): void
+    {
+        $targets = $this->targets->byId(self::LEAGUE);
+        $venueB = $targets->event(LeagueFixture::VENUE_B);
+        self::assertNotNull($venueB);
+        $day = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][$venueB->rounds[0]->weekday];
+        $atVenueB = $day . 's - Team of 2-Competitive Division';
+        $undecided = 'Team of 2 - Open Division';
+
+        $roster = RosterJoinTest::join()->join([new RosterFile('Exported Data.xlsx', new ParticipantSheet(
+            ['Name', 'League', 'First Name', 'Last Name', 'Email', 'City', 'State', 'Cell Phone', 'Team Name'],
+            [
+                2 => ['Quinn Sample', $atVenueB, 'Quinn', 'Sample', 'quinn@example.com', 'Springfield', 'Illinois', '555-0301', 'Quick Quokkas'],
+                3 => ['Reese Demo', $undecided, 'Reese', 'Demo', 'reese@example.com', 'Shelbyville', 'Wisconsin', '555-0302', 'Rapid Ravens'],
+                4 => ['Sky Example', $undecided, 'Sky', 'Example', '', 'Ogdenville', 'Minnesota', '555-0303', 'Swift Swans'],
+            ],
+        ))]);
+        self::assertSame([], $roster->errors);
+
+        // The teams come sorted by their tickets: found by captain
+        $of = static function (LeagueRosterPlan $plan, string $captain): LeagueRosterTeamPlan {
+            foreach ($plan->teams as $team) {
+                if ($team->team->captain === $captain) {
+                    return $team;
+                }
+            }
+
+            self::fail($captain);
+        };
+
+        $plan = $this->plan($roster);
+        $quinn = $of($plan, 'Quinn Sample');
+        self::assertSame([LeagueRosterTeamPlan::NEW, LeagueFixture::VENUE_B, LeagueFixture::LEAGUE_DIVISION_COMPETITIVE], [$quinn->status, $quinn->eventId, $quinn->divisionId], 'The weekday and the division read from the League');
+        self::assertSame([LeagueRosterTeamPlan::NEEDS_CHOICE, LeagueRosterTeamPlan::NEEDS_CHOICE], [$of($plan, 'Reese Demo')->status, $of($plan, 'Sky Example')->status]);
+
+        // One choice for the League value: both of its teams
+        $choices = ['tickets' => [ColumnMapping::ticketKey($undecided) => ['division' => LeagueFixture::LEAGUE_DIVISION_RELAXED, 'event' => LeagueFixture::VENUE_A]]];
+        $plan = $this->plan($roster, $choices);
+        foreach (['Reese Demo', 'Sky Example'] as $captain) {
+            $team = $of($plan, $captain);
+            self::assertSame([LeagueRosterTeamPlan::NEW, LeagueFixture::VENUE_A, LeagueFixture::LEAGUE_DIVISION_RELAXED], [$team->status, $team->eventId, $team->divisionId], $captain);
+        }
+
+        $teamsBefore = $this->rowCount('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE]);
+        $imported = $this->confirm($roster, $choices, $plan);
+        self::assertSame([3, 0], [$imported->created, $imported->updated]);
+        self::assertSame($teamsBefore + 3, $this->rowCount('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE]));
+        self::assertSame('Quinn Sample', $this->database->fetchOne('SELECT name FROM competition_participant WHERE competition_id = ? AND external_id = ?', [LeagueFixture::VENUE_B, $quinn->team->externalId]));
+
+        // The same file again (another export of it): every team known, nothing written twice
+        $again = $this->plan($roster, $choices);
+        self::assertSame([LeagueRosterTeamPlan::KNOWN, LeagueRosterTeamPlan::KNOWN, LeagueRosterTeamPlan::KNOWN], array_map(static fn (LeagueRosterTeamPlan $team): string => $team->status, $again->teams));
+        $imported = $this->confirm($roster, $choices, $again);
+        self::assertSame([0, 3], [$imported->created, $imported->updated]);
+        self::assertSame($teamsBefore + 3, $this->rowCount('SELECT COUNT(*) FROM league_entrant WHERE league_id = ?', [self::LEAGUE]));
+        self::assertSame(1, $this->rowCount("SELECT COUNT(*) FROM competition_participant WHERE name = 'Reese Demo'"));
+
+        // City, state and phone: nowhere stored
+        foreach (['competition_participant', 'league_entrant', 'league_entrant_ticket', 'competition_team'] as $table) {
+            self::assertSame(0, $this->rowCount("SELECT COUNT(*) FROM {$table} t WHERE t::text ~ '555-030|Springfield|Shelbyville|Ogdenville|Illinois|Wisconsin|Minnesota'"), $table);
+        }
     }
 
     private function placeVenueA(): void

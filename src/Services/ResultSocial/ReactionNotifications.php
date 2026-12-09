@@ -35,7 +35,7 @@ readonly final class ReactionNotifications
         private NotificationRepository $notificationRepository,
         private FeedSettingsRepository $feedSettingsRepository,
         private GetUserBlocks $getUserBlocks,
-        private ReactionsFeature $reactionsFeature,
+        private ReactionsVisibility $reactionsVisibility,
         private RateLimiterFactoryInterface $reactionNotifyPerReactorLimiter,
         private ClockInterface $clock,
     ) {
@@ -62,7 +62,8 @@ readonly final class ReactionNotifications
         $receivers = array_values(array_filter($receivers, function (string $receiverId): bool {
             $receiver = $this->playerRepository->get($receiverId);
 
-            if ($this->reactionsFeature->isOnFor($receiver->isAdmin) === false) {
+            // The flag for them and not opted out of applause (docs/features/home-feed/phase-4-comments.md)
+            if ($this->reactionsVisibility->forReceiver($receiver) === false) {
                 return false;
             }
 

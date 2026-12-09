@@ -1,0 +1,24 @@
+{#
+    A comment turned into the composer in place (EditResultCommentController GET, its rc-body-<id> frame). Saving answers
+    the thread's stream; a refused save (empty, too long, too many edits) answers this form again with the typed text and
+    its message (a stream replace of rc-body-<id>); Cancel reloads only this frame (?cancel=1 = the comment's text).
+    Inputs: comment_id, time_id, content (the text in the field), error (null|string)
+#}
+{%- set error = error|default(null) -%}
+<turbo-frame id="rc-body-{{ comment_id }}" class="d-block">
+    <form class="rc-composer rc-edit" method="post" action="{{ path('result_comments_edit', {commentId: comment_id}) }}" data-turbo-frame="_top">
+        <input type="hidden" name="_token" value="{{ csrf_token('result_comments') }}">
+        <input type="hidden" name="return" value="{{ path('puzzle_result_detail', {timeId: time_id|lower}) }}">
+        <label class="visually-hidden" for="rc-edit-{{ comment_id }}">{{ 'result_comments.field_label'|trans }}</label>
+        <textarea class="form-control rc-field{{ error is not null ? ' is-invalid' }}" id="rc-edit-{{ comment_id }}" name="text" rows="2" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH') }}" required
+                  {%- if error is not null %} aria-describedby="rc-edit-error-{{ comment_id }}"{% endif %}
+                  data-action="input->result-comments#growEdit">{{ content }}</textarea>
+        {% if error is not null %}
+            <p class="rc-error" id="rc-edit-error-{{ comment_id }}" role="alert">{{ error|trans({'%max%': constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH')}) }}</p>
+        {% endif %}
+        <div class="rc-composer-foot">
+            <a class="btn btn-link btn-sm" href="{{ path('result_comments_edit', {commentId: comment_id, cancel: 1}) }}" rel="nofollow">{{ 'result_comments.cancel'|trans }}</a>
+            <button type="submit" class="btn btn-primary btn-sm">{{ 'result_comments.save'|trans }}</button>
+        </div>
+    </form>
+</turbo-frame>

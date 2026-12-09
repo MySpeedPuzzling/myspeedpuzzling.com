@@ -15,7 +15,6 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
@@ -40,9 +39,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class OnlineReviewControllerTest extends WebTestCase
 {
     use OnlineReviewSeeding;
-    use OverridesFeatureFlagEnv;
 
-    private const string FLAG = 'ONLINE_ROUNDS_FOR_ORGANISERS';
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string OLIVIA = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
@@ -53,31 +50,23 @@ final class OnlineReviewControllerTest extends WebTestCase
     private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
     private const string REFEREE = PlayerFixture::PLAYER_WITH_FAVORITES;
 
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
     /**
-     * @return iterable<string, array{null|string, bool, int, int}>
+     * @return iterable<string, array{null|string, int, int}>
      */
     public static function whoMayReview(): iterable
     {
-        // player => [flag on, page status, JSON status]
-        yield 'admin, flag off' => [PlayerFixture::PLAYER_ADMIN, false, 200, 200];
-        yield 'organiser, flag off' => [self::ORGANISER, false, 403, 403];
-        yield 'organiser, flag on' => [self::ORGANISER, true, 200, 200];
-        yield 'referee, flag on' => [self::REFEREE, true, 403, 403];
-        yield 'other player, flag on' => [PlayerFixture::PLAYER_REGULAR, true, 403, 403];
-        yield 'guest' => [null, true, 302, 401];
+        // player => [page status, JSON status]
+        yield 'admin' => [PlayerFixture::PLAYER_ADMIN, 200, 200];
+        yield 'organiser' => [self::ORGANISER, 200, 200];
+        // A referee has no COMPETITION_EDIT
+        yield 'referee' => [self::REFEREE, 403, 403];
+        yield 'other player' => [PlayerFixture::PLAYER_REGULAR, 403, 403];
+        yield 'guest' => [null, 302, 401];
     }
 
     #[DataProvider('whoMayReview')]
-    public function testWhoMayReview(null|string $playerId, bool $flag, int $pageStatus, int $jsonStatus): void
+    public function testWhoMayReview(null|string $playerId, int $pageStatus, int $jsonStatus): void
     {
-        $this->overrideFeatureFlagEnv(self::FLAG, $flag);
         $browser = self::createClient();
         $this->makeOrganiserAndReferee($browser);
 

@@ -1276,6 +1276,10 @@ competition_referees:
   notify_reactions_help: "Applaudissements sur tes résultats"
   notify_faster: "Quelqu'un a été plus rapide que moi"
   notify_faster_feed_help: "Masque aussi la carte sur Accueil"
+  notify_comments: "Commentaires sur mes résultats"
+  notify_comments_help: "Quand d'autres puzzleurs commentent tes résultats"
+  notify_comment_replies: "Réponses à mes commentaires"
+  notify_comment_replies_help: "Quand quelqu'un répond sous un de tes commentaires"
 "puzzle_name_display":
   "matched": "Correspondance : %name%"
   "language_not_set": "langue non précisée"
@@ -1759,6 +1763,14 @@ competition_referees:
   faster:
       text: "%name% a été plus rapide que toi sur %puzzle%"
       vs_yours: "contre ton %yours%"
+  comments:
+    named_alone: "%name% a commenté ton résultat sur %puzzle%"
+    named: "%name% et 1 autre personne ont commenté ton résultat sur %puzzle%|%name% et %count% autres ont commenté ton résultat sur %puzzle%"
+    anonymous: "1 puzzleur a commenté ton résultat sur %puzzle%|%count% puzzleurs ont commenté ton résultat sur %puzzle%"
+  comment_replies:
+    named_alone: "%name% a répondu à ton commentaire sur un résultat de %puzzle%"
+    named: "%name% et 1 autre personne ont répondu à ton commentaire sur un résultat de %puzzle%|%name% et %count% autres ont répondu à ton commentaire sur un résultat de %puzzle%"
+    anonymous: "1 puzzleur a répondu à ton commentaire sur un résultat de %puzzle%|%count% puzzleurs ont répondu à ton commentaire sur un résultat de %puzzle%"
 
 "xp":
   "level_chip": "Niv. %level%"
@@ -3243,6 +3255,7 @@ competition_referees:
     "listing": "Signaler l'annonce"
     "gallery": "Signaler la galerie"
     "event_photo": "Signaler la photo"
+    result_comment: "Signaler"
   "title":
     "player": "Signaler ce joueur"
     "result": "Signaler ce résultat"
@@ -3250,6 +3263,7 @@ competition_referees:
     "photo": "Signaler cette photo"
     "gallery": "Signaler cette galerie"
     "event_photo": "Signaler cette photo"
+    result_comment: "Signaler ce commentaire"
   "intro":
     "player": "Dites-nous ce qui ne va pas dans le profil de ce joueur - son nom, sa photo, sa description ou ses liens."
     "result": "Dites-nous ce qui ne va pas dans ce résultat ou son commentaire."
@@ -3257,6 +3271,7 @@ competition_referees:
     "photo": "Dites-nous ce qui ne va pas avec cette photo - nous verrons de quelle photo du résultat il s'agit."
     "gallery": "Dites-nous ce qui ne va pas dans cette galerie : son titre ou sa description. Pour signaler une de ses photos, utilisez « Signaler la photo » dans la visionneuse."
     "event_photo": "Dites-nous ce qui ne va pas avec cette photo d'un événement."
+    result_comment: "Dites-nous ce qui ne va pas avec ce commentaire."
   "form":
     "reason": "Pourquoi le signalez-vous ?"
     "details": "Autre chose à nous dire ? (facultatif)"
@@ -17575,6 +17590,7 @@ native_app:
             followed: "Puzzleurs que vous suivez"
             reactions: "Applaudissements"
             faster: "Quelqu'un a été plus rapide que toi"
+            comments: "Commentaires"
         categories:
             messages:
                 label: "Messages"
@@ -17600,6 +17616,9 @@ native_app:
             faster:
                 label: "Quelqu'un a été plus rapide que toi"
                 help: "Un puzzleur a terminé un puzzle que tu as fait plus vite que ton record"
+            comments:
+                label: "Commentaires"
+                help: "Commentaires sur tes résultats et réponses à tes commentaires"
         settings:
             title: "Notifications push"
             intro: "Choisissez ce que votre téléphone vous signale. Tout reste de toute façon sur la page Notifications."
@@ -17640,6 +17659,8 @@ native_app:
                 text: "Autorisez les notifications pour savoir quand un puzzleur que vous suivez ajoute un temps. Vous pouvez le changer à tout moment dans Notifications push."
         faster_body: "%name% a terminé en %time% - devant ton record %yours%"
         faster_body_no_best: "%name% a terminé en %time%"
+        comment_body: "%name% : %text%"
+        comment_reply_body: "%name% a répondu : %text%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -18258,6 +18279,7 @@ league_roster:
         tickets: "export des billets"
         orders: "export des commandes"
         questionnaire: "réponses au questionnaire"
+        participant_list: "liste des participants"
     whitelist: "Nous ne lisons que le numéro de commande, le titre du billet, les noms, la question sur l'équipe, une colonne de partenaire et l'e-mail du questionnaire. Les numéros de téléphone, adresses, paiements et enregistrements ne sont jamais lus ni conservés."
     captain_only: "Équipes avec seulement leur capitaine pour l'instant : %count%. Les partenaires peuvent être ajoutés plus tard - dans la feuille des participants, ou avec une colonne de partenaire lors d'un prochain envoi."
     event:
@@ -18270,6 +18292,7 @@ league_roster:
         not_recognised: "Nous ne reconnaissons pas « %file% » comme un export de billets. Envoyez l'export des billets ou des commandes et les réponses au questionnaire."
         ambiguous: "« %file% » ressemble à deux sortes d'export à la fois - impossible de savoir laquelle."
         role_twice: "« %file% » et « %other% » sont la même sorte d'export. Envoyez-en un de chaque sorte."
+        list_alone: "« %file% » est une liste des participants - envoyez-la seule, sans autre export."
         unreadable: "Impossible de lire « %file% » : %reason%"
         no_orders: "Nous n'avons trouvé aucun numéro de commande dans ces fichiers."
         not_in_tickets: "Commandes du questionnaire absentes de l'export des billets (%count%) : %orders%. Elles n'ont pas de titre de billet - choisissez leur manche ci-dessous."
@@ -19553,3 +19576,53 @@ gift_voucher:
         refund:
             question: "Puis-je être remboursé ?"
             answer: "Un bon pas encore utilisé peut être remboursé : il suffit de nous écrire. Le bon cesse alors de fonctionner."
+result_comments:
+  heading: "Commentaires"
+  sign_in: "Connecte-toi pour lire et écrire des commentaires"
+  show_earlier: "Voir 1 commentaire plus ancien|Voir %count% commentaires plus anciens"
+  placeholder: "Ajouter un commentaire…"
+  field_label: "Commentaire"
+  post: "Publier"
+  reply: "Répondre"
+  replying_to: "Réponse à %name%"
+  cancel_reply: "Annuler la réponse"
+  cancel: "Annuler"
+  save: "Enregistrer"
+  edit: "Modifier"
+  delete: "Supprimer"
+  remove: "Retirer"
+  delete_confirm: "Supprimer ce commentaire ?"
+  remove_confirm: "Retirer ce commentaire ?"
+  edited: "modifié"
+  deleted_line: "Commentaire supprimé"
+  hidden_line: "Commentaire masqué"
+  turned_off: "Les commentaires sont désactivés"
+  private_note: "Les autres voient ton commentaire comme venant d'un Puzzleur masqué, sauf s'ils peuvent voir ton profil."
+  actions: "Actions du commentaire"
+  muted: "Tu ne peux pas commenter pour le moment."
+  too_many: "Tu commentes beaucoup - réessaie dans quelques minutes."
+  empty: "Écris d'abord quelque chose."
+  too_long: "Un commentaire peut faire au plus %max% caractères."
+  failed: "Ça n'a pas marché - réessaie"
+  posted: "Commentaire publié"
+  saved: "Commentaire enregistré"
+  deleted: "Commentaire supprimé"
+  removed: "Commentaire retiré"
+  entry_label: "Commentaires : %count%"
+  back_to_result: "Retour au résultat"
+  mine:
+    title: "Tes commentaires"
+    intro: "Tous les commentaires que tu as écrits sur les résultats des autres. Tu peux en supprimer n'importe lequel ici, même quand les commentaires sont masqués pour toi."
+    empty: "Tu n'as encore écrit aucun commentaire."
+    on_result: "Sur un résultat de %puzzle% (%date%)"
+    unavailable: "Sur un résultat que tu ne peux plus voir"
+    reply: "Ta réponse"
+    deleted: "Supprimé - gardé 30 jours pour la modération, puis effacé."
+    open: "Ouvrir"
+    more: "Voir plus"
+comments_opt_out:
+  label: "Masquer les commentaires"
+  help: "Les commentaires disparaissent pour vous et personne ne peut commenter vos résultats. Rien n'est supprimé."
+reactions_opt_out:
+  label: "Masquer les applaudissements"
+  help: "Les applaudissements disparaissent pour vous et personne ne peut applaudir vos résultats. Rien n'est supprimé."

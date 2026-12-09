@@ -194,6 +194,15 @@
                                         &middot; <a href="{{ path('gallery_link', {token: report.gallery.shareToken}) }}" target="_blank" rel="noopener noreferrer" data-turbo="false">Open the gallery</a>
                                     {% endif %}
                                 {% endif %}
+                            {% elseif report.subjectType.value == 'result_comment' %}
+                                {# docs/features/home-feed/phase-4-comments.md: the text is in the copy above; Remove = soft, kept 30 days #}
+                                <form action="{{ path('admin_remove_result_comment', {commentId: report.subjectId}) }}" method="post" class="d-inline" onsubmit="return confirm('Remove this comment?')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('result_comments') }}">
+                                    <input type="hidden" name="from" value="moderation">
+                                    <input type="hidden" name="tab" value="{{ active_tab }}">
+                                    <input type="hidden" name="report" value="{{ report.reportId }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-testid="remove-result-comment">Remove comment</button>
+                                </form>
                             {% elseif report.subjectType.value == 'event_photo' %}
                                 {# docs/features/galleries.md §7: the photo as it is now - Remove photo deletes it #}
                                 {% if report.eventPhoto is null %}

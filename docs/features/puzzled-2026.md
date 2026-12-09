@@ -102,7 +102,7 @@ fact without data is left out, never stored empty.
 | `biggest` | `{puzzleId, pieces}` |
 | `coPuzzlers` | up to 10 `{playerId, solves}` (raw ids; the read model shows 5) |
 | `events` | `{competitionId, date, precision, solves}` - editions and one-time events with a result |
-| `colours` | `{puzzles, families, chips}` - `puzzles`: every distinct puzzle of the year whose picture is not secret, in the order first solved, up to 1,200 (taken evenly), each `{puzzleId, hex?}` - `hex` = the mean colour of its `colors` analysis' palette, missing when not analysed; `families`: each family's share of the analysed solves; `chips`: the 3 families that are the largest real colour (not grey, black or white) of the most solves (since `RecapFacts::VERSION` 2; 1 stored a `stripes` list per solve) |
+| `colours` | `{puzzles, families, chips}` - `puzzles`: every distinct puzzle of the year whose picture is not secret, in the order first solved, up to 1,200 (taken evenly), each `{puzzleId, hex?}` - `hex` = the mean colour of its `colors` analysis' palette, missing when not analysed; `families`: each family's share of the analysed solves; `chips`: the 3 families that are the largest real colour (not grey, black or white) of the most solves (since `RecapFacts::VERSION` 4; before it a `stripes` list per solve) |
 | `themes` | up to 6 `{tag, puzzles}` (`puzzle_tag`, never uncertain) |
 | `speed` | `{pieces, puzzleId, seconds, date, precision, previousBest, isNewBest}` |
 | `streak` | `{days, from, to}` - left out when the player opted out of streaks |

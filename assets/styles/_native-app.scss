@@ -540,7 +540,12 @@ html.native-app {
         text-align: center;
     }
 
-    // Bootstrap modals as bottom sheets on a phone: full width, rounded top, above the home indicator
+    // Bootstrap modals as bottom sheets on a phone: full width, rounded top, above the home indicator.
+    // Since 2026-12-09 (a tester: "not very pop-up like, the tiny corners are odd"): a tall sheet opens below a strip of
+    // the dimmed page (`padding-top`) instead of flush under the top bar, and its corners are Material 3's sheet radius
+    // (28 dp; iOS 26 sheets are as round). The modal itself keeps scrolling, so a tall sheet rises to the top as the
+    // player scrolls - the way an expanding sheet does - and nothing inside is clipped (pickers' dropdowns, the time
+    // form). docs/features/mobile-apps/polish.md "Sheets look like sheets".
     @media (max-width: 575.98px) {
         .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) {
             display: flex;
@@ -548,13 +553,26 @@ html.native-app {
             min-height: 100%;
             max-width: none;
             margin: 0;
+            padding-top: 3.5rem;
         }
 
         .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) > .modal-content {
             width: 100%;
             border: 0;
-            border-radius: 1rem 1rem 0 0;
+            border-radius: 1.75rem 1.75rem 0 0;
             padding-bottom: env(safe-area-inset-bottom);
+            box-shadow: 0 -0.25rem 1.5rem rgba(0, 0, 0, 0.12);
+        }
+
+        // The header sits inside the rounder corners: a little more air so the title and ✕ do not crowd them
+        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) > .modal-content > .modal-header,
+        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) > .modal-content > turbo-frame > .modal-header,
+        .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) > .modal-content > turbo-frame > div > .modal-header {
+            padding-top: 1.25rem;
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+            border-top-left-radius: inherit;
+            border-top-right-radius: inherit;
         }
 
         .modal.fade .modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable) {

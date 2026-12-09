@@ -1522,7 +1522,7 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       events search, organizer name on one-time event rows. Promised to Sarah (MSP #544, follow-up F258).
 - [ ] Filter results and collection puzzles by the player's own fields and tags (My fields), e.g. to count puzzles
       bought vs. traded for in a year. Promised to Riley (MSP #548, follow-up F266).
-- [ ] Apps: Bootstrap modals as bottom sheets (the edit-time form, Suggest changes) look more like a pop-up - a visible
+- [x] Apps: Bootstrap modals as bottom sheets (the edit-time form, Suggest changes) look more like a pop-up - a visible
       strip of dimmed page above a tall sheet and larger top corners (Material 3: 28 dp), scoped per platform; Allison's
       screenshot. Promised to Allison (MSP #602, follow-up F278).
 

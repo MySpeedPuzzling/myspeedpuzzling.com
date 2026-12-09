@@ -210,7 +210,9 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   `forReceiver(Player)` (writers, push), `sqlOwnersAccept($pst)` (SQL) - asked by every surface: Twig
   `comments_shown()` / `reactions_shown()`; `reactions_visible()` keeps meaning the flag (Share, og, "faster"). An
   owner's opt-out (any registered member of a pair/team) closes the result to new ones; what was given stays visible to
-  others (narrow D-optout-reach, for Jan). Opted-out readers' rows leave list and badge in `socialRowsShown()`.
+  others (narrow D-optout-reach, for Jan) - and an earlier applauder may still take theirs back
+  (`ReactableResult::canBeReactedToBy($player, on: false)`). Opted-out readers' rows leave list and badge in
+  `socialRowsShown()`.
 - **`result_comment`**: one level (parent always top level), ≤ 1,000 chars (`ResultCommentText`), edit 15 min, soft
   delete (`deleted_at`, `deleted_by`), text kept 30 days then erased by `myspeedpuzzling:prune-deleted-comments`
   (daily on lily - crontab line with the deploy). FKs cascade with the result and the author; replies `SET NULL`.
@@ -226,10 +228,17 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   the feed post opens the detail at `?focus=comments`, the opened attempt jumps to `#comments-<time>`, another attempt
   opens its detail; no bubble for a viewer who hid comments; flag off = phase 3's bubble), "Your comments" (`/my-comments`, linked from Features
   options when the player wrote one). Every POST answers a stream that morphs the whole thread and every
-  `.rc-entry-n-<time>` count on the page; without the stream header a 303.
+  `.rc-entry-n-<time>` count on the page; without the stream header a 303. A refused **edit** answers only its
+  `rc-body-<id>` frame (typed text + message), Cancel = `result_comments_edit?cancel=1` (that frame only). "Show
+  earlier" answers the frame that asked (`rc-earlier-<time>` or the nested `…-<first id>`). Counts on a page shown
+  again from a cache: `result_comments_refresh_controller.js` → `result_comments_counts`. The comment head is a `<div>`
+  (never `<header>`: the fixed ⋯ dropdown).
 - **Bell**: `ResultComments` (owners) and `ResultCommentReplies` (sub-thread participants minus the owners who got the
-  owner row), one row per (receiver, result, type), reopened per comment, no actor; text read live; push category
+  owner row - only those who may still open the result, `PrivateProfileAccess::sqlResultOpenTo()`, at write time and in
+  `socialRowsShown()`), one row per (receiver, result, type), reopened per comment, no actor; the newest comment and
+  ITS author read live in one LATERAL (masked author = anonymous form, never another name with its words); push category
   `comments` (1 per result per 10 min, 20 a day). Switches `feed_settings.notify_comments` / `notify_comment_replies`.
-- **Guards**: `ResultCommentsTest`, `CommentsOptOutTest`, `ReactionsOptOutTest`, `ResultCommentsQueryBudgetTest`, the
+- **Guards**: `ResultCommentsTest`, `CommentNotificationsTest`, `CommentsOptOutTest`, `ReactionsOptOutTest`,
+  `ResultCommentsQueryBudgetTest`, `CommentPluralsTest`, the
   canaries (Blocklist, PrivateProfile, HtmlEscaping, HomeFeed, TrackerlessTime). Privacy policy lines drafted, not added.
 

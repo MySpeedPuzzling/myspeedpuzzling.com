@@ -154,6 +154,10 @@ final class CommentsOptOutTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/hub/feed');
         self::assertResponseIsSuccessful();
         self::assertSame('1', trim($crawler->filter('.rc-entry-n-' . $time)->first()->text('')), 'No counted bubble before the opt-out - no test.');
+        // Fresh counts when the page is shown again from a cache (result_comments_refresh_controller.js)
+        $entry = $crawler->filter('a.post-comments[data-rc-time="' . $time . '"]')->first();
+        self::assertSame('result-comments-refresh', $entry->attr('data-controller'));
+        self::assertStringEndsWith('/result-comments/counts', (string) $entry->attr('data-result-comments-refresh-url-value'));
 
         $this->optOut(PlayerFixture::PLAYER_REGULAR);
         $crawler = $this->browser->request('GET', '/en/hub/feed');

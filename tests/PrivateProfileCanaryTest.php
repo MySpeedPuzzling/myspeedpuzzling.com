@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
+use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -2286,6 +2287,56 @@ final class PrivateProfileCanaryTest extends WebTestCase
             TestingLogin::asPlayer($browser, self::OWNER);
             $browser->request('GET', '/en/result/' . PuzzleSolvingTimeFixture::TIME_16 . '/share');
             self::assertResponseStatusCodeSame(404);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Comments, the other way round (phase-4-comments.md "Notifications"): a stranger commented while she was public;
+     * once she is private again her thread is for her and her friend only - the stranger's reply row leaves list and
+     * badge, and her friend's next reply tells the stranger nothing (no bell row, so no push quoting it)
+     */
+    public function testAStrangerIsToldNothingOfHerThreadOnceSheIsPrivate(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            $member = self::STRANGERS['member'];
+            // Her own solo result
+            $hersTime = PuzzleSolvingTimeFixture::TIME_16;
+            $stream = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost'];
+
+            $connection->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::OWNER]);
+            TestingLogin::asPlayer($browser, $member);
+            $browser->request('POST', '/en/result/' . $hersTime . '/comments', ['_token' => 'csrf-token', 'text' => 'Said while she was public'], server: $stream);
+            self::assertResponseIsSuccessful();
+            /** @var string $strangers */
+            $strangers = $connection->fetchOne('SELECT id::text FROM result_comment WHERE player_id = :p AND solving_time_id = :t', ['p' => $member, 't' => $hersTime]);
+
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            $browser->request('POST', '/en/result/' . $hersTime . '/comments', ['_token' => 'csrf-token', 'text' => 'First reply', 'parent' => $strangers], server: $stream);
+            self::assertResponseIsSuccessful();
+            $unread = static fn (): mixed => $connection->fetchOne(
+                "SELECT COUNT(*) FROM notification WHERE player_id = :p AND type = 'ResultCommentReplies' AND read_at IS NULL",
+                ['p' => $member],
+            );
+            self::assertEquals(1, $unread(), 'The stranger has no reply row while she is public - it is no canary.');
+
+            $connection->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
+            TestingLogin::asPlayer($browser, $member);
+            $bell = $this->get($browser, '/en/notifications');
+            self::assertStringNotContainsString('data-notification-kind="comments"', $bell);
+            self::assertStringNotContainsString('First reply', $bell);
+            self::assertSame(0, self::getContainer()->get(GetNotifications::class)->countUnreadForPlayer($member));
+
+            $connection->executeStatement('UPDATE notification SET read_at = NOW() WHERE player_id = :p', ['p' => $member]);
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            $browser->request('POST', '/en/result/' . $hersTime . '/comments', ['_token' => 'csrf-token', 'text' => 'A private reply', 'parent' => $strangers], server: $stream);
+            self::assertResponseIsSuccessful();
+            self::assertEquals(0, $unread(), 'A stranger is told of a reply in a private player\'s thread.');
         } finally {
             $this->restoreFeatureFlagEnv();
         }

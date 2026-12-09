@@ -95,6 +95,29 @@ final class ReactionsOptOutTest extends WebTestCase
         self::assertSame(0, $this->bellRows(self::OWNER));
     }
 
+    /**
+     * The owner's opt-out stops NEW applause only (D-optout-reach): a player who applauded before keeps the toggle and
+     * takes theirs back; after that, no new one
+     */
+    public function testAnEarlierApplauderTakesTheirsBackAfterTheOwnerHidApplause(): void
+    {
+        $this->seedApplause(self::TIME, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->optOut(self::OWNER);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
+        self::assertCount(1, $crawler->filter('.rx-' . self::TIME . '.rx-inline button.rx-clap'), 'the toggle to take it back');
+
+        $this->browser->request('POST', '/en/result/' . self::TIME . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '0'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $this->applause(self::TIME));
+        self::assertStringNotContainsString('rx-clap', (string) $this->browser->getResponse()->getContent(), 'no toggle for a new one in the answer');
+
+        $this->react(self::TIME);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(0, $this->applause(self::TIME));
+    }
+
     public function testRowsDisappearWhileOptedOutAndComeBackRead(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);

@@ -8,11 +8,13 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\PruneDeletedResultComments;
 use SpeedPuzzling\Web\Query\GetNotifications;
+use SpeedPuzzling\Web\Query\GetResultComments;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\ModerationActionType;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -277,6 +279,204 @@ final class ResultCommentsTest extends WebTestCase
         $html = (string) $this->browser->getResponse()->getContent();
         self::assertStringContainsString('Mine to keep', $html);
         self::assertStringNotContainsString('Somebody else', $html);
+    }
+
+    /**
+     * "Show earlier comments" twice (more than two windows of top-level comments): every answer carries the Turbo Frame
+     * that asked - the first `rc-earlier-<time>`, the next its nested `rc-earlier-<time>-<first id>`
+     */
+    public function testShowEarlierAnswersTheFrameThatAskedEveryTime(): void
+    {
+        for ($i = 0; $i < GetResultComments::WINDOW * 2 + 5; $i++) {
+            $this->seedComment(self::TIME, PlayerFixture::PLAYER_ADMIN, 'Comment number ' . $i);
+        }
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
+        $frame = 'rc-earlier-' . self::TIME;
+        $link = $crawler->filter('turbo-frame#' . $frame . ' a.rc-earlier');
+        self::assertCount(1, $link);
+        self::assertSame($frame, $link->attr('data-turbo-frame'));
+
+        $crawler = $this->browser->request('GET', (string) $link->attr('href'), server: ['HTTP_TURBO_FRAME' => $frame]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('turbo-frame#' . $frame), 'the first answer has the frame that asked');
+        self::assertCount(GetResultComments::WINDOW, $crawler->filter('turbo-frame#' . $frame . ' > ol > li'));
+
+        $next = $crawler->filter('turbo-frame#' . $frame . ' turbo-frame a.rc-earlier');
+        self::assertCount(1, $next);
+        $nested = (string) $next->attr('data-turbo-frame');
+        self::assertStringStartsWith($frame . '-', $nested);
+
+        $crawler = $this->browser->request('GET', (string) $next->attr('href'), server: ['HTTP_TURBO_FRAME' => $nested]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('turbo-frame#' . $nested), 'the second answer has the nested frame that asked');
+        self::assertCount(5, $crawler->filter('turbo-frame#' . $nested . ' > ol > li'));
+        self::assertCount(0, $crawler->filter('a.rc-earlier'), 'nothing earlier is left');
+
+        // A frame id of another result is not an "earlier" frame: the plain thread page
+        $this->browser->request('GET', (string) $next->attr('href'), server: ['HTTP_TURBO_FRAME' => 'rc-earlier-' . PuzzleSolvingTimeFixture::TIME_16]);
+        self::assertStringNotContainsString('<turbo-frame id="rc-earlier-' . PuzzleSolvingTimeFixture::TIME_16 . '"', (string) $this->browser->getResponse()->getContent());
+    }
+
+    /**
+     * A refused edit (whitespace only) stays in its edit form - the typed text and the message under the field, never
+     * the whole thread morphed back to the stored text; Cancel turns only that frame back into the comment
+     */
+    public function testARefusedEditStaysInItsFormAndCancelRestoresTheComment(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->comment(self::TIME, 'Original words');
+        $id = $this->lastCommentId(PlayerFixture::PLAYER_REGULAR);
+
+        $this->browser->request('POST', '/en/result-comment/' . $id . '/edit', ['_token' => 'csrf-token', 'text' => "   \n  "], server: self::streamHeaders());
+        self::assertResponseStatusCodeSame(422);
+        $answer = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('<turbo-stream action="replace" target="rc-body-' . $id . '">', $answer);
+        self::assertStringContainsString('class="rc-error"', $answer);
+        self::assertStringNotContainsString('target="comments-', $answer, 'the thread is not re-rendered');
+        self::assertSame('Original words', $this->content($id));
+
+        $crawler = $this->browser->request('GET', '/en/result-comment/' . $id . '/edit?cancel=1', server: ['HTTP_TURBO_FRAME' => 'rc-body-' . $id]);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('turbo-frame#rc-body-' . $id . ' p.rc-text'));
+        self::assertStringContainsString('Original words', $crawler->filter('turbo-frame#rc-body-' . $id)->text());
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', '/en/result-comment/' . $id . '/edit?cancel=1');
+        self::assertResponseStatusCodeSame(404, 'only the author');
+    }
+
+    /**
+     * The result's owner may delete every comment on it - also on a result imported from an event, where
+     * isEditableBy() is false: the first render and every stream answer agree (ReactableResult::isOwnedBy())
+     */
+    public function testTheOwnerOfAnImportedResultGetsDeleteOnEveryComment(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE puzzle_solving_time SET created_via = 'event_import' WHERE id = :id",
+            ['id' => self::TIME],
+        );
+        $id = $this->seedComment(self::TIME, PlayerFixture::PLAYER_REGULAR, 'On an imported result');
+
+        TestingLogin::asPlayer($this->browser, self::OWNER);
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('#comment-' . $id . ' form[action$="/result-comment/' . $id . '/delete"]'));
+    }
+
+    /**
+     * D-private-results: a private player's result takes comments from the people who may open it (the allow list)
+     * and is a 404 for everybody else
+     */
+    public function testAPrivateTrackersResultTakesCommentsFromTheAllowListOnly(): void
+    {
+        // PLAYER_PRIVATE's solo result; PLAYER_WITH_FAVORITES is on her allow list (PrivateProfileViewerFixture)
+        $time = PuzzleSolvingTimeFixture::TIME_16;
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->comment($time, 'A stranger');
+        self::assertResponseStatusCodeSame(404);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->comment($time, 'From the allow list');
+        self::assertResponseIsSuccessful();
+
+        self::assertSame(1, $this->comments($time));
+        self::assertSame(1, $this->notifications(PlayerFixture::PLAYER_PRIVATE, 'ResultComments'));
+    }
+
+    /**
+     * Report a comment (content-reports.md, type result_comment): another player's comment shown to the reporter is
+     * reported with its author as the subject; the reporter's own, an unknown or a shadowed one is a 404
+     */
+    public function testACommentIsReportedWithItsAuthorAndOnlyWhenShown(): void
+    {
+        $id = $this->seedComment(self::TIME, PlayerFixture::PLAYER_ADMIN, 'Rude words');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/report/result_comment/' . $id, server: ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertResponseIsSuccessful();
+        $form = $crawler->filter('form[data-testid="content-report-form"]')->form();
+        $this->browser->submit($form, ['content_report_form[reason]' => 'harassment'], ['HTTP_TURBO_FRAME' => 'modal-frame']);
+        self::assertLessThan(400, $this->browser->getResponse()->getStatusCode());
+
+        $row = self::getContainer()->get(Connection::class)->fetchAssociative(
+            "SELECT reported_player_id::text AS reported, reporter_id::text AS reporter, content_snapshot FROM content_report WHERE subject_type = 'result_comment' AND subject_id = :id",
+            ['id' => $id],
+        );
+        self::assertIsArray($row);
+        self::assertSame(PlayerFixture::PLAYER_ADMIN, $row['reported']);
+        self::assertSame(PlayerFixture::PLAYER_REGULAR, $row['reporter']);
+        self::assertIsString($row['content_snapshot']);
+        self::assertStringContainsString('Rude words', $row['content_snapshot']);
+
+        // Own comment
+        $own = $this->seedComment(self::TIME, PlayerFixture::PLAYER_REGULAR, 'Mine');
+        $this->browser->request('GET', '/en/report/result_comment/' . $own);
+        self::assertResponseStatusCodeSame(404);
+
+        // Unknown id
+        $this->browser->request('GET', '/en/report/result_comment/' . Uuid::uuid7()->toString());
+        self::assertResponseStatusCodeSame(404);
+
+        // Shadowed: the owner blocks its author - shown to its author only, so nobody else can report it
+        $this->block(self::OWNER, PlayerFixture::PLAYER_WITH_STRIPE);
+        $shadowed = $this->seedComment(self::TIME, PlayerFixture::PLAYER_WITH_STRIPE, 'Shadowed');
+        $this->browser->request('GET', '/en/report/result_comment/' . $shadowed);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * "Block this player" from a comment (block_by_content, type result_comment) blocks its author - also a private
+     * author masked as Hidden Puzzler; never oneself
+     */
+    public function testBlockingFromACommentBlocksItsAuthorEvenWhenMasked(): void
+    {
+        // PLAYER_PRIVATE's comment: PLAYER_WITH_STRIPE is not on her allow list - a Hidden Puzzler for them
+        $masked = $this->seedComment(self::TIME, PlayerFixture::PLAYER_PRIVATE, 'From a hidden author');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
+        $form = $crawler->filter('#comment-' . $masked . ' form[action$="/block/result_comment/' . $masked . '"]');
+        self::assertCount(1, $form, 'Block in the masked comment\'s menu');
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_PRIVATE, (string) $crawler->filter('#comment-' . $masked)->outerHtml());
+        $csrf = (string) $form->filter('input[name="_token"]')->attr('value');
+
+        $this->browser->request('POST', '/en/block/result_comment/' . $masked, ['_token' => $csrf, 'return' => '/en/result/' . self::TIME]);
+        self::assertResponseRedirects('/en/result/' . self::TIME);
+        self::assertSame(1, self::int(self::getContainer()->get(Connection::class)->fetchOne(
+            'SELECT COUNT(*) FROM user_block WHERE blocker_id = :blocker AND blocked_id = :blocked',
+            ['blocker' => PlayerFixture::PLAYER_WITH_STRIPE, 'blocked' => PlayerFixture::PLAYER_PRIVATE],
+        )));
+
+        $own = $this->seedComment(self::TIME, PlayerFixture::PLAYER_WITH_STRIPE, 'Mine');
+        $this->browser->request('POST', '/en/block/result_comment/' . $own, ['_token' => $csrf]);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * An admin removes a comment (`admin_remove_result_comment`): soft-deleted by the moderators, logged as a moderation
+     * action; anybody else is refused
+     */
+    public function testAnAdminRemovesACommentAndOthersCannot(): void
+    {
+        $id = $this->seedComment(self::TIME, PlayerFixture::PLAYER_REGULAR, 'Against the rules');
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->browser->request('POST', '/admin/result-comment/' . $id . '/remove', ['_token' => 'csrf-token'], server: self::streamHeaders());
+        self::assertGreaterThanOrEqual(400, $this->browser->getResponse()->getStatusCode());
+        self::assertSame('Against the rules', $this->content($id));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('POST', '/admin/result-comment/' . $id . '/remove', ['_token' => 'csrf-token'], server: self::streamHeaders());
+        self::assertResponseIsSuccessful();
+
+        $database = self::getContainer()->get(Connection::class);
+        self::assertSame('moderator', $database->fetchOne('SELECT deleted_by FROM result_comment WHERE id = :id', ['id' => $id]));
+        self::assertSame(1, self::int($database->fetchOne(
+            'SELECT COUNT(*) FROM moderation_action WHERE action_type = :type AND target_player_id = :player',
+            ['type' => ModerationActionType::ResultCommentRemoved->value, 'player' => PlayerFixture::PLAYER_REGULAR],
+        )));
     }
 
     private function comment(string $timeId, string $text, null|string $parentId = null): void

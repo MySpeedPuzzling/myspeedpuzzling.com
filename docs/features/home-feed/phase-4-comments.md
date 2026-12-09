@@ -687,9 +687,10 @@ Endpoints (single-action controllers in `src/Controller/ResultComments/`, locali
   own delete), the guest rules.
 - **Fresh state:** posting, editing and deleting answer streams into the same document (the thread and every
   `.rc-<timeId>` count on the page - the card under the modal included), so the page the player acted on is never
-  stale. Comments by others arriving while a page is open: `result_comments_controller.js` refreshes counts on the
-  phase 3 hooks - `msp:page-refreshed` / shown again in the apps, a Turbo restoration visit, `pageshow` with
-  `persisted` - in place, reserved count slot, no reflow; a 💬 that should appear or go away waits for the next full
+  stale. Comments by others arriving while a page is open: `result_comments_refresh_controller.js` (on every counted
+  💬 entry) asks `result_comments_counts` on the phase 3 hooks - `msp:page-refreshed` / `msp:shown-again` in the apps,
+  a Turbo restoration visit, `pageshow` with `persisted` - and writes the numbers into `.rc-entry-n-<time id>` in
+  place, reserved count slot, no reflow; a 💬 that should appear or go away waits for the next full
   render (never a card that grows above the viewport). The result detail already has its `NativeSnapshotPolicy`
   refresh-when-shown. (With no native sheet there is no "sheet closed" moment to hook.)
 - **SEO (checked, no impact - keep it in later phases):** the result detail stays `noindex, follow`; guests and
@@ -1054,7 +1055,32 @@ answer re-rendering the whole thread and every count of the result on the page; 
 bell rows, the push (`comments` category, 10-min per result / 20 a day limits, old results too), the switches in Edit
 profile and the push page; Report (`result_comment`) and "Block this player" by comment id; the moderation dashboard's
 Remove; "Your comments" (`/my-comments`, linked from Features options once the player wrote one); the data download's
-`comments` section; translations in all six locales; the gate, end-to-end, opt-out, budget and canary tests.
+`comments` section; translations in all six locales; tests: `ResultCommentsGateTest`, `ResultCommentsTest` (end to
+end, "Show earlier" twice, edit refusal + Cancel, owner Delete on an imported result, private tracker allow list vs
+stranger, report, block by comment, admin remove), `CommentNotificationsTest` (both switches, opted-out / blocked /
+no-longer-allowed reply receivers, the shadow rule, the quote under its own author, null = keep), `CommentsOptOutTest`,
+`ReactionsOptOutTest` (incl. taking applause back after the owner's opt-out), `ResultCommentsQueryBudgetTest`,
+`CommentPluralsTest` (6 locales), the export row test and the Blocklist / PrivateProfile / HomeFeed / Trackerless /
+HtmlEscaping canaries.
+
+**Review fixes (PR #716 review, 2026-12-09):** "Show earlier" answers the frame that asked (the nested
+`rc-earlier-<time>-<id>` too, `ResultCommentsThreadController::isEarlierFrame()`); an owner's "Hide applause" stops new
+applause only - an earlier applauder keeps the toggle and takes theirs back (`canBeReactedToBy($player, on: false)`,
+the react answer in `own` mode afterwards); the bell row / push read the newest comment **with its own author** (one
+LATERAL; a masked author = the anonymous form / "A puzzler"), never a private player's words under a public name;
+reply receivers and reply rows need the result open to them (`PrivateProfileAccess::sqlResultOpenTo()`, in
+`CommentNotifications` and `socialRowsShown()`); counts refreshed from a cache (above); the owner's Delete on every
+comment by `ReactableResult::isOwnedBy()`'s rule on the first render too (imported results); a refused edit answers a
+stream replace of its own `rc-body-<id>` with the typed text and the message, Cancel reloads only that frame
+(`?cancel=1`); the reply chip names the parent after a refused reply; the comment head is a `<div>` (a `<header>` with
+the critical CSS's backdrop-filter was the fixed ⋯ menu's containing block - the menu opened off screen; the critical
+CSS now blurs `header.sticky-top` only), name / time / "edited" wrap in `.rc-meta` beside the avatar column, text,
+Reply, replies and the edit form share `$rc-indent`; the post footer wraps the stamp to its own line instead of
+overlapping (320 px, two-digit counts, Android 48 dp, the owner's Edit) and the first footer item - whichever it is -
+sits on the text edge; Post / Save / Cancel reach 44 pt (48 dp in the apps) by an invisible hit area. Measured in
+headless Chrome: ⋯ menu 3 px under its button at 320 / 390 px and in the web modal (was 354 px below); footer stamp on
+line two at 320 px in en/de/fr/ja/cs and Android 360, beside the actions at 390 px; first icon on the text edge (feed
+92 px, detail 31 px) with the applause or the bubble first.
 
 **Rebased on the reactions redesign (main `6cf13d007`, "The post's footer"):** the feed's 💬 entry is no longer a
 partial of its own - it fills phase 3's hook `result_social/_comments_entry.html.twig` inside the post footer: the
@@ -1086,8 +1112,13 @@ footer (Share, edit, the stamp) without the applause control.
 
 - **No partial index on `deleted_at`** (the plan's prune index): the prune reads few rows; add a `custom_*` index if the
   table grows (database.md).
-- **Docs not yet touched:** `notifications.md`, `content-reports.md`, `player-blocklist.md` (the shadow rule),
-  `data-export.md`, `mobile-apps/push-notifications.md` and the mobile-apps UGC [1.2] notes - `docs/TODO.md`.
+- **Docs:** `notifications.md`, `content-reports.md`, `player-blocklist.md`, `data-export.md`,
+  `mobile-apps/push-notifications.md` updated; the mobile-apps UGC [1.2] notes are not - `docs/TODO.md`.
+- **Planned tests not written** (`docs/TODO.md`): `GetResultCommentsTest` (the thread / summaries rules as a query
+  test - covered end to end by the controller tests), the `GetReactableResult` comparison test against
+  `GetPuzzleResultDetail`, a `ModerationDashboard` render with a reported comment (the admin remove itself is tested),
+  `EditFeaturesOptionsHandlerTest` null = keep for the two opt-outs, the push limiters (`push_comments_*`) and the
+  comment rate limits at their limit (the test config sets them out of reach).
 
 **Browser walk (2026-12-09, headless Chrome at 390 px against the preview server, web UA):** opened the result detail in
 the site modal at `?focus=comments` - the thread is in view; posted with the button and with Ctrl+Enter - the comment

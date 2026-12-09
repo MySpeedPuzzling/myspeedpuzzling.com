@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Tests\CompetitionToolkit\SolveAllBlockSetup;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
+use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -2194,9 +2195,10 @@ final class BlocklistCanaryTest extends WebTestCase
 
     /**
      * Comments (docs/features/home-feed/phase-4-comments.md "Blocks (both ways)"): the blocked player's comment on a
-     * third result is nowhere for the blocker - not in the thread, not in the count, not named in the bell; the blocked
-     * side commenting on the blocker's result gets the same answer as anybody, sees their own words, and nobody else does
-     * (the shadow rule) - no notification for the blocker.
+     * third result is nowhere for the blocker - not in the thread, not in the count; on the blocker's own result their
+     * earlier comment leaves the blocker's bell row (not named, not quoted, not counted - the bystander's stays); the
+     * blocked side commenting on the blocker's result gets the same answer as anybody, sees their own words, and nobody
+     * else does (the shadow rule) - no notification for the blocker.
      */
     public function testCommentsOfABlockedPlayerAreNowhereForTheBlocker(): void
     {
@@ -2214,9 +2216,21 @@ final class BlocklistCanaryTest extends WebTestCase
             $browser->request('POST', '/en/result/' . $thirdTime . '/comments', ['_token' => 'csrf-token', 'text' => 'Words of the blocked one'], server: $stream);
             self::assertResponseIsSuccessful();
 
+            // On the blocker's own result, before the block: the bystander, then the blocked player (the newest)
+            TestingLogin::asPlayer($browser, self::BYSTANDER);
+            $browser->request('POST', '/en/result/' . $blockersTime . '/comments', ['_token' => 'csrf-token', 'text' => 'Words of the bystander'], server: $stream);
+            self::assertResponseIsSuccessful();
+            TestingLogin::asPlayer($browser, self::BLOCKED);
+            $browser->request('POST', '/en/result/' . $blockersTime . '/comments', ['_token' => 'csrf-token', 'text' => 'Earlier words of the blocked one'], server: $stream);
+            self::assertResponseIsSuccessful();
+
             TestingLogin::asPlayer($browser, self::BLOCKER);
             $browser->request('GET', '/en/result/' . $thirdTime);
             self::assertStringContainsString('Words of the blocked one', (string) $browser->getResponse()->getContent(), 'The comment is not shown before the block - it is no canary.');
+            $browser->request('GET', '/en/notifications');
+            $bell = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString(self::BLOCKED_NAME, $bell, 'The bell row does not name the blocked player before the block - it is no canary.');
+            self::assertStringContainsString('Earlier words of the blocked one', $bell, 'The bell row does not quote the blocked player before the block - it is no canary.');
 
             $this->block();
             self::ensureKernelShutdown();
@@ -2244,6 +2258,30 @@ final class BlocklistCanaryTest extends WebTestCase
                 $browser->request('GET', '/en/result/' . $blockersTime);
                 self::assertStringNotContainsString('Into the void', (string) $browser->getResponse()->getContent(), 'A shadowed comment is shown to somebody but its author.');
             }
+
+            // The blocker's bell: the row names and quotes the bystander only, and counts one person
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', '/en/notifications');
+            self::assertResponseIsSuccessful();
+            $bell = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('data-notification-kind="comments"', $bell);
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $bell);
+            self::assertStringNotContainsString(self::BLOCKED, $bell);
+            self::assertStringNotContainsString('blocked one', $bell);
+            self::assertStringNotContainsString('Into the void', $bell);
+            self::assertStringContainsString('Words of the bystander', $bell);
+
+            $row = null;
+
+            foreach (self::getContainer()->get(GetNotifications::class)->forPlayer(self::BLOCKER, 50) as $notification) {
+                if ($notification->resultTimeId !== null && strtolower($notification->resultTimeId) === $blockersTime && $notification->commentText !== null) {
+                    $row = $notification;
+                }
+            }
+
+            self::assertNotNull($row);
+            self::assertSame(1, $row->commentCount, 'the blocked player is not counted');
+            self::assertSame(self::BYSTANDER, $row->commentNamedPlayerId);
         } finally {
             $this->restoreFeatureFlagEnv();
         }

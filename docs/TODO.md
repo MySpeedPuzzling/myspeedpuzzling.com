@@ -60,6 +60,10 @@ that would otherwise be forgotten. Newest section on top.
   relabel (D-caption) and the `private_profile_help` change
 - [ ] Docs: the mobile-apps UGC [1.2] checklist (comments: report, block, owner delete, admin remove) - before the
   switch-on (notifications, content reports, blocklist, export and push docs updated in the PR)
+- [ ] Tests the plan listed and the build left out (phase doc "Deviations"): `GetResultCommentsTest`, the
+  `GetReactableResult` vs `GetPuzzleResultDetail` comparison, the moderation dashboard with a reported comment,
+  `EditFeaturesOptionsHandlerTest` null = keep for the opt-outs, the `push_comments_*` limiters and the comment rate
+  limits at their limit
 - [ ] Switch on (Jan): `FEED_COMMENTS=1` on the sandbox first, production after the iOS 1.0 review
 
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)

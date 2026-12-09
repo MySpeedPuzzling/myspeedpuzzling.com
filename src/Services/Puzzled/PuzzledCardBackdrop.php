@@ -226,12 +226,12 @@ final class PuzzledCardBackdrop
         $strip = new Imagick();
 
         foreach (array_slice($pictures, 0, 4) as $picture) {
+            // A few colours per cover: stretched over the card they run as soft vertical streaks
             $tile = clone $picture;
+            $tile->resizeImage(3, 4, Imagick::FILTER_BOX, 1);
             $tile->setImageBackgroundColor(new ImagickPixel(PuzzledCardRenderer::NAVY));
             $tile = $tile->mergeImageLayers(Imagick::LAYERMETHOD_FLATTEN);
             $tile->setImageColorspace(Imagick::COLORSPACE_SRGB);
-            // A few colours per cover: stretched over the card they run as soft vertical streaks
-            $tile->resizeImage(3, 4, Imagick::FILTER_BOX, 1);
             $strip->addImage($tile);
             $tile->clear();
         }

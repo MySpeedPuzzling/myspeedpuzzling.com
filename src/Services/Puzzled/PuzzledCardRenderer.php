@@ -68,8 +68,8 @@ readonly final class PuzzledCardRenderer
     // The largest a cover is ever drawn (the single tier's big piece on the 1080 px Story is well below it)
     public const int COVER_MAX_EDGE = 1400;
     public const float MIN_CONTRAST = 4.5;
-    /** White on the Colour style's coral, as decided on the board (the lightest stop, #ff8a7a) */
-    public const float COLOUR_CONTRAST = 2.25;
+    /** White on the Colour style's coral, as decided on the board: 2.29:1 on the lightest stop (#ff8a7a), less the grain */
+    public const float COLOUR_CONTRAST = 2.2;
 
     public const string BRAND = 'Puzzled 2026';
     public const string SITE = 'myspeedpuzzling.com';
@@ -101,6 +101,8 @@ readonly final class PuzzledCardRenderer
     ];
     /** The share of a cover's width and height left out on each side (a corner sticker, a scanner's edge) */
     private const float COVER_INSET = 0.04;
+    /** The identity row's bold line stays on one line when that shrinks it at most to this share of its size */
+    private const float ONE_LINE_SHRINK = 0.88;
     /** The smallest a name is drawn before it is shortened (at a word boundary) */
     private const float NAME_MIN_SIZE = 40.0;
 
@@ -487,7 +489,12 @@ readonly final class PuzzledCardRenderer
         $text = $facts->tier === PuzzledTier::Full && $facts->personality !== null
             ? $this->translator->trans('puzzled.personality.' . $facts->personality->value . '.name', locale: $locale)
             : $this->translator->trans($this->tierLineKey($facts->tier), locale: $locale);
-        [$fitted, $lines] = PuzzledCardFonts::fit($text, PuzzledCardFonts::EXTRABOLD, $size, $minSize, $width, 2);
+        // One line when it takes little shrinking (Japanese has no spaces: two lines would split a word), else two
+        // balanced lines
+        $single = self::fitSize($text, PuzzledCardFonts::EXTRABOLD, $size, $width);
+        [$fitted, $lines] = $single >= $size * self::ONE_LINE_SHRINK
+            ? [$single, [PuzzledCardFonts::normalize($text)]]
+            : PuzzledCardFonts::fit($text, PuzzledCardFonts::EXTRABOLD, $size, $minSize, $width, 2);
 
         return ['kicker' => $kicker, 'size' => $fitted, 'lines' => $lines, 'height' => $height + count($lines) * $fitted * 1.08 + $fitted * 0.12];
     }

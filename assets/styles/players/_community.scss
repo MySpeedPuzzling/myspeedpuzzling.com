@@ -368,6 +368,9 @@ a.community-period-option {
 
 // Phones and tablets: one sideways strip, a card always peeking; desktop: a wrapping grid
 .community-facts-strip {
+    // The containing block of the cards' visually-hidden sentences (position: absolute): without it they are placed
+    // against the page, outside this scroll box's clip, and every card past the screen's edge widens the page
+    position: relative;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: calc((100% - 2 * .625rem) / 2.3);

@@ -189,7 +189,7 @@ entry is **one footer item and never a new line on its own** (D-feed-entry):
   both orders - caption / preview / footer and caption / footer / preview - at 320 and 390 px go into the PR for Jan).
   Dropping it also drops the stale-preview and the card-grows-on-refresh problems: the refresh only changes the number
   inside a reserved slot; a 💬 that appears or goes away does so only on a full render.
-- **Counts over 999** use the reactions' compact format (`1.2k`); the Android user agent at 320 px with `999` counts in
+- **Counts over 999** get a compact format (`1.2k`, to build - shared with the reactions row if it has none); the Android user agent at 320 px with `999` counts in
   all 6 locales is rendered in step 4 - if the line does not fit, the targets overlap through negative margins (the hit
   area grows, never the visible width), the line never wraps.
 - **Tap targets:** 💬 opens the result detail scrolled to the thread (below, per platform); it is `.hf-above` (above the
@@ -214,8 +214,9 @@ The result detail lists **every attempt** of one player (or pair) on a puzzle; a
   and in the apps' web modal) - never eight threads on one page.
 - **Arriving at the thread** (💬 on a card, a notification): the result detail is loaded with `?focus=comments`
   (or `?comment=<id>`); the frame's content is scrolled **before** the modal is shown (the scroll position of
-  `.pr-modal-body` is set on `turbo:frame-render`, before the `show` class - Turbo applies no fragment to a frame load,
-  and a scroll after paint is a visible jump). A full-page load uses the real anchor.
+  `.pr-modal-body` is set once the frame has rendered and before the modal becomes visible - **to build**: how the
+  site modal is shown around a frame load is checked in step 4 and the hook chosen there; Turbo applies no fragment to
+  a frame load, and a scroll after paint is a visible jump). A full-page load uses the real anchor.
 - **Order:** top-level comments **oldest first** (a conversation reads top down), each with its replies oldest first,
   indented one step (no deeper - a reply to a reply is a reply to the same top-level comment). **No "@Name" prefix**
   is stored or rendered in v1 (D-at-name): the composer's "Replying to Anna ✕" chip is UI only and never part of
@@ -241,7 +242,8 @@ The result detail lists **every attempt** of one player (or pair) on a puzzle; a
 - **The ⋯ menu per surface (D-menu):** desktop (≥ 992 px) a Bootstrap dropdown with Popper `strategy: fixed` (never
   clipped by `.pr-modal-body`'s `overflow: auto`); phone web and the apps a **web action sheet owned by the thread**
   (the `#hf-card-menu` pattern of Home, one instance per thread, copied in by `result_comments_controller.js`), closed
-  first by Android Back and by Escape. No menu opens a second sheet.
+  by Escape and - **to build and walk on the emulator** - first by Android Back (whether Home's sheet already handles
+  Back is checked in step 5; if not, the thread's sheet adds it). No menu opens a second sheet.
 - **A deleted comment with replies** stays as a muted "Comment deleted" line (no name, no text, no id) so its replies
   keep their context; without replies it is not shown (the row is kept 30 days for moderation - [Edits and
   deletes](#edits-and-deletes)).
@@ -277,11 +279,15 @@ its own context header. So **the result detail is the only surface** in both she
   in-flow composer at the end of a 20-comment thread (1) in the result-detail web modal opened from Home, (2) in the
   pushed result detail, (3) in iOS Safari's web modal. **Pass** = the focused field stays visible above the keyboard
   without jumping, typing does not move the page under the modal, Post is reachable, and dismissing the keyboard leaves
-  the scroll where it was. **Fallback if the web modal fails on iOS:** in the apps the field in the web modal becomes a
-  field-shaped button that visits `result_comments_thread` as a **pushed page** (a normal page, in-flow composer, no
-  web modal over it) - and posting there answers `/refresh_historical_location` style back-navigation that reloads the
-  page underneath (the `hub_feed_settings` precedent), checked not to drop Home's scroll. The result goes into
-  [Risks](#risks) and "As built" before step 5 continues.
+  the scroll where it was. **Evidence** = a real WKWebView / Android WebView (simulator, emulator or a phone), never a
+  desktop browser with the app user agent; if the build cannot run a simulator, the gate goes to Jan's phone walk and
+  nothing is recorded as passed. **Fallback if the web modal fails on iOS:** in the apps the field in the web modal
+  becomes a field-shaped button that visits `result_comments_thread` as a **pushed page** (a normal page, in-flow
+  composer, no web modal over it). Its refresh is **unproven**: going back lands on Home with `.modal.show` open, the
+  case `OPEN_OVER_THE_PAGE` skips; so the fallback passes only when, after posting there and going back, the thread
+  and the card count are fresh (a `/refresh_historical_location` back-navigation like `hub_feed_settings`, checked not to
+  drop Home's scroll, or a counts + thread-frame re-read on the modal's return). The result goes into [Risks](#risks)
+  and "As built" before step 5 continues.
 - **Composer:** a `textarea` that grows to 5 lines then scrolls, placeholder "Add a comment…", a **Post** text button
   (primary, disabled while empty, a short verb per locale - en Post, cs Odeslat, de Senden, es Publicar, fr Publier,
   ja 投稿), a character counter only from 900 on. Return inserts a new line (no send-key convention for multi-line
@@ -291,8 +297,8 @@ its own context header. So **the result detail is the only surface** in both she
   translated "Delete" / "Remove"), so `ConfirmHints` (`ios/MySpeedPuzzling/FrameGuard.swift`) shows the native alert
   with a red destructive button instead of OK. Swipe back and the modal's ✕ as today.
 - **Android** [M3]: the M3 filled text-field look the site already gives forms in the apps (`_native-app.scss`), Post
-  as a text button; system Back closes the keyboard, then the thread's action sheet, then the modal (the site's existing
-  Back handling for `#hf-card-menu` and the modal); `KeyboardFocus` already scrolls a focused field into view
+  as a text button; system Back closes the keyboard, then the thread's action sheet (to build, see D-menu), then the
+  modal; `KeyboardFocus` already scrolls a focused field into view
   (docs/features/mobile-apps/keyboard.md). Delete keeps the WebView confirm (Material dialog look).
 - **Haptic** `light` on a posted comment on both shells (`haptics.js` → the `haptic` bridge component, which both
   shells register - `HapticComponent.kt` on Android).
@@ -315,7 +321,7 @@ its own context header. So **the result detail is the only surface** in both she
 
 ### Web, desktop (≥ 992 px)
 
-- The result detail modal (`modal-lg`) as today; the thread under the opened attempt; the composer inline.
+- The result detail modal (`modal-lg`) as today; the thread after the attempt list (D-thread-place); the composer inline.
 - **Ctrl/Cmd+Enter posts**, Enter is a new line (the GitHub / Slack-thread convention for multi-line fields); hover
   tints on actions; ⋯ is a dropdown (Popper `strategy: fixed`); focus returns to the composer after posting.
 - The feed's desktop column: the same entry as on phones.
@@ -347,15 +353,21 @@ its own context header. So **the result detail is the only surface** in both she
   (the controller already does this - `shownCategories()` gains the two new conditions).
 - **My data → Your comments** (new, D-own-earlier): the player's own comments, newest first, 30 a page - the puzzle's
   name, the result's date, the text, edited / deleted state, and **Delete** (and a link to the thread while the player
-  may still see it). No other player's name, id or text (the result's owner is not named). Shown while
-  `CommentsFeature::isVisible()` **whatever the opt-out says** (it is one's own data, like the data download), so an
-  author always reaches their words: opted out, the owner gone private, a block either way. Route
-  `result_comments_mine`, noindex.
+  may still see it). No other player's name, id or text (the result's owner is not named); the puzzle's name only
+  while the player may still open the result (else "A result you can no longer see" - a tracker gone private, a
+  secret puzzle). Reachable while `CommentsFeature::isVisible()` **whatever the opt-out says** (it is one's own data,
+  like the data download), so an author always reaches their words: opted out, the owner gone private, a block either
+  way. The My data entry shows **only when the player has a comment** (a ride-along `EXISTS` on the My data page, not
+  on every page) - no comments UI for a player who never wrote one. Route `result_comments_mine`, noindex.
 - **Caption wording (D-caption):** the owner's own field keeps its data name (`comment`) and its handlers; only the
   visible labels change to **"Caption"** in all 6 locales - the add / edit result forms, the result detail, the
   collection filter "With a caption", the "Report" under it ("Report caption"). The add-result handlers and form logic
   are untouched (label strings only; the add form is walked after the change). `content-reports.md` and the store UGC
-  checklist (mobile-apps/README.md [1.2]) are updated to "captions and comments".
+  checklist (mobile-apps/README.md [1.2]) are updated to "captions and comments". **This relabel is the one change of
+  the phase that is not behind a flag** - listed at the top of the PR for Jan's OK (web-visible changes wait for it).
+  The `private_profile_help` change **is** tied to the flag: the comments half of the sentence is added only while
+  `CommentsFeature::isVisible()` (two keys, the current text kept for everybody else), so private players are not told
+  about comments they cannot see yet.
 
 ### Accessibility
 
@@ -654,7 +666,8 @@ Queries (`src/Query`, each statement carries its read-side fragments):
 
 Endpoints (single-action controllers in `src/Controller/ResultComments/`, localized paths under the result's
 `/en/result/{timeId}` family, `X-Robots-Tag: noindex` on every one, `private, no-store`, 404 while
-`CommentsVisibility::forViewer()` is false; own stateless CSRF id `result_comments` in `config/packages/csrf.php`):
+`CommentsVisibility::forViewer()` is false - **except** `result_comments_mine` and the author's own
+`result_comments_delete`, which need only `CommentsFeature::isVisible()` (D-own-earlier); own stateless CSRF id `result_comments` in `config/packages/csrf.php`):
 
 | Route | Method | Answer |
 |---|---|---|
@@ -670,7 +683,8 @@ Endpoints (single-action controllers in `src/Controller/ResultComments/`, locali
 - Forms inside the site modal set an explicit `action:` (CLAUDE.md); stream answers are gated on the
   `Turbo-Frame: modal-frame` header or the stream `Accept`, never on the format alone.
 - **`ResultCommentsGateTest`** reads every `result_comments_*` route from the router (a new one fails until listed):
-  404 with the flag off for a non-admin, 404 for an opted-out viewer, the guest rules.
+  404 with the flag off for a non-admin, 404 for an opted-out viewer (except `result_comments_mine` and the author's
+  own delete), the guest rules.
 - **Fresh state:** posting, editing and deleting answer streams into the same document (the thread and every
   `.rc-<timeId>` count on the page - the card under the modal included), so the page the player acted on is never
   stale. Comments by others arriving while a page is open: `result_comments_controller.js` refreshes counts on the
@@ -722,8 +736,9 @@ summaries statement with 25 ids, the thread of a result with 200 comments, `soci
 
 ## Caching
 
-- Thread, summaries, counts, every POST: read live, `private, no-store`. The guest feed's 30-second row cache stays as
-  it is; summaries are a separate statement, so cached rows never carry a viewer's comments.
+- Thread, signed-in summaries, counts, every POST: read live, `private, no-store`. The guest feed's 30-second row
+  cache stays as it is; summaries are a separate statement, so cached rows never carry a viewer's comments. **Guest
+  summaries** (counts only, the same for every guest) are cached 30 s per page of ids next to the guest rows (D-cost).
 - `CommentsFeature`, `CommentsVisibility`, `ReactionsVisibility` hold no state (worker mode safe - no `ResetInterface`
   needed); `GetFeedSettings` is memoized per request already.
 - The result detail keeps `Vary: Turbo-Frame`.
@@ -986,8 +1001,8 @@ safest reversible default and asked in the PR; everything else is decided. The p
 | D-private-results (Q2 + reviewer) | Do private players' results take comments? Pairs? | **Yes, from exactly the people who may open the result** (owners and the allow list); the thread is shown to those people only. Pairs/teams follow the members' visibility (the gate's rule), never who logged it - a test for both orders | Jan's approved proposal says "private profiles only for their allowed people"; the computed brief carries no user authority. The gate already does it (no extra `sqlPublicByOwnSetting` rule - simpler) |
 | D-private-commenters (Q3 + reviewer) | How does a private player's comment show? | **Masked as "Hidden Puzzler"** (the site's word, `secret_puzzler_name`) to everyone not revealed by `PrivateProfileAccess`; no id/code/link/avatar in the DOM; a muted line in the composer tells the private player first; `private_profile_help` changes in 6 locales so comments join the anonymous side. Report / block by comment id. **For Jan** (privacy policy wording) | Masking can be relaxed later, a shown name cannot be taken back; one word for masked people across the site. Several masked commenters read alike - accepted |
 | D-guests (Q4) | Guests | 💬 count only + "Sign in to read and write comments" (`rel=nofollow`); no text or names | Phase 3's D-q11 reasoning; nothing for crawlers to index |
-| D-moderators (Q5) | Who removes besides owners | **Admins only in v1**; listed under "What changes against the master plan" as a deferral of the proposal's moderators' queue | Community moderators are catalogue moderators; comment removal changes their role, guide and pledge - a decision for later with the report numbers |
-| D-feed-entry (Q6 + reviewers) | Feed entry: count only or count + newest comment? 💬 on cards with none? | **💬 + count only, and only once a comment exists**; the footer in all four reactions / comments combinations specified; no preview line in v1 - deferred to the reactions redesign with renders of both orders for Jan | Jan's density rule (2026-12-09, later than the proposal) and "keep the feed part minimal"; removes the stale-preview, card-growth, name-overflow and two-free-texts problems; no icon on almost every card |
+| D-moderators (Q5) | Who removes besides owners | **Admins only in v1**; listed under "What changes against the master plan" as a deferral of the proposal's moderators' queue. **For Jan** (it departs from his approved proposal) | Community moderators are catalogue moderators; comment removal changes their role, guide and pledge - a decision for later with the report numbers |
+| D-feed-entry (Q6 + reviewers) | Feed entry: count only or count + newest comment? 💬 on cards with none? | **💬 + count only, and only once a comment exists**; the footer in all four reactions / comments combinations specified; no preview line in v1 - deferred to the reactions redesign with renders of both orders for Jan | Jan's density rule (2026-12-09, explicit and later than the 12-08 proposal: "compact - users loved it because they immediately saw what is fresh") and "keep the feed part minimal"; removes the stale-preview, card-growth, name-overflow and two-free-texts problems; no icon on almost every card |
 | D-pairs (Q7) | A pair/team where one registered member opted out | No **new** comments / applause on that result for anybody; what was given stays visible | The post is theirs too and they would hear nothing of it; the help text names shared results |
 | D-optout-reach (Q8, Q19 + reviewer) | Does an opt-out hide existing applause/comments on the player's results from everybody? | **No - narrow reading:** hidden for the player, no new ones on their results, what others gave stays visible to others read-only with "Comments are turned off". The wider rule is one predicate (`sqlOwnersAccept()` in thread rule 1 and the reactions row), pinned by a flip test. **For Jan**, asked at the top of the PR | Jan's words are "completely hide for the user including the notifications"; hiding other people's applause and comments from everybody goes beyond them, and opt-out.md promises no effect on others. Ships first with the applause half (sandbox + admins), so the narrow, reversible reading goes out first |
 | D-own-earlier (Q9 + review "authors cannot reach their words") | An opted-out player's earlier comments elsewhere; authors who cannot see a thread | Stay visible to others; **My data → "Your comments"** lists the player's own comments with Delete, whatever the opt-out or visibility says | Part of other people's conversations; a small own-data page means every author can always delete their words (opted out, owner private, a block) |
@@ -1000,10 +1015,10 @@ safest reversible default and asked in the PR; everything else is decided. The p
 | D-order (Q16 + review scroll) | Thread order | Oldest first, newest 20 top-level rendered, "Show earlier comments" above with position kept by hand (anchor measured before, restored after); arriving via 💬 / a notification scrolls before the modal is shown | A conversation reads top down; no jumps (WebKit has no reliable `overflow-anchor`) |
 | D-faster (Q17) | Does "Hide applause" stop "Someone was faster than you"? | No; its own switch; the story Share stays | It is not applause |
 | D-legal (Q18 + retention) | Privacy policy lines | Drafted (en above, five locales in the PR), **not added**; `FEED_COMMENTS` on for everybody only after they are live. Includes the 30-day retention of deleted text and the "Hidden Puzzler" wording. **For Jan** | Legal needs Jan's OK (phase 3 precedent) |
-| D-caption (reviewer) | One word for the owner's text vs others' comments | The owner's text is the **"Caption"** in every visible label (forms, detail, filter "With a caption", "Report caption"), 6 locales; the data field and add-form logic untouched; content-reports.md and the store UGC checklist updated | Jan's own word ("the result is the post (gets a caption)"); "Comment" twice on one page with two Report links would confuse |
+| D-caption (reviewer) | One word for the owner's text vs others' comments | The owner's text is the **"Caption"** in every visible label (forms, detail, filter "With a caption", "Report caption"), 6 locales; the data field and add-form logic untouched; content-reports.md and the store UGC checklist updated. The one ungated web-visible change - top of the PR; `private_profile_help`'s comments half only while the flag is visible | Jan's own word ("the result is the post (gets a caption)"); "Comment" twice on one page with two Report links would confuse |
 | D-unfinished (reviewer) | Do unfinished results take comments? | **No in v1** - a conscious choice, not an inherited one | They are not in the feed and take no applause; one gate for both features keeps v1 simple. Revisit if people ask for "almost there" encouragement |
 | D-standing (reviewer) | Account standing against new-account spam | No extra rule in v1 | Rate limits, mute, report, block, owner delete, admin remove and retention cover it; numbers decide |
-| D-retention (reviewer) | Keep deleted comments? | **Soft delete, text kept 30 days for admins only**, then erased by a daily prune; account deletion erases at once | Post-and-delete abuse would otherwise leave nothing to report or review; privacy-policy line (D-legal) |
+| D-retention (reviewer) | Keep deleted comments? | **Soft delete, text kept 30 days for admins only**, then erased by a daily prune; account deletion erases at once. **For Jan** (a privacy-policy line) | Post-and-delete abuse would otherwise leave nothing to report or review; privacy-policy line (D-legal) |
 | D-review (reviewer) | `FEED_COMMENTS` and the iOS 1.0 App Review | Stays `0` on production until the review has passed; UGC [1.2] checklist and review notes gain comments first | The submission-day rule in mobile-apps/README.md |
 | D-one-surface (reviewers, two blockers + sheet questions) | Native comments sheet or composing in place? One container? Sheet detent? | **One surface: the result detail, written in place on every platform**; no native sheet, no detent question, no path-configuration change | Removes the stale-after-sheet blocker (posting streams into the same document), the pinned-composer contradiction, `?compose=1` without a keyboard, Report stacked on a sheet, the sheet's missing context. Fewer layers, platform-plain |
 | D-prototype (review blocker) | Is the in-flow composer safe in WKWebView? | **Gate before build step 5**: simulator + emulator walk of three places with pass criteria; fallback = a pushed full page for writing in the apps; result written into Risks | Not proven yet; never claimed as verified |

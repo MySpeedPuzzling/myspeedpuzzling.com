@@ -612,7 +612,7 @@
                         </div>
                     </div>
 
-                                        <div class="dropdown site-avatar">
+                                        <div class="navbar-tool dropdown site-avatar">
                         <a class="dropdown-toggle navbar-avatar-toggle site-avatar-toggle" href="#" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="My profile" data-testid="header-avatar">
                                                         <span class="navbar-tool-icon-box navbar-avatar-box">
                                 
@@ -634,10 +634,11 @@
     </a>
                 <div class="account-panel-columns">        <div class="account-panel-column">
                             <section class="account-panel-group" aria-labelledby="account-panel-puzzling">
-                    <h2 class="account-panel-heading" id="account-panel-puzzling">Your puzzling</h2>
+                    <p class="account-panel-heading" id="account-panel-puzzling" role="heading" aria-level="2">Your puzzling</p>
                     <ul class="account-panel-items" data-testid="account-panel-puzzling">
-                            <li><a class="account-panel-item" href="/en/player-statistics/018d0000-0000-0000-0000-000000000003" data-account-menu-item><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Statistics</span></a></li>
+                            <li><a class="account-panel-item" href="/en/player-statistics/018d0000-0000-0000-0000-000000000003" data-account-menu-item rel="nofollow"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Statistics</span></a></li>
                 <li><a class="account-panel-item" href="/en/insights" data-account-menu-item data-testid="menu-insights"><i class="bi bi-lightbulb" aria-hidden="true"></i><span>Insights</span></a></li>
+                    <li><a class="account-panel-item" href="/en/puzzled/2026" data-account-menu-item data-testid="menu-puzzled" data-turbo="false"><i class="bi bi-stars" aria-hidden="true"></i><span>Puzzled 2026</span></a></li>
         <li><a class="account-panel-item" href="/en/activity-calendar/018d0000-0000-0000-0000-000000000003" data-account-menu-item><i class="bi bi-calendar-event" aria-hidden="true"></i><span>Activity calendar</span></a></li>
                 <li><a class="account-panel-item" href="/en/player-achievements/018d0000-0000-0000-0000-000000000003" data-account-menu-item><i class="bi bi-award" aria-hidden="true"></i><span>My achievements</span></a></li>
                 <li><a class="account-panel-item" href="/en/my/xp-history" data-account-menu-item><i class="bi bi-receipt" aria-hidden="true"></i><span>My XP history</span></a></li>
@@ -649,7 +650,7 @@
                     </div>
                             <div class="account-panel-column">
                             <section class="account-panel-group" aria-labelledby="account-panel-puzzles">
-                    <h2 class="account-panel-heading" id="account-panel-puzzles">Your puzzles</h2>
+                    <p class="account-panel-heading" id="account-panel-puzzles" role="heading" aria-level="2">Your puzzles</p>
                     <ul class="account-panel-items" data-testid="account-panel-puzzles">
                             <li><a class="account-panel-item" href="/en/puzzle-library/018d0000-0000-0000-0000-000000000003" data-account-menu-item><i class="bi bi-collection" aria-hidden="true"></i><span>Puzzle library</span></a></li>
     <li><a class="account-panel-item" href="/en/my-galleries" data-account-menu-item data-testid="menu-my-galleries"><i class="bi bi-images" aria-hidden="true"></i><span>My galleries</span></a></li>
@@ -658,7 +659,7 @@
                                             </ul>
                 </section>
                             <section class="account-panel-group" aria-labelledby="account-panel-data">
-                    <h2 class="account-panel-heading" id="account-panel-data">Your data</h2>
+                    <p class="account-panel-heading" id="account-panel-data" role="heading" aria-level="2">Your data</p>
                     <ul class="account-panel-items" data-testid="account-panel-data">
                             <li><a class="account-panel-item" href="/en/my-data" data-account-menu-item data-testid="menu-my-data"><i class="bi bi-table" aria-hidden="true"></i><span>My data</span></a></li>
     <li><a class="account-panel-item" href="/en/import" data-account-menu-item data-testid="menu-import"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i><span>Import</span></a></li>
@@ -669,7 +670,7 @@
                     </div>
         </div>                    <div class="account-panel-column account-panel-column-wide">
                             <section class="account-panel-group" aria-labelledby="account-panel-account">
-                    <h2 class="account-panel-heading" id="account-panel-account">Account</h2>
+                    <p class="account-panel-heading" id="account-panel-account" role="heading" aria-level="2">Account</p>
                     <ul class="account-panel-items" data-testid="account-panel-account">
                             <li><a class="account-panel-item" href="/en/edit-profile" data-account-menu-item><i class="bi bi-pencil-square" aria-hidden="true"></i><span>Edit profile</span></a></li>
                     <li><a class="account-panel-item" href="/en/membership" data-account-menu-item data-testid="menu-membership"><i class="bi bi-person-check" aria-hidden="true"></i><span>Membership</span></a></li>
@@ -693,11 +694,11 @@
 </header>
 <dialog class="site-menu-dialog" id="site-menu-dialog" aria-labelledby="site-menu-dialog-title" data-site-menu-target="dialog" data-action="click->site-menu#backdropClick close->site-menu#closed cancel->site-menu#closed" data-testid="site-menu">
     <div class="site-menu-dialog-bar">
-        <h2 class="site-menu-dialog-title" id="site-menu-dialog-title">Menu</h2>
+        <p class="site-menu-dialog-title" id="site-menu-dialog-title" role="heading" aria-level="2">Menu</p>
         <button type="button" class="btn-close" aria-label="Close" data-action="site-menu#close" data-testid="site-menu-close"></button>
     </div>
     <div class="native-menu site-menu-body" data-controller="native-menu" data-action="click->site-menu#linkClick">
-        <h2 class="visually-hidden">Explore</h2>
+        <p class="visually-hidden" role="heading" aria-level="2">Explore</p>
 <ul class="native-menu-tiles" data-testid="site-menu-explore">
     <li><a class="native-menu-tile" href="/en/events"><i class="bi bi-calendar3" aria-hidden="true"></i><span>Events</span></a></li>
     <li><a class="native-menu-tile" href="/en/ladder"><i class="bi bi-trophy" aria-hidden="true"></i><span>Leaderboards</span></a></li>
@@ -714,7 +715,7 @@
     <li><a class="native-menu-tile" href="/en/world-jigsaw-puzzle-championship"><i class="bi bi-globe" aria-hidden="true"></i><span>WJPC</span></a></li>
 </ul>
 
-                            <h2 class="native-menu-heading">Moderation</h2>
+                            <p class="native-menu-heading" role="heading" aria-level="2">Moderation</p>
     <ul class="native-menu-tiles" data-testid="site-menu-moderation">
                                             <li><a class="native-menu-tile" href="/en/moderator-guide" data-admin-menu-item><i class="bi bi-book" aria-hidden="true"></i><span>Moderator guide</span></a></li>
                                     
@@ -741,7 +742,7 @@
                                     
                                     
     </ul>
-            <h2 class="native-menu-heading">Admin</h2>
+            <p class="native-menu-heading" role="heading" aria-level="2">Admin</p>
         <ul class="native-menu-tiles" data-testid="site-menu-admin">
                                                 
                                     
@@ -769,7 +770,7 @@
                                     
         </ul>
     
-                <h2 class="native-menu-heading">Learn and take part</h2>
+                <p class="native-menu-heading" role="heading" aria-level="2">Learn and take part</p>
 <ul class="native-menu-chips" data-testid="site-menu-learn">
     <li><a class="native-menu-chip" href="/en/getting-started"><i class="bi bi-signpost-2" aria-hidden="true"></i><span>Getting started</span></a></li>
             <li><a class="native-menu-chip" href="/en/how-progress-works"><i class="bi bi-question-circle" aria-hidden="true"></i><span>How progress works</span></a></li>
@@ -782,39 +783,37 @@
     <li><a class="native-menu-chip" href="/en/for-developers"><i class="bi bi-code-slash" aria-hidden="true"></i><span>For developers</span></a></li>
 </ul>
 
-        <h2 class="native-menu-heading" id="site-menu-language-heading">Language</h2>
+        <p class="native-menu-heading" id="site-menu-language-heading" role="heading" aria-level="2">Language</p>
 <div class="native-menu-languages" data-controller="locale-preference" data-testid="site-menu-language" role="group" aria-labelledby="site-menu-language-heading">
-                                        <a class="native-menu-language is-current"
-           href="/en/events/results-cup/results/group-a"           aria-current="true" aria-label="English"
-           data-action="click->locale-preference#save" data-locale-preference-locale-param="en" lang="en">
-            <span class="fi fi-us" aria-hidden="true"></span>EN
-        </a>
-                                        <a class="native-menu-language"
+                                                                <span class="native-menu-language is-current" aria-current="true" aria-label="English" lang="en">
+                <span class="fi fi-us" aria-hidden="true"></span>EN
+            </span>
+                                                        <a class="native-menu-language"
            href="/eventy/results-cup/vysledky/group-a"            aria-label="Čeština"
            data-action="click->locale-preference#save" data-locale-preference-locale-param="cs" lang="cs">
             <span class="fi fi-cz" aria-hidden="true"></span>CS
         </a>
-                                        <a class="native-menu-language"
+                                                        <a class="native-menu-language"
            href="/de/veranstaltungen/results-cup/ergebnisse/group-a"            aria-label="Deutsch"
            data-action="click->locale-preference#save" data-locale-preference-locale-param="de" lang="de">
             <span class="fi fi-de" aria-hidden="true"></span>DE
         </a>
-                                        <a class="native-menu-language"
+                                                        <a class="native-menu-language"
            href="/fr/evenements/results-cup/resultats/group-a"            aria-label="Français"
            data-action="click->locale-preference#save" data-locale-preference-locale-param="fr" lang="fr">
             <span class="fi fi-fr" aria-hidden="true"></span>FR
         </a>
-                                        <a class="native-menu-language"
+                                                        <a class="native-menu-language"
            href="/es/eventos/results-cup/resultados/group-a"            aria-label="Español"
            data-action="click->locale-preference#save" data-locale-preference-locale-param="es" lang="es">
             <span class="fi fi-es" aria-hidden="true"></span>ES
         </a>
-                                        <a class="native-menu-language"
+                                                        <a class="native-menu-language"
            href="/ja/%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88/results-cup/results/group-a"            aria-label="日本語"
            data-action="click->locale-preference#save" data-locale-preference-locale-param="ja" lang="ja">
             <span class="fi fi-jp" aria-hidden="true"></span>JA
         </a>
-    </div>
+            </div>
 
         <nav class="native-menu-links" aria-label="Help and about" data-testid="site-menu-about">
     <a href="/en/contact">Help and support</a>

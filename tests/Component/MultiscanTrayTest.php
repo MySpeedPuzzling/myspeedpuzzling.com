@@ -645,6 +645,37 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertSame([], self::component($tray)->doneKeys);
     }
 
+    public function testAFullTrayKeepsItsDoneRowsWhenTheScanAddsNothing(): void
+    {
+        $client = self::createClient();
+        $shared = [PuzzleFixture::PUZZLE_4000, PuzzleFixture::PUZZLE_5000];
+        $rows = [
+            ['key' => 'done-4000', 'ean' => PuzzleFixture::EAN_SHARED_4000_5000, 'puzzleId' => PuzzleFixture::PUZZLE_4000, 'state' => 'resolved', 'candidateIds' => $shared],
+            ['key' => 'done-5000', 'ean' => PuzzleFixture::EAN_SHARED_4000_5000, 'puzzleId' => PuzzleFixture::PUZZLE_5000, 'state' => 'resolved', 'candidateIds' => $shared],
+        ];
+
+        for ($i = 2; $i < MultiscanTray::MAX_ROWS; $i++) {
+            $rows[] = ['key' => 'open-' . $i, 'ean' => sprintf('2000000%06d', $i), 'puzzleId' => null, 'state' => 'unknown', 'candidateIds' => []];
+        }
+
+        $tray = $this->tray($client, PlayerFixture::PLAYER_ADMIN, ['rows' => $rows, 'doneKeys' => ['done-4000', 'done-5000']]);
+
+        // Every puzzle of the code is in already: a duplicate, and no done row is given up for it
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_SHARED_4000_5000]);
+
+        self::assertStringContainsString('data-multiscan-notice="duplicate"', $tray->render()->toString());
+        self::assertCount(MultiscanTray::MAX_ROWS, self::rows($tray));
+        self::assertSame(['done-4000', 'done-5000'], self::component($tray)->doneKeys);
+
+        // A done row sent back to its chooser is no longer done - "Clear done" and a full tray never take it
+        $tray->call('remove', ['row' => 'done-4000']);
+        $tray->call('reopen', ['row' => 'done-5000']);
+        $tray->render();
+
+        self::assertSame('ambiguous', self::rows($tray)[0]['state']);
+        self::assertSame([], self::component($tray)->doneKeys);
+    }
+
     public function testApplyMarksRowsDoneClearDoneKeepsTheRestAndClearAllAsksFirst(): void
     {
         $client = self::createClient();

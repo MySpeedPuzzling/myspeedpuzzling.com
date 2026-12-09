@@ -449,6 +449,28 @@ final class MultiscanTray
     public function followMergedPuzzles(): void
     {
         $this->replaceVanishedPuzzles();
+        $this->keepDoneKeysAndSheetInStep();
+    }
+
+    /**
+     * A done row is one an Apply took and that still holds that puzzle: rows taken out, turned unknown or back into a
+     * chooser are no longer done. A sheet whose row is gone closes.
+     */
+    private function keepDoneKeysAndSheetInStep(): void
+    {
+        $resolved = [];
+
+        foreach ($this->rows as $row) {
+            if ($row['state'] === 'resolved' && $row['puzzleId'] !== null) {
+                $resolved[$row['key']] = true;
+            }
+        }
+
+        $this->doneKeys = array_values(array_filter($this->doneKeys, static fn (string $key): bool => isset($resolved[$key])));
+
+        if ($this->resolvingRow !== null && $this->rowIndex($this->resolvingRow) === null) {
+            $this->closeResolveSheet();
+        }
     }
 
     // ------------------------------------------------------------------ scanning
@@ -482,7 +504,8 @@ final class MultiscanTray
             return;
         }
 
-        if (count($this->rows) >= self::MAX_ROWS && $this->dropOldestDoneRow() === false) {
+        // A full tray takes another row only in place of one an Apply took - dropped once the scan surely adds a row
+        if (count($this->rows) >= self::MAX_ROWS && $this->roomCanBeMade() === false) {
             $this->notify('full', $code->digits, null);
             return;
         }
@@ -504,6 +527,7 @@ final class MultiscanTray
         } elseif ($candidates === []) {
             // A missed scan (docs/features/barcode-scanner/scan-misses.md)
             $this->eanScanMissRecorder->record($code->digits, ScanSurface::Multiscan);
+            $this->makeRoom();
             $key = $this->newRowKey();
             $this->rows[] = ['key' => $key, 'ean' => $code->digits, 'puzzleId' => null, 'state' => 'unknown', 'candidateIds' => []];
             $this->notify('unknown', $code->digits, null, $key);
@@ -514,6 +538,7 @@ final class MultiscanTray
         $picked = count($candidates) === 1 ? $candidates[0] : $this->autoPick($candidates);
 
         if ($picked === null) {
+            $this->makeRoom();
             $key = $this->newRowKey();
             $this->rows[] = [
                 'key' => $key,
@@ -672,6 +697,7 @@ final class MultiscanTray
     public function clearDone(): void
     {
         $this->clearTransient();
+        $this->keepDoneKeysAndSheetInStep();
         $done = $this->doneKeys;
 
         foreach ($done as $key) {
@@ -710,7 +736,7 @@ final class MultiscanTray
 
         /** @var array<string, list<PuzzleOverview>> $candidatesByCode */
         $candidatesByCode = [];
-        $ownPicks = $this->restorablePicksOutsideCandidates($data['rows'], $profile->playerId);
+        $ownPicks = $this->restorablePicksOutsideCandidates($data['rows'], $candidatesByCode, $profile->playerId);
 
         foreach ($data['rows'] as $saved) {
             if (count($this->rows) >= self::MAX_ROWS) {
@@ -2008,6 +2034,7 @@ final class MultiscanTray
             return;
         }
 
+        $this->makeRoom();
         $key = $this->newRowKey();
         $this->rows[] = ['key' => $key, 'ean' => $code->digits, 'puzzleId' => $puzzleId, 'state' => 'resolved', 'candidateIds' => $candidateIds];
         $this->notify('found', $code->digits, $puzzleName, $key);
@@ -2025,11 +2052,6 @@ final class MultiscanTray
         $ean = $index !== null ? $this->rows[$index]['ean'] : (string) $this->resolvingEan;
         $candidateIds = $index !== null && $keepCandidates ? $this->rows[$index]['candidateIds'] : [];
 
-        // Another puzzle than the one an Apply took: not done any more
-        if ($index !== null && $this->rows[$index]['puzzleId'] !== $puzzleId) {
-            $this->doneKeys = array_values(array_diff($this->doneKeys, [$key]));
-        }
-
         $this->replaceRow($key, ['key' => $key, 'ean' => $ean, 'puzzleId' => $puzzleId, 'state' => 'resolved', 'candidateIds' => $candidateIds]);
     }
 
@@ -2043,6 +2065,11 @@ final class MultiscanTray
 
         foreach ($this->rows as $row) {
             if ($row['key'] === $key) {
+                // Another puzzle (or none) than the one an Apply took: not done any more
+                if ($replacement['puzzleId'] === null || $replacement['puzzleId'] !== $row['puzzleId'] || $replacement['state'] !== 'resolved') {
+                    $this->doneKeys = array_values(array_diff($this->doneKeys, [$key]));
+                }
+
                 $rows[] = $replacement;
                 $found = true;
             } else {
@@ -2251,33 +2278,60 @@ final class MultiscanTray
 
     /**
      * Restore: a saved pick that is none of its code's puzzles comes back only when it is a puzzle this player may see -
-     * the id comes from the browser, so a secret puzzle never gets into the tray this way.
+     * the id comes from the browser, so a secret puzzle never gets into the tray this way. Looks the codes up (kept in
+     * $candidatesByCode for the restore) and asks about the picks outside them in two statements, whatever their number.
      *
      * @param array<mixed> $savedRows
+     * @param array<string, list<PuzzleOverview>> $candidatesByCode
      * @return array<string, true>
      */
-    private function restorablePicksOutsideCandidates(array $savedRows, string $playerId): array
+    private function restorablePicksOutsideCandidates(array $savedRows, array &$candidatesByCode, string $playerId): array
     {
         $ids = [];
+        $looked = 0;
 
         foreach ($savedRows as $saved) {
-            if (is_array($saved) && is_string($saved['puzzleId'] ?? null) && Uuid::isValid($saved['puzzleId'])) {
-                $ids[$saved['puzzleId']] = true;
-            }
-
-            if (count($ids) >= self::MAX_ROWS) {
+            if ($looked >= self::MAX_ROWS) {
                 break;
             }
+
+            if (!is_array($saved) || !is_string($saved['ean'] ?? null)) {
+                continue;
+            }
+
+            $code = Ean::tryFrom($saved['ean']);
+
+            if ($code === null) {
+                continue;
+            }
+
+            $looked++;
+            $candidates = $candidatesByCode[$code->digits] ??= $this->getMultiscanCandidates->forEan($code);
+            $savedId = $saved['puzzleId'] ?? null;
+
+            if (!is_string($savedId) || !Uuid::isValid($savedId)) {
+                continue;
+            }
+
+            foreach ($candidates as $candidate) {
+                if ($candidate->puzzleId === $savedId) {
+                    continue 2;
+                }
+            }
+
+            $ids[$savedId] = true;
         }
 
         if ($ids === []) {
             return [];
         }
 
+        $found = array_keys($this->getPuzzleOverview->byIds(array_keys($ids)));
+        $hidden = $this->secretPuzzleAccess->hiddenFromPlayerAmong($found, $playerId, alsoWhileImageHidden: true);
         $picks = [];
 
-        foreach ($this->getPuzzleOverview->byIds(array_keys($ids)) as $puzzleId => $puzzle) {
-            if ($this->secretPuzzleAccess->isHiddenFromPlayer($puzzleId, $playerId, alsoWhileImageHidden: true) === false) {
+        foreach ($found as $puzzleId) {
+            if (!isset($hidden[strtolower($puzzleId)])) {
                 $picks[$puzzleId] = true;
             }
         }
@@ -2329,11 +2383,34 @@ final class MultiscanTray
         return $this->rejectedIds === [] ? [] : array_values($this->getPuzzleOverview->byIds($this->rejectedIds));
     }
 
+    private function roomCanBeMade(): bool
+    {
+        $this->keepDoneKeysAndSheetInStep();
+        $sheetRow = $this->resolvingRowKey();
+
+        foreach ($this->doneKeys as $key) {
+            if ($key !== $sheetRow) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Right before a scan adds a row to a full tray */
+    private function makeRoom(): void
+    {
+        if (count($this->rows) >= self::MAX_ROWS) {
+            $this->dropOldestDoneRow();
+        }
+    }
+
     /**
      * A full tray makes room: the oldest row an Apply took goes (never the one the sheet works on).
      */
     private function dropOldestDoneRow(): bool
     {
+        $this->keepDoneKeysAndSheetInStep();
         $sheetRow = $this->resolvingRowKey();
 
         foreach ($this->rows as $row) {

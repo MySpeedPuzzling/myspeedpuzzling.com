@@ -184,6 +184,25 @@ readonly final class SecretPuzzleAccess
         return $hidden;
     }
 
+    /**
+     * isHiddenFromPlayer() for a list - one statement, more only for the secret ones found.
+     *
+     * @param array<string> $puzzleIds
+     * @return array<string, true> the hidden ones, keyed by the (lower-case) id
+     */
+    public function hiddenFromPlayerAmong(array $puzzleIds, null|string $playerId, bool $alsoWhileImageHidden = false): array
+    {
+        $hidden = [];
+
+        foreach ($this->secretRows($puzzleIds, $alsoWhileImageHidden) as $puzzleId => $row) {
+            if ($this->isHiddenFor($row, $playerId)) {
+                $hidden[$puzzleId] = true;
+            }
+        }
+
+        return $hidden;
+    }
+
     public function isHiddenFromPlayer(string $puzzleId, null|string $playerId, bool $alsoWhileImageHidden = false): bool
     {
         $row = $this->secretRow($puzzleId, $alsoWhileImageHidden);

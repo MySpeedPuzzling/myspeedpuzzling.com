@@ -55,6 +55,8 @@ export default class extends Controller {
         this.lastNoticeSeq = null;
         this.photos = new Map();
         this.creating = false;
+        // This page has shown scanned rows (its own or restored) - only then may an empty tray clear the saved copy
+        this.heldRows = false;
 
         this._boundScanned = (event) => this.onScanned(event);
         this._boundVisibility = () => this.onVisibilityChange();
@@ -789,10 +791,23 @@ export default class extends Controller {
             const allRows = this.component.getData('rows') || [];
             const rows = allRows.map((row) => ({ ean: row.ean, puzzleId: row.puzzleId, done: doneKeys.includes(row.key) }));
 
+            // The older per-tab copy is never read again once this one is written
+            const legacy = this.legacyStorage();
+            if (legacy) {
+                legacy.removeItem(this.storageKeyValue);
+            }
+
             if (rows.length === 0) {
-                storage.removeItem(this.storageKeyValue);
+                // Only a tray this page held was emptied here (Clear all, the last row removed) - an empty tray in
+                // another tab must never wipe the pile kept for the player
+                if (this.heldRows) {
+                    storage.removeItem(this.storageKeyValue);
+                    this.heldRows = false;
+                }
                 return;
             }
+
+            this.heldRows = true;
 
             const tray = this.trayTarget;
             const sheetEan = tray.getAttribute('data-multiscan-sheet-ean') || '';
@@ -834,7 +849,6 @@ export default class extends Controller {
             const legacy = this.legacyStorage();
             if (!raw && legacy) {
                 raw = legacy.getItem(this.storageKeyValue);
-                legacy.removeItem(this.storageKeyValue);
             }
             if (!raw) {
                 return;

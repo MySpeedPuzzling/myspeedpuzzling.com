@@ -47,10 +47,10 @@ disliked the October sidebar rework; item order and naming are tuned by Jan late
 - **Tab bar** (`_web_tab_bar.html.twig`, < 992, tablets capped at 600 px): the apps' glyphs (`_tab_icon.html.twig` =
   the Android drawables' Phosphor paths) and `native_app.titles.*` labels. **State = classes on `<html>` only**:
   the server sets `has-web-tab-bar`, `web_tab_bar_controller.js` keeps it in step over Turbo visits and toggles
-  `tab-bar-hidden` (iPhone-class WebKit only: hidden while Safari's toolbar is folded - measured viewport height, a
-  scroll-direction fallback) and `keyboard-closed`; `_web-tab-bar.scss` derives `--tab-bar-height` (0 while hidden or
-  while a text field has focus on a touch screen and the visual viewport shows a keyboard - never for a `<select>`,
-  never for an autofocus without a keyboard). Permanent on Android, iPad, pointer devices and in a PWA.
+  `keyboard-closed`; `_web-tab-bar.scss` derives `--tab-bar-height` (0 only while a text field has focus on a touch
+  screen and the visual viewport shows a keyboard - never for a `<select>`, never for an autofocus without a keyboard).
+  **Always on screen otherwise, every browser** (Jan 2026-12-09 on real phones: hiding it with Safari's folded toolbar
+  jumped and lost the bar after a few scrolls - never bring a scroll-hide back).
 - **Anything fixed/sticky at the bottom must use `var(--tab-bar-height`** or be allowlisted with a reason
   (`BottomAnchoredElementsTest`, SCSS + inline styles). Modal sheets cover the bar instead.
 - **No bar** on pages with `{% set hide_tab_bar = true %}` (running stopwatch, `_auth_layout`, and **every page that

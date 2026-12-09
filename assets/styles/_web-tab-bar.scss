@@ -1,9 +1,8 @@
 // The web tab bar (_web_tab_bar.html.twig, docs/features/home-feed/phase-1b-navigation.md "Web, phone and tablet"):
 // the apps' Home · Puzzles · Add · Community · Me below 992 px. ONE mechanism for its state: the server puts
-// `has-web-tab-bar` on <html>, web_tab_bar_controller.js only toggles `tab-bar-hidden` / `keyboard-closed` there, and
-// everything is derived here - the bar's room `--tab-bar-height` (0 while it is hidden), the bar's own slide, the lift
-// of every bottom bar (BottomAnchoredElementsTest). Hidden = translateY(100%) + visibility: hidden (compositor only; a
-// hidden bar does not tint Safari 26's toolbar). No padding band under a hidden bar, no inner scroller.
+// `has-web-tab-bar` on <html>, web_tab_bar_controller.js only toggles `keyboard-closed` there, and everything is
+// derived here - the bar's room `--tab-bar-height` (0 while a keyboard hides it), the lift of every bottom bar
+// (BottomAnchoredElementsTest). Always on screen, except under the keyboard. No inner scroller.
 
 $tab-bar-height: 3.5rem; // 56 px: the apps' bar, every slot ≥ 44 px tall (Material's 48 dp met)
 $tab-bar-compact: 2.5rem; // landscape phones: icon and label side by side, like iOS
@@ -13,14 +12,10 @@ $tab-selected-label: #c22b2f; // the apps' selected label (6.0:1 on white)
 $tab-idle: #4b566b; // 7.4:1 on white
 $tab-motion: .25s cubic-bezier(.2, .8, .2, 1);
 
-// While a text field has the keyboard (touch screens only - a mouse focus in a narrow window keeps the bar; a <select>
-// never opens one, and a focus without a keyboard gets `keyboard-closed` from the controller), and while
-// the scroll-hide says so - but never while the focus is inside the bar itself (keyboard and switch users)
+// Only while a text field has the keyboard (touch screens only - a mouse focus in a narrow window keeps the bar; a
+// <select> never opens one, and a focus without a keyboard gets `keyboard-closed` from the controller). Otherwise the
+// bar is always on screen (Jan 2026-12-09: hiding it with Safari's toolbar jumped and lost the bar)
 @mixin tab-bar-hidden {
-    html.has-web-tab-bar.tab-bar-hidden:not(:has(.web-tab-bar:focus-within)) {
-        @content;
-    }
-
     @media (pointer: coarse) {
         html.has-web-tab-bar:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="hidden"], [type="color"]), textarea, [contenteditable="true"]):focus):not(.keyboard-closed) {
             @content;

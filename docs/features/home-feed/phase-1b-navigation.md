@@ -17,6 +17,12 @@ adds two routes (the web You page) - nothing to order around a deploy.
   merged). Jan did not like its result (a docked desktop sidebar, a complex phone design): its data may be reused,
   **its design is not**. This phase stays small and familiar: the apps' five places, the apps' words, fewer layers.
 
+
+> **Changed 2026-12-09 after Jan's test on real phones:** the bar is always on screen in every browser. Hiding it
+> together with Safari's folded toolbar (the `tab-bar-hidden` class, the viewport measuring and the scroll-direction
+> fallback described below) jumped and, after a few scrolls, lost the bar, so it was removed. The bar only steps aside
+> while a keyboard is open. The sections below keep the original reasoning for the record.
+
 ## Goal
 
 The website gets the navigation of the apps:

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Security;
 
+use SpeedPuzzling\Web\Controller\Native\NativeTabController;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Value\ReturnUrl;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,6 +29,12 @@ use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface
  * Every anonymous hit on one used to mint a persistent session row purely to
  * remember a destination the visitor will never come back for. See
  * docs/features/return-url.md.
+ *
+ * In the apps a page visit goes to the "Sign in to continue" page instead
+ * (NativeSignInRequiredController): /login is a modal route of the path
+ * configuration, and Hotwire Android showed a page reached by a redirect into
+ * a modal context as an empty sheet. A frame, Live Component or XHR request
+ * keeps the plain redirect - none of them is a page the shell routes.
  */
 final readonly class LoginEntryPoint implements AuthenticationEntryPointInterface
 {
@@ -37,9 +45,26 @@ final readonly class LoginEntryPoint implements AuthenticationEntryPointInterfac
 
     public function start(Request $request, null|AuthenticationException $authException = null): Response
     {
+        if ($this->isNativeAppPageVisit($request)) {
+            $locale = in_array($request->getLocale(), NativeTabController::LOCALES, true) ? $request->getLocale() : 'en';
+
+            return new RedirectResponse(
+                $this->urlGenerator->generate('native_sign_in_required', ['_locale' => $locale, ...$this->returnParameter($request)]),
+            );
+        }
+
         return new RedirectResponse(
             $this->urlGenerator->generate('login', $this->returnParameter($request)),
         );
+    }
+
+    private function isNativeAppPageVisit(Request $request): bool
+    {
+        return PlatformDetector::fromRequest($request)->isNativeApp()
+            && $request->isMethod('GET')
+            && !$request->isXmlHttpRequest()
+            && !$request->headers->has('Turbo-Frame')
+            && !str_contains((string) $request->headers->get('Accept', ''), 'application/vnd.live-component');
     }
 
     /**

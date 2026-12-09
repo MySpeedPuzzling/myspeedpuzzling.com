@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Sign in to continue" (NativeSignInRequiredController): where a guest in the apps lands on a page that needs an
+    account - an ordinary page, never a redirect into the sign-in sheet. The same look as the tabs' guest gate
+    (sign_in_gate.html.twig): one line on why, "Sign in" (the sign-in sheet), "Create an account". Both come back to
+    /native/after-sign-in → /refresh_historical_location: the sheet closes and this page reloads into the page the guest
+    was headed for. No membership, no prices (D5).
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set native_return = {'return': constant('SpeedPuzzling\\Web\\Controller\\Native\\NativeHistoricalLocationController::AFTER_SIGN_IN')} %}
+
+{% block title %}{{ 'native_app.gate.continue.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center py-3" data-testid="native-sign-in-required" data-controller="native-auth-gate">
+        <div class="col-md-8 col-lg-6 text-center">
+            <picture>
+                <source srcset="{{ asset('img/homepage/community.avif') }}" type="image/avif">
+                <source srcset="{{ asset('img/homepage/community.webp') }}" type="image/webp">
+                <img src="{{ asset('img/homepage/community.png') }}" alt="" width="1120" height="840" class="img-fluid mb-3" style="max-width: 18rem;">
+            </picture>
+
+            <h1 class="h3 mb-2">{{ 'native_app.gate.continue.title'|trans }}</h1>
+            <p class="text-body-secondary mb-4">{{ 'native_app.gate.continue.text'|trans }}</p>
+
+            <div class="d-grid gap-2">
+                <a href="{{ path('login', native_return) }}" class="btn btn-primary btn-lg" data-testid="native-gate-sign-in">{{ 'native_app.welcome.sign_in'|trans }}</a>
+                <a href="{{ path('register', native_return) }}" class="btn btn-outline-primary btn-lg" data-testid="native-gate-register">{{ 'native_app.welcome.create_account'|trans }}</a>
+            </div>
+        </div>
+    </div>
+{% endblock %}

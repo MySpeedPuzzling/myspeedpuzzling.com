@@ -465,6 +465,11 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
+- [ ] Android shell: stop passing the system navigation bar's bottom inset to the WebView (the tab bar sits under it,
+      so `env(safe-area-inset-bottom)` should be 0). Newer WebViews report it (3-button navigation: 48 px) and every
+      bottom bar of the site floats over an empty strip; the Puzzles filter sheet has a server-side override
+      (`docs/features/puzzle-search-filters.md` "Tester fixes"), the others wait for a shell build. Allison's report
+      2026-12-09 (MSP).
 - [ ] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):
       let the player pick what the widget shows - e.g. recent times of the players they follow (favorites) only, next to
       today's community view. Needs a per-player endpoint (signed-in, so not the shared 10-minute snapshot of

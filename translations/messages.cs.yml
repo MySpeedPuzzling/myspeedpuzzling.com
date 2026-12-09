@@ -17525,6 +17525,9 @@ native_app:
         scan:
             title: "Skenuj krabice puzzle"
             text: "Přihlas se, naskenuj čárový kód na krabici puzzle a měj přehled o svých puzzle."
+        continue:
+            title: "Pokračuj přihlášením"
+            text: "Tahle část MySpeedPuzzling potřebuje účet. Přihlas se, nebo si ho zdarma vytvoř."
     menu:
         language: "Jazyk"
         # Menu sheet rows in sentence case (the web keeps its own labels)

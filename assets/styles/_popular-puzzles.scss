@@ -642,11 +642,14 @@ a.popular-event-link:hover .popular-event-name {
     text-overflow: ellipsis;
 }
 
+// "N puzzlers", the chip and the viewer's own time wrap onto the next line rather than cut the chip: with a time beside
+// it the event's shortcut was "C…" (tester report 2026-12-09, phones and the web)
 .popular-row-figures {
     display: flex;
+    flex-wrap: wrap;
     grid-area: figures;
     align-items: center;
-    gap: .5rem;
+    gap: .25rem .5rem;
     min-width: 0;
     margin-top: .25rem;
     font-size: .8125rem;
@@ -662,9 +665,11 @@ a.popular-event-link:hover .popular-event-name {
 
 .popular-row-extra {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: .5rem;
+    gap: .25rem .5rem;
     min-width: 0;
+    max-width: 100%;
     overflow: hidden;
 
     .popular-chip {

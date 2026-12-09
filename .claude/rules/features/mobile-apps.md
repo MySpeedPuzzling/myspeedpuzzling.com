@@ -96,7 +96,6 @@ progress: `STATUS.md` there.
 - **Native features only through bridge components** advertised by the shell (`assets/native_bridge.js`, server side
   `PlatformDetector::hasBridgeComponent()` / Twig `native_bridge_component()` from the user agent's
   `bridge-components: [...]`): the barcode scanner uses the web scanner unless the shell advertises `barcode-scanner`.
-  Web components extend `BridgeComponent` from `@hotwired/hotwire-native-bridge`.
 - **Social sign-in in the apps** (`docs/features/mobile-apps/social-sign-in.md`, D8): buttons only when the shell
   advertises `social-sign-in` (else none - old binaries). `POST /native/auth/{provider}/begin` (WebView: HttpOnly
   SameSite=Strict verifier cookie, `__Host-` on https) → shell opens `/native/auth/{provider}/start?challenge=…` in
@@ -243,7 +242,7 @@ progress: `STATUS.md` there.
   e-mailed link never lands on it (`LoginLinkSuccessHandler::linkReturnUrl()`,
   the code does) and submits through Turbo on iOS, legacy accounts excepted (links-and-quick-actions.md "Where the link
   lands in the apps").
-  Never put `*_historical_location` itself into a link or query string - both shells match path rules against path +
+  A guest's page visit needing sign-in → `native_sign_in_required` (`LoginEntryPoint`; /login = empty sheet on Android). Never put `*_historical_location` itself into a link or query string - both shells match path rules against path +
   query. Guest-only pages carry `data-controller="native-auth-gate"`
   (revalidates on the `msp-native-auth` storage event / visibility); sign-out in the apps → `native_signed_out`
   (`NativeSignOutSubscriber`, `replace_root`). Tests: `NativeEndpointsTest`, `NativeWebChromeTest`.
@@ -258,8 +257,7 @@ progress: `STATUS.md` there.
   server-side activity analytics stay, split web/iOS/Android - `docs/features/activity-analytics.md`); the Terms' Stripe membership part only on the web
   (`terms_of_service.membership_v2`; the in-app subscription section `terms_of_service.store_membership_v2` and
   privacy §6 naming Apple and Google exist only in the drafts); minimum
-  age (Jan 2026-12-03: the Art. 8 GDPR age of digital consent in the EU/EEA - 15 CZ, 13-16 elsewhere - and 13 everywhere
-  else; texts only, no age gate); the
+  age (Jan 2026-12-03: GDPR Art. 8 age - 15 CZ, 13-16 elsewhere in the EU/EEA - else 13; texts only, no age gate); the
   drafts (`*_v2` keys) render only with `LEGAL_TEXTS_V2` (off until Jan approves - `docs/features/feature_flags.md`),
   the web keeps the texts in force;
   "Report" on profiles, result comments and listings (`docs/features/content-reports.md`). `ContactControllerTest`
@@ -300,7 +298,7 @@ progress: `STATUS.md` there.
   `CreateReviewAccount`: verified account + player, private + `ranking_opted_out`, every switchable e-mail off, refuses a
   registered e-mail or taken code; membership via nested `GrantMembership` - `"lifetime"` (2199, never 2099), a past date
   = ended (no trial, the page offers the subscription; `NotifyWhenMembershipStarted` skips an already-ended grant), null =
-  none. Push stays at its defaults (no `PushSettings` row; a phone must opt in anyway). Four accounts: lifetime, expired, new, Play pre-launch robot. Credentials only in Jan's `~/Documents/myspeedpuzzling/`
+  none. Push stays at its defaults (no `PushSettings` row; a phone must opt in anyway). Four accounts; credentials only in Jan's `~/Documents/myspeedpuzzling/`
 - **In-app store billing - server** (H spec, `STATUS.md` "In-app billing - server"; the shells' `store-subscription`
   component and the paywall are WP4-WP6): `POST /webhooks/app-store` (Apple JWS, `AppStoreSignedDataVerifier` pins
   `config/store-billing/AppleRootCA-G3.cer`) and `POST /webhooks/google-play` (Pub/Sub OIDC, `GooglePlayPushVerifier`)

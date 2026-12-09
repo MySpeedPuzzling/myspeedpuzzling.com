@@ -91,3 +91,17 @@ https://claude.ai/artifact/7MyHP6nAMnW2EcbMgq7XnB. Jan picked the recommended op
   whose column holds `min-w-0` so the cut works).
 
 Guarded by `PuzzleListCardTest` (the line, no badges, codes only on a match) and `SearchMatchedCodeTest`.
+
+## Tester fixes (2026-12-10, Android report of 2026-12-09)
+
+- "Show N puzzles" has no loading spinner: it popped in for a moment, pushed the words aside and showed as a thin line.
+  The count changes when the new one is there.
+- TomSelect's clear button draws its × as a centred SVG (the "⨯" glyph sat off-centre, depending on the font) -
+  `_tom-select.scss`, every TomSelect with the clear button.
+- The sheet's close button is a 48 px target, its cross 28 px from the screen's edge.
+- Android app: the sheet's foot ignores `env(safe-area-inset-bottom)` (`.puzzle-filters-sheet-android`). The shell's tab
+  bar sits under the WebView, so the system navigation bar never covers the page, yet newer Android WebViews report its
+  height (3-button navigation: 48 px) - the buttons floated over an empty strip and the list above them was cut.
+  Other bottom bars of the site use the same inset; the shell-side fix (not passing the bottom inset to the WebView)
+  is in docs/TODO.md.
+

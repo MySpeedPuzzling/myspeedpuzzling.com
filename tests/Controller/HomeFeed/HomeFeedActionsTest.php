@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\HomeFeed;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
+use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -39,6 +40,25 @@ final class HomeFeedActionsTest extends WebTestCase
         $this->restoreFeatureFlagEnv();
 
         parent::tearDown();
+    }
+
+    /**
+     * Android's chips switch in place (home_feed_controller.js moves `is-selected`), so every chip carries the check and
+     * the CSS shows it on the selected one - printed only in the chip selected by the server, the tick stayed there
+     * after a tap (tester report 2026-12-09).
+     */
+    public function testEveryAndroidChipCarriesTheCheck(): void
+    {
+        $browser = self::createClient();
+        $browser->setServerParameter('HTTP_USER_AGENT', NativeAppPurchaseCanaryTest::APP_USER_AGENTS['Android']);
+
+        $crawler = $browser->request('GET', '/en/hub?chip=photos');
+        self::assertResponseIsSuccessful();
+
+        $chips = $crawler->filter('.hf-chips-android .hf-chip');
+        self::assertGreaterThanOrEqual(6, $chips->count());
+        self::assertCount($chips->count(), $crawler->filter('.hf-chips-android .hf-chip .hf-chip-check'));
+        self::assertCount(1, $crawler->filter('.hf-chips-android .hf-chip.is-selected[data-chip="photos"]'));
     }
 
     public function testEveryChipRendersForGuestsPlayersAndTheApps(): void

@@ -268,12 +268,13 @@ final class RosterJoinTest extends TestCase
         $mondayOpen = 'Monday - Team of 2-Open Competitive Division';
         $tuesdayOpen = 'Tuesdays - Team of 2 Open Competitive Division';
         $tuesdayDevelopment = 'Tuesdays - Team of 2- Development Division';
-        self::assertEqualsCanonicalizing(
+        // In the file's order
+        self::assertSame(
             [
                 // One captain on two nights: two teams, two tickets (the e-mail's case does not matter)
                 [RosterJoin::listTicket('avery@example.com', 'Avery Example', 'Corner Crew', $mondayOpen), 'Avery Example', 'Corner Crew', $mondayOpen, 'Avery@Example.com'],
-                [RosterJoin::listTicket('AVERY@example.com', 'Avery Example', 'Sky Pieces', $tuesdayOpen), 'Avery Example', 'Sky Pieces', $tuesdayOpen, 'avery@example.com'],
                 [RosterJoin::listTicket('blake@example.com', 'Blake Sample', 'Edge Lords', $tuesdayDevelopment), 'Blake Sample', 'Edge Lords', $tuesdayDevelopment, 'blake@example.com'],
+                [RosterJoin::listTicket('AVERY@example.com', 'Avery Example', 'Sky Pieces', $tuesdayOpen), 'Avery Example', 'Sky Pieces', $tuesdayOpen, 'avery@example.com'],
                 // No e-mail: the captain's name + the ticket type
                 [RosterJoin::listTicket('', 'Casey Demo', 'Tile Tamers', $mondayOpen), 'Casey Demo', 'Tile Tamers', $mondayOpen, ''],
             ],

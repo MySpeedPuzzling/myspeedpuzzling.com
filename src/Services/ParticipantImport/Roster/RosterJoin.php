@@ -184,7 +184,11 @@ readonly final class RosterJoin
         }
 
         $keys = array_keys($orderShown);
-        usort($keys, static fn (string $a, string $b): int => strnatcasecmp($a, $b));
+
+        // By order number - a participant list's tickets are hashes: its teams stay in the file's order
+        if (isset($roles[RosterFileRole::ParticipantList->value]) === false) {
+            usort($keys, static fn (string $a, string $b): int => strnatcasecmp($a, $b));
+        }
 
         $teams = [];
         $notes = [];

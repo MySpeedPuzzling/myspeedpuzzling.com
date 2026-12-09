@@ -143,6 +143,7 @@ SQL;
 
         $parameters = [
             'timeId' => $timeId,
+            // PuzzleSecrecy::sqlNotSecret() compares hide_until with :now
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ];
 

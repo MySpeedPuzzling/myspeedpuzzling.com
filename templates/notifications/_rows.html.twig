@@ -558,6 +558,80 @@
                     </a>
                 {% endif %}
             </td>
+        {% elseif notification.isResultReactionsNotification %}
+            {# 👏 and ♡ on the reader's result (docs/features/home-feed/phase-3-reactions-share.md "ResultReactions"): one row per
+               result, its text built from the counts now; the named applauder is one the reader may see (never private
+               to them, never blocked either way). Names and the puzzle are escaped by hand: the translation prints with raw #}
+            {% set result_url = path('puzzle_result_detail', {timeId: notification.resultTimeId}) %}
+            {% set named = notification.reactionNamedPlayerDisplayName %}
+            {% set puzzle_html = '<a class="text-decoration-underline" href="' ~ result_url ~ '" data-turbo-frame="modal-frame" rel="nofollow">' ~ notification.puzzleName|e ~ '</a>' %}
+            <td class="text-center" style="width: 60px;">
+                {% if named is not null and notification.reactionNamedPlayerAvatar is not null %}
+                    <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="" src="{{ notification.reactionNamedPlayerAvatar|thumbnail('puzzle_small') }}">
+                {% else %}
+                    <span class="avatar-name rounded-circle notification-reaction-icon" aria-hidden="true">{{ notification.reactionApplause > 0 ? '👏' : '♡' }}</span>
+                {% endif %}
+            </td>
+
+            <td class="align-middle fs-sm text-muted" data-notification-kind="reactions">
+                <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
+                {% if notification.reactionApplause == 0 %}
+                    {{ 'notifications.reactions.want_only'|trans({'%count%': notification.reactionWant, '%puzzle%': puzzle_html})|raw }}
+                {% else %}
+                    {% if named is not null %}
+                        {% set name_html = '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: notification.reactionNamedPlayerId}) ~ '">' ~ named|e ~ '</a>' %}
+                        {% if notification.reactionApplause == 1 %}
+                            {{ 'notifications.reactions.applause_named_alone'|trans({'%name%': name_html, '%puzzle%': puzzle_html})|raw }}
+                        {% else %}
+                            {{ 'notifications.reactions.applause_named'|trans({'%count%': notification.reactionApplause - 1, '%name%': name_html, '%puzzle%': puzzle_html})|raw }}
+                        {% endif %}
+                    {% else %}
+                        {{ 'notifications.reactions.applause_anonymous'|trans({'%count%': notification.reactionApplause, '%puzzle%': puzzle_html})|raw }}
+                    {% endif %}
+                    {%- if notification.reactionWant > 0 %}{{ 'notifications.reactions.and_want'|trans({'%count%': notification.reactionWant}) }}{% endif %}
+                {% endif %}
+            </td>
+
+            <td class="" style="width: 80px;">
+                {% if notification.puzzleImage is not null %}
+                    <a href="{{ result_url }}" data-turbo-frame="modal-frame" rel="nofollow">
+                        {{ include('_puzzle_row_image.html.twig', {image: notification.puzzleImage, alt: notification.puzzleName, position: (position_offset ?? 0) + loop.index, ratio: notification.puzzleImageRatio}) }}
+                    </a>
+                {% endif %}
+            </td>
+        {% elseif notification.isFasterThanYouNotification %}
+            {# "Someone was faster than you" (FasterThanYou): shown only while it is still true (GetNotifications); never
+               "beat you" (.claude/rules/translations.md). The finisher's own result detail #}
+            {% set result_url = path('puzzle_result_detail', {timeId: notification.resultTimeId}) %}
+            <td class="text-center" style="width: 60px;">
+                <a href="{{ path('player_profile', {playerId: notification.targetPlayerId}) }}">
+                    {% if notification.targetPlayerAvatar is not null %}
+                        <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="Avatar" src="{{ notification.targetPlayerAvatar|thumbnail('puzzle_small') }}">
+                    {% else %}
+                        <span class="avatar-name rounded-circle">{{ notification.targetPlayerName|trim('#')|slice(0, 1)|upper }}</span>
+                    {% endif %}
+                </a>
+            </td>
+
+            <td class="align-middle fs-sm text-muted" data-notification-kind="faster">
+                <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
+                {{ 'notifications.faster.text'|trans({
+                    '%name%': '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: notification.targetPlayerId}) ~ '">' ~ notification.targetPlayerName|e ~ '</a>',
+                    '%puzzle%': '<a class="text-decoration-underline" href="' ~ result_url ~ '" data-turbo-frame="modal-frame" rel="nofollow">' ~ notification.puzzleName|e ~ '</a>',
+                })|raw }}
+                {% if notification.time is not null %}
+                    <br><span class="tabular-nums" style="color: #000;">{{ notification.time|puzzlingTime }}</span>
+                    {%- if notification.fasterYourSeconds is not null and notification.fasterYourSeconds > notification.time %} <span class="tabular-nums">{{ 'notifications.faster.vs_yours'|trans({'%yours%': notification.fasterYourSeconds|puzzlingTime}) }}</span>{% endif %}
+                {% endif %}
+            </td>
+
+            <td class="" style="width: 80px;">
+                {% if notification.puzzleImage is not null %}
+                    <a href="{{ result_url }}" data-turbo-frame="modal-frame" rel="nofollow">
+                        {{ include('_puzzle_row_image.html.twig', {image: notification.puzzleImage, alt: notification.puzzleName, position: (position_offset ?? 0) + loop.index, ratio: notification.puzzleImageRatio}) }}
+                    </a>
+                {% endif %}
+            </td>
         {% elseif notification.isGroupSolvingTimeEditedNotification %}
             {# A pair/team time the player is part of was edited - the target player is the editor #}
             <td class="text-center" style="width: 60px;">

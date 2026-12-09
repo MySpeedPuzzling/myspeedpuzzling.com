@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\EditFeaturesOptions;
 use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -25,6 +26,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class CommentsOptOutTest extends WebTestCase
 {
+    use HomeFeedSeeding;
     use OverridesFeatureFlagEnv;
 
     private const string TIME = PuzzleSolvingTimeFixture::TIME_18;
@@ -137,6 +139,81 @@ final class CommentsOptOutTest extends WebTestCase
         $this->browser->request('POST', '/en/result-comment/' . $id . '/delete', ['_token' => 'csrf-token', 'from' => 'mine'], server: ['HTTP_ORIGIN' => 'http://localhost']);
         self::assertResponseRedirects();
         self::assertNotFalse(self::getContainer()->get(Connection::class)->fetchOne('SELECT deleted_at FROM result_comment WHERE id = :id AND deleted_at IS NOT NULL', ['id' => $id]));
+    }
+
+    public function testTheFeedPostHasNoCommentBubbleWhileOptedOut(): void
+    {
+        // The bubble is the post footer's, which shows while reactions are visible
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        self::ensureKernelShutdown();
+        $this->browser = self::createClient();
+        $time = $this->feedTime();
+        $this->seedComment($time, PlayerFixture::PLAYER_ADMIN, 'On the feed');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/hub/feed');
+        self::assertResponseIsSuccessful();
+        self::assertSame('1', trim($crawler->filter('.rc-entry-n-' . $time)->first()->text('')), 'No counted bubble before the opt-out - no test.');
+
+        $this->optOut(PlayerFixture::PLAYER_REGULAR);
+        $crawler = $this->browser->request('GET', '/en/hub/feed');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('.post-comments'));
+        self::assertGreaterThan(0, $crawler->filter('.post-footer')->count(), 'The footer itself stays (Share, the stamp).');
+    }
+
+    public function testThePushPageHidesTheCommentsCategoryAndKeepsItsValue(): void
+    {
+        $this->browser->setServerParameter('HTTP_USER_AGENT', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Hotwire Native iOS; MySpeedPuzzling iOS/1.0.0; build/1300; bridge-components: [button tab-links share haptic search overlay link-menu]');
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $this->browser->request('GET', '/en/push-notifications');
+        self::assertCount(1, $crawler->filter('#push-category-comments'), 'Not listed while shown - no test.');
+
+        $this->storePush(PlayerFixture::PLAYER_REGULAR, '{"comments": false}');
+        $this->optOut(PlayerFixture::PLAYER_REGULAR);
+        $crawler = $this->browser->request('GET', '/en/push-notifications');
+        self::assertCount(0, $crawler->filter('#push-category-comments'));
+        $this->browser->submit($crawler->filter('[data-testid="push-settings-form"]')->form());
+        self::assertResponseStatusCodeSame(303);
+        self::assertFalse($this->storedPush(PlayerFixture::PLAYER_REGULAR)['comments']);
+    }
+
+    /**
+     * A finish in the viewer's feed (the fixture finishes of these players, logged now)
+     */
+    private function feedTime(): string
+    {
+        self::seedHomeFeed(self::getContainer(), [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_FAVORITES]);
+        $time = self::getContainer()->get(Connection::class)->fetchOne(
+            "SELECT solving_time_id::text FROM feed_event WHERE kind = 'finish' AND actor_id = :actor ORDER BY occurred_at DESC LIMIT 1",
+            ['actor' => PlayerFixture::PLAYER_WITH_FAVORITES],
+        );
+        self::assertIsString($time, 'No finish in the feed - no test.');
+
+        return $time;
+    }
+
+    private function storePush(string $playerId, string $json): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO push_settings (player_id, categories) VALUES (:id, CAST(:categories AS jsonb)) ON CONFLICT (player_id) DO UPDATE SET categories = EXCLUDED.categories',
+            ['id' => $playerId, 'categories' => $json],
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function storedPush(string $playerId): array
+    {
+        $categories = self::getContainer()->get(Connection::class)->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => $playerId]);
+        self::assertIsString($categories);
+        $saved = json_decode($categories, true);
+        self::assertIsArray($saved);
+
+        /** @var array<string, mixed> $saved */
+        return $saved;
     }
 
     private function optOut(string $playerId): void

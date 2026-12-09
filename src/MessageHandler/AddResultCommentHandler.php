@@ -69,11 +69,11 @@ readonly final class AddResultCommentHandler
 
             $parent = $this->resultCommentRepository->get($shown['id']);
 
-            // One level: a reply to a reply goes under the same top-level comment
+            // One level: a reply to a reply goes under the same top-level comment - which the author must be shown too
             if ($parent->parent !== null) {
                 $parent = $parent->parent;
 
-                if ($parent->isDeleted()) {
+                if ($this->getResultComments->shownTo($parent->id->toString(), $message->playerId) === null) {
                     throw new ResultNotCommentable();
                 }
             }

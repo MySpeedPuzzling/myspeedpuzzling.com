@@ -1,0 +1,84 @@
+{#
+    The reactions row of one result (docs/features/home-feed/phase-3-reactions-share.md "The reactions row"): icon + count,
+    tap the icon to toggle, tap the 👏 count to see who - no big buttons (Jan 2026-12-09). Rendered only while
+    reactions_visible(). Carries the time id only - never a player id (HomeFeedCanaryTest).
+
+    Inputs:
+      - time_id (string)
+      - counts (ReactionCounts)
+      - mode: 'react' (somebody else's result, signed in) | 'own' (counts only) | 'guest' (counts as text, a tap signs in)
+      - with_want (bool): the ♡ - on the feed card, on the result detail's opened attempt only (D-q7)
+      - inline (bool): "who" opens inline under the row (result detail), else the site modal / the apps' sheet (feed)
+      - puzzle_id (string): the result's puzzle - ♡ is the puzzle's wishlist state, so the answer updates every heart of
+        that puzzle on the page (data-rx-puzzle, a puzzle id - never a player id)
+      - return_url (string): where a guest's sign-in returns - the caller's page, never a feed fragment (default: this
+        request's URI)
+    The word "Want it" next to an empty ♡ only inline (result detail, left-aligned with room): on the feed row the glyph
+    stays icon + count (Jan's density rule) and never moves under the finger when the word would go.
+    The classes rx-<time id> + rx-w/rx-nw + rx-inline/rx-sheet are the react answer's morph targets (_react.stream).
+#}
+{%- set tid = time_id|lower -%}
+{%- set applause = counts.applause -%}
+{%- set want = counts.want -%}
+{%- set inline = inline|default(false) -%}
+{%- set with_want = with_want ?? true -%}
+{%- set return_url = return_url|default(app.request.requestUri) -%}
+{%- set puzzle_id = puzzle_id|default(null) -%}
+{%- set can_want = mode == 'react' and not counts.owned -%}
+{%- set who_url = path('result_social_reactions', {timeId: tid}) -%}
+{%- if mode != 'own' or applause > 0 or (with_want and want > 0) -%}
+<div class="rx-row rx-{{ tid }} {{ with_want ? 'rx-w' : 'rx-nw' }} {{ inline ? 'rx-inline' : 'rx-sheet' }}{{ is_android() ? ' rx-android' }} hf-above"
+     id="rx-{{ inline ? 'i' : 's' }}{{ with_want ? 'w' : '' }}-{{ tid }}"
+     {% if mode == 'react' %}data-controller="reactions"
+     data-reactions-url-value="{{ path('result_social_react', {timeId: tid}) }}"
+     data-reactions-counts-url-value="{{ path('result_social_counts') }}"
+     data-reactions-token-value="{{ csrf_token('result_social') }}"
+     data-reactions-time-value="{{ tid }}"
+     data-reactions-failed-value="{{ 'reactions.failed'|trans }}"
+     data-reactions-close-value="{{ 'forms.close'|trans }}"{% endif %}
+     data-rx-time="{{ tid }}"{% if puzzle_id is not null %} data-rx-puzzle="{{ puzzle_id|lower }}"{% endif %}
+     {% if mode != 'react' %}data-controller="reactions-refresh" data-reactions-refresh-counts-url-value="{{ path('result_social_counts') }}"{% endif %}>
+    <span class="rx-item rx-item-applause">
+        {%- if mode == 'react' -%}
+            <button type="button" class="rx-glyph rx-clap{{ counts.applauded ? ' is-on' }}" aria-pressed="{{ counts.applauded ? 'true' : 'false' }}"
+                    aria-label="{{ 'reactions.applaud'|trans }}{{ applause > 0 ? ', ' ~ applause }}" title="{{ 'reactions.applaud'|trans }}"
+                    data-action="reactions#toggle" data-kind="applause"><span class="rx-emoji" aria-hidden="true">👏</span></button>
+        {%- elseif mode == 'guest' -%}
+            <a class="rx-glyph rx-clap" href="{{ path('login', {return: return_url}) }}" rel="nofollow" data-turbo-frame="_top"
+               aria-label="{{ 'reactions.sign_in'|trans }}" title="{{ 'reactions.sign_in'|trans }}"><span class="rx-emoji" aria-hidden="true">👏</span></a>
+        {%- else -%}
+            <span class="rx-glyph rx-clap is-static" aria-hidden="true"><span class="rx-emoji">👏</span></span>
+        {%- endif -%}
+        {%- if mode != 'guest' and applause > 0 -%}
+            <a class="rx-count rx-count-link" href="{{ who_url }}" rel="nofollow" data-rx-count="applause"
+               {% if inline %}data-turbo-frame="rx-who-{{ tid }}"{% elseif is_web() %}data-turbo-frame="modal-frame"{% else %}data-turbo-frame="_top"{% endif %}
+               aria-label="{{ 'reactions.who_label'|trans({'%count%': applause}) }}">{{ applause|format_number }}</a>
+        {%- else -%}
+            <span class="rx-count" data-rx-count="applause"{% if applause > 0 %} aria-label="{{ 'reactions.count_applause'|trans({'%count%': applause}) }}"{% endif %}>{{ applause > 0 ? applause|format_number }}</span>
+        {%- endif -%}
+    </span>
+    {%- if with_want -%}
+    <span class="rx-item rx-item-want">
+        {%- if can_want -%}
+            <button type="button" class="rx-glyph rx-heart{{ counts.wished ? ' is-on' }}" aria-pressed="{{ counts.wished ? 'true' : 'false' }}"
+                    aria-label="{{ 'reactions.want_help'|trans }}" title="{{ 'reactions.want_help'|trans }}"
+                    data-action="reactions#toggle" data-kind="want"><i class="bi {{ counts.wished ? 'bi-heart-fill' : 'bi-heart' }}" aria-hidden="true"></i>
+                {%- if inline and want == 0 and not counts.wished %}<span class="rx-want-word">{{ 'reactions.want'|trans }}</span>{% endif -%}
+            </button>
+        {%- elseif mode == 'guest' -%}
+            <a class="rx-glyph rx-heart" href="{{ path('login', {return: return_url}) }}" rel="nofollow" data-turbo-frame="_top"
+               aria-label="{{ 'reactions.sign_in_want'|trans }}" title="{{ 'reactions.sign_in_want'|trans }}"><i class="bi bi-heart" aria-hidden="true"></i>
+                {%- if inline and want == 0 %}<span class="rx-want-word">{{ 'reactions.want'|trans }}</span>{% endif -%}
+            </a>
+        {%- elseif want > 0 -%}
+            <span class="rx-glyph rx-heart is-static" aria-hidden="true"><i class="bi bi-heart" aria-hidden="true"></i></span>
+        {%- endif -%}
+        {%- if want > 0 -%}
+            <span class="rx-count" data-rx-count="want" aria-label="{{ 'reactions.count_want'|trans({'%count%': want}) }}">{{ want|format_number }}</span>
+        {%- elseif can_want or mode == 'guest' -%}
+            <span class="rx-count" data-rx-count="want"></span>
+        {%- endif -%}
+    </span>
+    {%- endif -%}
+</div>
+{%- endif -%}

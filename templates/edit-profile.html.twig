@@ -76,6 +76,12 @@
                 {{ form_row(messaging_settings_form.listingRequestEmails) }}
                 {{ form_row(messaging_settings_form.importEmails) }}
                 {{ form_row(messaging_settings_form.featureRequestEmails) }}
+                {% if messaging_settings_form.notifyReactions is defined %}
+                    {# FEED_REACTIONS (docs/features/home-feed/phase-3-reactions-share.md "Settings"): the bell and the push #}
+                    <h3 class="h6 mt-4 mb-2" id="in-app-notifications">{{ 'edit_profile.in_app_notifications'|trans }}</h3>
+                    {{ form_row(messaging_settings_form.notifyReactions) }}
+                    {{ form_row(messaging_settings_form.notifyFaster) }}
+                {% endif %}
                 {% if messaging_settings_form.contentDigestFrequency is defined %}
                     {{ form_row(messaging_settings_form.contentDigestFrequency) }}
                 {% endif %}

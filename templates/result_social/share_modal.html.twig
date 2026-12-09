@@ -1,0 +1,25 @@
+{# The share page in the site modal (web): the preview scrolls with the body, the buttons sit in the fixed footer #}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="" data-modal-sheet data-modal-scrollable
+         data-controller="story-share"
+         data-story-share-image-url-value="{{ result_story_card_url(result.timeId) }}"
+         data-story-share-title-value="{{ 'share_card.text'|trans({'%puzzle%': facts.puzzleName}) }}"
+         data-story-share-url-value="{{ url('puzzle_result_detail', {timeId: result.timeId}) }}"
+         data-story-share-failed-value="{{ 'share_card.failed'|trans }}"
+         data-story-share-close-value="{{ 'forms.close'|trans }}"
+         data-story-share-copied-value="{{ 'share_card.copied'|trans }}">
+        <div class="modal-header">
+            {% if back_url is not null %}
+                <a class="btn btn-link px-0 me-2" href="{{ back_url }}" data-turbo-frame="modal-frame" rel="nofollow"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>{{ 'share_card.back'|trans }}</a>
+            {% endif %}
+            <h2 class="modal-title h5">{{ 'share_card.title'|trans }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body story-share">
+            {{ include('result_social/_share_preview.html.twig') }}
+        </div>
+        <div class="modal-footer">
+            {{ include('result_social/_share_actions.html.twig') }}
+        </div>
+    </div>
+</turbo-frame>

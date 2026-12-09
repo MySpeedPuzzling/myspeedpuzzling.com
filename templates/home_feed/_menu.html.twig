@@ -42,6 +42,11 @@
                 <button type="submit" class="dropdown-item hf-menu-item"><i class="bi bi-eye-slash" aria-hidden="true"></i> {{ 'home_feed.menu.stop_beaten'|trans }}</button>
             </form>
         {% endif %}
+        {% if share_time_id|default(null) is not null %}
+            {# Share to story (FEED_REACTIONS): the apps hand the signed card to the `share` bridge at once (one tap, the
+               system sheet shows its own preview); the web opens the share page in the site modal (D-share-taps) #}
+            {{ include('result_social/_share_button.html.twig', {time_id: share_time_id, puzzle_name: share_puzzle|default(''), variant: 'menu'}) }}
+        {% endif %}
         {% if open_url is not null %}
             <a class="dropdown-item hf-menu-item" href="{{ open_url }}"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {{ open_label }}</a>
         {% endif %}

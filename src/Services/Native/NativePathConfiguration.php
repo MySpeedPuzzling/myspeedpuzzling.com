@@ -75,6 +75,23 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * "Who applauded" from a feed card (docs/features/home-feed/phase-3-reactions-share.md): a short, dismissible list -
+     * iOS a sheet at the medium detent with a grabber, dragged to large; Android the modal bottom sheet, Back closes it
+     * first. A tap on a name is a default-context visit (the sheet closes, the profile opens).
+     */
+    public const array REACTIONS_SHEET_ROUTES = [
+        'result_social_reactions',
+    ];
+
+    /**
+     * The story card's share page, when the apps open it at all (a typed URL - the apps' Share hands the image to the
+     * `share` bridge directly): a modal at the large detent, never refreshed by a pull
+     */
+    public const array SHARE_SHEET_ROUTES = [
+        'result_social_share',
+    ];
+
+    /**
      * The apps' native search screen (docs/features/site-search.md, bridge component `search`): the shell's own screen -
      * a native search field and scan button above this page - presented full screen. Its own URL, linked only for
      * shells advertising `search`, so older builds never meet it.
@@ -110,7 +127,7 @@ final readonly class NativePathConfiguration
     /**
      * Every page shown as a modal (base.html.twig renders them without the web header in the apps).
      */
-    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::FEED_SETTINGS_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
+    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::FEED_SETTINGS_ROUTES, ...self::REACTIONS_SHEET_ROUTES, ...self::SHARE_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
 
     /**
      * Pages where pulling down would throw away what the player is typing or timing.
@@ -300,6 +317,8 @@ final readonly class NativePathConfiguration
         'gallery_card',
         // A Puzzled 2026 share image (docs/features/puzzled-2026.md): the apps hand it to the `share` bridge, never visit it
         'puzzled_card',
+        // A result's story card (docs/features/home-feed/phase-3-reactions-share.md): handed to the `share` bridge or saved
+        'result_social_story_card',
     ];
 
     /**
@@ -400,7 +419,9 @@ final readonly class NativePathConfiguration
                 // The menu sheet's and the Community scope sheet's whole paths only - their static prefix is /native,
                 // every app page. iOS opens them at half height, dragged up to full (Hotwire's `modal_style: medium` =
                 // detents medium + large, applied when the sheet is presented); Android's bottom sheet has no such property
-                ['patterns' => $this->exactPatternsFor([...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES]), 'properties' => $android ? $modal : [...$modal, 'modal_style' => 'medium']],
+                ['patterns' => $this->exactPatternsFor([...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::REACTIONS_SHEET_ROUTES]), 'properties' => $android ? $modal : [...$modal, 'modal_style' => 'medium']],
+                // The story card's share page: a modal at the default (large) detent, no pull-to-refresh
+                ['patterns' => $this->exactPatternsFor(self::SHARE_SHEET_ROUTES), 'properties' => [...$modal, 'pull_to_refresh_enabled' => false]],
                 // Customize feed: a modal at the default detent, never refreshed by a pull (a switch could be mid-save)
                 ['patterns' => $this->exactPatternsFor(self::FEED_SETTINGS_ROUTES), 'properties' => [...$modal, 'pull_to_refresh_enabled' => false]],
                 // The native search screen: full screen over the tab (no backdrop, no sheet), a tapped result is a

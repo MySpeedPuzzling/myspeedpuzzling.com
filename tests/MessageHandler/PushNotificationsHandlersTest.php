@@ -525,7 +525,9 @@ final class PushNotificationsHandlersTest extends KernelTestCase
     {
         foreach (NotificationType::cases() as $type) {
             $category = PushCategory::ofNotificationType($type);
-            self::assertSame($type === NotificationType::SubscribedPlayerAddedTime, $category->enabledByDefault() === false, $type->value);
+            // Off by default: followed players' times (99.7 % of all) and "someone was faster than you" (D-faster-push)
+            $offByDefault = in_array($type, [NotificationType::SubscribedPlayerAddedTime, NotificationType::FasterThanYou], true);
+            self::assertSame($offByDefault, $category->enabledByDefault() === false, $type->value);
         }
     }
 

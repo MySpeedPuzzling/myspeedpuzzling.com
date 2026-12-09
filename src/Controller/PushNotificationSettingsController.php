@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\PushCategory;
 use SpeedPuzzling\Web\Value\PushInstallationCookie;
+use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,7 +33,24 @@ final class PushNotificationSettingsController extends AbstractController
         readonly private GetPushTargets $getPushTargets,
         readonly private MessageBusInterface $messageBus,
         readonly private TranslatorInterface $translator,
+        readonly private ReactionsFeature $reactionsFeature,
     ) {
+    }
+
+    /**
+     * The reactions and "faster" categories only while FEED_REACTIONS is visible (docs/features/home-feed/
+     * phase-3-reactions-share.md "Settings")
+     *
+     * @return list<PushCategory>
+     */
+    private function shownCategories(): array
+    {
+        $reactionsVisible = $this->reactionsFeature->isVisible();
+
+        return array_values(array_filter(
+            PushCategory::cases(),
+            static fn (PushCategory $category): bool => $reactionsVisible || $category->isReactionsCategory() === false,
+        ));
     }
 
     #[Route(
@@ -63,10 +81,16 @@ final class PushNotificationSettingsController extends AbstractController
             }
 
             $chosen = $request->request->all('categories');
+            // Saving keeps the stored value of every category the page did not show (D-push-keep): a hidden category
+            // missing from the POST must never read as "switched off"
+            $stored = $this->getPushTargets->settingsOf($player->playerId);
+            $shown = $this->shownCategories();
             $categories = [];
 
             foreach (PushCategory::cases() as $category) {
-                $categories[$category->value] = ($chosen[$category->value] ?? null) === '1';
+                $categories[$category->value] = in_array($category, $shown, true)
+                    ? ($chosen[$category->value] ?? null) === '1'
+                    : $stored[$category->value];
             }
 
             $this->messageBus->dispatch(new EditPushSettings($player->playerId, $categories));
@@ -76,7 +100,7 @@ final class PushNotificationSettingsController extends AbstractController
         }
 
         return $this->render('push/settings.html.twig', [
-            'categories' => PushCategory::cases(),
+            'categories' => $this->shownCategories(),
             'settings' => $this->getPushTargets->settingsOf($player->playerId),
             'phones' => $this->getPushTargets->phonesOf($player->playerId),
             'this_installation' => PushInstallationCookie::read($request),

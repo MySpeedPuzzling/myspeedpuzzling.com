@@ -1,0 +1,28 @@
+{#
+    The answer of a reaction (ReactToResultController, D-react-answer): every reactions row of this result on the page is
+    morphed in place - the feed card and an open result detail at once; the pressed button keeps its focus. Then the
+    site-wide toast (#toast-container) for ♡ and for errors, with Undo when ♡ removed a wishlist entry.
+#}
+{% set tid = result.timeId|lower %}
+{% if counts is not null %}
+    {% for variant in [{w: true, inline: false}, {w: true, inline: true}, {w: false, inline: true}] %}
+        <turbo-stream action="replace" method="morph" targets=".rx-{{ tid }}.{{ variant.w ? 'rx-w' : 'rx-nw' }}.{{ variant.inline ? 'rx-inline' : 'rx-sheet' }}">
+            <template>
+                {{ include('result_social/_reactions.html.twig', {time_id: tid, counts: counts, mode: 'react', with_want: variant.w, inline: variant.inline, puzzle_id: result.puzzleId}) }}
+            </template>
+        </turbo-stream>
+    {% endfor %}
+{% endif %}
+{% if toast is not null %}
+    {% if undo is not null %}
+        {{ include('_toast_stream.html.twig', {
+            message: toast|trans,
+            type: toast_type,
+            action_url: path('result_social_react', {timeId: tid}),
+            action_label: 'reactions.undo'|trans,
+            action_fields: {_token: csrf_token('result_social'), kind: 'want', on: '1', keep: undo.keep, with_reaction: undo.with_reaction},
+        }) }}
+    {% else %}
+        {{ include('_toast_stream.html.twig', {message: toast|trans, type: toast_type}) }}
+    {% endif %}
+{% endif %}

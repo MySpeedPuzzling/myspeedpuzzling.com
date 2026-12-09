@@ -1,0 +1,12 @@
+{# "Who applauded" in the site modal (web, from a feed card): small on desktop, a sheet on phones #}
+<turbo-frame id="modal-frame">
+    <div data-modal-size="modal-sm" data-modal-sheet data-modal-scrollable>
+        <div class="modal-header">
+            <h2 class="modal-title h5">{{ 'reactions.who_title'|trans }}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+        </div>
+        <div class="modal-body">
+            {{ include('result_social/_reactors.html.twig') }}
+        </div>
+    </div>
+</turbo-frame>

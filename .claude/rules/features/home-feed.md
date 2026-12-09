@@ -30,6 +30,16 @@ paths:
   - "docs/features/home-feed/**"
   - "tests/**/HomeFeed/**"
   - "tests/**/*HomeFeed*"
+  - "src/**/ResultSocial/**"
+  - "src/**/*Reaction*"
+  - "src/**/*FasterThanYou*"
+  - "src/Query/GetOvertakenPlayers.php"
+  - "src/Query/GetResultStoryFacts.php"
+  - "templates/result_social/**"
+  - "assets/**/reactions*"
+  - "assets/**/story_share*"
+  - "assets/styles/_result-social.scss"
+  - "tests/**/ResultSocial/**"
 ---
 
 # Home feed (Home as the catch-up feed)
@@ -117,3 +127,51 @@ behaviour changes.
   pull-to-refresh), Done → `/refresh_historical_location`. Web: chips + left list / right rail from 992 / 1200 px,
   Customize in `modal-frame`, "Show more" past a week of earlier days (D19 replaced). Card ids are feed_event ids or hour+puzzle keys -
   never a player id. Statement budget pinned in `HomeFeedActionsTest`.
+
+## Phase 3: reactions, the story share card, "faster than you" notifications
+
+Design of record `docs/features/home-feed/phase-3-reactions-share.md` (rules, Decisions, "As built").
+
+- **Own switch `FEED_REACTIONS`** (`ReactionsFeature`: `isVisible()` session = admins or the flag; `isOnFor(isAdmin)`
+  for a receiver / card owner without a session; Twig `reactions_visible()`), independent of `HOME_FEED`: the result
+  detail's row works with the feed off. Every `result_social_*` route 404s while hidden (`ResultSocialGateTest` reads
+  them from the router). Stateless CSRF id `result_social`.
+- **Reactions live on the result** (`result_reaction`: time, player, kind `applause|want` (`ReactionKind`), `puzzle_id`
+  for want - rewritten by a puzzle merge). One per player/result/kind; no reacting to one's own result (any member),
+  a time that needs verification, an unfinished, relay or tracker-less result, or a secret puzzle (`GetReactableResult`,
+  checked again under the lock in `SetResultReactionHandler`). ♡ = the wishlist (`removeOnCollectionAdd: true`); off
+  removes the entry and the reaction; already wished = filled, no reaction; owned = no toggle.
+- **Blocks**: the owner blocked the reactor → accepted with the same answer, never notified, never named (the blocked
+  side can't tell). Counts are unfiltered aggregates; names are filtered (`HiddenPlayers`), private reactors are one
+  closing line "and N private puzzlers" with no id. Guests: counts as text, a tap signs in, no who list.
+- **Counts**: one statement per page of finish cards (`result_reaction_feed_counts(cards)` in `_cards.html.twig`, never
+  inside the guest row cache) or per result detail; `result_social_counts` refreshes a held block (apps, bfcache).
+  Budgets in `ResultSocialQueryBudgetTest`.
+- **Bell**: one `ResultReactions` row per (receiver, result) ever, reopened by a new reaction (one reactor at most once
+  a day, limiter `reaction_notify_per_reactor`); no actor stored - `GetNotifications` reads the counts now and the
+  newest applauder the reader may name (never private, never blocked either way - the push worker reveals nobody);
+  left out once every reaction is withdrawn. Which reaction/faster rows exist is ONE fragment,
+  `GetNotifications::socialRowsShown()` (flag or admin, a reaction still there, faster still true), used by the page
+  CTE, the badge count and the oldest-unread read alike - never a filter after the LIMIT. Counts in that statement are `COUNT(rr.id)`: the bell-badge guard counts
+  `COUNT(*)` statements. Push category `reactions` (on), limiters per result (6 h) and per receiver (8/day), none for a
+  result older than 30 days.
+- **"Faster than you"** (`FasterThanYou`): `RecordResultInFeedHandler` (live finishes only - the dedupe key stops the
+  backfill and edits) dispatches `NotifyFasterThanYou` with a 60-minute `DelayStamp` (async); the handler re-checks the
+  live row (same seconds and puzzle, not suspicious, no pending case, not raised by `SingleTimeSuspicionCheck`,
+  finisher public) and asks `GetOvertakenPlayers::byFinish()` - phase 2's overtake rule from the finish (parity with
+  `GetBeatYourTime` pinned in `NotifyFasterThanYouHandlerTest`), blocks either way, the beat switch (shared with the
+  feed card), feed mutes, the flag per receiver, ≤ 10 per finish (followers first), 1 per puzzle and 3 per receiver per
+  24 h. The bell row shows only while still true (finisher public by own setting - `PrivateProfileAccess::sqlPublicByOwnSetting()` - and not opted out of rankings). Push category `faster` (off by default), titled by the puzzle.
+- **Feed row**: the finish card's footer line (`.hf-card-foot.has-reactions`), left-aligned, 👏 first, icon + count -
+  never on the pieces · brand line (it cut the piece count at 320 px); "Want it" as a word only on the result detail.
+  `reactions_controller.js` chains one result's POSTs in tap order; ♡ updates every heart of the puzzle on the page.
+- **Story card** 1080×1920 JPEG (`ResultStoryCardRenderer`, Imagick; text laid out first, a contained picture never
+  under the text - `ResultStoryCardRendererTest`; bump `VERSION` on any drawing change), the tracker's own public result only; signed URL per
+  time + locale (`ResultStorySignature`, no session - the apps' share bridge downloads it), privacy checked live on
+  every request, `private, no-cache`. Share page (web: Web Share API with the file, download fallback); apps: ⋯ →
+  Share hands the image to the share bridge. og tags on the result detail while visible.
+- **Settings**: Edit profile "In MySpeedPuzzling" switches (`feed_settings.notify_reactions`; "faster" = the feed's
+  beat switch), the apps' push page lists the two categories only while visible - a hidden one keeps its stored value.
+- **Guards**: `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `HtmlEscapingCanaryTest` (both bell rows print `raw`),
+  the coverage lists, `ResultStoryCardControllerTest`, `PushComposerTest`. Privacy policy lines for reactions wait for
+  Jan (D-legal) - the flag goes on for everybody only after they are live.

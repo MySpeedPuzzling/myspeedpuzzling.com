@@ -111,4 +111,13 @@ enum NotificationType: string
     // Players added photos to the Community tab of an event the reader organises (docs/features/galleries.md §4.8, Q 9):
     // one while unread per organiser and event, in-app only (no push), naming no uploader - no actor. Target = the event
     case EventCommunityPhotosAdded = 'EventCommunityPhotosAdded';
+
+    // 👏 and ♡ on the reader's result (docs/features/home-feed/phase-3-reactions-share.md "ResultReactions"): ONE row per
+    // reader and result ever, reopened by a new reaction (Notification::happenedAgain()); no actor - the text is built
+    // from the counts when it is read. Target = the result
+    case ResultReactions = 'ResultReactions';
+
+    // A public player finished a puzzle faster than the reader's best on it (phase 2's overtake rule, sent an hour after
+    // the finish and checked again then - "FasterThanYou"). Actor = the finisher, target = the finisher's result
+    case FasterThanYou = 'FasterThanYou';
 }

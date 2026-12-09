@@ -109,6 +109,17 @@ final class PrivateProfileAccess implements ResetInterface
     }
 
     /**
+     * Public by the player's OWN setting, whoever is looking - for a row that names the player to somebody who may be
+     * on their allow list but is told in a place nobody is revealed in (a push, the "Someone was faster than you" bell
+     * row, docs/features/home-feed/phase-3-reactions-share.md): a private player is never named there, whatever their
+     * allow list says. A named decision instead of a raw column read (PrivateProfileQueryCoverageTest).
+     */
+    public static function sqlPublicByOwnSetting(string $alias): string
+    {
+        return "{$alias}.is_private = false";
+    }
+
+    /**
      * The subquery both profile lookups select for the viewer's own row. A block in either
      * direction outranks the allow list, whoever wrote either row and when.
      */

@@ -135,6 +135,20 @@ readonly final class PlayerNotification
         public null|string $participantLinkParticipantId = null,
         public null|string $participantLinkParticipantName = null,
         public bool $participantLinkNotMe = false,
+        // ResultReactions (docs/features/home-feed/phase-3-reactions-share.md): the counts now, and the newest applauder
+        // the reader may name (null = nobody nameable - "4 puzzlers applauded…")
+        public int $reactionApplause = 0,
+        public int $reactionWant = 0,
+        public null|string $reactionNamedPlayerId = null,
+        public null|string $reactionNamedPlayerName = null,
+        public null|string $reactionNamedPlayerCode = null,
+        public null|string $reactionNamedPlayerAvatar = null,
+        // FasterThanYou: the reader's solo timed best on the puzzle now (the finisher's time is $time)
+        public null|int $fasterYourSeconds = null,
+        // When the result was logged - a ResultReactions push only for results of the last 30 days
+        public null|DateTimeImmutable $resultTrackedAt = null,
+        // The result a ResultReactions / FasterThanYou row is about - its link (the result detail)
+        public null|string $resultTimeId = null,
     ) {
     }
 
@@ -292,6 +306,15 @@ readonly final class PlayerNotification
             participantLinkParticipantId: is_string($row['participant_link_participant_id'] ?? null) ? $row['participant_link_participant_id'] : null,
             participantLinkParticipantName: is_string($row['participant_link_participant_name'] ?? null) ? $row['participant_link_participant_name'] : null,
             participantLinkNotMe: ($row['participant_link_not_me'] ?? false) === true,
+            reactionApplause: is_numeric($row['reaction_applause'] ?? null) ? (int) $row['reaction_applause'] : 0,
+            reactionWant: is_numeric($row['reaction_want'] ?? null) ? (int) $row['reaction_want'] : 0,
+            reactionNamedPlayerId: is_string($row['reaction_named_player_id'] ?? null) ? $row['reaction_named_player_id'] : null,
+            reactionNamedPlayerName: is_string($row['reaction_named_player_name'] ?? null) ? $row['reaction_named_player_name'] : null,
+            reactionNamedPlayerCode: is_string($row['reaction_named_player_code'] ?? null) ? $row['reaction_named_player_code'] : null,
+            reactionNamedPlayerAvatar: is_string($row['reaction_named_player_avatar'] ?? null) ? $row['reaction_named_player_avatar'] : null,
+            fasterYourSeconds: is_numeric($row['faster_your_seconds'] ?? null) ? (int) $row['faster_your_seconds'] : null,
+            resultTrackedAt: is_string($row['result_tracked_at'] ?? null) ? new DateTimeImmutable($row['result_tracked_at']) : null,
+            resultTimeId: is_string($row['result_time_id'] ?? null) ? $row['result_time_id'] : null,
         );
     }
 
@@ -302,7 +325,29 @@ readonly final class PlayerNotification
 
     public function isPuzzleSolvingNotification(): bool
     {
-        return $this->targetPlayerId !== null;
+        return $this->targetPlayerId !== null && $this->isResultReactionsNotification() === false && $this->isFasterThanYouNotification() === false;
+    }
+
+    public function isResultReactionsNotification(): bool
+    {
+        return $this->notificationType === NotificationType::ResultReactions && $this->puzzleId !== null;
+    }
+
+    public function isFasterThanYouNotification(): bool
+    {
+        return $this->notificationType === NotificationType::FasterThanYou && $this->puzzleId !== null;
+    }
+
+    /**
+     * The newest applauder the reader may name, as the site names a player ("#LXTXPK" without a name) - null when nobody
+     */
+    public function reactionNamedPlayerDisplayName(): null|string
+    {
+        if ($this->reactionNamedPlayerId === null) {
+            return null;
+        }
+
+        return PlayerDisplayName::orNull($this->reactionNamedPlayerName, $this->reactionNamedPlayerCode);
     }
 
     public function isGroupSolvingTimeEditedNotification(): bool

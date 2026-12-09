@@ -169,6 +169,27 @@ readonly final class NotificationRepository
         return (int) $count > 0;
     }
 
+    /**
+     * The one notification of a type about one result for one player - ResultReactions keeps one row per (receiver,
+     * result) ever and reopens it (docs/features/home-feed/phase-3-reactions-share.md "Notifications")
+     */
+    public function findForSolvingTime(string $playerId, NotificationType $type, string $solvingTimeId): null|Notification
+    {
+        /** @var null|Notification */
+        return $this->entityManager->createQueryBuilder()
+            ->select('n')
+            ->from(Notification::class, 'n')
+            ->where('n.player = :player')
+            ->andWhere('n.type = :type')
+            ->andWhere('n.targetSolvingTime = :time')
+            ->setParameter('player', $playerId)
+            ->setParameter('type', $type)
+            ->setParameter('time', $solvingTimeId)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
     public function hasUnreadTeamRenamedNotification(Player $player, PuzzlingTeam $team, Player $renamedBy): bool
     {
         $count = $this->entityManager->createQueryBuilder()

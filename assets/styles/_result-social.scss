@@ -1,0 +1,338 @@
+// Reactions on results and the story share page (docs/features/home-feed/phase-3-reactions-share.md "Per platform").
+// Jan's density rule (2026-12-09): icon + count, tap to toggle, tap the count to see who - no big buttons. Colours: the
+// primary and its tint only, greys. Hit areas 44×44 pt (iOS, web) / 48×48 dp (Android) in both directions, overlapping
+// the card's padding so the visible line stays ~22 px.
+
+$rx-target: 44px;
+
+.rx-row {
+    position: relative;
+    // Above the card's stretched link on every platform: a near miss never opens the result detail behind it
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 0;
+    height: 22px;
+    line-height: 1;
+    font-size: .8125rem;
+    color: $gray-700;
+}
+
+.rx-item {
+    display: inline-flex;
+    align-items: center;
+}
+
+.rx-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem;
+    min-width: $rx-target;
+    height: $rx-target;
+    margin: -11px 0;
+    padding: 0 .25rem;
+    border: 0;
+    background: transparent;
+    color: $gray-700;
+    font: inherit;
+    text-decoration: none;
+    border-radius: 999px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &.is-static {
+        cursor: default;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -6px;
+    }
+}
+
+// 👏 muted while not applauded - still clearly there and tappable, never a faint smudge (review 2026-12-09: grayscale(1)
+// at .6 read as disabled); full colour in a tinted round once applauded - colour vs muted AND the round, plus
+// aria-pressed: never the tint alone (WCAG 1.4.11)
+.rx-emoji {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 1rem;
+    filter: grayscale(.6);
+    opacity: .85;
+    transition: background-color .15s ease, opacity .15s ease;
+}
+
+.rx-clap.is-on .rx-emoji {
+    filter: none;
+    opacity: 1;
+    background-color: rgba($primary, .12);
+}
+
+.rx-clap.is-static .rx-emoji {
+    filter: none;
+    opacity: .85;
+}
+
+// ♡ = on your wishlist (the puzzle page's heart, one meaning site-wide)
+.rx-heart {
+    color: $primary;
+
+    .bi {
+        font-size: 1rem;
+    }
+
+    &.is-static {
+        color: $gray-600;
+    }
+}
+
+.rx-want-word {
+    font-size: .8125rem;
+    font-weight: $font-weight-medium;
+    color: $primary;
+    white-space: nowrap;
+}
+
+// The count slot is reserved even at 0: a count appearing or growing never moves the glyph under the finger
+.rx-count {
+    display: inline-flex;
+    align-items: center;
+    min-width: 3ch;
+    font-variant-numeric: tabular-nums;
+    font-weight: $font-weight-medium;
+    color: $gray-700;
+    white-space: nowrap;
+}
+
+.rx-count:empty {
+    min-width: 1ch;
+}
+
+a.rx-count-link {
+    justify-content: flex-start;
+    min-height: $rx-target;
+    margin: -11px 0;
+    padding-right: .25rem;
+    text-decoration: none;
+    color: $gray-900;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.rx-clap.is-on + .rx-count,
+.rx-clap.is-on + .rx-count-link {
+    color: $gray-900;
+    font-weight: $font-weight-semibold;
+}
+
+@media (hover: hover) {
+    button.rx-glyph:hover .rx-emoji,
+    a.rx-glyph:hover .rx-emoji {
+        background-color: rgba($primary, .12);
+    }
+
+    button.rx-heart:hover {
+        background-color: rgba($primary, .08);
+    }
+}
+
+.rx-pop .rx-emoji,
+.rx-pop .bi {
+    animation: rx-pop .15s ease-out;
+}
+
+@keyframes rx-pop {
+    50% {
+        transform: scale(1.25);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rx-pop .rx-emoji,
+    .rx-pop .bi {
+        animation: none;
+    }
+}
+
+// Android: 48 dp targets (M3 icon toggles) - the row says it on the server (is_android())
+.rx-row.rx-android {
+    .rx-glyph {
+        min-width: 48px;
+        height: 48px;
+        margin: -13px 0;
+    }
+
+    a.rx-count-link {
+        min-height: 48px;
+        margin: -13px 0;
+    }
+}
+
+// On a feed finish card: the card's footer line, under the text column (review 2026-12-09: on the pieces · brand line it
+// cut the piece count at 320 px). Left-aligned with 👏 first, so the 👏 sits in the same column on every card; the
+// glyph's 44/48 px box is pulled left so the emoji lines up with the text, and its height overlaps the card's padding
+.hf-card-foot.has-reactions {
+    grid-column: 2;
+    justify-content: flex-start;
+    margin: .25rem 0 -.125rem;
+
+    .rx-row {
+        margin-left: -8px;
+    }
+
+    .rx-row.rx-android {
+        margin-left: -10px;
+    }
+}
+
+// On the result detail: under the attempt's meta, left-aligned - the emoji (not its hit area) on the text's edge
+.pr-reactions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .25rem .75rem;
+    margin-top: .375rem;
+    min-height: 22px;
+
+    .rx-row {
+        margin-left: -8px;
+    }
+
+    .rx-row.rx-android {
+        margin-left: -10px;
+    }
+}
+
+.rx-who-inline {
+    margin-top: .5rem;
+    padding: .5rem .75rem;
+    border-radius: $border-radius;
+    background: $gray-100;
+}
+
+.rx-who-inline-title {
+    font-size: .75rem;
+    font-weight: $font-weight-semibold;
+    color: $gray-600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-bottom: .25rem;
+}
+
+.rx-who-row + .rx-who-row {
+    border-top: 1px solid $gray-200;
+}
+
+.rx-who-link {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+    color: $gray-900;
+    text-decoration: none;
+
+    &:hover .rx-who-name {
+        text-decoration: underline;
+    }
+}
+
+.rx-who-name {
+    font-weight: $font-weight-medium;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// Share: its own icon + text button, the size of the feed's ⋯ (≥ 44 px)
+.rx-share-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-height: 44px;
+    margin-top: .25rem;
+    padding: 0 .75rem;
+    font-size: .875rem;
+}
+
+// The share page: the preview sized by the height available, a shimmer behind it - no jump when the image arrives
+.story-share {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
+}
+
+.story-share-preview {
+    position: relative;
+    // Sized by its width, capped by the height available: a fixed height with `max-width` broke 9:16 in a narrow
+    // column (the image was cropped on both sides)
+    aspect-ratio: 9 / 16;
+    width: min(100%, calc(min(62vh, 100dvh - 14rem) * 9 / 16));
+    height: auto;
+    border-radius: $border-radius-lg;
+    overflow: hidden;
+    background: linear-gradient(100deg, $gray-200 30%, $gray-100 50%, $gray-200 70%);
+    background-size: 300% 100%;
+    animation: story-shimmer 1.4s linear infinite;
+    box-shadow: $box-shadow-sm;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    &.is-loaded {
+        animation: none;
+        background: $gray-200;
+    }
+}
+
+@keyframes story-shimmer {
+    to {
+        background-position: -100% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .story-share-preview {
+        animation: none;
+    }
+}
+
+.story-share-actions {
+    display: flex;
+    gap: .5rem;
+    width: 100%;
+    justify-content: center;
+
+    .btn {
+        min-height: 44px;
+    }
+
+    @include media-breakpoint-down(sm) {
+        flex-direction: column;
+
+        .btn {
+            width: 100%;
+        }
+    }
+}
+
+// The recap's "Share to story" link next to today's Share
+.recap-story-share .rx-share-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: $font-weight-medium;
+}

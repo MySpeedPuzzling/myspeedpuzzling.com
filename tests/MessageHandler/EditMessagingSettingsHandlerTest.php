@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\EditMessagingSettings;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -181,5 +182,64 @@ final class EditMessagingSettingsHandlerTest extends KernelTestCase
         );
 
         self::assertFalse($this->playerRepository->get(PlayerFixture::PLAYER_REGULAR)->partnerFinderEmails);
+    }
+
+    /**
+     * "Reactions to my results" and "Someone was faster than me" (docs/features/home-feed/phase-3-reactions-share.md
+     * "Settings"): the first is feed_settings.notify_reactions, the second the very switch Customize feed's
+     * "Someone was faster than you" card stores (kinds.beat_your_time) - one switch for the card and the notification
+     */
+    public function testReactionAndFasterSwitchesAreStoredInFeedSettings(): void
+    {
+        $this->dispatchSocial(notifyReactions: false, notifyFaster: false);
+        self::assertSame(['notify_reactions' => false, 'beat' => 'false'], $this->feedSettingsRow());
+
+        $this->dispatchSocial(notifyReactions: true, notifyFaster: true);
+        self::assertSame(['notify_reactions' => true, 'beat' => 'true'], $this->feedSettingsRow());
+    }
+
+    public function testFieldsNotOnTheFormLeaveTheStoredSwitchesAlone(): void
+    {
+        $this->dispatchSocial(notifyReactions: false, notifyFaster: false);
+        $this->dispatchSocial(notifyReactions: null, notifyFaster: null);
+
+        self::assertSame(['notify_reactions' => false, 'beat' => 'false'], $this->feedSettingsRow());
+    }
+
+    public function testWithoutTheFieldsNoFeedSettingsRowIsCreated(): void
+    {
+        $this->dispatchSocial(notifyReactions: null, notifyFaster: null);
+
+        self::assertFalse(self::getContainer()->get(Connection::class)->fetchOne('SELECT 1 FROM feed_settings WHERE player_id = :p', ['p' => PlayerFixture::PLAYER_REGULAR]));
+    }
+
+    private function dispatchSocial(null|bool $notifyReactions, null|bool $notifyFaster): void
+    {
+        $this->messageBus->dispatch(
+            new EditMessagingSettings(
+                playerId: PlayerFixture::PLAYER_REGULAR,
+                allowDirectMessages: true,
+                emailNotificationsEnabled: true,
+                emailNotificationFrequency: EmailNotificationFrequency::TwentyFourHours,
+                newsletterEnabled: true,
+                resultEmailsEnabled: true,
+                notifyReactions: $notifyReactions,
+                notifyFaster: $notifyFaster,
+            ),
+        );
+    }
+
+    /**
+     * @return array{notify_reactions: bool, beat: null|string}
+     */
+    private function feedSettingsRow(): array
+    {
+        /** @var array{notify_reactions: bool, beat: null|string} $row */
+        $row = self::getContainer()->get(Connection::class)->fetchAssociative(
+            "SELECT notify_reactions, kinds ->> 'beat_your_time' AS beat FROM feed_settings WHERE player_id = :p",
+            ['p' => PlayerFixture::PLAYER_REGULAR],
+        );
+
+        return $row;
     }
 }

@@ -323,6 +323,44 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
 - **Default:** on. Kill switch: `0` - every guest reads the statement live
 - **Remove when:** never planned - a switch for load testing and tests, like `TIMES_BOARD_GUEST_CACHE`
 
+## Reactions, the story share card and "faster than you" notifications (`FEED_REACTIONS`)
+
+- **Feature:** reactions on results (👏 applause, ♡ Want it = the wishlist), the "who applauded" list, the story share
+  card (1080×1920, the share page, Share on the result detail / the card ⋯ menu / the recap), og tags on the result
+  detail, the `ResultReactions` and `FasterThanYou` notifications and their pushes (categories `reactions`, `faster`),
+  their switches in Edit profile and on the apps' Push notifications page
+  (docs/features/home-feed/phase-3-reactions-share.md)
+- **Flag:** env var `FEED_REACTIONS` → parameter `feedReactions` (`config/services.php`, default `0` as an `env(...)`
+  parameter - **no `.env` line**), bound as `$feedReactions` → `ReactionsFeature` (`src/Services/ResultSocial/`), the
+  single decision point: `isVisible()` (the session: `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()`
+  (a notification's receiver or a story card's owner, without a session: the flag on, or that player is an admin),
+  `isOn()`. Twig function `reactions_visible()` (`ResultSocialTwigExtension`)
+- **Independent of `HOME_FEED`:** either can be on alone. With the feed off the reactions row still shows on the result
+  detail (site modal and full page) and the bell rows work; with reactions off the feed shows no row, no Share and
+  sends no new notification. Recommended order: `HOME_FEED` first, or both together
+- **Default:** off. Every `result_social_*` route answers **404** to everybody but an admin (`ResultSocialGateTest`
+  reads the routes from the router); no reactions row, no Share, no og tags, no recap link, no new notification, no new
+  setting - a hidden push category keeps its stored value when the page is saved
+- **Not gated:** nothing writes on its own - reactions come only from people who see the buttons (admins while dark);
+  the "faster" handler asks `isOn()` per receiver (admins only while dark). One app behaviour change is ungated on
+  purpose: `puzzle_result_detail` is in `NativeSnapshotPolicy::REVISIT_ROUTES` for everybody (a result opened as a page
+  is fetched again on Back instead of shown from the snapshot) - the reactions row's counts and the viewer's own state
+  must never come back stale once the flag is on, and a per-viewer snapshot rule would split one route's cache
+  behaviour by a flag; the page holds no typed text, so a fresh fetch costs nothing but the request
+- **Gated files:** `src/Controller/ResultSocial/*`, `templates/result_social/*`, the reactions branches in
+  `templates/home_feed/cards/finish.html.twig`, `templates/home_feed/_menu.html.twig`, `templates/home_feed/_cards.html.twig`,
+  `templates/puzzle_result/_body.html.twig`, `templates/puzzle_result/detail.html.twig` (og), `added_time_recap.html.twig`
+  (the link), `templates/edit-profile.html.twig` + `PushNotificationSettingsController` (the switches),
+  `templates/home_feed/_settings_form.html.twig` (the "Also as a notification" line under Customize feed's
+  beat_your_time), `GetNotifications::socialRowsShown()` (which bell rows the list, badge and dropdown show) and the
+  receivers (`ReactionNotifications`, `NotifyFasterThanYouHandler`)
+- **Switch on:** Jan, after trying it as admin on production (web, iOS, Android) **and after approving the privacy
+  policy lines for reactions and after they are live** (the PR's draft, D-legal). Kill switch: `0`
+- **Kill switch:** `0` empties the two types from a non-admin's list, bell badge, dropdown and the apps' badge at once
+  - all four pick their rows with `GetNotifications::socialRowsShown()` (`ResultSocialGateTest`); no data write needed
+- **Remove when:** a few weeks after it is on for everybody - then `ReactionsFeature`, `reactions_visible()` and the
+  branches go, and this section moves to "Retired"
+
 ## Puzzled 2026 (`PUZZLED_2026`)
 
 - **Feature:** Puzzled 2026, the year-in-review story of a player's 2026 (docs/features/puzzled-2026.md): the story

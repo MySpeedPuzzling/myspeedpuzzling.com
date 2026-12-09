@@ -128,6 +128,31 @@
 
                 {{ include('_leaderboard_time_badges.html.twig', {time: attempt}) }}
 
+                {#- Reactions (FEED_REACTIONS, phase-3-reactions-share.md "Result detail"): 👏 on every attempt, ♡ once - on the
+                    opened attempt (every attempt is the same puzzle); "who" opens inline under the row. Never on a time that
+                    needs verification, an unfinished one, a tracker-less import or a secret puzzle -#}
+                {% set rx = (reaction_counts|default({}))[attempt.timeId|lower]|default(null) %}
+                {% if rx is not null and not attempt.suspicious and attempt.piecesPlaced is null and attempt.trackedByPlayerId is not null and not rx.secret %}
+                    {% set rx_own = viewer_id is not null and (attempt.trackedByPlayerId == viewer_id or viewer_id in attempt.memberPlayerIds) %}
+                    <div class="pr-reactions">
+                        {{ include('result_social/_reactions.html.twig', {
+                            time_id: attempt.timeId,
+                            counts: rx,
+                            mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
+                            with_want: is_focus,
+                            inline: true,
+                            puzzle_id: result.puzzleId,
+                        }) }}
+                    </div>
+                    <turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>
+                    {#- Share to story: the tracker of a public result, on the opened attempt - its own line, never inside the time span -#}
+                    {% if is_focus and viewer_id is not null and attempt.trackedByPlayerId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld %}
+                        <div class="pr-share">
+                            {{ include('result_social/_share_button.html.twig', {time_id: attempt.timeId, puzzle_name: result.puzzleName, variant: 'button', from_detail: result_in_modal|default(false)}) }}
+                        </div>
+                    {% endif %}
+                {% endif %}
+
                 {#- A "Link my results" link waiting for its event's approval - only ever set for whoever may change the time -#}
                 {% if attempt.waitingEventName is not null and attempt.isEditableBy(viewer_id) %}
                     <p class="fs-xs text-muted mb-0 mt-1" data-waiting-event-link><i class="ci-time me-1" aria-hidden="true"></i>{{ 'event_wizard_backfill.link.waiting_for'|trans({'%event%': attempt.waitingEventName}) }}</p>

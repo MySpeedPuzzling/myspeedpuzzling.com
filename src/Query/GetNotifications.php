@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PlayerNotification;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 
 readonly final class GetNotifications
 {
@@ -17,6 +18,7 @@ readonly final class GetNotifications
         private PrivateProfileAccess $privateProfileAccess,
         private ClockInterface $clock,
         private HiddenPlayers $hiddenPlayers,
+        private ReactionsFeature $reactionsFeature,
     ) {
     }
 
@@ -28,12 +30,15 @@ readonly final class GetNotifications
     /**
      * The bell on every page, counted up to BADGE_CAP only: 1,028 players hold more than 100 unread notifications and
      * one 18k - counting them all took up to 31 ms on every page they open, the first 100 take 0.08 ms (production,
-     * 2026-10-26). custom_notification_unread (player_id WHERE read_at IS NULL) answers it with an index-only scan -
-     * `SELECT 1`, not the id: the id is not in that index.
+     * 2026-10-26). custom_notification_unread (player_id WHERE read_at IS NULL) finds the rows - `SELECT 1`, not the id.
+     * Since phase 3 of the home feed the count reads each unread row's `type` too (socialRowsShown(): the badge leaves
+     * out what the list leaves out), so it is no longer index-only: at most BADGE_CAP heap reads, not measured on
+     * production yet (docs/TODO.md).
      */
     public function countUnreadForPlayer(string $playerId): int
     {
         $notHidden = $this->notHidden();
+        $socialShown = $this->socialRowsShown();
         $cap = self::BADGE_CAP;
 
         $query = <<<SQL
@@ -43,6 +48,7 @@ SELECT COUNT(*) FROM (
     WHERE player_id = :playerId
         AND read_at IS NULL
         {$notHidden}
+        {$socialShown}
     LIMIT {$cap}
 ) unread
 SQL;
@@ -60,6 +66,7 @@ SQL;
     public function getOldestUnreadNotifiedAtForPlayer(string $playerId): null|\DateTimeImmutable
     {
         $notHidden = $this->notHidden();
+        $socialShown = $this->socialRowsShown();
 
         $query = <<<SQL
 SELECT MIN(notified_at)
@@ -67,6 +74,7 @@ FROM notification
 WHERE player_id = :playerId
     AND read_at IS NULL
     {$notHidden}
+    {$socialShown}
 SQL;
 
         $result = $this->database
@@ -114,8 +122,10 @@ SQL;
         $initiatorNotHidden = $this->hiddenPlayers->sqlExclude('initiator.id');
         $actorNotHidden = $this->hiddenPlayers->sqlExclude('actor.id');
         $actorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('actor');
+        $reactorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('np');
 
         $notHidden = $this->notHidden();
+        $socialShown = $this->socialRowsShown();
         $onlyOne = $notificationId !== null ? 'AND notification.id = :notificationId' : '';
 
         // The page is picked from the reader's notifications alone, then only its rows are joined: a branch never reads
@@ -128,6 +138,7 @@ WITH page AS MATERIALIZED (
     WHERE notification.player_id = :playerId
         {$onlyOne}
         {$notHidden}
+        {$socialShown}
     ORDER BY notification.notified_at DESC, notification.id DESC
     LIMIT :limit
     OFFSET :offset
@@ -253,7 +264,33 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- ResultReactions (docs/features/home-feed/phase-3-reactions-share.md): the counts NOW (♡ = wants of the result's
+        -- current puzzle) and the newest applauder the reader may name - not private to the reader and no block either
+        -- way (the worker reveals nobody, so a push never names a private applauder)
+        CASE WHEN notification.type = 'ResultReactions' THEN (
+            SELECT COUNT(rr.id) FROM result_reaction rr WHERE rr.solving_time_id = puzzle_solving_time.id AND rr.kind = 'applause'
+        ) END AS reaction_applause,
+        CASE WHEN notification.type = 'ResultReactions' THEN (
+            SELECT COUNT(rr.id) FROM result_reaction rr WHERE rr.solving_time_id = puzzle_solving_time.id AND rr.kind = 'want' AND rr.puzzle_id = puzzle_solving_time.puzzle_id
+        ) END AS reaction_want,
+        named.id AS reaction_named_player_id,
+        named.name AS reaction_named_player_name,
+        named.code AS reaction_named_player_code,
+        named.avatar AS reaction_named_player_avatar,
+        -- FasterThanYou: the reader's solo timed best on the puzzle now ("vs your 41:12" while it is still slower)
+        CASE WHEN notification.type = 'FasterThanYou' THEN (
+            SELECT MIN(mine.seconds_to_solve)
+            FROM puzzle_solving_time mine
+            WHERE mine.player_id = notification.player_id
+                AND mine.puzzle_id = puzzle_solving_time.puzzle_id
+                AND mine.puzzling_type = 'solo'
+                AND mine.seconds_to_solve IS NOT NULL
+                AND mine.suspicious = false
+                AND mine.pieces_placed IS NULL
+        ) END AS faster_your_seconds,
+        puzzle_solving_time.tracked_at AS result_tracked_at,
+        puzzle_solving_time.id AS result_time_id
     FROM page notification
     LEFT JOIN puzzle_solving_time ON notification.target_solving_time_id = puzzle_solving_time.id
     INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
@@ -263,9 +300,25 @@ SELECT * FROM (
     INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
     LEFT JOIN LATERAL json_array_elements(puzzle_solving_time.team -> 'puzzlers') WITH ORDINALITY AS player_elem(player, ordinality) ON true
     LEFT JOIN player p ON p.id = (player_elem.player ->> 'player_id')::UUID
+    LEFT JOIN LATERAL (
+        SELECT np.id, np.name, np.code, np.avatar
+        FROM result_reaction rr
+            INNER JOIN player np ON np.id = rr.player_id
+        WHERE notification.type = 'ResultReactions'
+            AND rr.solving_time_id = puzzle_solving_time.id
+            AND rr.kind = 'applause'
+            AND {$reactorIsPrivate} = false
+            AND NOT EXISTS (
+                SELECT 1 FROM user_block ub
+                WHERE (ub.blocker_id = notification.player_id AND ub.blocked_id = np.id)
+                    OR (ub.blocker_id = np.id AND ub.blocked_id = notification.player_id)
+            )
+        ORDER BY rr.created_at DESC, rr.id DESC
+        LIMIT 1
+    ) named ON true
     WHERE notification.target_solving_time_id IS NOT NULL
         {$solvingTimeNotHidden}
-    GROUP BY notification.id, notification.notified_at, notification.read_at, notification.type, notification.actor_player_id, puzzle_solving_time.id, puzzle.id, manufacturer.id, player.id
+    GROUP BY notification.id, notification.player_id, notification.notified_at, notification.read_at, notification.type, notification.actor_player_id, puzzle_solving_time.id, puzzle.id, manufacturer.id, player.id, named.id, named.name, named.code, named.avatar
 
     UNION ALL
 
@@ -380,7 +433,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN lent_puzzle_transfer lpt ON notification.target_transfer_id = lpt.id
     LEFT JOIN lent_puzzle lp ON lpt.lent_puzzle_id = lp.id
@@ -503,7 +566,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN puzzle_change_request pcr ON notification.target_change_request_id = pcr.id
     INNER JOIN puzzle ON pcr.puzzle_id = puzzle.id
@@ -621,7 +694,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN puzzle_merge_request pmr ON notification.target_merge_request_id = pmr.id
     INNER JOIN puzzle source_puzzle ON pmr.source_puzzle_id = source_puzzle.id
@@ -745,7 +828,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN sold_swapped_item ssi ON notification.target_sold_swapped_item_id = ssi.id
     INNER JOIN puzzle ON ssi.puzzle_id = puzzle.id
@@ -865,7 +958,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN conversation conv ON notification.target_conversation_id = conv.id
     INNER JOIN player initiator ON conv.initiator_id = initiator.id
@@ -985,7 +1088,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     -- … and the one about the reader's unlisted puzzles: it has no target either, and nothing of them is read here
     WHERE notification.type IN ('ModeratorRoleGranted', 'ModeratorRoleRevoked', 'ModeratorInvitationReceived', 'UnlistedPuzzlesFound')
@@ -1102,7 +1215,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN competition_round ON competition_round.id = notification.target_competition_round_id
     INNER JOIN competition ON competition.id = competition_round.competition_id
@@ -1221,7 +1344,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN puzzling_team ON puzzling_team.id = notification.target_puzzling_team_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -1340,7 +1473,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN guest_link_request ON guest_link_request.id = notification.target_guest_link_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -1461,7 +1604,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN partner_request ON partner_request.id = notification.target_partner_request_id
     INNER JOIN partner_listing ON partner_listing.id = partner_request.listing_id
@@ -1591,7 +1744,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN partner_listing ON partner_listing.id = notification.target_partner_listing_id
     INNER JOIN competition ON competition.id = partner_listing.competition_id
@@ -1713,7 +1876,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN borrow_request ON borrow_request.id = notification.target_borrow_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -1838,7 +2011,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN listing_request ON listing_request.id = notification.target_listing_request_id
     INNER JOIN player actor ON actor.id = notification.actor_player_id
@@ -1965,7 +2148,17 @@ SELECT * FROM (
         NULL::varchar AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        NULL::boolean AS participant_link_not_me
+        NULL::boolean AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     LEFT JOIN data_import_batch import_batch ON import_batch.id = notification.target_data_import_batch_id
     LEFT JOIN data_import_undo import_undo ON import_undo.id = notification.target_data_import_undo_id
@@ -2096,7 +2289,17 @@ SELECT * FROM (
             AND competition_participant.deleted_at IS NULL
             AND competition_participant.source <> 'self_joined'
             AND (competition_participant.connected_via IS NULL OR competition_participant.connected_via IN ('organiser', 'import'))
-        ) AS participant_link_not_me
+        ) AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     LEFT JOIN participant_link_request ON participant_link_request.id = notification.target_participant_link_request_id
     INNER JOIN competition_participant ON competition_participant.id = COALESCE(participant_link_request.participant_id, notification.target_competition_participant_id)
@@ -2218,7 +2421,17 @@ SELECT * FROM (
         competition_series.slug AS participant_link_series_slug,
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
-        false AS participant_link_not_me
+        false AS participant_link_not_me,
+        -- Reactions and "faster than you" fields (NULL)
+        NULL::int AS reaction_applause,
+        NULL::int AS reaction_want,
+        NULL::uuid AS reaction_named_player_id,
+        NULL::varchar AS reaction_named_player_name,
+        NULL::varchar AS reaction_named_player_code,
+        NULL::varchar AS reaction_named_player_avatar,
+        NULL::int AS faster_your_seconds,
+        NULL::timestamp AS result_tracked_at,
+        NULL::uuid AS result_time_id
     FROM page notification
     INNER JOIN competition ON competition.id = notification.target_competition_id
     LEFT JOIN competition_series ON competition_series.id = competition.series_id
@@ -2247,6 +2460,59 @@ SQL;
         return array_map(static function (array $row): PlayerNotification {
             return PlayerNotification::fromDatabaseRow($row);
         }, $data);
+    }
+
+    /**
+     * Which ResultReactions and FasterThanYou rows exist for the reader right now - the page, the badge and the
+     * dropdown pick with the same rule, so the bell never counts a row the list leaves out and "Show more" never loses
+     * a page to a row dropped after the LIMIT (docs/features/home-feed/phase-3-reactions-share.md "The bell rows"):
+     * - FEED_REACTIONS on for the reader (ReactionsFeature::isOnFor(): the flag, or the reader is an admin) - the kill
+     *   switch empties them from the list and the badge at once;
+     * - ResultReactions: some reaction is still there (👏, or a ♡ on the result's current puzzle) - left out once
+     *   every reaction was withdrawn; the row itself stays, a later reaction reuses it (one row per result, ever);
+     * - FasterThanYou: still true - the finisher public by their OWN setting and not opted out of rankings (the feed
+     *   card's rule, GetBeatYourTime), the time not needing verification and still faster than the reader's best among
+     *   the times logged before the finish.
+     * Other types skip the subqueries.
+     */
+    private function socialRowsShown(): string
+    {
+        $flagOn = $this->reactionsFeature->isOn() ? 'TRUE' : 'FALSE';
+        $finisherPublic = PrivateProfileAccess::sqlPublicByOwnSetting('finisher');
+
+        return <<<SQL
+ AND (notification.type NOT IN ('ResultReactions', 'FasterThanYou') OR (
+        ({$flagOn} OR EXISTS (SELECT 1 FROM player reader WHERE reader.id = notification.player_id AND reader.is_admin))
+        AND (notification.type <> 'ResultReactions' OR EXISTS (
+            SELECT 1
+            FROM puzzle_solving_time rpst
+                INNER JOIN result_reaction rr ON rr.solving_time_id = rpst.id
+            WHERE rpst.id = notification.target_solving_time_id
+                AND (rr.kind = 'applause' OR (rr.kind = 'want' AND rr.puzzle_id = rpst.puzzle_id))
+        ))
+        AND (notification.type <> 'FasterThanYou' OR EXISTS (
+            SELECT 1
+            FROM puzzle_solving_time fpst
+                INNER JOIN player finisher ON finisher.id = COALESCE(notification.actor_player_id, fpst.player_id)
+            WHERE fpst.id = notification.target_solving_time_id
+                AND {$finisherPublic}
+                AND finisher.ranking_opted_out = false
+                AND fpst.suspicious = false
+                AND fpst.seconds_to_solve IS NOT NULL
+                AND fpst.seconds_to_solve < (
+                    SELECT MIN(before.seconds_to_solve)
+                    FROM puzzle_solving_time before
+                    WHERE before.player_id = notification.player_id
+                        AND before.puzzle_id = fpst.puzzle_id
+                        AND before.puzzling_type = 'solo'
+                        AND before.seconds_to_solve IS NOT NULL
+                        AND before.suspicious = false
+                        AND before.pieces_placed IS NULL
+                        AND before.tracked_at < fpst.tracked_at
+                )
+        ))
+    ))
+SQL;
     }
 
     /**

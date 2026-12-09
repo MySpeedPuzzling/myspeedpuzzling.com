@@ -11,8 +11,18 @@
 
 {% block hreflang %}{% endblock %}
 
-{# A shared result link previews with the puzzle's photo, like the puzzle page #}
-{% block og_image %}{% if result.puzzleImage is not null %}{{ absolute_url(result.puzzleImage|thumbnail('puzzle_large')) }}{% else %}{{ parent() }}{% endif %}{% endblock %}
+{#
+    A shared result link previews with the puzzle's photo, like the puzzle page. While FEED_REACTIONS is visible
+    (D-og), a public result - public by the tracker's OWN setting, as a guest (and so a crawler) sees it - previews with
+    its 800×800 result card and its time in the title; the page stays noindex. A private tracker's result gets none.
+#}
+{% set og_focus = result.focusAttempt %}
+{% set og_result = reactions_visible()
+    and og_focus is not null and not og_focus.suspicious and og_focus.piecesPlaced is null and og_focus.trackedByPlayerId is not null
+    and not result.player.isPrivate
+    and not (logged_user.profile is not null and logged_user.profile.playerId == result.player.playerId and logged_user.profile.isPrivateProfile) %}
+{% block og_title %}{% if og_result %}{{ (og_focus.time is not null ? 'og.result_title' : 'og.result_title_relax')|trans({'%name%': player_display_name(result.player.playerName, result.player.playerCode), '%time%': og_focus.time is not null ? og_focus.time|puzzlingTime : '', '%puzzle%': result.puzzleName}) }}{% else %}{{ parent() }}{% endif %}{% endblock %}
+{% block og_image %}{% if og_result %}{{ url('result_image', {timeId: result.focusTimeId}) }}{% elseif result.puzzleImage is not null %}{{ absolute_url(result.puzzleImage|thumbnail('puzzle_large')) }}{% else %}{{ parent() }}{% endif %}{% endblock %}
 
 {% block content %}
     <div class="container py-3" style="max-width: 720px;">

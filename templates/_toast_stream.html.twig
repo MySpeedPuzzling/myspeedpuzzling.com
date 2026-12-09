@@ -6,6 +6,9 @@
     - type: Toast type - 'success' (default), 'danger', 'warning', 'info'
     - link_url, link_label: optional link after the message (the toast then stays twice as long)
     - link_frame: optional Turbo frame the link opens in (e.g. 'modal-frame' - the site's modal)
+    - action_url, action_label, action_fields: optional POST button after the message (Undo of a reaction's wishlist
+      change - docs/features/home-feed/phase-3-reactions-share.md): a real <button> in a form, reachable by keyboard; the
+      toast then stays twice as long
 #}
 {% set type = type|default('success') %}
 
@@ -13,12 +16,18 @@
     <template>
         <div class="toast align-items-center text-bg-{{ type }} border-0"
              data-controller="turbo-stream-toast"
-             data-turbo-stream-toast-delay-value="{{ link_url|default(null) ? 6000 : 3000 }}">
+             data-turbo-stream-toast-delay-value="{{ link_url|default(null) or action_url|default(null) ? 6000 : 3000 }}"{% if action_url|default(null) %} role="status"{% endif %}>
             <div class="d-flex">
                 <div class="toast-body">
                     {{ message }}
                     {% if link_url|default(null) %}
                         <a href="{{ link_url }}" class="text-white fw-semibold ms-1 text-nowrap"{% if link_frame|default(null) %} data-turbo-frame="{{ link_frame }}" rel="nofollow"{% endif %}>{{ link_label }}</a>
+                    {% endif %}
+                    {% if action_url|default(null) %}
+                        <form method="post" action="{{ action_url }}" class="d-inline" data-turbo="true">
+                            {% for name, value in action_fields|default({}) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                            <button type="submit" class="btn btn-link text-white fw-semibold p-0 ms-1 align-baseline text-nowrap toast-action">{{ action_label }}</button>
+                        </form>
                     {% endif %}
                 </div>
                 <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="{{ 'forms.close'|trans }}"></button>

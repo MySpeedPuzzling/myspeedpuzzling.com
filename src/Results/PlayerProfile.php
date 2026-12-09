@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Value\CollectionVisibility;
 use SpeedPuzzling\Web\Value\ComparisonView;
 use SpeedPuzzling\Web\Value\ContentDigestFrequency;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\UsState;
 use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
 use SpeedPuzzling\Web\Value\EmailSuppressionSource;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
@@ -28,6 +29,7 @@ use SpeedPuzzling\Web\Value\SkillTier;
  *     player_name: null|string,
  *     email: null|string,
  *     country: null|string,
+ *     subdivision_code?: null|string,
  *     city: null|string,
  *     code: string,
  *     favorite_players: string,
@@ -295,6 +297,9 @@ readonly final class PlayerProfile
          * is the row read (GetPlayerGalleries::onProfile()).
          */
         public bool $hasProfileGalleries = false,
+        // The US state (docs/features/us-states.md) - masked where the country is: the header shows it only while the
+        // profile is not hidden from the viewer (PlayerHeader::$isHidden), API v1 nulls it in a masked profile
+        public null|UsState $state = null,
     ) {
     }
 
@@ -533,6 +538,7 @@ readonly final class PlayerProfile
             showNewResultPhotos: (bool) ($row['show_new_result_photos'] ?? false),
             artistPages: MaintainedArtistPage::listFromJson($row['artist_pages'] ?? null),
             hasProfileGalleries: ($row['has_profile_galleries'] ?? false) === true,
+            state: UsState::forCountry($row['country'], $row['subdivision_code'] ?? null),
         );
     }
 

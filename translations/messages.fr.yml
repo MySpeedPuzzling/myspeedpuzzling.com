@@ -19476,3 +19476,11 @@ share_card:
 og:
     result_title: "%name% : %time% sur %puzzle%"
     result_title_relax: "%name% a terminé %puzzle%"
+
+us_state:
+    label: "État"
+    placeholder: "Choisis ton État"
+    placeholder_event: "Choisir l'État"
+    help_event: "Uniquement pour les événements aux États-Unis : la page des événements filtre par État."
+    all_states: "Tous les États"
+    filter_label: "État"

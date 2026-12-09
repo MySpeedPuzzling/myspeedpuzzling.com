@@ -38,6 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
  *     code: string,
  *     avatar: null|string,
  *     country: null|string,
+ *     state: null|string,
  *     city: null|string,
  *     bio: null|string,
  *     facebook: null|string,
@@ -130,7 +131,7 @@ final class PlayerProfileEndpointTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertSame(
-            ['id', 'name', 'code', 'avatar', 'country', 'city', 'bio', 'facebook', 'instagram', 'is_private', 'has_active_membership', 'rating', 'skill', 'badges'],
+            ['id', 'name', 'code', 'avatar', 'country', 'state', 'city', 'bio', 'facebook', 'instagram', 'is_private', 'has_active_membership', 'rating', 'skill', 'badges'],
             array_keys($this->decodeRaw($browser)),
             'the GET /me shape without email, membership_ends_at and the opt-out flags, the three blocks appended',
         );
@@ -298,6 +299,7 @@ final class PlayerProfileEndpointTest extends WebTestCase
             'code' => 'player2',
             'avatar' => null,
             'country' => null,
+            'state' => null,
             'city' => null,
             'bio' => null,
             'facebook' => null,
@@ -344,6 +346,7 @@ final class PlayerProfileEndpointTest extends WebTestCase
         $this->assertSame(PlayerFixture::PLAYER_PRIVATE, $response['id']);
         $this->assertSame('Jane Smith', $response['name']);
         $this->assertSame('us', $response['country']);
+        $this->assertSame('US-WY', $response['state']);
         $this->assertSame('New York', $response['city']);
         $this->assertTrue($response['is_private']);
         // the private player counts in their own pool: #1 of 2 (PLAYER_REGULAR is the other)
@@ -431,7 +434,7 @@ final class PlayerProfileEndpointTest extends WebTestCase
         $components = $document['components'];
         $schemas = $components['schemas'];
         $this->assertSame(
-            ['id', 'name', 'code', 'avatar', 'country', 'city', 'bio', 'facebook', 'instagram', 'is_private', 'has_active_membership', 'rating', 'skill', 'badges'],
+            ['id', 'name', 'code', 'avatar', 'country', 'state', 'city', 'bio', 'facebook', 'instagram', 'is_private', 'has_active_membership', 'rating', 'skill', 'badges'],
             array_keys($schemas['PlayerProfile']['properties']),
         );
         $this->assertSame(['pieces_count', 'points', 'rank', 'total_players'], array_keys($schemas['PlayerRatingResponse']['properties']));

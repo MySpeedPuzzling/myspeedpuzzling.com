@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
 use SpeedPuzzling\Web\Value\BirthYear;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
+use SpeedPuzzling\Web\Value\UsState;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -58,6 +59,7 @@ readonly final class EditProfileHandler
             facebook: $message->facebook,
             instagram: $message->instagram,
             twitch: $message->twitch,
+            state: UsState::forCountry($message->country, $message->subdivisionCode),
         );
 
         // Cleared on purpose, or a listed zone; anything else leaves the stored value as it was

@@ -513,7 +513,7 @@
                 {{ form_start(edit_profile_form, {attr: edit_profile_form.vars.attr|merge(app_form_attr)}) }}
                 {{ form_row(edit_profile_form.name) }}
                 {{ form_row(edit_profile_form.city) }}
-                {{ include('_country_field.html.twig', {field: edit_profile_form.country}) }}
+                {{ include('_country_field.html.twig', {field: edit_profile_form.country, state_field: edit_profile_form.subdivisionCode}) }}
                 {{ include('_timezone_field.html.twig', {field: edit_profile_form.timezone}) }}
                 {# Private, never shown (docs/features/player-birth-year.md) - a native select on every platform #}
                 {{ form_row(edit_profile_form.birthYear) }}

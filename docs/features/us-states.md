@@ -57,9 +57,9 @@ forget it and wipe a stored state.
 
 ## Privacy
 
-The state is masked exactly like the country: `GetPlayerProfile::byId()` selects
-`CASE WHEN <PrivateProfileAccess::sqlIsPrivate> THEN NULL ELSE player.subdivision_code END`, the owner's
-`byUserId()` reads it unmasked, API v1 nulls it for a private profile. Lists that filter by state show public profiles
+The state is masked exactly like the country: `GetPlayerProfile::byId()` carries it (its `isPrivate` is true for the
+owner too, so masking in SQL would hide it from the owner's own header), the player header shows it only while
+`PlayerHeader::$isHidden` is false, API v1's `PlayerProfileResponse::masked()` nulls it. Lists that filter by state show public profiles
 only. `PrivateProfileCanaryTest` pins it: the private fixture player (US) lives in a state whose name appears nowhere
 else in the fixtures; strangers never see it on her profile, the friend on her allow list does.
 

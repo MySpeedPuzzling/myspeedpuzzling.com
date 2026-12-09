@@ -82,6 +82,7 @@ final class FinishProfileControllerTest extends WebTestCase
             facebook: $player->facebook,
             instagram: $player->instagram,
             twitch: $player->twitch,
+            state: null,
         );
         $player->changeTimezone('Europe/Prague');
         $container->get(EntityManagerInterface::class)->flush();

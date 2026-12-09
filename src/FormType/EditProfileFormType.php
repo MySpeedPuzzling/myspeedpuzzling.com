@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\TimezoneChoices;
 use SpeedPuzzling\Web\Value\BirthYear;
 use SpeedPuzzling\Web\Value\TimezoneIdentifier;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\UsState;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
@@ -128,7 +129,17 @@ final class EditProfileFormType extends AbstractType
             'choice_translation_domain' => false,
             'attr' => [
                 'data-profile-country-target' => 'select',
+                'data-us-state-field-target' => 'country',
             ],
+        ]);
+
+        // Asked while the country is the US (docs/features/us-states.md); a plain select = the system picker in the apps
+        $builder->add('subdivisionCode', ChoiceType::class, [
+            'label' => 'us_state.label',
+            'required' => false,
+            'placeholder' => 'us_state.placeholder',
+            'choices' => UsState::choices(),
+            'choice_translation_domain' => false,
         ]);
 
         // Searchable through timezone_select_controller.js, which also preselects the browser's zone while none is

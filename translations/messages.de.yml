@@ -19477,6 +19477,21 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "Genau im Tempo"
+            ahead: "%margin% schneller als der Bereich"
+            past: "Knapp über dem Bereich"
+            past_far: "Diesmal über dem Bereich"
+            back_then: "Der Bereich von damals"
+        detail:
+            inside: "%time% lag im Bereich %range%."
+            ahead: "%time% war schneller als der Bereich %range%."
+            ahead_first_try: "Ein schnellerer erster Versuch als vorhergesagt."
+            past: "%margin% über %end%."
+            back_then: "%time%, später hinzugefügt - daher kein Urteil, nur der vorhergesagte Bereich."
+        bar_label: "Bereich %range%, Zeit %time%"
     eyebrow:
         attempt: "Vorhersage · Versuch #%attempt%"
         first_try: "Vorhersage · erster Versuch"

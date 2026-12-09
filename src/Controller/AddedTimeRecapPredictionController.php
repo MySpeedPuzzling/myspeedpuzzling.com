@@ -8,6 +8,8 @@ use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
 use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
+use SpeedPuzzling\Web\Repository\ResultAutoRemovalRepository;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,7 +21,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * The recap prediction card's "Why?" as a page: what the apps open as their native sheet
  * (NativePathConfiguration::PREDICTION_SHEET_ROUTES - iOS medium detent with a grabber, Android's modal bottom sheet,
  * Back closes it first). The web expands the same facts in place on the recap (<details>), so it links here never.
- * The recap card's own gates: a member, a timed solo with a prediction, the player not opted out - else 404.
+ * The recap card's own gates: a member, a timed solo with a prediction, the player not opted out - else 404. The
+ * facts are the player's own history (earlier times, their dates), so only the player and an admin (who must see what
+ * the player saw) get it; anybody else 404s - their recap card has no "Why?" either.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class AddedTimeRecapPredictionController extends AbstractController
@@ -30,6 +34,7 @@ final class AddedTimeRecapPredictionController extends AbstractController
         readonly private GetSolvingTimePrediction $getSolvingTimePrediction,
         readonly private RecapPredictionCards $recapPredictionCards,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
+        readonly private ResultAutoRemovalRepository $autoRemovalRepository,
     ) {
     }
 
@@ -56,6 +61,18 @@ final class AddedTimeRecapPredictionController extends AbstractController
         try {
             $solve = $this->getPlayerSolvedPuzzles->byTimeId($timeId);
         } catch (PuzzleSolvingTimeNotFound) {
+            // A copy removed automatically lives on as the copy that was kept - as the recap does
+            // (docs/features/duplicate-results.md); temporary, Undo brings the removed id back
+            $keptTimeId = $this->autoRemovalRepository->findKeptTimeIdOf($timeId);
+
+            if ($keptTimeId === null) {
+                throw $this->createNotFoundException();
+            }
+
+            return $this->redirectToRoute('added_time_recap_prediction', ['timeId' => $keptTimeId], Response::HTTP_FOUND);
+        }
+
+        if ($viewer->playerId !== $solve->playerId && !$this->isGranted(AdminAccessVoter::ADMIN_ACCESS)) {
             throw $this->createNotFoundException();
         }
 
@@ -64,7 +81,7 @@ final class AddedTimeRecapPredictionController extends AbstractController
         }
 
         $prediction = $this->getSolvingTimePrediction->resultForTime($timeId);
-        $card = $prediction !== null ? $this->recapPredictionCards->forSolve($solve, $prediction, withNextTry: false) : null;
+        $card = $prediction !== null ? $this->recapPredictionCards->forSolve($solve, $prediction, full: true, withNextTry: false) : null;
 
         if ($card === null) {
             throw $this->createNotFoundException();

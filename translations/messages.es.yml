@@ -19480,6 +19480,21 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "Justo en el ritmo"
+            ahead: "%margin% por delante del rango"
+            past: "Justo por encima del rango"
+            past_far: "Esta vez por encima del rango"
+            back_then: "El rango de entonces"
+        detail:
+            inside: "%time% quedó dentro del rango %range%."
+            ahead: "%time% superó el rango %range%."
+            ahead_first_try: "Un primer intento más rápido de lo previsto."
+            past: "%margin% por encima de %end%."
+            back_then: "%time%, añadido más tarde: sin veredicto, solo el rango previsto."
+        bar_label: "Rango %range%, tiempo %time%"
     eyebrow:
         attempt: "Predicción · intento n.º %attempt%"
         first_try: "Predicción · primer intento"

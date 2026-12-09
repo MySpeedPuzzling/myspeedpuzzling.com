@@ -19475,6 +19475,21 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "Přesně v tempu"
+            ahead: "O %margin% rychleji než rozmezí"
+            past: "Těsně za rozmezím"
+            past_far: "Tentokrát za rozmezím"
+            back_then: "Tehdejší rozmezí"
+        detail:
+            inside: "%time% padl do rozmezí %range%."
+            ahead: "%time% překonal rozmezí %range%."
+            ahead_first_try: "Rychlejší první pokus, než se předpokládalo."
+            past: "O %margin% přes %end%."
+            back_then: "%time%, přidáno později - proto bez hodnocení, jen předpovězené rozmezí."
+        bar_label: "Rozmezí %range%, čas %time%"
     eyebrow:
         attempt: "Předpověď · pokus č. %attempt%"
         first_try: "Předpověď · první pokus"

@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Query\GetSolvingTimePrediction;
 use SpeedPuzzling\Web\Query\GetPuzzleDifficulty;
 use SpeedPuzzling\Web\Query\GetRanking;
 use SpeedPuzzling\Web\Repository\ResultAutoRemovalRepository;
+use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\MspRatingCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerSkillCalculator;
@@ -110,9 +111,15 @@ final class AddedTimeRecapController extends AbstractController
             $timePrediction = $this->getSolvingTimePrediction->resultForTime($timeId);
         }
 
-        // The members' prediction card (window bar, basis, "Why?", the next try - the next try for the player only)
-        $predictionCard = $timePrediction !== null && $viewer !== null && $viewerIsMember
-            ? $this->recapPredictionCards->forSolve($solvingPuzzle, $timePrediction, withNextTry: $viewer->playerId === $solvingPuzzle->playerId)
+        // The members' prediction card. The whole of it (basis, "Why?" facts = the player's earlier times and dates, the
+        // next try) for the player and for an admin (who must see what the player saw); another member sees the window,
+        // the bar and a neutral headline only - and nothing of a player whose profile is hidden from them or who keeps
+        // out of the rankings (docs/features/insights/README.md §3 "Prediction windows")
+        $viewerIsOwner = $viewer !== null && $viewer->playerId === $solvingPuzzle->playerId;
+        $fullPredictionCard = $viewerIsOwner || $this->isGranted(AdminAccessVoter::ADMIN_ACCESS);
+        $predictionHidden = !$fullPredictionCard && ($player->isPrivate || $player->rankingOptedOut);
+        $predictionCard = $timePrediction !== null && $viewerIsMember && !$predictionHidden
+            ? $this->recapPredictionCards->forSolve($solvingPuzzle, $timePrediction, full: $fullPredictionCard, withNextTry: $viewerIsOwner)
             : null;
 
         if ($isTimedSolo && !$player->rankingOptedOut) {
@@ -170,6 +177,7 @@ final class AddedTimeRecapController extends AbstractController
             'puzzle_difficulty' => $puzzleDifficulty,
             'time_prediction' => $timePrediction,
             'prediction_card' => $predictionCard,
+            'prediction_hidden' => $predictionHidden,
             'player' => $player,
             'is_timed_solo' => $isTimedSolo,
             'ranking' => $ranking,

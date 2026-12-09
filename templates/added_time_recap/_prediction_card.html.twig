@@ -4,8 +4,11 @@
     prediction rested on + "Why?", and the player's next try. "Why?" expands in place on the web (<details>); the apps
     open it as their native sheet (route added_time_recap_prediction, NativePathConfiguration::PREDICTION_SHEET_ROUTES -
     iOS medium detent with a grabber, Android's modal bottom sheet, Back closes it first).
+    A card that is not full (card.full false: another member, not the player nor an admin) has the window, the bar and a
+    neutral headline only - no basis, no "Why?", no next try (the facts are the player's own history).
     Variables: card (RecapPredictionCard), solved_puzzle
 #}
+{% set texts = card.full ? 'recap_prediction' : 'recap_prediction.other' %}
 {% set outcome = card.outcome.value %}
 {% set tone = outcome == 'past' or outcome == 'back_then' ? 'slate' : 'mint' %}
 <div class="recap-prediction recap-prediction--{{ outcome }} mb-3" data-testid="recap-prediction" data-outcome="{{ outcome }}">
@@ -25,30 +28,30 @@
         </span>
         <h2 class="recap-prediction__headline" data-testid="recap-prediction-headline">
             {%- if outcome == 'inside' -%}
-                {{ 'recap_prediction.headline.inside'|trans }}
+                {{ (texts ~ '.headline.inside')|trans }}
             {%- elseif outcome == 'ahead' -%}
-                {{ 'recap_prediction.headline.ahead'|trans({'%margin%': card.marginText}) }}
+                {{ (texts ~ '.headline.ahead')|trans({'%margin%': card.marginText}) }}
             {%- elseif outcome == 'past' -%}
-                {{ (card.farPast ? 'recap_prediction.headline.past_far' : 'recap_prediction.headline.past')|trans }}
+                {{ (texts ~ (card.farPast ? '.headline.past_far' : '.headline.past'))|trans }}
             {%- else -%}
-                {{ 'recap_prediction.headline.back_then'|trans }}
+                {{ (texts ~ '.headline.back_then')|trans }}
             {%- endif -%}
         </h2>
     </div>
     <p class="recap-prediction__detail" data-testid="recap-prediction-detail">
         {%- if outcome == 'inside' -%}
-            {{ 'recap_prediction.detail.inside'|trans({'%time%': card.timeText, '%range%': card.rangeText}) }}
+            {{ (texts ~ '.detail.inside')|trans({'%time%': card.timeText, '%range%': card.rangeText}) }}
         {%- elseif outcome == 'ahead' -%}
-            {{ (card.firstTry ? 'recap_prediction.detail.ahead_first_try' : 'recap_prediction.detail.ahead')|trans({'%time%': card.timeText, '%range%': card.rangeText}) }}
+            {{ (texts ~ (card.firstTry ? '.detail.ahead_first_try' : '.detail.ahead'))|trans({'%time%': card.timeText, '%range%': card.rangeText}) }}
         {%- elseif outcome == 'past' -%}
-            {{ 'recap_prediction.detail.past'|trans({'%margin%': card.marginText, '%end%': card.highLabel}) }}
+            {{ (texts ~ '.detail.past')|trans({'%margin%': card.marginText, '%end%': card.highLabel}) }}
         {%- else -%}
-            {{ 'recap_prediction.detail.back_then'|trans({'%time%': card.timeText}) }}
+            {{ (texts ~ '.detail.back_then')|trans({'%time%': card.timeText}) }}
         {%- endif -%}
     </p>
 
     {# The window bar: the 80 % range pale, the shown 50 % window strong, the solve as a dot - positions from the builder #}
-    <div class="recap-prediction__bar" role="img" aria-label="{{ 'recap_prediction.bar_label'|trans({'%range%': card.rangeText, '%time%': card.timeText}) }}" data-testid="recap-prediction-bar">
+    <div class="recap-prediction__bar" role="img" aria-label="{{ (texts ~ '.bar_label')|trans({'%range%': card.rangeText, '%time%': card.timeText}) }}" data-testid="recap-prediction-bar">
         <div class="recap-prediction__track"></div>
         {% if card.band80Left is not null %}
             <div class="recap-prediction__band80" style="left: {{ card.band80Left }}%; width: {{ card.band80Width }}%;"></div>
@@ -61,6 +64,7 @@
         <span class="recap-prediction__end recap-prediction__end--high" style="left: {{ card.band50Left + card.band50Width }}%;">{{ card.highLabel }}</span>
     </div>
 
+    {% if card.full %}
     {% set basis_icon = card.firstTry ? 'bi-people' : 'bi-person' %}
     {% set basis_text %}{{ card.basisKey|trans(card.basisParams) }}{% if card.tuned %} · {{ 'recap_prediction.basis.tuned'|trans }}{% endif %}{% endset %}
     {% if is_web() %}
@@ -81,6 +85,7 @@
             <span class="recap-prediction__basis-text" data-testid="recap-prediction-basis">{{ basis_text }}</span>
             <a class="recap-prediction__why-toggle" href="{{ path('added_time_recap_prediction', {timeId: solved_puzzle.timeId}) }}" data-turbo-frame="_top" data-testid="recap-prediction-why-link">{{ 'recap_prediction.why'|trans }}</a>
         </div>
+    {% endif %}
     {% endif %}
 
     {% if card.nextTry is not null %}

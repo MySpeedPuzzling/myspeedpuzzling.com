@@ -19733,6 +19733,21 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "Right on pace"
+            ahead: "%margin% ahead of the window"
+            past: "Just past the window"
+            past_far: "Past the window this time"
+            back_then: "The window back then"
+        detail:
+            inside: "%time% landed in the %range% window."
+            ahead: "%time% beat the %range% window."
+            ahead_first_try: "A faster first try than predicted."
+            past: "%margin% over %end%."
+            back_then: "%time%, added later - so no verdict, just the predicted window."
+        bar_label: "Window %range%, time %time%"
     eyebrow:
         attempt: "Prediction · attempt #%attempt%"
         first_try: "Prediction · first try"

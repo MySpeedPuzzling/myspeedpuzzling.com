@@ -27,22 +27,26 @@ readonly final class RecapPredictionCards
     }
 
     /**
+     * @param bool $full        the whole card - basis line, "Why?" facts (the player's earlier times, their dates, the
+     *                          expected speed-up): only for the player themselves or an admin (who must see what the
+     *                          player saw). Anybody else gets the window, the bar and a neutral headline, and nothing
+     *                          of the player's history is read
      * @param bool $withNextTry the player's own prediction for their next try (the one the puzzle page shows now) -
      *                          only for the player themselves
      */
-    public function forSolve(SolvedPuzzleDetail $solve, TimePredictionResult $prediction, bool $withNextTry): null|RecapPredictionCard
+    public function forSolve(SolvedPuzzleDetail $solve, TimePredictionResult $prediction, bool $full, bool $withNextTry): null|RecapPredictionCard
     {
         if ($solve->time === null || $prediction->predictedSeconds <= 0) {
             return null;
         }
 
-        $basis = $this->getPredictionBasis->ofTime($solve->timeId) ?? PredictionBasis::none();
+        $basis = $full ? ($this->getPredictionBasis->ofTime($solve->timeId) ?? PredictionBasis::none()) : PredictionBasis::none();
 
-        $lastSolveDate = $prediction->isPersonalized && $prediction->lastTimeSeconds !== null
+        $lastSolveDate = $full && $prediction->isPersonalized && $prediction->lastTimeSeconds !== null
             ? $this->getPredictionBasis->lastSolveDate($solve->playerId, $solve->puzzleId, $solve->timeId, $prediction->lastTimeSeconds)
             : null;
 
-        $nextTry = $withNextTry ? $this->getPlayerPrediction->forPuzzle($solve->playerId, $solve->puzzleId) : null;
+        $nextTry = $full && $withNextTry ? $this->getPlayerPrediction->forPuzzle($solve->playerId, $solve->puzzleId) : null;
 
         return $this->builder->build(
             prediction: $prediction,
@@ -52,6 +56,7 @@ readonly final class RecapPredictionCards
             basis: $basis,
             lastSolveDate: $lastSolveDate,
             nextTry: $nextTry !== null && $nextTry->predictedSeconds > 0 ? $nextTry : null,
+            full: $full,
         );
     }
 

@@ -44,6 +44,9 @@ final readonly class RecapPredictionCard
         public null|TimePredictionResult $nextTry,
         public null|string $nextTryRangeText,
         public null|string $nextTryText,
+        // The whole card (basis line, "Why?" facts, next try) - for the player themselves and for an admin. Anybody
+        // else sees the window, the bar and a neutral headline only: the facts are the player's own history
+        public bool $full = true,
     ) {
     }
 }

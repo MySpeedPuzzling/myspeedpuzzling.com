@@ -19441,6 +19441,21 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "ちょうど予測どおり"
+            ahead: "予測範囲より%margin%速い"
+            past: "予測範囲をわずかに超えました"
+            past_far: "今回は予測範囲を超えました"
+            back_then: "当時の予測範囲"
+        detail:
+            inside: "%time%は予測範囲%range%に入りました。"
+            ahead: "%time%は予測範囲%range%より速いタイムでした。"
+            ahead_first_try: "予測より速い初挑戦でした。"
+            past: "%end%を%margin%超えました。"
+            back_then: "%time%は後から追加されたため判定はなく、予測範囲のみを表示しています。"
+        bar_label: "予測範囲%range%、タイム%time%"
     eyebrow:
         attempt: "予測 · %attempt%回目"
         first_try: "予測 · 初挑戦"

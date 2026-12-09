@@ -57,6 +57,7 @@ readonly final class RecapPredictionCardBuilder
         PredictionBasis $basis,
         null|DateTimeImmutable $lastSolveDate = null,
         null|TimePredictionResult $nextTry = null,
+        bool $full = true,
     ): RecapPredictionCard {
         $window = PredictionWindowTwigExtension::windowOf($prediction);
         $range80 = PredictionWindowTwigExtension::range80Of($prediction);
@@ -95,11 +96,12 @@ readonly final class RecapPredictionCardBuilder
             basisParams: $basisParams,
             // The candidate model (v7) moves a first try by the player's taste for puzzles like this one
             // (CandidatePredictionCalculator::taste()); a repeat has no taste
-            tuned: $firstTry && $basis->modelVersion === ShownPredictionModel::CANDIDATE_VERSION,
-            facts: $this->facts($prediction, $basis, $piecesCount, $range80 !== null, $lastSolveDate),
-            nextTry: $nextTry,
-            nextTryRangeText: $nextTry !== null ? $this->windowFormatter->range(PredictionWindowTwigExtension::windowOf($nextTry)) : null,
-            nextTryText: $nextTry !== null ? $this->windowFormatter->margin($nextTry->predictedSeconds) : null,
+            tuned: $full && $firstTry && $basis->modelVersion === ShownPredictionModel::CANDIDATE_VERSION,
+            facts: $full ? $this->facts($prediction, $basis, $piecesCount, $range80 !== null, $lastSolveDate) : [],
+            nextTry: $full ? $nextTry : null,
+            nextTryRangeText: $full && $nextTry !== null ? $this->windowFormatter->range(PredictionWindowTwigExtension::windowOf($nextTry)) : null,
+            nextTryText: $full && $nextTry !== null ? $this->windowFormatter->margin($nextTry->predictedSeconds) : null,
+            full: $full,
         );
     }
 

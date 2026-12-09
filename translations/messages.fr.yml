@@ -19473,6 +19473,21 @@ og:
 
 # The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
 recap_prediction:
+    # Another member looking at the card (not the player, not an admin): neutral, nothing of the player's history
+    other:
+        headline:
+            inside: "Pile dans le rythme"
+            ahead: "%margin% d'avance sur la fourchette"
+            past: "Juste au-delà de la fourchette"
+            past_far: "Au-delà de la fourchette cette fois"
+            back_then: "La fourchette d'alors"
+        detail:
+            inside: "%time% est dans la fourchette %range%."
+            ahead: "%time% a battu la fourchette %range%."
+            ahead_first_try: "Un premier essai plus rapide que prévu."
+            past: "%margin% au-delà de %end%."
+            back_then: "%time%, ajouté plus tard : pas de verdict, seulement la fourchette prévue."
+        bar_label: "Fourchette %range%, temps %time%"
     eyebrow:
         attempt: "Prédiction · essai n° %attempt%"
         first_try: "Prédiction · premier essai"

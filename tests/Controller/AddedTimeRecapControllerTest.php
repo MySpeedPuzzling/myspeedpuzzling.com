@@ -342,6 +342,146 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-next"]'));
     }
 
+    /**
+     * Another member (not the player, not an admin) sees the window, the bar and a neutral headline - nothing of the
+     * player's history: no basis, no "Why?" facts (earlier times, dates, the expected speed-up), no next try
+     */
+    public function testAnotherMemberSeesTheWindowButNoneOfThePlayersHistory(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::storePrediction($browser, new TimePredictionResult(7300, 6900, 7700, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 8000, range80LowSeconds: 6500, range80HighSeconds: 8100), 3);
+        self::moveTime42To(PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame('inside', $crawler->filter('[data-testid="recap-prediction"]')->attr('data-outcome'));
+        self::assertSame('Right on pace', $crawler->filter('[data-testid="recap-prediction-headline"]')->text());
+        self::assertMatchesRegularExpression('/landed in the .+ window\.$/', $crawler->filter('[data-testid="recap-prediction-detail"]')->text());
+        self::assertMatchesRegularExpression('/^Window .+, time .+$/', (string) $crawler->filter('[data-testid="recap-prediction-bar"]')->attr('aria-label'));
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-basis"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-why"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-facts"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-next"]'));
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString('2:13:20', $content);
+        self::assertStringNotContainsString('Your first time', $content);
+        self::assertStringNotContainsString('your window', $content);
+
+        // Nor in the apps: no "Why?" link, and the sheet's page is not theirs
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42, server: ['HTTP_USER_AGENT' => self::IOS_USER_AGENT]);
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-why-link"]'));
+
+        $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42 . '/prediction');
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * An admin sees exactly what the player saw (that is how claims are looked into) - but never the player's next try
+     */
+    public function testAnAdminSeesTheWholeCardOfAnotherPlayer(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        self::storePrediction($browser, new TimePredictionResult(7300, 6900, 7700, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 8000, range80LowSeconds: 6500, range80HighSeconds: 8100), 3);
+
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+
+        $this->assertResponseIsSuccessful();
+        self::assertSame('Right on your pace', $crawler->filter('[data-testid="recap-prediction-headline"]')->text());
+        self::assertSame('From your earlier solve of this puzzle', $crawler->filter('[data-testid="recap-prediction-basis"]')->text());
+        self::assertStringContainsString('2:13:20', $crawler->filter('[data-testid="recap-prediction-facts"]')->text());
+        self::assertCount(0, $crawler->filter('[data-testid="recap-prediction-next"]'));
+
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42 . '/prediction');
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('2:13:20', $crawler->filter('[data-testid="recap-prediction-facts"]')->text());
+    }
+
+    /**
+     * Another member gets no card at all of a player whose profile is hidden from them or who keeps out of the
+     * rankings; an admin still sees the whole card
+     *
+     * @return iterable<string, array{string, null|string}>
+     */
+    public static function hiddenOwners(): iterable
+    {
+        yield 'private profile' => [PlayerFixture::PLAYER_PRIVATE, null];
+        yield 'out of the rankings' => [PlayerFixture::PLAYER_ADMIN, 'ranking_opted_out'];
+    }
+
+    #[DataProvider('hiddenOwners')]
+    public function testAnotherMemberGetsNoCardOfAHiddenPlayer(string $owner, null|string $flag): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::storePrediction($browser, new TimePredictionResult(7300, 6900, 7700, 1.0, isPersonalized: true, personalSolveCount: 1, predictedAttemptNumber: 2, lastTimeSeconds: 8000), 3);
+        self::moveTime42To($owner);
+
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+
+        if ($flag !== null) {
+            $database->executeStatement("UPDATE player SET {$flag} = true WHERE id = :id", ['id' => $owner]);
+        }
+
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+
+        if ($browser->getResponse()->isSuccessful()) {
+            self::assertCount(0, $crawler->filter('[data-testid^="recap-prediction"]'));
+            self::assertStringNotContainsString('2:13:20', (string) $browser->getResponse()->getContent());
+        } else {
+            $this->assertResponseStatusCodeSame(404);
+        }
+
+        $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42 . '/prediction');
+        $this->assertResponseStatusCodeSame(404);
+
+        // An admin investigating sees what the player saw
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        if ($owner === PlayerFixture::PLAYER_ADMIN) {
+            return;
+        }
+
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42);
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('2:13:20', $crawler->filter('[data-testid="recap-prediction-facts"]')->text());
+    }
+
+    public function testTheWhySheetFollowsAnAutomaticallyRemovedCopy(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $removedId = '019b0000-0000-7000-8000-00000000f719';
+
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        self::assertSame(0, (int) $database->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time WHERE id = :id', ['id' => $removedId]));
+        self::insertAutoRemoval($database, $removedId, PuzzleSolvingTimeFixture::TIME_42);
+
+        $browser->request('GET', '/en/time-added/' . $removedId . '/prediction');
+
+        $this->assertResponseRedirects('/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42 . '/prediction', 302);
+    }
+
+    private static function insertAutoRemoval(Connection $database, string $removedTimeId, string $keptTimeId): void
+    {
+        $database->executeStatement(
+            "INSERT INTO result_auto_removal (id, removed_time_id, kept_time_id, case_id, snapshot, removed_at, player_id)
+                VALUES (gen_uuid_v7(), :removed, :kept, gen_uuid_v7(), '{}', :removedAt, :player)",
+            ['removed' => $removedTimeId, 'kept' => $keptTimeId, 'removedAt' => TestClock::FROZEN_NOW, 'player' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+    }
+
+    private static function moveTime42To(string $playerId): void
+    {
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE puzzle_solving_time SET player_id = :player WHERE id = :id', ['player' => $playerId, 'id' => PuzzleSolvingTimeFixture::TIME_42]);
+    }
+
     public function testAPlayerWhoOptedOutSeesNoPrediction(): void
     {
         $browser = self::createClient();

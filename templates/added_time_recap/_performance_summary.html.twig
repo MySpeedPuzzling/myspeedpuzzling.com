@@ -1,7 +1,10 @@
 {# The recap's prediction card - members: the card (_prediction_card.html.twig), opted out or nothing to predict from:
-   a quiet card of the same look; everybody else: the locked teaser (made-up numbers behind the blur, never real ones) #}
+   a quiet card of the same look; everybody else: the locked teaser (made-up numbers behind the blur, never real ones).
+   Another member looking at a player whose profile is hidden from them or who keeps out of the rankings: nothing
+   (prediction_hidden, AddedTimeRecapController) #}
 {% if logged_user.profile is not null and logged_user.profile.activeMembership %}
-    {% if player.timePredictionsOptedOut %}
+    {% if prediction_hidden ?? false %}
+    {% elseif player.timePredictionsOptedOut %}
         <div class="recap-prediction recap-prediction--quiet mb-3" data-testid="recap-prediction-opted-out">
             <p class="recap-prediction__eyebrow">{{ 'recap_prediction.eyebrow.plain'|trans }}</p>
             <div class="recap-prediction__head">

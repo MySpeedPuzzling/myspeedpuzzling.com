@@ -12,6 +12,8 @@ readonly final class ChangeFeedSetting
 {
     public const string FINISHES_FROM = 'finishes_from';
     public const string PIECES = 'pieces';
+    // The chip Home opens on (the chip row, not Customize)
+    public const string CHIP = 'chip';
     // + 'kind:<FeedCardKind value>'
 
     /**

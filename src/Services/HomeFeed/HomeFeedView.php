@@ -38,8 +38,11 @@ readonly final class HomeFeedView
      */
     public function firstPage(Request $request, null|PlayerProfile $viewer): array
     {
-        $chip = FeedChip::fromQuery($request->query->get('chip'));
         $preferences = $this->settingsProvider->forViewer($viewer);
+        // An explicit ?chip= wins for the visit; else the chip the player last picked (Jan 2026-12-09), else All
+        $chip = $request->query->has('chip')
+            ? FeedChip::fromQuery($request->query->get('chip'))
+            : ($preferences->lastChip ?? FeedChip::All);
         $seenUntil = $preferences->seenUntilAt;
         $page = $this->reader->page($viewer, $chip, null, $preferences, $seenUntil);
 

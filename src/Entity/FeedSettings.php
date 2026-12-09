@@ -13,6 +13,7 @@ use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\OneToOne;
 use JetBrains\PhpStorm\Immutable;
 use SpeedPuzzling\Web\Value\FeedCardKind;
+use SpeedPuzzling\Web\Value\FeedChip;
 use SpeedPuzzling\Web\Value\FeedFinishesFrom;
 use SpeedPuzzling\Web\Value\FeedPieceBucket;
 
@@ -65,6 +66,9 @@ class FeedSettings
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(options: ['default' => 0])]
         public int $settingsVersion = 0,
+        // The chip Home opens on (Jan 2026-12-09: "remember it any time I come back") - null = All
+        #[Column(length: 20, nullable: true)]
+        public null|FeedChip $lastChip = null,
     ) {
     }
 
@@ -112,6 +116,16 @@ class FeedSettings
             static fn (string $id): bool => $id !== $playerId,
         ));
         $this->changed($now);
+    }
+
+    /**
+     * The chip the player last picked: Home opens on it. Not a Customize change - `settingsVersion` stays, so the
+     * apps' held list is not reloaded for it
+     */
+    public function rememberChip(FeedChip $chip, DateTimeImmutable $now): void
+    {
+        $this->lastChip = $chip === FeedChip::All ? null : $chip;
+        $this->updatedAt = $now;
     }
 
     public function reset(DateTimeImmutable $now): void

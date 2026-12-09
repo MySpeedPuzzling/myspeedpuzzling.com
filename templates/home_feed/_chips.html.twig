@@ -19,7 +19,8 @@
     <div class="hf-chips-scroll" role="tablist" aria-label="{{ 'home_feed.chips.label'|trans }}"{% if vertical %} aria-orientation="vertical"{% endif %}>
         {% for item in chips %}
             {% set selected = feed_chip.value == item.chip %}
-            <a href="{{ path('hub', item.chip == 'all' ? {} : {chip: item.chip}) }}"
+            {# Always with ?chip= (All too): a bare Home opens on the chip the player last picked #}
+            <a href="{{ path('hub', {chip: item.chip}) }}"
                class="hf-chip{{ selected ? ' is-selected' }}"
                role="tab"
                aria-selected="{{ selected ? 'true' : 'false' }}"

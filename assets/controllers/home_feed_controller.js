@@ -40,6 +40,7 @@ export default class extends Controller {
         web: Boolean,
         android: Boolean,
         token: String,
+        chipUrl: String,
     };
 
     connect() {
@@ -210,6 +211,7 @@ export default class extends Controller {
 
         event.preventDefault();
         this.selectChip(chip);
+        this.rememberChip(chip);
         await this.reloadList();
 
         if (this.webValue) {
@@ -224,6 +226,23 @@ export default class extends Controller {
 
             window.history.replaceState(window.history.state, '', url.toString());
         }
+    }
+
+    // Home opens on the chip the player last picked (Jan, 2026-12-09) - saved per account, a moment after the last tap
+    rememberChip(chip) {
+        if (!this.signedInValue || !this.chipUrlValue) {
+            return;
+        }
+
+        window.clearTimeout(this.chipTimer);
+        this.chipTimer = window.setTimeout(() => {
+            const data = new FormData();
+            data.append('_token', this.tokenValue);
+            data.append('setting', 'chip');
+            data.append('value', chip);
+            data.append('script', '1');
+            fetch(this.chipUrlValue, { method: 'POST', body: data, credentials: 'same-origin', keepalive: true }).catch(() => {});
+        }, 600);
     }
 
     selectChip(chip) {

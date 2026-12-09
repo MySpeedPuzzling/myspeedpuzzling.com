@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use Nette\Utils\Json;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPreferences;
+use SpeedPuzzling\Web\Value\FeedChip;
 use SpeedPuzzling\Web\Value\FeedFinishesFrom;
 use SpeedPuzzling\Web\Value\FeedPieceBucket;
 
@@ -30,9 +31,9 @@ readonly final class GetFeedSettings
             return new FeedPreferences(rankingOptedOut: $rankingOptedOut);
         }
 
-        /** @var false|array{finishes_from: string, kinds: string, piece_buckets: null|string, hidden_player_ids: string, dismissed_beaten: string, seen_until_at: null|string, settings_version: int|string} $row */
+        /** @var false|array{finishes_from: string, kinds: string, piece_buckets: null|string, hidden_player_ids: string, dismissed_beaten: string, seen_until_at: null|string, settings_version: int|string, last_chip: null|string} $row */
         $row = $this->database->executeQuery(
-            'SELECT finishes_from, kinds, piece_buckets, hidden_player_ids, dismissed_beaten, seen_until_at, settings_version FROM feed_settings WHERE player_id = :playerId',
+            'SELECT finishes_from, kinds, piece_buckets, hidden_player_ids, dismissed_beaten, seen_until_at, settings_version, last_chip FROM feed_settings WHERE player_id = :playerId',
             ['playerId' => $playerId],
         )->fetchAssociative();
 
@@ -63,6 +64,7 @@ readonly final class GetFeedSettings
             seenUntilAt: $row['seen_until_at'] !== null ? new DateTimeImmutable($row['seen_until_at'], new DateTimeZone('UTC')) : null,
             settingsVersion: (int) $row['settings_version'],
             rankingOptedOut: $rankingOptedOut,
+            lastChip: $row['last_chip'] !== null ? FeedChip::tryFrom($row['last_chip']) : null,
         );
     }
 }

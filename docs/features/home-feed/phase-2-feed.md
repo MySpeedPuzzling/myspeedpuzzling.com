@@ -66,7 +66,7 @@ Dark mode does not apply. The apps are light only (native-chrome.md, iOS `UIUser
 - **Records chip in v1:** finishes with a record-type fact (puzzle record, top 3, PB, beat own time) and published round
   results. The separate country and piece-count record cards stay in Phase 3.
 - **Deviations from the proposal, on purpose:**
-  - The last chip is not remembered. The feed opens on All on every launch (D6, Jan's "opens on All").
+  - The last chip is remembered per account and Home opens on it (D6, reversed by Jan on 2026-12-09).
   - Customize on desktop is the site's modal, not a popover (D-design 6): the form is about 700 px tall with a list.
   - The desktop filter list has no "New puzzles" entry. New puzzles is a Customize switch, not a filter.
   - One label, "Records", everywhere: there is no separate "Records and PBs" on desktop.
@@ -142,7 +142,7 @@ The apps keep the phone layout at every width, tablets included: no left list an
     (`$gray-900`). Coral text would be 2.8:1. Superseded 2026-12-09 (Jan: "stick to primary"); before, a darkened red.
   - A chip switch is **not a navigation**: no history entry, no new screen, no URL change in the apps. The list swaps
     in place [HIG: segmented filters change the content of the same view].
-  - Every launch opens on All (D6).
+  - Home opens on the chip the player last picked (D6, 2026-12-09).
 - **Customize feed** is a native modal route, `hub_feed_settings`, with `context: modal` and the **default (large)
   detent** (drag to dismiss on). The form has 11 groups and a list, and a medium detent is for short tasks. It is
   served through path configuration, so **no app build** [HIG: a large sheet for a longer form].
@@ -491,7 +491,7 @@ a 15-minute delay on a PB card would be visible.
 
 It changes only through named methods: `change()`, `stepFinishesDown()`, `undoStep()`, `hidePlayer()`, `showPlayer()`,
 `dismissBeaten()`, `sawUntil()` (only ever forward) and `reset()`. It is in the player's data download and is deleted
-with the account (cascade). **No `last_chip`** (D6).
+with the account (cascade). `last_chip` (D6, since 2026-12-09) - the chip Home opens on, null = All.
 
 ### Domain events added (the only change to existing write paths)
 
@@ -1054,10 +1054,14 @@ are review items.
   wishlist matches are in All.
 
 **Controls**
-- **D6 Last chip.** Not remembered across launches. Every launch opens on **All**. In the apps the chip lasts for the
-  visit inside the held block. On the web `?chip=` via `replaceState` survives a reload. `last_chip` and the chip
-  beacon are dropped. *Why:* Jan's "opens on All". It also keeps Android Back from being caught on the tab root and
-  needs no stored state for the morph.
+- **D6 Last chip - reversed 2026-12-09.** Jan: "the filter should be saved per account so when I filter on feed just my
+  favorites to remember it any time I come back". A chip tap saves `feed_settings.last_chip` (`ChangeFeedSetting`
+  `chip`, 600 ms after the last tap, the stateless `home_feed` CSRF; not a Customize change - `settings_version`
+  stays, so the apps' held list is not reloaded for it). Opening Home renders that chip on the server (no All first,
+  no switch after load); an explicit `?chip=` wins for the visit; the chip links carry `?chip=` (All too). Guests:
+  always All. In the apps the held block keeps the visit's chip through the morph; no overlay is registered for a
+  chip, so Android Back on the tab root leaves as before. "↑ N new" and the markers work per chip as on a switch ("Since"
+  and "Nothing new" are the All chip's). Before: not remembered, every launch on All (Jan's earlier "opens on All").
 - **D7 "Show fewer like this".** It moves one **visible** Customize setting one step (the card → setting table),
   with Undo in the toast. It is on every card except own and followed finishes, where only Hide changes anything, Market
   listings and the beat card. There is no hidden 50 % sampling level. *Why:* the player can always see and undo what
@@ -1397,6 +1401,8 @@ cards, the group's cover, the busy covers and the compact rows - `sm` there), an
 (private) person (no id). `HomeFeedTiers` reads them once per page (`home_feed_tiers()` in `_cards.html.twig`): one
 `GetPuzzleDifficulty::tiersOf()` and one `GetFeedSkillTiers` statement; non-members read nothing. The "×N" of a busy
 cover moved to the top-left (the corner is the difficulty's).
+
+**Follow-ups 2026-12-09, round 7.** The last chip is remembered per account (D6 reversed, see there).
 
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes

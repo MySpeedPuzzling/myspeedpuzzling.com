@@ -48,7 +48,8 @@
          data-home-feed-signed-in-value="{{ signed_in ? 'true' : 'false' }}"
          data-home-feed-web-value="{{ web ? 'true' : 'false' }}"
          data-home-feed-android-value="{{ is_android() ? 'true' : 'false' }}"
-         data-home-feed-token-value="{{ csrf_token('home_feed') }}">
+         data-home-feed-token-value="{{ csrf_token('home_feed') }}"
+         data-home-feed-chip-url-value="{{ path('hub_feed_settings_change') }}">
         {% if web %}
             {# 992 px and up: the chips as a vertical filter list + Customize feed (D-design 15) #}
             <aside class="hf-rail hf-rail-left" aria-label="{{ 'home_feed.chips.label'|trans }}">

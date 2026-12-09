@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\ChangeFeedSetting;
 use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Value\FeedCardKind;
+use SpeedPuzzling\Web\Value\FeedChip;
 use SpeedPuzzling\Web\Value\FeedFinishesFrom;
 use SpeedPuzzling\Web\Value\FeedPieceBucket;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -41,6 +42,18 @@ readonly final class ChangeFeedSettingHandler
             }
 
             $this->feedSettingsRepository->forPlayer($player)->changeFinishesFrom($value, $now);
+
+            return;
+        }
+
+        if ($message->setting === ChangeFeedSetting::CHIP) {
+            $chip = is_string($message->value) ? FeedChip::tryFrom($message->value) : null;
+
+            if ($chip === null) {
+                throw new InvalidFeedSetting();
+            }
+
+            $this->feedSettingsRepository->forPlayer($player)->rememberChip($chip, $now);
 
             return;
         }

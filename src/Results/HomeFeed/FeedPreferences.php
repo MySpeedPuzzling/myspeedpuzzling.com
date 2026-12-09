@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results\HomeFeed;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\FeedCardKind;
+use SpeedPuzzling\Web\Value\FeedChip;
 use SpeedPuzzling\Web\Value\FeedFinishesFrom;
 use SpeedPuzzling\Web\Value\FeedPieceBucket;
 
@@ -30,6 +31,8 @@ readonly final class FeedPreferences
         public null|DateTimeImmutable $seenUntilAt = null,
         public int $settingsVersion = 0,
         public bool $rankingOptedOut = false,
+        // The chip Home opens on, null = All (never for guests)
+        public null|FeedChip $lastChip = null,
     ) {
     }
 

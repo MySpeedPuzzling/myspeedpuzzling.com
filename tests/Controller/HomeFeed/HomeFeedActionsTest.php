@@ -337,6 +337,38 @@ final class HomeFeedActionsTest extends WebTestCase
         $this->assertQueryCountAtMost($browser, 16, 'Home with the feed, a member (+ difficulty and skill tiers)');
     }
 
+    public function testHomeOpensOnTheChipThePlayerLastPicked(): void
+    {
+        $browser = self::createClient();
+        self::seedHomeFeed(self::getContainer(), [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN]);
+        TestingLogin::asPlayer($browser, self::VIEWER);
+
+        // Never picked: All
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertSame('all', $crawler->filter('[data-home-feed-chip-value]')->attr('data-home-feed-chip-value'));
+
+        // A tap on Following is saved (not a Customize change: the apps' held list is not reloaded for it)
+        $this->post($browser, '/en/hub/feed/settings/change', ['setting' => 'chip', 'value' => 'following', 'script' => '1']);
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame('following', $this->settings()['last_chip']);
+        self::assertSame('0', (string) $this->settings()['settings_version']);
+
+        // Home opens on it, rendered by the server; an explicit ?chip= still wins for that visit
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertSame('following', $crawler->filter('[data-home-feed-chip-value]')->attr('data-home-feed-chip-value'));
+        self::assertSame('true', $crawler->filter('.hf-chips-bar .hf-chip[data-chip="following"]')->attr('aria-selected'));
+        $crawler = $browser->request('GET', '/en/hub?chip=all');
+        self::assertSame('all', $crawler->filter('[data-home-feed-chip-value]')->attr('data-home-feed-chip-value'));
+
+        // Back to All: saved as no chip
+        $this->post($browser, '/en/hub/feed/settings/change', ['setting' => 'chip', 'value' => 'all', 'script' => '1']);
+        self::assertSame('', $this->settings()['last_chip']);
+
+        // A made-up chip is refused
+        $this->post($browser, '/en/hub/feed/settings/change', ['setting' => 'chip', 'value' => 'nope', 'script' => '1']);
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testHomeStatementBudget(): void
     {
         $browser = self::createClient();

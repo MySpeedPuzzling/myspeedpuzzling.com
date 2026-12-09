@@ -88,7 +88,8 @@ behaviour changes.
   (`extra.viewer_seconds`), "New puzzler · first puzzle logged". Counters `feed_daily_stats` (no player id; Redis
   per request via `FeedStatsRecorder`, daily `myspeedpuzzling:feed:snapshot-stats`); read-only
   `myspeedpuzzling:feed:replay` (replay / `--viewer --time`). `FeedWeight` changes need `myspeedpuzzling:feed:reweigh`.
-- **Settings** `feed_settings` (`FeedSettings`, one row per player on the first change): Finishes from, kind switches
+- **Settings** `feed_settings` (`FeedSettings`, one row per player on the first change): the last chip (`last_chip`,
+  Home opens on it - D6 reversed 2026-12-09; a tap saves it, `?chip=` wins, guests All), Finishes from, kind switches
   (`FeedCardKind` - only kinds that exist are listed: no dead controls), piece buckets, hidden players, dismissed beat
   cards, seen mark (forward only), `settings_version`. Every change is a `ChangeFeedSetting` (autosave, "Show fewer",
   Undo, "Stop showing these"); POSTs use the stateless CSRF id `home_feed`.

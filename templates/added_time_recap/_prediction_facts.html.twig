@@ -1,0 +1,16 @@
+{#
+    The prediction card's "Why?": up to three facts (RecapPredictionCard::$facts) and the methodology link - in place
+    under the basis line on the web, the apps' native sheet (added_time_recap/prediction_why.html.twig) otherwise.
+#}
+<div class="recap-prediction__facts" data-testid="recap-prediction-facts">
+    {% for fact in card.facts %}
+        <div class="recap-prediction__fact">
+            <span class="recap-prediction__fact-value">{{ fact.valueIsKey ? fact.value|trans : fact.value }}</span>
+            <span class="recap-prediction__fact-label">
+                {{- fact.labelKey|trans(fact.params|merge({'%date%': fact.date is not null ? fact.date|format_date(pattern: 'LLL y') : ''})) -}}
+                {%- if fact.subKey is not null %} · {{ fact.subKey|trans(fact.subParams) }}{% endif -%}
+            </span>
+        </div>
+    {% endfor %}
+    <a class="recap-prediction__methodology" href="{{ path('methodology') }}">{{ 'recap_prediction.methodology'|trans }} →</a>
+</div>

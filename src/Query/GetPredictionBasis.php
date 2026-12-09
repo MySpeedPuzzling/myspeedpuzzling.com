@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Query;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Value\DifficultySource;
+use SpeedPuzzling\Web\Value\PaceSource;
+use SpeedPuzzling\Web\Value\PredictionBasis;
+use SpeedPuzzling\Web\Value\ShownPredictionModel;
+
+/**
+ * What the shown prediction of a time rested on - for the recap's prediction card ("Why?", the basis line;
+ * docs/features/insights/README.md §3 "Prediction windows"): the shown model's side-by-side row of the time
+ * (solving_time_prediction - predictor `candidate` for a v7 prediction, `statistical` otherwise, the time's own model
+ * version) and the date of the earlier solve whose time a repeat prediction started from. Read only - what is stored
+ * stays as it is.
+ */
+readonly final class GetPredictionBasis
+{
+    public function __construct(
+        private Connection $database,
+    ) {
+    }
+
+    public function ofTime(string $timeId): null|PredictionBasis
+    {
+        /** @var false|array{prediction_model_version: null|int|string, difficulty_source: null|string, k_indices: null|int|string, pace_source: null|string, difficulty_used: null|float|string} $row */
+        $row = $this->database->fetchAssociative(
+            <<<'SQL'
+            SELECT pst.prediction_model_version, stp.difficulty_source, stp.k_indices, stp.pace_source, stp.difficulty_used
+            FROM puzzle_solving_time pst
+            LEFT JOIN solving_time_prediction stp
+                ON stp.time_id = pst.id
+                AND stp.model_version = pst.prediction_model_version
+                AND stp.predictor = CASE WHEN pst.prediction_model_version = :candidateVersion THEN :candidate ELSE :statistical END
+            WHERE pst.id = :timeId
+            SQL,
+            [
+                'timeId' => $timeId,
+                'candidateVersion' => ShownPredictionModel::CANDIDATE_VERSION,
+                'candidate' => ShownPredictionModel::V7->predictor()->value,
+                'statistical' => ShownPredictionModel::V3->predictor()->value,
+            ],
+        );
+
+        if ($row === false) {
+            return null;
+        }
+
+        return new PredictionBasis(
+            modelVersion: $row['prediction_model_version'] !== null ? (int) $row['prediction_model_version'] : null,
+            difficultySource: $row['difficulty_source'] !== null ? DifficultySource::tryFrom($row['difficulty_source']) : null,
+            kIndices: $row['k_indices'] !== null ? (int) $row['k_indices'] : null,
+            paceSource: $row['pace_source'] !== null ? PaceSource::tryFrom($row['pace_source']) : null,
+            difficulty: $row['difficulty_used'] !== null ? (float) $row['difficulty_used'] : null,
+        );
+    }
+
+    /**
+     * When the player's latest solo solve of the puzzle before this time was solved, if it took $seconds - the solve a
+     * repeat prediction's "last time" is (null when it is not found or its time changed since, e.g. after an edit). The
+     * same solves GetPlayerPrediction reads as earlier attempts (solo, timed, not suspicious, not unboxed).
+     */
+    public function lastSolveDate(string $playerId, string $puzzleId, string $timeId, int $seconds): null|DateTimeImmutable
+    {
+        /** @var false|array{seconds_to_solve: int|string, solved_at: string} $row */
+        $row = $this->database->fetchAssociative(
+            <<<'SQL'
+            SELECT earlier.seconds_to_solve, COALESCE(earlier.finished_at, earlier.tracked_at) AS solved_at
+            FROM puzzle_solving_time earlier
+            JOIN puzzle_solving_time this_time ON this_time.id = :timeId
+            WHERE earlier.player_id = :playerId
+                AND earlier.puzzle_id = :puzzleId
+                AND earlier.id != this_time.id
+                AND earlier.puzzling_type = 'solo'
+                AND earlier.seconds_to_solve IS NOT NULL
+                AND earlier.suspicious = false
+                AND earlier.unboxed = false
+                AND (COALESCE(earlier.finished_at, earlier.tracked_at), earlier.tracked_at)
+                    < (COALESCE(this_time.finished_at, this_time.tracked_at), this_time.tracked_at)
+            ORDER BY COALESCE(earlier.finished_at, earlier.tracked_at) DESC, earlier.tracked_at DESC
+            LIMIT 1
+            SQL,
+            ['timeId' => $timeId, 'playerId' => $playerId, 'puzzleId' => $puzzleId],
+        );
+
+        if ($row === false || (int) $row['seconds_to_solve'] !== $seconds) {
+            return null;
+        }
+
+        return new DateTimeImmutable($row['solved_at']);
+    }
+}

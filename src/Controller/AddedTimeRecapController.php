@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\MspRatingCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PlayerSkillCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\RecapPredictionCards;
 use SpeedPuzzling\Web\Services\ResultImageVersion;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultCardPhoto;
 use SpeedPuzzling\Web\Value\RecapProgress;
@@ -49,6 +50,7 @@ final class AddedTimeRecapController extends AbstractController
         readonly private ClockInterface $clock,
         readonly private ResultImageVersion $resultImageVersion,
         readonly private ResultCardPhoto $resultCardPhoto,
+        readonly private RecapPredictionCards $recapPredictionCards,
     ) {
     }
 
@@ -108,6 +110,11 @@ final class AddedTimeRecapController extends AbstractController
             $timePrediction = $this->getSolvingTimePrediction->resultForTime($timeId);
         }
 
+        // The members' prediction card (window bar, basis, "Why?", the next try - the next try for the player only)
+        $predictionCard = $timePrediction !== null && $viewer !== null && $viewerIsMember
+            ? $this->recapPredictionCards->forSolve($solvingPuzzle, $timePrediction, withNextTry: $viewer->playerId === $solvingPuzzle->playerId)
+            : null;
+
         if ($isTimedSolo && !$player->rankingOptedOut) {
             $ranking = $this->getRanking->ofPuzzleForPlayer($solvingPuzzle->puzzleId, $solvingPuzzle->playerId);
 
@@ -162,6 +169,7 @@ final class AddedTimeRecapController extends AbstractController
             'result_image_editor_key' => $cardForEditor ? $this->resultCardPhoto->editorKey($solvingPuzzle->timeId) : null,
             'puzzle_difficulty' => $puzzleDifficulty,
             'time_prediction' => $timePrediction,
+            'prediction_card' => $predictionCard,
             'player' => $player,
             'is_timed_solo' => $isTimedSolo,
             'ranking' => $ranking,

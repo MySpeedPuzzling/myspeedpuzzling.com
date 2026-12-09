@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\PuzzleIntelligence;
+
+use SpeedPuzzling\Web\Query\GetPlayerPrediction;
+use SpeedPuzzling\Web\Query\GetPredictionBasis;
+use SpeedPuzzling\Web\Results\RecapPredictionCard;
+use SpeedPuzzling\Web\Results\SolvedPuzzleDetail;
+use SpeedPuzzling\Web\Results\TimePredictionResult;
+use SpeedPuzzling\Web\Value\PredictionBasis;
+
+/**
+ * Reads what the recap's prediction card needs besides the stored prediction (the basis row, the last solve's date,
+ * the next try) and builds it - for the recap (AddedTimeRecapController) and its "Why?" sheet in the apps
+ * (AddedTimeRecapPredictionController). Statements: 1 (basis) + 1 for a repeat (the last solve's date) + the puzzle
+ * page's own prediction for the next try (GetPlayerPrediction::forPuzzle(), only when asked).
+ */
+readonly final class RecapPredictionCards
+{
+    public function __construct(
+        private GetPredictionBasis $getPredictionBasis,
+        private GetPlayerPrediction $getPlayerPrediction,
+        private RecapPredictionCardBuilder $builder,
+    ) {
+    }
+
+    /**
+     * @param bool $withNextTry the player's own prediction for their next try (the one the puzzle page shows now) -
+     *                          only for the player themselves
+     */
+    public function forSolve(SolvedPuzzleDetail $solve, TimePredictionResult $prediction, bool $withNextTry): null|RecapPredictionCard
+    {
+        if ($solve->time === null || $prediction->predictedSeconds <= 0) {
+            return null;
+        }
+
+        $basis = $this->getPredictionBasis->ofTime($solve->timeId) ?? PredictionBasis::none();
+
+        $lastSolveDate = $prediction->isPersonalized && $prediction->lastTimeSeconds !== null
+            ? $this->getPredictionBasis->lastSolveDate($solve->playerId, $solve->puzzleId, $solve->timeId, $prediction->lastTimeSeconds)
+            : null;
+
+        $nextTry = $withNextTry ? $this->getPlayerPrediction->forPuzzle($solve->playerId, $solve->puzzleId) : null;
+
+        return $this->builder->build(
+            prediction: $prediction,
+            timeSeconds: $solve->time,
+            piecesCount: $solve->piecesCount,
+            backDated: self::isBackDated($solve),
+            basis: $basis,
+            lastSolveDate: $lastSolveDate,
+            nextTry: $nextTry !== null && $nextTry->predictedSeconds > 0 ? $nextTry : null,
+        );
+    }
+
+    /**
+     * Solved before the day before it was added - SolvingTimePredictor::isSolvedRecently()'s rule: such a solve was
+     * never predicted live, so its card gives no verdict
+     */
+    public static function isBackDated(SolvedPuzzleDetail $solve): bool
+    {
+        return $solve->finishedAt !== null && $solve->trackedAt !== null
+            && $solve->finishedAt < $solve->trackedAt->setTime(0, 0)->modify('-1 day');
+    }
+}

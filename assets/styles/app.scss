@@ -176,6 +176,8 @@
 @import "msp-rating-history";
 // The recap after logging a time: one progress card (docs/features/xp-levels/launch-2026-10.md)
 @import "xp-recap";
+// The recap's prediction card: window bar, basis, "Why?", next try (docs/features/insights/README.md §3)
+@import "recap-prediction";
 
 // "My data": the player's own results and puzzles as a table (docs/features/my-data.md)
 @import "my-data";

@@ -2821,7 +2821,6 @@ added_time_recap:
     insights:
         title: "Puzzle Insights"
         difficulty: "Difficulty"
-        predicted_range: "Predicted range"
         need_more_solvers: "More solvers are needed to compute difficulty for this puzzle."
 
 added_tracking_recap:
@@ -5034,11 +5033,6 @@ puzzle_intelligence:
         window:
             likely: "Likely %range%"
             likely_half: "Likely %range% · half of solves land inside"
-            hit: "Inside your likely window – only half of solves do"
-            hit_uncalibrated: "Inside your likely window"
-            faster: "%margin% faster than likely"
-            slower: "%margin% slower than likely"
-            first_try_faster: "Your margin: %margin% faster than likely"
         difficulty_for_you: "Difficulty for your level"
         explanation: "Based on your personal solving history and this puzzle's difficulty, here's our estimate."
         personal_explanation: "Based on your %count% previous solves of this puzzle."
@@ -19736,3 +19730,56 @@ share_card:
 og:
     result_title: "%name%: %time% on %puzzle%"
     result_title_relax: "%name% finished %puzzle%"
+
+# The recap's prediction card (templates/added_time_recap/_prediction_card.html.twig)
+recap_prediction:
+    eyebrow:
+        attempt: "Prediction · attempt #%attempt%"
+        first_try: "Prediction · first try"
+        plain: "Prediction"
+    headline:
+        inside: "Right on your pace"
+        ahead: "%margin% ahead of your window"
+        past: "Just past your window"
+        past_far: "A slower one this time"
+        back_then: "Your window back then"
+    detail:
+        inside: "%time% landed in your %range% window."
+        ahead: "%time% beat your %range% window. Nice progress."
+        ahead_first_try: "A faster first try than we expected. Nice margin."
+        past: "%margin% over %end%. Every time you add makes the next prediction sharper."
+        back_then: "%time%, added later - so no verdict, just the window your earlier times pointed to."
+    bar_label: "Window %range%, your time %time%"
+    basis:
+        personal: "From your earlier solve of this puzzle|From your %count% earlier solves of this puzzle"
+        solves: "Your %pieces%-pc pace × how %count% player did on it|Your %pieces%-pc pace × how %count% players did on it"
+        solves_other_sizes: "Your pace from other sizes × how %count% player did on it|Your pace from other sizes × how %count% players did on it"
+        shrunk: "Your pace × a few solves and similar puzzles"
+        shrunk_other_sizes: "Your pace from other sizes × a few solves and similar puzzles"
+        image: "Your pace × what the picture suggests"
+        image_other_sizes: "Your pace from other sizes × what the picture suggests"
+        general: "Your pace × this puzzle's difficulty"
+        tuned: "tuned to puzzles like this"
+    why: "Why?"
+    hide: "Hide"
+    why_title: "Why this window"
+    methodology: "How predictions work"
+    next_try:
+        label: "Your next try"
+        likely: "likely %range%"
+    fact:
+        first_time: "Your first time on this puzzle"
+        first_time_on: "Your first time on this puzzle (%date%)"
+        last_time: "Your last time on this puzzle"
+        last_time_on: "Your last time on this puzzle (%date%)"
+        expected_gain: "The speed-up we expected over your last time"
+        harder: "Harder than an average %pieces%-pc puzzle"
+        easier: "Easier than an average %pieces%-pc puzzle"
+        average_value: "Average"
+        average: "Difficulty for a %pieces%-pc puzzle"
+        from_players: "from 1 player|from %count% players"
+        from_few: "from a few solves and similar puzzles"
+        from_picture: "from what the picture suggests"
+        half_value: "1 in 2"
+        half: "Solves land in the dark band"
+        half_and_80: "Solves land in the dark band · the light band holds 8 in 10"

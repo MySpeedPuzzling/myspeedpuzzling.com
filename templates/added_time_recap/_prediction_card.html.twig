@@ -1,0 +1,96 @@
+{#
+    The recap's prediction card (RecapPredictionCard, built by RecapPredictionCardBuilder - docs/features/insights/README.md
+    §3 "Prediction windows"): eyebrow, an encouraging headline read against the shown window, the window bar, what the
+    prediction rested on + "Why?", and the player's next try. "Why?" expands in place on the web (<details>); the apps
+    open it as their native sheet (route added_time_recap_prediction, NativePathConfiguration::PREDICTION_SHEET_ROUTES -
+    iOS medium detent with a grabber, Android's modal bottom sheet, Back closes it first).
+    Variables: card (RecapPredictionCard), solved_puzzle
+#}
+{% set outcome = card.outcome.value %}
+{% set tone = outcome == 'past' or outcome == 'back_then' ? 'slate' : 'mint' %}
+<div class="recap-prediction recap-prediction--{{ outcome }} mb-3" data-testid="recap-prediction" data-outcome="{{ outcome }}">
+    <p class="recap-prediction__eyebrow">
+        {%- if card.attempt is not null -%}
+            {{ 'recap_prediction.eyebrow.attempt'|trans({'%attempt%': card.attempt}) }}
+        {%- elseif card.firstTry -%}
+            {{ 'recap_prediction.eyebrow.first_try'|trans }}
+        {%- else -%}
+            {{ 'recap_prediction.eyebrow.plain'|trans }}
+        {%- endif -%}
+    </p>
+
+    <div class="recap-prediction__head">
+        <span class="recap-prediction__badge recap-prediction__badge--{{ tone }}" aria-hidden="true">
+            <i class="bi {{ {inside: 'bi-bullseye', ahead: 'bi-lightning-charge-fill', past: 'bi-arrow-right', back_then: 'bi-calendar3'}[outcome] }}"></i>
+        </span>
+        <h2 class="recap-prediction__headline" data-testid="recap-prediction-headline">
+            {%- if outcome == 'inside' -%}
+                {{ 'recap_prediction.headline.inside'|trans }}
+            {%- elseif outcome == 'ahead' -%}
+                {{ 'recap_prediction.headline.ahead'|trans({'%margin%': card.marginText}) }}
+            {%- elseif outcome == 'past' -%}
+                {{ (card.farPast ? 'recap_prediction.headline.past_far' : 'recap_prediction.headline.past')|trans }}
+            {%- else -%}
+                {{ 'recap_prediction.headline.back_then'|trans }}
+            {%- endif -%}
+        </h2>
+    </div>
+    <p class="recap-prediction__detail" data-testid="recap-prediction-detail">
+        {%- if outcome == 'inside' -%}
+            {{ 'recap_prediction.detail.inside'|trans({'%time%': card.timeText, '%range%': card.rangeText}) }}
+        {%- elseif outcome == 'ahead' -%}
+            {{ (card.firstTry ? 'recap_prediction.detail.ahead_first_try' : 'recap_prediction.detail.ahead')|trans({'%time%': card.timeText, '%range%': card.rangeText}) }}
+        {%- elseif outcome == 'past' -%}
+            {{ 'recap_prediction.detail.past'|trans({'%margin%': card.marginText, '%end%': card.highLabel}) }}
+        {%- else -%}
+            {{ 'recap_prediction.detail.back_then'|trans({'%time%': card.timeText}) }}
+        {%- endif -%}
+    </p>
+
+    {# The window bar: the 80 % range pale, the shown 50 % window strong, the solve as a dot - positions from the builder #}
+    <div class="recap-prediction__bar" role="img" aria-label="{{ 'recap_prediction.bar_label'|trans({'%range%': card.rangeText, '%time%': card.timeText}) }}" data-testid="recap-prediction-bar">
+        <div class="recap-prediction__track"></div>
+        {% if card.band80Left is not null %}
+            <div class="recap-prediction__band80" style="left: {{ card.band80Left }}%; width: {{ card.band80Width }}%;"></div>
+        {% endif %}
+        <div class="recap-prediction__band50" style="left: {{ card.band50Left }}%; width: {{ card.band50Width }}%;"></div>
+        <div class="recap-prediction__dot recap-prediction__dot--{{ tone }}" style="left: {{ card.dot }}%;">
+            <span class="recap-prediction__dot-label{% if card.dot > 85 %} recap-prediction__dot-label--end{% elseif card.dot < 15 %} recap-prediction__dot-label--start{% endif %}">{{ card.timeText }}</span>
+        </div>
+        <span class="recap-prediction__end recap-prediction__end--low" style="left: {{ card.band50Left }}%;">{{ card.lowLabel }}</span>
+        <span class="recap-prediction__end recap-prediction__end--high" style="left: {{ card.band50Left + card.band50Width }}%;">{{ card.highLabel }}</span>
+    </div>
+
+    {% set basis_icon = card.firstTry ? 'bi-people' : 'bi-person' %}
+    {% set basis_text %}{{ card.basisKey|trans(card.basisParams) }}{% if card.tuned %} · {{ 'recap_prediction.basis.tuned'|trans }}{% endif %}{% endset %}
+    {% if is_web() %}
+        <details class="recap-prediction__why" data-testid="recap-prediction-why">
+            <summary class="recap-prediction__basis">
+                <i class="bi {{ basis_icon }}" aria-hidden="true"></i>
+                <span class="recap-prediction__basis-text" data-testid="recap-prediction-basis">{{ basis_text }}</span>
+                <span class="recap-prediction__why-toggle">
+                    <span class="recap-prediction__why-open">{{ 'recap_prediction.why'|trans }}</span>
+                    <span class="recap-prediction__why-close">{{ 'recap_prediction.hide'|trans }}</span>
+                </span>
+            </summary>
+            {{ include('added_time_recap/_prediction_facts.html.twig', {card: card}) }}
+        </details>
+    {% else %}
+        <div class="recap-prediction__basis">
+            <i class="bi {{ basis_icon }}" aria-hidden="true"></i>
+            <span class="recap-prediction__basis-text" data-testid="recap-prediction-basis">{{ basis_text }}</span>
+            <a class="recap-prediction__why-toggle" href="{{ path('added_time_recap_prediction', {timeId: solved_puzzle.timeId}) }}" data-turbo-frame="_top" data-testid="recap-prediction-why-link">{{ 'recap_prediction.why'|trans }}</a>
+        </div>
+    {% endif %}
+
+    {% if card.nextTry is not null %}
+        <div class="recap-prediction__next" data-testid="recap-prediction-next">
+            <span class="recap-prediction__next-icon" aria-hidden="true"><i class="bi bi-flag"></i></span>
+            <span class="recap-prediction__next-text">
+                <span class="recap-prediction__next-label">{{ 'recap_prediction.next_try.label'|trans }}</span>
+                <span class="recap-prediction__next-sub">{{ 'recap_prediction.next_try.likely'|trans({'%range%': card.nextTryRangeText}) }}</span>
+            </span>
+            <span class="recap-prediction__next-time">≈ {{ card.nextTryText }}</span>
+        </div>
+    {% endif %}
+</div>

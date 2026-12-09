@@ -84,6 +84,15 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * The recap prediction card's "Why?" (docs/features/insights/README.md §3 "Prediction windows"): three facts and a
+     * link - iOS a sheet at the medium detent with a grabber, Android the modal bottom sheet, Back closes it first. The
+     * web shows the same facts in place on the recap.
+     */
+    public const array PREDICTION_SHEET_ROUTES = [
+        'added_time_recap_prediction',
+    ];
+
+    /**
      * The story card's share page, when the apps open it at all (a typed URL - the apps' Share hands the image to the
      * `share` bridge directly): a modal at the large detent, never refreshed by a pull
      */
@@ -127,7 +136,7 @@ final readonly class NativePathConfiguration
     /**
      * Every page shown as a modal (base.html.twig renders them without the web header in the apps).
      */
-    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::FEED_SETTINGS_ROUTES, ...self::REACTIONS_SHEET_ROUTES, ...self::SHARE_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
+    public const array ALL_MODAL_ROUTES = [...self::MODAL_ROUTES, ...self::MODAL_READING_ROUTES, ...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::FEED_SETTINGS_ROUTES, ...self::REACTIONS_SHEET_ROUTES, ...self::PREDICTION_SHEET_ROUTES, ...self::SHARE_SHEET_ROUTES, ...self::SEARCH_SCREEN_ROUTES, ...self::FULL_SCREEN_STORY_ROUTES];
 
     /**
      * Pages where pulling down would throw away what the player is typing or timing.
@@ -419,7 +428,7 @@ final readonly class NativePathConfiguration
                 // The menu sheet's and the Community scope sheet's whole paths only - their static prefix is /native,
                 // every app page. iOS opens them at half height, dragged up to full (Hotwire's `modal_style: medium` =
                 // detents medium + large, applied when the sheet is presented); Android's bottom sheet has no such property
-                ['patterns' => $this->exactPatternsFor([...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::REACTIONS_SHEET_ROUTES]), 'properties' => $android ? $modal : [...$modal, 'modal_style' => 'medium']],
+                ['patterns' => $this->exactPatternsFor([...self::MENU_SHEET_ROUTES, ...self::SCOPE_SHEET_ROUTES, ...self::REACTIONS_SHEET_ROUTES, ...self::PREDICTION_SHEET_ROUTES]), 'properties' => $android ? $modal : [...$modal, 'modal_style' => 'medium']],
                 // The story card's share page: a modal at the default (large) detent, no pull-to-refresh
                 ['patterns' => $this->exactPatternsFor(self::SHARE_SHEET_ROUTES), 'properties' => [...$modal, 'pull_to_refresh_enabled' => false]],
                 // Customize feed: a modal at the default detent, never refreshed by a pull (a switch could be mid-save)

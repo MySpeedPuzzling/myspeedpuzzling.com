@@ -4,14 +4,20 @@ import { haptic } from '../haptics.js';
 
 /**
  * A result's reactions row (docs/features/home-feed/phase-3-reactions-share.md "The react answer"): 👏 and ♡ toggle at
- * once (optimistic), the POST follows with the wanted state - never "toggle". Requests are numbered per result: only the
- * newest request's answer is rendered, so a fast on → off → on never flashes a state the player has left. The answer
- * morphs every row of the result in place (the pressed button keeps its focus); a failure reverts and toasts.
+ * once (optimistic), the POST follows with the wanted state - never "toggle". The POSTs of one result run one after
+ * another in tap order (a chain per result): parallel requests could reach the server's workers in any order, so a fast
+ * on → off could end ON there while the page shows OFF. Requests are numbered per result: only the newest answer is
+ * rendered, so a fast on → off → on never flashes a state the player has left. The answer morphs every row of the
+ * result in place (the pressed button keeps its focus); a failure reverts and toasts. ♡ is the puzzle's wishlist state:
+ * after its answer every heart of the same puzzle on the page (another card of that puzzle) follows.
  *
  * Fresh counts: the apps' held Home list is never morphed and a web Back restores an old page, so the rows on screen ask
  * `result_social_counts` and update count and state in place on "shown again", a restoration visit and bfcache.
  */
 const sequences = new Map();
+const chains = new Map();
+// ResultReactionCountsController::MAX_IDS
+const COUNTS_MAX_IDS = 30;
 let refreshHooked = false;
 let restoring = false;
 
@@ -44,8 +50,10 @@ export default class extends Controller {
             haptic(kind === 'want' ? 'success' : 'light');
         }
 
-        const sequence = (sequences.get(this.timeValue) ?? 0) + 1;
-        sequences.set(this.timeValue, sequence);
+        const time = this.timeValue;
+        const sequence = (sequences.get(time) ?? 0) + 1;
+        sequences.set(time, sequence);
+        const puzzle = this.element.dataset.rxPuzzle ?? null;
 
         const body = new FormData();
         body.set('_token', this.tokenValue);
@@ -54,34 +62,81 @@ export default class extends Controller {
         body.set('seq', String(sequence));
         body.set('return', window.location.pathname + window.location.search);
 
-        try {
-            const response = await fetch(this.urlValue, {
-                method: 'POST',
-                body,
-                headers: { Accept: 'text/vnd.turbo-stream.html' },
-                credentials: 'same-origin',
-            });
+        const url = this.urlValue;
+        const failed = this.failedValue;
+        const row = this.element;
+        const send = async () => {
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    body,
+                    headers: { Accept: 'text/vnd.turbo-stream.html' },
+                    credentials: 'same-origin',
+                });
 
-            if (sequences.get(this.timeValue) !== sequence) {
-                return;
+                if (sequences.get(time) !== sequence) {
+                    return;
+                }
+
+                if (response.ok || response.status === 429) {
+                    Turbo.renderStreamMessage(await response.text());
+
+                    if (response.ok && kind === 'want' && puzzle) {
+                        syncPuzzleHearts(puzzle, time, on);
+                    }
+
+                    return;
+                }
+
+                throw new Error(`HTTP ${response.status}`);
+            } catch (error) {
+                if (sequences.get(time) !== sequence) {
+                    return;
+                }
+
+                restore(row, before);
+                showToast(failed, 'danger');
             }
+        };
 
-            if (response.ok || response.status === 429) {
-                Turbo.renderStreamMessage(await response.text());
+        // One after another per result, in tap order - the server ends in the state of the last tap
+        const chain = (chains.get(time) ?? Promise.resolve()).then(send, send);
+        chains.set(time, chain);
+        await chain;
 
-                return;
-            }
-
-            throw new Error(`HTTP ${response.status}`);
-        } catch (error) {
-            if (sequences.get(this.timeValue) !== sequence) {
-                return;
-            }
-
-            restore(this.element, before);
-            showToast(this.failedValue, 'danger');
+        if (chains.get(time) === chain) {
+            chains.delete(time);
         }
     }
+}
+
+/**
+ * ♡ belongs to the puzzle: the other results of the same puzzle on the page (another card) show the same heart
+ */
+function syncPuzzleHearts(puzzle, time, on) {
+    document.querySelectorAll(`.rx-row[data-rx-puzzle="${CSS.escape(puzzle)}"]`).forEach((row) => {
+        if (row.dataset.rxTime === time) {
+            return;
+        }
+
+        const heart = row.querySelector('button[data-kind="want"]');
+
+        if (!heart) {
+            return;
+        }
+
+        heart.setAttribute('aria-pressed', on ? 'true' : 'false');
+        heart.classList.toggle('is-on', on);
+        const icon = heart.querySelector('i.bi');
+
+        if (icon) {
+            icon.className = `bi ${on ? 'bi-heart-fill' : 'bi-heart'}`;
+        }
+
+        if (on) {
+            heart.querySelector('.rx-want-word')?.remove();
+        }
+    });
 }
 
 function snapshot(row) {
@@ -183,7 +238,8 @@ export function showToast(message, type = 'success') {
     close.type = 'button';
     close.className = 'btn-close btn-close-white me-2 m-auto';
     close.dataset.bsDismiss = 'toast';
-    close.setAttribute('aria-label', 'Close');
+    // The translated label rides on the container (base.html.twig, forms.close)
+    close.setAttribute('aria-label', container.dataset.closeLabel || 'Close');
 
     wrapper.append(body, close);
     toast.append(wrapper);
@@ -191,74 +247,104 @@ export function showToast(message, type = 'success') {
 }
 
 /**
- * Fresh counts for the rows on screen, updated in place - never a reflow, never a new row
+ * Fresh counts for the rows on the page, updated in place - never a reflow, never a new row. Every row, asked in chunks
+ * of the endpoint's limit: a long scrolled feed or a restored page keeps no stale lower cards. A count that dropped to
+ * 0 is cleared too.
  */
 export async function refreshCounts(countsUrl, root = document) {
     const rows = Array.from(root.querySelectorAll('.rx-row[data-rx-time]'));
-    const ids = [...new Set(rows.map((row) => row.dataset.rxTime))].slice(0, 30);
+    const ids = [...new Set(rows.map((row) => row.dataset.rxTime))];
 
     if (ids.length === 0 || !countsUrl) {
         return;
     }
 
-    try {
-        const url = new URL(countsUrl, window.location.href);
-        url.searchParams.set('ids', ids.join(','));
+    const chunks = [];
 
-        const response = await fetch(url.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    for (let index = 0; index < ids.length; index += COUNTS_MAX_IDS) {
+        chunks.push(ids.slice(index, index + COUNTS_MAX_IDS));
+    }
 
-        if (!response.ok) {
-            return;
-        }
+    await Promise.all(chunks.map(async (chunk) => {
+        try {
+            const url = new URL(countsUrl, window.location.href);
+            url.searchParams.set('ids', chunk.join(','));
 
-        const { counts } = await response.json();
+            const response = await fetch(url.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
-        rows.forEach((row) => {
-            const fresh = counts?.[row.dataset.rxTime];
-
-            if (!fresh) {
+            if (!response.ok) {
                 return;
             }
 
-            const applause = row.querySelector('[data-rx-count="applause"]');
+            const { counts } = await response.json();
 
-            if (applause && applause.tagName === 'SPAN') {
-                applause.textContent = fresh.applause > 0 ? String(fresh.applause) : '';
-            } else if (applause && fresh.applause > 0) {
-                applause.textContent = String(fresh.applause);
-            }
+            rows.forEach((row) => {
+                const fresh = counts?.[row.dataset.rxTime];
 
-            const want = row.querySelector('[data-rx-count="want"]');
-
-            if (want && fresh.want > 0) {
-                want.textContent = String(fresh.want);
-            }
-
-            const clap = row.querySelector('button[data-kind="applause"]');
-
-            if (clap) {
-                clap.setAttribute('aria-pressed', fresh.applauded ? 'true' : 'false');
-                clap.classList.toggle('is-on', fresh.applauded);
-            }
-
-            const heart = row.querySelector('button[data-kind="want"]');
-
-            if (heart) {
-                heart.setAttribute('aria-pressed', fresh.wished ? 'true' : 'false');
-                heart.classList.toggle('is-on', fresh.wished);
-                const icon = heart.querySelector('i.bi');
-
-                if (icon) {
-                    icon.className = `bi ${fresh.wished ? 'bi-heart-fill' : 'bi-heart'}`;
+                if (fresh) {
+                    applyFresh(row, fresh);
                 }
-            }
-        });
-    } catch (error) {
-        // Counts stay as they were - nothing to tell the player
+            });
+        } catch (error) {
+            // Counts stay as they were - nothing to tell the player
+        }
+    }));
+}
+
+export function applyFresh(row, fresh) {
+    writeCount(row.querySelector('[data-rx-count="applause"]'), fresh.applause);
+    writeCount(row.querySelector('[data-rx-count="want"]'), fresh.want);
+
+    const clap = row.querySelector('button[data-kind="applause"]');
+
+    if (clap) {
+        clap.setAttribute('aria-pressed', fresh.applauded ? 'true' : 'false');
+        clap.classList.toggle('is-on', fresh.applauded);
+    }
+
+    const heart = row.querySelector('button[data-kind="want"]');
+
+    if (heart) {
+        heart.setAttribute('aria-pressed', fresh.wished ? 'true' : 'false');
+        heart.classList.toggle('is-on', fresh.wished);
+        const icon = heart.querySelector('i.bi');
+
+        if (icon) {
+            icon.className = `bi ${fresh.wished ? 'bi-heart-fill' : 'bi-heart'}`;
+        }
     }
 }
 
-function hookRefresh(countsUrl) {
+/**
+ * A count slot gets the fresh number, '' for 0. Its server-rendered aria-label holds the old number in words, so a
+ * changed number drops it (the number itself is read); an emptied "who" link leaves the tab order
+ */
+function writeCount(node, value) {
+    if (!node) {
+        return;
+    }
+
+    const next = value > 0 ? String(value) : '';
+
+    if (node.textContent === next) {
+        return;
+    }
+
+    node.textContent = next;
+    node.removeAttribute('aria-label');
+
+    if (node.tagName === 'A') {
+        if (next === '') {
+            node.setAttribute('tabindex', '-1');
+            node.setAttribute('aria-hidden', 'true');
+        } else {
+            node.removeAttribute('tabindex');
+            node.removeAttribute('aria-hidden');
+        }
+    }
+}
+
+export function hookRefresh(countsUrl) {
     if (refreshHooked) {
         return;
     }

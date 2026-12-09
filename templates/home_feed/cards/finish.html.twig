@@ -111,5 +111,19 @@
 
     <a class="stretched-link hf-card-link" href="{{ path('puzzle_result_detail', {timeId: row.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'home_feed.card.open_result'|trans({'%puzzle%': row.puzzleName}) }}"></a>
 
-    <footer class="feed-card-footer hf-card-foot"></footer>
+    {# Reactions (FEED_REACTIONS): the card's footer line, left-aligned under the text column - never squeezing the pieces ·
+       brand line (D-row-place, review 2026-12-09); a guest's sign-in returns to Home, never to a feed fragment #}
+    <footer class="feed-card-footer hf-card-foot{{ rx is not null ? ' has-reactions' }}">
+        {%- if rx is not null -%}
+            {{ include('result_social/_reactions.html.twig', {
+                time_id: row.timeId,
+                counts: rx,
+                mode: viewer_id is null ? 'guest' : (row.involves(viewer_id) ? 'own' : 'react'),
+                with_want: true,
+                inline: false,
+                puzzle_id: row.puzzleId,
+                return_url: app.request.attributes.get('_route') in ['hub_feed_page', 'hub_feed_new_items'] ? path('hub') : app.request.requestUri,
+            }) }}
+        {%- endif -%}
+    </footer>
 </article>

@@ -989,7 +989,7 @@ $hf-chips-fade: 28px;
     margin: -.75rem -.625rem -.75rem auto;
 }
 
-// Ready for reactions (Phase 3): empty today, so it takes no room
+// The reactions row (phase 3, _result-social.scss .has-reactions); empty = no room
 .hf-card-foot {
     display: flex;
     align-items: center;

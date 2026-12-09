@@ -1728,12 +1728,13 @@ edit_profile:
         older_button: "Show 1 older photo to others|Show all %count% older photos to others"
         older_confirm: "Show 1 older photo to others? You can switch it off again on its result.|Show all %count% older photos to others? You can switch them off again on each result."
         older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
-
-# docs/features/puzzle-names/README.md "Display"
     in_app_notifications: "In MySpeedPuzzling"
     notify_reactions: "Reactions to my results"
+    notify_reactions_help: "Applause and \"want it\" on your results"
     notify_faster: "Someone was faster than me"
     notify_faster_feed_help: "Also hides the card on Home"
+
+# docs/features/puzzle-names/README.md "Display"
 puzzle_name_display:
     matched: "Matched: %name%"
     language_not_set: "language not set"
@@ -19718,7 +19719,7 @@ share_card:
     preview_alt: "Your finish of %puzzle%: %facts%"
     text: "My finish of %puzzle% - MySpeedPuzzling"
     failed: "Sharing didn't work - try Save image"
-    who_sees: "Your name, your picture and this result go out with the image."
+    who_sees: "Your name, your profile picture and this result go out with the image."
     pieces: "%count% pieces"
     personal_best: "Personal best"
     rank: "%rank% of %total%"

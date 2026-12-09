@@ -8,7 +8,7 @@
     {% for variant in [{w: true, inline: false}, {w: true, inline: true}, {w: false, inline: true}] %}
         <turbo-stream action="replace" method="morph" targets=".rx-{{ tid }}.{{ variant.w ? 'rx-w' : 'rx-nw' }}.{{ variant.inline ? 'rx-inline' : 'rx-sheet' }}">
             <template>
-                {{ include('result_social/_reactions.html.twig', {time_id: tid, counts: counts, mode: 'react', with_want: variant.w, inline: variant.inline}) }}
+                {{ include('result_social/_reactions.html.twig', {time_id: tid, counts: counts, mode: 'react', with_want: variant.w, inline: variant.inline, puzzle_id: result.puzzleId}) }}
             </template>
         </turbo-stream>
     {% endfor %}

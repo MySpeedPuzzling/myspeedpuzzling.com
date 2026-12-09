@@ -141,6 +141,7 @@
                             mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
                             with_want: is_focus,
                             inline: true,
+                            puzzle_id: result.puzzleId,
                         }) }}
                     </div>
                     <turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>

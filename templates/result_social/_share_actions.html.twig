@@ -1,6 +1,7 @@
 {#
     The share page's buttons: Share (Web Share with the image file - shown by story_share_controller.js only where the
-    browser shares files, or the apps' bridge), Save image (a download link, primary on desktop), Copy link (the result
+    browser shares files, or the apps' bridge), Save image (a download link: primary while Share stays hidden, outline once
+    story_share_controller.js shows Share), Copy link (the result
     detail's full-page URL). Stack full width below 576 px.
 #}
 <div class="story-share-actions">
@@ -8,7 +9,7 @@
         <i class="bi {{ is_ios() ? 'bi-box-arrow-up' : 'bi-share' }} me-1" aria-hidden="true"></i>{{ 'share_card.share'|trans }}
     </button>
     {% if not is_native_app() %}
-        <a class="btn btn-outline-primary story-share-save" href="{{ result_story_card_url(result.timeId) }}" download="myspeedpuzzling-story.jpg" data-turbo="false" rel="nofollow" data-testid="story-share-save">
+        <a class="btn btn-primary story-share-save" href="{{ result_story_card_url(result.timeId) }}" download="myspeedpuzzling-story.jpg" data-turbo="false" rel="nofollow" data-testid="story-share-save">
             <i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'share_card.save'|trans }}
         </a>
     {% endif %}

@@ -8,7 +8,7 @@
 #}
 {% set tid = time_id|lower %}
 {% set icon = is_ios() ? 'bi-box-arrow-up' : 'bi-share' %}
-{% set label = variant == 'link' ? 'share_card.share_story'|trans : 'share_card.share'|trans %}
+{% set label = variant in ['link', 'menu'] ? 'share_card.share_story'|trans : 'share_card.share'|trans %}
 {% set classes = variant == 'menu' ? 'dropdown-item hf-menu-item' : (variant == 'button' ? 'btn btn-outline-primary btn-sm rx-share-button' : 'btn btn-link rx-share-link') %}
 {% if is_native_app() and native_bridge_component('share') %}
     <button type="button" class="{{ classes }}" data-controller="story-share"

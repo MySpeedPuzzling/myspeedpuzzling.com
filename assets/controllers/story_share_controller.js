@@ -55,6 +55,8 @@ export default class extends Controller {
                 this.file = file;
                 this.shareTarget.hidden = false;
                 this.element.classList.add('can-share-files');
+                // Share is the primary action now; Save image steps back to outline (primary while it is the only way)
+                this.element.querySelector('.story-share-save')?.classList.replace('btn-primary', 'btn-outline-primary');
             }
         } catch (error) {
             // Save image stays the way

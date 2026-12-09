@@ -1284,6 +1284,7 @@ competition_referees:
     "older_shown": "Fotky 1 výsledku teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní."
   in_app_notifications: "V MySpeedPuzzling"
   notify_reactions: "Reakce na moje výsledky"
+  notify_reactions_help: "Potlesk a „chci“ u tvých výsledků"
   notify_faster: "Někdo byl rychlejší než já"
   notify_faster_feed_help: "Skryje také kartu na Domů"
 "puzzle_name_display":
@@ -1760,14 +1761,14 @@ competition_referees:
     "requested": "%player% říká, že jste „%guest%“ ve výsledcích, které jste skládali spolu. Jste to vy?"
     "accepted": "%player% potvrdil(a), že je „%guest%“. Vaše společné výsledky jsou teď i v jeho/její historii."
   reactions:
-      applause_named_alone: "Potlesk od %name% za tvoje složení puzzle %puzzle%"
-      applause_named: "Potlesk od %name% a %count% dalšího za tvoje složení puzzle %puzzle%|Potlesk od %name% a %count% dalších za tvoje složení puzzle %puzzle%|Potlesk od %name% a %count% dalších za tvoje složení puzzle %puzzle%"
-      applause_anonymous: "Potlesk od %count% puzzlaře za tvoje složení puzzle %puzzle%|Potlesk od %count% puzzlařů za tvoje složení puzzle %puzzle%|Potlesk od %count% puzzlařů za tvoje složení puzzle %puzzle%"
-      and_want: "%count% puzzlař chce tohle puzzle|%count% puzzlaři chtějí tohle puzzle|%count% puzzlařů chce tohle puzzle"
-      want_only: "%count% puzzlař chce %puzzle% po tvém složení|%count% puzzlaři chtějí %puzzle% po tvém složení|%count% puzzlařů chce %puzzle% po tvém složení"
+      applause_named_alone: "%name% ti tleská za složení puzzle %puzzle%"
+      applause_named: "%name% a %count% další ti tleskají za složení puzzle %puzzle%|%name% a %count% další ti tleskají za složení puzzle %puzzle%|%name% a %count% dalších ti tleská za složení puzzle %puzzle%"
+      applause_anonymous: "%count% skládač ti tleská za složení puzzle %puzzle%|%count% skládači ti tleskají za složení puzzle %puzzle%|%count% skládačů ti tleská za složení puzzle %puzzle%"
+      and_want: "%count% skládač chce tohle puzzle|%count% skládači chtějí tohle puzzle|%count% skládačů chce tohle puzzle"
+      want_only: "%count% skládač chce %puzzle% po tvém složení|%count% skládači chtějí %puzzle% po tvém složení|%count% skládačů chce %puzzle% po tvém složení"
   faster:
       text: "%name% – rychlejší než ty na %puzzle%"
-      vs_yours: "vs. tvých %yours%"
+      vs_yours: "tvůj čas %yours%"
 
 xp:
     level_chip: "Lv %level%"
@@ -17594,7 +17595,7 @@ native_app:
                 help: "Potlesk a „chci“ u tvých výsledků"
             faster:
                 label: "Někdo byl rychlejší než ty"
-                help: "Puzzlař složil puzzle, které máš složené, rychleji než tvůj rekord"
+                help: "Skládač složil puzzle, které máš složené, rychleji než tvůj rekord"
         settings:
             title: "Push notifikace"
             intro: "Vyber si, o čem ti má telefon dát vědět. Na stránce Notifikace zůstane všechno tak jako tak."
@@ -19436,12 +19437,12 @@ reactions:
     want: "Chci"
     want_help: "Chci - přidá puzzle na tvůj seznam přání"
     count_applause: "%count% potlesk|%count% potlesky|%count% potlesků"
-    count_want: "%count% puzzlař to chce|%count% puzzlaři to chtějí|%count% puzzlařů to chce"
+    count_want: "%count% skládač to chce|%count% skládači to chtějí|%count% skládačů to chce"
     who_label: "Kdo tleskal (%count%)"
     who_title: "Potlesk"
     who_more: "Zobrazit další"
     who_empty: "Nikoho tu nelze zobrazit."
-    private_more: "a %count% soukromý puzzlař|a %count% soukromí puzzlaři|a %count% soukromých puzzlařů"
+    private_more: "a %count% soukromý skládač|a %count% soukromí skládači|a %count% soukromých skládačů"
     added_wishlist: "Přidáno na seznam přání"
     removed_wishlist: "Odebráno ze seznamu přání"
     undo: "Vrátit"
@@ -19460,7 +19461,7 @@ share_card:
     preview_alt: "Tvoje složení puzzle %puzzle%: %facts%"
     text: "Moje složení puzzle %puzzle% - MySpeedPuzzling"
     failed: "Sdílení se nepovedlo - zkus Uložit obrázek"
-    who_sees: "S obrázkem odchází tvoje jméno, fotka a tento výsledek."
+    who_sees: "S obrázkem odchází tvoje jméno, profilová fotka a tento výsledek."
     pieces: "%count% dílků"
     personal_best: "Osobní rekord"
     rank: "%rank% z %total%"

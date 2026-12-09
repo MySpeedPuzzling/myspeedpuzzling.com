@@ -1240,6 +1240,7 @@ competition_referees:
     "older_shown": "Die Fotos von 1 Ergebnis sehen jetzt auch andere.|Die Fotos von %count% Ergebnissen sehen jetzt auch andere."
   in_app_notifications: "In MySpeedPuzzling"
   notify_reactions: "Reaktionen auf meine Ergebnisse"
+  notify_reactions_help: "Applaus und „Will ich“ bei deinen Ergebnissen"
   notify_faster: "Jemand war schneller als ich"
   notify_faster_feed_help: "Blendet auch die Karte auf Start aus"
 "puzzle_name_display":
@@ -19448,7 +19449,7 @@ reactions:
     removed_wishlist: "Von deiner Wunschliste entfernt"
     undo: "Rückgängig"
     failed: "Das hat nicht geklappt - versuch es noch einmal"
-    too_many: "Zu viele Tipps - versuch es in einer Minute"
+    too_many: "Zu oft getippt - versuch es in einer Minute noch mal"
     sign_in: "Melde dich an, um zu applaudieren"
     sign_in_want: "Melde dich an, um es auf deine Wunschliste zu setzen"
 share_card:
@@ -19462,7 +19463,7 @@ share_card:
     preview_alt: "Dein Ergebnis bei %puzzle%: %facts%"
     text: "Mein Ergebnis bei %puzzle% - MySpeedPuzzling"
     failed: "Teilen hat nicht geklappt - versuch Bild speichern"
-    who_sees: "Mit dem Bild gehen dein Name, dein Bild und dieses Ergebnis hinaus."
+    who_sees: "Mit dem Bild teilst du deinen Namen, dein Profilbild und dieses Ergebnis."
     pieces: "%count% Teile"
     personal_best: "Persönliche Bestzeit"
     rank: "Platz %rank% von %total%"

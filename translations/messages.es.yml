@@ -949,6 +949,7 @@
     "older_shown": "Las fotos de 1 resultado ahora las ven también los demás.|Las fotos de %count% resultados ahora las ven también los demás."
   in_app_notifications: "En MySpeedPuzzling"
   notify_reactions: "Reacciones a mis resultados"
+  notify_reactions_help: "Aplausos y «lo quiero» en tus resultados"
   notify_faster: "Alguien fue más rápido que yo"
   notify_faster_feed_help: "También oculta la tarjeta en Inicio"
 "puzzle_name_display":
@@ -19465,7 +19466,7 @@ share_card:
     preview_alt: "Tu resultado en %puzzle%: %facts%"
     text: "Mi resultado en %puzzle% - MySpeedPuzzling"
     failed: "No se pudo compartir - prueba Guardar imagen"
-    who_sees: "Con la imagen salen tu nombre, tu foto y este resultado."
+    who_sees: "Con la imagen salen tu nombre, tu foto de perfil y este resultado."
     pieces: "%count% piezas"
     personal_best: "Mejor marca personal"
     rank: "%rank% de %total%"

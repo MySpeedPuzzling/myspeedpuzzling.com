@@ -52,7 +52,8 @@ $rx-target: 44px;
     }
 }
 
-// 👏 greyed while not applauded; full colour in a tinted round once applauded - colour vs grey AND the round, plus
+// 👏 muted while not applauded - still clearly there and tappable, never a faint smudge (review 2026-12-09: grayscale(1)
+// at .6 read as disabled); full colour in a tinted round once applauded - colour vs muted AND the round, plus
 // aria-pressed: never the tint alone (WCAG 1.4.11)
 .rx-emoji {
     display: inline-flex;
@@ -62,8 +63,8 @@ $rx-target: 44px;
     height: 28px;
     border-radius: 50%;
     font-size: 1rem;
-    filter: grayscale(1);
-    opacity: .6;
+    filter: grayscale(.6);
+    opacity: .85;
     transition: background-color .15s ease, opacity .15s ease;
 }
 
@@ -175,29 +176,24 @@ a.rx-count-link {
     }
 }
 
-// On a feed finish card: the right end of the pieces · brand line (zero extra height, D-row-place) - the meta text
-// shortens with an ellipsis first
-.hf-meta-line {
-    display: flex;
-    align-items: center;
-    gap: .25rem;
-    min-width: 0;
-    min-height: 22px;
-
-    .hf-puzzle-meta {
-        flex: 1 1 auto;
-        min-width: 0;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-    }
+// On a feed finish card: the card's footer line, under the text column (review 2026-12-09: on the pieces · brand line it
+// cut the piece count at 320 px). Left-aligned with 👏 first, so the 👏 sits in the same column on every card; the
+// glyph's 44/48 px box is pulled left so the emoji lines up with the text, and its height overlaps the card's padding
+.hf-card-foot.has-reactions {
+    grid-column: 2;
+    justify-content: flex-start;
+    margin: .25rem 0 -.125rem;
 
     .rx-row {
-        margin-left: auto;
+        margin-left: -8px;
+    }
+
+    .rx-row.rx-android {
+        margin-left: -10px;
     }
 }
 
-// On the result detail: under the attempt's meta, left-aligned
+// On the result detail: under the attempt's meta, left-aligned - the emoji (not its hit area) on the text's edge
 .pr-reactions {
     display: flex;
     align-items: center;
@@ -205,6 +201,14 @@ a.rx-count-link {
     gap: .25rem .75rem;
     margin-top: .375rem;
     min-height: 22px;
+
+    .rx-row {
+        margin-left: -8px;
+    }
+
+    .rx-row.rx-android {
+        margin-left: -10px;
+    }
 }
 
 .rx-who-inline {

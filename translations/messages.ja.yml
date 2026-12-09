@@ -1582,6 +1582,7 @@ competition_referees:
     "older_shown": "%count%件の結果の写真が他の人にも表示されるようになりました。"
   in_app_notifications: "MySpeedPuzzling内"
   notify_reactions: "自分の結果へのリアクション"
+  notify_reactions_help: "あなたの結果への拍手と「ほしい」"
   notify_faster: "自分より速いパズラー"
   notify_faster_feed_help: "ホームのカードも非表示になります"
 "puzzle_name_display":
@@ -19426,7 +19427,7 @@ share_card:
     preview_alt: "%puzzle%の完成記録: %facts%"
     text: "%puzzle%を完成しました - MySpeedPuzzling"
     failed: "シェアできませんでした - 画像を保存をお試しください"
-    who_sees: "画像と一緒に、あなたの名前・写真・この結果が共有されます。"
+    who_sees: "画像と一緒に、あなたの名前・プロフィール写真・この結果が共有されます。"
     pieces: "%count%ピース"
     personal_best: "自己ベスト"
     rank: "%total%人中%rank%位"

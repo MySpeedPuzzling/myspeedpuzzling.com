@@ -103,6 +103,7 @@ final class MessagingSettingsFormType extends AbstractType
         if ($options['show_reactions'] === true) {
             $builder->add('notifyReactions', CheckboxType::class, [
                 'label' => 'edit_profile.notify_reactions',
+                'help' => 'edit_profile.notify_reactions_help',
                 'required' => false,
             ]);
             $builder->add('notifyFaster', CheckboxType::class, [

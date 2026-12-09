@@ -15,7 +15,7 @@
          data-story-share-url-value="{{ url('puzzle_result_detail', {timeId: result.timeId}) }}"
          data-story-share-failed-value="{{ 'share_card.failed'|trans }}"
          data-story-share-copied-value="{{ 'share_card.copied'|trans }}">
-        {% if is_web() %}<h1 class="h4 mb-3">{{ 'share_card.title'|trans }}</h1>{% endif %}
+        {% if is_web() %}<h1 class="h4 mb-3 text-center">{{ 'share_card.title'|trans }}</h1>{% endif %}
         <div class="story-share">
             {{ include('result_social/_share_preview.html.twig') }}
             {{ include('result_social/_share_actions.html.twig') }}

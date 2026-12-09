@@ -354,6 +354,23 @@ class Player
     public bool $achievementsOptedOut = false;
 
     /**
+     * "Hide comments" (docs/features/home-feed/phase-4-comments.md "The opt-out rules"): no comments UI anywhere for
+     * this player, no bell row or push about them, and their own results take no new comments from others. Nothing is
+     * deleted - switching it back restores everything
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::BOOLEAN, options: ['default' => false])]
+    public bool $commentsOptedOut = false;
+
+    /**
+     * "Hide applause" (docs/features/home-feed/phase-4-comments.md "The opt-out rules"): the same for applause - never
+     * "Someone was faster than you" nor the story Share (D-faster)
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::BOOLEAN, options: ['default' => false])]
+    public bool $reactionsOptedOut = false;
+
+    /**
      * The account token of in-app store purchases (StoreAccountToken, H §10.1): a UUIDv5 of the player id, stored so the
      * stores' notifications go token → player by this unique index. Filled by EnsureStoreAccountToken on first use,
      * never by a backfill.
@@ -765,6 +782,16 @@ class Player
     public function changeAchievementsOptedOut(bool $optedOut): void
     {
         $this->achievementsOptedOut = $optedOut;
+    }
+
+    public function changeCommentsOptedOut(bool $optedOut): void
+    {
+        $this->commentsOptedOut = $optedOut;
+    }
+
+    public function changeReactionsOptedOut(bool $optedOut): void
+    {
+        $this->reactionsOptedOut = $optedOut;
     }
 
     /**

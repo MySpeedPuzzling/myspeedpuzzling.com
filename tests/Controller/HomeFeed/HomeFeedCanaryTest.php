@@ -390,14 +390,19 @@ final class HomeFeedCanaryTest extends WebTestCase
 
         TestingLogin::asPlayer($browser, $viewer);
         $browser->request('GET', '/en/hub/feed?chip=market');
-        $shown = $listings(self::contentWithFrames($browser));
+        $html = self::contentWithFrames($browser);
+        $shown = $listings($html);
         self::assertGreaterThan(0, $shown, 'Market shows no listing - no canary.');
 
-        // Reserved: off the feed
-        $database->executeStatement(
-            "UPDATE sell_swap_list_item SET reserved = true WHERE id = (SELECT listing_id FROM feed_event WHERE kind = 'listing' AND actor_id = :seller LIMIT 1)",
-            ['seller' => $seller],
+        // Reserved: off the feed - one of the seller's listings on this page (a bare LIMIT 1 could pick one that is not
+        // shown anyway: its order follows the table's physical layout)
+        preg_match_all('~class="hf-card[^"]*hf-card-listing[^"]*"\s+id="feed-card-([0-9a-f-]{36})"~', $html, $cardIds);
+        $reserved = $database->fetchOne(
+            "SELECT listing_id FROM feed_event WHERE kind = 'listing' AND actor_id = :seller AND id = ANY(CAST(:ids AS UUID[])) ORDER BY id LIMIT 1",
+            ['seller' => $seller, 'ids' => '{' . implode(',', $cardIds[1]) . '}'],
         );
+        self::assertIsString($reserved, 'None of the seller\'s listings is shown - no canary.');
+        $database->executeStatement('UPDATE sell_swap_list_item SET reserved = true WHERE id = :id', ['id' => $reserved]);
         $browser->request('GET', '/en/hub/feed?chip=market');
         self::assertSame($shown - 1, $listings(self::contentWithFrames($browser)), 'A reserved listing is shown.');
 

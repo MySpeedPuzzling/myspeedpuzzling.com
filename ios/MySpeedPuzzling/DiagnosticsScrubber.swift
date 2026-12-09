@@ -83,6 +83,16 @@ enum DiagnosticsScrubber {
     private static let uuid = regex(#"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}"#)
     // `token=…`, `ticket: …` and the like outside a URL
     private static let secretPair = regex(#"(?i)\b(token|ticket|secret|password|auth|return)(\s*[=:]\s*)[^\s&"',;]+"#)
+    // `pwd=…`, `sig=…`, `session_id=…`, `token2=…`: any key naming a secret, before an `=` (not `:` - `errorCode: -1009`
+    // must stay readable)
+    // (a short whole number stays readable: `Code=-1001` is an error code; a 6+ digit sign-in code is still cut)
+    private static let secretKeyValue = regex(#"(?i)\b([A-Za-z0-9_\-]*(?:token|ticket|secret|pass|pwd|sig|otp|pin|code|key|auth|session|email|mail|return|verifier|nonce|challenge|state|hash)[A-Za-z0-9_\-]*=)(?!-?[0-9]{1,5}(?![^\s&"',;]))[^\s&"',;]+"#)
+    // A host without a scheme in front of a path: `myspeedpuzzling.com/en/reset/…` - the host goes, the path is templated
+    private static let hostBeforePath = regex(#"(?i)\b(?:[a-z0-9\-]+\.)+[a-z]{2,}(?=/)"#)
+    // A percent-encoded URL or path (`https%3A%2F%2F…`, `%2Fen%2F…`): it cannot be read safely, so it goes whole
+    private static let encodedURL = regex(#"(?i)(?:[a-z][a-z0-9+.\-]*%3A)?(?:%2F)+[^\s"'<>()\[\]{},|;]*"#)
+    // A run of 6+ digits standing alone: a sign-in code, an account or order number
+    private static let longNumber = regex(#"(?<![A-Za-z0-9])[0-9]{6,}(?![A-Za-z0-9])"#)
     // A long run of letters and digits with at least one digit: a push token, a base64/hex secret
     private static let longToken = regex(#"(?<![A-Za-z0-9_\-])(?=[A-Za-z_\-]*[0-9])[A-Za-z0-9_\-]{24,}(?![A-Za-z0-9_\-])"#)
 
@@ -91,11 +101,15 @@ enum DiagnosticsScrubber {
     static func scrubText(_ text: String) -> String {
         guard !text.isEmpty else { return text }
         var result = replace(email, in: text) { _ in emailPlaceholder }
+        result = replace(encodedURL, in: result) { _ in placeholder }
+        result = replace(secretKeyValue, in: result, template: "$1" + placeholder)
         result = replace(schemeURL, in: result) { pathTemplate($0) }
+        result = replace(hostBeforePath, in: result) { _ in "" }
         result = replace(barePath, in: result) { pathTemplate($0) }
         result = replace(secretPair, in: result, template: "$1$2" + placeholder)
         result = replace(uuid, in: result) { _ in placeholder }
         result = replace(longToken, in: result) { _ in placeholder }
+        result = replace(longNumber, in: result) { _ in placeholder }
         return result
     }
 
@@ -121,7 +135,7 @@ enum DiagnosticsScrubber {
     static func scrubData(_ data: [String: Any]) -> [String: Any] {
         var result: [String: Any] = [:]
         for (key, value) in data {
-            result[key] = scrubValue(value, key: key)
+            result[scrubText(key)] = scrubValue(value, key: key)
         }
         return result
     }

@@ -103,4 +103,15 @@ final class DiagnosticsScrubberTests: XCTestCase {
         XCTAssertNil(DiagnosticsScrubber.scrubBreadcrumb(category: "network", type: nil, message: nil, data: nil))
         XCTAssertNotNil(DiagnosticsScrubber.scrubBreadcrumb(category: "app.lifecycle", type: "navigation", message: nil, data: ["state": "foreground"]))
     }
+
+    func testHostsWithoutSchemeEncodedURLsSecretKeysAndCodesAreCut() {
+        XCTAssertEqual(DiagnosticsScrubber.scrubText("failed: myspeedpuzzling.com/en/reset-password/a1b2c3d4e5f60718293a4b5c6d7e8f90"), "failed: /en/reset-password/:id")
+        XCTAssertEqual(DiagnosticsScrubber.scrubText("open https%3A%2F%2Fmyspeedpuzzling.com%2Fnative%2Fbrowser%2Ft%2Fq8Xk2mZ0"), "open :id")
+        XCTAssertEqual(DiagnosticsScrubber.scrubText("pwd=hunter sig=abc otp=xyz token2=abc"), "pwd=:id sig=:id otp=:id token2=:id")
+        XCTAssertEqual(DiagnosticsScrubber.scrubText("code 482913"), "code :id")
+        XCTAssertEqual(DiagnosticsScrubber.scrubText("?code=482913&x=1"), "?code=:id&x=1")
+        XCTAssertEqual(DiagnosticsScrubber.scrubText("Code=-1001 Code=42"), "Code=-1001 Code=42")
+        XCTAssertEqual(DiagnosticsScrubber.scrubText("errorCode: -1009"), "errorCode: -1009")
+        XCTAssertEqual(DiagnosticsScrubber.scrubData(["someone@example.com": "x"]).keys.first, "[email]")
+    }
 }

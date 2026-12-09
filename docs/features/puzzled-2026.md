@@ -354,8 +354,9 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   340 px (`SAFE_TOP` / `SAFE_BOTTOM`): only background there; everything sits in the 1330 px band between: the name and
   "Puzzled 2026", the covers, the identity row (a white disc with the personality icon from
   `public/img/puzzled/personality/`, or the site's puzzle icon in coral, next to a kicker, a bold line and - full
-  tier - the why line: the kicker's weight in the ink, 38 px down to 32 px, two balanced lines at most; a text
-  without spaces (Japanese) stays one line while it fits at 32 px, so it never breaks a number from its counter), the three
+  tier - the why line: the kicker's weight in the ink, 36 px; **one line while it fits at 32 px** (the row then
+  stays as tall as the disc - a taller row shrinks the covers' box, and 7 covers need 434 px for 4 + 3 where a
+  one-line-name card has 466; Japanese is never broken between two characters), else two balanced lines 36 → 32 px), the three
   numbers on a panel with the site and code under it. The covers take what the other blocks leave at the smallest gap
   (60 px; the grid whose pieces cover most of that box AND span most of its width: `storyGrid()`). **Every cover is a
   piece** (round 5): as many places as covers, or one more with the bottom row's first piece double-wide (5 as 3 + 2,
@@ -370,8 +371,8 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   5 as 3 + 2) and never
   scaled up past their source; on the right a 580 px column: the name (two lines before it shrinks, never under
   34 px - large text on every style), "Puzzled 2026", the identity row (a 96 px disc; the kicker and a personality's
-  name one line in every locale, `OG_ONE_LINE_MIN` 34 px, a tier's line two; the full tier's why line 32 px down to
-  30 px in two lines at most - the longest, fr perfectionist with 4-digit figures, takes 30 px) and the site - no text under 30 px
+  name one line in every locale, `OG_ONE_LINE_MIN` 34 px, a tier's line two; the full tier's why line 32 px, one
+  line while it fits at 30 px, else two lines - the longest, fr perfectionist with 4-digit figures, takes 30 px) and the site - no text under 30 px
   (`OG_MIN_TEXT`). Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
 - **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a card without any cover is a
   pattern of tints - brand coral, indigo and pale ones, on Colour white, navy, indigo and soft pink (never coral on

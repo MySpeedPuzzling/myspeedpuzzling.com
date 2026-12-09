@@ -748,7 +748,8 @@ final class PuzzledCardRendererTest extends KernelTestCase
     /**
      * Every personality's why line in every locale, for every plural form and 4-digit figures, and its line when there
      * is no count: whole on both cards - at most two lines, never cut, no letter lost, the Story's at 32 px or more,
-     * the og's at OG_MIN_TEXT px or more; a text without spaces (Japanese) is one line while it fits
+     * the og's at OG_MIN_TEXT px or more; one line while it fits at that smallest size (a low row keeps the covers
+     * big, and Japanese is never broken between two characters)
      */
     #[DataProvider('personalitiesAndLocales')]
     public function testEveryWhyLineFitsWhole(PuzzledPersonality $personality, string $locale): void
@@ -763,7 +764,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
             self::assertDoesNotMatchRegularExpression('/%[a-z]+%/', $expected, "{$locale}: a placeholder left in \"{$expected}\"");
             $layout = $renderer->personalityLayout($facts, $locale);
 
-            foreach (['story' => [$layout['storyWhy'], 32.0], 'og' => [$layout['ogWhy'], PuzzledCardRenderer::OG_MIN_TEXT]] as $card => [$why, $floor]) {
+            foreach (['story' => [$layout['storyWhy'], 32.0, 650.0], 'og' => [$layout['ogWhy'], PuzzledCardRenderer::OG_MIN_TEXT, 462.0]] as $card => [$why, $floor, $column]) {
                 self::assertNotNull($why, "{$card}: no why line");
                 [$size, $lines] = $why;
                 $label = sprintf('%s %s: "%s"', $card, $locale, $expected);
@@ -781,8 +782,9 @@ final class PuzzledCardRendererTest extends KernelTestCase
                     "{$label} lost letters",
                 );
 
-                if (str_contains(PuzzledCardFonts::normalize($expected), ' ') === false && PuzzledCardFonts::width($expected, PuzzledCardFonts::MEDIUM, $floor) <= 462.0) {
-                    self::assertCount(1, $lines, "{$label} breaks between two characters");
+                // personalityLayout() lays out in SemiBold (the Colour style's weight, the widest)
+                if (PuzzledCardFonts::width($expected, PuzzledCardFonts::SEMIBOLD, $floor) <= $column) {
+                    self::assertCount(1, $lines, "{$label} takes two lines though it fits one");
                 }
             }
         }
@@ -825,30 +827,38 @@ final class PuzzledCardRendererTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{string, PuzzledCardStyle}>
+     * Every locale's longest why line in every style, and the tallest identity row: fr event_regular, whose name takes
+     * two lines ("Habitué / des événements")
+     *
+     * @return iterable<string, array{string, PuzzledCardStyle, null|PuzzledPersonality}>
      */
     public static function localesAndStyles(): iterable
     {
         foreach (self::LOCALES as $locale) {
             foreach (PuzzledCardStyle::cases() as $style) {
-                yield "{$locale}, {$style->value}" => [$locale, $style];
+                yield "{$locale}, {$style->value}" => [$locale, $style, null];
             }
+        }
+
+        foreach (PuzzledCardStyle::cases() as $style) {
+            yield "fr, {$style->value}, the tallest row" => ['fr', $style, PuzzledPersonality::EventRegular];
         }
     }
 
     /**
-     * The longest why line of each locale (4-digit figures, the personality whose line is widest) under a long name,
-     * in every style, on both cards: inside its box, out of the Story's safe zones, inside the og, every contrast
+     * The longest why line of each locale (4-digit figures, the personality whose line is widest) under a two-line
+     * name, in every style (9 covers on From my puzzles, the tints on the others), on both cards: inside its box, out
+     * of the Story's safe zones, inside the og, every contrast
      */
     #[DataProvider('localesAndStyles')]
-    public function testTheLongestWhyLinePassesTheImageChecks(string $locale, PuzzledCardStyle $style): void
+    public function testTheLongestWhyLinePassesTheImageChecks(string $locale, PuzzledCardStyle $style, null|PuzzledPersonality $personality): void
     {
         $renderer = $this->renderer();
         $reason = new RecapPersonalityReason(1234, 1500);
         $longest = [-1.0, PuzzledPersonality::Steady];
 
-        foreach (PuzzledPersonality::cases() as $personality) {
-            $layout = $renderer->personalityLayout(self::facts(PuzzledTier::Full, personality: $personality, reason: $reason), $locale);
+        foreach (PuzzledPersonality::cases() as $candidate) {
+            $layout = $renderer->personalityLayout(self::facts(PuzzledTier::Full, personality: $candidate, reason: $reason), $locale);
             self::assertNotNull($layout['storyWhy']);
             self::assertNotNull($layout['ogWhy']);
             [$size, $lines] = $layout['storyWhy'];
@@ -862,12 +872,12 @@ final class PuzzledCardRendererTest extends KernelTestCase
             $score = count($lines) * 1000 + count($layout['ogWhy'][1]) * 100 + $widest / 10;
 
             if ($score > $longest[0]) {
-                $longest = [$score, $personality];
+                $longest = [$score, $candidate];
             }
         }
 
         $covers = $style === PuzzledCardStyle::Covers ? 9 : 0;
-        $facts = self::facts(PuzzledTier::Full, name: self::LONG_NAME, covers: $covers, personality: $longest[1], reason: $reason);
+        $facts = self::facts(PuzzledTier::Full, name: self::LONG_NAME, covers: $covers, personality: $personality ?? $longest[1], reason: $reason);
         $why = $renderer->why($facts, $locale);
         $bytes = self::noisyCovers($covers);
 

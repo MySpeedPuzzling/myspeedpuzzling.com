@@ -124,12 +124,17 @@ readonly final class PuzzledCardRenderer
     /** The footer sits under the numbers' panel, as one group */
     private const int FOOTER_GAP = 26;
     private const int DISC = 190;
-    /** The Story's why line under the personality's name: [size, smallest size, lines] */
-    private const array STORY_WHY = [38.0, 32.0, 2];
+    /**
+     * The Story's why line under the personality's name: [size, smallest size, lines] - one line while it fits at the
+     * smallest size, the row then stays as tall as the disc (a taller row shrinks the covers: 7 covers need 434 px for
+     * 4 + 3, a one-line-name card has 466 px without a why line)
+     */
+    private const array STORY_WHY = [36.0, 32.0, 2];
     /** The og's why line: OG_MIN_TEXT at the smallest */
     private const array OG_WHY = [32.0, self::OG_MIN_TEXT, 2];
-    /** The gap between the personality's name and its why line */
-    private const float WHY_GAP = 10.0;
+    /** The space between the personality's name and its why line, and the why line's line height */
+    private const float WHY_GAP = 6.0;
+    private const float WHY_LINE = 1.15;
 
     /**
      * @var list<array{string, string}> A card without any cover: two-stop tints of the brand, bold coral and indigo
@@ -605,14 +610,24 @@ readonly final class PuzzledCardRenderer
         $whyLayout = null;
 
         if ($why !== null && $whyText !== null) {
-            // A text without spaces (Japanese) is one line while it fits at the smallest size: two lines would break
-            // it between any two characters (a number from its counter, a word in half)
-            $single = str_contains(PuzzledCardFonts::normalize($whyText), ' ') ? 0.0 : self::fitSize($whyText, $kickerWeight, $why[0], $width);
+            // One line while it fits at the smallest size: the row stays low, and a text without spaces (Japanese) is
+            // never broken between two characters (a number from its counter, a word in half)
+            // (measured size by size: widths are not linear in the size, an estimate can land a pixel under the floor)
+            $single = 0.0;
+
+            for ($try = $why[0]; $try >= $why[1]; $try--) {
+                if (PuzzledCardFonts::width($whyText, $kickerWeight, $try) <= $width) {
+                    $single = $try;
+
+                    break;
+                }
+            }
+
             [$whySize, $whyLines] = $single >= $why[1]
                 ? [$single, [PuzzledCardFonts::normalize($whyText)]]
                 : PuzzledCardFonts::fit($whyText, $kickerWeight, $why[0], $why[1], $width, $why[2]);
             $whyLayout = [$whySize, $whyLines, $kickerWeight];
-            $height += self::WHY_GAP + count($whyLines) * $whySize * 1.22;
+            $height += self::WHY_GAP + count($whyLines) * $whySize * self::WHY_LINE;
         }
 
         return ['kicker' => $kicker, 'size' => $fitted, 'lines' => $lines, 'why' => $whyLayout, 'height' => $height];
@@ -653,7 +668,7 @@ readonly final class PuzzledCardRenderer
 
             foreach ($whyLines as $whyLine) {
                 $texts[] = $this->line($canvas, $whyLine, $whyWeight, $whySize, $x, $y, $textWidth, 'left', $palette['ink']);
-                $y += $whySize * 1.22;
+                $y += $whySize * self::WHY_LINE;
             }
         }
     }

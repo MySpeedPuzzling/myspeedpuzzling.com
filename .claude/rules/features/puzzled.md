@@ -166,8 +166,9 @@ the doc and this file when behaviour changes.
   one line on the og; **the full tier's why line** under the personality's name on Story and og
   (`PuzzledCardRenderer::why()`: the owner's own count from `PuzzledCardFacts::$personalityReason` -
   `puzzled.card.reason.<key>`, `%count%` for the plural, `%number%`/`%total%` formatted - else, no count above 0,
-  `puzzled.card.line.<key>`; written for whoever sees the card, never "you"; two lines at most, a spaceless
-  (Japanese) one on one line while it fits; it is in the card's version hash and in `describe()`); figures "≈N" (ja "約N"); no covers on Colour = white/navy/indigo/pink tiles; texts never leave their box
+  `puzzled.card.line.<key>`; written for whoever sees the card, never "you"; one line while it fits at the
+  smallest size (Story 32, og 30 px - a taller identity row shrinks the covers' box), else two; it is in the card's
+  version hash and in `describe()`); figures "≈N" (ja "約N"); no covers on Colour = white/navy/indigo/pink tiles; texts never leave their box
   (`PuzzledCardRendererTest`). The puzzle icon is `PUZZLE_ICON`, pinned to `templates/_puzzle_icon.html.twig`.
 - **Bump `PuzzledCardRenderer::VERSION`** when the drawing changes - the card version (`PuzzledCards::versionOf()`, a
   hash of everything drawn incl. the emblem file) changes the URL; a URL's bytes never change.

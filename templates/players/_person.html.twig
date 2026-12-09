@@ -8,7 +8,9 @@
                 playerAvatar (optional)
       - value (string, optional): right-hand text, e.g. "14 puzzles"
       - rank (int, optional)
-      - chips (list<string>, optional): short labels under the name, e.g. the person's moments this week
+      - chips (list<string>, optional): short tags under the name (search: the #CODE)
+      - note (string, optional): one quiet line under the name instead of chips - the person's most notable moment,
+        "joined 3 days ago"; note_icon (a Bootstrap icon name, brand colour) and note_more ("+1": more moments) with it
       - highlight_query (string, optional): marks the searched text in the name (instant search)
 #}
 {%- set country_code = player.playerCountry is null ? null : (player.playerCountry.name ?? player.playerCountry) -%}
@@ -32,6 +34,13 @@
     }) -}}
     <span class="players-person-main">
         <span class="players-person-name">{{ highlight_query|default(null) ? highlight(name, highlight_query) : name }}</span>
+        {%- if note is defined and note -%}
+            <span class="players-person-note" title="{{ note }}">
+                {%- if note_icon is defined and note_icon %}<i class="bi bi-{{ note_icon }} players-person-note-icon" aria-hidden="true"></i>{% endif -%}
+                <span class="players-person-note-text">{{ note }}</span>
+                {%- if note_more is defined and note_more %}<span class="players-person-note-more">{{ note_more }}</span>{% endif -%}
+            </span>
+        {%- endif -%}
         {%- if chips is defined and chips is not empty -%}
             <span class="players-person-chips">
                 {%- for chip in chips -%}

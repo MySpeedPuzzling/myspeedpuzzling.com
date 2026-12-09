@@ -1494,6 +1494,18 @@ competition_referees:
     "title": "El mundo del puzzle en cifras"
     "title_country": "%country% en cifras"
     "strip_label": "Cifras %window%"
+    "compared":
+      "week": "comparado con los 7 días anteriores"
+      "month": "comparado con los 30 días anteriores"
+      "last_month": "comparado con %month%"
+    "previous":
+      "week": "en los 7 días anteriores"
+      "month": "en los 30 días anteriores"
+      "last_month": "en %month%"
+    "change":
+      "up": "%change% más que %previous%"
+      "down": "%change% menos que %previous%"
+      "same": "igual que %previous%"
     "puzzles":
       "caption": "{1}puzzle terminado|]1,Inf[puzzles terminados|{0}puzzles terminados"
       "sentence": "{1}1 puzzle terminado %window%|]1,Inf[%number% puzzles terminados %window%|{0}Ningún puzzle terminado %window%"

@@ -25,14 +25,22 @@ final class CommunityFactsTest extends WebTestCase
     public function testTheWorld(): void
     {
         $browser = $this->browserWithNumbers();
-        $this->setPeriod('world', 'month', ['puzzles' => 38288, 'pieces' => 19_600_000, 'seconds' => 138_668_400, 'puzzlers' => 900, 'countries' => 60, 'new_puzzlers' => 614, 'busiest_weekday' => 6, 'favourite_pieces' => 500, 'favourite_pieces_puzzles' => 15_700]);
+        $this->setPeriod('world', 'month', ['puzzles' => 38288, 'pieces' => 19_600_000, 'seconds' => 138_668_400, 'puzzlers' => 900, 'countries' => 60, 'new_puzzlers' => 614, 'busiest_weekday' => 6, 'favourite_pieces' => 500, 'favourite_pieces_puzzles' => 15_700,
+            'prev_puzzles' => 34_186, 'prev_pieces' => 19_600_000, 'prev_seconds' => 150_000_000, 'prev_puzzlers' => 880, 'prev_countries' => 57, 'prev_new_puzzlers' => 620]);
 
         $crawler = $browser->request('GET', '/en/puzzlers');
         self::assertResponseIsSuccessful();
 
         $month = $crawler->filter('#community-facts-month');
         self::assertSame('38.3K', trim($month->filter('#fact-month-puzzles .community-fact-value')->text()));
-        self::assertSame('38288 puzzles finished in the last 30 days', trim($month->filter('#fact-month-puzzles .visually-hidden')->text()));
+        self::assertSame('38288 puzzles finished in the last 30 days, up 12% on the 30 days before', trim($month->filter('#fact-month-puzzles .visually-hidden')->text()));
+        // The change against the 30 days before: percent for volumes, a difference for people and countries
+        self::assertSame('compared with the 30 days before', trim($month->filter('.community-window-compared')->text()));
+        self::assertSame('12%', trim($month->filter('#fact-month-puzzles .community-fact-delta')->text()));
+        self::assertStringContainsString('is-same', (string) $month->filter('#fact-month-pieces .community-fact-delta')->attr('class'));
+        self::assertStringContainsString('is-down', (string) $month->filter('#fact-month-hours .community-fact-delta')->attr('class'));
+        self::assertSame('3', trim($month->filter('#fact-month-countries .community-fact-delta')->text()));
+        self::assertCount(0, $month->filter('#fact-month-busiest .community-fact-delta'));
         self::assertSame('19.6M', trim($month->filter('#fact-month-pieces .community-fact-value')->text()));
         self::assertSame('hours on the clock', trim($month->filter('#fact-month-hours .community-fact-caption')->text()));
         self::assertSame('60', trim($month->filter('#fact-month-countries .community-fact-value')->text()));
@@ -57,6 +65,7 @@ final class CommunityFactsTest extends WebTestCase
 
         $month = $crawler->filter('#community-facts-month');
         self::assertSame('#4', trim($month->filter('#fact-month-rank .community-fact-value')->text()));
+        self::assertCount(0, $crawler->filter('#community-facts-all_time .community-fact-delta'), 'All time compares with nothing');
         self::assertSame('of 60 countries', trim($month->filter('#fact-month-rank .community-fact-caption')->text()));
         self::assertSame('7.6%', trim($month->filter('#fact-month-share .community-fact-value')->text()));
         self::assertCount(0, $month->filter('#fact-month-countries'), 'countries puzzling is the world\'s');
@@ -112,6 +121,16 @@ final class CommunityFactsTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.community-facts-small'));
         self::assertSelectorTextContains('.community-facts-small', 'A small community.');
         self::assertCount(0, $crawler->filter('#community-facts-week .community-fact'));
+
+        // A previous window of 4 people: no delta, it would give their activity away
+        $this->setPeriod('cz', 'month', ['prev_puzzlers' => 4, 'prev_puzzles' => 3, 'prev_new_puzzlers' => 1]);
+        $crawler = $browser->request('GET', '/en/puzzlers?scope=cz');
+        self::assertCount(0, $crawler->filter('#community-facts-month .community-fact-delta'));
+        self::assertCount(0, $crawler->filter('#community-facts-month .community-window-compared'));
+
+        $this->setPeriod('cz', 'month', ['prev_puzzlers' => 5]);
+        $crawler = $browser->request('GET', '/en/puzzlers?scope=cz');
+        self::assertCount(1, $crawler->filter('#fact-month-puzzles .community-fact-delta'));
     }
 
     public function testACountryNobodyLivesInSaysSoInAWord(): void

@@ -110,6 +110,45 @@ final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
         self::assertSame('2026-01-01 00:00:00', $this->row('is', 'all_time')['period_start'], 'All time starts at the first result');
     }
 
+    public function testThePreviousWindowIsStoredForTheDeltas(): void
+    {
+        // Week 7-14 Oct (previous: 30 Sep 12:00 - 7 Oct 12:00), month 14 Sep - 14 Oct (previous: 15 Aug - 14 Sep),
+        // last month September (previous: August)
+        $iceland = $this->player('is');
+        $member = $this->player('is');
+        $portugal = $this->player('pt');
+        $this->player('is', registeredAt: '2026-10-01 10:00:00', withAccount: true);
+
+        $this->addResult(tracker: $iceland, at: '2026-10-10 10:00:00', seconds: 1000);
+        $this->addResult(tracker: $iceland, at: '2026-10-03 10:00:00', seconds: 1000);
+        // A pair tracked from Portugal with a registered Icelandic member: one result in each country, both people
+        $this->addResult(tracker: $portugal, at: '2026-10-02 10:00:00', seconds: 1000, type: 'duo', members: [$portugal, $member]);
+        $this->addResult(tracker: $iceland, at: '2026-08-20 10:00:00', seconds: 1000);
+
+        $this->recalculate();
+
+        $week = $this->previous('is', 'week');
+        self::assertSame(2, $week['prev_puzzles']);
+        self::assertSame(1000, $week['prev_pieces']);
+        self::assertSame(2000, $week['prev_seconds']);
+        self::assertSame(2, $week['prev_puzzlers'], 'the tracker and the registered pair member');
+        self::assertSame(1, $week['prev_new_puzzlers']);
+        self::assertNull($week['prev_countries'], 'countries are the world\'s');
+
+        self::assertSame(1, $this->previous('pt', 'week')['prev_puzzles']);
+        self::assertSame(1, $this->previous('pt', 'week')['prev_puzzlers']);
+
+        $month = $this->previous('is', 'month');
+        self::assertSame(1, $month['prev_puzzles']);
+        self::assertSame(1, $month['prev_puzzlers']);
+
+        self::assertSame(1, $this->previous('is', 'last_month')['prev_puzzles'], 'August, before September');
+
+        $allTime = $this->previous('is', 'all_time');
+        self::assertNull($allTime['prev_puzzles']);
+        self::assertNull($allTime['prev_puzzlers']);
+    }
+
     public function testTheWindowIsStoredWithTheNumbers(): void
     {
         $this->player('is');
@@ -362,6 +401,30 @@ final class CommunityStatsCalculatorPeriodsTest extends KernelTestCase
             'country_rank' => $int($row['country_rank']),
             'period_start' => is_string($row['period_start']) ? $row['period_start'] : null,
             'period_end' => is_string($row['period_end']) ? $row['period_end'] : '',
+        ];
+    }
+
+    /**
+     * @return array{prev_puzzles: null|int, prev_pieces: null|int, prev_seconds: null|int, prev_puzzlers: null|int, prev_countries: null|int, prev_new_puzzlers: null|int}
+     */
+    private function previous(string $scope, string $period): array
+    {
+        $row = $this->database->fetchAssociative(
+            'SELECT prev_puzzles, prev_pieces, prev_seconds, prev_puzzlers, prev_countries, prev_new_puzzlers
+             FROM community_period_stats WHERE scope = :scope AND period = :period',
+            ['scope' => $scope, 'period' => $period],
+        );
+        self::assertIsArray($row, "{$scope} {$period}");
+
+        $int = static fn (mixed $value): null|int => $value === null ? null : self::int($value);
+
+        return [
+            'prev_puzzles' => $int($row['prev_puzzles']),
+            'prev_pieces' => $int($row['prev_pieces']),
+            'prev_seconds' => $int($row['prev_seconds']),
+            'prev_puzzlers' => $int($row['prev_puzzlers']),
+            'prev_countries' => $int($row['prev_countries']),
+            'prev_new_puzzlers' => $int($row['prev_new_puzzlers']),
         ];
     }
 

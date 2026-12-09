@@ -27,7 +27,8 @@ readonly final class GetCommunityFacts
         $rows = $this->database
             ->executeQuery(
                 'SELECT scope, period, period_start, period_end, puzzles, pieces, seconds, puzzlers, countries, new_puzzlers,
-                    busiest_day, busiest_weekday, busiest_puzzles, favourite_pieces, favourite_pieces_puzzles, country_rank
+                    busiest_day, busiest_weekday, busiest_puzzles, favourite_pieces, favourite_pieces_puzzles, country_rank,
+                    prev_puzzles, prev_pieces, prev_seconds, prev_puzzlers, prev_countries, prev_new_puzzlers
                  FROM community_period_stats
                  WHERE scope IN (:scope, :world)',
                 ['scope' => $scope->key(), 'world' => CommunityScope::WORLD],
@@ -56,6 +57,12 @@ readonly final class GetCommunityFacts
              *     favourite_pieces: null|int|string,
              *     favourite_pieces_puzzles: null|int|string,
              *     country_rank: null|int|string,
+             *     prev_puzzles: null|int|string,
+             *     prev_pieces: null|int|string,
+             *     prev_seconds: null|int|string,
+             *     prev_puzzlers: null|int|string,
+             *     prev_countries: null|int|string,
+             *     prev_new_puzzlers: null|int|string,
              * } $row
              */
             if ($row['scope'] === CommunityScope::WORLD) {
@@ -88,6 +95,12 @@ readonly final class GetCommunityFacts
                     'favourite_pieces' => null,
                     'favourite_pieces_puzzles' => null,
                     'country_rank' => null,
+                    'prev_puzzles' => null,
+                    'prev_pieces' => null,
+                    'prev_seconds' => null,
+                    'prev_puzzlers' => null,
+                    'prev_countries' => null,
+                    'prev_new_puzzlers' => null,
                 ];
             }
         }

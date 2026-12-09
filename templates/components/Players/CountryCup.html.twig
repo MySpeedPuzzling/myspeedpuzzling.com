@@ -111,7 +111,7 @@
             </div>
         </div>
 
-        <div id="players-cup-boards">
+        <div id="players-cup-boards" class="players-cup-boards">
             {% for board in standings %}
                 {% set per_puzzler = board.measure.value == 'per_puzzler' %}
                 {% set month = this.month(board.period)|format_date(pattern: 'LLLL') %}

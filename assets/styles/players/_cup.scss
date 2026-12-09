@@ -1,10 +1,6 @@
 // Country Cup (stream S4): templates/components/Players/CountryCup.html.twig. The tabs (.players-tabs) and the colours
 // come from _countries.scss.
 
-.players-cup {
-    @include players-section-card;
-}
-
 .players-cup-head {
     display: flex;
     flex-wrap: wrap;
@@ -87,6 +83,11 @@
         opacity: 0;
         transform: scale(2.6);
     }
+}
+
+// The board: the card under the title and the switches
+.players-cup-boards {
+    @include players-content-card(.75rem 1.25rem);
 }
 
 .players-cup-table {

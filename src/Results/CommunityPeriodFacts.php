@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use DateTimeImmutable;
+use InvalidArgumentException;
 use SpeedPuzzling\Web\Value\CommunityPeriod;
 
 /**
@@ -46,6 +47,13 @@ readonly final class CommunityPeriodFacts
         // The world's puzzles and countries in the same period - a country's share and "#4 of 60"
         public int $worldPuzzles,
         public int $worldCountries,
+        // The previous window of the same length (null for All time and before the cron first stored it) - the deltas
+        public null|int $prevPuzzles = null,
+        public null|int $prevPieces = null,
+        public null|int $prevSeconds = null,
+        public null|int $prevPuzzlers = null,
+        public null|int $prevCountries = null,
+        public null|int $prevNewPuzzlers = null,
     ) {
     }
 
@@ -67,6 +75,12 @@ readonly final class CommunityPeriodFacts
      *     favourite_pieces: null|int|string,
      *     favourite_pieces_puzzles: null|int|string,
      *     country_rank: null|int|string,
+     *     prev_puzzles?: null|int|string,
+     *     prev_pieces?: null|int|string,
+     *     prev_seconds?: null|int|string,
+     *     prev_puzzlers?: null|int|string,
+     *     prev_countries?: null|int|string,
+     *     prev_new_puzzlers?: null|int|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row, int $worldPuzzles, int $worldCountries): self
@@ -90,7 +104,73 @@ readonly final class CommunityPeriodFacts
             countryRank: $row['country_rank'] === null ? null : (int) $row['country_rank'],
             worldPuzzles: $worldPuzzles,
             worldCountries: $worldCountries,
+            prevPuzzles: self::nullableInt($row['prev_puzzles'] ?? null),
+            prevPieces: self::nullableInt($row['prev_pieces'] ?? null),
+            prevSeconds: self::nullableInt($row['prev_seconds'] ?? null),
+            prevPuzzlers: self::nullableInt($row['prev_puzzlers'] ?? null),
+            prevCountries: self::nullableInt($row['prev_countries'] ?? null),
+            prevNewPuzzlers: self::nullableInt($row['prev_new_puzzlers'] ?? null),
         );
+    }
+
+    /**
+     * Whether the cards compare with the previous window: not for All time, never where the numbers are hidden, and
+     * for a country only when the previous window was above the privacy floor too - a change against one or two
+     * people's week would give their activity away.
+     */
+    public function hasComparison(): bool
+    {
+        if ($this->period === CommunityPeriod::AllTime || $this->prevPuzzlers === null || $this->isBelowPrivacyFloor()) {
+            return false;
+        }
+
+        return $this->isWorld || $this->prevPuzzlers >= self::PRIVACY_FLOOR;
+    }
+
+    /**
+     * Change of a volume against the previous window in whole percent ('puzzles', 'pieces', 'hours'); null without a
+     * comparison or when the previous window had none (no "+∞ %").
+     */
+    public function changePercent(string $fact): null|int
+    {
+        if ($this->hasComparison() === false) {
+            return null;
+        }
+
+        [$current, $previous] = match ($fact) {
+            'puzzles' => [$this->puzzles, $this->prevPuzzles],
+            'pieces' => [$this->pieces, $this->prevPieces],
+            'hours' => [$this->seconds, $this->prevSeconds],
+            default => throw new InvalidArgumentException(sprintf('No percent change for "%s".', $fact)),
+        };
+
+        if ($previous === null || $previous === 0) {
+            return null;
+        }
+
+        return (int) round(($current - $previous) / $previous * 100);
+    }
+
+    /**
+     * Change of a count of people or countries against the previous window, as a difference ('countries' - the world
+     * only, 'new_puzzlers'): "+3" reads better than "+150 %" on small numbers. Null without a comparison.
+     */
+    public function changeCount(string $fact): null|int
+    {
+        if ($this->hasComparison() === false) {
+            return null;
+        }
+
+        return match ($fact) {
+            'countries' => $this->countries === null || $this->prevCountries === null ? null : $this->countries - $this->prevCountries,
+            'new_puzzlers' => $this->prevNewPuzzlers === null ? null : $this->newPuzzlers - $this->prevNewPuzzlers,
+            default => throw new InvalidArgumentException(sprintf('No count change for "%s".', $fact)),
+        };
+    }
+
+    private static function nullableInt(null|int|string $value): null|int
+    {
+        return $value === null ? null : (int) $value;
     }
 
     /**

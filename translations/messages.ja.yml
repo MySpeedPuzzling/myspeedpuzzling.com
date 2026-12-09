@@ -1819,6 +1819,18 @@ competition_referees:
     "title": "数字で見るパズルの世界"
     "title_country": "数字で見る%country%"
     "strip_label": "%window%の数字"
+    "compared":
+      "week": "直前の7日間との比較"
+      "month": "直前の30日間との比較"
+      "last_month": "%month%との比較"
+    "previous":
+      "week": "直前の7日間"
+      "month": "直前の30日間"
+      "last_month": "%month%"
+    "change":
+      "up": "%previous%より%change%増"
+      "down": "%previous%より%change%減"
+      "same": "%previous%と同じ"
     "puzzles":
       "caption": "完成したパズル"
       "sentence": "%window%に完成したパズル：%number%"

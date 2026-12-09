@@ -89,6 +89,27 @@ class CommunityPeriodStats
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $computedAt,
+        // The previous window of the same length (Week: the 7 days before, Month: the 30 days before, Last month: the
+        // month before it) - the fact cards' "vs" deltas. Null for All time; the countries for the world only
+        #[Immutable]
+        #[Column(type: Types::INTEGER, nullable: true)]
+        public null|int $prevPuzzles = null,
+        #[Immutable]
+        #[Column(type: Types::BIGINT, nullable: true)]
+        public null|int $prevPieces = null,
+        #[Immutable]
+        #[Column(type: Types::BIGINT, nullable: true)]
+        public null|int $prevSeconds = null,
+        // People active in the previous window: below the privacy floor there, no delta is shown
+        #[Immutable]
+        #[Column(type: Types::INTEGER, nullable: true)]
+        public null|int $prevPuzzlers = null,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, nullable: true)]
+        public null|int $prevCountries = null,
+        #[Immutable]
+        #[Column(type: Types::INTEGER, nullable: true)]
+        public null|int $prevNewPuzzlers = null,
     ) {
     }
 }

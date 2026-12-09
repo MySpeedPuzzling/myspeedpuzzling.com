@@ -9,6 +9,27 @@
     people active in the last 30 days gets the "small community" note under the panels, on every period (encouragement,
     not privacy).
 #}
+{#
+    The change against the previous window, the card's last line: an arrow and "12 %" (volumes) or "3" (people and
+    countries), green up, warm down; its words for screen readers go into the card's sentence.
+#}
+{% macro delta(change, kind) %}
+    {%- if change is not null -%}
+        {%- set direction = change > 0 ? 'up' : (change < 0 ? 'down' : 'same') -%}
+        <span class="community-fact-delta is-{{ direction }}" aria-hidden="true">
+            {%- if direction == 'up' %}<i class="bi bi-arrow-up-short"></i>{% elseif direction == 'down' %}<i class="bi bi-arrow-down-short"></i>{% else %}<span class="community-fact-delta-same">±</span>{% endif -%}
+            {{- kind == 'percent' ? (change|abs / 100)|format_percent_number : change|abs|plain_number -}}
+        </span>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro delta_sentence(change, kind, previous) %}
+    {%- if change is not null -%}
+        {%- set amount = kind == 'percent' ? (change|abs / 100)|format_percent_number : change|abs|plain_number -%}
+        {{- ', ' ~ ('players.facts.change.' ~ (change > 0 ? 'up' : (change < 0 ? 'down' : 'same')))|trans({'%change%': amount, '%previous%': previous}) -}}
+    {%- endif -%}
+{% endmacro %}
+
 {% set facts = this.facts %}
 {% set country = scope.country %}
 {% set month_facts = facts.forPeriod(enum('SpeedPuzzling\\Web\\Value\\CommunityPeriod').LastMonth) %}
@@ -30,6 +51,10 @@
         {% for option in this.periods %}
             {% set row = facts.forPeriod(option) %}
             {% set window = community_period_window(option, row.periodStart) %}
+            {# What the deltas compare with: the 7 / 30 days before, or the month before the closed month #}
+            {% set compared = row.hasComparison %}
+            {% set before_month = option.value == 'last_month' and row.periodStart is not null ? row.periodStart|date_modify('-1 month')|format_date(pattern: 'LLLL', timezone: false) : '' %}
+            {% set previous_words = compared ? ('players.facts.previous.' ~ option.value)|trans({'%month%': before_month}) : '' %}
             <div class="community-facts-panel"
                  id="community-facts-{{ option.value }}"
                  role="tabpanel"
@@ -40,7 +65,12 @@
             >
                 {# The window in words, visible on every panel (the same height on each): the cards' captions don't
                    repeat it, and "Month" (30 days) is not December #}
-                <p class="community-window">{{ window }}</p>
+                <div class="community-window-line">
+                    <p class="community-window">{{ window }}</p>
+                    {%- if compared and not row.empty %}
+                        <p class="community-window-compared">{{ ('players.facts.compared.' ~ option.value)|trans({'%month%': before_month}) }}</p>
+                    {%- endif %}
+                </div>
                 {% if row.belowPrivacyFloor %}
                     <p class="community-facts-note">
                         {%- if option.value == 'last_month' -%}
@@ -53,13 +83,13 @@
                     <p class="community-facts-note">{{ 'players.facts.empty'|trans({'%window%': window}) }}</p>
                 {% else %}
                     {% set cards = [
-                        {key: 'puzzles', value: this.compactNumber(row.puzzles), caption: 'players.facts.puzzles.caption'|trans({'%count%': row.puzzles}), sentence: 'players.facts.puzzles.sentence'|trans({'%count%': row.puzzles, '%number%': row.puzzles|plain_number, '%window%': window})},
-                        {key: 'pieces', value: this.compactNumber(row.pieces), caption: 'players.facts.pieces.caption'|trans({'%count%': row.pieces}), sentence: 'players.facts.pieces.sentence'|trans({'%count%': row.pieces, '%number%': row.pieces|plain_number, '%window%': window})},
-                        {key: 'hours', value: this.compactNumber(row.hours), caption: 'players.facts.hours.caption'|trans({'%count%': row.hours}), sentence: 'players.facts.hours.sentence'|trans({'%count%': row.hours, '%number%': row.hours|plain_number, '%window%': window})},
+                        {key: 'puzzles', change: row.changePercent('puzzles'), kind: 'percent', value: this.compactNumber(row.puzzles), caption: 'players.facts.puzzles.caption'|trans({'%count%': row.puzzles}), sentence: 'players.facts.puzzles.sentence'|trans({'%count%': row.puzzles, '%number%': row.puzzles|plain_number, '%window%': window})},
+                        {key: 'pieces', change: row.changePercent('pieces'), kind: 'percent', value: this.compactNumber(row.pieces), caption: 'players.facts.pieces.caption'|trans({'%count%': row.pieces}), sentence: 'players.facts.pieces.sentence'|trans({'%count%': row.pieces, '%number%': row.pieces|plain_number, '%window%': window})},
+                        {key: 'hours', change: row.changePercent('hours'), kind: 'percent', value: this.compactNumber(row.hours), caption: 'players.facts.hours.caption'|trans({'%count%': row.hours}), sentence: 'players.facts.hours.sentence'|trans({'%count%': row.hours, '%number%': row.hours|plain_number, '%window%': window})},
                     ] %}
                     {% if country is null %}
                         {% set cards = cards|merge([
-                            {key: 'countries', value: row.countries|plain_number, caption: 'players.facts.countries.caption'|trans({'%count%': row.countries}), sentence: 'players.facts.countries.sentence'|trans({'%count%': row.countries, '%number%': row.countries|plain_number, '%window%': window})},
+                            {key: 'countries', change: row.changeCount('countries'), kind: 'count', value: row.countries|plain_number, caption: 'players.facts.countries.caption'|trans({'%count%': row.countries}), sentence: 'players.facts.countries.sentence'|trans({'%count%': row.countries, '%number%': row.countries|plain_number, '%window%': window})},
                         ]) %}
                     {% else %}
                         {% if row.countryRank is not null %}
@@ -75,7 +105,7 @@
                         {% endif %}
                     {% endif %}
                     {% set cards = cards|merge([
-                        {key: 'new', value: row.newPuzzlers|plain_number, caption: 'players.facts.new_puzzlers.caption'|trans({'%count%': row.newPuzzlers}), sentence: 'players.facts.new_puzzlers.sentence'|trans({'%count%': row.newPuzzlers, '%number%': row.newPuzzlers|plain_number, '%window%': window})},
+                        {key: 'new', change: row.changeCount('new_puzzlers'), kind: 'count', value: row.newPuzzlers|plain_number, caption: 'players.facts.new_puzzlers.caption'|trans({'%count%': row.newPuzzlers}), sentence: 'players.facts.new_puzzlers.sentence'|trans({'%count%': row.newPuzzlers, '%number%': row.newPuzzlers|plain_number, '%window%': window})},
                     ]) %}
                     {% if row.busiestDay is not null %}
                         {% set cards = cards|merge([
@@ -92,17 +122,20 @@
                         ]) %}
                     {% endif %}
 
-                    {# Desktop: always two full rows - half the cards per row, and with an odd count the headline (the first
-                       card) takes both rows' first cell #}
-                    <ul class="community-facts-strip{{ cards|length is odd ? ' is-odd' }}"
-                        style="--community-fact-columns: {{ (cards|length / 2)|round(0, 'ceil') }}"
+                    {# Desktop: the headline card (the first) is two columns wide; the column count makes the rows come out
+                       full where it can (7 cards = 4 x 2, 8 = 3 x 3, 5 = 3 x 2) - no stretched heights #}
+                    {% set slots = cards|length + 1 %}
+                    {% set columns = slots % 4 == 0 ? 4 : (slots % 3 == 0 ? 3 : (slots <= 5 ? slots : 4)) %}
+                    <ul class="community-facts-strip"
+                        style="--community-fact-columns: {{ columns }}"
                         role="list"
                         aria-label="{{ 'players.facts.strip_label'|trans({'%window%': window}) }}"{% if is_web() %} tabindex="0"{% endif %}>
                         {% for card in cards %}
                             <li class="community-fact community-fact-{{ card.key }}" id="fact-{{ option.value }}-{{ card.key }}">
                                 <span class="community-fact-value" aria-hidden="true">{{ card.value }}</span>
                                 <span class="community-fact-caption" aria-hidden="true">{{ card.caption }}</span>
-                                <span class="visually-hidden">{{ card.sentence }}</span>
+                                {{- _self.delta(card.change|default(null), card.kind|default(null)) -}}
+                                <span class="visually-hidden">{{ card.sentence }}{{ _self.delta_sentence(card.change|default(null), card.kind|default(null), previous_words) }}</span>
                             </li>
                         {% endfor %}
                     </ul>

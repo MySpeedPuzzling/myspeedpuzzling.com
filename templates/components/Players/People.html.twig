@@ -49,7 +49,7 @@
                                     {{ include('players/_person.html.twig', {
                                         player: person,
                                         value: 'players.spotlight.new_faces.value'|trans({'%count%': person.solvedTotal}),
-                                        chips: ['players.spotlight.new_faces.joined'|trans({'%count%': this.daysSinceJoined(person)})],
+                                        note: 'players.spotlight.new_faces.joined'|trans({'%count%': this.daysSinceJoined(person)}),
                                     }, with_context: false) }}
                                 {% endif %}
                             </li>

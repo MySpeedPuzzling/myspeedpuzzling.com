@@ -1491,6 +1491,18 @@ competition_referees:
     "title": "Die Puzzlewelt in Zahlen"
     "title_country": "%country% in Zahlen"
     "strip_label": "Zahlen %window%"
+    "compared":
+      "week": "im Vergleich zu den 7 Tagen davor"
+      "month": "im Vergleich zu den 30 Tagen davor"
+      "last_month": "im Vergleich zum %month%"
+    "previous":
+      "week": "in den 7 Tagen davor"
+      "month": "in den 30 Tagen davor"
+      "last_month": "im %month%"
+    "change":
+      "up": "%change% mehr als %previous%"
+      "down": "%change% weniger als %previous%"
+      "same": "genauso viel wie %previous%"
     "puzzles":
       "caption": "{1}Puzzle fertig|]1,Inf[Puzzles fertig|{0}Puzzles fertig"
       "sentence": "{1}1 Puzzle fertig %window%|]1,Inf[%number% Puzzles fertig %window%|{0}Keine Puzzles fertig %window%"

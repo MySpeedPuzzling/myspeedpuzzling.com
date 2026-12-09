@@ -11,12 +11,14 @@ $players-surface-radius: 1rem;
     box-shadow: $box-shadow-sm;
 }
 
-// The page's sections from a tablet up: a white card each (Most active, People, the countries, the Country Cup). On a
-// phone they stay flat and full width - a card there only narrows the content
-@mixin players-section-card {
+// One rule for every section (docs/features/home-feed/phase-1-community.md "Round 2"): the section's header - title,
+// window or status line, its switches - stays on the page; only the content (a list, a board) sits in a white card,
+// from a tablet up (Apple's inset grouped lists, Material's card collections). On a phone the content stays flat and
+// full width - a card there only narrows it
+@mixin players-content-card($padding: .25rem 1.25rem) {
     @include media-breakpoint-up(md) {
         @include players-surface;
-        padding: 1.375rem 1.5rem 1.25rem;
+        padding: $padding;
     }
 }
 
@@ -79,6 +81,38 @@ $players-surface-radius: 1rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+// One quiet line under the name (the most notable moment, "joined 3 days ago"): small muted text, one line, "…" when
+// narrow - never a pill
+.players-person-note {
+    display: flex;
+    align-items: center;
+    gap: .3125rem;
+    min-width: 0;
+    margin-top: .0625rem;
+    color: #6b7488;
+    font-size: .8125rem;
+    line-height: 1.3;
+}
+
+.players-person-note-icon {
+    flex: none;
+    color: $primary;
+    font-size: .75rem;
+}
+
+.players-person-note-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.players-person-note-more {
+    flex: none;
+    color: #6b7488;
+    font-variant-numeric: tabular-nums;
 }
 
 .players-person-chips {

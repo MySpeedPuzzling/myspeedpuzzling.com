@@ -1535,6 +1535,18 @@ competition_referees:
     "title": "Svět puzzlí v číslech"
     "title_country": "%country% v číslech"
     "strip_label": "Čísla %window%"
+    "compared":
+      "week": "ve srovnání s předchozími 7 dny"
+      "month": "ve srovnání s předchozími 30 dny"
+      "last_month": "ve srovnání s měsícem %month%"
+    "previous":
+      "week": "za předchozích 7 dní"
+      "month": "za předchozích 30 dní"
+      "last_month": "za %month%"
+    "change":
+      "up": "o %change% víc než %previous%"
+      "down": "o %change% míň než %previous%"
+      "same": "stejně jako %previous%"
     "puzzles":
       "caption": "{1}složené puzzle|[2,4]složená puzzle|[5,Inf[složených puzzlí|{0}složených puzzlí"
       "sentence": "{1}1 složené puzzle %window%|[2,4]%number% složená puzzle %window%|[5,Inf[%number% složených puzzlí %window%|{0}Žádná složená puzzle %window%"

@@ -732,3 +732,37 @@ Where the build differs from the plan above, and why:
 - **Contrast on grey**: the country tiles' label and trend text were tuned for white; on the grey tiles the label is
   `$gray-700` and the trend colours darker (`#16714b` / `#9a4622`, ≥ 4.9:1 on the tile and its hover). The
   directory's person cards (white on white) carry the card shadow too.
+
+## Round 2 (2026-12-09, Jan on production)
+
+- **Header outside, content in the card** - one rule for every section, from 768 px up (mixin
+  `players-content-card`, `players/_page.scss`): the section title, its window or status line and its switches sit on
+  the page; only the content - Most active's list, People's two columns, the Country Cup's board - is the white card.
+  "See all", the People links and the Cup's footnote sit under the card. On a phone the content stays flat. Why: Apple's
+  inset grouped lists put a section's header and footer outside the rounded group; Material treats a card as one
+  subject and a card collection as cards on one plane, with the section's heading in the page's type; GitHub's Primer
+  has a header inside its Box only for a titled panel, and a page section heading (Subhead) outside. So a heading with
+  filters above a card that holds the result.
+- **Country tiles are cards again** (as before phase 1): white, the card shadow, at every width; the section is not a
+  card.
+- **Nothing stretched**: Most active and People keep their own heights side by side (`align-items: start`); the facts
+  grid has no double-height cell - the headline (puzzles finished) is two columns wide at every size (two tracks of
+  the phone's strip, so the next card still peeks) and `Facts.html.twig` picks the column count that fills the rows
+  (7 cards = 4 x 2, 8 = 3 x 3, 5 = 3 x 2).
+- **Deltas against the previous window** of the same length: Week vs the 7 days before, Month vs the 30 days before,
+  Last month vs the month before it, All time none. Puzzles, pieces and hours as a percent, countries and new puzzlers
+  as a difference ("+3" reads better than "+150 %" on small numbers); the card's last line (arrow + amount, green up,
+  warm down), the words in the card's sentence for screen readers ("…, up 12% on the 30 days before"), and the
+  panel's window line says what is compared ("· compared with the 30 days before"). Stored by the cron in
+  `community_period_stats.prev_*` (migration `Version20261209011124`: `prev_puzzles`, `prev_pieces`, `prev_seconds`,
+  `prev_puzzlers`, `prev_countries`, `prev_new_puzzlers`, nullable; null for All time and the countries of a
+  country) in the same bulk statement; the previous window's people come from the results of the last 60 days / two
+  months (tracker + registered members, as `community_player_stats` counts the current ones - its `solves_prev30d`
+  gives the same Month number). **Privacy**: no delta where the numbers are hidden, and none for a country whose
+  previous window had fewer than 5 active people (`CommunityPeriodFacts::hasComparison()`). Cron on a prod-sized
+  local copy: the period statement 2.55 s → 2.8 s, the whole run unchanged within noise (~5.3-5.8 s).
+- **No sparkline**: a 7- or 30-point line in a 150 px card is decoration more than information, and it needs a daily
+  series per scope and period in the row; the delta already answers "more or less than before".
+- **Moments are one quiet line**, never pills: the most notable moment (`PlayerMomentChip::mostNotable()` order)
+  in small muted text with a small coral icon, "+1" when there is another, one line with "…"; every Most active row
+  is as tall as one with a moment. People's "joined N days ago" is the same quiet line (`_person.html.twig` `note`).

@@ -314,6 +314,14 @@ SQL;
         foreach (CommunityPeriod::cases() as $period) {
             $window = $period->window($now);
             $parameters[$period->value . 'Start'] = $window['start'] === null ? null : self::format($window['start']);
+            // The previous window of the same length ends where this one starts (the deltas); All time has none
+            if ($window['start'] !== null) {
+                $parameters[$period->value . 'PrevStart'] = self::format(match ($period) {
+                    CommunityPeriod::Week => $window['start']->modify(sprintf('-%d days', CommunityPeriod::WEEK_DAYS)),
+                    CommunityPeriod::Month => $window['start']->modify(sprintf('-%d days', CommunityPeriod::MONTH_DAYS)),
+                    default => $window['start']->modify('-1 month'),
+                });
+            }
             $parameters[$period->value . 'End'] = self::format($window['end']);
             $windows[] = sprintf(
                 "('%s', CAST(:%sStart AS timestamp), CAST(:%sEnd AS timestamp))",
@@ -359,11 +367,16 @@ SQL;
         $inWeek = 's.day_at >= :weekStart';
         $inMonth = 's.day_at >= :monthStart';
         $inLastMonth = 's.month_at >= :last_monthStart AND s.month_at < :last_monthEnd';
+        // The previous windows (the deltas)
+        $inPrevWeek = 's.day_at >= :weekPrevStart AND s.day_at < :weekStart';
+        $inPrevMonth = 's.day_at >= :monthPrevStart AND s.day_at < :monthStart';
+        $inPrevLastMonth = 's.month_at >= :last_monthPrevStart AND s.month_at < :last_monthStart';
 
         $sql = <<<SQL
 INSERT INTO community_period_stats (
     scope, period, period_start, period_end, puzzles, pieces, seconds, puzzlers, countries, new_puzzlers,
-    busiest_day, busiest_weekday, busiest_puzzles, favourite_pieces, favourite_pieces_puzzles, country_rank, computed_at
+    busiest_day, busiest_weekday, busiest_puzzles, favourite_pieces, favourite_pieces_puzzles, country_rank, computed_at,
+    prev_puzzles, prev_pieces, prev_seconds, prev_puzzlers, prev_countries, prev_new_puzzlers
 )
 WITH windows (period, start_at, end_at) AS (
     VALUES
@@ -391,7 +404,10 @@ results AS MATERIALIZED (
         CASE WHEN t.finished_at_precision IS DISTINCT FROM 'year' THEN LEAST(COALESCE(t.finished_at, t.tracked_at), :now::timestamp) END AS month_at,
         -- finished_at is a calendar day and is never converted (player-timezone.md); only tracked_at is a moment
         t.finished_at::date AS finished_day,
-        t.tracked_at
+        t.tracked_at,
+        -- Who was there (the previous windows' people): the tracker, and whether registered members may be named
+        t.player_id AS tracker_id,
+        t.team IS NOT NULL AS has_team
     FROM puzzle_solving_time t
     JOIN puzzle z ON z.id = t.puzzle_id
     WHERE t.suspicious = false
@@ -434,6 +450,15 @@ by_pieces AS (
         COUNT(*) FILTER (WHERE s.is_solve AND {$inLastMonth}) AS last_month_puzzles,
         COALESCE(SUM(s.pieces) FILTER (WHERE {$inLastMonth}), 0) AS last_month_pieces,
         COALESCE(SUM(s.seconds) FILTER (WHERE {$inLastMonth}), 0) AS last_month_seconds,
+        COUNT(*) FILTER (WHERE s.is_solve AND {$inPrevWeek}) AS week_prev_puzzles,
+        COALESCE(SUM(s.pieces) FILTER (WHERE {$inPrevWeek}), 0) AS week_prev_pieces,
+        COALESCE(SUM(s.seconds) FILTER (WHERE {$inPrevWeek}), 0) AS week_prev_seconds,
+        COUNT(*) FILTER (WHERE s.is_solve AND {$inPrevMonth}) AS month_prev_puzzles,
+        COALESCE(SUM(s.pieces) FILTER (WHERE {$inPrevMonth}), 0) AS month_prev_pieces,
+        COALESCE(SUM(s.seconds) FILTER (WHERE {$inPrevMonth}), 0) AS month_prev_seconds,
+        COUNT(*) FILTER (WHERE s.is_solve AND {$inPrevLastMonth}) AS last_month_prev_puzzles,
+        COALESCE(SUM(s.pieces) FILTER (WHERE {$inPrevLastMonth}), 0) AS last_month_prev_pieces,
+        COALESCE(SUM(s.seconds) FILTER (WHERE {$inPrevLastMonth}), 0) AS last_month_prev_seconds,
         COUNT(*) FILTER (WHERE s.is_solve) AS all_time_puzzles,
         COALESCE(SUM(s.pieces), 0) AS all_time_pieces,
         COALESCE(SUM(s.seconds), 0) AS all_time_seconds,
@@ -442,15 +467,15 @@ by_pieces AS (
     GROUP BY s.scope, s.pieces_count
 ),
 per_period AS (
-    SELECT b.scope, v.period, v.puzzles, v.pieces, v.seconds, b.pieces_count
+    SELECT b.scope, v.period, v.puzzles, v.pieces, v.seconds, v.prev_puzzles, v.prev_pieces, v.prev_seconds, b.pieces_count
     FROM by_pieces b
     CROSS JOIN LATERAL (
         VALUES
-            ('week', b.week_puzzles, b.week_pieces, b.week_seconds),
-            ('month', b.month_puzzles, b.month_pieces, b.month_seconds),
-            ('last_month', b.last_month_puzzles, b.last_month_pieces, b.last_month_seconds),
-            ('all_time', b.all_time_puzzles, b.all_time_pieces, b.all_time_seconds)
-    ) v(period, puzzles, pieces, seconds)
+            ('week', b.week_puzzles, b.week_pieces, b.week_seconds, b.week_prev_puzzles, b.week_prev_pieces, b.week_prev_seconds),
+            ('month', b.month_puzzles, b.month_pieces, b.month_seconds, b.month_prev_puzzles, b.month_prev_pieces, b.month_prev_seconds),
+            ('last_month', b.last_month_puzzles, b.last_month_pieces, b.last_month_seconds, b.last_month_prev_puzzles, b.last_month_prev_pieces, b.last_month_prev_seconds),
+            ('all_time', b.all_time_puzzles, b.all_time_pieces, b.all_time_seconds, NULL, NULL, NULL)
+    ) v(period, puzzles, pieces, seconds, prev_puzzles, prev_pieces, prev_seconds)
 ),
 totals AS (
     SELECT
@@ -458,7 +483,10 @@ totals AS (
         pp.period,
         SUM(pp.puzzles) AS puzzles,
         SUM(pp.pieces) AS pieces,
-        SUM(pp.seconds) AS seconds
+        SUM(pp.seconds) AS seconds,
+        SUM(pp.prev_puzzles) AS prev_puzzles,
+        SUM(pp.prev_pieces) AS prev_pieces,
+        SUM(pp.prev_seconds) AS prev_seconds
     FROM per_period pp
     GROUP BY pp.scope, pp.period
 ),
@@ -549,21 +577,53 @@ people AS (
         COUNT(*) FILTER (WHERE p.user_id IS NOT NULL AND p.registered_at >= :weekStart) AS week_new,
         COUNT(*) FILTER (WHERE p.user_id IS NOT NULL AND p.registered_at >= :monthStart) AS month_new,
         COUNT(*) FILTER (WHERE p.user_id IS NOT NULL AND p.registered_at >= :last_monthStart AND p.registered_at < :last_monthEnd) AS last_month_new,
-        COUNT(*) FILTER (WHERE p.user_id IS NOT NULL) AS all_time_new
+        COUNT(*) FILTER (WHERE p.user_id IS NOT NULL) AS all_time_new,
+        COUNT(*) FILTER (WHERE p.user_id IS NOT NULL AND p.registered_at >= :weekPrevStart AND p.registered_at < :weekStart) AS week_prev_new,
+        COUNT(*) FILTER (WHERE p.user_id IS NOT NULL AND p.registered_at >= :monthPrevStart AND p.registered_at < :monthStart) AS month_prev_new,
+        COUNT(*) FILTER (WHERE p.user_id IS NOT NULL AND p.registered_at >= :last_monthPrevStart AND p.registered_at < :last_monthStart) AS last_month_prev_new
     FROM player p
     LEFT JOIN community_player_stats s ON s.player_id = p.id
     GROUP BY GROUPING SETS ((LOWER(p.country)), ())
 ),
+-- Who was active in the previous windows (the deltas and their privacy floor): a result's tracker and its registered
+-- members, as community_player_stats counts the current windows - only the results of the last 60 days / 2 months
+previous_people AS (
+    SELECT
+        CASE WHEN GROUPING(LOWER(p.country)) = 1 THEN 'world' ELSE LOWER(p.country) END AS scope,
+        COUNT(DISTINCT x.player_id) FILTER (WHERE x.day_at >= :weekPrevStart AND x.day_at < :weekStart) AS week_puzzlers,
+        COUNT(DISTINCT x.player_id) FILTER (WHERE x.day_at >= :monthPrevStart AND x.day_at < :monthStart) AS month_puzzlers,
+        COUNT(DISTINCT x.player_id) FILTER (WHERE x.month_at >= :last_monthPrevStart AND x.month_at < :last_monthStart) AS last_month_puzzlers,
+        COUNT(DISTINCT LOWER(p.country)) FILTER (WHERE x.day_at >= :weekPrevStart AND x.day_at < :weekStart AND {$validCountry}) AS week_countries,
+        COUNT(DISTINCT LOWER(p.country)) FILTER (WHERE x.day_at >= :monthPrevStart AND x.day_at < :monthStart AND {$validCountry}) AS month_countries,
+        COUNT(DISTINCT LOWER(p.country)) FILTER (WHERE x.month_at >= :last_monthPrevStart AND x.month_at < :last_monthStart AND {$validCountry}) AS last_month_countries
+    FROM (
+        SELECT r.tracker_id AS player_id, r.day_at, r.month_at
+        FROM results r
+        WHERE r.is_solve AND r.tracker_id IS NOT NULL
+            AND (r.day_at >= :monthPrevStart OR r.month_at >= :last_monthPrevStart)
+        UNION ALL
+        SELECT (elem ->> 'player_id')::uuid, r.day_at, r.month_at
+        FROM results r
+        JOIN puzzle_solving_time t ON t.id = r.time_id
+        CROSS JOIN LATERAL json_array_elements(t.team -> 'puzzlers') AS elem
+        WHERE r.is_solve AND r.has_team
+            AND elem ->> 'player_id' IS NOT NULL AND elem ->> 'player_id' <> ''
+            AND (r.day_at >= :monthPrevStart OR r.month_at >= :last_monthPrevStart)
+    ) x
+    JOIN player p ON p.id = x.player_id
+    GROUP BY GROUPING SETS ((LOWER(p.country)), ())
+),
 people_per_period AS (
-    SELECT pe.scope, v.period, v.puzzlers, v.countries, v.new_puzzlers
+    SELECT pe.scope, v.period, v.puzzlers, v.countries, v.new_puzzlers, v.prev_puzzlers, v.prev_countries, v.prev_new_puzzlers
     FROM people pe
+    LEFT JOIN previous_people pr ON pr.scope = pe.scope
     CROSS JOIN LATERAL (
         VALUES
-            ('week', pe.week_puzzlers, pe.week_countries, pe.week_new),
-            ('month', pe.month_puzzlers, pe.month_countries, pe.month_new),
-            ('last_month', pe.last_month_puzzlers, pe.last_month_countries, pe.last_month_new),
-            ('all_time', pe.all_time_puzzlers, pe.all_time_countries, pe.all_time_new)
-    ) v(period, puzzlers, countries, new_puzzlers)
+            ('week', pe.week_puzzlers, pe.week_countries, pe.week_new, COALESCE(pr.week_puzzlers, 0), COALESCE(pr.week_countries, 0), pe.week_prev_new),
+            ('month', pe.month_puzzlers, pe.month_countries, pe.month_new, COALESCE(pr.month_puzzlers, 0), COALESCE(pr.month_countries, 0), pe.month_prev_new),
+            ('last_month', pe.last_month_puzzlers, pe.last_month_countries, pe.last_month_new, COALESCE(pr.last_month_puzzlers, 0), COALESCE(pr.last_month_countries, 0), pe.last_month_prev_new),
+            ('all_time', pe.all_time_puzzlers, pe.all_time_countries, pe.all_time_new, NULL, NULL, NULL)
+    ) v(period, puzzlers, countries, new_puzzlers, prev_puzzlers, prev_countries, prev_new_puzzlers)
 )
 SELECT
     sc.scope,
@@ -582,7 +642,14 @@ SELECT
     f.pieces_count,
     f.puzzles,
     r.country_rank,
-    :now::timestamp
+    :now::timestamp,
+    -- The previous window: none for All time; the countries for the world only
+    CASE WHEN w.period <> 'all_time' THEN COALESCE(t.prev_puzzles, 0) END,
+    CASE WHEN w.period <> 'all_time' THEN COALESCE(t.prev_pieces, 0) END,
+    CASE WHEN w.period <> 'all_time' THEN COALESCE(t.prev_seconds, 0) END,
+    CASE WHEN w.period <> 'all_time' THEN COALESCE(pe.prev_puzzlers, 0) END,
+    CASE WHEN w.period <> 'all_time' AND sc.scope = 'world' THEN COALESCE(pe.prev_countries, 0) END,
+    CASE WHEN w.period <> 'all_time' THEN COALESCE(pe.prev_new_puzzlers, 0) END
 FROM scopes sc
 CROSS JOIN windows w
 LEFT JOIN totals t ON t.scope = sc.scope AND t.period = w.period
@@ -606,7 +673,13 @@ ON CONFLICT (scope, period) DO UPDATE SET
     favourite_pieces = EXCLUDED.favourite_pieces,
     favourite_pieces_puzzles = EXCLUDED.favourite_pieces_puzzles,
     country_rank = EXCLUDED.country_rank,
-    computed_at = EXCLUDED.computed_at
+    computed_at = EXCLUDED.computed_at,
+    prev_puzzles = EXCLUDED.prev_puzzles,
+    prev_pieces = EXCLUDED.prev_pieces,
+    prev_seconds = EXCLUDED.prev_seconds,
+    prev_puzzlers = EXCLUDED.prev_puzzlers,
+    prev_countries = EXCLUDED.prev_countries,
+    prev_new_puzzlers = EXCLUDED.prev_new_puzzlers
 SQL;
 
         $written = (int) $this->database->executeStatement($sql, $parameters);

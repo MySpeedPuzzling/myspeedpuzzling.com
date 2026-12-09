@@ -1997,6 +1997,18 @@ players:
       title: "The puzzling world in numbers"
       title_country: "%country% in numbers"
       strip_label: "Numbers %window%"
+      compared:
+        week: "compared with the 7 days before"
+        month: "compared with the 30 days before"
+        last_month: "compared with %month%"
+      previous:
+        week: "the 7 days before"
+        month: "the 30 days before"
+        last_month: "%month%"
+      change:
+        up: "up %change% on %previous%"
+        down: "down %change% on %previous%"
+        same: "the same as %previous%"
       puzzles:
         caption: "{1}puzzle finished|]1,Inf[puzzles finished|{0}puzzles finished"
         sentence: "{1}1 puzzle finished %window%|]1,Inf[%number% puzzles finished %window%|{0}No puzzles finished %window%"

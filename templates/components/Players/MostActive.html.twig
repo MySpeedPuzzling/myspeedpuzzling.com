@@ -32,26 +32,34 @@
             {% else %}
                 <ol class="community-most-active-list" role="list">
                     {% for person in list %}
-                        {%- set chips = [] %}
-                        {%- if option.showsMoments %}
-                            {%- for chip in person.chips %}
-                                {%- if chip.type.value == 'personal_best' %}
-                                    {%- set chips = chips|merge(['players.most_active.chip.personal_best'|trans({'%pieces%': chip.piecesCount})]) %}
-                                {%- elseif chip.type.value == 'puzzles_milestone' %}
-                                    {%- set chips = chips|merge(['players.most_active.chip.puzzles_milestone'|trans({'%puzzles%': chip.value|plain_number})]) %}
-                                {%- elseif chip.type.value == 'pieces_milestone' %}
-                                    {%- set chips = chips|merge(['players.most_active.chip.pieces_milestone'|trans({'%pieces%': chip.compactValue})]) %}
-                                {%- elseif chip.type.value == 'first_result' %}
-                                    {%- set chips = chips|merge(['players.most_active.chip.first_result'|trans]) %}
-                                {%- endif %}
-                            {%- endfor %}
+                        {#- One quiet line, never pills: the most notable moment (person.chips comes most notable first -
+                            PlayerMomentChip::mostNotable()) and "+1" when there is another #}
+                        {%- set note = null %}
+                        {%- set note_icon = null %}
+                        {%- if option.showsMoments and person.chips is not empty %}
+                            {%- set chip = person.chips|first %}
+                            {%- if chip.type.value == 'personal_best' %}
+                                {%- set note = 'players.most_active.chip.personal_best'|trans({'%pieces%': chip.piecesCount}) %}
+                                {%- set note_icon = 'stopwatch' %}
+                            {%- elseif chip.type.value == 'puzzles_milestone' %}
+                                {%- set note = 'players.most_active.chip.puzzles_milestone'|trans({'%puzzles%': chip.value|plain_number}) %}
+                                {%- set note_icon = 'trophy' %}
+                            {%- elseif chip.type.value == 'pieces_milestone' %}
+                                {%- set note = 'players.most_active.chip.pieces_milestone'|trans({'%pieces%': chip.compactValue}) %}
+                                {%- set note_icon = 'trophy' %}
+                            {%- elseif chip.type.value == 'first_result' %}
+                                {%- set note = 'players.most_active.chip.first_result'|trans %}
+                                {%- set note_icon = 'stars' %}
+                            {%- endif %}
                         {%- endif %}
                         <li id="most-active-{{ option.value }}-{{ person.playerId }}">
                             {{ include('players/_person.html.twig', {
                                 player: person,
                                 rank: person.rank,
                                 value: 'players.most_active.value'|trans({'%count%': person.puzzles, '%number%': person.puzzles|plain_number}),
-                                chips: chips,
+                                note: note,
+                                note_icon: note_icon,
+                                note_more: person.chips|length > 1 and note is not null ? '+' ~ (person.chips|length - 1) : null,
                             }, with_context: false) }}
                         </li>
                     {% endfor %}

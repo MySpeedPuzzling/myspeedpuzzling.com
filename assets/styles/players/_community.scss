@@ -398,8 +398,7 @@ a.community-period-option {
         grid-auto-columns: 11rem;
     }
 
-    // Desktop: two full rows (Facts.html.twig sets the column count); with an odd count the headline takes both rows'
-    // first cell, never a hole at the end of the second row
+    // Desktop: a plain grid, the headline two columns wide; Facts.html.twig picks the column count that fills the rows
     @include media-breakpoint-up(lg) {
         grid-auto-flow: row;
         grid-template-columns: repeat(var(--community-fact-columns, 4), minmax(0, 1fr));
@@ -408,22 +407,85 @@ a.community-period-option {
         margin: 0;
         padding: 0;
         overflow: visible;
+    }
+}
 
-        &.is-odd > .community-fact:first-child {
-            grid-row: span 2;
-            justify-content: flex-end;
-            padding: 1.25rem;
+// The headline (puzzles finished) is the widest card at every size - on a phone two of the strip's tracks, so the
+// next card still peeks
+.community-fact-puzzles {
+    grid-column: span 2;
 
-            .community-fact-value {
-                font-size: 2.75rem;
-                letter-spacing: -.02em;
-            }
+    .community-fact-value {
+        font-size: clamp(1.75rem, 9vw, 2.25rem);
+        letter-spacing: -.02em;
 
-            .community-fact-caption {
-                font-size: .9375rem;
-            }
+        @include media-breakpoint-up(lg) {
+            font-size: 2.5rem;
         }
     }
+
+    .community-fact-caption {
+        font-size: .875rem;
+    }
+}
+
+// The change against the previous window: the card's last line, an arrow and the amount - green up, warm down
+.community-fact-delta {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    margin-top: auto;
+    padding-top: .375rem;
+    font-size: .8125rem;
+    font-weight: $font-weight-semibold;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+
+    .bi {
+        margin: 0 .0625rem 0 -.25rem;
+        font-size: 1.125rem;
+        line-height: 1;
+    }
+
+    // >= 4.5:1 on the grey tile and on the headline's tint
+    &.is-up {
+        color: #16714b;
+    }
+
+    &.is-down {
+        color: #9a4622;
+    }
+
+    &.is-same {
+        color: $gray-700;
+    }
+}
+
+.community-fact-delta-same {
+    margin-right: .125rem;
+}
+
+// "In the last 30 days · compared with the 30 days before" - one line while it fits
+.community-window-line {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: .375rem;
+    margin-bottom: .5rem;
+
+    .community-window {
+        margin-bottom: 0;
+    }
+}
+
+// The dot ends the first part, so a wrapped line never starts with it
+.community-window-line .community-window:not(:last-child)::after {
+    content: ' ·';
+}
+
+.community-window-compared {
+    margin: 0;
+    color: $community-muted;
+    font-size: .8125rem;
 }
 
 .community-fact {
@@ -537,24 +599,27 @@ a.community-period-option {
 
 // ---- Most active and People ----------------------------------------------------------------------------------------
 
-// Stacked on phones and tablets, side by side from lg - as two cards of the same height
+// Stacked on phones and tablets, side by side from lg - each as tall as its own content, nothing stretched
 .community-lists {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    align-items: start;
     gap: 2.5rem;
-
-    @include media-breakpoint-up(md) {
-        gap: 1.5rem;
-    }
 
     @include media-breakpoint-up(lg) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem;
     }
 }
 
-.community-most-active,
-.community-people {
-    @include players-section-card;
+// The content cards: the title and the window line stay on the page
+// (ol.: outweighs the list's own reset below)
+ol.community-most-active-list {
+    @include players-content-card;
+}
+
+.community-people-columns {
+    @include players-content-card(1rem 1.25rem .75rem);
 }
 
 .community-most-active-list,
@@ -577,18 +642,18 @@ a.community-period-option {
     }
 }
 
+// Every row as tall as one with a moment line: no jumpy rhythm between rows with and without one
+.community-most-active-list .players-person {
+    min-height: 3.75rem;
+}
+
 // The count is what the list is about - it reads first after the name
 .community-most-active-list .players-person-value {
     color: $gray-800;
     font-weight: $font-weight-medium;
 }
 
-// Moments are news: a warm tint, not another grey pill
-.community-most-active-list .players-person-chip {
-    background: mix($primary, $white, 11%);
-    color: $community-link;
-    font-weight: $font-weight-medium;
-}
+
 
 .community-most-active-empty,
 .community-people-empty,
@@ -672,9 +737,7 @@ a.community-period-option {
     display: flex;
     flex-wrap: wrap;
     gap: .25rem 1.25rem;
-    margin-top: 1rem;
-    padding-top: .5rem;
-    border-top: 1px solid $gray-300;
+    margin-top: .5rem;
     font-size: .875rem;
     font-weight: $font-weight-medium;
 

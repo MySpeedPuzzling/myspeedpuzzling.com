@@ -12,6 +12,7 @@ import io.sentry.SentryEvent
 import io.sentry.SentryLevel
 import io.sentry.SentryOptions
 import io.sentry.android.core.SentryAndroid
+import io.sentry.protocol.Geo
 import io.sentry.protocol.User
 
 /**
@@ -75,6 +76,8 @@ object CrashReporting {
             options.beforeBreadcrumb = SentryOptions.BeforeBreadcrumbCallback { breadcrumb, _ -> ReportScrubbing.breadcrumb(breadcrumb) }
             options.beforeSend = SentryOptions.BeforeSendCallback { event, _ -> ReportScrubbing.event(event) }
         }
+        // Native crashes skip beforeSend: the scope's user already carries the empty geo for them
+        Sentry.setUser(ReportScrubbing.noLocation(null))
         Log.d(TAG, "Started (${environment(BuildConfig.BASE_URL)})")
     }
 
@@ -137,8 +140,15 @@ object ReportScrubbing {
         event.request = null
         event.serverName = null
         event.breadcrumbs = event.breadcrumbs?.mapNotNull { breadcrumb(it) }
-        // The installation id only - never an IP, a name, an e-mail or the account
-        event.user = event.user?.id?.let { id -> User().apply { this.id = id } }
+        // The installation id only - never an IP, a name, an e-mail or the account. An empty geo, because Sentry
+        // otherwise looks the city up from the connection's IP even with IP storage off (checked 2026-12-09)
+        event.user = noLocation(event.user?.id)
         return event
+    }
+
+    /** A user with only the installation id (null: the SDK fills it in) and an empty geo, so Sentry never adds a location */
+    fun noLocation(id: String?): User = User().apply {
+        this.id = id
+        geo = Geo()
     }
 }

@@ -11,6 +11,7 @@ import io.sentry.protocol.SentryThread
 import io.sentry.protocol.User
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,6 +79,9 @@ class ReportScrubbingTest {
         // What stays: the installation id, the words, the path templates
         assertEquals("installation-id-1", scrubbed.user?.id)
         assertNull(scrubbed.user?.ipAddress)
+        // An empty geo: Sentry adds no location of its own
+        assertEquals(0, listOfNotNull(scrubbed.user?.geo?.city, scrubbed.user?.geo?.countryCode, scrubbed.user?.geo?.region).size)
+        assertNotNull(scrubbed.user?.geo)
         assertTrue(json, json.contains("/native/browser/t/:id"))
         assertEquals("failed at /en/sign-in and /en/sign-in", scrubbed.exceptions?.first()?.value)
         assertEquals("message /native/browser/t/:id and /en/sign-in", scrubbed.message?.message)
@@ -98,6 +102,7 @@ class ReportScrubbingTest {
 
     @Test
     fun noUserStaysNoUser() {
-        assertNull(ReportScrubbing.event(SentryEvent()).user)
+        assertNull(ReportScrubbing.event(SentryEvent()).user?.id)
+        assertNotNull(ReportScrubbing.event(SentryEvent()).user?.geo)
     }
 }

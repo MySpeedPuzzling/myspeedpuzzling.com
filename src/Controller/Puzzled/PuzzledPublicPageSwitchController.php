@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Controller\Puzzled;
 
 use SpeedPuzzling\Web\Exceptions\PrivateOwnerMustConfirmPuzzledPublicPage;
 use SpeedPuzzling\Web\Message\ChangePuzzledPublicPage;
+use SpeedPuzzling\Web\Query\GetYearRecap;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardUrls;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledStoryAvailability;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -26,8 +28,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * gets a 404, a guest too (a POST has nothing to sign in for).
  *
  * A stateless-CSRF POST (`enabled`, `privateOwnerConfirmed`). The story page has no Turbo, so its Stimulus controller
- * sends it with `Accept: application/json` and gets `{"open": bool, "url": null|string}` (the public URL for Copy link
- * once open), 409 `{"confirm": true}` when a private owner has not confirmed the warning yet, 422 for a bad token -
+ * sends it with `Accept: application/json` and gets `{"open": bool, "url": null|string, "cards": {style: Story card
+ * URL}}` (the public URL for Copy link once open; the owner's card URLs as they are now - a private owner's card shows
+ * their name while the page is open and `#CODE` otherwise, so the switch changes every card version and the URLs the
+ * share step holds would be 404s), 409 `{"confirm": true}` when a private owner has not confirmed the warning yet, 422 for a bad token -
  * the story keeps its place. Without JavaScript: a 303 back to the story.
  */
 final class PuzzledPublicPageSwitchController extends AbstractController
@@ -40,6 +44,8 @@ final class PuzzledPublicPageSwitchController extends AbstractController
         readonly private PuzzledStoryAvailability $puzzledStoryAvailability,
         readonly private EnsureYearRecap $ensureYearRecap,
         readonly private MessageBusInterface $messageBus,
+        readonly private GetYearRecap $getYearRecap,
+        readonly private PuzzledCardUrls $puzzledCardUrls,
     ) {
     }
 
@@ -86,9 +92,13 @@ final class PuzzledPublicPageSwitchController extends AbstractController
             return $this->back();
         }
 
+        $recap = $this->getYearRecap->forOwner($viewer->playerId, PuzzledStoryController::YEAR);
+        $cards = $recap === null ? null : $this->puzzledCardUrls->forOwner($recap, $viewer, $request->getLocale());
+
         return self::answer([
             'open' => $enabled,
             'url' => $enabled ? $this->generateUrl('puzzled_public', ['code' => $viewer->code], UrlGeneratorInterface::ABSOLUTE_URL) : null,
+            'cards' => $cards === null ? [] : array_map(static fn (array $urls): string => $urls['story'], $cards['styles']),
         ]);
     }
 

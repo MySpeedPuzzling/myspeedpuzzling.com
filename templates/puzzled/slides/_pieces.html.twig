@@ -3,7 +3,7 @@
    comes at once. #}
 {%- import 'puzzled/_macros.html.twig' as pz -%}
 {%- set reveal -%}
-    <p class="pz-k" data-puzzled-guess-target="message"{% if plan.guess is not null %} aria-live="polite" tabindex="-1"{% endif %}>{{ 'puzzled.story.pieces.placed'|trans }}</p>
+    <p class="pz-k" data-puzzled-guess-target="message"{% if plan.guess is not null %} aria-live="polite" tabindex="-1"{% endif %}>{{ (voice ~ 'pieces.placed')|trans({'%player%': ownerName}) }}</p>
     {{ pz.count(recap.pieces, 'pz-big' ~ (recap.pieces >= 1000000 ? ' pz-big--long')) }}
     <p class="pz-mid">{{ 'puzzled.story.pieces.unit'|trans({'%count%': recap.pieces}) }}</p>
     {%- if plan.squareMetres >= 1 -%}
@@ -14,13 +14,13 @@
 {%- if plan.guess is not null -%}
     <div class="pz-ask">
         <p class="pz-k pz-quiz">{{ 'puzzled.story.pieces.quiz'|trans }}</p>
-        <p class="pz-mid">{{ 'puzzled.story.pieces.question'|trans({'%year%': year}) }}</p>
+        <p class="pz-mid">{{ (voice ~ 'pieces.question')|trans({'%year%': year, '%player%': ownerName}) }}</p>
         {#- The instruction BEFORE the answers, at body size (Jan 2026-12-09: at the bottom in small print nobody saw it
             was a game) -#}
         <p class="pz-t pz-ask-hint">{{ 'puzzled.story.pieces.tap'|trans }}</p>
-        <div class="pz-opts" role="group" aria-label="{{ 'puzzled.story.pieces.question'|trans({'%year%': year}) }}">
+        <div class="pz-opts" role="group" aria-label="{{ (voice ~ 'pieces.question')|trans({'%year%': year, '%player%': ownerName}) }}">
             {%- for option in plan.guess -%}
-                <button type="button" data-puzzled-guess-target="option" data-action="puzzled-guess#answer" data-correct="{{ option.correct ? '1' : '0' }}" data-message="{{ ('puzzled.story.pieces.feedback.' ~ option.feedback)|trans }}">{{ 'puzzled.story.pieces.about'|trans({'%pieces%': option.pieces|format_number}) }}</button>
+                <button type="button" data-puzzled-guess-target="option" data-action="puzzled-guess#answer" data-correct="{{ option.correct ? '1' : '0' }}" data-message="{{ (voice ~ 'pieces.feedback.' ~ option.feedback)|trans({'%player%': ownerName}) }}">{{ 'puzzled.story.pieces.about'|trans({'%pieces%': option.pieces|format_number}) }}</button>
             {%- endfor -%}
         </div>
     </div>

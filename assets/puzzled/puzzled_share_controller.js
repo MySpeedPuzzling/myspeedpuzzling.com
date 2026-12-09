@@ -25,7 +25,8 @@ import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
  *   Copy link copies the public page's address while it is open, else the site's address only: the story's URL is
  *   personal.
  * - The public page switch (the owner's only - docs/features/puzzled-2026.md "The public page"): sent by fetch to
- *   PuzzledPublicPageSwitchController (the story has no Turbo and keeps its place), answered with the page's address.
+ *   PuzzledPublicPageSwitchController (the story has no Turbo and keeps its place), answered with the page's address
+ *   and the card URLs as they are now (applyCards(): a private owner's card shows their name only while it is open).
  *   A private owner turning it on first sees the warning step inside the slide (a 409 shows it too) and confirms it
  *   there; a failure puts the switch back and says so.
  */
@@ -482,6 +483,7 @@ export default class PuzzledShareController extends Controller {
 
             const answer = await response.json();
             this.applyPublic(answer.open === true, typeof answer.url === 'string' ? answer.url : '');
+            this.applyCards(answer.cards);
         } catch {
             this.applyPublic(!enabled, this.publicUrlValue);
             this.say(this.publicFailedValue);
@@ -498,6 +500,51 @@ export default class PuzzledShareController extends Controller {
         if (this.hasPublicLineTarget) {
             this.publicLineTarget.textContent = open ? this.publicLineTarget.dataset.on : this.publicLineTarget.dataset.off;
         }
+    }
+
+    /**
+     * The card URLs after the switch (style => Story URL): a private owner's card shows their name only while the page
+     * is open, so the switch gives every card a new version - the old URLs are 404s now. The chips, the buttons and the
+     * preview take the new ones (the preview cross-fades to the new card), and the other styles are fetched again.
+     */
+    applyCards(cards) {
+        if (cards === null || typeof cards !== 'object' || !this.hasStylesTarget) {
+            return;
+        }
+
+        let changed = false;
+
+        this.stylesTarget.querySelectorAll('input[data-story-url]').forEach((input) => {
+            const url = cards[input.value];
+
+            if (typeof url === 'string' && url !== '' && url !== input.dataset.storyUrl) {
+                input.dataset.storyUrl = url;
+                changed = true;
+            }
+        });
+
+        if (!changed) {
+            return;
+        }
+
+        const checked = this.stylesTarget.querySelector('input:checked') ?? this.stylesTarget.querySelector('input[data-story-url]');
+        const url = checked?.dataset.storyUrl;
+
+        if (!url || url === this.imageUrlValue) {
+            return;
+        }
+
+        this.imageUrlValue = url;
+
+        if (this.hasSaveTarget) {
+            this.saveTarget.href = url;
+        }
+
+        this.file = null;
+        this.blob = null;
+        this.loading = null;
+        this.swapPreview(url, checked.dataset.previewAlt ?? '');
+        this.prefetch().then(() => this.warmOthers(), () => {});
     }
 
     prefetch() {

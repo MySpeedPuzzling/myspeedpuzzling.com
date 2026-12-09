@@ -1,7 +1,7 @@
 {# A year of one puzzle: gently, that one puzzle - its picture, its pieces, its day when known #}
 {%- import 'puzzled/_macros.html.twig' as pz -%}
 {%- set puzzle = recap.covers|first ?: (recap.first.puzzle ?? recap.biggest) -%}
-<p class="pz-k pz-pop">{{ 'puzzled.story.single.kicker'|trans({'%year%': year}) }}</p>
+<p class="pz-k pz-pop">{{ (voice ~ 'single.kicker')|trans({'%year%': year, '%player%': ownerName}) }}</p>
 <p class="pz-mid pz-pop" style="--d:.1s">{{ 'puzzled.story.single.title'|trans }}</p>
 <div class="pz-fill">{{ pz.cover(puzzle, 'puzzle_medium', 'pz-single-cover', eager, puzzle.name ?? '') }}</div>
 {%- if puzzle is not null -%}

@@ -110,7 +110,7 @@ fact without data is left out, never stored empty.
 | `themes` | up to 6 `{tag, puzzles}` (`puzzle_tag`, never uncertain) |
 | `speed` | `{pieces, puzzleId, seconds, date, precision, previousBest, isNewBest}` |
 | `streak` | `{days, from, to}` - left out when the player opted out of streaks |
-| `habits` | the nine habit ratios (5+ solves only) |
+| `habits` | the eight habit ratios (5+ solves only; until `RecapFacts::VERSION` 5 also `perfectionist`) |
 | `habitCounts` | per habit `{count, of}` - the numbers behind each ratio as the player knows them (5+ solves only; `YearRecapPersonResults::sqlHabitCounts()`, the same expressions as the ratios): solves showing the habit / solves it is a share of (weekender: the solves that know their day, zen: the non-imported ones, else every solve); explorer: brands / solves, steady: active months / 12 |
 
 Community (`GetYearRecapCommunityFacts::forYear()`): `version`, `year`, `totals` (`puzzlers`, `solves`, `pieces`),
@@ -134,7 +134,7 @@ read** - a co-puzzler blocked or gone private later disappears at once:
 
 ## Personality
 
-Only for 5+ solves (`PuzzledTier::FULL_FROM_SOLVES`). `PersonalityCalculator::pick()`: each of the nine habit ratios
+Only for 5+ solves (`PuzzledTier::FULL_FROM_SOLVES`). `PersonalityCalculator::pick()`: each of the eight habit ratios
 (`YearRecapPersonResults::sqlHabits()`, rounded to `HABIT_SCALE` decimals in SQL so stored and community values are
 equal after the JSON round trip) is ranked against the community's distribution of that habit - Postgres'
 `percent_rank()` over everybody with 5+ solves, reproduced exactly by `RankDistribution` (never above 1, also for a
@@ -144,7 +144,6 @@ does not have at all ranks 0 for `event_regular`, `team_player`, `marathoner`, `
 
 | Key (case order) | Name (en) | Habit |
 |---|---|---|
-| `perfectionist` | The Polisher | share of solves that were not a first try |
 | `weekender` | The Weekend Puzzler | share on Saturday/Sunday (exact days only) |
 | `explorer` | The Explorer | distinct brands per √solves |
 | `event_regular` | The Event Regular | share at an event (edition, one-time event or series pick) |
@@ -154,7 +153,14 @@ does not have at all ranks 0 for `event_regular`, `team_player`, `marathoner`, `
 | `steady` | The Metronome | active months |
 | `marathoner` | The Marathoner | share of 1000+ pieces |
 
-Never reorder the cases; a new one goes at the end. The same calculator gives "about 1 in N puzzlers got this one
+Never reorder the cases; a new one goes at the end.
+
+**The Polisher dropped** (`perfectionist`, "share of solves that were not a first try", Jan 2026-12-09): it rested on
+the "1st try" box, which many players never tick, so it mislabelled them. The case was first in the enum; it is gone
+(nothing turns a stored value back into the enum - the pick is computed on read), the others keep their order. Its
+habit, counts, texts and icon are gone with it and `RecapFacts::VERSION` went to 5. An older payload or snapshot still
+carrying `perfectionist` reads safely until it is recomputed: its habit is never asked for and "1 in N" sums only
+today's personalities (`GetYearRecap::oneIn()`). The same calculator gives "about 1 in N puzzlers got this one
 too" (`personalities`). `PersonalityParityTest` pins it against SQL `percent_rank()`. **"More puzzles than about N %"**
 (community slide): from `solveCounts`, only from 50 % (capped at 99), never with the ranking opt-out.
 
@@ -167,7 +173,6 @@ line. Texts `puzzled.personality.<key>.reason` (`%count%` plural, `%total%`, wee
 
 | Key | Reason (en) |
 |---|---|
-| `perfectionist` | 64 of your 120 puzzles were repeats, not a 1st try (the "1st try" box left unticked) |
 | `weekender` | 68% of your puzzles were on a Saturday or Sunday (a percent: its base is the solves that know their day) |
 | `explorer` | Puzzles from 14 different brands |
 | `event_regular` | 12 of your 40 puzzles were at events |
@@ -190,7 +195,6 @@ weekender (a percent) and zen / explorer / steady (a count only).
 
 | Key | Card (en) |
 |---|---|
-| `perfectionist` | 34 of 120 puzzles done again, not a 1st try |
 | `weekender` | 68% of puzzles at the weekend |
 | `explorer` | Puzzles from 14 different brands |
 | `event_regular` | 12 of 40 puzzles at events |
@@ -378,7 +382,7 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   scaled up past their source; on the right a 580 px column: the name (two lines before it shrinks, never under
   34 px - large text on every style), "Puzzled 2026", the identity row (a 96 px disc; the kicker and a personality's
   name one line in every locale, `OG_ONE_LINE_MIN` 34 px, a tier's line two; the full tier's why line 32 px, one
-  line while it fits at 30 px, else two lines - the longest, fr perfectionist with 4-digit figures, takes 30 px) and the site - no text under 30 px
+  line while it fits at 30 px, else two lines - the longest with 4-digit figures takes 30 px) and the site - no text under 30 px
   (`OG_MIN_TEXT`). The public page's link preview (`og:image`, `twitter:image`).
 - **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a card without any cover is a
   pattern of tints - brand coral, indigo and pale ones, on Colour white, navy, indigo and soft pink (never coral on
@@ -393,8 +397,10 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   at thumbnail size; Japanese "約N" with the label "計測時間"); under an hour
   minutes; none at
   all: puzzling days. A personality **without an icon file** gets the puzzle icon.
-- **Names** follow the owner's own privacy, never the viewer's: a private profile's card carries `#CODE`. Texts shrink
-  to fit, a name is then shortened at a word boundary. No co-puzzler, event or anybody else's time is on a card.
+- **Names** follow the owner's own choices, never the viewer's: a private profile's card carries `#CODE` - unless
+  the owner opened the public page past the private-profile warning (`YearRecap::$publicPageOpen`, Jan 2026-12-09:
+  the page shows the name anyway), then the name; turned off, `#CODE` again. Texts shrink to fit, a name is then
+  shortened at a word boundary. No co-puzzler, event or anybody else's time is on a card.
 - **Fonts** (`PuzzledCardFonts`): Rubik, then a committed **Noto Sans JP subset** (`assets/fonts/NotoSansJP/`, OFL;
   Bold with Jōyō + Jinmeiyō kanji for names, Regular with Jōyō for labels - how it was cut: its README), then the
   image's Droid Sans Fallback when present. Picked by each font's `cmap`, by the letters, never the locale; a
@@ -413,9 +419,11 @@ The apps' `share` bridge downloads the image **without the WebView's cookies** (
 - only the owner gets URLs: `puzzled_card_urls(owner, recap, preview, publicPage)` (`PuzzledCardTwigExtension` →
   `PuzzledCardUrls`) is null unless the owner is the signed-in viewer - or, with `preview`, the viewer is an admin (the
   `?as=` preview's read-only share step, Jan 2026-12-09) - or, with `publicPage`, the owner's public page is open to
-  this viewer (`PuzzledFeature::isPublicPageOpenTo()`): the visitor's last slide and the og meta. A card URL stays
-  valid after the owner turns the page off - it is the same signed URL the owner shares anyway, and it dies with the
-  next card version.
+  this viewer (`PuzzledFeature::isPublicPageOpenTo()`): the visitor's last slide and the og meta. A public owner's
+  card URL stays valid after they turn the page off - the same signed URL they share anyway, it dies with the next
+  card version. A private owner's card carries the name only while the page is open, so turning it on or off is a new
+  card version both ways: the old URL is a 404 (the named card never outlives the open page), and the switch's answer
+  hands the share step the new URLs (`cards`, `applyCards()` in `puzzled_share_controller.js`).
 
 Per request: signature → owner → `isCardServedTo()` = `isOwnCardServed()` (dark: a non-admin's card 404s even when
 signed) or an admin's session (the preview; `private, no-store` while dark, so no cache keeps it) → recap → facts
@@ -468,11 +476,13 @@ Jan saw the Close button cut off and a picker without a picture): the title, the
   PNG); Copy link copies the owner's **public page** once it is open, else the **site's address only** (the story's URL
   is personal).
 - **Public page switch** under the buttons ("The public page"): a row "Public page" with a line saying what it means
-  and a switch (`role="switch"`, ≥ 44 px), off by default. Without JavaScript a form with a button.
+  and a switch (`role="switch"`, ≥ 44 px), off by default. Without JavaScript a form with a button. Its JSON answer
+  carries the card URLs as they are after the switch (a private owner's card changes with it - "Signed URLs"); the
+  chips, buttons and preview take them.
 
 ## Personality icons
 
-The nine personalities show the **approved achievement-badge icons** of the same meaning (Jan 2026-12-09: the first,
+The eight personalities show the **approved achievement-badge icons** of the same meaning (Jan 2026-12-09: the first,
 hand-drawn emblems read as generic icon-pack art, so the year in review speaks the badges' MSP style instead).
 `tools/puzzled-art/personality_icons.py` copies `tools/badge-art/icons/svg/<icon>-msp.svg` (MSP coral colourway) to
 `public/img/puzzled/personality/<key>.{svg,png,webp}` - SVG for the story, PNG 1024 for the share cards, WebP 512.
@@ -480,7 +490,6 @@ The files are the icon only; the story and the cards draw it on a white disc.
 
 | key | name (en) | badge icon |
 |---|---|---|
-| perfectionist | The Polisher | muscle-memory (the loop arrow) |
 | weekender | The Weekend Puzzler | weekend-puzzler (the sofa) |
 | explorer | The Explorer | brand-explorer (the brand tag) |
 | event_regular | The Event Regular | competitor (the trophy) |
@@ -546,7 +555,8 @@ Personality names in cs/de/es/fr use the generic masculine, like the site's badg
 
 ## Privacy guarantees
 
-- Payloads are ids and numbers, resolved per viewer by `GetYearRecap`; cards follow the owner's own privacy.
+- Payloads are ids and numbers, resolved per viewer by `GetYearRecap`; cards follow the owner's own privacy (a
+  private owner's name only while their public page is open).
 - Never shown: custom field values, copy photos (the story shows the puzzles' own pictures), the year of birth, the
   time zone, members-only numbers, suspicious times, anybody else's time.
 - **Canary tests** with a Puzzled case: `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`,
@@ -562,7 +572,7 @@ Personality names in cs/de/es/fr use the generic masculine, like the site's badg
 Jan 2026-12-09: a player may open their whole story to anybody with the link - opt-in, per player, off by default.
 
 - **The switch** is on the owner's own share step (never in an admin's preview): `puzzled_public_switch` (POST, CSRF,
-  sent by `fetch` with a JSON answer `{open, url}`, a 303 back to the story without JavaScript) dispatches
+  sent by `fetch` with a JSON answer `{open, url, cards}`, a 303 back to the story without JavaScript) dispatches
   `ChangePuzzledPublicPage` → `ChangePuzzledPublicPageHandler` (the controller decides nothing). Off → the page is a
   404 at once. Turned on, Copy link copies the page's URL (`/{locale}/puzzled/2026/{code}`), the line says "Anyone
   with the link can watch your Puzzled 2026"; off it says "Off - only you can watch your Puzzled 2026".
@@ -576,12 +586,12 @@ Jan 2026-12-09: a player may open their whole story to anybody with the link - o
 - **The page** `puzzled_public` `GET /{_locale}/puzzled/2026/{code}` (code case-insensitive) renders the same story
   (`PuzzledStoryPage`, mode `PuzzledStoryMode::PublicPage`): the guess and the last piece stay playable, a bar "The
   year of NAME" (`player_display_name()`), the last slide in the third person ("That was the 2026 of NAME - and
-  what did your year look like?"); the intro keeps its "NAME, this was your Puzzled 2026". Never the owner's share buttons, chips or switch. The last slide shows
+  what did your year look like?"); every other slide speaks **about the owner by name** ("Voice of the public page"
+  below). Never the owner's share buttons, chips or switch. The last slide shows
   the owner's default Story card (the signed JPEG, read-only), then **"See your own Puzzled 2026"** (`puzzled_story`:
   a guest goes through the sign-in and back; shown also to a signed-in viewer with a story) or "Discover
   MySpeedPuzzling" (a signed-in viewer without a solve this year), and Watch again. Close leads to the homepage; the
-  desktop QR code to the public page. Other slides keep their second-person wording ("You puzzled with friends") -
-  read under the bar as addressed to the owner.
+  desktop QR code to the public page.
 - **Gate, one 404 for every refusal**, decided before anything says whether the code exists: `isPublicPageVisible()`
   (dark: admins only - and they see only opted-in pages here; anybody else's story only through `?as=`); then
   `GetPuzzledPublicPage::byCode()` with the viewer → `isPublicPageOpenTo()` = opted in (+ confirmed when private) and
@@ -601,12 +611,63 @@ Jan 2026-12-09: a player may open their whole story to anybody with the link - o
   viewer.
 - **The colour mosaic** is served to whoever may watch the opened page (`PuzzledMosaicController` asks
   `isPublicPageOpenTo()` after `isMosaicServedTo()`).
-- **Known gap:** the cards follow the owner's own privacy (`PuzzledCardFacts`), so a private owner's og/Story card
-  shows `#CODE` while the page shows the name.
+- **The cards carry the name the page shows** (Jan 2026-12-09): a private owner's og/Story card is `#CODE`, but the
+  name while the page is open (turned on + confirmed, `YearRecap::$publicPageOpen` in `PuzzledCardFacts::of()`); the
+  name is in the card's version hash, so the switch changes every card URL both ways ("Signed URLs").
 - **Apps:** `puzzled_public` is in `FULL_SCREEN_STORY_ROUTES` (the full-screen modal like the story). It is not in the
   apps' universal links (`NativeAppLinks`), so a shared link opens in the browser.
 - Tests: `PuzzledPublicPageTest`, `ChangePuzzledPublicPageHandlerTest`, `PuzzledGateTest` (both routes), the six
   canaries' public-page cases, `BlocklistQueryCoverageTest` (`GetPuzzledPublicPage` allow-listed).
+
+### Voice of the public page
+
+Jan 2026-12-09: a visitor read "You puzzled with friends" as said to them. On the public page every text that says
+"you"/"your" to the owner - in any of the six languages - is said **about the owner by name** (or neutrally) instead.
+`story.html.twig` sets `voice` (`puzzled.story.` for the owner and an admin's `?as=` preview, `puzzled.visitor.` on the
+public page) and `ownerName` (`player_display_name()`, escaped like every `|trans` - never `|raw`); the slides ask
+`(voice ~ '<slide>.<key>')|trans({'%player%': ownerName, …})`. `puzzled.visitor.*` mirrors the story's paths for the
+keys that need it (a key some language needs exists in all six, e.g. cs `together.most_often` "po tvém boku"). The
+personality's line is the share card's (`puzzled.card.line.<key>`, already written for whoever sees it), its why
+`puzzled.visitor.reason.<key>` (cs "z celkových 40" - "z/ze" never depends on the number). Texts that address the
+person tapping stay as they are ("Tap to start", "Take a guess!", the drag hint, "And what did your year look like?").
+The admin's preview keeps the owner's own wording - it shows the story as the owner sees it. Not reached on a public
+page and left alone: `intro.kicker_community`, the `invite` slide (no story without a solve).
+
+Names: no gendered form for the owner (we do not know it) - cs "hráče %player%" (the site's generic masculine, as the
+bar "Rok hráče X") or "%player%: …", present tense ("%player% má na kontě", never "poskládal(a)"); fr passive or
+"a posé" (avoir, no agreement); es/fr possessives agree with the thing ("su historia", "son histoire").
+
+| Key (`puzzled.visitor.`) | Owner (en) | Visitor (en) |
+|---|---|---|
+| `intro.kicker` | NAME, this was your [Puzzled 2026] | This was NAME's [Puzzled 2026] |
+| `pieces.question` | How many puzzle pieces did you put together in 2026? | How many puzzle pieces did NAME put together in 2026? |
+| `pieces.placed`, `pieces.feedback.*` | (Spot on! / Even more! / A bit fewer!) You put together | (…) NAME put together |
+| `hours.days`, `hours.days_only` | That is 2 days and 3 hours, if you had done it all in one go. | All in one go, that would be 2 days and 3 hours. |
+| `calendar.kicker` | Your 2026, month by month | NAME's 2026, month by month |
+| `calendar.best_month` | May was your busiest month. | May was the busiest month. |
+| `colours.kicker` | Your year in colour | NAME's year in colour |
+| `colours.caption` | Every puzzle of your year, sorted by colour. | Every puzzle of the year, sorted by colour. |
+| `first_last.title` | Your first and last puzzle of the year | NAME's first and last puzzle of the year |
+| `first_last.still_time` | There's still time to change the last one. | The year is not over yet - the last one may still change. |
+| `biggest.kicker` | Your biggest one | NAME's biggest one |
+| `speed.kicker` | Your fastest 500-piece puzzle | NAME's fastest 500-piece puzzle |
+| `speed.new_best` | A new personal best. Your best before was … | A new personal best. The best before was … |
+| `speed.first_best` | Your first 500-piece time, and already your personal best. | The first 500-piece time, and already a personal best. |
+| `speed.waiting` | Your best ever, …, is still waiting to be beaten. | The best ever, …, is still waiting to be beaten. |
+| `together.title` | You puzzled with friends this year | NAME puzzled with friends this year |
+| `together.most_often(_one)` | Most often with … (cs "po tvém boku") | the same (cs "Nejčastěji spolu u puzzlí: …") |
+| `last_piece.title` | Place it to find your puzzle personality | Place it to find NAME's puzzle personality |
+| `last_piece.personality` | Your puzzle personality | NAME's puzzle personality |
+| `last_piece.what` | Picked from your year: the habit where you stood out most among puzzlers. | Picked from NAME's year: the habit that stood out most among puzzlers. |
+| (`puzzled.card.line.<key>`) | You go for the big ones. | Going for the big ones |
+| `reason.<key>` | 12 of your 40 puzzles were at events | 12 of 40 puzzles were at events |
+| `see_you.text` | Every puzzle you add … into your 2027 story. | Every puzzle NAME adds … into the 2027 story. |
+| `single.kicker` | In 2026 you finished | In 2026, NAME finished |
+| `community.kicker` | You and 1,234 puzzlers placed | NAME and 1,234 puzzlers placed |
+| `community.percentile` | You finished more puzzles than about 80% of them. | NAME finished more puzzles than about 80% of them. |
+
+`PuzzledPublicPageTest::testThePublicPageSpeaksAboutTheOwnerNeverToYou` reads every slide but the last (and the guess's
+answers) for "you"/"your", and the owner's own story for its own wording.
 
 ## Computing recaps from the console
 

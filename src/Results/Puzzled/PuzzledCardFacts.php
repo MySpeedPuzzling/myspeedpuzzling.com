@@ -11,9 +11,13 @@ use SpeedPuzzling\Web\Value\PuzzledTier;
 
 /**
  * Everything a "Puzzled" share card draws (PuzzledCardRenderer), and nothing else - so its hash is the card's version
- * (PuzzledCards::versionOf()). Built from the owner's recap and profile. The name follows the owner's OWN privacy
- * setting, never who looks (a cookieless share download has no viewer): a private profile's card carries `#CODE`,
- * like the result and level share cards. No co-puzzler, event or time of anybody else is on a card.
+ * (PuzzledCards::versionOf()). Built from the owner's recap and profile. The name follows the OWNER's choices, never
+ * who looks (a cookieless share download has no viewer): a private profile's card carries `#CODE`, like the result and
+ * level share cards - unless the owner opened their public page past the private-profile warning
+ * (YearRecap::$publicPageOpen: turned on AND confirmed while private, Jan 2026-12-09), where the page shows their name
+ * anyway; turned off, the card is `#CODE` again. The name is in the version hash, so either switch is a new card URL
+ * and the old one a 404 (PuzzledCardController rebuilds the facts on every request). No co-puzzler, event or time of
+ * anybody else is on a card.
  */
 readonly final class PuzzledCardFacts
 {
@@ -48,7 +52,7 @@ readonly final class PuzzledCardFacts
 
     public static function of(YearRecap $recap, PlayerProfile $owner): self
     {
-        $name = $owner->isPrivateProfile
+        $name = $owner->isPrivateProfile && $recap->publicPageOpen === false
             ? PlayerDisplayName::code($owner->code)
             : PlayerDisplayName::of($owner->playerName, $owner->code);
 

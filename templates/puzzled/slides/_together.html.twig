@@ -14,7 +14,7 @@
 {%- set colours = ['#ffffff', '#fe696a', '#42d697', '#a3a7ff', '#ff8a5b'] -%}
 <p class="pz-k pz-pop">{{ (people is not empty ? 'puzzled.story.together.kicker' : 'puzzled.story.together.kicker_places')|trans }}</p>
 {%- if people is not empty -%}
-    <p class="pz-mid pz-mid--small pz-pop" style="--d:.1s">{{ 'puzzled.story.together.title'|trans({'%count%': people|length}) }}</p>
+    <p class="pz-mid pz-mid--small pz-pop" style="--d:.1s">{{ (voice ~ 'together.title')|trans({'%count%': people|length, '%player%': ownerName}) }}</p>
     <div class="pz-avs" aria-hidden="true">
         {%- for name in names -%}
             {#- Their own picture when they have one (a masked person has none - GetYearRecap), else the first letter -#}
@@ -32,7 +32,7 @@
     </div>
     <p class="pz-t pz-pop" style="--d:.6s">
         {%- if names is empty -%}
-            {{ 'puzzled.story.together.most_often_one'|trans({'%first%': 'puzzled.story.together.puzzlers'|trans({'%count%': masked})}) }}
+            {{ (voice ~ 'together.most_often_one')|trans({'%first%': 'puzzled.story.together.puzzlers'|trans({'%count%': masked})}) }}
         {%- else -%}
             {%- set others = names|slice(1)|join('puzzled.story.together.separator'|trans) -%}
             {%- if masked > 0 -%}
@@ -40,9 +40,9 @@
                 {%- set others = others == '' ? more : 'puzzled.story.together.names_and_more'|trans({'%names%': others, '%more%': more}) -%}
             {%- endif -%}
             {%- if others == '' -%}
-                {{ 'puzzled.story.together.most_often_one'|trans({'%first%': names[0]}) }}
+                {{ (voice ~ 'together.most_often_one')|trans({'%first%': names[0]}) }}
             {%- else -%}
-                {{ 'puzzled.story.together.most_often'|trans({'%first%': names[0], '%others%': others}) }}
+                {{ (voice ~ 'together.most_often')|trans({'%first%': names[0], '%others%': others}) }}
             {%- endif -%}
         {%- endif -%}
     </p>

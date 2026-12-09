@@ -188,7 +188,9 @@ final class GetYearRecapFactsTest extends KernelTestCase
         $facts = $this->query->forPlayer($playerId, self::YEAR);
 
         self::assertSame(6, YearRecapSeeding::at($facts, 'counts', 'solves'));
-        self::assertSame(['count' => 5, 'of' => 6], YearRecapSeeding::at($facts, 'habitCounts', 'perfectionist'));
+        // The Polisher was dropped (2026-12-09): no habit, no count of it any more
+        self::assertNull(YearRecapSeeding::at($facts, 'habitCounts', 'perfectionist'));
+        self::assertNull(YearRecapSeeding::at($facts, 'habits', 'perfectionist'));
         self::assertSame(['count' => 2, 'of' => 5], YearRecapSeeding::at($facts, 'habitCounts', 'weekender'));
         self::assertSame(['count' => YearRecapSeeding::at($facts, 'counts', 'brands'), 'of' => 6], YearRecapSeeding::at($facts, 'habitCounts', 'explorer'));
         self::assertSame(['count' => 2, 'of' => 6], YearRecapSeeding::at($facts, 'habitCounts', 'event_regular'));
@@ -199,7 +201,7 @@ final class GetYearRecapFactsTest extends KernelTestCase
         self::assertSame(['count' => 2, 'of' => 6], YearRecapSeeding::at($facts, 'habitCounts', 'marathoner'));
 
         // Every share's ratio is its count / of - the reason never disagrees with what it was ranked by
-        foreach (['perfectionist', 'weekender', 'event_regular', 'no_peeking', 'team_player', 'zen', 'marathoner'] as $habit) {
+        foreach (['weekender', 'event_regular', 'no_peeking', 'team_player', 'zen', 'marathoner'] as $habit) {
             self::assertSame(
                 round(self::int(YearRecapSeeding::at($facts, 'habitCounts', $habit, 'count')) / self::int(YearRecapSeeding::at($facts, 'habitCounts', $habit, 'of')), 6),
                 YearRecapSeeding::at($facts, 'habits', $habit),

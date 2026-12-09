@@ -11,9 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / "tools/badge-art/icons/svg"
 OUT = ROOT / "public/img/puzzled/personality"
 
-# personality key -> badge icon (same meaning)
+# personality key -> badge icon (same meaning); "perfectionist" (The Polisher, muscle-memory) was dropped on 2026-12-09
 ICONS = {
-    "perfectionist": "muscle-memory",    # The Polisher: back to the same puzzle again -> the loop arrow
     "weekender": "weekend-puzzler",      # the sofa
     "explorer": "brand-explorer",        # many brands -> the brand tag
     "event_regular": "competitor",       # the trophy

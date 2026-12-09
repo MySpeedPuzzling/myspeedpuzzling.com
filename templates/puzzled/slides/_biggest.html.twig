@@ -2,7 +2,7 @@
 {%- import 'puzzled/_macros.html.twig' as pz -%}
 {%- set puzzle = recap.biggest -%}
 <div class="pz-ghost" aria-hidden="true">{{ pz.figure(puzzle.piecesCount) }}</div>
-<p class="pz-k pz-pop">{{ 'puzzled.story.biggest.kicker'|trans }}</p>
+<p class="pz-k pz-pop">{{ (voice ~ 'biggest.kicker')|trans({'%player%': ownerName}) }}</p>
 <p class="pz-big pz-pop" style="--d:.2s">{{ pz.figure(puzzle.piecesCount) }}</p>
 <p class="pz-mid pz-pop" style="--d:.3s">{{ 'puzzled.story.pieces.unit'|trans({'%count%': puzzle.piecesCount}) }}</p>
 <div class="pz-fill">{{ pz.cover(puzzle, 'puzzle_medium', 'pz-zoom', eager, puzzle.name) }}</div>

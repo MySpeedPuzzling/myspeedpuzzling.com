@@ -48,8 +48,8 @@ the doc and this file when behaviour changes.
   (`puzzled_card_urls()` is null for anybody else) - except an admin's `?as=` preview (`preview` argument: card and
   chips read-only, never a button; served to an admin's session, `PuzzledFeature::isCardServedTo()`) and the visitor
   of an opened public page (`publicPage` argument, asks `isPublicPageOpenTo()`: the last slide's card + og meta). The controller rebuilds the
-  facts on every request: an outdated version is a 404 even when the file is still kept (a player who went private
-  never keeps their name on an old card). Cache: `public, max-age=3600` only with the flag on, never immutable;
+  facts on every request: an outdated version is a 404 even when the file is still kept (a player who went private,
+  or a private owner who closed the public page, never keeps their name on an old card). Cache: `public, max-age=3600` only with the flag on, never immutable;
   `private, no-store` while dark.
 - **Personality icons come only from `tools/badge-art`** (copied by `tools/puzzled-art/personality_icons.py`, no AI)
   and ship only after the **image quality gate** (doc "The image quality gate": automatic checks + an independent
@@ -81,9 +81,14 @@ the doc and this file when behaviour changes.
   is revealed: gate → `GetPuzzledPublicPage::byCode()` + `isPublicPageOpenTo()` → owner → `hasYear`. Admins while dark
   see only opted-in pages here. `private, no-store`, `noindex` (header + meta), og meta with the og card, no JSON-LD.
   Owner data as the owner sees it (their name even when private); everybody else by the VIEWER's rules; co-puzzlers
-  the owner blocked are left out for everybody.
+  the owner blocked are left out for everybody. **The slides speak about the owner by name, never to "you"**:
+  `story.html.twig` sets `voice` (`puzzled.story.` / `puzzled.visitor.` on the public page) + `ownerName`; every text
+  saying "you" to the owner in ANY locale has a `puzzled.visitor.*` twin with `%player%` (doc "Voice of the public
+  page"; the personality line = `puzzled.card.line.*`). Owner's story and `?as=` keep `puzzled.story.*`. No gendered
+  form for the name (cs "hráče %player%" / present tense).
 - `puzzled_public_switch` `POST /{_locale}/puzzled/2026/public-page` (`PuzzledPublicPageSwitchController`, stateless
-  CSRF `puzzled_public_page`): dispatches `ChangePuzzledPublicPage`; JSON `{open, url}` / 409 `{confirm}` (a private
+  CSRF `puzzled_public_page`): dispatches `ChangePuzzledPublicPage`; JSON `{open, url, cards}` (`cards`: the Story URLs after the switch - a private owner's card version changes
+  with it; `applyCards()` swaps them) / 409 `{confirm}` (a private
   owner without the confirmation, `PrivateOwnerMustConfirmPuzzledPublicPage`) / 422 bad token, or a 303 without JS.
 - `puzzled_card` `GET /{_locale}/puzzled/2026/card/{story|og}/{light|dark|colour|covers}/{version}.jpg`
   (`PuzzledCardController`), `noindex`; the style is signed.
@@ -137,9 +142,12 @@ the doc and this file when behaviour changes.
 
 ## Personality
 
-- 5+ solves only (`PuzzledTier::FULL_FROM_SOLVES`). `PersonalityCalculator::pick()`: each of the nine habit ratios
+- 5+ solves only (`PuzzledTier::FULL_FROM_SOLVES`). `PersonalityCalculator::pick()`: each of the eight habit ratios
   ranked by `percent_rank()` against the community (`RankDistribution` reproduces Postgres exactly), the highest wins,
   ties by `PuzzledPersonality` case order - **never reorder the cases**, add new ones at the end.
+  **The Polisher (`perfectionist`, not-a-1st-try share) was dropped 2026-12-09** (the "1st try" box is left unticked
+  by many - it mislabelled them): case, habit, counts, texts, icon gone (`RecapFacts::VERSION` 5); an older payload's
+  `perfectionist` is never asked for and `GetYearRecap::oneIn()` sums only today's personalities.
   `zeroRanksNobody()`: a habit the player does not have ranks 0 for event_regular, team_player, marathoner, zen,
   no_peeking. Habit values rounded to `YearRecapPersonResults::HABIT_SCALE` in SQL. `PersonalityParityTest` pins it.
 - **The reveal says why**: the player's own number for the winning habit (`habitCounts` → `YearRecap::personalityReason`,
@@ -165,8 +173,9 @@ the doc and this file when behaviour changes.
 
 ## Share images
 
-- `PuzzledCardRenderer` (Imagick) draws only from `PuzzledCardFacts` (the owner's own privacy decides the name:
-  private → `#CODE`; nothing of anybody else) in one of four styles (`PuzzledCardStyle`: light, dark, colour,
+- `PuzzledCardRenderer` (Imagick) draws only from `PuzzledCardFacts` (the owner's own choices decide the name:
+  private → `#CODE`, but the name while their public page is open - `YearRecap::$publicPageOpen`; nothing of anybody
+  else) in one of four styles (`PuzzledCardStyle`: light, dark, colour,
   covers = "From my puzzles", the default; backgrounds `PuzzledCardBackdrop`; covers without a readable picture is
   drawn as light). Variants `PuzzledCardVariant`: Story 1080×1920 (Instagram's bars - top 250 px, bottom 340 px,
   `SAFE_TOP`/`SAFE_BOTTOM` - hold only background, JPEG ≤ `STORY_MAX_BYTES`) and og 1200×630 JPEG ≤ `OG_MAX_BYTES` (no page links it yet). Contrast ≥
@@ -206,7 +215,7 @@ the doc and this file when behaviour changes.
 - **The personality icons are the approved achievement-badge icons** (Jan 2026-12-09, after rejecting hand-drawn
   emblems as generic icon-pack art): `tools/puzzled-art/personality_icons.py` copies `tools/badge-art/icons/svg/<icon>-msp.svg`
   to `public/img/puzzled/personality/<key>.{svg,png,webp}` (PNG 1024, icon only - the story and the cards draw the
-  white disc). All nine: perfectionist = muscle-memory loop, weekender = sofa, explorer = brand tag, event_regular =
+  white disc). All eight: weekender = sofa, explorer = brand tag, event_regular =
   trophy, no_peeking = crossed-out eye, team_player = group, zen = lotus, steady = calendar of ticks, marathoner =
   mountain. A new personality picks or adds a badge-art icon of the same meaning - never a one-off drawing.
 - `JigsawGeometry` is the only piece source (`puzzled_piece_path()`, `puzzled_grid_lines()`, `puzzled_cell()`, the

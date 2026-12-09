@@ -48,10 +48,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Cut: sound in the story (WebAudio ticks)
 - [x] The opt-in public page `/puzzled/2026/{code}` with its og card (docs/features/puzzled-2026.md "The public page",
   2026-12-09)
-- [ ] Public page: a private owner's og/Story card shows `#CODE` while the page shows their name (`PuzzledCardFacts`
-  follows the owner's privacy) - decide whether the card follows the confirmed opt-in
-- [ ] Public page: the middle slides keep their second-person wording ("You puzzled with friends") under the bar
-  "The year of NAME" - third-person variants if visitors find it confusing
+- [x] Public page: a private owner's og/Story card shows `#CODE` while the page shows their name - the card follows
+  the confirmed opt-in (2026-12-09)
+- [x] Public page: the middle slides said "you" under the bar "The year of NAME" - they speak about the owner by name
+  (`puzzled.visitor.*`, 2026-12-09)
+- [x] The Polisher (`perfectionist`) dropped - it rested on the "1st try" box many never tick (2026-12-09)
 - [ ] Public page in the apps: walk the full-screen modal on iOS and Android; add `/{locale}/puzzled/2026/{code}` to
   the apps' universal links (`NativeAppLinks`) if a shared link should open in the app
 - [ ] Cut: the share variants Collectible card, Receipt and Colour poster (`PuzzledCardVariant` has Story + og only)

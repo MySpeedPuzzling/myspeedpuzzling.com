@@ -18913,6 +18913,59 @@ puzzled:
         share:
             kicker: "C'était l'année %year% de %player%"
             title: "Et votre année, à quoi ressemblait-elle ?"
+    visitor:
+        intro:
+            kicker: "Voici l’année de %player% :"
+        pieces:
+            question: "Combien de pièces de puzzle ont été posées par %player% en %year% ?"
+            placed: "%player% a posé"
+            feedback:
+                right: "Dans le mille ! %player% a posé"
+                more: "Encore plus ! %player% a posé"
+                less: "Un peu moins ! %player% a posé"
+        hours:
+            days: "D’une seule traite, cela ferait %days% et %hours%."
+            days_only: "D’une seule traite, cela ferait %days%."
+        calendar:
+            kicker: "L’année %year% de %player%, mois par mois"
+            best_month: "Le mois le plus actif : %month%."
+        colours:
+            kicker: "L’année de %player% en couleurs"
+            caption: "Tous les puzzles de l’année, rangés par couleur."
+        first_last:
+            title: "Le premier et le dernier puzzle de l’année de %player%"
+            still_time: "L’année n’est pas finie : le dernier peut encore changer."
+        biggest:
+            kicker: "Le plus grand de %player%"
+        speed:
+            kicker: "Le puzzle de %pieces% pièces le plus rapide de %player%"
+            new_best: "Nouveau meilleur temps personnel. Avant, c’était %before%."
+            first_best: "Un premier temps en %pieces% pièces, et déjà un meilleur temps personnel."
+            waiting: "Le meilleur temps, %best%, attend encore d’être battu."
+        together:
+            title: "Cette année, %player% a fait des puzzles entre amis"
+            most_often_one: "Le plus souvent avec %first%."
+            most_often: "Le plus souvent avec %first%, puis %others%."
+        last_piece:
+            title: "Posez-la pour découvrir la personnalité de puzzleur de %player%"
+            personality: "La personnalité de puzzleur de %player%"
+            what: "Choisie à partir de l’année de %player% : l’habitude qui se distingue le plus parmi les puzzleurs."
+        see_you:
+            text: "Chaque puzzle que %player% ajoutera l’an prochain posera une nouvelle pièce de son histoire %next%."
+        single:
+            kicker: "En %year%, %player% a terminé"
+        community:
+            kicker: "%player% et %puzzlers% puzzleur ont posé|%player% et %puzzlers% puzzleurs ont posé"
+            percentile: "%player% a terminé plus de puzzles qu’environ %percent% % d’entre eux."
+        reason:
+            weekender: "%percent% % des puzzles ont été faits un samedi ou un dimanche"
+            explorer: "Des puzzles de %count% marque|Des puzzles de %count% marques différentes"
+            event_regular: "%count% puzzle sur %total% a été fait lors d’un événement|%count% puzzles sur %total% ont été faits lors d’événements"
+            no_peeking: "%count% puzzle sur %total% a été fait sans regarder l’image de la boîte|%count% puzzles sur %total% ont été faits sans regarder l’image de la boîte"
+            team_player: "%count% puzzle sur %total% a été fait à deux ou en équipe|%count% puzzles sur %total% ont été faits à deux ou en équipe"
+            zen: "%count% puzzle sans chrono|%count% puzzles sans chrono"
+            steady: "[0,11]Des puzzles pendant %count% des 12 mois|[12,Inf[Des puzzles chaque mois de l’année"
+            marathoner: "%count% puzzle sur %total% avait 1000 pièces ou plus|%count% puzzles sur %total% avaient 1000 pièces ou plus"
     story:
         status: "Diapositive %current% sur %total%"
         roledescription: "story"
@@ -19032,10 +19085,6 @@ puzzled:
             replay: "Revoir"
             phone: "Continuer sur votre téléphone"
     personality:
-        perfectionist:
-            name: "Peaufineur"
-            line: "Vous revenez à un puzzle pour le refaire encore mieux."
-            reason: "%count% de vos %total% puzzles n’était pas un premier essai|%count% de vos %total% puzzles n’étaient pas un premier essai"
         weekender:
             name: "Puzzleur du week-end"
             line: "Les samedis et dimanches sont faits pour les puzzles."
@@ -19082,7 +19131,6 @@ puzzled:
         days: "jour de puzzle|jours de puzzle"
         puzzlers: "puzzleur|puzzleurs"
         reason:
-            perfectionist: "%number% puzzle sur %total% n’était pas un premier essai|%number% puzzles sur %total% n’étaient pas un premier essai"
             weekender: "%percent% % des puzzles le week-end"
             explorer: "Des puzzles de %number% marque|Des puzzles de %number% marques différentes"
             event_regular: "%number% puzzle sur %total% lors d’un événement|%number% puzzles sur %total% lors d’événements"
@@ -19092,7 +19140,6 @@ puzzled:
             steady: "[0,11]Des puzzles pendant %number% des 12 mois|[12,Inf[Des puzzles chaque mois de l’année"
             marathoner: "%number% puzzle sur %total% de 1000 pièces ou plus|%number% puzzles sur %total% de 1000 pièces ou plus"
         line:
-            perfectionist: "Revenir à un puzzle pour le refaire encore mieux"
             weekender: "Les samedis et dimanches sont faits pour les puzzles"
             explorer: "Marque après marque, toujours du nouveau"
             event_regular: "Toujours là où les puzzleurs se retrouvent"

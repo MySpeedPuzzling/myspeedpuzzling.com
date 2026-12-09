@@ -36,7 +36,7 @@ final class GetYearRecapCommunityFactsTest extends KernelTestCase
 
         self::assertSame(1, YearRecapSeeding::at($facts, 'totals', 'puzzlers'));
         self::assertSame(6, YearRecapSeeding::at($facts, 'totals', 'solves'));
-        self::assertSame(1, YearRecapSeeding::at($facts, 'habits', 'perfectionist', 'n'));
+        self::assertSame(1, YearRecapSeeding::at($facts, 'habits', 'weekender', 'n'));
         self::assertSame(1, YearRecapSeeding::at($facts, 'solveCounts', 'n'));
         self::assertSame([$tracker], $query->playerIdsWithSolves(self::YEAR));
     }

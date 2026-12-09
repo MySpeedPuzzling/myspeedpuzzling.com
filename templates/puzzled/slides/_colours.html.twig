@@ -6,7 +6,7 @@
 {%- set chips = colours.chips -%}
 {%- set names = chips|map(chip => ('puzzled.story.colours.family.' ~ chip.family)|trans) -%}
 {%- set piece = puzzled_mosaic_piece_path() -%}
-<p class="pz-k pz-pop">{{ 'puzzled.story.colours.kicker'|trans }}</p>
+<p class="pz-k pz-pop">{{ (voice ~ 'colours.kicker')|trans({'%player%': ownerName}) }}</p>
 {%- if names|length >= 1 -%}
     {%- if names|length >= 3 -%}
         {%- set title = 'puzzled.story.colours.three'|trans({'%first%': names[0], '%second%': names[1], '%third%': names[2]}) -%}
@@ -48,4 +48,4 @@
         {%- endfor -%}
     </div>
 {%- endif -%}
-<p class="pz-s">{{ 'puzzled.story.colours.caption'|trans }}</p>
+<p class="pz-s">{{ (voice ~ 'colours.caption')|trans }}</p>

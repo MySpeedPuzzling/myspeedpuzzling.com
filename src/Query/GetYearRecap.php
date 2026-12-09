@@ -44,7 +44,7 @@ use SpeedPuzzling\Web\Value\PuzzledTier;
  *   them, so the page they share does not either;
  * - events: only publicly visible ones (IsCompetitionPubliclyVisible - no draft, nothing unapproved);
  * - the personality and "about 1 in N" against the community snapshot (PersonalityCalculator), its reason from the
- *   stored `habitCounts` (only a count above 0);
+ *   stored `habitCounts` (only a count above 0); an older payload's habit of a dropped personality is never asked for;
  * - "more puzzles than N %": only from 50 % and when the owner did not opt out of rankings;
  * - the streak: never when the owner turned streaks off - also for a recap stored before (a frozen year is never
  *   recomputed).
@@ -396,12 +396,16 @@ readonly final class GetYearRecap
     }
 
     /**
+     * Counted over today's personalities only: a snapshot computed before one was dropped (the Polisher, 2026-12-09)
+     * may still carry its count while the new snapshot is computed - it is no "1 in N" of anybody now
+     *
      * @param array<mixed> $personalities
      */
     private static function oneIn(array $personalities, string $personality): null|int
     {
-        $sharing = self::int($personalities[$personality] ?? null);
-        $everybody = array_sum(array_map(self::int(...), $personalities));
+        $current = array_intersect_key($personalities, array_flip(YearRecapPersonResults::habitColumns()));
+        $sharing = self::int($current[$personality] ?? null);
+        $everybody = array_sum(array_map(self::int(...), $current));
 
         if ($sharing === 0 || $everybody === 0) {
             return null;

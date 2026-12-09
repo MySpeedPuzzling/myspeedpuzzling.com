@@ -27,8 +27,11 @@ final class PersonalityParityTest extends KernelTestCase
 {
     private const int YEAR = 2023;
 
-    /** The fixed tie order of the personalities: an equal percentile goes to the earlier one */
-    private const array TIE_ORDER = ['perfectionist', 'weekender', 'explorer', 'event_regular', 'no_peeking', 'team_player', 'zen', 'steady', 'marathoner'];
+    /**
+     * The fixed tie order of the personalities: an equal percentile goes to the earlier one. The Polisher
+     * (`perfectionist`, once first) was dropped on 2026-12-09 - the others kept their order.
+     */
+    private const array TIE_ORDER = ['weekender', 'explorer', 'event_regular', 'no_peeking', 'team_player', 'zen', 'steady', 'marathoner'];
 
     /** A ratio of 0 ranks nobody: "never at an event" must not rank high in a year when most were not */
     private const array ZERO_RANKS_NOBODY = ['event_regular', 'team_player', 'marathoner', 'zen', 'no_peeking'];
@@ -108,9 +111,12 @@ final class PersonalityParityTest extends KernelTestCase
 
         // The forced tie: two habits at the same top percentile, the earlier one wins
         $tie = $sql[$this->tiePlayerId];
-        self::assertSame(1.0, $tie['percentiles']['perfectionist']);
         self::assertSame(1.0, $tie['percentiles']['weekender']);
-        self::assertSame('perfectionist', $tie['pick']);
+        self::assertSame(1.0, $tie['percentiles']['no_peeking']);
+        self::assertSame('weekender', $tie['pick']);
+
+        // Never the dropped Polisher - not picked, not counted, no habit of it stored
+        self::assertArrayNotHasKey('perfectionist', $storedHabits);
 
         // The community's counts are exactly the reference's picks
         $expected = array_count_values(array_column($sql, 'pick'));
@@ -185,12 +191,12 @@ final class PersonalityParityTest extends KernelTestCase
 
         $players[] = $teamOnly;
 
-        // Two habits tied at the top: never a first try (perfectionist 1.0) and only on weekends (weekender 1.0); one
-        // puzzle, one month, solo, timed, 500 pieces - nothing else high
+        // Two habits tied at the top: only on weekends (weekender 1.0) and always unboxed (no_peeking 1.0, later in
+        // the order); one puzzle, one month, solo, timed, 500 pieces - nothing else high
         $this->tiePlayerId = YearRecapSeeding::player($this->database, 'recapparitytie');
 
         foreach (['2023-09-02', '2023-09-03', '2023-09-09', '2023-09-10', '2023-09-16', '2023-09-17'] as $saturdayOrSunday) {
-            YearRecapSeeding::result($this->database, $this->tiePlayerId, PuzzleFixture::PUZZLE_500_01, $saturdayOrSunday . ' 12:00:00', seconds: 3000, firstAttempt: false);
+            YearRecapSeeding::result($this->database, $this->tiePlayerId, PuzzleFixture::PUZZLE_500_01, $saturdayOrSunday . ' 12:00:00', seconds: 3000, unboxed: true);
         }
 
         $players[] = $this->tiePlayerId;
@@ -214,7 +220,7 @@ final class PersonalityParityTest extends KernelTestCase
 
     /**
      * The reference ranking, written out: the person-results of the year (own rows + every existing registered member
-     * of a pair/team), the nine habits of everybody with 5+ solves (rounded to 6 decimals, as stored), percent_rank()
+     * of a pair/team), the eight habits of everybody with 5+ solves (rounded to 6 decimals, as stored), percent_rank()
      * per habit with the zero rule, the best percentile picked in TIE_ORDER.
      *
      * @return array<string, array{pick: string, percentiles: array<string, float>}>
@@ -261,7 +267,6 @@ final class PersonalityParityTest extends KernelTestCase
             h AS (
                 SELECT
                     person_id,
-                    ROUND(AVG(CASE WHEN first_attempt THEN 0 ELSE 1 END), 6) AS perfectionist,
                     COALESCE(ROUND(AVG(CASE WHEN EXTRACT(ISODOW FROM solved_on) IN (6, 7) THEN 1 ELSE 0 END) FILTER (WHERE finished_at_precision IS NULL), 6), 0) AS weekender,
                     ROUND(COUNT(DISTINCT manufacturer_id)::numeric / SQRT(COUNT(*)::numeric), 6) AS explorer,
                     ROUND(AVG(CASE WHEN competition_id IS NOT NULL OR competition_series_id IS NOT NULL THEN 1 ELSE 0 END), 6) AS event_regular,

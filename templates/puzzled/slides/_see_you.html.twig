@@ -3,4 +3,4 @@
 <p class="pz-k pz-pop">{{ 'puzzled.story.see_you.kicker'|trans({'%year%': year}) }}</p>
 <p class="pz-mid pz-pop" style="--d:.1s">{{ 'puzzled.story.see_you.title'|trans({'%next%': year + 1}) }}</p>
 {{ pz.tumble(['#ffc857', '#ffffff', '#fe696a', '#a3a7ff', '#42d697']) }}
-<p class="pz-t pz-pop" style="--d:.9s">{{ 'puzzled.story.see_you.text'|trans({'%next%': year + 1}) }}</p>
+<p class="pz-t pz-pop" style="--d:.9s">{{ (voice ~ 'see_you.text')|trans({'%next%': year + 1, '%player%': ownerName}) }}</p>

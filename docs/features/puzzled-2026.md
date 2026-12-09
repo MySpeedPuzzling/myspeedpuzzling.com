@@ -228,19 +228,18 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   white panel with navy numbers. The light top holds only large bold text (name, title: ≥ 3:1, `COLOUR_CONTRAST` for
   Bold+ at ≥ `LARGE_TEXT` 32 px); from 40 % down every point is ≥ 4.5:1, for the kicker, the footer and the og's
   kicker and site.
-- **From my puzzles** (the default): a soft mesh gradient of the covers' own colours, not a picture
-  (`PuzzledCardBackdrop::palette()` + `mesh()`): a hue histogram in OKLab over all the covers, weighted by chroma
-  (greys, near-whites, near-blacks left out). **One hue family** (round 4, after red-into-green mud): the strongest hue
-  and the others within 60° of it (`FAMILY`), at least 20° apart, up to 6; one hue alone gets an analogous neighbour.
-  **Never the olive / khaki / brown band** (OKLCH 50-135° held dark): yellows and ambers count less and turn vivid
-  orange (32-46°), yellow-greens turn green. Round 5 (the r4 mesh read as one dusky wine band for every set): each
-  colour is held as light as white ink allows at **4.8:1** (`MESH_MAX_LUMINANCE` 0.168) at the **most chroma sRGB
-  holds** there (`VIVID`), so sets differ by their hues and stay vivid; the panel is a deep veil
-  (`rgba(12,14,30,.3)`) so its figures keep 4.5:1 with room. Dull covers get the faint cast of their greys, no hue at
-  all the brand's indigo. The colours glow as large overlapping Gaussian blobs on a deep, calm ground: the covers' own
-  **cool accent** when it is ≥ 8 % of their colour (`coolAccent()`, 170-300°: a sky, a sea - so warm sets differ:
-  orange → pink → deep blue with a sky, red → pink without), else the family's coolest hue (a red family's turned
-  towards violet) - never a brick or wine corner,
+- **From my puzzles** (the default) - "Dusky", Jan's pick of 2026-12-09 from the r3/r4/r5 board (r5's vivid orange →
+  magenta → blue was not taken): a soft mesh gradient of the covers' own colours, one family held dark and soft (wine →
+  plum with the lab covers), not a picture (`PuzzledCardBackdrop::palette()` + `mesh()`): a hue histogram in OKLab over
+  all the covers, weighted by chroma (greys, near-whites, near-blacks left out). **One hue family** (round 4, after
+  red-into-green mud): the strongest hue and the others within 60° of it (`FAMILY`), at least 25° apart, up to 6; one
+  hue alone gets an analogous neighbour. **Never the olive / khaki / brown band** (OKLCH 50-150° held dark): yellows
+  and oranges count less and turn red (reds and orange-reds 18-50° lean to crimson 12-20°: held dark they are brick and
+  rust), yellow-greens turn emerald. Each colour is held as light as white ink allows at 6:1 (`MESH_MAX_LUMINANCE`
+  0.12, so the frosted panel's figures keep 4.5:1 too), chroma at least 0.12 (duller reads grey-brown); dull covers get
+  the faint cast of their greys, no hue at all the brand's indigo. The colours glow as large overlapping Gaussian blobs
+  on a ground as deep as the darkest of them in the family's **coolest hue, never a red** (round 5: a brick `#812535`
+  bottom looked muddy - a red family's ground turns 60 % of the way towards violet, `groundHue()`: crimson → plum),
   **mixed in OKLCH** - lightness and chroma averaged, the hue a weighted circular mean - so two glows meet through their
   hues at full chroma, never through grey or brown; each pixel's chroma and lightness fitted by bisection (no contour
   lines), a light grain on top. Deterministic: the same covers give the same colours. Needs a cover picture: without one

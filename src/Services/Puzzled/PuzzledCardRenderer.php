@@ -65,7 +65,7 @@ readonly final class PuzzledCardRenderer
     /**
      * Bump when the cards are drawn differently: every card gets a new version (and URL) at once
      */
-    public const int VERSION = 11;
+    public const int VERSION = 12;
 
     public const int STORY_MAX_BYTES = 1_500_000;
     public const int OG_MAX_BYTES = 300_000;
@@ -706,9 +706,8 @@ readonly final class PuzzledCardRenderer
         $fill = match ($style) {
             PuzzledCardStyle::Light, PuzzledCardStyle::Colour => 'rgba(255, 255, 255, 1)',
             PuzzledCardStyle::Dark => 'rgba(255, 255, 255, 0.07)',
-            // A deep veil: over the mesh (PuzzledCardBackdrop::MESH_MAX_LUMINANCE, white at 4.8:1) its white figures and
-            // labels keep 4.5:1 with room
-            PuzzledCardStyle::Covers => 'rgba(12, 14, 30, 0.3)',
+            // Over the mesh (PuzzledCardBackdrop::MESH_MAX_LUMINANCE) its white figures keep 4.5:1
+            PuzzledCardStyle::Covers => 'rgba(255, 255, 255, 0.1)',
         };
         $draw->setFillColor(new ImagickPixel($fill));
 

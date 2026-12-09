@@ -544,7 +544,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
             foreach ($palette as $rgb) {
                 $ink = array_map(static fn (float $channel): int => (int) round($channel * 255), $rgb);
-                self::assertGreaterThanOrEqual(4.75, PuzzledCardRenderer::contrast([255, 255, 255], $ink), "{$name}: a colour too light for white ink");
+                self::assertGreaterThanOrEqual(5.9, PuzzledCardRenderer::contrast([255, 255, 255], $ink), "{$name}: a colour too light for white ink");
             }
 
             array_map(static fn (Imagick $picture): bool => $picture->clear(), $pictures);
@@ -558,34 +558,33 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
             foreach ($hues as $hue) {
                 self::assertLessThanOrEqual(60.5, PuzzledCardBackdrop::apart($hue, $hues[0]), "{$name}: {$hue}° is not of the family of {$hues[0]}°");
-                self::assertFalse($hue >= 50 && $hue < 135, "{$name}: {$hue}° is mud held dark");
+                self::assertFalse($hue >= 50 && $hue < 150, "{$name}: {$hue}° is mud held dark");
             }
         }
     }
 
     /**
-     * The mesh's ground: the covers' own cool accent when they have one (a sky, a sea - sets then differ), never a red
+     * The mesh's darkest stop is a deep version of the family's coolest hue, never a red (held that dark a red is brick
+     * or brown): a red family's ground turns towards plum
      */
-    public function testTheMeshGroundTakesTheCoversCoolAccent(): void
+    public function testTheMeshGroundIsNeverARed(): void
     {
-        $warmWithSky = array_map(self::flat(...), ['#e63946', '#f4a261', '#3a7bd5']);
-        $warmOnly = array_map(self::flat(...), ['#e63946', '#f4a261', '#c0392b']);
+        self::assertEqualsWithDelta(323.2, PuzzledCardBackdrop::groundHue(358.0), 0.5);
+        self::assertEqualsWithDelta(255.0, PuzzledCardBackdrop::groundHue(255.0), 0.01);
 
-        $accent = PuzzledCardBackdrop::coolAccent($warmWithSky);
-        self::assertNotNull($accent);
-        self::assertLessThan(30, PuzzledCardBackdrop::apart($accent, PuzzledCardBackdrop::oklch([0x3a / 255, 0x7b / 255, 0xd5 / 255])[2]));
-        self::assertNull(PuzzledCardBackdrop::coolAccent($warmOnly));
-
-        // Both meshes' darkest corner (bottom right of the Story) is no red
-        foreach ([$warmWithSky, $warmOnly] as $pictures) {
-            $mesh = PuzzledCardBackdrop::draw(PuzzledCardStyle::Covers, PuzzledCardVariant::Story, $pictures);
-            $pixel = $mesh->getImagePixelColor(1060, 1900)->getColor();
-            $hue = PuzzledCardBackdrop::oklch([$pixel['r'] / 255, $pixel['g'] / 255, $pixel['b'] / 255])[2];
-            self::assertFalse($hue >= 345 || $hue < 50, sprintf('the darkest corner is a red (%.0f°)', $hue));
-            $mesh->clear();
+        foreach ([0.0, 15.0, 35.0, 49.0, 345.0, 350.0] as $red) {
+            $ground = PuzzledCardBackdrop::groundHue($red);
+            self::assertFalse($ground >= 345 || $ground < 50, sprintf('%.0f° stays a red (%.0f°)', $red, $ground));
         }
 
-        array_map(static fn (Imagick $picture): bool => $picture->clear(), [...$warmWithSky, ...$warmOnly]);
+        // A red-only set: the Story's darkest corner (the ground, far from every glow) is no red
+        $reds = array_map(self::flat(...), ['#e63946', '#c0392b', '#d62839']);
+        $mesh = PuzzledCardBackdrop::draw(PuzzledCardStyle::Covers, PuzzledCardVariant::Story, $reds);
+        $pixel = $mesh->getImagePixelColor(1060, 1900)->getColor();
+        $hue = PuzzledCardBackdrop::oklch([$pixel['r'] / 255, $pixel['g'] / 255, $pixel['b'] / 255])[2];
+        self::assertFalse($hue >= 345 || $hue < 50, sprintf('the darkest corner is a red (%.0f°)', $hue));
+        $mesh->clear();
+        array_map(static fn (Imagick $picture): bool => $picture->clear(), $reds);
     }
 
     public function testLinesBreakLikePeopleWrite(): void

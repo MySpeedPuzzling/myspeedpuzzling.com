@@ -32,7 +32,7 @@ whether each voucher has been redeemed. A voucher can be redeemed for **3 years*
 | Piece | Where |
 |---|---|
 | Offers, prices, lookup keys, validity, max quantity | `Value\GiftVoucherOffer`; currency per page locale `Value\GiftVoucherCurrency` (`cs` = CZK, else EUR) |
-| Gift page `/en/gift-membership` (public, web only) | `GiftMembershipController`, `gift_membership.html.twig`, previews `assets/img/gift-voucher-preview-1..4.webp` |
+| Gift page `/en/gift-membership` (public, web only) | `GiftMembershipController`, `gift_membership.html.twig`, previews `public/img/gift-voucher-preview-1..4.webp` |
 | Buy (POST + CSRF `gift_voucher_checkout`, `data-turbo="false"`) | `BuyGiftVoucherController` → `Services\GiftVoucher\GiftVoucherCheckout` |
 | Success page `/en/gift-voucher-purchased/{sessionId}` | `GiftVoucherPurchasedController` - fulfils if the webhook has not yet, shows that checkout's vouchers to its buyer only, "payment still processing" otherwise |
 | Fulfilment | `FulfilGiftVoucherPurchase` (outside a transaction: reads the session from Stripe) → `RecordGiftVoucherPurchase` |

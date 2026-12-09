@@ -310,6 +310,7 @@ final class PushComposerTest extends KernelTestCase
             'participantLinkParticipantName' => 'Jane E.',
         ];
 
+        // @phpstan-ignore argument.type (the named arguments above, with the case's own fields)
         return new PlayerNotification(...[...$arguments, ...$extra]);
     }
 }

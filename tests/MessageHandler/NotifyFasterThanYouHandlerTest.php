@@ -33,8 +33,6 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
     private const string FINISHER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const int FINISH_SECONDS = 2500;
 
-    private Connection $database;
-
     protected function setUp(): void
     {
         $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
@@ -64,7 +62,7 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
         self::assertSame(1, $this->fasterRows(PlayerFixture::PLAYER_WITH_STRIPE));
         self::assertSame(0, $this->fasterRows(PlayerFixture::PLAYER_ADMIN));
         // The row names the finish, never stores a second actor
-        self::assertSame(self::FINISHER, $this->database->fetchOne(
+        self::assertSame(self::FINISHER, $this->database()->fetchOne(
             "SELECT actor_player_id FROM notification WHERE player_id = :p AND type = 'FasterThanYou'",
             ['p' => PlayerFixture::PLAYER_REGULAR],
         ));
@@ -96,7 +94,7 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
         $compared = 0;
 
         foreach ($finishes as $finish) {
-            $eventId = $this->database->fetchOne("SELECT id FROM feed_event WHERE kind = 'finish' AND solving_time_id = :id", ['id' => $finish]);
+            $eventId = $this->database()->fetchOne("SELECT id FROM feed_event WHERE kind = 'finish' AND solving_time_id = :id", ['id' => $finish]);
             $receivers = array_map(static fn (OvertakenPlayer $p): string => $p->playerId, $container->get(GetOvertakenPlayers::class)->receiversOf($finish));
 
             foreach ($players as $viewer) {
@@ -136,16 +134,16 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
         self::assertSame(0, $this->fasterRows(PlayerFixture::PLAYER_REGULAR));
 
         // Marked as needing verification
-        $this->database->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id', ['id' => $finish]);
+        $this->database()->executeStatement('UPDATE puzzle_solving_time SET suspicious = true WHERE id = :id', ['id' => $finish]);
         $this->notify($finish, $puzzle);
         self::assertSame(0, $this->fasterRows(PlayerFixture::PLAYER_REGULAR));
-        $this->database->executeStatement('UPDATE puzzle_solving_time SET suspicious = false WHERE id = :id', ['id' => $finish]);
+        $this->database()->executeStatement('UPDATE puzzle_solving_time SET suspicious = false WHERE id = :id', ['id' => $finish]);
 
         // The finisher went private: a push would name them
-        $this->database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::FINISHER]);
+        $this->database()->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::FINISHER]);
         $this->notify($finish, $puzzle);
         self::assertSame(0, $this->fasterRows(PlayerFixture::PLAYER_REGULAR));
-        $this->database->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::FINISHER]);
+        $this->database()->executeStatement('UPDATE player SET is_private = false WHERE id = :id', ['id' => self::FINISHER]);
 
         // Deleted
         $deleted = Uuid::uuid7()->toString();
@@ -166,7 +164,7 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
         $finish = $this->finish($puzzle);
 
         // The finisher blocked the receiver (the other way round counts the same)
-        $this->database->executeStatement(
+        $this->database()->executeStatement(
             'INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, ' . TestClock::SQL_NOW . ", 'self')",
             ['id' => Uuid::uuid7()->toString(), 'blocker' => self::FINISHER, 'blocked' => PlayerFixture::PLAYER_REGULAR],
         );
@@ -221,10 +219,9 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
     private function puzzles(int $count): array
     {
         self::bootKernel();
-        $this->database = self::getContainer()->get(Connection::class);
 
         /** @var list<string> $puzzles */
-        $puzzles = $this->database->fetchFirstColumn(
+        $puzzles = $this->database()->fetchFirstColumn(
             'SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) AND p.hide_until IS NULL AND p.approved = true ORDER BY id LIMIT ' . $count,
         );
         self::assertCount($count, $puzzles);
@@ -241,14 +238,19 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
     {
         $finish = self::insertFeedTime(self::getContainer(), self::FINISHER, $puzzleId, self::FINISH_SECONDS, $minutesAgo);
         self::backfillHomeFeed(self::getContainer());
-        self::assertSame(1, (int) $this->database->fetchOne("SELECT COUNT(*) FROM feed_event WHERE kind = 'finish' AND solving_time_id = :id", ['id' => $finish]));
+        self::assertEquals(1, $this->database()->fetchOne("SELECT COUNT(*) FROM feed_event WHERE kind = 'finish' AND solving_time_id = :id", ['id' => $finish]));
 
         return $finish;
     }
 
+    private function database(): Connection
+    {
+        return self::getContainer()->get(Connection::class);
+    }
+
     private function feedSettings(string $playerId, string $kinds, string $hidden): void
     {
-        $this->database->executeStatement(
+        $this->database()->executeStatement(
             "INSERT INTO feed_settings (player_id, updated_at, kinds, hidden_player_ids, dismissed_beaten)
             VALUES (:player, " . TestClock::SQL_NOW . ", CAST(:kinds AS jsonb), CAST(:hidden AS jsonb), '[]'::jsonb)
             ON CONFLICT (player_id) DO UPDATE SET kinds = EXCLUDED.kinds, hidden_player_ids = EXCLUDED.hidden_player_ids",
@@ -258,7 +260,7 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
 
     private function fasterRows(string $playerId): int
     {
-        $count = $this->database->fetchOne(
+        $count = $this->database()->fetchOne(
             "SELECT COUNT(*) FROM notification WHERE player_id = :p AND type = 'FasterThanYou'",
             ['p' => $playerId],
         );

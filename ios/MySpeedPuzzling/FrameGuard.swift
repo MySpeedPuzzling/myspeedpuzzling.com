@@ -19,7 +19,7 @@ final class FrameGuardedUserContentController: WKUserContentController {
             return
         }
         guardedNames.insert(name)
-        super.add(OwnPageOnlyHandler(wrapping: scriptMessageHandler), name: name)
+        super.add(OwnPageOnlyHandler(wrapping: scriptMessageHandler, name: name), name: name)
     }
 
     /// Pure (FrameGuardTests): a message from the main frame of the app's own site (scheme, host and port)
@@ -43,9 +43,11 @@ final class FrameGuardedUserContentController: WKUserContentController {
 
 private final class OwnPageOnlyHandler: NSObject, WKScriptMessageHandler {
     private let wrapped: WKScriptMessageHandler
+    private let name: String
 
-    init(wrapping handler: WKScriptMessageHandler) {
+    init(wrapping handler: WKScriptMessageHandler, name: String) {
         wrapped = handler
+        self.name = name
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -58,6 +60,10 @@ private final class OwnPageOnlyHandler: NSObject, WKScriptMessageHandler {
             baseURL: Environment.baseURL
         ) else { return }
 
+        // Component and event of every bridge message, never its data (CrashReporting BridgeTrail)
+        if name == "bridge" {
+            MainActor.assumeIsolated { BridgeTrail.received(message.body) }
+        }
         wrapped.userContentController(userContentController, didReceive: message)
     }
 }

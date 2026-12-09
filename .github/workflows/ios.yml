@@ -256,6 +256,31 @@ jobs:
                         -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
                         -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
                         -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+            # Readable crash reports: the archive's dSYMs (the app with the statically linked Sentry SDK and Hotwire,
+            # the widget) go to Sentry project speedpuzzling/ios (docs/features/mobile-apps/crash-reporting.md
+            # "Symbols"). After the upload to App Store Connect, so a Sentry outage never holds a build back. Without
+            # the SENTRY_AUTH_TOKEN repo secret nothing is uploaded and the job still passes. sentry-cli pinned with the
+            # sha256 of its release asset (GitHub releases API `digest`), like XcodeGen.
+            -   name: Upload dSYMs to Sentry
+                env:
+                    SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+                    SENTRY_CLI_VERSION: '3.8.4'
+                    SENTRY_CLI_SHA256: 'b13d1efc827ba06b202e539c44e3ba3633b9b3f028e415de3392f320225ed91b'
+                run: |
+                    set -o pipefail
+                    if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+                        echo "::warning::No SENTRY_AUTH_TOKEN secret: dSYMs not uploaded, crash reports of this build stay unsymbolicated"
+                        exit 0
+                    fi
+                    dsyms="$RUNNER_TEMP/MySpeedPuzzling.xcarchive/dSYMs"
+                    ls "$dsyms"
+                    [ -n "$(ls -A "$dsyms")" ] || { echo "::error::The archive has no dSYMs"; exit 1; }
+                    curl -fsSL --retry 3 -o "$RUNNER_TEMP/sentry-cli" \
+                        "https://github.com/getsentry/sentry-cli/releases/download/$SENTRY_CLI_VERSION/sentry-cli-Darwin-universal"
+                    echo "$SENTRY_CLI_SHA256  $RUNNER_TEMP/sentry-cli" | shasum -a 256 -c -
+                    chmod +x "$RUNNER_TEMP/sentry-cli"
+                    "$RUNNER_TEMP/sentry-cli" --version
+                    "$RUNNER_TEMP/sentry-cli" debug-files upload --org speedpuzzling --project ios --type dsym "$dsyms"
             # Every fresh runner makes xcodebuild create a new "Apple Development" certificate for the archive, and the
             # team holds only a few: after ~10 builds the archive fails with "Choose a certificate to revoke"
             # (2026-12-04). Revoke the one this run created - matched by its exact content from the runner's keychain,

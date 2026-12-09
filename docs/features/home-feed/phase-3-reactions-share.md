@@ -980,7 +980,8 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   for 500 pièces, "1.00…" for 1.000 Teile on Android) and the brand at 375-390 px, and its right alignment made the 👏
   wander between cards. Measured after the change (preview, 320 px all 6 locales web + Android de, 390 px web + iOS,
   1280 px): no pieces · brand line is cut, no page overflow, the 👏 sits at the same x on every card (105 px at 320/390,
-  372 px on desktop). The emoji is pulled onto the text's edge (`margin-left: -8px`, Android -10px); the result
+  372 px on desktop) - measured again after the rebase onto main's compact card (one-line name, "· finished Tue" on the
+  meta line, difficulty corner): the same, nothing cut. The emoji is pulled onto the text's edge (`margin-left: -8px`, Android -10px); the result
   detail's row does the same.
 - **"Want it" word**: only on the result detail (`inline: true`, left-aligned with room). On the feed row the ♡ is
   icon + count (Jan's density rule); the word going after the first tap made the right-aligned row jump under the

@@ -1463,6 +1463,18 @@ picture, never "Solo". The longest word of the six locales ("Dvojice") measures 
 around "12 min ⋯" (pinned top-right, a float keeps its room on the first line only): people wrap between them onto
 the card's full width, a person moves to the next line whole, a name wraps inside only when it alone is wider.
 
+**Follow-ups 2026-12-09, round 13 (Jan's picks from the variants page).**
+- *Post separation, "A4 + shadow":* below 460 px the posts are white edge-to-edge blocks on an 8 px band of the site's
+  light grey (`$gray-200`) with a soft shadow under each (`0 1px 2px rgba(0,0,0,.06)`, `$hf-post-shadow`) - the
+  hairline is gone; markers, earlier-day headers and the loader are white blocks too; "Nothing new" stays a green band;
+  a followed post keeps its coral left edge (with the shadow). From 460 px: the cards with the site's card shadow on
+  the white page, no grey (the switch at 459/460 px: grey band + square blocks → white page + rounded cards).
+- *"Show all", "B4 with smaller text":* every busy and puzzle-group card ends in a full-width footer row under a
+  hairline - "Show all 42 puzzles ⌄" (a player's session) / "Show all 5 finishes ⌄" (a puzzle group, with its faces),
+  centred, 13 px, medium weight, primary ink, 44 px to tap; the count is the card's results (the line above says the
+  same). Open, the row stays above the rows with a hairline under it. 6 locales with plurals
+  (`home_feed.card.show_all_puzzles` / `show_all_finishes`).
+
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes
   with the system cards);

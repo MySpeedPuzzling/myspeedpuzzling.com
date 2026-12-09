@@ -35,7 +35,8 @@
         {% endfor %}
     </div>
     <details class="hf-expand">
-        <summary class="hf-link-more"><span>{{ 'home_feed.card.show_all'|trans }}</span><i class="bi bi-chevron-down hf-link-more-chevron" aria-hidden="true"></i></summary>
+        {# The post's footer: "Show all 42 puzzles", the count of the session's results (the line above says the same) #}
+        <summary class="hf-show-all"><span>{{ 'home_feed.card.show_all_puzzles'|trans({'%count%': card.rows|length, '%n%': card.rows|length|format_number}) }}</span><i class="bi bi-chevron-down hf-link-more-chevron" aria-hidden="true"></i></summary>
         {{ include('home_feed/_group_body.html.twig', {card: card}) }}
     </details>
     <footer class="feed-card-footer hf-card-foot"></footer>

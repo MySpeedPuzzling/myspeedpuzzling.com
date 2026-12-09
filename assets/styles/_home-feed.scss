@@ -1860,30 +1860,32 @@ $hf-chips-fade: 28px;
     white-space: nowrap;
 }
 
-// Small phones (< 460 px, web and the apps): the posts go edge to edge like the old Recent activity table - no card
-// border, radius, shadow or side margin; a full-width hairline between them; the content keeps 1 rem from the screen
-// edge (and the safe area in landscape). 26 px more width for a post at 375 px (Jan, 2026-12-09). From 460 px the
-// cards stay cards, with the site's card shadow
+// Small phones (< 460 px, web and the apps): the posts go edge to edge (Jan, 2026-12-09) - white blocks on an 8 px band
+// of the site's light grey with a soft shadow under each, so where a post ends reads at a glance ("A4 + shadow"); no
+// card border, radius or side margin; the content keeps 1 rem from the screen edge (and the safe area in landscape).
+// From 460 px the posts are cards with the site's card shadow on the white page - no grey there
+$hf-post-shadow: 0 1px 2px rgba($black, .06);
+
 @media (max-width: 459.98px) {
     .hf-list {
-        gap: 0;
+        gap: 8px;
         margin-inline: -1rem;
-        border-top: 1px solid $border-color;
+        padding-top: 8px;
+        background: $gray-200;
 
         > .hf-card {
             padding: .75rem max(1rem, env(safe-area-inset-right)) .75rem max(1rem, env(safe-area-inset-left));
             border: 0;
-            border-bottom: 1px solid $border-color;
             border-radius: 0;
-            box-shadow: none;
+            box-shadow: $hf-post-shadow;
         }
 
-        // Markers and the earlier days' headers keep the same edge
+        // Markers, the earlier days' headers and the loader: white blocks too, the same edge
         > .hf-marker,
         > .hf-day,
         > .hf-next {
             padding-inline: 1rem;
-            border-bottom: 1px solid $border-color;
+            background: $white;
         }
 
         // A photo strip runs to the screen's edges too
@@ -1918,7 +1920,60 @@ $hf-chips-fade: 28px;
 
 @media (max-width: 459.98px) {
     .hf-list > .hf-card.is-followed {
-        box-shadow: inset 3px 0 0 rgba($primary, .55);
+        box-shadow: inset 3px 0 0 rgba($primary, .55), $hf-post-shadow;
+    }
+}
+
+// "Show all 42 puzzles ⌄" on group and busy cards: the post's own footer - a full-width row under a hairline, centred,
+// in the meta size and primary ink, 44 px to tap (Jan picked "B4 with smaller text"). Open, it stays above the rows
+.hf-expand > summary.hf-show-all {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    min-height: 44px;
+    margin: .5rem -.75rem 0;
+    padding: 0 .75rem;
+    border-top: 1px solid $border-color;
+    color: $primary;
+    font-size: .8125rem;
+    font-weight: $font-weight-medium;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: .2em;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -2px;
+    }
+
+    .hf-stack {
+        margin-right: .25rem;
+    }
+}
+
+// Closed, the row is the post's last thing: it reaches the card's bottom edge
+.hf-expand:not([open]) > summary.hf-show-all {
+    margin-bottom: -.75rem;
+}
+
+.hf-expand[open] > summary.hf-show-all {
+    border-bottom: 1px solid $border-color;
+}
+
+@media (max-width: 459.98px) {
+    .hf-list > .hf-card .hf-expand > summary.hf-show-all {
+        margin-inline: -1rem;
     }
 }
 

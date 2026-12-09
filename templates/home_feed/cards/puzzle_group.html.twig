@@ -23,7 +23,8 @@
         </div>
     </div>
     <details class="hf-expand">
-        <summary class="hf-link-more">{{ include('home_feed/_stack.html.twig', {card: card}) }}<span>{{ 'home_feed.card.show_all'|trans }}</span><i class="bi bi-chevron-down hf-link-more-chevron" aria-hidden="true"></i></summary>
+        {# The post's footer: the faces and "Show all 5 finishes" - the group's results #}
+        <summary class="hf-show-all">{{ include('home_feed/_stack.html.twig', {card: card}) }}<span>{{ 'home_feed.card.show_all_finishes'|trans({'%count%': card.rows|length, '%n%': card.rows|length|format_number}) }}</span><i class="bi bi-chevron-down hf-link-more-chevron" aria-hidden="true"></i></summary>
         {{ include('home_feed/_group_body.html.twig', {card: card}) }}
     </details>
     <footer class="feed-card-footer hf-card-foot"></footer>

@@ -101,7 +101,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Phase 1b - web navigation (`phase-1b-navigation.md`, branch `web-nav-home-community`): Jan's phone test from the
   LAN preview (checklist in the PR; item 1, the first tap in Safari's three tab layouts, is a merge gate); set
   `FeedbackMovedHint::UNTIL` to deploy + 14 days at merge
-- [ ] Phase 1b, phone web's inner scroller (`phase-1b-navigation.md` "As built" → "Inner scroller"): Jan picks
+- [ ] Phase 1b, phone web's inner scroller (`phase-1b-navigation.md` "As built" → "Inner scroller"), **before merge**
+  (the switches work for any visitor once deployed): Jan picks
   `page`, `always`, `hide` or `home` (`?navmode=`) and `navtap` on/off - then delete the losers (for `page`: the box,
   `page_scroller*`, the restore script, our phone-web pull-to-refresh), the switch (`_web_nav_mode.html.twig`,
   `navmode-*`, `navtap`, `nav-chrome-*`) and the `?navdebug=1` readout (`assets/nav_debug.js` + its lines in `app.js`);

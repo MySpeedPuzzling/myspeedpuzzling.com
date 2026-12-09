@@ -85,6 +85,11 @@ export default class extends Controller {
             this.park();
         };
         this.onWindowScroll = () => this.statusBarTap();
+        this.onFocusOut = (event) => {
+            if (event.target instanceof Element && event.target.matches('input, textarea, select, [contenteditable="true"]')) {
+                this.lastFieldBlur = Date.now();
+            }
+        };
         this.onClick = (event) => this.toTop(event);
 
         this.element.addEventListener('scroll', this.onScroll, { passive: true });
@@ -94,6 +99,7 @@ export default class extends Controller {
         document.addEventListener('turbo:load', this.onLoad);
         document.addEventListener('visibilitychange', this.onHidden);
         document.addEventListener('focusin', this.onFocusIn);
+        document.addEventListener('focusout', this.onFocusOut);
         window.addEventListener('pagehide', this.onLeave);
         window.visualViewport?.addEventListener('resize', this.onViewport);
         window.addEventListener('scroll', this.onWindowScroll, { passive: true });
@@ -117,6 +123,7 @@ export default class extends Controller {
         document.removeEventListener('turbo:load', this.onLoad);
         document.removeEventListener('visibilitychange', this.onHidden);
         document.removeEventListener('focusin', this.onFocusIn);
+        document.removeEventListener('focusout', this.onFocusOut);
         window.removeEventListener('pagehide', this.onLeave);
         window.visualViewport?.removeEventListener('resize', this.onViewport);
         window.removeEventListener('scroll', this.onWindowScroll);
@@ -314,12 +321,31 @@ export default class extends Controller {
             return;
         }
 
+        // Not a tap on the clock: an overlay chaining its scroll out, or iOS settling after the keyboard
+        if (this.overlayOpen() || this.typedRecently()) {
+            clearTimeout(this.parkTimer);
+            this.parkTimer = setTimeout(() => this.park(), 450);
+
+            return;
+        }
+
         this.show();
         this.element.scrollTo({ top: 0, left: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 
         // Back to 1 once iOS's own glide of the document to 0 is over (parking at once would fight it)
         clearTimeout(this.parkTimer);
         this.parkTimer = setTimeout(() => this.park(), 450);
+    }
+
+    overlayOpen() {
+        return this.root.matches('.site-menu-open, .ev-sheet-open')
+            || document.body.matches('.modal-open, .global-search-shown')
+            || document.querySelector('dialog[open], .offcanvas.show, .offcanvas-lg.show') !== null;
+    }
+
+    typedRecently() {
+        return document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]') === true
+            || Date.now() - (this.lastFieldBlur ?? 0) < 1500;
     }
 
     // ---- iOS keyboard ------------------------------------------------------------------------------------------------

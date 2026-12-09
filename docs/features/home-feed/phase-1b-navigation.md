@@ -832,8 +832,9 @@ tablets ≥ 992, the apps and the `hide_tab_bar` pages keep the document scroll,
 there):
 - `base.html.twig` opens `<div id="page-scroller" class="page-scroller" data-controller="page-scroller">` before the
   sandbox banner and closes it after the footer; the skip link stays first in `<body>`. Then the restore script
-  (`_page_scroller_restore.html.twig`), then the tab bar (moved out of `_site_header.html.twig`). The apps' output is
-  byte-identical (`NativeWebChromeTest` unchanged); the web goldens of the round results were rewritten.
+  (`_page_scroller_restore.html.twig`), then the tab bar (moved out of `_site_header.html.twig`). The apps' markup is
+  unchanged (`NativeWebChromeTest` untouched) - only the shared critical `<style>` in `<head>` gained rules that never
+  match there; the web goldens of the round results were rewritten.
 - `body` = the screen (`100dvh`, `overflow: hidden`); the scroller fills it (`overflow-y: auto`, `overscroll-behavior-y:
   contain`, `position: relative` - the containing block of whatever is absolutely placed in the page, which otherwise
   stretched the document to 3051 px and would not scroll with the page), pads its end by the bar.
@@ -850,7 +851,9 @@ there):
   vertical swipe starting on a sideways strip can still fold Safari's toolbar if there is any document scroll at all),
   and every sideways strip of the site's styles (`overflow-x: auto`, 19 files, plus Bootstrap's `.table-responsive`)
   got `overscroll-behavior-x: contain` - the x axis only: a y `contain` on a strip could keep a vertical swipe from
-  reaching the page's scroller. Only on screens (`@media screen`): a printed page is narrower than 992 px as well and
+  reaching the page's scroller. These rules are in the shared stylesheet, so they reach desktop and the apps too: a
+  trackpad back-swipe that starts on a table or a chip strip at its edge no longer navigates back (on purpose: no
+  accidental Back while scrolling a table sideways). Only on screens (`@media screen`): a printed page is narrower than 992 px as well and
   prints whole (measured with print media emulation).
 - Locks: `body.modal-open`, `body.global-search-shown`, `html.site-menu-open`, `html.ev-sheet-open` hold the scroller
   (`overflow-y: hidden`, which keeps its position). `scroll-behavior: smooth` like the document (app.scss).
@@ -909,12 +912,15 @@ address stores the choice in localStorage `msp-navmode` (`always` forgets it); `
 **Our pull-to-refresh in the box** (Jan: "very important"): the installed web app's (`pwa_lifecycle_controller.js` +
 `assets/pull_to_refresh.js`, tested under node) now also runs on the phone web while the page scrolls in its box:
 pulling down at the box's top shows the arrow/spinner below the header following the finger (damped, `transform`
-only), released past 70 px it reloads by a Turbo replace visit (the installed app keeps its full reload). Never while
+only), released past about 100 px of finger travel (70 px damped - the installed app's own damping asks for ~255 px)
+it reloads by a Turbo replace visit (the installed app keeps its full reload). Installed only where the page scrolls
+in the box when it starts (not in "page" mode, not on the chat - measured: no indicator, no listener). Never while
 the box is scrolled (start or during), sideways or diagonal, with a second finger, with a modal / sheet / ☰ / the
 search open, on a page whose form was touched (`input`/`change` inside a form - the add-result form: like the apps'
 `data-native-prevent-pull-to-refresh`) or is being typed in, under a running clock, in "page" mode, on the chat (no
-box), above 991 px. Reduced motion: no glide, a slower spinner. Measured: a pull at the top → one `replace` visit; at
-500 px, with ☰ open, after typing in the add form (text kept), in "page" mode → none.
+box), above 991 px. Reduced motion: no glide, a slower spinner. Measured (signed in): Home, Community, a puzzle page
+and Puzzles - an 80 px pull nothing, a 120 px pull one `replace` visit; at 500 px, with ☰ open, after typing in the
+add form (text kept), in "page" mode → none.
 
 **The status-bar tap (`?navtap=1|0`, localStorage `msp-navtap`, class `navtap`; experimental):** iOS scrolls only the
 document to the top on a tap on the clock. With `navtap` the box mode keeps the document one pixel taller than the
@@ -922,8 +928,12 @@ screen (the body's 1 px top margin - the reboot forces a body's top padding to 0
 auto`) and parked at `scrollY = 1` (the inline restore script before the first paint, the controller on load, resize
 and after the keyboard). Swipes go to the box (`overscroll-behavior: contain`), so the document moves only by that tap:
 `scrollY` 0 → the box glides to the top (a jump under reduced motion), the bars show, and 450 ms later (iOS's own glide
-of the document is over) the document is parked at 1 again. Measured headless: parked at 1 of 845; a swipe moves the box
-(403), never the document (1); the document set to 0 → box 0, document 1 again. **The risk Jan tests:** the 1 px of
+of the document is over) the document is parked at 1 again. A 0 that is no tap only parks again: with an overlay open
+(☰, a modal, the search, a sheet - they also lock `html` then) or a field focused or left in the last 1.5 s (iOS
+settling after the keyboard); the bar (outside the box) has `touch-action: none`, so a drag on it never moves the
+document. Measured headless: parked at 1 of 845; a swipe moves the box (403), never the document (1); a drag on the
+bar and a drag inside the open ☰ leave the document at 1; the document set to 0 → box 0, document 1 again; the same
+right after a field was left → box kept at 900. **The risk Jan tests:** the 1 px of
 document scroll may let Safari fold its toolbar again (and WebKit 240861's sideways-strip swipe has a document to
 scroll); then `navtap` stays off.
 

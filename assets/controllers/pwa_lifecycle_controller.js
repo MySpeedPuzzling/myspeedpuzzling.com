@@ -5,6 +5,10 @@ import { canStartPull, PullGesture } from '../pull_to_refresh.js';
 const STALE_THRESHOLD_MS = 15 * 60 * 1000; // 15 minutes
 const PULL_THRESHOLD = 70; // px to trigger refresh
 const PULL_RESISTANCE = 2.8; // damping factor — increases resistance as you pull further
+// The phone web's box: Safari's own pull asks for about 100 px of finger travel - so does ours (the installed app's
+// damping above asks for ~255 px before the threshold: too far for the page's everyday reload)
+const BOX_PULL_RESISTANCE = 1.3;
+const BOX_PULL_RAMP = 600;
 const INDICATOR_SIZE = 36; // px — diameter of the circular indicator
 // Layers with their own scrolling over the page: while one is open, a finger moving down scrolls it, never the page
 // (`.offcanvas-lg`: the puzzle database's filter sheet below lg - components/PuzzleSearch.html.twig)
@@ -31,7 +35,8 @@ export default class extends Controller {
         document.addEventListener('change', this._onFormTouched, true);
         // The phone web scrolls the page in its own box (page_scroller.js), so Safari's and Chrome's own pull-to-refresh
         // are gone there (the document never scrolls): the installed app's pull-to-refresh below gives it back
-        this._pullOnPhoneWeb = !this._isNativeApp && window.matchMedia('(max-width: 991.98px)').matches;
+        // Only where the page scrolls in its box when the page starts - never in "page" mode, on the chat or a desktop
+        this._pullOnPhoneWeb = !this._isNativeApp && !this._isPwa && pageScroller() !== null;
 
         this._lastHiddenAt = null;
         this._onVisibilityChange = this._handleVisibilityChange.bind(this);
@@ -304,7 +309,9 @@ export default class extends Controller {
         const delta = this._gesture.distance;
 
         // Progressive resistance — gets harder the further you pull
-        this._pullDistance = delta / (PULL_RESISTANCE + (delta / 300));
+        this._pullDistance = this._isPwa
+            ? delta / (PULL_RESISTANCE + (delta / 300))
+            : delta / (BOX_PULL_RESISTANCE + (delta / BOX_PULL_RAMP));
 
         const progress = Math.min(this._pullDistance / PULL_THRESHOLD, 1);
 

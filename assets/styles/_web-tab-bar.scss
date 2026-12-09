@@ -121,6 +121,17 @@ html.site-menu-open {
                     > body {
                         margin-top: 1px;
                     }
+
+                    // Only the tap on the clock may move the document: never a drag on the bar (outside the box)...
+                    .web-tab-bar {
+                        touch-action: none;
+                    }
+
+                    // ...nor an overlay chaining its scroll out
+                    &:is(.site-menu-open, .ev-sheet-open),
+                    &:has(> body:is(.modal-open, .global-search-shown)) {
+                        overflow: hidden;
+                    }
                 }
 
                 body:not(.conversation-page) {

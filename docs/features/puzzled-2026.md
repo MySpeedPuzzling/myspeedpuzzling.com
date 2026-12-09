@@ -575,8 +575,8 @@ Jan 2026-12-09: a player may open their whole story to anybody with the link - o
   `GetPuzzledPublicPage`). Turning it off clears the confirmation.
 - **The page** `puzzled_public` `GET /{_locale}/puzzled/2026/{code}` (code case-insensitive) renders the same story
   (`PuzzledStoryPage`, mode `PuzzledStoryMode::PublicPage`): the guess and the last piece stay playable, a bar "The
-  year of NAME" (`player_display_name()`), the intro and the last slide in the third person ("That was the 2026 of
-  NAME - and what did your year look like?"). Never the owner's share buttons, chips or switch. The last slide shows
+  year of NAME" (`player_display_name()`), the last slide in the third person ("That was the 2026 of NAME - and
+  what did your year look like?"); the intro keeps its "NAME, this was your Puzzled 2026". Never the owner's share buttons, chips or switch. The last slide shows
   the owner's default Story card (the signed JPEG, read-only), then **"See your own Puzzled 2026"** (`puzzled_story`:
   a guest goes through the sign-in and back; shown also to a signed-in viewer with a story) or "Discover
   MySpeedPuzzling" (a signed-in viewer without a solve this year), and Watch again. Close leads to the homepage; the

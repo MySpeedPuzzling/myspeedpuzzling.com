@@ -95,6 +95,11 @@ final class PuzzledPublicPageTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/puzzled/2026/pubprivate');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Priya Private', $crawler->filter('[data-testid="puzzled-public-bar"]')->text());
+        self::assertSame("Priya Private's Puzzled 2026", $crawler->filter('title')->text());
+        self::assertSame("Priya Private's Puzzled 2026", $crawler->filter('meta[property="og:title"]')->attr('content'));
+        self::assertStringContainsString('Priya Private', $crawler->filter('[data-slide="intro"]')->text());
+        self::assertStringContainsString('Priya Private', $crawler->filter('[data-testid="puzzled-slide-share"]')->text());
+        self::assertStringNotContainsStringIgnoringCase('#pubprivate', (string) $this->browser->getResponse()->getContent(), 'The page masks the owner who opted in');
     }
 
     /**

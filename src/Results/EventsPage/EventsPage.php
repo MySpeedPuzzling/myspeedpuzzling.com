@@ -60,6 +60,10 @@ readonly final class EventsPage
         // The publicly visible organizations with a public event or series - the search's organizer cards and the
         // "Organizers (N)" chip (docs/features/events-page/README.md "Organizers"), most events first
         public array $organizers = [],
+        // The US states with upcoming in-person dates, most first (docs/features/us-states.md) - the state chips of the
+        // US view; the active state is always among them
+        /** @var list<StateCount> */
+        public array $stateChips = [],
     ) {
     }
 

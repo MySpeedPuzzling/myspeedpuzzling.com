@@ -562,6 +562,16 @@ export default class extends Controller {
 
         this.ensureScopeChip(scope);
 
+        // The US state chips (docs/features/us-states.md) show in the US view and in each of its states
+        this.element.querySelectorAll('[data-ev-states-of]').forEach((row) => {
+            const country = row.dataset.evStatesOf;
+            const shown = scope === country || scope.startsWith(`${country}-`);
+
+            if (row.hidden === shown) {
+                row.hidden = !shown;
+            }
+        });
+
         this.element.querySelectorAll('a[data-ev-scope]').forEach((link) => {
             const key = link.dataset.evScope;
 
@@ -569,7 +579,9 @@ export default class extends Controller {
                 return;
             }
 
-            link.setAttribute('aria-current', key === scope ? 'true' : 'false');
+            // A state's country chip stays the chosen one too - in the state row only the exact chip is
+            const current = key === scope || (!link.closest('[data-ev-states-of]') && scope.startsWith(`${key}-`));
+            link.setAttribute('aria-current', current ? 'true' : 'false');
             link.setAttribute('href', this.urlFor({ scope: key, view, query }));
         });
 
@@ -603,11 +615,14 @@ export default class extends Controller {
         }
     }
 
-    // A country chosen in the sheet (or from the rail) gets a chip of its own until another scope is chosen
-    ensureScopeChip(scope) {
+    // A country chosen in the sheet (or from the rail) gets a chip of its own until another scope is chosen; a US state
+    // (`us-wi`) keeps its country's chip
+    ensureScopeChip(stateOrCountry) {
         if (!this.hasChipsTarget) {
             return;
         }
+
+        const scope = stateOrCountry.includes('-') ? stateOrCountry.split('-')[0] : stateOrCountry;
 
         this.chipsTarget.querySelectorAll('.ev-chip-extra').forEach((chip) => {
             if (chip.dataset.evScope !== scope) {

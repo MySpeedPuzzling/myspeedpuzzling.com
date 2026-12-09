@@ -26,9 +26,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The automatic image checks of the Puzzled share cards (PLAN §7.1): size and file limits, nothing but the background
- * in the Story's top and bottom padding, every text in a font that has its glyphs, every text inside its box, every
- * text ≥ 4.5:1 against the background sampled next to it (the Colour style: COLOUR_CONTRAST, white on coral as
- * decided) - for every tier in every locale and every style, plus the hard names (long, private, CJK), pale covers
+ * in Instagram's bars of a Story (top SAFE_TOP, bottom SAFE_BOTTOM px), every text in a font that has its glyphs, every
+ * text inside its box, every text ≥ 4.5:1 against the background sampled next to it - the Colour style's white on
+ * coral ≥ 3:1 (COLOUR_CONTRAST, large text's floor; so there no white text lighter than SemiBold) - for every tier in
+ * every locale and every style, plus the hard names (long, private, CJK), pale covers
  * under white ink (From my puzzles) and the pictures that make the files big (noisy covers, the worst case for JPEG).
  */
 final class PuzzledCardRendererTest extends KernelTestCase
@@ -94,7 +95,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
         self::assertLessThan(PuzzledCardRenderer::STORY_MAX_BYTES, strlen($image->content));
 
         $canvas = self::decoded($image, 1080, 1920);
-        self::assertPaddingHoldsOnlyTheBackground($canvas, $style);
+        self::assertSafeZonesHoldOnlyTheBackground($canvas, $style);
         self::assertTextsPass($image, $canvas, PuzzledCardVariant::Story);
 
         $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts);
@@ -174,7 +175,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
         self::assertLessThan(PuzzledCardRenderer::STORY_MAX_BYTES, strlen($image->content));
 
         $canvas = self::decoded($image, 1080, 1920);
-        self::assertPaddingHoldsOnlyTheBackground($canvas, $style);
+        self::assertSafeZonesHoldOnlyTheBackground($canvas, $style);
         self::assertTextsPass($image, $canvas, PuzzledCardVariant::Story);
         $canvas->clear();
     }
@@ -626,11 +627,11 @@ final class PuzzledCardRendererTest extends KernelTestCase
     }
 
     /**
-     * The Story's top and bottom padding (the board's 9 % / 7 % of the width) hold only the style's background: nothing
-     * drawn there (Instagram's own bar and reply field sit over those edges). From my puzzles is left out - its
-     * background is the covers, and its veil may darken into the padding.
+     * Instagram's profile bar covers the top SAFE_TOP px of a Story, its reply bar the bottom SAFE_BOTTOM px: every
+     * sampled pixel there is the style's background. From my puzzles is left out - its background is the covers, and
+     * its veil may darken softly into the zones under a text next to them.
      */
-    private static function assertPaddingHoldsOnlyTheBackground(Imagick $canvas, PuzzledCardStyle $style): void
+    private static function assertSafeZonesHoldOnlyTheBackground(Imagick $canvas, PuzzledCardStyle $style): void
     {
         if ($style === PuzzledCardStyle::Covers) {
             return;
@@ -638,7 +639,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
         $background = PuzzledCardBackdrop::draw($style, PuzzledCardVariant::Story);
         $height = $canvas->getImageHeight();
-        $rows = [...range(0, PuzzledCardRenderer::STORY_TOP - 8, 4), ...range($height - PuzzledCardRenderer::STORY_BOTTOM + 8, $height - 1, 4)];
+        $rows = [...range(0, PuzzledCardRenderer::SAFE_TOP - 1, 4), ...range($height - PuzzledCardRenderer::SAFE_BOTTOM, $height - 1, 4)];
         $worst = ['deviation' => 0, 'at' => ''];
 
         foreach ($rows as $y) {
@@ -660,7 +661,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
         $background->clear();
         // The background's grain and the JPEG: a few levels
-        self::assertLessThanOrEqual(12, $worst['deviation'], "Something but the background in the padding at {$worst['at']}");
+        self::assertLessThanOrEqual(12, $worst['deviation'], "Something but the background in a safe zone at {$worst['at']}");
     }
 
     private static function assertTextsPass(PuzzledCardImage $image, Imagick $canvas, PuzzledCardVariant $variant): void
@@ -688,18 +689,22 @@ final class PuzzledCardRendererTest extends KernelTestCase
             self::assertLessThanOrEqual($variant->width(), $text->x + $text->width);
 
             if ($variant === PuzzledCardVariant::Story) {
-                self::assertGreaterThanOrEqual(PuzzledCardRenderer::STORY_TOP - 1, $text->top, "{$label} is in the top padding");
-                self::assertLessThanOrEqual($variant->height() - PuzzledCardRenderer::STORY_BOTTOM + 1, $text->top + $text->height, "{$label} is in the bottom padding");
+                self::assertGreaterThanOrEqual(PuzzledCardRenderer::SAFE_TOP, $text->top, "{$label} is in the top safe zone");
+                self::assertLessThanOrEqual($variant->height() - PuzzledCardRenderer::SAFE_BOTTOM, $text->top + $text->height, "{$label} is in the bottom safe zone");
                 self::assertGreaterThanOrEqual(PuzzledCardRenderer::STORY_SIDE - 1, $text->x, "{$label} is in the side padding");
                 self::assertLessThanOrEqual($variant->width() - PuzzledCardRenderer::STORY_SIDE + 1, $text->x + $text->width, "{$label} is in the side padding");
             }
 
-            // Contrast against the background sampled right next to the line, left and right: 4.5:1, the Colour
-            // style's white on coral as decided (COLOUR_CONTRAST)
+            // Contrast against the background sampled right next to the line, left and right: 4.5:1 - only the
+            // Colour style's white on coral 3:1 (COLOUR_CONTRAST, large text's floor), and there no white text is
+            // lighter than SemiBold
             $ink = PuzzledCardRenderer::rgb($text->ink);
-            $floor = $image->style === PuzzledCardStyle::Colour && $text->ink === PuzzledCardRenderer::WHITE
-                ? PuzzledCardRenderer::COLOUR_CONTRAST
-                : PuzzledCardRenderer::MIN_CONTRAST;
+            $whiteOnColour = $image->style === PuzzledCardStyle::Colour && $text->ink === PuzzledCardRenderer::WHITE;
+            $floor = $whiteOnColour ? PuzzledCardRenderer::COLOUR_CONTRAST : PuzzledCardRenderer::MIN_CONTRAST;
+
+            if ($whiteOnColour) {
+                self::assertContains($text->weight, [PuzzledCardFonts::SEMIBOLD, PuzzledCardFonts::BOLD, PuzzledCardFonts::EXTRABOLD, PuzzledCardFonts::BLACK], "{$label}: white on Colour needs SemiBold or heavier");
+            }
 
             foreach ([$text->x - 6, $text->x + $text->width + 6] as $x) {
                 $x = (int) max(0, min($variant->width() - 1, round($x)));

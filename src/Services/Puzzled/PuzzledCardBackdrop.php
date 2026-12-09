@@ -24,15 +24,20 @@ use SpeedPuzzling\Web\Value\PuzzledCardVariant;
  */
 final class PuzzledCardBackdrop
 {
-    /** Colour's stops (the board's `.F` / `.og.F`): position 0..1 => colour - white ink reaches 2.3-3.2:1 on them */
-    public const array COLOUR_STOPS = [[0.0, '#ff8a7a'], [0.45, '#fe696a'], [1.0, '#f65a78']];
-    public const array COLOUR_OG_STOPS = [[0.0, '#ff8a7a'], [0.5, '#fe696a'], [1.0, '#f65a78']];
+    /**
+     * Colour's stops (the board's `.F`, deepened so white ink reaches 3:1 everywhere: 3.2, 3.6 and 4.4:1 on them):
+     * position 0..1 => colour
+     */
+    public const array COLOUR_STOPS = [[0.0, '#f45f63'], [0.45, '#e9505f'], [1.0, '#d6406a']];
+    public const array COLOUR_OG_STOPS = [[0.0, '#f45f63'], [0.5, '#e9505f'], [1.0, '#d6406a']];
 
     /** The Covers veil: rgb(20, 24, 40) from this alpha at the top to that at the bottom (og: flat) */
     private const array VEIL = [20, 24, 40];
-    private const float VEIL_TOP = 0.12;
-    private const float VEIL_BOTTOM = 0.55;
-    private const float VEIL_OG = 0.35;
+    private const float VEIL_TOP = 0.10;
+    private const float VEIL_BOTTOM = 0.45;
+    private const float VEIL_OG = 0.30;
+    /** The most colourful covers make the background: at most this many */
+    private const int COVERS_SHOWN = 4;
 
     private const int SCALE = 4;
 
@@ -63,60 +68,70 @@ final class PuzzledCardBackdrop
     }
 
     /**
-     * Covers: darkens the rows of each zone (top, bottom, the brightest luminance allowed there) just enough that
-     * the zone's lightest point stays under it - white ink then keeps its contrast whatever the covers are. A soft
-     * ramp above and below each zone, no edge.
+     * Covers: deeper colour right under each zone (left, top, right, bottom, the brightest luminance allowed there) -
+     * the covers' colours multiplied darker, hue and saturation kept (a grey veil would turn them to mud), point by
+     * point only as much as that point needs for white ink, spread a little (dilated) so a letter never sits next to a
+     * lighter spot, with soft edges; nothing where the covers are dark enough already
      *
-     * @param list<array{float, float, float}> $zones
+     * @param list<array{float, float, float, float, float}> $zones
      */
     public static function whiteInk(Imagick $canvas, array $zones): void
     {
         $width = $canvas->getImageWidth();
         $height = $canvas->getImageHeight();
+        $scale = self::SCALE;
+        $smallWidth = intdiv($width, $scale);
+        $smallHeight = intdiv($height, $scale);
         $small = clone $canvas;
-        $small->resizeImage(max(1, intdiv($width, 8)), max(1, intdiv($height, 8)), Imagick::FILTER_BOX, 1);
-        $smallWidth = $small->getImageWidth();
-        $smallHeight = $small->getImageHeight();
+        $small->resizeImage($smallWidth, $smallHeight, Imagick::FILTER_BOX, 1);
         /** @var list<float> $pixels */
         $pixels = $small->exportImagePixels(0, 0, $smallWidth, $smallHeight, 'RGB', Imagick::PIXEL_FLOAT);
         $small->clear();
 
-        $alpha = array_fill(0, $height, 0.0);
-        $veil = array_map(static fn (int $channel): float => self::linearChannel($channel / 255), self::VEIL);
+        // The zone grows by $spread small pixels, each point's need reaches $reach further, then fades over $soften
+        // (the text itself stays > 2.5 σ inside: it keeps > 99 % of the darkening)
+        $spread = 10;
+        $reach = 16;
+        $soften = 10;
+        $mask = array_fill(0, $smallWidth * $smallHeight, 0.0);
+        $any = false;
 
-        foreach ($zones as [$top, $bottom, $maxLuminance]) {
-            // A line's box reaches a little past the zone measured for it (descenders, the title's tall caps)
-            $top -= 40;
-            $bottom += 40;
-            $from = max(0, (int) floor($top / 8) - 1);
-            $to = min($smallHeight - 1, (int) ceil($bottom / 8) + 1);
-            $needed = 0.0;
+        foreach ($zones as [$x0, $y0, $x1, $y1, $maxLuminance]) {
+            $left = max(0, (int) floor($x0 / $scale) - $spread);
+            $right = min($smallWidth - 1, (int) ceil($x1 / $scale) + $spread);
+            $top = max(0, (int) floor($y0 / $scale) - $spread);
+            $bottom = min($smallHeight - 1, (int) ceil($y1 / $scale) + $spread);
 
-            for ($row = $from; $row <= $to; $row++) {
-                for ($column = 0; $column < $smallWidth; $column++) {
-                    $at = 3 * ($row * $smallWidth + $column);
-                    $rgb = [$pixels[$at] ?? 0.0, $pixels[$at + 1] ?? 0.0, $pixels[$at + 2] ?? 0.0];
-                    $needed = max($needed, self::veilFor($rgb, $veil, $maxLuminance));
+            for ($row = $top; $row <= $bottom; $row++) {
+                for ($column = $left; $column <= $right; $column++) {
+                    $at = $row * $smallWidth + $column;
+                    $needed = self::deepenFor([$pixels[3 * $at] ?? 0.0, $pixels[3 * $at + 1] ?? 0.0, $pixels[3 * $at + 2] ?? 0.0], $maxLuminance);
+
+                    if ($needed > $mask[$at]) {
+                        $mask[$at] = $needed;
+                        $any = true;
+                    }
                 }
-            }
-
-            if ($needed <= 0.0) {
-                continue;
-            }
-
-            $ramp = 90;
-
-            for ($y = max(0, (int) $top - $ramp); $y < min($height, (int) $bottom + $ramp); $y++) {
-                $distance = $y < $top ? $top - $y : ($y > $bottom ? $y - $bottom : 0.0);
-                $alpha[$y] = max($alpha[$y], $needed * (1 - $distance / $ramp));
             }
         }
 
-        if (array_filter($alpha, static fn (float $a): bool => $a > 0.0) === []) {
+        if ($any === false) {
             return;
         }
 
-        self::veil($canvas, $alpha);
+        // The need as a grey image: dilated (a letter's neighbourhood takes its lightest point's need), then softened
+        $need = new Imagick();
+        $need->newImage($smallWidth, $smallHeight, new ImagickPixel('black'));
+        $need->setImageColorspace(Imagick::COLORSPACE_GRAY);
+        $need->importImagePixels(0, 0, $smallWidth, $smallHeight, 'I', Imagick::PIXEL_FLOAT, $mask);
+        $need->morphology(Imagick::MORPHOLOGY_DILATE, 1, \ImagickKernel::fromBuiltIn(Imagick::KERNEL_DISK, (string) $reach));
+        $need->blurImage(0, $soften);
+        $need->resizeImage($width, $height, Imagick::FILTER_TRIANGLE, 1);
+        // need → the factor the colours are multiplied by (1 - need)
+        $need->negateImage(false);
+        $need->transformImageColorspace(Imagick::COLORSPACE_SRGB);
+        $canvas->compositeImage($need, Imagick::COMPOSITE_MULTIPLY, 0, 0);
+        $need->clear();
     }
 
     /**
@@ -200,8 +215,10 @@ final class PuzzledCardBackdrop
     }
 
     /**
-     * The covers side by side, shrunk to a few pixels each, blurred, saturation × 1.35, stretched over the card, the
-     * veil over them
+     * The most colourful covers (chroma, at most COVERS_SHOWN) as big soft colour areas, as on the board: each cover a
+     * band of the card from top to bottom, its colours in a few patches (each the chroma-weighted mean of its part of
+     * the cover - the colourful pixels count, the grey and white ones hardly do), blurred, then saturation × 1.5,
+     * under a light veil
      *
      * @param list<Imagick> $pictures
      */
@@ -209,26 +226,28 @@ final class PuzzledCardBackdrop
     {
         $width = $variant->width();
         $height = $variant->height();
-        $strip = new Imagick();
+        $chosen = self::mostColourful($pictures, self::COVERS_SHOWN);
+        // Patches per cover: across × down
+        [$across, $down] = $variant === PuzzledCardVariant::Story ? [2, 4] : [2, 2];
+        $fieldWidth = count($chosen) * $across;
+        $pixels = array_fill(0, $fieldWidth * $down * 3, 0.0);
 
-        foreach (array_slice($pictures, 0, 4) as $picture) {
-            // A few colours per cover: stretched over the card they run as soft streaks
-            $tile = clone $picture;
-            $tile->resizeImage(4, 6, Imagick::FILTER_BOX, 1);
-            $tile->setImageBackgroundColor(new ImagickPixel(PuzzledCardRenderer::NAVY));
-            $tile = $tile->mergeImageLayers(Imagick::LAYERMETHOD_FLATTEN);
-            $tile->setImageColorspace(Imagick::COLORSPACE_SRGB);
-            $strip->addImage($tile);
-            $tile->clear();
+        foreach ($chosen as $index => $picture) {
+            foreach (self::patches($picture, $across, $down) as $patch => $rgb) {
+                $at = 3 * (intdiv($patch, $across) * $fieldWidth + $index * $across + $patch % $across);
+                [$pixels[$at], $pixels[$at + 1], $pixels[$at + 2]] = $rgb;
+            }
         }
 
-        $strip->resetIterator();
-        $field = $strip->appendImages(false);
-        $strip->clear();
-        $field->setImagePage(0, 0, 0, 0);
-        $field->modulateImage(100, 135, 100);
-        $field->resizeImage(intdiv($width, self::SCALE), intdiv($height, self::SCALE), Imagick::FILTER_GAUSSIAN, 1);
-        $field->blurImage(0, intdiv($width, self::SCALE) / 18);
+        $field = new Imagick();
+        $field->newImage($fieldWidth, $down, new ImagickPixel(PuzzledCardRenderer::NAVY));
+        $field->setImageColorspace(Imagick::COLORSPACE_SRGB);
+        $field->importImagePixels(0, 0, $fieldWidth, $down, 'RGB', Imagick::PIXEL_FLOAT, $pixels);
+        $smallWidth = intdiv($width, self::SCALE);
+        $smallHeight = intdiv($height, self::SCALE);
+        $field->resizeImage($smallWidth, $smallHeight, Imagick::FILTER_TRIANGLE, 1);
+        $field->blurImage(0, $smallWidth / 2 / $fieldWidth);
+        $field->modulateImage(100, 150, 100);
 
         $canvas = self::upscale($field, $width, $height);
 
@@ -243,6 +262,76 @@ final class PuzzledCardBackdrop
         self::veil($canvas, $alpha);
 
         return $canvas;
+    }
+
+    /**
+     * The cover cut into across × down parts, each part's colour: the mean of its pixels weighted by their chroma (a
+     * small epsilon keeps an all-grey part grey) - row by row, sRGB 0..1
+     *
+     * @return list<array{float, float, float}>
+     */
+    private static function patches(Imagick $picture, int $across, int $down): array
+    {
+        $side = 8;
+        $thumbnail = clone $picture;
+        $thumbnail->setImageBackgroundColor(new ImagickPixel(PuzzledCardRenderer::NAVY));
+        $thumbnail = $thumbnail->mergeImageLayers(Imagick::LAYERMETHOD_FLATTEN);
+        $thumbnail->resizeImage($across * $side, $down * $side, Imagick::FILTER_BOX, 1);
+        $thumbnail->setImageColorspace(Imagick::COLORSPACE_SRGB);
+        /** @var list<float> $pixels */
+        $pixels = $thumbnail->exportImagePixels(0, 0, $across * $side, $down * $side, 'RGB', Imagick::PIXEL_FLOAT);
+        $thumbnail->clear();
+        $patches = [];
+
+        for ($patch = 0; $patch < $across * $down; $patch++) {
+            $sum = [0.0, 0.0, 0.0];
+            $weights = 0.0;
+
+            for ($y = 0; $y < $side; $y++) {
+                for ($x = 0; $x < $side; $x++) {
+                    $at = 3 * ((intdiv($patch, $across) * $side + $y) * $across * $side + ($patch % $across) * $side + $x);
+                    $rgb = [$pixels[$at] ?? 0.0, $pixels[$at + 1] ?? 0.0, $pixels[$at + 2] ?? 0.0];
+                    $weight = (max($rgb) - min($rgb)) ** 2 + 0.002;
+                    $sum = [$sum[0] + $rgb[0] * $weight, $sum[1] + $rgb[1] * $weight, $sum[2] + $rgb[2] * $weight];
+                    $weights += $weight;
+                }
+            }
+
+            $patches[] = [$sum[0] / $weights, $sum[1] / $weights, $sum[2] / $weights];
+        }
+
+        return $patches;
+    }
+
+    /**
+     * The pictures with the most colour (mean chroma of a small thumbnail), most colourful first
+     *
+     * @param list<Imagick> $pictures
+     * @return list<Imagick>
+     */
+    private static function mostColourful(array $pictures, int $count): array
+    {
+        $scored = [];
+
+        foreach ($pictures as $index => $picture) {
+            $thumbnail = clone $picture;
+            $thumbnail->resizeImage(12, 12, Imagick::FILTER_BOX, 1);
+            $thumbnail->setImageColorspace(Imagick::COLORSPACE_SRGB);
+            /** @var list<float> $pixels */
+            $pixels = $thumbnail->exportImagePixels(0, 0, 12, 12, 'RGB', Imagick::PIXEL_FLOAT);
+            $thumbnail->clear();
+            $chroma = 0.0;
+
+            for ($at = 0; $at + 2 < count($pixels); $at += 3) {
+                $chroma += max($pixels[$at], $pixels[$at + 1], $pixels[$at + 2]) - min($pixels[$at], $pixels[$at + 1], $pixels[$at + 2]);
+            }
+
+            $scored[] = [$chroma, $index, $picture];
+        }
+
+        usort($scored, static fn (array $a, array $b): int => [$b[0], $a[1]] <=> [$a[0], $b[1]]);
+
+        return array_map(static fn (array $entry): Imagick => $entry[2], array_slice($scored, 0, $count));
     }
 
     /**
@@ -271,26 +360,18 @@ final class PuzzledCardBackdrop
     }
 
     /**
-     * The smallest veil alpha that brings the colour's luminance under $maxLuminance
+     * How much darker (1 - the factor the sRGB channels are multiplied by) brings the colour's luminance under
+     * $maxLuminance
      *
      * @param array{float, float, float} $rgb sRGB 0..1
-     * @param array<int, float> $veil linear
      */
-    private static function veilFor(array $rgb, array $veil, float $maxLuminance): float
+    private static function deepenFor(array $rgb, float $maxLuminance): float
     {
-        $luminance = static function (float $a) use ($rgb, $veil): float {
-            $mixed = [];
+        $luminance = static fn (float $k): float => 0.2126 * self::linearChannel($rgb[0] * $k)
+            + 0.7152 * self::linearChannel($rgb[1] * $k)
+            + 0.0722 * self::linearChannel($rgb[2] * $k);
 
-            for ($channel = 0; $channel < 3; $channel++) {
-                // The veil is composited in sRGB: mix there, then measure
-                $srgb = $rgb[$channel] * (1 - $a) + self::srgbChannel($veil[$channel] ?? 0.0) * $a;
-                $mixed[] = self::linearChannel($srgb);
-            }
-
-            return 0.2126 * $mixed[0] + 0.7152 * $mixed[1] + 0.0722 * $mixed[2];
-        };
-
-        if ($luminance(0.0) <= $maxLuminance) {
+        if ($luminance(1.0) <= $maxLuminance) {
             return 0.0;
         }
 
@@ -301,24 +382,19 @@ final class PuzzledCardBackdrop
             $middle = ($low + $high) / 2;
 
             if ($luminance($middle) > $maxLuminance) {
-                $low = $middle;
-            } else {
                 $high = $middle;
+            } else {
+                $low = $middle;
             }
         }
 
         // A margin for the JPEG and the scaling
-        return min(1.0, $high + 0.04);
+        return min(1.0, 1 - $low + 0.04);
     }
 
     private static function linearChannel(float $value): float
     {
         return $value <= 0.03928 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
-    }
-
-    private static function srgbChannel(float $linear): float
-    {
-        return $linear <= 0.0031308 ? $linear * 12.92 : 1.055 * $linear ** (1 / 2.4) - 0.055;
     }
 
     /**

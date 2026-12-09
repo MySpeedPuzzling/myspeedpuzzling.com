@@ -221,20 +221,26 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   (the brand, a logotype), quieter text `#5d6679` (the board's `#6b7488` is 4.3:1 on the coral glow), a white numbers
   panel with a soft shadow.
 - **Dark** "Navy glow": `#232a3b`, a coral glow top right and an indigo glow bottom left, white ink, a frosted panel.
-- **Colour** "Coral to rose": `#ff8a7a → #fe696a → #f65a78`, white ink, a white panel with navy numbers. White on
-  this coral is **2.3-3.2:1** - below 4.5, kept as decided on the board (`COLOUR_CONTRAST` in the checks).
-- **From my puzzles** (the default): the card's own covers shrunk to a few colours, blurred, saturation × 1.35,
-  stretched over the card under a navy veil (.12 → .55 down the Story); where a cover is still too light the veil is
-  darkened just enough for 4.5:1 (`PuzzledCardBackdrop::whiteInk()`). Needs a cover picture: without one that can be
+- **Colour** "Coral to rose": `#f45f63 → #e9505f → #d6406a` (the board's coral deepened), white ink, a white panel
+  with navy numbers. White on it is **3.2-4.4:1** - large text's 3:1 (`COLOUR_CONTRAST`), so every white text there is
+  SemiBold or heavier (the kicker and the og's site line; the checks pin both).
+- **From my puzzles** (the default): the 2-4 most colourful covers (chroma), each a band of the card from top to
+  bottom in a few patches of its colours (chroma-weighted, so grey and white hardly count - never one average),
+  blurred, saturation × 1.5, under a light navy veil (.10 → .45 down the Story, .30 on the og). The texts are drawn
+  on a layer of their own first; right under each white text the covers are multiplied darker (hue kept) just as much
+  as that spot needs for 4.5:1, with soft edges (`PuzzledCardBackdrop::whiteInk()`). Needs a cover picture: without one that can be
   read it is drawn as Light (`PuzzledCardImage::$style` says what was drawn) and the share slide does not offer it.
 
 `PuzzledCardVariant`: **Story** 1080 × 1920 and **og** 1200 × 630, both JPEG.
 
-- **Story:** one layout for every style, inside the board's padding (9 / 8 / 7 % of the width - Instagram's bar and
-  reply field sit over the edges): the name and "Puzzled 2026", the covers, the identity row (a white disc with the
-  personality icon from `public/img/puzzled/personality/`, or the site's puzzle icon in coral, next to a kicker and a
-  bold line), the three numbers on a panel, the site and code. The free height is shared evenly between the blocks.
-  Under `STORY_MAX_BYTES`.
+- **Story:** one layout for every style. Instagram's profile bar covers the top 250 px and its reply bar the bottom
+  340 px (`SAFE_TOP` / `SAFE_BOTTOM`): only background there; everything sits in the 1330 px band between: the name and
+  "Puzzled 2026", the covers, the identity row (a white disc with the personality icon from
+  `public/img/puzzled/personality/`, or the site's puzzle icon in coral, next to a kicker and a bold line), the three
+  numbers on a panel with the site and code under it. The covers take what the other blocks leave at the smallest gap
+  (60 px; the grid whose pieces fill that box best, at most one cover left out: `storyGrid()`), the gaps are equal and
+  at most 90 px. A 4:3 mosaic at full width (908 × 681) does not fit next to the other blocks: 8+ covers are 4 × 2
+  at full width (≈ 908 × 454). Under `STORY_MAX_BYTES`.
 - **og:** under `OG_MAX_BYTES`: covers as a jigsaw on the left half; name, "Puzzled 2026", the identity row and the
   site on the right. Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
 - **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a place without a cover is a tint.

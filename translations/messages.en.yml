@@ -18515,6 +18515,7 @@ league_roster:
         tickets: "tickets export"
         orders: "orders export"
         questionnaire: "questionnaire answers"
+        participant_list: "participant list"
     whitelist: "We read only the order number, the ticket's title, names, the team question, a partner column and the e-mail from the questionnaire. Phone numbers, addresses, payments and check-ins are never read or kept."
     captain_only: "Teams with only their captain so far: %count%. Partners can be added later - on the participants sheet, or with a partner column in a later upload."
     event:
@@ -18527,6 +18528,7 @@ league_roster:
         not_recognised: "We don't recognise “%file%” as a ticket export. Upload the tickets or orders export and the questionnaire answers."
         ambiguous: "“%file%” looks like two kinds of export at once - we can't tell which."
         role_twice: "“%file%” and “%other%” are the same kind of export. Upload one of each kind."
+        list_alone: "“%file%” is a participant list - upload it on its own, without other exports."
         unreadable: "“%file%” could not be read: %reason%"
         no_orders: "We found no order numbers in these files."
         not_in_tickets: "Orders in the questionnaire but not in the tickets export (%count%): %orders%. They have no ticket title - choose their round below."

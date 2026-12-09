@@ -33,11 +33,21 @@ abstract class HeaderSignatureFormat implements RosterExportFormat
     }
 
     /**
-     * @return list<value-of<RosterField>> fields without which the file is not this shape (the order number always)
+     * @return list<value-of<RosterField>> fields without which the file is not this shape (the order number always, for
+     *                                     a shape joined on it)
      */
     protected function requiredFields(): array
     {
         return [RosterField::OrderNumber->value];
+    }
+
+    /**
+     * Joined on the order number - false for a shape that is a whole roster in one file and has none (a participant
+     * list: RosterJoin numbers its rows itself)
+     */
+    protected function hasOrderNumber(): bool
+    {
+        return true;
     }
 
     /**
@@ -106,7 +116,9 @@ abstract class HeaderSignatureFormat implements RosterExportFormat
             }
         }
 
-        foreach (array_unique([RosterField::OrderNumber->value, ...$this->requiredFields()]) as $field) {
+        $required = $this->hasOrderNumber() ? [RosterField::OrderNumber->value, ...$this->requiredFields()] : $this->requiredFields();
+
+        foreach (array_unique($required) as $field) {
             if (!isset($columns[$field])) {
                 return null;
             }

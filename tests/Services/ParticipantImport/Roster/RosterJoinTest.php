@@ -10,16 +10,20 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantFileReader;
 use SpeedPuzzling\Web\Services\ParticipantImport\Roster\Format\OrdersExportFormat;
+use SpeedPuzzling\Web\Services\ParticipantImport\Roster\Format\ParticipantListFormat;
 use SpeedPuzzling\Web\Services\ParticipantImport\Roster\Format\RosterExportFormats;
 use SpeedPuzzling\Web\Services\ParticipantImport\Roster\Format\TeamQuestionnaireFormat;
 use SpeedPuzzling\Web\Services\ParticipantImport\Roster\Format\TicketsExportFormat;
 use SpeedPuzzling\Web\Services\ParticipantImport\Roster\RosterJoin;
+use SpeedPuzzling\Web\Services\ParticipantImport\Roster\RosterUpload;
 use SpeedPuzzling\Web\Value\ParticipantFileFormat;
 use SpeedPuzzling\Web\Value\ParticipantSheet;
 use SpeedPuzzling\Web\Value\Roster\RosterField;
 use SpeedPuzzling\Web\Value\Roster\RosterFile;
+use SpeedPuzzling\Web\Value\Roster\RosterFileRole;
 use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\Roster\RosterTeam;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -31,7 +35,7 @@ final class RosterJoinTest extends TestCase
     private const string FIXTURES = __DIR__ . '/fixtures/';
 
     /** Every phone number, address and payment value of the fixtures - none may reach the joined table */
-    private const array NEVER_READ = ['555-01', 'Example Street', 'Sample Avenue', 'Paid', 'Completed', 'Checked In', '49.00', 'buyer-only@example.com', 'avery@example.org'];
+    private const array NEVER_READ = ['555-01', 'Example Street', 'Sample Avenue', 'Paid', 'Completed', 'Checked In', '49.00', 'buyer-only@example.com', 'avery@example.org', 'Springfield', 'Shelbyville', 'Ogdenville', 'Illinois', 'Wisconsin', 'Minnesota', '555-02'];
 
     private ParticipantFileReader $reader;
 
@@ -42,7 +46,7 @@ final class RosterJoinTest extends TestCase
 
     public static function join(): RosterJoin
     {
-        return new RosterJoin(new RosterExportFormats([new TicketsExportFormat(), new OrdersExportFormat(), new TeamQuestionnaireFormat()]));
+        return new RosterJoin(new RosterExportFormats([new TicketsExportFormat(), new OrdersExportFormat(), new TeamQuestionnaireFormat(), new ParticipantListFormat()]));
     }
 
     public function testTicketsAndQuestionnaireJoinOnTheOrderNumber(): void
@@ -249,6 +253,106 @@ final class RosterJoinTest extends TestCase
     }
 
     /**
+     * A registration site's participant list (one row per team, its captain only, no order number) is a roster on its
+     * own: League = the ticket type, First/Last Name = the captain, Team Name, Email - city, state and phone never read.
+     */
+    public function testAParticipantListIsARosterOnItsOwn(): void
+    {
+        $table = self::join()->join([$this->csv('participant-list.csv')]);
+
+        self::assertSame([], $table->errors);
+        self::assertTrue($table->hasTitle);
+        self::assertFalse($table->hasPartner);
+        self::assertSame([['name' => 'participant-list.csv', 'format' => ParticipantListFormat::KEY, 'role' => RosterFileRole::ParticipantList]], $table->files);
+
+        $mondayOpen = 'Monday - Team of 2-Open Competitive Division';
+        $tuesdayOpen = 'Tuesdays - Team of 2 Open Competitive Division';
+        $tuesdayDevelopment = 'Tuesdays - Team of 2- Development Division';
+        self::assertEqualsCanonicalizing(
+            [
+                // One captain on two nights: two teams, two tickets (the e-mail's case does not matter)
+                [RosterJoin::listTicket('avery@example.com', 'Avery Example', 'Corner Crew', $mondayOpen), 'Avery Example', 'Corner Crew', $mondayOpen, 'Avery@Example.com'],
+                [RosterJoin::listTicket('AVERY@example.com', 'Avery Example', 'Sky Pieces', $tuesdayOpen), 'Avery Example', 'Sky Pieces', $tuesdayOpen, 'avery@example.com'],
+                [RosterJoin::listTicket('blake@example.com', 'Blake Sample', 'Edge Lords', $tuesdayDevelopment), 'Blake Sample', 'Edge Lords', $tuesdayDevelopment, 'blake@example.com'],
+                // No e-mail: the captain's name + the ticket type
+                [RosterJoin::listTicket('', 'Casey Demo', 'Tile Tamers', $mondayOpen), 'Casey Demo', 'Tile Tamers', $mondayOpen, ''],
+            ],
+            self::summary($table),
+        );
+        self::assertSame([], array_values(array_filter($table->teams, static fn (RosterTeam $team): bool => $team->captainRepeated)));
+        self::assertCount(4, array_unique(array_map(static fn (RosterTeam $team): string => $team->externalId, $table->teams)));
+        // No address in a ticket
+        foreach ($table->teams as $team) {
+            self::assertMatchesRegularExpression('/^list-[0-9a-f]{12}$/', $team->externalId);
+        }
+        self::assertSame(4, $table->captainOnlyTeams());
+        $this->assertNothingElseRead($table);
+    }
+
+    public function testAReExportedParticipantListKeepsEveryTeamsTicket(): void
+    {
+        $list = $this->csv('participant-list.csv');
+        // Re-exported: other order, an e-mail typed in capitals, a team renamed, a phone and a city changed
+        $rows = array_reverse(array_values($list->sheet->rows));
+        self::assertSame(['Casey', 'Avery'], [$rows[0][2], $rows[1][2]]);
+        $rows[1][4] = 'AVERY@EXAMPLE.COM';
+        $rows[1][8] = 'Sky Pieces Deluxe';
+        $rows[0][7] = '555-0299';
+        $rows[0][5] = 'Capital City';
+        $again = self::join()->join([new RosterFile('participant-list (1).csv', new ParticipantSheet($list->sheet->headers, array_map(array_values(...), $rows)))]);
+
+        $tickets = static fn (RosterTable $table): array => array_combine(
+            array_map(static fn (RosterTeam $team): string => $team->captain . ' / ' . $team->title, $table->teams),
+            array_map(static fn (RosterTeam $team): string => $team->externalId, $table->teams),
+        );
+        $first = $tickets(self::join()->join([$list]));
+        $second = $tickets($again);
+        ksort($first);
+        ksort($second);
+        self::assertSame($first, $second);
+    }
+
+    public function testAParticipantListWorkbookReadsTheSame(): void
+    {
+        $list = $this->csv('participant-list.csv');
+        $workbook = $this->xlsx('Participants.xlsx', $list->sheet->headers, array_values($list->sheet->rows), 'Exported Data');
+
+        $table = self::join()->join([$workbook]);
+
+        self::assertSame([], $table->errors);
+        self::assertSame(self::summary(self::join()->join([$list])), self::summary($table));
+        $this->assertNothingElseRead($table);
+    }
+
+    public function testAParticipantListUploadedAloneIsARoster(): void
+    {
+        $upload = new RosterUpload($this->reader, self::join());
+        $list = $this->csv('participant-list.csv');
+        $workbook = (string) tempnam(sys_get_temp_dir(), 'roster-test-');
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getActiveSheet()->setTitle('Exported Data')->fromArray([$list->sheet->headers, ...array_values($list->sheet->rows)]);
+        (new Xlsx($spreadsheet))->save($workbook);
+
+        try {
+            foreach ([[self::FIXTURES . 'participant-list.csv', 'participant-list.csv'], [$workbook, 'Exported Data.xlsx']] as [$path, $name]) {
+                $file = new UploadedFile($path, $name, null, null, true);
+                self::assertTrue($upload->isRoster($file), $name);
+                $table = $upload->join([$file]);
+                self::assertSame([], $table->errors, $name);
+                self::assertCount(4, $table->teams, $name);
+                $this->assertNothingElseRead($table);
+            }
+        } finally {
+            @unlink($workbook);
+        }
+    }
+
+    public function testAParticipantListIsNeverJoinedWithAnotherExport(): void
+    {
+        self::assertSame(['league_roster.join.list_alone'], self::errorKeys(self::join()->join([$this->csv('tickets-export.csv'), $this->csv('participant-list.csv')])));
+    }
+
+    /**
      * Review 1: a single file is a roster only by columns no participant list has.
      *
      * @param list<string> $headers
@@ -272,6 +376,9 @@ final class RosterJoinTest extends TestCase
         yield 'a list with order and team' => [['Order #', 'First Name', 'Last Name', 'Team', 'Country'], false];
         yield 'orders without who placed them' => [['Order #', 'Order Status', 'Payment Status', 'First Name', 'Last Name'], false];
         yield 'questionnaire answers' => [['Order #', 'First Name', 'Last Name', 'Email', 'Phone', 'What is the name of your Team?'], false];
+        yield 'participant list as exported' => [['Name', 'League', 'First Name', 'Last Name', 'Email', 'City', 'State', 'Cell Phone', 'Team Name'], true];
+        yield 'a list with league and team, no name column' => [['First Name', 'Last Name', 'League', 'Team Name'], false];
+        yield 'a participant list with an order number' => [['Order #', 'Name', 'League', 'First Name', 'Last Name', 'Team Name'], false];
     }
 
     /**
@@ -294,10 +401,14 @@ final class RosterJoinTest extends TestCase
      * @param list<string> $headers
      * @param list<list<mixed>> $rows
      */
-    private function xlsx(string $name, array $headers, array $rows): RosterFile
+    private function xlsx(string $name, array $headers, array $rows, null|string $sheet = null): RosterFile
     {
         $spreadsheet = new Spreadsheet();
         $spreadsheet->getActiveSheet()->fromArray([$headers, ...$rows]);
+
+        if ($sheet !== null) {
+            $spreadsheet->getActiveSheet()->setTitle($sheet);
+        }
         $path = (string) tempnam(sys_get_temp_dir(), 'roster-test-');
 
         try {

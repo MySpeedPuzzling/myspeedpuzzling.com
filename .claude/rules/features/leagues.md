@@ -162,7 +162,9 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - Ticketing exports joined on the order number: tickets export or orders export + the questionnaire (`RosterJoin`,
   pure); one class per export shape in `src/Services/ParticipantImport/Roster/Format/`; `RosterField` is the column
   whitelist (phone, address, payment, check-in never read). A single file goes the roster way only when
-  `recognisedAlone()`; otherwise today's participant import path, unchanged.
+  `recognisedAlone()`; otherwise today's participant import path, unchanged. A participant list (`ParticipantListFormat`:
+  League = ticket type, captain, e-mail, team name; no order #) is a roster alone - ticket `list-<hash of e-mail, else
+  captain name, + League>` (`RosterJoin::listTicket()`), so a re-import updates.
 - League: `league_roster_import` → preview (`LeagueRosterPlanner`, choices per team / ticket type / bulk) → confirm
   (`ImportLeagueRoster`: league lock first, then every venue's participants lock - the one lock order league → events;
   never dispatch a league message under an event lock). Teams are matched by ticket (`UpsertLeagueEntrants`); no link

@@ -29,6 +29,8 @@ use Symfony\Component\Translation\TranslatableMessage;
  *   beyond the order's tickets gets no title (nothing is guessed).
  * - A captain on two tickets of one order: the first team is imported, the others are marked captainRepeated and left out.
  * - Captain = the questionnaire's first + last name, else the orders export's, else the ticket's buyer.
+ * - A participant list (no order number, one row per team) is uploaded alone: each row is a ticket and an answer at once
+ *   under a ticket of its own (listTicket()).
  */
 readonly final class RosterJoin
 {
@@ -94,6 +96,11 @@ readonly final class RosterJoin
             $recognised[] = ['file' => $file, 'format' => $format, 'columns' => $matches[0]['columns']];
         }
 
+        // A participant list is a whole roster: joined with nothing
+        if (isset($roles[RosterFileRole::ParticipantList->value]) && count($recognised) > 1) {
+            $errors[] = new TranslatableMessage(self::NOTE . 'list_alone', ['%file%' => $roles[RosterFileRole::ParticipantList->value]]);
+        }
+
         $described = array_map(static fn (array $item): array => [
             'name' => $item['file']->name,
             'format' => $item['format']->key(),
@@ -124,6 +131,27 @@ readonly final class RosterJoin
             $hasTitle = $hasTitle || isset($columns[RosterField::Title->value]);
 
             foreach ($file->sheet->rows as $cells) {
+                if ($format->role() === RosterFileRole::ParticipantList) {
+                    // One row = one team: its ticket and its answer at once, under a ticket of its own
+                    $first = $read($cells, RosterField::FirstName);
+                    $last = $read($cells, RosterField::LastName);
+                    $email = $read($cells, RosterField::Email);
+                    $team = $read($cells, RosterField::TeamName);
+                    $title = $read($cells, RosterField::Title);
+                    $order = self::listTicket($email, self::fullName($first, $last), $team, $title);
+
+                    if ($order === null) {
+                        continue;
+                    }
+
+                    $key = self::orderKey($order);
+                    $orderShown[$key] ??= $order;
+                    $tickets[$key][] = ['title' => $title, 'buyer' => ''];
+                    $answers[$key][] = ['first' => $first, 'last' => $last, 'email' => $email, 'team' => $team, 'partner' => ''];
+
+                    continue;
+                }
+
                 $order = $read($cells, RosterField::OrderNumber);
 
                 if ($order === '') {
@@ -290,6 +318,30 @@ readonly final class RosterJoin
     public static function orderKey(string $order): string
     {
         return LeagueEntrant::externalIdKey($order);
+    }
+
+    /**
+     * The ticket of a participant list's row (no order number there): stable across re-exports of the list, so a
+     * re-import updates its team instead of adding another. The captain's e-mail (case ignored) + the ticket type, else
+     * the captain's name (ParticipantNameKey) + the ticket type, else the team's name + the ticket type - with the ticket
+     * type, one captain's teams of two nights are two teams. Hashed: no address in a ticket (it is shown as the order,
+     * stored as the participant's external id). A changed e-mail or ticket type makes a new team. Null for an empty row.
+     */
+    public static function listTicket(string $email, string $captain, string $team, string $title): null|string
+    {
+        $title = mb_strtolower(self::clean($title));
+
+        if ($email !== '') {
+            $identity = 'e:' . mb_strtolower($email);
+        } elseif ($captain !== '') {
+            $identity = 'n:' . ParticipantNameKey::of($captain);
+        } elseif ($team !== '') {
+            $identity = 't:' . mb_strtolower(self::clean($team));
+        } else {
+            return null;
+        }
+
+        return 'list-' . substr(hash('sha256', $identity . '|' . $title), 0, 12);
     }
 
     private static function clean(string $value): string

@@ -14,10 +14,11 @@ a spreadsheet first - and joined on the order number. Package ROSTER of the leag
 | tickets export (`TicketsExportFormat`) | order #, title, buyer name | order #, title (night + division), buyer name |
 | orders export (`OrdersExportFormat`) | order #, order status, payment status, first name, last name | order #, first and last name - no title |
 | questionnaire (`TeamQuestionnaireFormat`) | order #, first, last name + a team question (the whole header: "… name of your team", "your team's name", any case - "… team captain" is not) | order #, names, e-mail, the team question, an optional partner column / question |
+| participant list (`ParticipantListFormat`) - a registration site's "Exported Data" sheet: `Name, League, First Name, Last Name, Email, City, State, Cell Phone, Team Name`, one row per team (its captain), no order number | league, first, last name, team name - no order # | league (= the ticket type / title), first and last name (the captain), e-mail, team name - never city, state, phone |
 
 **A single file** goes the roster way only when it is a tickets or orders export beyond doubt -
 `RosterExportFormat::recognisedAlone()`: columns no participant list has (tickets: `Ticket/Add-on` + `Buyer Name`;
-orders: `Order Place By` + `Order Status`). Every other single file - a list with `Order #`, `Title` or `Team` included
+orders: `Order Place By` + `Order Status`; participant list: `Name` + `League` + `First Name` + `Last Name` + `Team Name`). Every other single file - a list with `Order #`, `Title` or `Team` included
 - keeps the participant import's own path exactly (`RosterEventImportFlowTest`). Recognition reads only the first rows
 of each sheet; the recognised sheet is read in full once. `RosterExportFormatsTest` checks that every known export is
 claimed by exactly one registered format. A new file **role** is a change of `RosterJoin`, not only a format.
@@ -37,6 +38,16 @@ the ticketed teams. A captain
 on two tickets of one order: the first team is entered, the others are marked `captainRepeated` and left out (one
 person can't play in two teams of a night). Notes for the preview: an order in one file only, tickets ≠ answers,
 several tickets in one order, a captain on several tickets.
+
+**A participant list** (`RosterFileRole::ParticipantList`) is a whole roster in one file and is joined with nothing
+(with another file: `list_alone`). Each row is its own ticket and answer at once; its ticket (`RosterJoin::listTicket()`)
+is `list-` + 12 hex of a hash of the captain's e-mail (case ignored) + the League value - without an e-mail the captain's
+name (`ParticipantNameKey`), else the team name, + the League value. Chosen so that a re-export (other order, a renamed
+team, a changed phone) keeps every ticket and a re-import updates instead of duplicating; with the League value in it
+one captain's teams of two nights are two teams (an e-mail alone would make them one order and drop the second as
+`captainRepeated`); hashed so no address is a ticket (tickets are shown as the order and stored as the participant's
+external id). The cost: a changed e-mail or a renamed ticket type makes a new team (the old one stays - removed by
+hand). The planner reads a plural weekday ("Tuesdays - Team of 2 …") as the night.
 
 ## Storage
 
@@ -111,10 +122,12 @@ no link rows are written by the import.
 ## Tests
 
 `RosterJoinTest` (both shapes + questionnaire, CSV and a wide xlsx, header variants, partner, refusals; phone, address
-and payment values appear nowhere), `RosterStashTest`, `ColumnMappingRosterTest`, `ParticipantImportRowsFingerprintTest`,
+and payment values appear nowhere; the participant list alone in CSV and an "Exported Data" workbook, `RosterUpload`
+taking it alone, its tickets stable across a re-export, never joined with another file), `RosterStashTest`, `ColumnMappingRosterTest`, `ParticipantImportRowsFingerprintTest`,
 `RosterEventImportTest` + `RosterEventImportFlowTest` (event), `LeagueRosterImportTest` (two venues; the orders shape
 asks; re-import adds one late team (mid-season: only the nights not over, either rule alone ends a night; after the
 last night refused; a first import backfills every night), skips a removed one, duplicates nothing; a rename from the
 file is said; a stale preview writes nothing; venue B failing rolls back venue A; refusals and a renamed order wait;
-preview = handler; two places of one event on the same weekday keep their own nights and sides) + `LeagueRosterFlowTest`
+preview = handler; two places of one event on the same weekday keep their own nights and sides; a participant list's
+choices per League value, its re-import updating, city/state/phone stored nowhere) + `LeagueRosterFlowTest`
 (pages), `SerializedByLockMessagesTest` (the locks).

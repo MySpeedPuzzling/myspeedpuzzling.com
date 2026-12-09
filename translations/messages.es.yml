@@ -18264,6 +18264,7 @@ league_roster:
         tickets: "exportación de entradas"
         orders: "exportación de pedidos"
         questionnaire: "respuestas del cuestionario"
+        participant_list: "lista de participantes"
     whitelist: "Solo leemos el número de pedido, el título de la entrada, los nombres, la pregunta del equipo, una columna de pareja y el e-mail del cuestionario. Los teléfonos, direcciones, pagos y registros de entrada nunca se leen ni se guardan."
     captain_only: "Equipos que por ahora solo tienen a su capitán: %count%. Las parejas se pueden añadir más tarde - en la hoja de participantes o con una columna de pareja en una próxima subida."
     event:
@@ -18276,6 +18277,7 @@ league_roster:
         not_recognised: "No reconocemos «%file%» como una exportación de entradas. Sube la exportación de entradas o de pedidos y las respuestas del cuestionario."
         ambiguous: "«%file%» parece dos tipos de exportación a la vez - no sabemos cuál es."
         role_twice: "«%file%» y «%other%» son el mismo tipo de exportación. Sube uno de cada tipo."
+        list_alone: "«%file%» es una lista de participantes: súbela sola, sin otras exportaciones."
         unreadable: "No se pudo leer «%file%»: %reason%"
         no_orders: "No encontramos números de pedido en estos archivos."
         not_in_tickets: "Pedidos del cuestionario que no están en la exportación de entradas (%count%): %orders%. No tienen título de entrada - elige su ronda abajo."

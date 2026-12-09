@@ -18257,6 +18257,7 @@ league_roster:
         tickets: "export des billets"
         orders: "export des commandes"
         questionnaire: "réponses au questionnaire"
+        participant_list: "liste des participants"
     whitelist: "Nous ne lisons que le numéro de commande, le titre du billet, les noms, la question sur l'équipe, une colonne de partenaire et l'e-mail du questionnaire. Les numéros de téléphone, adresses, paiements et enregistrements ne sont jamais lus ni conservés."
     captain_only: "Équipes avec seulement leur capitaine pour l'instant : %count%. Les partenaires peuvent être ajoutés plus tard - dans la feuille des participants, ou avec une colonne de partenaire lors d'un prochain envoi."
     event:
@@ -18269,6 +18270,7 @@ league_roster:
         not_recognised: "Nous ne reconnaissons pas « %file% » comme un export de billets. Envoyez l'export des billets ou des commandes et les réponses au questionnaire."
         ambiguous: "« %file% » ressemble à deux sortes d'export à la fois - impossible de savoir laquelle."
         role_twice: "« %file% » et « %other% » sont la même sorte d'export. Envoyez-en un de chaque sorte."
+        list_alone: "« %file% » est une liste des participants - envoyez-la seule, sans autre export."
         unreadable: "Impossible de lire « %file% » : %reason%"
         no_orders: "Nous n'avons trouvé aucun numéro de commande dans ces fichiers."
         not_in_tickets: "Commandes du questionnaire absentes de l'export des billets (%count%) : %orders%. Elles n'ont pas de titre de billet - choisissez leur manche ci-dessous."

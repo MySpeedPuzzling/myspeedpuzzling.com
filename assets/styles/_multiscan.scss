@@ -82,14 +82,16 @@
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 0;
+    // Above the web tab bar on phones (phase 1b, _web-tab-bar.scss - BottomAnchoredElementsTest)
+    bottom: var(--tab-bar-height, 0px);
+    transition: bottom .25s ease;
     z-index: 9; // below the sticky header and the global search overlay
     border-radius: 12px 12px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
 
     @media (min-width: 992px) {
         position: sticky;
-        bottom: 12px;
+        bottom: calc(12px + var(--tab-bar-height, 0px));
         border-radius: 8px;
     }
 

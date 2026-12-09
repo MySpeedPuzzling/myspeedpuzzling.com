@@ -6,7 +6,7 @@ const MAX_LAYOUT_TRIES = 10;
 
 /**
  * The apps' menu (native/more.html.twig, docs/features/mobile-apps/native-chrome.md "Menu sheet") and the Profile tab's
- * "You" page (native/you.html.twig): one column of tiles when two columns would cut a word.
+ * "You" page (you.html.twig), and the web's ☰ dialog and You page: one column of tiles when two columns would cut a word.
  *
  * A tile's label wraps at spaces and hyphens; a word longer than the tile's line would break mid-word ("Aktivitäts-
  * kalender" on a 360 dp phone, every long German word at a slightly larger text size). The CSS minimum of 9.5em per
@@ -14,7 +14,8 @@ const MAX_LAYOUT_TRIES = 10;
  * `textZoom` does not (Blink resolves `em` from the specified size) - but there the computed font size shows it (the
  * root's 16 px reads 32 px at a font scale of 2.0). So the menu gets `is-large-text` when
  * - the text is scaled to 1.25 or more (Android's 1.3 step and up), or
- * - any word of a tile's label (Japanese breaks anywhere and is left out) is wider than the tile's line.
+ * - any word of a tile's label (Japanese breaks anywhere and is left out) is wider than the tile's line - then only that
+ *   grid of tiles gets one column (`is-one-column`, phase 1b).
  * Measured with the label's computed font, which includes both text sizes.
  * A sheet that is not laid out yet (width 0 - every word would count as too wide) is measured again on the next
  * animation frame, at most MAX_LAYOUT_TRIES times. And again whenever the menu's width changes: on iOS a tab's first
@@ -65,7 +66,14 @@ export default class extends Controller {
         }
 
         this.element.classList.remove('is-large-text');
-        this.element.classList.toggle('is-large-text', largeText || this.aWordDoesNotFit());
+        this.element.classList.toggle('is-large-text', largeText);
+
+        // One column only for the grid whose word does not fit (phase 1b: the You page's four groups and the ☰ parts are
+        // grids of their own - German "Push-Benachrichtigungen" in Account no longer folds the whole page)
+        for (const grid of this.element.querySelectorAll('.native-menu-tiles')) {
+            grid.classList.remove('is-one-column');
+            grid.classList.toggle('is-one-column', !largeText && this.aWordDoesNotFit(grid));
+        }
     }
 
     isLaidOut() {
@@ -74,10 +82,10 @@ export default class extends Controller {
         return tiles.length > 0 && [...tiles].every((tile) => tile.clientWidth > 0);
     }
 
-    aWordDoesNotFit() {
+    aWordDoesNotFit(grid) {
         const context = document.createElement('canvas').getContext('2d');
 
-        return [...this.element.querySelectorAll('.native-menu-tile')].some((tile) => {
+        return [...grid.querySelectorAll('.native-menu-tile')].some((tile) => {
             const label = tile.querySelector('span');
             const icon = tile.querySelector('.bi');
 

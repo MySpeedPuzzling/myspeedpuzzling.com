@@ -72,6 +72,9 @@
 @import 'footer';
 @import 'comparison-entry';
 @import 'site-search';
+// The web's header, tab bar and ☰ dialog (phase 1b, docs/features/home-feed/phase-1b-navigation.md)
+@import 'site-header';
+@import 'web-tab-bar';
 // The puzzle database's search bar, filter sheet (Bootstrap offcanvas, only what it needs) and chips
 @import 'puzzle-search';
 // The puzzle database's starting view: "Popular" + the window switch, the row chip, the strips
@@ -258,10 +261,20 @@ body {
 // header itself, which is `position: sticky` and therefore occupies real space.
 // The fallback matches a plain header with no announcement strip.
 :root {
-    --header-height: 101px;
+    // Phase 1b: one value per layout of the web header (the phone top bar; the utility row + bar on a desktop) - the
+    // same values as the critical CSS of base.html.twig
+    --header-height: 56px;
+
+    @media (min-width: 768px) {
+        --header-height: 60px;
+    }
 
     @media (min-width: 992px) {
-        --header-height: 97px;
+        --header-height: 90px;
+    }
+
+    @media (min-width: 1200px) {
+        --header-height: 96px;
     }
 }
 
@@ -2272,7 +2285,8 @@ $live-dot-red: #e0262d;
 
     @media (max-width: 767px) {
         top: auto;
-        bottom: 15px;
+        // Above the web tab bar on phones (phase 1b, _web-tab-bar.scss - BottomAnchoredElementsTest)
+        bottom: calc(15px + var(--tab-bar-height, 0px));
         left: 50%;
         right: auto;
         transform: translateX(-50%);

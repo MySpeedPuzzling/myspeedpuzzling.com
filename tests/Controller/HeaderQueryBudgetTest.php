@@ -31,7 +31,7 @@ final class HeaderQueryBudgetTest extends WebTestCase
     }
 
     #[DataProvider('viewers')]
-    public function testTheHeaderAddsNoStatement(string|null $player, int $budget): void
+    public function testTheHeaderAddsNoStatement(null|string $player, int $budget): void
     {
         $browser = self::createClient();
 

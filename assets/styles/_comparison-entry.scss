@@ -10,7 +10,10 @@ $comparison-launcher-count-bg: #d63c42;
 .comparison-launcher {
     position: fixed;
     right: $comparison-launcher-offset;
-    bottom: calc(#{$comparison-launcher-offset} + env(safe-area-inset-bottom));
+    // Above the web tab bar on phones (phase 1b, _web-tab-bar.scss - BottomAnchoredElementsTest): the bar's
+    // height holds the safe area already
+    bottom: calc(#{$comparison-launcher-offset} + max(env(safe-area-inset-bottom), var(--tab-bar-height, 0px)));
+    transition: bottom .25s ease;
     // Over the page, under the dropdowns (1000), the site header (1020+), modals and toasts
     z-index: $zindex-dropdown - 10;
     display: inline-flex;

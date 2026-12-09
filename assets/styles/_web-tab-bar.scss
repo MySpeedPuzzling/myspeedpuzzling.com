@@ -1,0 +1,359 @@
+// The web tab bar (_web_tab_bar.html.twig, docs/features/home-feed/phase-1b-navigation.md "Web, phone and tablet"):
+// the apps' Home · Puzzles · Add · Community · Me below 992 px. ONE mechanism for its state: the server puts
+// `has-web-tab-bar` on <html>, web_tab_bar_controller.js only toggles `tab-bar-hidden` / `keyboard-closed` there, and
+// everything is derived here - the bar's room `--tab-bar-height` (0 while it is hidden), the bar's own slide, the lift
+// of every bottom bar (BottomAnchoredElementsTest). Hidden = translateY(100%) + visibility: hidden (compositor only; a
+// hidden bar does not tint Safari 26's toolbar). No padding band under a hidden bar, no inner scroller.
+
+$tab-bar-height: 3.5rem; // 56 px: the apps' bar, every slot ≥ 44 px tall (Material's 48 dp met)
+$tab-bar-compact: 2.5rem; // landscape phones: icon and label side by side, like iOS
+$tab-bar-safe-area: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px));
+$tab-selected-glyph: #e5484d; // the apps' selected glyph and the Add tile
+$tab-selected-label: #c22b2f; // the apps' selected label (6.0:1 on white)
+$tab-idle: #4b566b; // 7.4:1 on white
+$tab-motion: .25s cubic-bezier(.2, .8, .2, 1);
+
+// While a text field has the keyboard (touch screens only - a mouse focus in a narrow window keeps the bar), and while
+// the scroll-hide says so - but never while the focus is inside the bar itself (keyboard and switch users)
+@mixin tab-bar-hidden {
+    html.has-web-tab-bar.tab-bar-hidden:not(:has(.web-tab-bar:focus-within)) {
+        @content;
+    }
+
+    @media (pointer: coarse) {
+        html.has-web-tab-bar:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="hidden"], [type="color"]), textarea, select, [contenteditable="true"]):focus):not(.keyboard-closed) {
+            @content;
+        }
+    }
+}
+
+html {
+    --tab-bar-height: 0px;
+    // Focus moved into view, #anchor jumps and scrollIntoView stop above the bar (WCAG 2.4.11)
+    scroll-padding-bottom: var(--tab-bar-height);
+}
+
+html.site-menu-open {
+    overflow: hidden;
+}
+
+.web-tab-bar {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    html.has-web-tab-bar {
+        --tab-bar-height: calc(#{$tab-bar-height} + #{$tab-bar-safe-area});
+
+        // The end of the page is never under the bar (a static room: the bar is always shown at the end of a page)
+        body:not(.conversation-page) {
+            padding-bottom: calc(#{$tab-bar-height} + #{$tab-bar-safe-area});
+        }
+
+        // A dropdown that opens downward near the bottom (a row's "…" menu) sits above the bar, below the modals
+        .dropdown-menu {
+            z-index: 1035;
+        }
+    }
+
+    @include tab-bar-hidden {
+        --tab-bar-height: 0px;
+
+        .web-tab-bar {
+            transform: translateY(100%);
+            visibility: hidden;
+            transition: transform $tab-motion, visibility 0s linear .25s;
+        }
+    }
+
+    .web-tab-bar {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1030;
+        display: block;
+        padding: 0 env(safe-area-inset-right, 0px) #{$tab-bar-safe-area} env(safe-area-inset-left, 0px);
+        border-top: 1px solid rgba($gray-900, .08);
+        background: $white;
+        transition: transform $tab-motion, visibility 0s linear 0s;
+    }
+}
+
+.web-tab-bar-items {
+    display: flex;
+    max-width: 600px; // tablets: five places centred, never stretched across 900 px
+    height: $tab-bar-height;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        display: flex;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+.web-tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .1875rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: .25rem .125rem;
+    color: $tab-idle;
+    font-size: .6875rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.1;
+    text-align: center;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:hover {
+        color: $gray-900;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $tab-selected-label;
+        outline-offset: -3px;
+        border-radius: .75rem;
+    }
+
+    &.active {
+        color: $tab-selected-label;
+    }
+}
+
+.web-tab-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 1.75rem;
+    border-radius: 50rem;
+    font-size: 1.5rem;
+    line-height: 1;
+    transition: background-color .15s ease-out;
+
+    .tab-icon,
+    .tab-icon svg {
+        display: block;
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+}
+
+// The selected place: the apps' glyph colour on a soft coral lozenge
+.web-tab.active .web-tab-icon {
+    background: rgba($tab-selected-glyph, .12);
+    color: $tab-selected-glyph;
+}
+
+// Add: the apps' coral tile (white on $primary #fe696a is below 3:1 - the tile is #e5484d)
+.web-tab-add-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 1.875rem;
+    border-radius: .625rem;
+    background: $tab-selected-glyph;
+    color: $white;
+    font-size: 1.125rem;
+
+    .tab-icon {
+        width: 1.125rem;
+        height: 1.125rem;
+    }
+}
+
+.web-tab-add.active .web-tab-icon {
+    background: none;
+}
+
+// Me: the player's picture, a coral ring when Me is the place
+.web-tab-me {
+    display: inline-flex;
+    border-radius: 50%;
+
+    > .lb-avatar {
+        width: 1.625rem;
+        height: 1.625rem;
+        margin: 0;
+
+        .lb-avatar-img {
+            width: 100%;
+            height: 100%;
+            font-size: .75rem;
+        }
+
+        .lb-flag {
+            display: none;
+        }
+    }
+
+    &.is-active {
+        box-shadow: 0 0 0 2px $white, 0 0 0 4px $tab-selected-glyph;
+    }
+}
+
+.web-tab:has(.web-tab-me) .web-tab-icon {
+    background: none;
+}
+
+.web-tab-label {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+// Text zoom (Safari aA, Chrome zoom) narrows the viewport: below 300 px the bar shows icons only, the labels stay for
+// screen readers - never clipped
+@media (max-width: 299.98px) {
+    .web-tab-label {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+    }
+}
+
+// Landscape phones and short screens: a compact bar, icon with the label beside it (iOS)
+@media (max-width: 991.98px) and (orientation: landscape) and (max-height: 500px) {
+    html.has-web-tab-bar {
+        --tab-bar-height: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area});
+
+        body:not(.conversation-page) {
+            padding-bottom: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area});
+        }
+    }
+
+    .web-tab-bar-items {
+        height: $tab-bar-compact;
+    }
+
+    .web-tab {
+        flex-direction: row;
+        gap: .375rem;
+        font-size: .75rem;
+    }
+
+    .web-tab-icon {
+        width: auto;
+        height: auto;
+        padding: .125rem .375rem;
+    }
+
+    .web-tab-add-tile {
+        width: 2.25rem;
+        height: 1.5rem;
+    }
+}
+
+// ≥ 992 px: no tab bar, no room for it
+@media (min-width: 992px) {
+    html {
+        --tab-bar-height: 0px;
+    }
+}
+
+// The ☰ dialog (_site_menu_dialog.html.twig): the apps' ☰ sheet on the web - full height on phones, a right panel on
+// tablets; the backdrop covers the tab bar (the top layer of showModal())
+.site-menu-dialog {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: $white;
+    color: $gray-800;
+    overscroll-behavior: contain;
+
+    &:not([open]) {
+        display: none;
+    }
+
+    &[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &::backdrop {
+        background: rgba($gray-900, .4);
+    }
+
+    @include media-breakpoint-up(sm) {
+        right: 0;
+        left: auto;
+        width: 26.25rem;
+        box-shadow: -.5rem 0 2rem rgba($gray-900, .15);
+    }
+}
+
+.site-menu-dialog-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.5rem;
+    padding: env(safe-area-inset-top, 0px) 1rem 0;
+    border-bottom: 1px solid $border-color;
+
+    .btn-close {
+        width: 1.25rem;
+        height: 1.25rem;
+        padding: .75rem;
+    }
+}
+
+.site-menu-dialog-title {
+    margin: 0;
+    color: $gray-900;
+    font-size: 1.0625rem;
+    font-weight: $font-weight-semibold;
+}
+
+.site-menu-body {
+    flex: 1;
+    width: 100%;
+    overflow-y: auto;
+    padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+
+    // ≥ 44 px to the thumb on the web too (the apps' chips are 36 to the eye with a taller hit area); three classes beat
+    // the menu's `:is(html.native-app, html) .native-menu-chip`
+    &.native-menu .native-menu-chip {
+        min-height: 2.75rem;
+    }
+}
+
+// The web You page: a centred grid - capped like the tab bar on tablets, four columns of groups on a desktop. The menu
+// rules are `:is(html.native-app, html) .native-menu…` (0,2,1): these need three classes to win
+.native-menu.native-menu-page.you-page {
+    @include media-breakpoint-up(sm) {
+        max-width: 600px;
+    }
+
+    @include media-breakpoint-up(lg) {
+        max-width: 60rem;
+
+        .you-groups {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0 1rem;
+        }
+
+        .you-groups .you-group .native-menu-tiles {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}

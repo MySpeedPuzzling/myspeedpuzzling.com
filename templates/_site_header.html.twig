@@ -1,0 +1,187 @@
+{#
+    The web's header since phase 1b (docs/features/home-feed/phase-1b-navigation.md; Jan's picks 2026-12-08) - web only
+    (base.html.twig: is_web(); the apps keep native/_legacy_header.html.twig or their native bars). ONE header for every
+    width, CSS decides what shows where - Messages and Notifications exist once in the DOM (the Mercure stream replaces
+    #unread-badge-container by id, the notifications dropdown binds once):
+    - ≥ 992 px (variant 1): the utility row (the moderators' key, Membership + Trial badge, Feature requests, FAQ,
+      language), then one bar - logo, `Home | Puzzles · Marketplace | Community · Leaderboards · Events`, search, + Add,
+      Stopwatch (signed in), Send feedback, Messages, Notifications, the avatar with its panel (variant C) - guests:
+      Sign in (+ Register ≥ 1200). Place icons and the search field ≥ 1400; full width and tighter below 1200.
+    - < 992 px (variant A): a slim top bar - logo, search, Send feedback, Messages, Notifications, ☰ (guests: logo,
+      search, feedback, Sign in, ☰) - with the apps' tab bar at the bottom (_web_tab_bar.html.twig) and the ☰ dialog
+      (_site_menu_dialog.html.twig), both rendered after the header.
+    The active place comes from nav_place() (NavigationPlace). Statements: the unread counts of the old header and, for
+    moderators, one queue-count statement shared with the ☰ dialog (HeaderQueryBudgetTest).
+#}
+{% set signed_in = logged_user.profile is not null %}
+{% set place = nav_place() %}
+{% set canonical_route = app.request.attributes.get('_canonical_route') ?? currentRoute %}
+{% set is_moderator = is_granted('PUZZLE_MODERATION_ACCESS') %}
+{# The backlog of every queue - one statement for the key menu and the ☰ dialog (GetAdminQueueCounts) #}
+{% set queue_counts = is_moderator ? admin_queue_counts(is_granted('ADMIN_ACCESS')) : null %}
+<header class="site-header sticky-top" data-controller="header-height" data-testid="site-header">
+    <div class="topbar topbar-light site-utility" data-testid="site-utility">
+        <div class="container site-container">
+            <div class="topbar-text text-nowrap">
+                {# Admins see everything; community moderators only the puzzle review queues #}
+                {% if is_moderator %}
+                    <div class="topbar-text dropdown disable-autohide me-3">
+                        <a class="topbar-link dropdown-toggle" href="#" data-bs-toggle="dropdown" aria-label="{{ 'native_chrome.more.moderation'|trans }}">
+                            <i class="ci-key" aria-hidden="true"></i>
+                        </a>
+                        <ul class="dropdown-menu">
+                            {{ include('_admin_menu_items.html.twig') }}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <a class="topbar-link" href="{{ path('membership') }}" data-testid="utility-membership">
+                    <i class="ci-user-circle" aria-hidden="true"></i> {{ 'menu.membership'|trans }}
+                    {% if signed_in and logged_user.profile.freeTrialEndsAt is not null %}
+                        <span class="badge bg-success ms-1">{{ 'free_trial.topbar_badge'|trans }}</span>
+                    {% endif %}
+                </a>
+
+                <a class="ms-3 topbar-link" href="{{ path('feature_requests') }}">
+                    <i class="ci-idea" aria-hidden="true"></i> {{ 'menu.feature_requests'|trans }}
+                </a>
+
+                <a class="ms-3 topbar-link" href="{{ path('faq') }}">
+                    <i class="bi bi-patch-question" aria-hidden="true"></i> {{ 'menu.faq'|trans }}
+                </a>
+            </div>
+
+            <div class="text-nowrap">
+                <div class="topbar-text dropdown disable-autohide">
+                    <a class="topbar-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                        <span class="fi shadow-custom fi-{{ app.request.locale == 'cs' ? 'cz' : app.request.locale == 'en' ? 'us' : app.request.locale == 'es' ? 'es' : app.request.locale == 'ja' ? 'jp' : app.request.locale == 'fr' ? 'fr' : app.request.locale == 'de' ? 'de' : 'us' }} shadow-custom me-1"></span>
+                        {{ app.request.locale|upper }}
+                    </a>
+
+                    {{ include('_language_menu.html.twig') }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="site-bar">
+        <div class="container site-container site-bar-inner">
+            <a class="site-logo" href="{{ path('homepage') }}">
+                <img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
+            </a>
+
+            {# The places (desktop) - plain links, crawlable for guests too #}
+            <nav class="site-places" aria-label="{{ 'menu.main_navigation'|trans }}" data-testid="site-places">
+                {% set home_route = signed_in ? 'hub' : 'homepage' %}
+                {% macro place_link(href, label, icon, active, testid) -%}
+                    <a class="site-place{{ active ? ' active' }}" href="{{ href }}"{% if active %} aria-current="page"{% endif %} data-testid="{{ testid }}">{{ icon|raw }}<span>{{ label }}</span></a>
+                {%- endmacro %}
+                {% import _self as nav %}
+                {{ nav.place_link(path(home_route), 'menu.hub'|trans, include('_tab_icon.html.twig', {name: 'home', filled: place == 'home'}), place == 'home', 'place-home') }}
+                <span class="site-places-divider" aria-hidden="true"></span>
+                {{ nav.place_link(path('puzzles'), 'menu.puzzles_overview'|trans, include('_puzzle_icon.html.twig', {class: 'tab-icon'}), place == 'puzzles' and not (canonical_route starts with 'marketplace'), 'place-puzzles') }}
+                {{ nav.place_link(path('marketplace'), 'marketplace.title'|trans, '<i class="bi bi-shop tab-icon" aria-hidden="true"></i>', canonical_route starts with 'marketplace', 'place-marketplace') }}
+                <span class="site-places-divider" aria-hidden="true"></span>
+                {{ nav.place_link(path('players'), 'menu.community'|trans, include('_tab_icon.html.twig', {name: 'community', filled: canonical_route in ['players', 'players_per_country', 'players_directory']}), place == 'community' and not (canonical_route starts with 'ladder') and not (canonical_route == 'events' or canonical_route starts with 'event_'), 'place-community') }}
+                {{ nav.place_link(path('ladder'), 'menu.ladder'|trans, '<i class="bi bi-trophy tab-icon" aria-hidden="true"></i>', canonical_route starts with 'ladder', 'place-ladder') }}
+                {{ nav.place_link(path('events'), 'menu.events_short'|trans, '<i class="bi bi-calendar3 tab-icon" aria-hidden="true"></i>', canonical_route == 'events' or canonical_route starts with 'event_', 'place-events') }}
+            </nav>
+
+            <div class="site-tools">
+                <a class="site-tool site-tool-search" data-action="click->site-search-overlay#open" href="{{ path('site_search') }}" aria-keyshortcuts="/ Control+K Meta+K" aria-label="{{ 'menu.search'|trans }}" data-testid="header-search">
+                    <i class="ci-search" aria-hidden="true"></i>
+                    <span class="site-search-field-label">{{ 'menu.search'|trans }}</span>
+                    <kbd class="site-search-field-key" aria-hidden="true">/</kbd>
+                </a>
+
+                <a class="btn btn-primary btn-sm site-add{{ place == 'add' ? ' active' }}" rel="nofollow" href="{{ path('puzzle_add') }}" data-testid="header-add">
+                    <i class="ci-add" aria-hidden="true"></i><span>{{ 'menu.puzzle_add'|trans }}</span>
+                </a>
+
+                {% if signed_in %}
+                    <a class="site-tool site-tool-stopwatch{{ canonical_route == 'stopwatch' ? ' active' }}" rel="nofollow" href="{{ path('stopwatch') }}" title="{{ 'menu.stopwatch'|trans }}" aria-label="{{ 'menu.stopwatch'|trans }}" data-testid="header-stopwatch">
+                        <i class="bi bi-stopwatch" aria-hidden="true"></i>
+                    </a>
+                {% endif %}
+
+                <div class="site-tool-wrap"{% if signed_in and feedback_moved_hint() %} data-controller="feedback-hint"{% endif %}>
+                    {{ include('_feedback_link.html.twig', {feedback_link_variant: 'icon', feedback_link_testid: 'header-feedback'}) }}
+                    {% if signed_in and feedback_moved_hint() %}
+                        {# Once per browser (localStorage), until FeedbackMovedHint::UNTIL - signed-in players knew the old link #}
+                        <div class="feedback-hint" role="status" hidden data-feedback-hint-target="bubble" data-testid="feedback-hint">
+                            <span>{{ 'feedback_hint.moved'|trans }}</span>
+                            <button type="button" class="btn-close btn-close-white" aria-label="{{ 'forms.close'|trans }}" data-action="feedback-hint#dismiss"></button>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if signed_in %}
+                    {% set unread_messages_count = get_conversations.countUnreadForPlayer(logged_user.profile.playerId) %}
+                    <div class="site-tool-wrap site-messages">
+                        {{ include('messaging/_unread_badge.html.twig', {count: unread_messages_count}) }}
+                    </div>
+
+                    {# The notifications page passes its count (0 - it has just marked everything read) #}
+                    {% set notifications_count = notifications_count is defined ? notifications_count : get_notifications.countUnreadForPlayer(logged_user.profile.playerId) %}
+                    {# The bell opens the newest notifications (notifications_dropdown_controller.js loads them on the first open); the link still leads to the page for a middle click #}
+                    <div class="navbar-tool dropdown site-tool-wrap" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="{{ path('notifications_dropdown') }}">
+                        <a class="navbar-tool {% if app.request.pathInfo == path('notifications') %}active{% endif %}" rel="nofollow" href="{{ path('notifications') }}" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-turbo-prefetch="false" aria-label="{{ 'accessibility.notifications_count'|trans({'%count%': notifications_count > 99 ? '99+' : notifications_count}) }}" data-notifications-dropdown-target="toggle">
+                            <div class="navbar-tool-icon-box {{ notifications_count > 0 ? 'bg-secondary' }}" data-notifications-dropdown-target="box">
+                                {# Counted up to GetNotifications::BADGE_CAP (100) only #}
+                                <span class="navbar-tool-label {{ notifications_count == 0 ? 'bg-secondary text-dark' }} {{ notifications_count > 99 ? 'navbar-tool-label-wide' }}" aria-hidden="true" data-notifications-dropdown-target="count">{{ notifications_count > 99 ? '99+' : notifications_count }}</span>
+                                <i class="navbar-tool-icon ci-bell" aria-hidden="true"></i>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end notifications-dropdown p-0">
+                            <div class="notifications-dropdown-header d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+                                <span class="fw-medium">{{ 'notifications.title'|trans }}</span>
+                                <button type="button" class="btn-close" aria-label="{{ 'forms.close'|trans }}" data-action="notifications-dropdown#close"></button>
+                            </div>
+                            <div class="notifications-dropdown-body">
+                                <turbo-frame id="notifications-dropdown" target="_top" data-notifications-dropdown-target="frame">
+                                    <div class="text-center text-muted py-4">
+                                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                        <span class="visually-hidden">{{ 'loading'|trans }}</span>
+                                    </div>
+                                </turbo-frame>
+                            </div>
+                            <a class="notifications-dropdown-footer d-block text-center fs-sm fw-medium px-3 py-2 border-top" href="{{ path('notifications') }}">{{ 'notifications.show_all'|trans }}</a>
+                        </div>
+                    </div>
+
+                    {# The avatar (desktop; phones have the Me tab) - the panel, variant C #}
+                    <div class="dropdown site-avatar">
+                        <a class="dropdown-toggle navbar-avatar-toggle site-avatar-toggle" href="#" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="{{ 'menu.my_profile'|trans }}" data-testid="header-avatar">
+                            {# The player's own face (or initial) with their XP level ring - all from the viewer's profile row, no query #}
+                            <span class="navbar-tool-icon-box navbar-avatar-box">
+                                <twig:XpRing :player="logged_user.profile" variant="nav">
+                                    {{- include('_player_avatar.html.twig', {
+                                        player_id: logged_user.profile.playerId,
+                                        name: player_display_name(logged_user.profile.playerName, logged_user.profile.code),
+                                        avatar: logged_user.profile.avatar,
+                                        country_code: null,
+                                        size: 'lg',
+                                    }) -}}
+                                </twig:XpRing>
+                            </span>
+                        </a>
+                        {{ include('_account_menu_panel.html.twig') }}
+                    </div>
+                {% else %}
+                    <a class="btn btn-outline-primary btn-sm site-sign-in" href="{{ path('login') }}" data-testid="header-sign-in">{{ 'menu.sign_in'|trans }}</a>
+                    <a class="btn btn-link btn-sm site-register" href="{{ path('register') }}" data-testid="header-register">{{ 'menu.register'|trans }}</a>
+                {% endif %}
+
+                <button type="button" class="site-tool site-menu-toggle" aria-label="{{ 'menu.menu'|trans }}" aria-haspopup="dialog" aria-controls="site-menu-dialog" data-action="site-menu#open" data-testid="header-menu">
+                    <span class="toggler-bar"></span>
+                    <span class="toggler-bar"></span>
+                    <span class="toggler-bar"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</header>
+{{ include('_site_menu_dialog.html.twig') }}
+{% if not hide_tab_bar|default(false) %}
+    {{ include('_web_tab_bar.html.twig') }}
+{% endif %}

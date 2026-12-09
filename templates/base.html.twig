@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="{{ app.request.locale }}"{% if is_native_app() %} class="native-app{% if native_bridge_component('top-bar-lift') %} native-top-bar-lift{% endif %}{% if native_bridge_component('link-menu') %} native-link-menu{% endif %}"{% if native_bridge_component('button') %} style="--header-height:0px"{% endif %}{% endif %}>
+{# The web's tab bar (phase 1b): `has-web-tab-bar` - set by the server for a page that has it, so the CSS knows the bar's
+   room before any JS (_web-tab-bar.scss derives --tab-bar-height from it). A page without the bar sets
+   `{% set hide_tab_bar = true %}` at its top - also every page that empties `block header` (WebTabBarTest) #}
+<html lang="{{ app.request.locale }}"{% if is_web() and not hide_tab_bar|default(false) %} class="has-web-tab-bar"{% endif %}{% if is_native_app() %} class="native-app{% if native_bridge_component('top-bar-lift') %} native-top-bar-lift{% endif %}{% if native_bridge_component('link-menu') %} native-link-menu{% endif %}"{% if native_bridge_component('button') %} style="--header-height:0px"{% endif %}{% endif %}>
     <head>
         <meta charset="UTF-8">
         {# A page whose title says it all drops the site name (puzzle pages - Google shows the site name on its own) #}
@@ -101,7 +104,7 @@
            off every plain <ul> of the site (PlainListMarkersTest). #}
         {# Icon fonts are NOT preloaded on purpose: both are font-display:swap and the
            full files (195KB) at High priority were stealing bandwidth from CSS/LCP. #}
-        <style>@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url({{ asset('fonts/rubik/rubik-latin-ext.woff2') }}) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url({{ asset('fonts/rubik/rubik-latin.woff2') }}) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-display:swap;font-family:cartzilla-icons;font-style:normal;font-weight:400;src:url({{ asset('build/fonts/cartzilla-icons.woff?ufvuz0') }}) format("woff")}@font-face{font-display:swap;font-family:bootstrap-icons;src:url({{ asset('build/fonts/bootstrap-icons.woff2?') }}) format("woff2"),url({{ asset('build/fonts/bootstrap-icons.woff?') }}) format("woff")}[class^=ci-],[class*=" ci-"]{font-family:cartzilla-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.ci-search:before{content:"\e972"}.ci-sign-in:before{content:"\e99e"}.ci-user:before{content:"\e98d"}.ci-add:before{content:"\e903"}.ci-bell:before{content:"\e912"}.ci-mail:before{content:"\e956"}.ci-user-circle:before{content:"\e98c"}.ci-key:before{content:"\e94c"}.ci-time:before{content:"\e986"}.ci-calendar:before{content:"\e9de"}.bi{font-family:bootstrap-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.bi-house-door::before{content:"\f423"}.bi-shop::before{content:"\f543"}.bi-trophy::before{content:"\f5e7"}.bi-people::before{content:"\f4d0"}.bi-patch-question::before{content:"\f4be"}*,::after,::before{box-sizing:border-box}html{font-size:100%}@media(min-width:768px){html{font-size:106.25%}}@media(min-width:1200px){html{font-size:112.5%}}body{margin:0;font-family:Rubik,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:.9375rem;line-height:1.5;color:#4b566b;background:#fff;display:flex;flex-direction:column;min-height:100vh}a{color:#fe696a;text-decoration:none}img{max-width:100%;height:auto}small{font-size:.875rem}:root{--header-height:101px}@media(min-width:992px){:root{--header-height:97px}}main{flex-grow:1}.css-loading footer{visibility:hidden}.css-loading main{opacity:0;transition:opacity .1s}.row{display:flex;flex-wrap:wrap}.col-lg-6{width:100%}@media(min-width:992px){.col-lg-6{flex:0 0 auto;width:50%}}.mt-4{margin-top:1.5rem!important}.mt-5{margin-top:3rem!important}.pt-2{padding-top:.5rem!important}.mb-0{margin-bottom:0!important}.h3{font-size:1.375rem;font-weight:500}.h4{font-size:1.1875rem;font-weight:500}.table{width:100%;margin-bottom:1rem;vertical-align:top;border-color:#dee2e6}.table>:not(caption)>*>*{padding:.5rem}.table-striped>tbody>tr:nth-of-type(odd)>*{background-color:#fdfdfd}.nav-tabs{border-bottom:1px solid #dee2e6;display:flex}.nav-fill>.nav-item{flex:1 1 auto;text-align:center}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b}.nav-tabs .nav-link.active{color:#495057;background-color:#fff;border-color:#dee2e6 #dee2e6 #fff}.placeholder-glow .placeholder{animation:placeholder-glow 2s ease-in-out infinite}.placeholder{display:inline-block;min-height:1em;vertical-align:middle;cursor:wait;background-color:currentcolor;opacity:.5;border-radius:.25rem}@keyframes placeholder-glow{50%{opacity:.2}}.tab-content>.tab-pane{display:none}.tab-content>.active{display:block}.fade:not(.show){opacity:0}.custom-table-wrapper{border-radius:8px 8px 0 0;box-shadow:rgba(0,0,0,.25) 0 0 10px 0}.text-center{text-align:center!important}.text-end{text-align:right!important}.d-sm-none{display:none!important}@media(max-width:575.98px){.d-sm-none{display:block!important}.d-none.d-sm-table-cell{display:none!important}}.table-responsive{overflow-x:auto}.fixed-top{position:fixed;top:0;right:0;left:0;z-index:1030}.sticky-top{position:sticky;top:0;z-index:1030}.shadow-sm{box-shadow:0 .125rem .25rem rgba(0,0,0,.075)}header{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.topbar{display:flex;align-items:center;justify-content:space-between;padding:.1875rem 0;font-size:.875rem}.topbar-light{background:rgba(240,244,246,.7)}.topbar-text,.topbar-link{display:inline-block;text-decoration:none!important;color:rgba(75,86,107,.9)}.topbar-link>i,.topbar-text>i{margin-right:.375rem;font-size:1.15em;vertical-align:middle;color:#fe696a}.navbar{background:rgba(255,255,255,.66);padding:2px 0}.navbar>.container{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}.container{width:100%;padding-right:.75rem;padding-left:.75rem;margin-right:auto;margin-left:auto}@media(min-width:576px){.container{max-width:540px}}@media(min-width:768px){.container{max-width:720px}}@media(min-width:992px){.container{max-width:960px}}@media(min-width:1200px){.container{max-width:1140px}}@media(min-width:1400px){.container{max-width:1320px}}.d-flex{display:flex!important}.d-none{display:none!important}.align-items-center{align-items:center!important}.text-nowrap{white-space:nowrap!important}.ms-1{margin-left:.25rem!important}.ms-2{margin-left:.5rem!important}.me-1{margin-right:.25rem!important}.me-2{margin-right:.5rem!important}.me-n1{margin-right:-.25rem!important}.me-auto{margin-right:auto!important}.ms-n3{margin-left:-1rem!important}.position-relative{position:relative!important}@media(min-width:576px){.ms-sm-3{margin-left:1rem!important}.me-sm-3{margin-right:1rem!important}}@media(min-width:992px){.d-lg-block{display:block!important}.d-lg-none{display:none!important}.d-lg-flex{display:flex!important}.d-lg-inline{display:inline!important}.flex-lg-column{flex-direction:column!important}.align-items-lg-center{align-items:center!important}.text-lg-center{text-align:center!important}.order-lg-1{order:1!important}.order-lg-2{order:2!important}.order-lg-3{order:3!important}.ms-lg-0{margin-left:0!important}.ms-lg-3{margin-left:1rem!important}.me-lg-2{margin-right:.5rem!important}.me-lg-3{margin-right:1rem!important}}.visually-hidden-focusable:not(:focus):not(:focus-within){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}:where(header) ul,:where(header) ol{margin:0;padding:0;list-style:none}.navbar-brand{display:inline-flex;align-items:center;padding:.25rem 0;margin-right:0!important}.navbar-tool{display:flex;align-items:center;position:relative}.navbar-tool-icon-box{width:2.875rem;height:2.875rem;border-radius:50%;text-align:center;line-height:2.625rem}.navbar-tool-icon{font-size:1.25rem;line-height:2.875rem;color:#4b566b}.navbar-tool-text{display:none;flex-shrink:0;padding-left:.875rem;font-size:.875rem;white-space:nowrap}@media(min-width:992px){.navbar-tool-text{display:block}}.navbar-tool-label{position:absolute;top:1.6rem;right:-.1rem;width:1.25rem;height:1.25rem;border-radius:50%;background-color:#fe696a;color:#fff;font-size:.75rem;font-weight:500;text-align:center;line-height:1.25rem}.navbar-tool-label.bg-secondary{background:#e2e6ea!important}.text-dark{color:#373f50!important}.dropdown{position:relative}.dropdown-toggle::after{display:inline-block;margin-left:.255em;vertical-align:.255em;content:"";border-top:.3em solid;border-right:.3em solid transparent;border-left:.3em solid transparent}.dropdown-toggle.navbar-tool::after{color:#4b566b!important;margin-left:-7px}@media(min-width:992px){.dropdown-toggle.navbar-tool::after{margin-left:4px}}.no-caret::after{display:none!important}.navbar-toggler{border:none;background:transparent;width:50px;height:50px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;cursor:pointer;padding:18px 14px}.toggler-bar{display:block;width:100%;height:2px;background-color:#4b566b;border-radius:2px}.collapse:not(.show){display:none}.navbar-nav{display:flex;flex-direction:column;padding-left:0;margin-bottom:0;list-style:none}.navbar-light .nav-item{background:transparent!important;margin-bottom:0}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b;font-weight:500;text-decoration:none}@media(min-width:992px){.navbar-expand-lg{flex-wrap:nowrap}.navbar-expand-lg .navbar-collapse{display:flex!important;flex-basis:auto}.navbar-expand-lg .navbar-toggler{display:none}.navbar-expand-lg .navbar-nav{flex-direction:row}.navbar-nav .nav-link{line-height:1.2;padding-top:.25rem!important;padding-bottom:.25rem!important}.navbar-nav .nav-link>i{font-size:1.15rem;height:23px;line-height:23px}.navbar-nav .nav-link>small{font-size:.8rem}}.bg-secondary{background-color:#f3f5f9!important}.fi{display:inline-block;width:1.333em;height:1em;line-height:1em}.global-search{opacity:0;pointer-events:none;position:fixed;z-index:1015}.global-search-overlay{opacity:0;pointer-events:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1014}.modal{display:none}.fade:not(.show){opacity:0}.dropdown-menu{display:none;position:absolute}.badge{display:inline-block;padding:.35em .65em;font-size:.75em;font-weight:500;line-height:1;text-align:center;white-space:nowrap;vertical-align:baseline;border-radius:.25rem}.bg-primary{background-color:#fe696a!important;color:#fff}</style>
+        <style>@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url({{ asset('fonts/rubik/rubik-latin-ext.woff2') }}) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Rubik;font-style:normal;font-weight:300 700;font-display:optional;src:url({{ asset('fonts/rubik/rubik-latin.woff2') }}) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-display:swap;font-family:cartzilla-icons;font-style:normal;font-weight:400;src:url({{ asset('build/fonts/cartzilla-icons.woff?ufvuz0') }}) format("woff")}@font-face{font-display:swap;font-family:bootstrap-icons;src:url({{ asset('build/fonts/bootstrap-icons.woff2?') }}) format("woff2"),url({{ asset('build/fonts/bootstrap-icons.woff?') }}) format("woff")}[class^=ci-],[class*=" ci-"]{font-family:cartzilla-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.ci-search:before{content:"\e972"}.ci-sign-in:before{content:"\e99e"}.ci-user:before{content:"\e98d"}.ci-add:before{content:"\e903"}.ci-bell:before{content:"\e912"}.ci-mail:before{content:"\e956"}.ci-user-circle:before{content:"\e98c"}.ci-key:before{content:"\e94c"}.ci-time:before{content:"\e986"}.ci-calendar:before{content:"\e9de"}.bi{font-family:bootstrap-icons!important;speak:never;font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased}.bi-house-door::before{content:"\f423"}.bi-shop::before{content:"\f543"}.bi-trophy::before{content:"\f5e7"}.bi-people::before{content:"\f4d0"}.bi-patch-question::before{content:"\f4be"}*,::after,::before{box-sizing:border-box}html{font-size:100%}@media(min-width:768px){html{font-size:106.25%}}@media(min-width:1200px){html{font-size:112.5%}}body{margin:0;font-family:Rubik,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:.9375rem;line-height:1.5;color:#4b566b;background:#fff;display:flex;flex-direction:column;min-height:100vh}a{color:#fe696a;text-decoration:none}img{max-width:100%;height:auto}small{font-size:.875rem}:root{--header-height:56px}@media(min-width:768px){:root{--header-height:60px}}@media(min-width:992px){:root{--header-height:90px}}@media(min-width:1200px){:root{--header-height:96px}}main{flex-grow:1}.css-loading footer{visibility:hidden}.css-loading main{opacity:0;transition:opacity .1s}.row{display:flex;flex-wrap:wrap}.col-lg-6{width:100%}@media(min-width:992px){.col-lg-6{flex:0 0 auto;width:50%}}.mt-4{margin-top:1.5rem!important}.mt-5{margin-top:3rem!important}.pt-2{padding-top:.5rem!important}.mb-0{margin-bottom:0!important}.h3{font-size:1.375rem;font-weight:500}.h4{font-size:1.1875rem;font-weight:500}.table{width:100%;margin-bottom:1rem;vertical-align:top;border-color:#dee2e6}.table>:not(caption)>*>*{padding:.5rem}.table-striped>tbody>tr:nth-of-type(odd)>*{background-color:#fdfdfd}.nav-tabs{border-bottom:1px solid #dee2e6;display:flex}.nav-fill>.nav-item{flex:1 1 auto;text-align:center}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b}.nav-tabs .nav-link.active{color:#495057;background-color:#fff;border-color:#dee2e6 #dee2e6 #fff}.placeholder-glow .placeholder{animation:placeholder-glow 2s ease-in-out infinite}.placeholder{display:inline-block;min-height:1em;vertical-align:middle;cursor:wait;background-color:currentcolor;opacity:.5;border-radius:.25rem}@keyframes placeholder-glow{50%{opacity:.2}}.tab-content>.tab-pane{display:none}.tab-content>.active{display:block}.fade:not(.show){opacity:0}.custom-table-wrapper{border-radius:8px 8px 0 0;box-shadow:rgba(0,0,0,.25) 0 0 10px 0}.text-center{text-align:center!important}.text-end{text-align:right!important}.d-sm-none{display:none!important}@media(max-width:575.98px){.d-sm-none{display:block!important}.d-none.d-sm-table-cell{display:none!important}}.table-responsive{overflow-x:auto}.fixed-top{position:fixed;top:0;right:0;left:0;z-index:1030}.sticky-top{position:sticky;top:0;z-index:1030}.shadow-sm{box-shadow:0 .125rem .25rem rgba(0,0,0,.075)}header{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.topbar{display:flex;align-items:center;justify-content:space-between;padding:.1875rem 0;font-size:.875rem}.topbar-light{background:rgba(240,244,246,.7)}.topbar-text,.topbar-link{display:inline-block;text-decoration:none!important;color:rgba(75,86,107,.9)}.topbar-link>i,.topbar-text>i{margin-right:.375rem;font-size:1.15em;vertical-align:middle;color:#fe696a}.navbar{background:rgba(255,255,255,.66);padding:2px 0}.navbar>.container{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}.container{width:100%;padding-right:.75rem;padding-left:.75rem;margin-right:auto;margin-left:auto}@media(min-width:576px){.container{max-width:540px}}@media(min-width:768px){.container{max-width:720px}}@media(min-width:992px){.container{max-width:960px}}@media(min-width:1200px){.container{max-width:1140px}}@media(min-width:1400px){.container{max-width:1320px}}.d-flex{display:flex!important}.d-none{display:none!important}.align-items-center{align-items:center!important}.text-nowrap{white-space:nowrap!important}.ms-1{margin-left:.25rem!important}.ms-2{margin-left:.5rem!important}.me-1{margin-right:.25rem!important}.me-2{margin-right:.5rem!important}.me-n1{margin-right:-.25rem!important}.me-auto{margin-right:auto!important}.ms-n3{margin-left:-1rem!important}.position-relative{position:relative!important}@media(min-width:576px){.ms-sm-3{margin-left:1rem!important}.me-sm-3{margin-right:1rem!important}}@media(min-width:992px){.d-lg-block{display:block!important}.d-lg-none{display:none!important}.d-lg-flex{display:flex!important}.d-lg-inline{display:inline!important}.flex-lg-column{flex-direction:column!important}.align-items-lg-center{align-items:center!important}.text-lg-center{text-align:center!important}.order-lg-1{order:1!important}.order-lg-2{order:2!important}.order-lg-3{order:3!important}.ms-lg-0{margin-left:0!important}.ms-lg-3{margin-left:1rem!important}.me-lg-2{margin-right:.5rem!important}.me-lg-3{margin-right:1rem!important}}.visually-hidden-focusable:not(:focus):not(:focus-within){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}:where(header) ul,:where(header) ol{margin:0;padding:0;list-style:none}.navbar-brand{display:inline-flex;align-items:center;padding:.25rem 0;margin-right:0!important}.navbar-tool{display:flex;align-items:center;position:relative}.navbar-tool-icon-box{width:2.875rem;height:2.875rem;border-radius:50%;text-align:center;line-height:2.625rem}.navbar-tool-icon{font-size:1.25rem;line-height:2.875rem;color:#4b566b}.navbar-tool-text{display:none;flex-shrink:0;padding-left:.875rem;font-size:.875rem;white-space:nowrap}@media(min-width:992px){.navbar-tool-text{display:block}}.navbar-tool-label{position:absolute;top:1.6rem;right:-.1rem;width:1.25rem;height:1.25rem;border-radius:50%;background-color:#fe696a;color:#fff;font-size:.75rem;font-weight:500;text-align:center;line-height:1.25rem}.navbar-tool-label.bg-secondary{background:#e2e6ea!important}.text-dark{color:#373f50!important}.dropdown{position:relative}.dropdown-toggle::after{display:inline-block;margin-left:.255em;vertical-align:.255em;content:"";border-top:.3em solid;border-right:.3em solid transparent;border-left:.3em solid transparent}.dropdown-toggle.navbar-tool::after{color:#4b566b!important;margin-left:-7px}@media(min-width:992px){.dropdown-toggle.navbar-tool::after{margin-left:4px}}.no-caret::after{display:none!important}.navbar-toggler{border:none;background:transparent;width:50px;height:50px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;cursor:pointer;padding:18px 14px}.toggler-bar{display:block;width:100%;height:2px;background-color:#4b566b;border-radius:2px}.collapse:not(.show){display:none}.navbar-nav{display:flex;flex-direction:column;padding-left:0;margin-bottom:0;list-style:none}.navbar-light .nav-item{background:transparent!important;margin-bottom:0}.nav-link{display:block;padding:.5rem 1rem;color:#4b566b;font-weight:500;text-decoration:none}@media(min-width:992px){.navbar-expand-lg{flex-wrap:nowrap}.navbar-expand-lg .navbar-collapse{display:flex!important;flex-basis:auto}.navbar-expand-lg .navbar-toggler{display:none}.navbar-expand-lg .navbar-nav{flex-direction:row}.navbar-nav .nav-link{line-height:1.2;padding-top:.25rem!important;padding-bottom:.25rem!important}.navbar-nav .nav-link>i{font-size:1.15rem;height:23px;line-height:23px}.navbar-nav .nav-link>small{font-size:.8rem}}.bg-secondary{background-color:#f3f5f9!important}.fi{display:inline-block;width:1.333em;height:1em;line-height:1em}.global-search{opacity:0;pointer-events:none;position:fixed;z-index:1015}.global-search-overlay{opacity:0;pointer-events:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1014}.modal{display:none}.fade:not(.show){opacity:0}.dropdown-menu{display:none;position:absolute}.badge{display:inline-block;padding:.35em .65em;font-size:.75em;font-weight:500;line-height:1;text-align:center;white-space:nowrap;vertical-align:baseline;border-radius:.25rem}.bg-primary{background-color:#fe696a!important;color:#fff}.site-utility{display:none}@media(min-width:992px){.site-utility{display:flex}}.site-container{display:flex;align-items:center;justify-content:space-between}.site-bar-inner{gap:.25rem;min-height:3.5rem}@media(min-width:992px){.site-utility{padding:.25rem 0}.site-bar-inner{gap:.75rem;min-height:3.5rem}}@media(min-width:992px) and (max-width:1199.98px){.site-container{max-width:none}}.site-logo{display:inline-flex;flex:none;align-items:center}.site-logo img{width:2.75rem;height:auto}.site-places{display:none}@media(min-width:992px){.site-places{display:flex;flex:1 1 auto;align-items:center;min-width:0}}.site-place{display:inline-flex;align-items:center;padding:.4375rem .625rem;color:#4b566b;font-weight:500;white-space:nowrap}.site-place .tab-icon,.site-place .bi{display:none}.site-tools{display:flex;flex:none;align-items:center;margin-left:auto}.site-tool{display:inline-flex;flex:none;align-items:center;justify-content:center;width:2.75rem;height:2.75rem;padding:0;border:0;background:transparent;color:#4b566b;font-size:1.25rem}.site-search-field-label,.site-search-field-key,.site-add,.site-tool-stopwatch,.site-avatar,.site-register{display:none}.site-menu-toggle{flex-direction:column;gap:.25rem}.site-menu-toggle .toggler-bar{width:1.25rem}@media(min-width:992px){.site-menu-toggle{display:none}.site-add,.site-tool-stopwatch,.site-avatar{display:inline-flex}}@media(min-width:1200px){.site-register{display:inline-flex}}.web-tab-bar,.site-menu-dialog:not([open]){display:none}@media(max-width:991.98px){.web-tab-bar{display:block;position:fixed;right:0;bottom:0;left:0;z-index:1030;min-height:calc(3.5rem + env(safe-area-inset-bottom,0px));background:#fff}html.has-web-tab-bar body:not(.conversation-page){padding-bottom:calc(3.5rem + env(safe-area-inset-bottom,0px))}}.web-tab-bar-items{display:flex;max-width:600px;height:3.5rem;margin:0 auto;padding:0;list-style:none}.web-tab-bar-items>li{display:flex;flex:1 1 auto;min-width:0}.web-tab{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;color:#4b566b;font-size:.6875rem}.tab-icon{width:1.5rem;height:1.5rem}</style>
         {{ encore_entry_link_tags('app') }}
         {# A page's own Encore style entry (e.g. 'compete'), after the site-wide one #}
         {% block page_stylesheets %}{% endblock %}
@@ -193,7 +196,7 @@
     {% set load_analytics = ga_tracking is not empty and app.request.headers.get('X-Bb-Analytics') != 'off' and is_web() and not no_analytics|default(false) %}
     {# A page adds its own class with `{% set page_body_class = '…' %}` at its top (outside blocks) #}
     <body class="lang-{{ app.request.locale }}{{ comparison_launcher ? ' has-comparison-launcher' }}{{ page_body_class|default(null) ? ' ' ~ page_body_class }}"
-          data-controller="pwa-lifecycle gallery file-drop-area datepicker{{ site_search_web ? ' site-search-overlay' }}{{ old_global_search ? ' global-search' }} toast{% if load_analytics %} analytics{% endif %}"
+          data-controller="pwa-lifecycle gallery file-drop-area datepicker{{ site_search_web ? ' site-search-overlay site-menu' }}{{ old_global_search ? ' global-search' }} toast{% if load_analytics %} analytics{% endif %}"
           {% if load_analytics %}data-analytics-tracking-id-value="{{ ga_tracking }}"{% endif %}{% if no_analytics|default(false) and is_web() %} data-turbo="false"{% endif %}>
         <a href="#main-content" class="visually-hidden-focusable">{{ 'forms.skip_to_content'|trans }}</a>
         {% if sandbox %}
@@ -204,270 +207,7 @@
             </div>
         {% endif %}
         {% block header %}
-        {# Rendered in the native apps too, slimmed (docs/features/mobile-apps/README.md "Web chrome in the apps"): until
-           they bring native chrome (phase 5) it holds their search, messages, notifications, own menu and the site menu.
-           What the tab bar already offers (logo/home, sign-in, register, add, my profile, hub, puzzles, players) is web
-           only; the topbar's feedback, language and membership move into the site menu; the topbar stays only for
-           moderators (their queues). Sign-in pages open as a native modal there - no header at all. #}
-        {% set native_modal_page = is_native_app() and (app.request.attributes.get('_canonical_route') ?? currentRoute) in constant('SpeedPuzzling\\Web\\Services\\Native\\NativePathConfiguration::ALL_MODAL_ROUTES') %}
-        {% if not native_modal_page and not (is_native_app() and native_bridge_component('button')) %}
-        <header class="sticky-top shadow-sm" data-controller="header-height">
-            {% if is_web() or is_granted('PUZZLE_MODERATION_ACCESS') %}
-            <div class="topbar topbar-light">
-                <div class="container">
-                    <div class="topbar-text text-nowrap">
-                        {# Admins see everything; community moderators only the puzzle review queues #}
-                        {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
-                            <div class="topbar-text dropdown disable-autohide me-2 me-sm-3">
-                                <a class="topbar-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                                    <i class="ci-key"></i>
-                                </a>
-
-                                {# The backlog of every queue - one statement, only for admins and moderators (GetAdminQueueCounts) #}
-                                {% set queue_counts = admin_queue_counts(is_granted('ADMIN_ACCESS')) %}
-                                <ul class="dropdown-menu">
-{# One list for this menu and the apps' menu sheet (_admin_menu_items.html.twig); </ul> on the include's line keeps the old bytes #}
-{{ include('_admin_menu_items.html.twig') }}                                </ul>
-                            </div>
-                        {% endif %}
-
-                        {% if is_web() %}
-                        <a{% if not no_analytics|default(false) %} data-turbo="true"{% endif %} rel="nofollow" class="topbar-link" href="{{ path('feedback', no_analytics|default(false) ? {} : {'url': app.request.uri}) }}" {% if logged_user.profile is not null %}data-turbo-frame="modal-frame"{% endif %}>
-                            <i class="ci-mail"></i> <span class="topbar-feedback-label">{{ 'menu.feedback'|trans }}</span>
-                        </a>
-
-                        <a class="ms-2 ms-sm-3 topbar-link" href="{{ path('membership') }}">
-                            <i class="ci-user-circle"></i> {{ 'menu.membership'|trans }}
-                            {% if logged_user.profile is not null and logged_user.profile.freeTrialEndsAt is not null %}
-                                <span class="badge bg-success ms-1">{{ 'free_trial.topbar_badge'|trans }}</span>
-                            {% endif %}
-                        </a>
-
-                        <a class="ms-2 ms-sm-3 topbar-link d-none d-md-inline" href="{{ path('feature_requests') }}">
-                            <i class="ci-idea"></i> {{ 'menu.feature_requests'|trans }}
-                        </a>
-                        {% endif %}
-                    </div>
-
-                    {% if is_web() %}
-                    <div class="text-nowrap">
-                        <div class="topbar-text dropdown disable-autohide">
-                            <a class="topbar-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                                <span class="fi shadow-custom fi-{{ app.request.locale == 'cs' ? 'cz' : app.request.locale == 'en' ? 'us' : app.request.locale == 'es' ? 'es' : app.request.locale == 'ja' ? 'jp' : app.request.locale == 'fr' ? 'fr' : app.request.locale == 'de' ? 'de' : 'us' }} shadow-custom me-1"></span>
-                                {{ app.request.locale|upper }}
-                            </a>
-
-                            {{ include('_language_menu.html.twig') }}
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-            {% endif %}
-
-            <div class="navbar navbar-expand-lg navbar-light">
-                <div class="container">
-                    {% if is_web() %}
-                    <a class="navbar-brand d-none d-lg-block order-lg-1" href="{{ path('homepage') }}">
-                        <img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
-                    </a>
-
-                    <a class="navbar-brand d-lg-none me-2" href="{{ path('homepage') }}">
-                        <img width="50" height="44" src="{{ asset('img/speedpuzzling-logo.svg') }}" alt="MySpeedPuzzling.com"/>
-                    </a>
-                    {% endif %}
-
-                    <!-- Toolbar -->
-                    <div class="navbar-toolbar d-flex align-items-center order-lg-3 ms-lg-3{{ is_native_app() ? ' ms-auto' }}">
-                        <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" {% if site_search_web %}data-action="click->site-search-overlay#open" href="{{ path('site_search') }}" aria-keyshortcuts="/ Control+K Meta+K"{% else %}data-action="click->global-search#toggleSearchBar" href="#"{% endif %} aria-label="{{ 'menu.search'|trans }}">
-                            <div class="navbar-tool-icon-box">
-                                <i class="navbar-tool-icon ci-search" aria-hidden="true"></i>
-                            </div>
-                            <div class="navbar-tool-text ms-n3"><small>{{ 'menu.search'|trans }}</small></div>
-                        </a>
-
-                        {% if logged_user.profile is null %}
-                            {% if is_web() %}
-                            <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" href="{{ path('register') }}" aria-label="{{ 'menu.register'|trans }}">
-                                <div class="navbar-tool-icon-box">
-                                    <i class="navbar-tool-icon ci-add-user" aria-hidden="true"></i>
-                                </div>
-                                <div class="navbar-tool-text ms-n3"><small>{{ 'menu.register'|trans }}</small></div>
-                            </a>
-
-                            <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2" href="{{ path('my_profile') }}" aria-label="{{ 'menu.sign_in'|trans }}">
-                                <div class="navbar-tool-icon-box">
-                                    <i class="navbar-tool-icon ci-sign-in" aria-hidden="true"></i>
-                                </div>
-                                <div class="navbar-tool-text ms-n3"><small>{{ 'menu.sign_in'|trans }}</small></div>
-                            </a>
-                            {% endif %}
-                        {% else %}
-                            <div class="navbar-tool dropdown ms-1 ms-lg-0 me-n1 me-lg-2">
-                                <a class="dropdown-toggle navbar-tool navbar-avatar-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'menu.my_profile'|trans }}">
-                                    {# The player's own face (or initial) with their XP level ring - all from the viewer's profile row, no query #}
-                                    <div class="navbar-tool-icon-box navbar-avatar-box">
-                                        <twig:XpRing :player="logged_user.profile" variant="nav">
-                                            {{- include('_player_avatar.html.twig', {
-                                                player_id: logged_user.profile.playerId,
-                                                name: player_display_name(logged_user.profile.playerName, logged_user.profile.code),
-                                                avatar: logged_user.profile.avatar,
-                                                country_code: null,
-                                                size: 'lg',
-                                            }) -}}
-                                        </twig:XpRing>
-                                    </div>
-                                    <div class="navbar-tool-text ms-n3 no-caret"><small>{{ 'menu.my_profile'|trans }}</small></div>
-                                </a>
-
-                                <ul class="dropdown-menu">
-{{ include('_account_menu_items.html.twig') }}
-                                </ul>
-                            </div>
-                        {% endif %}
-
-
-                        {% if is_web() %}
-                        <a class="navbar-tool ms-1 ms-lg-0 me-n1 me-lg-2 {% if app.request.pathInfo == path('puzzle_add') %}active{% endif %}" rel="nofollow" href="{{ path('puzzle_add') }}" aria-label="{{ 'menu.puzzle_add'|trans }}">
-                            <div class="navbar-tool-icon-box">
-                                <i class="navbar-tool-icon ci-add" aria-hidden="true"></i>
-                            </div>
-                            <div class="navbar-tool-text ms-n3"><small>{{ 'menu.puzzle_add'|trans }}</small></div>
-                        </a>
-                        {% endif %}
-
-                        {% if logged_user.profile is not null %}
-                            {% set unread_messages_count = get_conversations.countUnreadForPlayer(logged_user.profile.playerId) %}
-                            <div class="navbar-tool ms-1 ms-lg-0 me-1 me-lg-3">
-                                {{ include('messaging/_unread_badge.html.twig', {count: unread_messages_count}) }}
-                            </div>
-                        {% endif %}
-
-                        {# The notifications page passes its count (0 - it has just marked everything read) #}
-                        {% set notifications_count = notifications_count is defined ? notifications_count : (logged_user.profile is not null ? get_notifications.countUnreadForPlayer(logged_user.profile.playerId) : 0) %}
-
-                        {% if logged_user.profile is not null %}
-                            {# The bell opens the newest notifications (notifications_dropdown_controller.js loads them on the first open); the link still leads to the page for a middle click #}
-                            <div class="navbar-tool dropdown ms-1 ms-lg-0 me-1 me-lg-2" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="{{ path('notifications_dropdown') }}">
-                                <a class="navbar-tool {% if app.request.pathInfo == path('notifications') %}active{% endif %}" rel="nofollow" href="{{ path('notifications') }}" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-turbo-prefetch="false" aria-label="{{ 'accessibility.notifications_count'|trans({'%count%': notifications_count > 99 ? '99+' : notifications_count}) }}" data-notifications-dropdown-target="toggle">
-                                    <div class="navbar-tool-icon-box {{ notifications_count > 0 ? 'bg-secondary' }}" data-notifications-dropdown-target="box">
-                                        {# Counted up to GetNotifications::BADGE_CAP (100) only #}
-                                        <span class="navbar-tool-label {{ notifications_count == 0 ? 'bg-secondary text-dark' }} {{ notifications_count > 99 ? 'navbar-tool-label-wide' }}" aria-hidden="true" data-notifications-dropdown-target="count">{{ notifications_count > 99 ? '99+' : notifications_count }}</span>
-                                        <i class="navbar-tool-icon ci-bell" aria-hidden="true"></i>
-                                    </div>
-                                </a>
-                                <div class="dropdown-menu dropdown-menu-end notifications-dropdown p-0">
-                                    <div class="notifications-dropdown-header d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
-                                        <span class="fw-medium">{{ 'notifications.title'|trans }}</span>
-                                        <button type="button" class="btn-close" aria-label="{{ 'forms.close'|trans }}" data-action="notifications-dropdown#close"></button>
-                                    </div>
-                                    <div class="notifications-dropdown-body">
-                                        <turbo-frame id="notifications-dropdown" target="_top" data-notifications-dropdown-target="frame">
-                                            <div class="text-center text-muted py-4">
-                                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                                                <span class="visually-hidden">{{ 'loading'|trans }}</span>
-                                            </div>
-                                        </turbo-frame>
-                                    </div>
-                                    <a class="notifications-dropdown-footer d-block text-center fs-sm fw-medium px-3 py-2 border-top" href="{{ path('notifications') }}">{{ 'notifications.show_all'|trans }}</a>
-                                </div>
-                            </div>
-                        {% elseif is_web() %}
-                            <a class="navbar-tool ms-1 ms-lg-0 me-1 me-lg-2" rel="nofollow" href="{{ path('notifications') }}" data-turbo-prefetch="false" aria-label="{{ 'accessibility.notifications_count'|trans({'%count%': 0}) }}">
-                                <div class="navbar-tool-icon-box">
-                                    <span class="navbar-tool-label bg-secondary text-dark" aria-hidden="true">0</span>
-                                    <i class="navbar-tool-icon ci-bell" aria-hidden="true"></i>
-                                </div>
-                            </a>
-                        {% endif %}
-
-                        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-expanded="false" aria-controls="navbarCollapse" aria-label="{{ 'accessibility.toggle_navigation'|trans }}">
-                            <span class="toggler-bar"></span>
-                            <span class="toggler-bar"></span>
-                            <span class="toggler-bar"></span>
-                        </button>
-                    </div>
-
-                    <div class="collapse navbar-collapse me-auto order-lg-2" id="navbarCollapse">
-                        <hr class="d-lg-none my-2">
-                        <ul class="navbar-nav">
-                            {% if is_web() %}
-                            <li class="nav-item">
-                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('hub') %}active{% endif %}" href="{{ path('hub') }}">
-                                    <i class="me-1 me-lg-0 bi bi-house-door"></i>
-                                    <small class="d-none d-lg-block">{{ 'menu.hub'|trans }}</small>
-                                    <span class="d-lg-none">{{ 'menu.hub'|trans }}</span>
-                                </a>
-                            </li>
-                            {% endif %}
-                            {% if is_web() %}
-                            <li class="nav-item">
-                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('puzzles') %}active{% endif %}" href="{{ path('puzzles') }}">
-                                    {{ include('_puzzle_icon.html.twig', {class: 'me-1 me-lg-0 bi'}) }}
-                                    <small class="d-none d-lg-block">{{ 'menu.puzzles_overview'|trans }}</small>
-                                    <span class="d-lg-none">{{ 'menu.puzzles_overview'|trans }}</span>
-                                </a>
-                            </li>
-                            {% endif %}
-                            <li class="nav-item">
-                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if currentRoute == 'marketplace' %}active{% endif %}" href="{{ path('marketplace') }}">
-                                    <i class="me-1 me-lg-0 bi bi-shop"></i>
-                                    <small class="d-none d-lg-block">Marketplace</small>
-                                    <span class="d-lg-none">Marketplace</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('ladder') %}active{% endif %}" href="{{ path('ladder') }}">
-                                    <i class="me-1 me-lg-0 bi bi-trophy"></i>
-                                    <small class="d-none d-lg-block">{{ 'menu.ladder'|trans }}</small>
-                                    <span class="d-lg-none">{{ 'menu.ladder'|trans }}</span>
-                                </a>
-                            </li>
-                            {% if is_web() %}
-                            <li class="nav-item">
-                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('players') %}active{% endif %}" href="{{ path('players') }}">
-                                    <i class="me-1 me-lg-0 bi bi-people"></i>
-                                    <small class="d-none d-lg-block">{{ 'menu.community'|trans }}</small>
-                                    <span class="d-lg-none">{{ 'menu.community'|trans }}</span>
-                                </a>
-                            </li>
-                            {% endif %}
-                            <li class="nav-item">
-                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('events') %}active{% endif %}" href="{{ path('events') }}">
-                                    <i class="me-1 me-lg-0 ci-calendar"></i>
-                                    <small class="d-none d-lg-block">{{ 'menu.events'|trans }}</small>
-                                    <span class="d-lg-none">{{ 'menu.events'|trans }}</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a rel="nofollow" class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('stopwatch') %}active{% endif %}" href="{{ path('stopwatch') }}">
-                                    <i class="me-1 me-lg-0 ci-time"></i>
-                                    <small class="d-none d-lg-block">{{ 'menu.stopwatch'|trans }}</small>
-                                    <span class="d-lg-none">{{ 'menu.stopwatch'|trans }}</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if app.request.pathInfo == path('faq') %}active{% endif %}" href="{{ path('faq') }}">
-                                    <i class="me-1 me-lg-0 bi bi-patch-question"></i>
-                                    <small class="d-none d-lg-block">{{ 'menu.faq'|trans }}</small>
-                                    <span class="d-lg-none">{{ 'menu.faq'|trans }}</span>
-                                </a>
-                            </li>
-                            <li class="nav-item d-lg-none">
-                                <a class="nav-link text-lg-center d-lg-flex flex-lg-column align-items-lg-center {% if currentRoute == 'feature_requests' %}active{% endif %}" href="{{ path('feature_requests') }}">
-                                    <i class="me-1 bi bi-lightbulb"></i>
-                                    <span class="d-lg-none">{{ 'menu.feature_requests'|trans }}</span>
-                                </a>
-                            </li>
-                            {% if is_native_app() %}
-                                {{ include('native/_menu_items.html.twig') }}
-                            {% endif %}
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </header>
-        {% endif %}
+        {% if is_web() %}{{ include('_site_header.html.twig') }}{% else %}{{ include('native/_legacy_header.html.twig') }}{% endif %}
         {% endblock %}
 
         <main id="main-content">

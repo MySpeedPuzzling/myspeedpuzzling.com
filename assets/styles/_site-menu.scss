@@ -48,6 +48,12 @@
         margin-top: 1rem;
     }
 
+    // /more of older builds: the player's own list as a grid per group, one gap apart
+    .native-menu-account-groups {
+        display: grid;
+        gap: $native-menu-gap;
+    }
+
     // /more of older builds: the player card under the main tiles ("the site first, then you")
     .native-menu-me-after-main {
         margin-top: 1.5rem;
@@ -244,6 +250,11 @@
         .native-menu-guest-actions {
             grid-template-columns: minmax(0, 1fr);
         }
+    }
+
+    // …or only the grid where a word does not fit (native_menu_controller.js)
+    .native-menu-tiles.is-one-column {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     // Pages to read: small chips, 36 pt to the eye, 44 pt to the thumb (the hit area reaches into the row gap)

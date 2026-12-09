@@ -1,6 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {% set hide_comparison_launcher = true %}
+{# The running clock is full screen: no tab bar (phase 1b exclusions, WebTabBarTest) #}
+{% set hide_tab_bar = true %}
 
 {% block title %}{{ 'stopwatch.meta.title'|trans }}{% endblock %}
 

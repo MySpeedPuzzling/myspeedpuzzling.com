@@ -8,8 +8,11 @@ body.conversation-page {
     min-height: 0;
     height: 100vh;
     height: 100dvh;
-    // What is left above the on-screen keyboard (chat_viewport_controller.js)
+    // What is left above the on-screen keyboard (chat_viewport_controller.js) - and above the web tab bar on a phone
+    // (phase 1b: the composer is lifted over it; while its field has focus the bar's height is 0, so the composer sits
+    // on the keyboard)
     height: var(--chat-viewport-height, 100dvh);
+    height: calc(var(--chat-viewport-height, 100dvh) - var(--tab-bar-height, 0px));
 
     > header {
         flex-shrink: 0;

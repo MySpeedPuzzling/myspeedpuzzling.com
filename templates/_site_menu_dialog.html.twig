@@ -1,0 +1,24 @@
+{#
+    The web's ☰ - the same site menu as the apps' ☰ sheet (native/more.html.twig), from the same parts
+    (templates/_site_menu/*): the main tiles first, Moderation + Admin with their counts, Learn, the language (the
+    current page in each locale), help and legal. A <dialog> opened with showModal() (site_menu_controller.js): the focus
+    trap, Esc, a backdrop that covers the tab bar as the apps' sheet does; full height on phones, a right panel on
+    tablets. Server-rendered on every web page, desktop too (the server does not know the width; the links are
+    crawlable - SEO, SiteNavigationLinksTest); closed it is display: none. Uses the header's `queue_counts`.
+#}
+{% set site_menu = {site_menu_target: 'web', site_menu_testid: 'site-menu'} %}
+<dialog class="site-menu-dialog" id="site-menu-dialog" aria-labelledby="site-menu-dialog-title" data-site-menu-target="dialog" data-action="click->site-menu#backdropClick close->site-menu#closed cancel->site-menu#closed" data-testid="site-menu">
+    <div class="site-menu-dialog-bar">
+        <h2 class="site-menu-dialog-title" id="site-menu-dialog-title">{{ 'menu.menu'|trans }}</h2>
+        <button type="button" class="btn-close" aria-label="{{ 'forms.close'|trans }}" data-action="site-menu#close" data-testid="site-menu-close"></button>
+    </div>
+    <div class="native-menu site-menu-body" data-controller="native-menu" data-action="click->site-menu#linkClick">
+        {{ include('_site_menu/_main_tiles.html.twig', site_menu) }}
+        {% if queue_counts is not null %}
+            {{ include('_site_menu/_moderation.html.twig', site_menu) }}
+        {% endif %}
+        {{ include('_site_menu/_learn_chips.html.twig', site_menu) }}
+        {{ include('_site_menu/_language.html.twig', site_menu) }}
+        {{ include('_site_menu/_help_links.html.twig', site_menu) }}
+    </div>
+</dialog>

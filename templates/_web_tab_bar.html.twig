@@ -1,0 +1,51 @@
+{#
+    The apps' tab bar on phone and tablet web (< 992 px; variant A, Jan 2026-12-08 - no kill switch, no fallback):
+    Home · Puzzles · Add · Community · Me with the apps' glyphs and words (native_app.titles.*, the shells' own labels -
+    NavigationWordsTest). Web only (base.html.twig: is_web(); the apps never get a second bar - WebTabBarTest), never on
+    a page that sets `hide_tab_bar` (the running stopwatch, sign-in pages) or empties `block header` (full-screen tools).
+    Rendered on every page and hidden ≥ 992 px by CSS. Where it hides and comes back (with iOS Safari's toolbar, while a
+    text field has the keyboard) is web_tab_bar_controller.js + _web-tab-bar.scss; it only toggles classes on <html>.
+    A guest's Add and Me lead to sign-in and come back (`return`); both are rel="nofollow" (sign-in pages).
+#}
+{% set signed_in = logged_user.profile is not null %}
+{% set place = nav_place() %}
+{% set you_path = path('you') %}
+{% set add_path = path('puzzle_add') %}
+{% set tabs = [
+    {key: 'home', href: path(signed_in ? 'hub' : 'homepage'), label: 'native_app.titles.home'|trans, icon: 'home'},
+    {key: 'puzzles', href: path('puzzles'), label: 'native_app.titles.puzzles'|trans, icon: 'puzzles'},
+    {key: 'add', href: signed_in ? add_path : path('login', {return: add_path}), label: 'native_app.titles.add'|trans, icon: 'add', nofollow: true},
+    {key: 'community', href: path('players'), label: 'native_app.titles.community'|trans, icon: 'community'},
+    {key: 'me', href: signed_in ? you_path : path('login', {return: you_path}), label: 'native_app.titles.profile'|trans, icon: 'me', nofollow: true},
+] %}
+<nav class="web-tab-bar" aria-label="{{ 'menu.main_navigation'|trans }}" data-controller="web-tab-bar" data-testid="web-tab-bar">
+    <ul class="web-tab-bar-items">
+        {% for tab in tabs %}
+            {% set active = place == tab.key %}
+            <li>
+                <a class="web-tab web-tab-{{ tab.key }}{{ active ? ' active' }}" href="{{ tab.href }}"{% if tab.nofollow ?? false %} rel="nofollow"{% endif %}{% if active %} aria-current="page"{% endif %} data-testid="web-tab-{{ tab.key }}">
+                    <span class="web-tab-icon">
+                        {%- if tab.icon == 'puzzles' -%}
+                            {{ include('_puzzle_icon.html.twig', {class: 'tab-icon'}) }}
+                        {%- elseif tab.icon == 'add' -%}
+                            <span class="web-tab-add-tile">{{ include('_tab_icon.html.twig', {name: 'plus'}) }}</span>
+                        {%- elseif tab.icon == 'me' and signed_in -%}
+                            {# The player's picture (the apps' Me tab), a coral ring when Me is the place; fixed size, so a Turbo visit never blanks the slot #}
+                            <span class="web-tab-me{{ active ? ' is-active' }}">
+                                {{- include('_player_avatar.html.twig', {
+                                    player_id: logged_user.profile.playerId,
+                                    name: player_display_name(logged_user.profile.playerName, logged_user.profile.code),
+                                    avatar: logged_user.profile.avatar,
+                                    country_code: null,
+                                }) -}}
+                            </span>
+                        {%- else -%}
+                            {{ include('_tab_icon.html.twig', {name: tab.icon == 'me' ? 'profile' : tab.icon, filled: active}) }}
+                        {%- endif -%}
+                    </span>
+                    <span class="web-tab-label">{{ tab.label }}</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+</nav>

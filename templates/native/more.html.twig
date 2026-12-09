@@ -80,13 +80,16 @@
                 <i class="bi bi-chevron-right native-menu-me-go" aria-hidden="true"></i>
             </a>
 
-            {# The player's own list in the order of the You page (one list without the group headings: an older build's page) #}
+            {# The player's own list in the order of the You page, under one heading (an older build's page); a grid per group,
+               so a long word folds only its own group into one column (native_menu_controller.js) #}
             <h2 class="native-menu-heading">{{ 'native_chrome.more.account'|trans }}</h2>
-            <ul class="native-menu-tiles" data-testid="native-more-account">
+            <div class="native-menu-account-groups" data-testid="native-more-account">
                 {% for group in ['puzzling', 'puzzles', 'data', 'account'] %}
-                    {{ include('_account_menu_items.html.twig', {account_menu_mode: 'tiles', account_menu_group: group}) }}
+                    <ul class="native-menu-tiles">
+                        {{ include('_account_menu_items.html.twig', {account_menu_mode: 'tiles', account_menu_group: group}) }}
+                    </ul>
                 {% endfor %}
-            </ul>
+            </div>
         {% endif %}
 
         {% if is_granted('PUZZLE_MODERATION_ACCESS') %}

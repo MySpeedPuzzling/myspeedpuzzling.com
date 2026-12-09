@@ -41,6 +41,10 @@ final class PuzzledCardBackdrop
     public const float MESH_MAX_LUMINANCE = 0.168;
     /** The hue the mesh's ground leans to (OKLCH blue): the family's coolest hue lies nearest to it */
     private const float COOL = 255.0;
+    /** The hue histogram's bins (15° each) */
+    private const int BINS = 24;
+    /** The share of the covers' colour a cool hue needs to become the mesh's ground (coolAccent()) */
+    private const float COOL_SHARE = 0.08;
     /** The chroma asked of every mesh colour: more than sRGB holds anywhere, so each gets the most its hue has */
     private const float VIVID = 0.32;
     /** At most this many colours of the covers make the mesh */
@@ -228,11 +232,15 @@ final class PuzzledCardBackdrop
             }
         }
 
-        // The ground, counting a little everywhere so the far corners settle into it: a deep version of the family's
-        // coolest hue - never a red (held that dark, a red is brick or wine), a red family's turns towards violet
+        // The ground, counting a little everywhere so the far corners settle into it: deep, never a red (held that
+        // dark, a red is brick or wine) - the covers' own cool accent when they have one (a sky, a sea), else the
+        // family's coolest hue, a red family's turned towards violet
         $hue = fmod(rad2deg($coolest[2]) + 360, 360);
-        $hue = $hue >= 345 || $hue < 50 ? fmod($hue + 360 - self::apart($hue, 300) * 0.6, 360) : $hue;
-        $ground = [$darkest[0] * 0.82, max($coolest[1], 0.12), deg2rad($hue)];
+        $accent = self::coolAccent($pictures);
+        // A cool accent is held deeper and calmer (a blue at the family's lightness and chroma is neon)
+        $ground = $accent !== null
+            ? [$darkest[0] * 0.68, 0.13, deg2rad($accent)]
+            : [$darkest[0] * 0.82, max($coolest[1], 0.12), deg2rad($hue >= 345 || $hue < 50 ? fmod($hue + 360 - self::apart($hue, 300) * 0.6, 360) : $hue)];
         // Where each colour glows (0..1 of the card), the most frequent first and largest
         $places = $story
             ? [[0.12, 0.1], [0.92, 0.42], [0.1, 0.72], [0.85, 0.98], [0.75, 0.08], [0.3, 0.4]]
@@ -324,19 +332,15 @@ final class PuzzledCardBackdrop
     }
 
     /**
-     * The covers' vivid colours, 2 to MESH_COLOURS, the most present first - sRGB 0..1, each as dark as white ink needs
-     * (MESH_MAX_LUMINANCE) at the most chroma sRGB holds there (VIVID). From a hue histogram in OKLab over all the covers, weighted by chroma
-     * (greys, near-whites and near-blacks left out). ONE hue family: the strongest hue and the others within FAMILY° of
-     * it - complementary hues mixed make mud. Never the olive / khaki / brown band: yellows and oranges count less and
-     * turn orange, yellow-greens turn green. A single hue gets an analogous neighbour (away from that band); dull
-     * covers still give colours: the faint cast of their greys, or the brand's indigo when there is no hue at all.
+     * The covers' hues: per 15° bin the chroma² weight and its weighted lightness, a and b sums; and the faint cast of
+     * the greys (a, b, count). Near-whites and near-blacks left out.
      *
      * @param list<Imagick> $pictures
-     * @return list<array{float, float, float}>
+     * @return array{list<array{float, float, float, float}>, array{float, float, float}}
      */
-    public static function palette(array $pictures): array
+    private static function histogram(array $pictures): array
     {
-        $bins = 24;
+        $bins = self::BINS;
         $sums = array_fill(0, $bins, [0.0, 0.0, 0.0, 0.0]);
         $faint = [0.0, 0.0, 0.0];
 
@@ -370,6 +374,49 @@ final class PuzzledCardBackdrop
                 $sums[$bin] = [$sums[$bin][0] + $weight, $sums[$bin][1] + $l * $weight, $sums[$bin][2] + $a * $weight, $sums[$bin][3] + $b * $weight];
             }
         }
+
+        return [$sums, $faint];
+    }
+
+    /**
+     * A cool hue the covers really have (blue-green to violet, 170-300°), when it is at least COOL_SHARE of their
+     * colour - the mesh's ground takes it (a warm family over a deep blue: sets with a sky or a sea differ from those
+     * without); null when there is none
+     *
+     * @param list<Imagick> $pictures
+     */
+    public static function coolAccent(array $pictures): null|float
+    {
+        [$sums] = self::histogram($pictures);
+        $total = array_sum(array_column($sums, 0));
+        [$weight, $a, $b] = [0.0, 0.0, 0.0];
+
+        foreach ($sums as $bin => $sum) {
+            $hue = ($bin + 0.5) * 360 / self::BINS;
+
+            if ($hue >= 170 && $hue < 300) {
+                [$weight, $a, $b] = [$weight + $sum[0], $a + $sum[2], $b + $sum[3]];
+            }
+        }
+
+        return $total > 0.0 && $weight >= self::COOL_SHARE * $total ? fmod(rad2deg(atan2($b, $a)) + 360, 360) : null;
+    }
+
+    /**
+     * The covers' vivid colours, 2 to MESH_COLOURS, the most present first - sRGB 0..1, each as dark as white ink needs
+     * (MESH_MAX_LUMINANCE) at the most chroma sRGB holds there (VIVID). From a hue histogram in OKLab over all the covers, weighted by chroma
+     * (greys, near-whites and near-blacks left out). ONE hue family: the strongest hue and the others within FAMILY° of
+     * it - complementary hues mixed make mud. Never the olive / khaki / brown band: yellows and oranges count less and
+     * turn orange, yellow-greens turn green. A single hue gets an analogous neighbour (away from that band); dull
+     * covers still give colours: the faint cast of their greys, or the brand's indigo when there is no hue at all.
+     *
+     * @param list<Imagick> $pictures
+     * @return list<array{float, float, float}>
+     */
+    public static function palette(array $pictures): array
+    {
+        $bins = self::BINS;
+        [$sums, $faint] = self::histogram($pictures);
 
         // The weight of a hue: its bin and both neighbours; yellows and oranges (OKLCH ~50-115°) count less
         $total = array_sum(array_column($sums, 0));

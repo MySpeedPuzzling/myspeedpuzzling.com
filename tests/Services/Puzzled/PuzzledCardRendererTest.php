@@ -563,6 +563,31 @@ final class PuzzledCardRendererTest extends KernelTestCase
         }
     }
 
+    /**
+     * The mesh's ground: the covers' own cool accent when they have one (a sky, a sea - sets then differ), never a red
+     */
+    public function testTheMeshGroundTakesTheCoversCoolAccent(): void
+    {
+        $warmWithSky = array_map(self::flat(...), ['#e63946', '#f4a261', '#3a7bd5']);
+        $warmOnly = array_map(self::flat(...), ['#e63946', '#f4a261', '#c0392b']);
+
+        $accent = PuzzledCardBackdrop::coolAccent($warmWithSky);
+        self::assertNotNull($accent);
+        self::assertLessThan(30, PuzzledCardBackdrop::apart($accent, PuzzledCardBackdrop::oklch([0x3a / 255, 0x7b / 255, 0xd5 / 255])[2]));
+        self::assertNull(PuzzledCardBackdrop::coolAccent($warmOnly));
+
+        // Both meshes' darkest corner (bottom right of the Story) is no red
+        foreach ([$warmWithSky, $warmOnly] as $pictures) {
+            $mesh = PuzzledCardBackdrop::draw(PuzzledCardStyle::Covers, PuzzledCardVariant::Story, $pictures);
+            $pixel = $mesh->getImagePixelColor(1060, 1900)->getColor();
+            $hue = PuzzledCardBackdrop::oklch([$pixel['r'] / 255, $pixel['g'] / 255, $pixel['b'] / 255])[2];
+            self::assertFalse($hue >= 345 || $hue < 50, sprintf('the darkest corner is a red (%.0f°)', $hue));
+            $mesh->clear();
+        }
+
+        array_map(static fn (Imagick $picture): bool => $picture->clear(), [...$warmWithSky, ...$warmOnly]);
+    }
+
     public function testLinesBreakLikePeopleWrite(): void
     {
         $width = PuzzledCardFonts::width('Piece by piece, my puzzle', PuzzledCardFonts::BOLD, 52);

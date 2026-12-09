@@ -237,8 +237,10 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   colour is held as light as white ink allows at **4.8:1** (`MESH_MAX_LUMINANCE` 0.168) at the **most chroma sRGB
   holds** there (`VIVID`), so sets differ by their hues and stay vivid; the panel is a deep veil
   (`rgba(12,14,30,.3)`) so its figures keep 4.5:1 with room. Dull covers get the faint cast of their greys, no hue at
-  all the brand's indigo. The colours glow as large overlapping Gaussian blobs on a deep ground of the family's
-  **coolest** hue (a red family's turned towards violet - never a brick or wine corner),
+  all the brand's indigo. The colours glow as large overlapping Gaussian blobs on a deep, calm ground: the covers' own
+  **cool accent** when it is ≥ 8 % of their colour (`coolAccent()`, 170-300°: a sky, a sea - so warm sets differ:
+  orange → pink → deep blue with a sky, red → pink without), else the family's coolest hue (a red family's turned
+  towards violet) - never a brick or wine corner,
   **mixed in OKLCH** - lightness and chroma averaged, the hue a weighted circular mean - so two glows meet through their
   hues at full chroma, never through grey or brown; each pixel's chroma and lightness fitted by bisection (no contour
   lines), a light grain on top. Deterministic: the same covers give the same colours. Needs a cover picture: without one

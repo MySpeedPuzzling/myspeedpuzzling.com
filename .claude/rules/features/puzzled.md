@@ -134,7 +134,8 @@ the doc and this file when behaviour changes.
   `SAFE_TOP`/`SAFE_BOTTOM` - hold only background, JPEG ≤ `STORY_MAX_BYTES`) and og 1200×630 JPEG ≤ `OG_MAX_BYTES` (no page links it yet). Contrast ≥
   4.5:1 except large bold white text (Bold+, ≥ 32 px) on the Colour style's light top (≥ 3:1, `COLOUR_CONTRAST`);
   From my puzzles is a mesh of ONE hue family of the covers' colours (within 60°, never the olive/brown band), each
-  at white 4.8:1 with the most chroma sRGB holds, on a ground of the family's coolest hue, mixed in OKLCH
+  at white 4.8:1 with the most chroma sRGB holds, on a deep ground of the covers' cool accent (`coolAccent()`) else
+  the family's coolest hue, mixed in OKLCH
   (`PuzzledCardBackdrop::palette()` / `mesh()`); Light's year is `TEXT_CORAL` (≥ 3.5:1 on its glows); every cover
   is a piece and every grid spans the column (`storyGrid()` / `wideCells()` / `gridCells()`, 5 as 3 + 2;
   `JigsawGeometry::cellIn()` for non-square cells); og texts ≥ 30 px (`OG_MIN_TEXT`), kickers and personality names

@@ -65,7 +65,7 @@ readonly final class PuzzledCardRenderer
     /**
      * Bump when the cards are drawn differently: every card gets a new version (and URL) at once
      */
-    public const int VERSION = 10;
+    public const int VERSION = 11;
 
     public const int STORY_MAX_BYTES = 1_500_000;
     public const int OG_MAX_BYTES = 300_000;
@@ -83,8 +83,8 @@ readonly final class PuzzledCardRenderer
     public const string SITE = 'myspeedpuzzling.com';
 
     public const string CORAL = '#fe696a';
-    // The brand coral as TEXT on Light (the year in the title): #fe696a reaches 2.8:1 on white, this one 4.2:1 (and
-    // the Story's lavender glow sits below the title) - the brand coral stays in the accents (the disc's puzzle icon)
+    // The brand coral as TEXT on Light (the year in the title): #fe696a reaches 2.8:1 on white, this one 4.2:1 and
+    // ≥ 3.5:1 on the Story's (softened) lavender glow - the brand coral stays in the accents (the disc's puzzle icon)
     public const string TEXT_CORAL = '#df4049';
     public const string INDIGO = '#4e54c8';
     public const string NAVY = '#1b2033';

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller;
 
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 use SpeedPuzzling\Web\Attribute\NotInNativeApp;
 use SpeedPuzzling\Web\Services\GiftVoucher\GiftVoucherCheckout;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\GiftVoucherOffer;
+use Stripe\Exception\ApiErrorException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,6 +32,7 @@ final class BuyGiftVoucherController extends AbstractController
         readonly private GiftVoucherCheckout $giftVoucherCheckout,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private TranslatorInterface $translator,
+        readonly private LoggerInterface $logger,
     ) {
     }
 
@@ -66,7 +70,15 @@ final class BuyGiftVoucherController extends AbstractController
             return $this->redirectToRoute('gift_membership', status: Response::HTTP_SEE_OTHER);
         }
 
-        $url = $this->giftVoucherCheckout->checkoutUrl($profile, $offer, $quantity, $request->getLocale());
+        try {
+            $url = $this->giftVoucherCheckout->checkoutUrl($profile, $offer, $quantity, $request->getLocale());
+        } catch (ApiErrorException | RuntimeException $e) {
+            // Stripe unreachable, or the prices not set up yet (myspeedpuzzling:stripe:sync-gift-voucher-prices)
+            $this->logger->warning('Gift voucher checkout could not be started', ['exception' => $e]);
+            $this->addFlash('warning', $this->translator->trans('gift_voucher.flash.try_again'));
+
+            return $this->redirectToRoute('gift_membership', status: Response::HTTP_SEE_OTHER);
+        }
 
         return $this->redirect($url, Response::HTTP_SEE_OTHER);
     }

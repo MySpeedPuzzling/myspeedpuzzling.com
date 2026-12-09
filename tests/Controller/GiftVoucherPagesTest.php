@@ -15,6 +15,9 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\VoucherFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use Stripe\Collection;
+use Stripe\Service\PriceService;
+use Stripe\StripeClient;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -64,6 +67,23 @@ final class GiftVoucherPagesTest extends WebTestCase
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
         $browser->request('POST', '/en/buy-gift-voucher', ['months' => '6', 'quantity' => '1', '_token' => 'nope']);
+
+        $this->assertResponseRedirects('/en/gift-membership', 303);
+    }
+
+    public function testBuyingBeforeTheStripePricesExistAsksToTryAgain(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $prices = $this->createStub(PriceService::class);
+        $prices->method('all')->willReturn(Collection::constructFrom(['object' => 'list', 'data' => []]));
+        $stripeClient = $this->createStub(StripeClient::class);
+        $stripeClient->method('__get')->willReturnCallback(fn (string $name) => $name === 'prices' ? $prices : null);
+        self::getContainer()->set(StripeClient::class, $stripeClient);
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $browser->request('GET', '/en/gift-membership');
+        $browser->submit($crawler->filter('[data-testid="gift-voucher-form"]')->form(['months' => '6']));
 
         $this->assertResponseRedirects('/en/gift-membership', 303);
     }

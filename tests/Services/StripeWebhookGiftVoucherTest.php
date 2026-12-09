@@ -59,6 +59,19 @@ final class StripeWebhookGiftVoucherTest extends TestCase
         self::assertFalse($this->logger->hasRecord('error', 'Unsupported'));
     }
 
+    public function testTheInvoiceOfAGiftPurchaseRenewsNothingAndPaysNoReferral(): void
+    {
+        // invoice_creation makes Stripe invoice a one-time payment too: no subscription, so no renewal and no payout
+        $this->deliver('invoice.payment_succeeded', [
+            'id' => 'in_gift',
+            'object' => 'invoice',
+            'parent' => null,
+        ]);
+
+        self::assertSame([], $this->messageBus->dispatched);
+        self::assertSame([], $this->logger->records);
+    }
+
     public function testARefundAsksToRevokeThePaymentsVouchers(): void
     {
         $this->deliver('charge.refunded', [

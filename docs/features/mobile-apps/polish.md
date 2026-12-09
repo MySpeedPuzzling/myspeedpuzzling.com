@@ -94,6 +94,25 @@ Only at the very top of a page: once the page was scrolled a little, the same sw
   the title or the space between sections. A native fix (a refresh layout that ignores mostly sideways drags) would keep
   that pull too, but needs a new build and an override of Hotwire's `hotwire_view.xml`; not needed for now.
 
+## Sheets look like sheets (2026-12-09)
+
+A tester sent a screenshot of "Suggest Puzzle Changes": "the pop-up for logging a time is not very pop-up like, the
+tiny corners are a little odd". Every Bootstrap modal on a phone is a bottom sheet in the apps (`_native-app.scss`,
+`.modal-dialog:not(.modal-fullscreen):not(.modal-dialog-scrollable)`, the `modal-frame` shell of `base.html.twig`
+included). A tall one sat flush under the native top bar, which the page cannot dim, so only two slivers of the
+dimmed page showed at its 16 px corners - it read as a page, not as a sheet.
+
+- **Now** (Jan's pick "a" of three): the dialog keeps `padding-top: 3.5rem`, so a tall sheet opens below a strip of the
+  dimmed page; the corners are 28 px (Material 3's sheet radius - iOS 26 sheets are as round), with a soft shadow above;
+  the header gets more air inside the rounder corners (also inside `modal-frame`'s `turbo-frame > div`).
+- **Unchanged on purpose**: the `.modal` keeps scrolling (not the sheet's content), so a tall sheet rises to the top as
+  the player scrolls - an expanding sheet - and nothing inside is clipped (Tom Select dropdowns, the time form's
+  pickers); the keyboard handling (keyboard.md, `KeyboardFocus`) scrolls the same box as before. No drag handle:
+  Material shows one only on a sheet that can be dragged, and these close by ✕ / the backdrop / Back.
+- **Walked** on the Android emulator (Suggest a change, the new style injected over DevTools: before / after / scrolled).
+  iOS not walked - the same CSS.
+- Not chosen: tall forms full screen (b), or these forms as the shells' native sheets (c - a new build, bigger).
+
 ## Night 2026-12-04: key flows in the apps (UX walk R4)
 
 Branch `night-app-flows`. Fixes for the in-app findings of the night's UX walk (R4) in the key flows. Server side only,

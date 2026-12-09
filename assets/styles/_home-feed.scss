@@ -192,6 +192,36 @@ $hf-card-radius: .875rem;
     padding-top: .5rem;
 }
 
+// Web below 992 px: the puzzle page's approach (_compact-bar.scss - `position: fixed` under `--header-height`) instead of
+// sticky. Jan's iPhone (2026-12-09): the sticky row still spiked a little while scrolling - iOS Safari re-positions a
+// sticky box inside the scrolling page every frame (and again as its toolbar folds), while a fixed layer stays put. The
+// slot keeps the bar's exact room in the flow, so nothing under it moves; one height for both (px, the root font size
+// changes at 768 px)
+$hf-chips-bar-height: 68px;
+
+@include media-breakpoint-down(lg) {
+    .hf-layout-web .hf-chips-slot {
+        height: $hf-chips-bar-height;
+    }
+
+    .hf-layout-web .hf-chips-bar {
+        position: fixed;
+        top: calc(var(--header-height, 97px) - 1px);
+        right: 0;
+        left: 0;
+        display: flex;
+        align-items: center;
+        height: $hf-chips-bar-height;
+        margin: 0;
+        padding: 1px 1rem 0;
+    }
+
+    // "↑ N new" floats under the fixed bar
+    .hf-layout-web .hf-pill-region {
+        top: calc(var(--header-height, 97px) + #{$hf-chips-bar-height});
+    }
+}
+
 .hf-layout-app .hf-list {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem);
 }

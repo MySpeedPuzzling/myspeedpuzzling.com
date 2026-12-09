@@ -100,7 +100,7 @@ behaviour changes.
   card border + `$box-shadow-sm`; a name is always the card's strongest text. Group rows: puzzle picture + name + muted
   "who · pieces" + time, one block per player (`FeedCard::byPlayer()`), one row per puzzle with all its times
   (`FeedCard::byPuzzle()`, "×N" on the cover). Customize in the site modal: actions in the
-  fixed `.modal-footer`.
+  fixed `.modal-footer`. Phone-web chips bar = `position: fixed` under `--header-height` in a `.hf-chips-slot` of its height (the puzzle page's compact-bar approach; sticky spiked on iOS - Jan 2026-12-09); the apps keep sticky.
 - **Platforms**: one template set (`templates/home_feed/`), branches by `is_web()` / `is_ios()` / `is_android()`. Apps:
   `#home-feed` is the held block of the class B route (`data-live-ignore` - the morph keeps chips, pages and scroll; new
   rows only via "↑ N new"), Customize is `NativePathConfiguration::FEED_SETTINGS_ROUTES` (modal, default detent, no

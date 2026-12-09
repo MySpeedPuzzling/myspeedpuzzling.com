@@ -88,8 +88,12 @@
                  data-relative-time-locale-value="{{ app.request.locale }}"
                  data-relative-time-server-now-value="{{ now()|date('U') }}"
             >
-                <div class="hf-chips-bar">
-                    {{ include('home_feed/_chips.html.twig', {vertical: false}) }}
+                {# The slot keeps the bar's room in the flow: on phone web the bar itself is fixed under the header (the
+                   puzzle page's compact bar approach) #}
+                <div class="hf-chips-slot">
+                    <div class="hf-chips-bar">
+                        {{ include('home_feed/_chips.html.twig', {vertical: false}) }}
+                    </div>
                 </div>
 
                 {# "↑ N new": floats under the sticky chips, over the list - the list never moves by itself #}

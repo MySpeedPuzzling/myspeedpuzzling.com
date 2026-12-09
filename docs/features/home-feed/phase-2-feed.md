@@ -1359,6 +1359,22 @@ fresh data showed at once; the feed had "too much whitespace everywhere".
   the page top with the header and the Puzzled card: 2 → 3; 320 px: 2 → 4). Finish card 227 → 126 px at 390, 194 →
   137 px at 1280; beat 252 → 118; listing 276 → 141.
 
+**Follow-ups 2026-12-09, round 4 (iPhone Safari).**
+- **The chip row could be dragged up, down and diagonally:** it scrolled on both axes (`overflow-x: auto` makes Y
+  `auto` too) and the chips' 44/48 px hit areas (`::after`, 7-8 px above and below) made it 42 px of content in a 38 px
+  box - iOS let it scroll vertically. The row now holds those hit areas in its own padding (no vertical overflow:
+  50 = 50 px), closes Y (`overflow-y: hidden`), keeps overscroll to itself on both axes and passes page scroll through
+  (`touch-action: pan-x pan-y`). The photo strip the same.
+- **The chips bar "jumped":** it was already plain CSS sticky (no script moves it) at `--header-height`, as the puzzle
+  page's compact bar; in Chromium and WebKit emulation it held still frame by frame before and after. What moved on the
+  iPhone was the row inside it (above) and the bar's backdrop blur (re-composited on every scroll frame); the bar is now a
+  solid white sticky bar tucked 1 px under the header (no hairline gap from a rounded `--header-height`). Measured
+  frame by frame while scrolling: bar top − header bottom = −1 px in every frame (web 390, WebKit iPhone), 0 in the apps.
+- **Sharper images:** the 64 px row thumbnails get `srcset` with `puzzle_medium` for 2x/3x (`lazy_puzzle_image(…,
+  hiDpiFilter:)`; 27 KB instead of 10 KB on a phone); finish photos `srcset` `puzzle_medium` 400w / `puzzle_large`
+  1200w with `sizes` (a full-width photo on a 3x phone needs ~1080 px; the 400 px preset alone was blurry). No new
+  preset. 40/48 px thumbnails stay `puzzle_small` (≤ 144 device px).
+
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes
   with the system cards);

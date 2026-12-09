@@ -5,7 +5,7 @@
 {% set beat = card.beat %}
 <article class="hf-card hf-row-card hf-card-beat" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ beat.occurredAt|date('U') }}">
     <a class="hf-row-thumb hf-above" href="{{ path('puzzle_detail', {puzzleId: beat.puzzleId}) }}" tabindex="-1" aria-hidden="true">
-        {{- lazy_puzzle_image(beat.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, null) -}}
+        {{- lazy_puzzle_image(beat.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, null, hiDpiFilter: 'puzzle_medium') -}}
     </a>
     <header class="hf-card-head">
         <div class="hf-people">{{ include('home_feed/_person.html.twig', {member: beat.player, size: 'sm'}) }}</div>

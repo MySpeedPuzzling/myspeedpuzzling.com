@@ -174,18 +174,22 @@ $hf-card-radius: .875rem;
 
 // --- Chips: one sticky row that scrolls sideways inside its own box, ⚙ pinned right -----------------------------------
 
+// Plain CSS sticky under the site header, as the puzzle page's compact bar sits under it (`--header-height`,
+// header_height_controller.js): no script moves it. It tucks 1 px under the header (which paints above it), so a
+// rounded header height never leaves a hairline gap; a solid background (no backdrop blur - iOS re-composites a blurred
+// sticky layer on every scroll frame, which jittered)
 .hf-chips-bar {
     position: sticky;
-    top: var(--header-height, 0px);
+    top: calc(var(--header-height, 0px) - 1px);
     z-index: 1010;
     margin: 0 -1rem;
-    padding: .5rem 1rem;
-    background: rgba($white, .96);
-    backdrop-filter: saturate(180%) blur(12px);
+    padding: calc(.5rem + 1px) 1rem .5rem;
+    background: $white;
 }
 
 .hf-layout-app .hf-chips-bar {
     top: 0;
+    padding-top: .5rem;
 }
 
 .hf-layout-app .hf-list {
@@ -199,17 +203,21 @@ $hf-card-radius: .875rem;
     min-width: 0;
 }
 
+// Sideways only (Jan's iPhone: the pills could be dragged up, down and diagonally): the row's box holds the chips' 44/48
+// px hit areas and focus rings (7-8 px above and below a 32-34 px chip), so nothing overflows it vertically, and the Y
+// axis is closed anyway; a swipe that ends at either edge never moves the page
 .hf-chips-scroll {
     display: flex;
     flex: 1 1 auto;
     gap: .5rem;
     min-width: 0;
     overflow-x: auto;
-    overscroll-behavior-x: contain;
+    overflow-y: hidden;
+    overscroll-behavior: contain;
+    touch-action: pan-x pan-y;
     scrollbar-width: none;
-    // Room for the focus ring
-    padding: 2px;
-    margin: -2px;
+    padding: 8px 2px;
+    margin: -8px -2px;
 
     &::-webkit-scrollbar {
         display: none;
@@ -791,8 +799,10 @@ $hf-card-radius: .875rem;
     margin: .375rem -.75rem 0;
     padding: 0 .75rem;
     overflow-x: auto;
+    overflow-y: hidden;
     // A swipe at the strip's end stays in the strip - never pans the page
-    overscroll-behavior-x: contain;
+    overscroll-behavior: contain;
+    touch-action: pan-x pan-y;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     cursor: pointer;

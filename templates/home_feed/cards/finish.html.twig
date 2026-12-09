@@ -14,7 +14,7 @@
 <article class="hf-card hf-row-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ milestone ? ' is-milestone' }}"
          id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
     <a class="hf-row-thumb hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
-        {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio) -}}
+        {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio, hiDpiFilter: 'puzzle_medium') -}}
     </a>
     <header class="hf-card-head" id="{{ card.domId }}-head">
         <div class="hf-people">
@@ -68,9 +68,12 @@
     {{ include('home_feed/_facts.html.twig', {row: row, viewer_seconds: card.extra.viewer_seconds|default(null)}) }}
 
     {% if row.hasPhoto %}
+        {# Sharp on a 3x phone: the 400 px preset is enough for a desktop grid tile, the 1200 px one (as the puzzle page's
+           picture) for a full-width photo on a phone; one photo spans the card, a strip shows 82 % (2 a row on desktop) #}
+        {% set photo_sizes = row.photos|length > 1 ? '(min-width: 992px) 310px, 78vw' : '(min-width: 992px) 616px, 92vw' %}
         <div class="hf-photos hf-above{{ row.photos|length > 1 ? ' is-strip' }}" data-action="pointerdown->home-feed#stripStart click->home-feed#stripClick">
             {% for photo in row.photos %}
-                <img class="hf-photo" src="{{ photo|thumbnail('puzzle_medium') }}" alt="{{ 'home_feed.photo_alt'|trans({'%puzzle%': row.puzzleName}) }}" width="600" height="600"{% if not card.extra.eager|default(false) %} loading="lazy"{% endif %} decoding="async">
+                <img class="hf-photo" src="{{ photo|thumbnail('puzzle_medium') }}" srcset="{{ photo|thumbnail('puzzle_medium') }} 400w, {{ photo|thumbnail('puzzle_large') }} 1200w" sizes="{{ photo_sizes }}" alt="{{ 'home_feed.photo_alt'|trans({'%puzzle%': row.puzzleName}) }}" width="600" height="600"{% if not card.extra.eager|default(false) %} loading="lazy"{% endif %} decoding="async">
             {% endfor %}
         </div>
     {% endif %}

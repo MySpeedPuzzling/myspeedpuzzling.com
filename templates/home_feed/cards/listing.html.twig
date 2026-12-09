@@ -2,7 +2,7 @@
    viewer's wishlist matches; under Market every listing the marketplace shows them. #}
 {% set seller_name = row.actor is not null and not row.actor.isPrivate ? player_display_name(row.actor.playerName, row.actor.playerCode) : null %}
 <article class="hf-card hf-row-card hf-card-listing" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
-    <span class="hf-row-thumb">{{ lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio) }}</span>
+    <span class="hf-row-thumb">{{ lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio, hiDpiFilter: 'puzzle_medium') }}</span>
     <header class="hf-card-head">
         <div class="hf-people">
             {% if row.actor is not null %}{{ include('home_feed/_person.html.twig', {member: row.actor, size: 'sm'}) }}{% endif %}

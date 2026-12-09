@@ -53,6 +53,9 @@ final class LazyImageTwigExtension extends AbstractExtension
      * @param bool $shaped The wrapper (and its grey placeholder) takes the picture's own box from $imageRatio instead of
      *                     the square $size x $maxHeight - no grey bands around a landscape or portrait picture
      *                     (`lazy-img-shaped`); without a ratio it stays the square
+     * @param null|string $hiDpiFilter A sharper preset for 2x/3x screens (`srcset` "… 1x, … 2x") - a 64 px thumbnail is 192
+     *                                 device pixels on an iPhone, more than `puzzle_small`'s 200 px box gives a
+     *                                 landscape box in its height
      */
     public function lazyPuzzleImage(
         null|string $path,
@@ -65,8 +68,12 @@ final class LazyImageTwigExtension extends AbstractExtension
         null|float $imageRatio = null,
         bool $fetchpriorityHigh = false,
         bool $shaped = false,
+        null|string $hiDpiFilter = null,
     ): string {
         $src = $this->getImageSrc($path, $filter);
+        $srcset = $path !== null && $hiDpiFilter !== null
+            ? sprintf(' srcset="%s 1x, %s 2x"', htmlspecialchars($src, ENT_QUOTES, 'UTF-8'), htmlspecialchars($this->getImageSrc($path, $hiDpiFilter), ENT_QUOTES, 'UTF-8'))
+            : '';
         $sizeClass = $this->getSizeClass($size);
         $maxHeight ??= $size;
 
@@ -92,11 +99,12 @@ final class LazyImageTwigExtension extends AbstractExtension
         }
 
         return sprintf(
-            '<span class="%s" style="width:%dpx;height:%dpx"><picture><img src="%s" alt="%s" loading="%s" class="%s" width="%d" height="%d" style="max-height:%dpx"%s></picture></span>',
+            '<span class="%s" style="width:%dpx;height:%dpx"><picture><img src="%s"%s alt="%s" loading="%s" class="%s" width="%d" height="%d" style="max-height:%dpx"%s></picture></span>',
             htmlspecialchars($wrapperClasses, ENT_QUOTES, 'UTF-8'),
             $boxWidth,
             $boxHeight,
             htmlspecialchars($src, ENT_QUOTES, 'UTF-8'),
+            $srcset,
             htmlspecialchars($alt ?? '', ENT_QUOTES, 'UTF-8'),
             $loading,
             $imgClasses,

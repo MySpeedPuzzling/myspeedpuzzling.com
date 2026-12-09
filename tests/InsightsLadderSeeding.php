@@ -6,6 +6,9 @@ namespace SpeedPuzzling\Web\Tests;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 /**
  * A small rating ladder for the insights batch tests (fixture players never reach a rating: it needs 20+ solvers per
@@ -50,6 +53,79 @@ trait InsightsLadderSeeding
             'SELECT p, z, (1500 + 60 * p + 23 * z) * 85 / 100, 60, false FROM generate_series(1, 10) AS p CROSS JOIN generate_series(1, 5) AS z',
             'SELECT p, z, (1500 + 60 * p + 23 * z) * 75 / 100, 30, false FROM generate_series(1, 10) AS p CROSS JOIN generate_series(1, 5) AS z',
         ]);
+    }
+
+    /**
+     * A signed-in fixture player joins the insights ladder (for the Insights page and its frames): first tries on
+     * ladder puzzles 1-40 over the last 19 months, faster lately, puzzles 41-45 on the shelf, and a pair named $pairName
+     * with $partnerId (default ladder player 2, who has a pace - so the pair gets a score and the takeaway names it) on
+     * 8 first tries of puzzles 46-53 - then the 15-minute batch runs. $beforeRecalculating changes the data first.
+     *
+     * @param null|callable(Connection): void $beforeRecalculating
+     * @return string the pair's team id
+     */
+    private function joinInsightsLadder(
+        KernelBrowser $browser,
+        string $playerId,
+        string $pairName,
+        null|callable $beforeRecalculating = null,
+        null|string $partnerId = null,
+    ): string {
+        $connection = $browser->getContainer()->get(Connection::class);
+        $now = TestClock::now()->modify('today 12:00:00');
+        $this->seedLadder($connection, $now);
+
+        $connection->executeStatement(
+            "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt)
+            SELECT gen_random_uuid(), :player, CAST('019b0001-0000-7000-8000-' || lpad(z::text, 12, '0') AS uuid),
+                1250 + (30 + z * 14) * 2,
+                CAST(:today AS timestamp) + INTERVAL '3 hours' - make_interval(days => 30 + z * 14),
+                CAST(:today AS timestamp) + INTERVAL '3 hours' - make_interval(days => 30 + z * 14),
+                true, true
+            FROM generate_series(1, 40) AS z",
+            ['player' => $playerId, 'today' => $now->format('Y-m-d')],
+        );
+
+        foreach (range(41, 45) as $puzzle) {
+            $connection->executeStatement(
+                'INSERT INTO collection_item (id, collection_id, player_id, puzzle_id, comment, added_at) VALUES (:id, NULL, :player, :puzzle, NULL, ' . TestClock::SQL_NOW . ')',
+                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'puzzle' => self::ladderPuzzle($puzzle)],
+            );
+        }
+
+        $partner = $partnerId ?? self::ladderPlayer(2);
+        $team = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            'INSERT INTO puzzling_team (id, composition_key, size, created_at, name) VALUES (:id, :key, 2, ' . TestClock::SQL_NOW . ', :name)',
+            ['id' => $team, 'key' => sha1($team), 'name' => $pairName],
+        );
+
+        foreach ([$playerId, $partner] as $position => $member) {
+            $connection->executeStatement(
+                'INSERT INTO puzzling_team_member (id, team_id, member_key, player_id, guest_name, position) VALUES (:id, :team, :key, :player, NULL, :position)',
+                ['id' => Uuid::uuid7()->toString(), 'team' => $team, 'key' => $member, 'player' => $member, 'position' => $position],
+            );
+        }
+
+        $connection->executeStatement(
+            "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, puzzling_type, puzzlers_count, puzzling_team_id)
+            SELECT gen_random_uuid(), :player, CAST('019b0001-0000-7000-8000-' || lpad((45 + z)::text, 12, '0') AS uuid), 900 + z * 7,
+                CAST(:today AS timestamp) + INTERVAL '3 hours' - make_interval(days => 10 + z * 9),
+                CAST(:today AS timestamp) + INTERVAL '3 hours' - make_interval(days => 10 + z * 9),
+                true, true, 'duo', 2, :team
+            FROM generate_series(1, 8) AS z",
+            ['player' => $playerId, 'team' => $team, 'today' => $now->format('Y-m-d')],
+        );
+
+        if ($beforeRecalculating !== null) {
+            $beforeRecalculating($connection);
+        }
+
+        /** @var PuzzleIntelligenceRecalculator $recalculator */
+        $recalculator = $browser->getContainer()->get(PuzzleIntelligenceRecalculator::class);
+        $recalculator->recalculate();
+
+        return $team;
     }
 
     /**

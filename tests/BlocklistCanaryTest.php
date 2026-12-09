@@ -51,6 +51,7 @@ final class BlocklistCanaryTest extends WebTestCase
     use LeaderboardSeeding;
     use HomeFeedSeeding;
     use OverridesFeatureFlagEnv;
+    use InsightsLadderSeeding;
 
     private const string BLOCKER = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string BLOCKER_NAME = PlayerFixture::PLAYER_WITH_FAVORITES_NAME;
@@ -188,6 +189,49 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertNotSame('', $onScreen->answers, 'The blocker\'s board must add rows too.');
         self::assertStringNotContainsString(self::BLOCKED, $onScreen->answers, 'The blocker is shown a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $onScreen->answers, 'The blocker is shown a player they blocked.');
+    }
+
+    /**
+     * Insights' pairs & teams frame (InsightsPairsFrameController, the player's own page): a pair with a player the
+     * viewer blocked is not listed, named or counted - the frame is self-only, so the control is the same viewer before
+     * the block.
+     */
+    public function testInsightsPairsFrameLeavesOutAPairWithABlockedPlayer(): void
+    {
+        $this->overrideFeatureFlagEnv('INSIGHTS_PUBLIC', true);
+
+        try {
+            $viewer = PlayerFixture::PLAYER_WITH_STRIPE; // a member: the frame names pairs only for members
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, $viewer);
+            $partner = self::ladderPlayer(2);
+            $this->joinInsightsLadder($browser, $viewer, 'Canary blocked pair', function (Connection $connection) use ($partner): void {
+                // No shared name: the partner's own name is what the frame prints
+                $connection->executeStatement('UPDATE puzzling_team SET name = NULL');
+                $connection->executeStatement("UPDATE player SET name = 'Canary Blocked Partner' WHERE id = :id", ['id' => $partner]);
+            });
+            $url = '/en/insights/pairs-and-teams?period=all';
+
+            $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('Canary Blocked Partner', $content, 'No canary: the frame does not name the partner before the block.');
+            self::assertStringContainsString('data-testid="insights-pairs-takeaway"', $content);
+
+            self::getContainer()->get(Connection::class)->executeStatement(
+                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+                ['id' => Uuid::uuid7()->toString(), 'blocker' => $viewer, 'blocked' => $partner],
+            );
+
+            $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString('Canary Blocked Partner', $content, 'The pairs frame names a player the viewer blocked.');
+            self::assertStringNotContainsString($partner, $content, 'The pairs frame carries the id of a player the viewer blocked.');
+            self::assertStringContainsString('data-testid="insights-section-pairs"', $content);
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 
     private function block(): void

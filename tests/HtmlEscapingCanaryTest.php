@@ -35,6 +35,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
 {
     use PopularPuzzlesSeeding;
     use OverridesFeatureFlagEnv;
+    use InsightsLadderSeeding;
 
     private const string PAYLOAD = '<img src=x onerror=alert(1)>';
     private const string ESCAPED = '&lt;img src=x onerror=alert(1)&gt;';
@@ -281,6 +282,42 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         $this->assertEscaped($content, 'events page');
         self::assertStringContainsString('data-ev-row-by', $content, 'No one-time event row says "by …" - no canary.');
+    }
+
+    /**
+     * Insights' pairs & teams frame (InsightsPairsFrameController): the takeaway prints the pair's name inside a
+     * translation with |raw ("You solve best with <b>…</b>") - a shared team name, and without one each partner's name
+     * (insights/frames/_group_name.html.twig, escaped by Twig before it reaches the raw translation)
+     */
+    public function testInsightsPairsFrameTakeaway(): void
+    {
+        $this->overrideFeatureFlagEnv('INSIGHTS_PUBLIC', true);
+
+        try {
+            $viewer = PlayerFixture::PLAYER_WITH_STRIPE; // a member: the takeaway names pairs only for members
+            $url = '/en/insights/pairs-and-teams?period=all';
+
+            // The shared team name
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, $viewer);
+            $this->joinInsightsLadder($browser, $viewer, 'Team ' . self::PAYLOAD);
+            $crawler = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
+            self::assertResponseIsSuccessful();
+            $takeaway = $crawler->filter('[data-testid="insights-pairs-takeaway"]');
+            self::assertCount(1, $takeaway);
+            $this->assertEscaped((string) $takeaway->html(), 'Insights pairs takeaway (team name)');
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'Insights pairs frame (team name)');
+
+            // No team name: the partner's own name
+            self::getContainer()->get(Connection::class)->executeStatement('UPDATE puzzling_team SET name = NULL');
+            self::getContainer()->get(Connection::class)->executeStatement('UPDATE player SET name = :name WHERE id = :id', ['name' => self::PAYLOAD, 'id' => self::ladderPlayer(2)]);
+            $crawler = $browser->request('GET', $url, server: ['HTTP_TURBO_FRAME' => 'insights-frame']);
+            self::assertResponseIsSuccessful();
+            $this->assertEscaped((string) $crawler->filter('[data-testid="insights-pairs-takeaway"]')->html(), 'Insights pairs takeaway (partner name)');
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), 'Insights pairs frame (partner name)');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
     }
 
     /**

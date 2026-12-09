@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\InsightsLadderSeeding;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
@@ -479,67 +478,13 @@ final class InsightsFramesControllerTest extends WebTestCase
     }
 
     /**
-     * The fixture player joins the insights ladder: first tries on ladder puzzles 1-40 over the last 19 months, faster
-     * lately (so old puzzles would go faster now), puzzles 41-45 on the shelf, and a named pair with ladder player 2 -
-     * then the 15-minute batch runs.
+     * The fixture player joins the insights ladder with a named pair (InsightsLadderSeeding::joinInsightsLadder())
      *
      * @param null|callable(Connection): void $beforeRecalculating
      */
     private function joinLadder(KernelBrowser $browser, string $playerId, null|callable $beforeRecalculating = null): void
     {
-        $connection = $this->connection($browser);
-        $now = TestClock::now()->modify('today 12:00:00');
-        $this->seedLadder($connection, $now);
-
-        $connection->executeStatement(
-            "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt)
-            SELECT gen_random_uuid(), :player, CAST('019b0001-0000-7000-8000-' || lpad(z::text, 12, '0') AS uuid),
-                1250 + (30 + z * 14) * 2,
-                CAST(:today AS timestamp) + INTERVAL '3 hours' - make_interval(days => 30 + z * 14),
-                CAST(:today AS timestamp) + INTERVAL '3 hours' - make_interval(days => 30 + z * 14),
-                true, true
-            FROM generate_series(1, 40) AS z",
-            ['player' => $playerId, 'today' => $now->format('Y-m-d')],
-        );
-
-        foreach (range(41, 45) as $puzzle) {
-            $connection->executeStatement(
-                'INSERT INTO collection_item (id, collection_id, player_id, puzzle_id, comment, added_at) VALUES (:id, NULL, :player, :puzzle, NULL, ' . TestClock::SQL_NOW . ')',
-                ['id' => Uuid::uuid7()->toString(), 'player' => $playerId, 'puzzle' => self::ladderPuzzle($puzzle)],
-            );
-        }
-
-        $partner = self::ladderPlayer(2);
-        $team = Uuid::uuid7()->toString();
-        $connection->executeStatement(
-            'INSERT INTO puzzling_team (id, composition_key, size, created_at, name) VALUES (:id, :key, 2, ' . TestClock::SQL_NOW . ', :name)',
-            ['id' => $team, 'key' => sha1($team), 'name' => self::PAIR_NAME],
-        );
-
-        foreach ([$playerId, $partner] as $position => $member) {
-            $connection->executeStatement(
-                'INSERT INTO puzzling_team_member (id, team_id, member_key, player_id, guest_name, position) VALUES (:id, :team, :key, :player, NULL, :position)',
-                ['id' => Uuid::uuid7()->toString(), 'team' => $team, 'key' => $member, 'player' => $member, 'position' => $position],
-            );
-        }
-
-        $connection->executeStatement(
-            "INSERT INTO puzzle_solving_time (id, player_id, puzzle_id, seconds_to_solve, tracked_at, finished_at, verified, first_attempt, puzzling_type, puzzlers_count, puzzling_team_id)
-            SELECT gen_random_uuid(), :player, CAST('019b0001-0000-7000-8000-' || lpad((45 + z)::text, 12, '0') AS uuid), 900 + z * 7,
-                CAST(:today AS timestamp) + INTERVAL '3 hours' - make_interval(days => 10 + z * 9),
-                CAST(:today AS timestamp) + INTERVAL '3 hours' - make_interval(days => 10 + z * 9),
-                true, true, 'duo', 2, :team
-            FROM generate_series(1, 8) AS z",
-            ['player' => $playerId, 'team' => $team, 'today' => $now->format('Y-m-d')],
-        );
-
-        if ($beforeRecalculating !== null) {
-            $beforeRecalculating($connection);
-        }
-
-        /** @var PuzzleIntelligenceRecalculator $recalculator */
-        $recalculator = $browser->getContainer()->get(PuzzleIntelligenceRecalculator::class);
-        $recalculator->recalculate();
+        $this->joinInsightsLadder($browser, $playerId, self::PAIR_NAME, $beforeRecalculating);
     }
 
     private function connection(KernelBrowser $browser): Connection

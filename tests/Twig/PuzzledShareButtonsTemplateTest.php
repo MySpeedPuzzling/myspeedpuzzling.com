@@ -116,12 +116,17 @@ TWIG;
         self::assertSame('<div class="pz-actions"></div>', $this->render(self::OWNER, isAdminPreview: true));
     }
 
-    public function testTheOwnersOwnPreviewFlagAndAMissingRecapGetNothing(): void
+    public function testThePreviewFlagDropsTheButtonsAndAMissingRecapGetsNothing(): void
     {
         self::bootKernel();
         TestingViewer::signIn(self::getContainer(), self::OWNER);
 
-        self::assertSame('<div class="pz-actions"></div>', $this->render(self::OWNER, isAdminPreview: true));
+        // The preview flag drops every button (Jan 2026-12-09: an admin's preview shows the card and chips read-only)
+        $preview = $this->render(self::OWNER, isAdminPreview: true);
+        self::assertStringContainsString('data-testid="puzzled-share-preview-note"', $preview);
+        self::assertStringNotContainsString('data-puzzled-share-target="save"', $preview);
+        self::assertStringNotContainsString('data-puzzled-share-target="share"', $preview);
+        self::assertStringNotContainsString('data-puzzled-share-target="copyLink"', $preview);
         self::assertSame('<div class="pz-actions"></div>', $this->render(self::OWNER, isAdminPreview: false, withRecap: false));
     }
 

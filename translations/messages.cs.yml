@@ -18908,10 +18908,10 @@ puzzled:
             kicker_community: "%name%, tohle byl náš"
             start: "Klepni a začni"
         pieces:
-            quiz: "Rychlý tip"
-            question: "Kolik dílků máš za rok %year% na kontě?"
-            about: "Zhruba %pieces%"
-            tap: "Klepni na odpověď"
+            quiz: "Tipni si!"
+            question: "Kolik dílků máš za rok %year% poskládaných?"
+            about: "Zhruba %pieces% dílků"
+            tap: "Vyber jednu odpověď a uvidíš skutečné číslo:"
             feedback:
                 right: "Přesně tak! Na kontě máš"
                 more: "Ještě víc! Na kontě máš"

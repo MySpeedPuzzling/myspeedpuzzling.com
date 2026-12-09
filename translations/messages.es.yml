@@ -18913,10 +18913,10 @@ puzzled:
             kicker_community: "%name%, este fue nuestro"
             start: "Toca para empezar"
         pieces:
-            quiz: "Adivina"
-            question: "¿Cuántas piezas colocaste en %year%?"
-            about: "Unas %pieces%"
-            tap: "Toca una respuesta"
+            quiz: "¡Adivina!"
+            question: "¿Cuántas piezas de puzle colocaste en %year%?"
+            about: "Unas %pieces% piezas"
+            tap: "Elige una y verás el número real:"
             feedback:
                 right: "¡Exacto! Colocaste"
                 more: "¡Aún más! Colocaste"

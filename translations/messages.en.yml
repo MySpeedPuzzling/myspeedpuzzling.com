@@ -19176,15 +19176,15 @@ puzzled:
             kicker_community: "%name%, this was the community's"
             start: "Tap to start"
         pieces:
-            quiz: "Quick guess"
-            question: "How many pieces did you place in %year%?"
-            about: "About %pieces%"
-            tap: "Tap an answer"
+            quiz: "Take a guess!"
+            question: "How many puzzle pieces did you put together in %year%?"
+            about: "About %pieces% pieces"
+            tap: "Pick one, then see the real number:"
             feedback:
-                right: "Spot on! You placed"
-                more: "Even more than that! You placed"
-                less: "A little less than that! You placed"
-            placed: "You placed"
+                right: "Spot on! You put together"
+                more: "Even more! You put together"
+                less: "A bit fewer! You put together"
+            placed: "You put together"
             unit: "piece|pieces"
             area:
                 flat: "Laid side by side, about %area% m² of finished pictures: the floor of a small flat."

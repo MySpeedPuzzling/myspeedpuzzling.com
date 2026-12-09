@@ -1856,3 +1856,19 @@ body {
     font: 500 3.6cqw/1.3 Rubik, system-ui, sans-serif;
     text-align: center;
 }
+
+// The guess (slides/_pieces.html.twig): "Take a guess!" as a sun-yellow badge and the instruction right above the
+// answers - it must read as a game at first sight (Jan 2026-12-09)
+.pz-quiz {
+    align-self: flex-start;
+    display: inline-block;
+    padding: 1.2cqw 3.2cqw;
+    border-radius: 999px;
+    background: $sun;
+    color: $navy;
+    font-weight: 700;
+}
+
+.pz-ask-hint {
+    margin-top: 4cqw;
+}

@@ -149,8 +149,9 @@ the doc and this file when behaviour changes.
 - Share slide (`slides/_share.html.twig`, `_share_buttons.html.twig`, `puzzled_share_controller.js`): on the Dark
   style's navy with glows (`.pz-wash--glow`; every text, chip and button ≥ 4.5:1; ja font stack with bold), fits a
   360x740 phone whole - the title, a **preview** of the chosen Story card (the signed JPEG itself, 9:16, as tall as
-  the slide allows, not a link; alt = `PuzzledCardRenderer::describe()`; picking a style not fetched yet dims the old
-  card + shimmer at once, then cross-fades; cards kept by URL), the style chips in ONE row as wide as the buttons
+  the slide allows, not a link; alt = `PuzzledCardRenderer::describe()`; the other styles' cards are prefetched one
+  after another, so a switch cross-fades at once; one not ready keeps the old card and rings the tapped chip; every
+  control ≥ 44 px tall), the style chips in ONE row as wide as the buttons
   (swatch + short label, scrolls sideways inside that column when too wide; covers only with a cover picture, else light is the default), ONE primary button (apps →
   the `share` bridge, falling back to the web buttons; web with file sharing → prefetch on slide show,
   `navigator.share`; else Save image), Copy image + Copy link side by side (the site's address only - the story URL

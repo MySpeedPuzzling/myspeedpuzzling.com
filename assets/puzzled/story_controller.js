@@ -357,7 +357,9 @@ export default class extends Controller {
 
     countUp(element) {
         const to = Number(element.dataset.count);
-        const format = new Intl.NumberFormat(document.documentElement.lang || undefined);
+        const intl = new Intl.NumberFormat(document.documentElement.lang || undefined);
+        // The figure macro's grouping: a narrow or thin space (fr) becomes a no-break space, widened by the CSS
+        const format = { format: (value) => intl.format(value).replace(/[\u202F\u2009]/g, '\u00A0') };
 
         if (this.reduce || !Number.isFinite(to)) {
             return;

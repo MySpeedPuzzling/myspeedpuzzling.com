@@ -275,7 +275,10 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   hours; short - covers, the puzzle icon, a kind line; single - the one cover as one big piece, "One puzzle, and it
   counts"; community - "Puzzles of the year" over the three podium covers (the middle one raised; two side by side,
   centred, the same height), "Our community in 2026", the community's totals, nothing of the player but name and
-  code. Hours "≈N" ("~" read as a minus at thumbnail size; Japanese "約N" with the label "計測時間"); under an hour
+  code. A space-grouped figure (cs, fr: "351 708") is drawn with two no-break spaces between the groups (`GROUP_GAP`,
+  ≈ 0.37 em - one space closed up in the heavy weight); the story's big figures get the same (the `figure` macro turns
+  fr's narrow U+202F into U+00A0, widened by `word-spacing`; the count-up likewise). Hours "≈N" ("~" read as a minus
+  at thumbnail size; Japanese "約N" with the label "計測時間"); under an hour
   minutes; none at
   all: puzzling days. A personality **without an icon file** gets the puzzle icon.
 - **Names** follow the owner's own privacy, never the viewer's: a private profile's card carries `#CODE`. Texts shrink
@@ -320,14 +323,18 @@ Jan saw the Close button cut off and a picker without a picture): the title, the
 - **Preview** of the chosen Story card: the very signed JPEG the buttons share, 9:16, rounded with a soft shadow, as
   tall as the slide allows (about 450 px at 390x844, 345 px at 360x740 in Japanese), not a link. Its alt says what
   the card says (`puzzled.share.preview` with `PuzzledCardRenderer::describe()`: the bold line and the numbers).
-  Picking a style whose card is not fetched yet dims the shown card at once (opacity .55) and lays the shimmer over
-  it in the same frame - the tap answers at once (round 5: the old card stayed bright for up to 450 ms) - until the
-  new one is fetched (the same fetch the buttons use, shown as an object URL) and decoded, then cross-fades; a card
-  fetched before (kept by URL) cross-fades straight away. The first card's load shimmers only after 150 ms. The box
-  has its size before the picture is there - no layout jump. Status messages ("Image copied") are a pill over it.
+  Round 7 (no grey flash): once the default card is fetched, the other offered styles' Story cards are fetched one
+  after another (`warmOthers()`: only on the share slide, only the owner's - nobody else gets URLs - sequential,
+  aborted on disconnect; each card fetched once, a pick and the buttons share it), so a switch is an instant
+  cross-fade (the fetched file shown as an object URL). A card not here yet when tapped: the shown card stays at full
+  opacity and only the tapped chip shows a small turning ring in its swatch (after 150 ms), then the cross-fade. The
+  first card's load shimmers only after 150 ms. The box has its size before the picture is there - no layout jump. Status messages ("Image copied") are a pill over it.
 - **Card style**: radio chips in one row, a swatch and a short label each (`puzzled.share.style.*`, "My puzzles" =
   `covers_short`; the full name is the radio's accessible name); the row is exactly as wide as the buttons and
-  scrolls sideways inside that column when a translation needs more, never past it.
+  scrolls sideways inside that column when a translation needs more, never past it. Every control has a ≥ 44 px
+  tall hit area (round 7): a chip's label is 44 px with a slimmer pill drawn in it, the primary button 48 px, Copy
+  image / Copy link 44 px, Watch again / Close 44 px - the preview gives up the height (≥ 295 px at 360x740 in
+  Japanese). The "My puzzles" swatch is the card's dusky wine → plum.
   From my puzzles checked when the card has a cover picture, else Light (`PuzzledCardUrls::offered()` /
   `defaultStyle()`). Picking one makes its signed URL the one the preview, Share, Save, Copy image and the apps'
   `share` bridge use, and fetches it at once.

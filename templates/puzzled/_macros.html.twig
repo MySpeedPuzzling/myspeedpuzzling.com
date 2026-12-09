@@ -12,8 +12,15 @@
 {# A number that counts up (the story controller, `data-count`): screen readers get the final value once, never the
    digits running - the animated one is hidden from them #}
 {% macro count(value, class) %}
-    <p class="{{ class }}"><span aria-hidden="true" data-count="{{ value }}">{{ value|format_number }}</span><span class="pz-visually-hidden">{{ value|format_number }}</span></p>
+    {%- import _self as self -%}
+    <p class="{{ class }}"><span aria-hidden="true" data-count="{{ value }}">{{ self.figure(value) }}</span><span class="pz-visually-hidden">{{ value|format_number }}</span></p>
 {%- endmacro %}
+
+{# A big figure: the locale's grouping, but a narrow or thin space (fr U+202F) becomes a no-break space, which the
+   figure classes widen (word-spacing) - "351 708" in a heavy weight never reads "351708" (the count-up does the same) #}
+{% macro figure(value) %}
+    {{- value|format_number|replace({"\xE2\x80\xAF": "\xC2\xA0", "\xE2\x80\x89": "\xC2\xA0"}) -}}
+{% endmacro %}
 
 {# A few jigsaw pieces tumbling in (see you, single, invite) #}
 {% macro tumble(colours) %}

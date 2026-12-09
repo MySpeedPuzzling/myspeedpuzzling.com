@@ -587,6 +587,25 @@ final class PuzzledCardRendererTest extends KernelTestCase
         array_map(static fn (Imagick $picture): bool => $picture->clear(), $reds);
     }
 
+    /**
+     * A space-grouped figure (cs, fr) is drawn with a wide gap - two no-break spaces - so "351 708" never reads
+     * "351708" in the heavy weight; the alt text keeps the locale's own grouping
+     */
+    public function testSpaceGroupedFiguresGetAWideGap(): void
+    {
+        foreach (['cs', 'fr'] as $locale) {
+            $image = $this->renderer()->draw(self::facts(PuzzledTier::Community), PuzzledCardVariant::Story, PuzzledCardStyle::Light, $locale, []);
+            $figures = array_values(array_filter($image->texts, static fn (PuzzledCardText $text): bool => preg_match('/^[\d\x{00A0}]+$/u', $text->text) === 1 && preg_match('/\d\x{00A0}/u', $text->text) === 1));
+            self::assertNotSame([], $figures, "{$locale}: no grouped figure drawn");
+
+            foreach ($figures as $figure) {
+                self::assertMatchesRegularExpression('/^\d{1,3}(\x{00A0}\x{00A0}\d{3})+$/u', $figure->text, "{$locale}: {$figure->text}");
+            }
+
+            self::assertDoesNotMatchRegularExpression('/\x{00A0}\x{00A0}/u', $this->renderer()->describe(self::facts(PuzzledTier::Community), $locale)['numbers']);
+        }
+    }
+
     public function testLinesBreakLikePeopleWrite(): void
     {
         $width = PuzzledCardFonts::width('Piece by piece, my puzzle', PuzzledCardFonts::BOLD, 52);

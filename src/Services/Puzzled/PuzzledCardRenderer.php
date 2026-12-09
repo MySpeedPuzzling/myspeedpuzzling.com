@@ -65,7 +65,7 @@ readonly final class PuzzledCardRenderer
     /**
      * Bump when the cards are drawn differently: every card gets a new version (and URL) at once
      */
-    public const int VERSION = 12;
+    public const int VERSION = 13;
 
     public const int STORY_MAX_BYTES = 1_500_000;
     public const int OG_MAX_BYTES = 300_000;
@@ -152,6 +152,8 @@ readonly final class PuzzledCardRenderer
     private const float CELL_STRETCH = 1.25;
     private const float CELL_FLAT = 1.5;
     private const int PODIUM_RAISE = 43;
+    /** A space-grouped figure's gap on the card (numbers()): two no-break spaces, wide enough to read in a thumbnail */
+    private const string GROUP_GAP = "\u{00A0}\u{00A0}";
     /** A double-wide piece (wideCells()) at most this much wider than tall */
     private const float WIDE_PIECE = 2.1;
     /** The identity row's bold line stays on one line when that shrinks it at most to this share of its size */
@@ -302,7 +304,7 @@ readonly final class PuzzledCardRenderer
         $identityHeight = max($disc, $identity['height']);
 
         // 4. The numbers' panel with the footer under it
-        $numbers = $this->numbersLayout($this->numbers($facts, $locale), $column - 2 * self::PANEL_INSET, 72.0, 33.0);
+        $numbers = $this->numbersLayout($this->numbers($facts, $locale, drawn: true), $column - 2 * self::PANEL_INSET, 72.0, 33.0);
         $panelPadding = 40;
         $panelHeight = $numbers['numbers'] === [] ? 0.0 : $numbers['height'] + 2 * $panelPadding;
         $footerSize = 34.0;
@@ -750,10 +752,14 @@ readonly final class PuzzledCardRenderer
      *
      * @return list<array{string, string}>
      */
-    private function numbers(PuzzledCardFacts $facts, string $locale, bool $about = true): array
+    private function numbers(PuzzledCardFacts $facts, string $locale, bool $about = true, bool $drawn = false): array
     {
         $format = new NumberFormatter($locale, NumberFormatter::DECIMAL);
-        $figure = static fn (int $number): string => (string) $format->format($number);
+        // Drawn in a heavy weight a space-grouped figure ("351 708", cs/fr/…) closes up at thumbnail size: there the
+        // group gap is two no-break spaces (≈ 0.37 em, about half a digit) - the alt text keeps the locale's own
+        $figure = static fn (int $number): string => $drawn
+            ? (string) preg_replace('/(?<=\d)[\x{0020}\x{00A0}\x{202F}\x{2009}](?=\d)/u', self::GROUP_GAP, (string) $format->format($number))
+            : (string) $format->format($number);
         $label = fn (string $key, int $count): string => $this->translator->trans($key, ['%count%' => $count], locale: $locale);
 
         if ($facts->tier === PuzzledTier::Community) {

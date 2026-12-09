@@ -87,11 +87,13 @@ final class PuzzledCardFonts
     }
 
     /**
-     * The text as it is drawn: the separators Rubik lacks swapped, line breaks and runs of spaces folded
+     * The text as it is drawn: the separators Rubik lacks swapped, line breaks and runs of spaces folded - a no-break
+     * space kept as it is (a figure's group gap, PuzzledCardRenderer::GROUP_GAP: two of them, never folded into one
+     * breakable space)
      */
     public static function normalize(string $text): string
     {
-        return trim((string) preg_replace('/\s+/u', ' ', strtr($text, self::REPLACEMENTS)));
+        return trim((string) preg_replace('/[^\S\x{00A0}]+/u', ' ', strtr($text, self::REPLACEMENTS)));
     }
 
     /**

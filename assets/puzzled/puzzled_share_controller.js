@@ -5,10 +5,11 @@ import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
  * Puzzled 2026: sharing the Story card from the share slide (templates/puzzled/_share_buttons.html.twig, PLAN §6.4).
  * Registered by the story's own entry (assets/puzzled_story.js) - a plain module, not a lazy controller of the site.
  *
- * - The preview: the chosen style's Story card itself (the very image the buttons share). Picking a style whose card
- *   is not fetched yet dims the shown card at once and lays the shimmer over it (the tap answers in the same frame),
- *   then cross-fades to the new card once it is fetched and decoded; a card fetched before cross-fades straight away
- *   (no layout jump: the card's box keeps its 9:16 size, no spinner).
+ * - The preview: the chosen style's Story card itself (the very image the buttons share). Once the default card is
+ *   there, the other offered styles' cards are fetched one after another (warmOthers(): sequential, aborted when the
+ *   slide goes away), so picking one is an instant cross-fade. A card not here yet when tapped: the shown card stays
+ *   as it is (no dimming, no grey) and only the tapped chip shows a small ring in its swatch (after 150 ms), then the
+ *   cross-fade. The card's box keeps its 9:16 size - no layout jump.
  * - The style picker (radio chips in one row, scrolled sideways on a narrow screen): each style is its own signed URL;
  *   picking one makes it the URL every way of sharing below uses, forgets the file fetched for the previous style and
  *   fetches the new one at once.
@@ -27,7 +28,7 @@ import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 export default class PuzzledShareController extends Controller {
     static targets = ['share', 'save', 'copyImage', 'copyLink', 'status', 'preview', 'styles'];
 
-    // The first card's load: one quicker than this shows no shimmer at all (a switch dims and shimmers at once)
+    // A load quicker than this shows no progress at all (the first card's shimmer, a tapped chip's ring)
     static SHIMMER_DELAY = 150;
 
     static values = {
@@ -52,8 +53,11 @@ export default class PuzzledShareController extends Controller {
         this.file = null;
         this.blob = null;
         this.loading = null;
-        // The cards fetched so far, by URL (a style picked again shows at once, never fetched twice)
+        // The cards fetched so far and those on the way, by URL: each card is fetched once (warmOthers(), a pick and the
+        // buttons share it)
         this.cards = new Map();
+        this.pending = new Map();
+        this.aborter = new AbortController();
         this.native = hasNativeBridgeComponent('share');
         this.mode = this.native || this.canShareFiles() ? 'share' : 'fallback';
         this.objectUrl = null;
@@ -66,19 +70,22 @@ export default class PuzzledShareController extends Controller {
             this.observer = new IntersectionObserver((entries) => {
                 if (entries.some((entry) => entry.isIntersecting)) {
                     this.observer.disconnect();
-                    this.prefetch().catch(() => {});
+                    this.prefetch().then(() => this.warmOthers(), () => {});
                 }
             });
             this.observer.observe(this.element);
         } else {
-            this.prefetch().catch(() => {});
+            this.prefetch().then(() => this.warmOthers(), () => {});
         }
     }
 
     disconnect() {
         this.observer?.disconnect();
+        this.aborter.abort();
         clearTimeout(this.shimmerTimer);
+        clearTimeout(this.chipTimer);
         this.cards.clear();
+        this.pending.clear();
 
         if (this.objectUrl !== null) {
             URL.revokeObjectURL(this.objectUrl);
@@ -99,26 +106,78 @@ export default class PuzzledShareController extends Controller {
         this.blob = null;
         this.loading = null;
         this.say('');
-        this.swapPreview(url, event.target.dataset.previewAlt ?? '');
+        this.swapPreview(url, event.target.dataset.previewAlt ?? '', event.target.closest('.pz-style'));
+    }
+
+    /**
+     * The other offered styles' Story cards, one after another, once the shown one is here: a switch is then an
+     * instant cross-fade. Sequential (never four big images at once on a phone's connection), stopped on disconnect.
+     */
+    async warmOthers() {
+        if (!this.hasStylesTarget) {
+            return;
+        }
+
+        const urls = [...this.stylesTarget.querySelectorAll('input[data-story-url]')].map((input) => input.dataset.storyUrl);
+
+        for (const url of urls) {
+            if (this.aborter.signal.aborted) {
+                return;
+            }
+
+            try {
+                await this.card(url);
+            } catch {
+                return; // offline or failing: a pick fetches it again
+            }
+        }
+    }
+
+    /**
+     * The card of that URL as a Blob - fetched once: a card already here, or one on the way, is shared
+     */
+    card(url) {
+        if (this.cards.has(url)) {
+            return Promise.resolve(this.cards.get(url));
+        }
+
+        if (!this.pending.has(url)) {
+            const fetching = fetch(url, { credentials: 'same-origin', signal: this.aborter.signal })
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error(`The card answered ${response.status}`);
+                    }
+
+                    return response.blob();
+                })
+                .then((blob) => {
+                    this.cards.set(url, blob);
+
+                    return blob;
+                })
+                .finally(() => this.pending.delete(url));
+            this.pending.set(url, fetching);
+        }
+
+        return this.pending.get(url);
     }
 
     /**
      * The new style's card replaces the shown one only once it is fetched and decoded (the old one stays meanwhile):
      * the fetched file itself is shown (an object URL), so the preview and the buttons never load the card twice
      */
-    async swapPreview(url, alt) {
+    async swapPreview(url, alt, chip = null) {
         if (!this.hasPreviewTarget) {
             this.prefetch().catch(() => {});
 
             return;
         }
 
-        // Not fetched yet: the tap answers at once - the shown card dims and the shimmer runs over it
-        const switching = !this.cards.has(url);
+        // Not here yet: the shown card stays as it is; the tapped chip shows a ring in its swatch after a moment
+        this.chipLoading(null);
 
-        if (switching) {
-            this.previewTarget.classList.add('pz-preview-card--switching');
-            this.shimmer(true, 0);
+        if (!this.cards.has(url) && chip !== null) {
+            this.chipTimer = setTimeout(() => this.chipLoading(chip), PuzzledShareController.SHIMMER_DELAY);
         }
 
         const next = document.createElement('img');
@@ -151,8 +210,7 @@ export default class PuzzledShareController extends Controller {
         } catch {
             // Not decodable (or the image failed): keep the card shown, the buttons say so when used
             if (url === this.imageUrlValue) {
-                this.shimmer(false);
-                this.previewTarget.classList.remove('pz-preview-card--switching');
+                this.chipLoading(null);
             }
 
             if (objectUrl !== null) {
@@ -174,15 +232,11 @@ export default class PuzzledShareController extends Controller {
         this.previewTarget.append(next);
         // Next frame: the new card is in place at opacity 0 - now it fades in over the old one
         requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add('pz-preview-img--in')));
-        this.shimmer(false);
+        this.chipLoading(null);
         const previousObjectUrl = this.objectUrl;
         this.objectUrl = objectUrl;
         const done = () => {
             shown.forEach((image) => image.remove());
-            // The dimmed card is gone: the new one (never dimmed) stays as it is
-            if (url === this.imageUrlValue) {
-                this.previewTarget.classList.remove('pz-preview-card--switching');
-            }
 
             next.classList.remove('pz-preview-img--next', 'pz-preview-img--in');
 
@@ -217,13 +271,23 @@ export default class PuzzledShareController extends Controller {
         image.addEventListener('error', loaded, { once: true });
     }
 
-    shimmer(on, delay = PuzzledShareController.SHIMMER_DELAY) {
+    // A ring in the tapped chip's swatch while its card is on the way (null: none anywhere)
+    chipLoading(chip) {
+        clearTimeout(this.chipTimer);
+
+        if (!this.hasStylesTarget) {
+            return;
+        }
+
+        this.stylesTarget.querySelectorAll('.pz-style--loading').forEach((other) => other.classList.remove('pz-style--loading'));
+        chip?.classList.add('pz-style--loading');
+    }
+
+    shimmer(on) {
         clearTimeout(this.shimmerTimer);
 
-        if (on && delay === 0) {
-            this.previewTarget.classList.add('pz-preview-card--loading');
-        } else if (on) {
-            this.shimmerTimer = setTimeout(() => this.previewTarget.classList.add('pz-preview-card--loading'), delay);
+        if (on) {
+            this.shimmerTimer = setTimeout(() => this.previewTarget.classList.add('pz-preview-card--loading'), PuzzledShareController.SHIMMER_DELAY);
         } else {
             this.previewTarget.classList.remove('pz-preview-card--loading');
         }
@@ -337,18 +401,8 @@ export default class PuzzledShareController extends Controller {
     prefetch() {
         if (this.loading === null) {
             const url = this.imageUrlValue;
-            const fetched = this.cards.get(url);
-            const loading = (fetched !== undefined ? Promise.resolve(fetched) : fetch(url, { credentials: 'same-origin' })
-                .then((response) => {
-                    if (!response.ok) {
-                        throw new Error(`The card answered ${response.status}`);
-                    }
-
-                    return response.blob();
-                }))
+            const loading = this.card(url)
                 .then((blob) => {
-                    this.cards.set(url, blob);
-
                     // Another style was picked meanwhile: this answer is not the card shown any more
                     if (url !== this.imageUrlValue) {
                         return this.prefetch();

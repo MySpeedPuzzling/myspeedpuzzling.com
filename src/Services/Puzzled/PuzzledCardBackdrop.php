@@ -18,7 +18,8 @@ use SpeedPuzzling\Web\Value\PuzzledCardVariant;
  *   in linear light so the coral stays coral;
  * - Colour "Coral to rose": a straight coral → rose gradient;
  * - Covers "From my puzzles": a soft mesh gradient of the covers' own vivid colours (palette()), each held dark
- *   enough for white ink at 4.5:1, as large overlapping glows on a dark ground of the darkest of them.
+ *   enough for white ink at 4.8:1 and as vivid as sRGB holds, as large overlapping glows on a deep ground of the
+ *   family's coolest hue.
  *
  * Every background is smooth, so it is computed at a quarter of the card's size - the CSS gradients evaluated pixel
  * by pixel - and scaled up; a touch of noise keeps the JPEG from banding.
@@ -34,10 +35,14 @@ final class PuzzledCardBackdrop
     public const array COLOUR_OG_STOPS = [[0.0, '#f45f63'], [0.3, '#e9505f'], [0.48, '#c8385f'], [1.0, '#b02f5c']];
 
     /**
-     * From my puzzles: the brightest a mesh colour may be (relative luminance) - white reaches 6.6:1 on it, and the
-     * frosted panel's figures (its 10 % white over it) still 4.5:1
+     * From my puzzles: the brightest a mesh colour may be (relative luminance) - white reaches 4.8:1 on it (bright,
+     * vivid colours, never a dusky band), and the panel's deep veil keeps its figures well above 4.5:1
      */
-    public const float MESH_MAX_LUMINANCE = 0.12;
+    public const float MESH_MAX_LUMINANCE = 0.168;
+    /** The hue the mesh's ground leans to (OKLCH blue): the family's coolest hue lies nearest to it */
+    private const float COOL = 255.0;
+    /** The chroma asked of every mesh colour: more than sRGB holds anywhere, so each gets the most its hue has */
+    private const float VIVID = 0.32;
     /** At most this many colours of the covers make the mesh */
     private const int MESH_COLOURS = 6;
     // The mesh's hues stay within this many degrees (OKLCH) of the strongest one
@@ -68,7 +73,7 @@ final class PuzzledCardBackdrop
                 : [[1.03, -0.1, 0.18, [254, 105, 106], 0.9], [0.0, 1.05, 0.3, [78, 84, 200], 0.7]]),
             PuzzledCardStyle::Colour => self::linear($variant, $story ? 170.0 : 160.0, $story ? self::COLOUR_STOPS : self::COLOUR_OG_STOPS),
             default => self::glows($variant, [255, 255, 255], $story
-                ? [[0.5, 0.42, 0.7, 0.38, [254, 105, 106], 0.28], [0.7, 0.32, 0.6, 0.3, [143, 107, 255], 0.25]]
+                ? [[0.5, 0.42, 0.7, 0.38, [254, 105, 106], 0.28], [0.7, 0.32, 0.6, 0.3, [143, 107, 255], 0.17]]
                 : [[0.25, 0.5, 0.5, 0.9, [254, 105, 106], 0.25]]),
         };
 
@@ -191,7 +196,8 @@ final class PuzzledCardBackdrop
     }
 
     /**
-     * From my puzzles: the palette's colours as large overlapping glows (Gaussian) on a ground of the darkest of them,
+     * From my puzzles: the palette's colours as large overlapping glows (Gaussian) on a deep ground of the family's
+     * coolest hue (a red family's turned towards violet: never a brick or wine corner),
      * mixed in OKLCH - lightness and chroma averaged, the hue the glows' weighted circular mean - so where two glows
      * meet the colour turns from one hue to the other at full chroma, never through grey or brown (an sRGB or OKLab mix
      * of two hues dulls in between); no point lighter than white ink allows (MESH_MAX_LUMINANCE)
@@ -210,15 +216,23 @@ final class PuzzledCardBackdrop
             return [$l, sqrt($a * $a + $b * $b), atan2($b, $a)];
         }, self::palette($pictures));
         $darkest = $palette[0];
+        $coolest = $palette[0];
 
         foreach ($palette as $colour) {
             if ($colour[0] < $darkest[0]) {
                 $darkest = $colour;
             }
+
+            if (self::apart(rad2deg($colour[2]), self::COOL) < self::apart(rad2deg($coolest[2]), self::COOL)) {
+                $coolest = $colour;
+            }
         }
 
-        // The ground: the darkest colour deeper still, counting a little everywhere so the far corners settle into it
-        $ground = [$darkest[0] * 0.8, $darkest[1], $darkest[2]];
+        // The ground, counting a little everywhere so the far corners settle into it: a deep version of the family's
+        // coolest hue - never a red (held that dark, a red is brick or wine), a red family's turns towards violet
+        $hue = fmod(rad2deg($coolest[2]) + 360, 360);
+        $hue = $hue >= 345 || $hue < 50 ? fmod($hue + 360 - self::apart($hue, 300) * 0.6, 360) : $hue;
+        $ground = [$darkest[0] * 0.82, max($coolest[1], 0.12), deg2rad($hue)];
         // Where each colour glows (0..1 of the card), the most frequent first and largest
         $places = $story
             ? [[0.12, 0.1], [0.92, 0.42], [0.1, 0.72], [0.85, 0.98], [0.75, 0.08], [0.3, 0.4]]
@@ -311,10 +325,10 @@ final class PuzzledCardBackdrop
 
     /**
      * The covers' vivid colours, 2 to MESH_COLOURS, the most present first - sRGB 0..1, each as dark as white ink needs
-     * (MESH_MAX_LUMINANCE) with its chroma kept. From a hue histogram in OKLab over all the covers, weighted by chroma
+     * (MESH_MAX_LUMINANCE) at the most chroma sRGB holds there (VIVID). From a hue histogram in OKLab over all the covers, weighted by chroma
      * (greys, near-whites and near-blacks left out). ONE hue family: the strongest hue and the others within FAMILY° of
      * it - complementary hues mixed make mud. Never the olive / khaki / brown band: yellows and oranges count less and
-     * turn coral-red, yellow-greens turn emerald. A single hue gets an analogous neighbour (away from that band); dull
+     * turn orange, yellow-greens turn green. A single hue gets an analogous neighbour (away from that band); dull
      * covers still give colours: the faint cast of their greys, or the brand's indigo when there is no hue at all.
      *
      * @param list<Imagick> $pictures
@@ -372,11 +386,11 @@ final class PuzzledCardBackdrop
             $a = array_sum(array_column($group, 2)) / $weight;
             $b = array_sum(array_column($group, 3)) / $weight;
             $hue = fmod(rad2deg(atan2($b, $a)) + 360, 360);
-            // Never a hue of the olive / khaki / brown band (held dark, 50-150° is mud): yellows and oranges turn
-            // coral-red, yellow-greens emerald
+            // Never a hue of the olive / khaki / brown band (held dark, 50-135° is mud): yellows and ambers turn
+            // orange, yellow-greens green
             $earthy = $hue >= 50 && $hue < self::YELLOW_GREEN;
-            $hue = $hue >= self::YELLOW_GREEN && $hue < 150 ? 155 + ($hue - self::YELLOW_GREEN) * 0.3 : $hue;
-            $candidates[] = [$weight * ($earthy ? 0.6 : 1.0), self::reddened($earthy ? self::warmer($hue) : $hue), sqrt($a * $a + $b * $b), $earthy];
+            $hue = $hue >= self::YELLOW_GREEN && $hue < 150 ? 140 + ($hue - self::YELLOW_GREEN) * 0.4 : $hue;
+            $candidates[] = [$weight * ($earthy ? 0.6 : 1.0), $earthy ? self::warmer($hue) : $hue, sqrt($a * $a + $b * $b), $earthy];
         }
 
         usort($candidates, static fn (array $x, array $y): int => [$y[0], $x[1]] <=> [$x[0], $y[1]]);
@@ -398,7 +412,7 @@ final class PuzzledCardBackdrop
             }
 
             foreach ($chosen as [$taken]) {
-                if (self::apart($hue, $taken) < 25) {
+                if (self::apart($hue, $taken) < 20) {
                     continue 2;
                 }
             }
@@ -423,8 +437,9 @@ final class PuzzledCardBackdrop
             $chosen[] = [self::muddy($up) ? $down : $up, $chroma * 0.85];
         }
 
-        // Chroma at least 0.12: a dark colour duller than that reads grey-brown
-        return array_map(static fn (array $colour): array => self::darkEnough($colour[0], max(0.12, $colour[1] * 1.15)), $chosen);
+        // Chroma as high as sRGB holds at that lightness (darkEnough()): the covers' hues, vivid - a grey-brown or a
+        // dusky band never
+        return array_map(static fn (array $colour): array => self::darkEnough($colour[0], self::VIVID), $chosen);
     }
 
     /**
@@ -449,28 +464,20 @@ final class PuzzledCardBackdrop
     }
 
     /**
-     * Reds and orange-reds (18-50°) held dark are brick and rust: towards crimson (12-20°)
-     */
-    private static function reddened(float $hue): float
-    {
-        return $hue >= 18 && $hue < 50 ? 12 + ($hue - 18) * 0.25 : $hue;
-    }
-
-    /**
      * A hue that held dark is olive, khaki or brown
      */
     private static function muddy(float $hue): bool
     {
-        return $hue >= 50 && $hue < 150;
+        return $hue >= 50 && $hue < 135;
     }
 
     /**
-     * A yellow or orange hue (50-108°) turned into the deep coral-reds (24-36°), which stay warm held dark (a dark
-     * yellow is olive, a dark orange rust)
+     * A yellow or orange hue (50-108°) turned into the vivid oranges and orange-reds (32-46°), which stay bright held
+     * at that lightness (a dark yellow is olive, a dark amber brown)
      */
     private static function warmer(float $hue): float
     {
-        return 24 + ($hue - 50) * 0.18;
+        return 46 - ($hue - 50) * 0.24;
     }
 
     /**

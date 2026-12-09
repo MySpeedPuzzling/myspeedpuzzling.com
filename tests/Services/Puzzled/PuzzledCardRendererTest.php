@@ -437,45 +437,86 @@ final class PuzzledCardRendererTest extends KernelTestCase
         $blue->clear();
     }
 
-    public function testTheGridNeverHasAnEmptyPlace(): void
+    public function testEveryCoverIsAPieceAndTheGridSpansTheColumn(): void
     {
-        // Never more places than covers - a cover is left out rather than a place drawn empty, at most one - in the
-        // Story's flat box, a tall one and the og's (504 × 534)
-        foreach (range(2, 9) as $covers) {
-            foreach ([[908.0, 441.0], [908.0, 700.0], [504.0, 534.0]] as [$width, $height]) {
+        // Every cover a piece, never an empty place: as many places as covers, or one more with a double-wide piece -
+        // in the Story's flat band, a tall box and the og's square choice
+        foreach (range(1, 9) as $covers) {
+            foreach ([[908.0, 441.0], [908.0, 480.0], [908.0, 700.0], [470.0, 470.0]] as [$width, $height]) {
                 [$cols, $rows] = PuzzledCardRenderer::storyGrid($covers, $width, $height);
-                self::assertContains($covers - $cols * $rows, [0, 1], "{$covers} covers in {$width} × {$height}: {$cols}×{$rows}");
+                $wide = PuzzledCardRenderer::wideCells($covers, $cols, $rows);
+                self::assertSame($covers, $cols * $rows - count($wide), "{$covers} covers in {$width} × {$height}: {$cols}×{$rows}");
+                [$cellWidth, $cellHeight] = PuzzledCardRenderer::gridCells($cols, $rows, $width, $height);
+                self::assertGreaterThanOrEqual(0.79, $cellWidth / $cellHeight, "{$cols}×{$rows} too tall a piece");
+                self::assertLessThanOrEqual(1.51, $cellWidth / $cellHeight, "{$cols}×{$rows} too flat a piece");
+                self::assertLessThanOrEqual($height + 0.01, $rows * $cellHeight);
+
+                if ($wide !== []) {
+                    self::assertLessThanOrEqual(2.11, 2 * $cellWidth / $cellHeight, "{$covers} covers: the double-wide piece crops its cover to a strip");
+                }
             }
         }
 
-        // The full year at the Story's width: 4 × 2 (8 of 9)
-        self::assertSame([4, 2], PuzzledCardRenderer::storyGrid(9, 908.0, 441.0));
-
-        // Fewer covers span the column too (a 2 × 2 of 4 or 5 filled half of it): one row of 4 or 5, 3 × 2 for 6
-        self::assertSame([4, 1], PuzzledCardRenderer::storyGrid(4, 908.0, 480.0));
-        self::assertSame([5, 1], PuzzledCardRenderer::storyGrid(5, 908.0, 480.0));
-        self::assertSame([3, 2], PuzzledCardRenderer::storyGrid(6, 908.0, 480.0));
-
-        foreach ([[4, 1, 908.0, 480.0], [5, 1, 908.0, 480.0], [3, 2, 908.0, 420.0], [2, 2, 470.0, 534.0]] as [$cols, $rows, $width, $height]) {
-            [$cellWidth, $cellHeight] = PuzzledCardRenderer::gridCells($cols, $rows, $width, $height);
-            self::assertGreaterThanOrEqual(0.79, $cellWidth / $cellHeight, "{$cols}×{$rows} too tall a piece");
-            self::assertLessThanOrEqual(1.26, $cellWidth / $cellHeight, "{$cols}×{$rows} too flat a piece");
-            self::assertLessThanOrEqual($width, $cols * $cellWidth);
-            self::assertLessThanOrEqual($height, $rows * $cellHeight);
+        // The Story's band: every grid (no covers: the 3 × 2 of tints; one cover is one big piece, centred) spans the
+        // column exactly
+        foreach ([0, ...range(2, 9)] as $covers) {
+            [$cols, $rows] = PuzzledCardRenderer::storyGrid($covers, 908.0, 480.0);
+            [$cellWidth] = PuzzledCardRenderer::gridCells($cols, $rows, 908.0, 480.0);
+            self::assertEqualsWithDelta(908.0, $cols * $cellWidth, 0.5, "{$covers} covers: {$cols}×{$rows} does not span the column");
         }
 
-        // 3 × 2 in a flat band: the pieces a little wider than tall rather than a grid narrower than the column
-        [$cellWidth] = PuzzledCardRenderer::gridCells(3, 2, 908.0, 420.0);
-        self::assertGreaterThan(0.85 * 908, 3 * $cellWidth);
+        self::assertSame([4, 1], PuzzledCardRenderer::storyGrid(4, 908.0, 480.0));
+        self::assertSame([3, 2], PuzzledCardRenderer::storyGrid(6, 908.0, 480.0));
+        // The og shows 5 covers as 3 + 2
+        self::assertSame([3, 2], PuzzledCardRenderer::storyGrid(5, 470.0, 470.0));
+        self::assertSame([[0, 1]], PuzzledCardRenderer::wideCells(5, 3, 2));
+    }
+
+    public function testADoubleWidePieceIsOnePicture(): void
+    {
+        $colours = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#00ffff'];
+        $pictures = array_map(self::flat(...), $colours);
+        $mosaic = $this->renderer()->jigsawMosaic($pictures, 3, 2, 200, 7, wide: [[0, 1]]);
+
+        // Where the cut between the bottom row's first two cells would run: the 4th picture (yellow), no seam
+        $pixel = $mosaic->getImagePixelColor(200, 300)->getColor();
+        self::assertSame([255, 255, 0], [(int) $pixel['r'], (int) $pixel['g'], (int) $pixel['b']]);
+        // The 5th picture takes the last cell
+        $pixel = $mosaic->getImagePixelColor(500, 300)->getColor();
+        self::assertSame([0, 255, 255], [(int) $pixel['r'], (int) $pixel['g'], (int) $pixel['b']]);
+
+        $mosaic->clear();
+        array_map(static fn (Imagick $picture): bool => $picture->clear(), $pictures);
     }
 
     /**
-     * Light's coral text (the year in the title) reaches 3.4:1 on white; the brand coral (2.8:1) stays an accent
+     * Light's coral text (the year in the title) reaches 4:1 on white and 3.5:1 on the Story's glows wherever the title
+     * lies (worst 5 %; nowhere under 3:1); the brand coral (2.8:1) stays an accent
      */
     public function testLightsCoralTextIsDeepEnough(): void
     {
-        self::assertGreaterThanOrEqual(3.4, PuzzledCardRenderer::contrast(PuzzledCardRenderer::rgb(PuzzledCardRenderer::TEXT_CORAL), [255, 255, 255]));
+        $coral = PuzzledCardRenderer::rgb(PuzzledCardRenderer::TEXT_CORAL);
+        self::assertGreaterThanOrEqual(4.0, PuzzledCardRenderer::contrast($coral, [255, 255, 255]));
         self::assertSame(PuzzledCardRenderer::TEXT_CORAL, PuzzledCardRenderer::palette(PuzzledCardStyle::Light)['year']);
+
+        $image = $this->renderer()->draw(self::facts(PuzzledTier::Full), PuzzledCardVariant::Story, PuzzledCardStyle::Light, 'en', []);
+        $titles = array_values(array_filter($image->texts, static fn (PuzzledCardText $text): bool => $text->text === PuzzledCardRenderer::BRAND));
+        self::assertCount(1, $titles);
+        $title = $titles[0];
+        $background = PuzzledCardBackdrop::draw(PuzzledCardStyle::Light, PuzzledCardVariant::Story);
+        $contrasts = [];
+
+        for ($y = (int) $title->top; $y < $title->top + $title->height; $y += 4) {
+            for ($x = (int) $title->x; $x < $title->x + $title->width; $x += 8) {
+                $pixel = $background->getImagePixelColor($x, $y)->getColor();
+                $contrasts[] = PuzzledCardRenderer::contrast($coral, [(int) $pixel['r'], (int) $pixel['g'], (int) $pixel['b']]);
+            }
+        }
+
+        $background->clear();
+        sort($contrasts);
+        self::assertGreaterThanOrEqual(3.5, $contrasts[(int) floor(count($contrasts) * 0.05)]);
+        self::assertGreaterThanOrEqual(3.0, $contrasts[0]);
     }
 
     /**
@@ -503,7 +544,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
             foreach ($palette as $rgb) {
                 $ink = array_map(static fn (float $channel): int => (int) round($channel * 255), $rgb);
-                self::assertGreaterThanOrEqual(5.9, PuzzledCardRenderer::contrast([255, 255, 255], $ink), "{$name}: a colour too light for white ink");
+                self::assertGreaterThanOrEqual(4.75, PuzzledCardRenderer::contrast([255, 255, 255], $ink), "{$name}: a colour too light for white ink");
             }
 
             array_map(static fn (Imagick $picture): bool => $picture->clear(), $pictures);
@@ -517,7 +558,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
             foreach ($hues as $hue) {
                 self::assertLessThanOrEqual(60.5, PuzzledCardBackdrop::apart($hue, $hues[0]), "{$name}: {$hue}° is not of the family of {$hues[0]}°");
-                self::assertFalse($hue >= 50 && $hue < 150, "{$name}: {$hue}° is mud held dark");
+                self::assertFalse($hue >= 50 && $hue < 135, "{$name}: {$hue}° is mud held dark");
             }
         }
     }

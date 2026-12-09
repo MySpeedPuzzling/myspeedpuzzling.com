@@ -5,9 +5,10 @@ import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
  * Puzzled 2026: sharing the Story card from the share slide (templates/puzzled/_share_buttons.html.twig, PLAN §6.4).
  * Registered by the story's own entry (assets/puzzled_story.js) - a plain module, not a lazy controller of the site.
  *
- * - The preview: the chosen style's Story card itself (the very image the buttons share). Picking another style keeps
- *   the card on screen until the new one is fetched and decoded, then cross-fades to it - a soft shimmer only when
- *   that takes a moment (no layout jump: the card's box keeps its 9:16 size, no spinner flash).
+ * - The preview: the chosen style's Story card itself (the very image the buttons share). Picking a style whose card
+ *   is not fetched yet dims the shown card at once and lays the shimmer over it (the tap answers in the same frame),
+ *   then cross-fades to the new card once it is fetched and decoded; a card fetched before cross-fades straight away
+ *   (no layout jump: the card's box keeps its 9:16 size, no spinner).
  * - The style picker (radio chips in one row, scrolled sideways on a narrow screen): each style is its own signed URL;
  *   picking one makes it the URL every way of sharing below uses, forgets the file fetched for the previous style and
  *   fetches the new one at once.
@@ -26,7 +27,7 @@ import { hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 export default class PuzzledShareController extends Controller {
     static targets = ['share', 'save', 'copyImage', 'copyLink', 'status', 'preview', 'styles'];
 
-    // A load quicker than this shows no shimmer at all
+    // The first card's load: one quicker than this shows no shimmer at all (a switch dims and shimmers at once)
     static SHIMMER_DELAY = 150;
 
     static values = {
@@ -51,6 +52,8 @@ export default class PuzzledShareController extends Controller {
         this.file = null;
         this.blob = null;
         this.loading = null;
+        // The cards fetched so far, by URL (a style picked again shows at once, never fetched twice)
+        this.cards = new Map();
         this.native = hasNativeBridgeComponent('share');
         this.mode = this.native || this.canShareFiles() ? 'share' : 'fallback';
         this.objectUrl = null;
@@ -75,6 +78,7 @@ export default class PuzzledShareController extends Controller {
     disconnect() {
         this.observer?.disconnect();
         clearTimeout(this.shimmerTimer);
+        this.cards.clear();
 
         if (this.objectUrl !== null) {
             URL.revokeObjectURL(this.objectUrl);
@@ -109,7 +113,14 @@ export default class PuzzledShareController extends Controller {
             return;
         }
 
-        this.shimmer(true);
+        // Not fetched yet: the tap answers at once - the shown card dims and the shimmer runs over it
+        const switching = !this.cards.has(url);
+
+        if (switching) {
+            this.previewTarget.classList.add('pz-preview-card--switching');
+            this.shimmer(true, 0);
+        }
+
         const next = document.createElement('img');
         next.className = 'pz-preview-img pz-preview-img--next';
         next.alt = alt;
@@ -141,6 +152,7 @@ export default class PuzzledShareController extends Controller {
             // Not decodable (or the image failed): keep the card shown, the buttons say so when used
             if (url === this.imageUrlValue) {
                 this.shimmer(false);
+                this.previewTarget.classList.remove('pz-preview-card--switching');
             }
 
             if (objectUrl !== null) {
@@ -167,6 +179,11 @@ export default class PuzzledShareController extends Controller {
         this.objectUrl = objectUrl;
         const done = () => {
             shown.forEach((image) => image.remove());
+            // The dimmed card is gone: the new one (never dimmed) stays as it is
+            if (url === this.imageUrlValue) {
+                this.previewTarget.classList.remove('pz-preview-card--switching');
+            }
+
             next.classList.remove('pz-preview-img--next', 'pz-preview-img--in');
 
             if (previousObjectUrl !== null) {
@@ -200,11 +217,13 @@ export default class PuzzledShareController extends Controller {
         image.addEventListener('error', loaded, { once: true });
     }
 
-    shimmer(on) {
+    shimmer(on, delay = PuzzledShareController.SHIMMER_DELAY) {
         clearTimeout(this.shimmerTimer);
 
-        if (on) {
-            this.shimmerTimer = setTimeout(() => this.previewTarget.classList.add('pz-preview-card--loading'), PuzzledShareController.SHIMMER_DELAY);
+        if (on && delay === 0) {
+            this.previewTarget.classList.add('pz-preview-card--loading');
+        } else if (on) {
+            this.shimmerTimer = setTimeout(() => this.previewTarget.classList.add('pz-preview-card--loading'), delay);
         } else {
             this.previewTarget.classList.remove('pz-preview-card--loading');
         }
@@ -318,15 +337,18 @@ export default class PuzzledShareController extends Controller {
     prefetch() {
         if (this.loading === null) {
             const url = this.imageUrlValue;
-            const loading = fetch(url, { credentials: 'same-origin' })
+            const fetched = this.cards.get(url);
+            const loading = (fetched !== undefined ? Promise.resolve(fetched) : fetch(url, { credentials: 'same-origin' })
                 .then((response) => {
                     if (!response.ok) {
                         throw new Error(`The card answered ${response.status}`);
                     }
 
                     return response.blob();
-                })
+                }))
                 .then((blob) => {
+                    this.cards.set(url, blob);
+
                     // Another style was picked meanwhile: this answer is not the card shown any more
                     if (url !== this.imageUrlValue) {
                         return this.prefetch();

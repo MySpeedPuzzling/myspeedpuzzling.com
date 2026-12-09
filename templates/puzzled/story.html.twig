@@ -12,6 +12,8 @@
 
    Variables: owner (PlayerProfile), isAdminPreview, recap (null|YearRecap), plan (StoryPlan), year, phoneQr (null|svg). #}
 {%- set name = player_display_name(owner.playerName, owner.code) -%}
+{#- The share slide ends on the Dark style's navy with its soft glows (.pz-wash--glow, like the intro): white texts,
+    chips and buttons keep 4.5:1 there - on the coral gradient they reached 2.9:1 -#}
 {%- set looks = {
     intro: {a: '#232a3b', b: '#232a3b', g1: '#fe696a', g2: '#232a3b'},
     pieces: {a: '#5b61d6', b: '#2f3492', g1: '#4e54c8', g2: '#8f6bff'},
@@ -27,7 +29,7 @@
     see_you: {a: '#1f9e6b', b: '#0f6e4c', g1: '#1f9e6b', g2: '#ffc857'},
     community: {a: '#4e54c8', b: '#2b2f7a', g1: '#4e54c8', g2: '#42d697'},
     invite: {a: '#1f9e6b', b: '#0f6e4c', g1: '#1f9e6b', g2: '#4e54c8'},
-    share: {a: '#fe696a', b: '#e8455f', g1: '#fe696a', g2: '#ffc857'},
+    share: {a: '#232a3b', b: '#232a3b', g1: '#fe696a', g2: '#4e54c8'},
 } -%}
 {#- The way out on the web: the player's profile (the apps close the modal natively) -#}
 {%- set closeUrl = path('player_profile', {playerId: owner.playerId}) -%}

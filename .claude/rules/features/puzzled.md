@@ -134,20 +134,23 @@ the doc and this file when behaviour changes.
   `SAFE_TOP`/`SAFE_BOTTOM` - hold only background, JPEG ≤ `STORY_MAX_BYTES`) and og 1200×630 JPEG ≤ `OG_MAX_BYTES` (no page links it yet). Contrast ≥
   4.5:1 except large bold white text (Bold+, ≥ 32 px) on the Colour style's light top (≥ 3:1, `COLOUR_CONTRAST`);
   From my puzzles is a mesh of ONE hue family of the covers' colours (within 60°, never the olive/brown band), each
-  dark enough for white, mixed in OKLCH (`PuzzledCardBackdrop::palette()` / `mesh()`); Light's year is `TEXT_CORAL`
-  (3.5:1); grids span the column (`storyGrid()` / `gridCells()`, pieces up to 1.25:1); og texts ≥ 30 px
-  (`OG_MIN_TEXT`), kickers and personality names one line on the og; figures "≈N"; texts never leave their box
+  at white 4.8:1 with the most chroma sRGB holds, on a ground of the family's coolest hue, mixed in OKLCH
+  (`PuzzledCardBackdrop::palette()` / `mesh()`); Light's year is `TEXT_CORAL` (≥ 3.5:1 on its glows); every cover
+  is a piece and every grid spans the column (`storyGrid()` / `wideCells()` / `gridCells()`, 5 as 3 + 2;
+  `JigsawGeometry::cellIn()` for non-square cells); og texts ≥ 30 px (`OG_MIN_TEXT`), kickers and personality names
+  one line on the og; figures "≈N" (ja "約N"); no covers on Colour = white/navy/indigo/pink tiles; texts never leave their box
   (`PuzzledCardRendererTest`). The puzzle icon is `PUZZLE_ICON`, pinned to `templates/_puzzle_icon.html.twig`.
 - **Bump `PuzzledCardRenderer::VERSION`** when the drawing changes - the card version (`PuzzledCards::versionOf()`, a
   hash of everything drawn incl. the emblem file) changes the URL; a URL's bytes never change.
 - Fonts (`PuzzledCardFonts`): Rubik → Noto Sans JP subset (`assets/fonts/NotoSansJP/`, its README says how to cut it)
   → Droid fallback; by each font's `cmap`, never by locale; a character no font has is left out (no tofu).
 - `CardCache` kind `puzzled`, 48 h; a cover storage cannot read is a colour tile (warning), never a failed card.
-- Share slide (`slides/_share.html.twig`, `_share_buttons.html.twig`, `puzzled_share_controller.js`): fits a 360x740
-  phone whole - the title, a **preview** of the chosen Story card (the signed JPEG itself, 9:16, as tall as the slide
-  allows, not a link; alt = `PuzzledCardRenderer::describe()`; a new style cross-fades in once fetched + decoded, the
-  old card stays meanwhile, a shimmer only after 150 ms), the style chips in ONE row (swatch + short label, scrolls
-  sideways when too wide; covers only with a cover picture, else light is the default), ONE primary button (apps →
+- Share slide (`slides/_share.html.twig`, `_share_buttons.html.twig`, `puzzled_share_controller.js`): on the Dark
+  style's navy with glows (`.pz-wash--glow`; every text, chip and button ≥ 4.5:1; ja font stack with bold), fits a
+  360x740 phone whole - the title, a **preview** of the chosen Story card (the signed JPEG itself, 9:16, as tall as
+  the slide allows, not a link; alt = `PuzzledCardRenderer::describe()`; picking a style not fetched yet dims the old
+  card + shimmer at once, then cross-fades; cards kept by URL), the style chips in ONE row as wide as the buttons
+  (swatch + short label, scrolls sideways inside that column when too wide; covers only with a cover picture, else light is the default), ONE primary button (apps →
   the `share` bridge, falling back to the web buttons; web with file sharing → prefetch on slide show,
   `navigator.share`; else Save image), Copy image + Copy link side by side (the site's address only - the story URL
   is personal), Watch again + Close as a quiet text row. Never in a preview (that keeps the tumbling pieces).

@@ -518,6 +518,20 @@ body {
     word-break: auto-phrase;
 }
 
+// Rubik has no Japanese letters: a Japanese font WITH bold weights next (system-ui on many Androids has only one, so
+// the headline and the buttons fell back to a thin regular)
+:lang(ja) :is(.pz-k, .pz-mid, .pz-t, .pz-s, .pz-big, .pz-btn, .pz-style, .pz-quiet-btn) {
+    font-family: Rubik, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", YuGothic, Meiryo, sans-serif;
+}
+
+:lang(ja) :is(.pz-mid, .pz-big) {
+    font-weight: 800;
+}
+
+:lang(ja) :is(.pz-btn, .pz-style, .pz-quiet-btn) {
+    font-weight: 700;
+}
+
 .pz-t {
     font-size: 4.4cqw;
     line-height: 1.35;
@@ -564,7 +578,7 @@ body {
     border: 0;
     border-radius: 6cqw;
     background: #fff;
-    color: #e8455f;
+    color: #c8314a; // a deep coral: 5.3:1 on white (the brand coral is 2.8:1, #e8455f 3.9:1)
     font: 700 4.2cqw/1.2 Rubik, system-ui, sans-serif;
     text-align: center;
     text-decoration: none;
@@ -1556,6 +1570,15 @@ body {
     -webkit-user-drag: none;
 }
 
+// A style picked whose card is not here yet: the shown card dims at once (under the shimmer) until the new one fades in
+.pz-preview-card--switching .pz-preview-img:not(.pz-preview-img--next) {
+    opacity: .55;
+}
+
+.pz-preview-img {
+    transition: opacity .12s ease;
+}
+
 .pz-preview-img--next {
     z-index: 1;
     opacity: 0;
@@ -1623,25 +1646,23 @@ body {
     padding: 1.6cqw 2cqw;
     border: 0;
     background: none;
-    color: inherit;
+    color: #fff; // on the share slide's navy ≥ 12:1, on its coral glow ≥ 5:1
     font: 600 3.6cqw/1.2 Rubik, system-ui, sans-serif;
     text-decoration: none;
-    opacity: .85;
     cursor: pointer;
 
     &:hover {
-        opacity: 1;
         text-decoration: underline;
     }
 }
 
-// The card style picker: a radio group of chips in ONE row, a swatch and a short label each; a little wider than the
-// buttons (German, Japanese), and where even that is too narrow it scrolls sideways under the slide's edge
+// The card style picker: a radio group of chips in ONE row, a swatch and a short label each, exactly as wide as the
+// buttons; where the labels need more (a long translation) the row scrolls sideways INSIDE that column
 
 .pz-styles {
     flex: none;
-    margin: 0 -7cqw;
-    padding: 0 2cqw;
+    margin: 0;
+    padding: 0;
     border: 0;
     min-width: 0;
 }
@@ -1649,8 +1670,8 @@ body {
 .pz-styles-row {
     position: relative;
     display: flex;
-    gap: 1.2cqw;
-    padding: .6cqw 5cqw;
+    gap: .8cqw;
+    padding: .6cqw 0;
     overflow-x: auto;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
@@ -1667,12 +1688,12 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 1.2cqw;
-    padding: 1.2cqw 2.2cqw 1.2cqw 1.2cqw;
+    gap: .9cqw;
+    padding: 1cqw 1.6cqw 1cqw 1cqw;
     border-radius: 6cqw;
-    background: rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .16); // white text on it over the navy: ≥ 9:1
     color: #fff;
-    font: 600 3.1cqw/1.2 Rubik, system-ui, sans-serif;
+    font: 600 2.8cqw/1.2 Rubik, system-ui, sans-serif;
     white-space: nowrap;
     cursor: pointer;
     transition: background-color .15s ease, color .15s ease;
@@ -1699,8 +1720,8 @@ body {
 
 .pz-style-swatch {
     flex: none;
-    width: 4.4cqw;
-    height: 4.4cqw;
+    width: 3.6cqw;
+    height: 3.6cqw;
     border-radius: 50%;
     box-shadow: inset 0 0 0 .3cqw rgba(43, 52, 69, .18);
 }

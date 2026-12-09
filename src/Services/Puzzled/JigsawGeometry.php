@@ -186,6 +186,118 @@ final readonly class JigsawGeometry
     }
 
     /**
+     * One piece of a grid of RECTANGULAR cells (width × height px, not the unit square): the same cut as cell(), but
+     * the connector keeps its shape - it is scaled by the shorter side and centred on its edge, so a flat or tall
+     * cell never stretches its tabs. $span > 1: the piece takes that many cells of its row (a double-wide piece of a
+     * 3 + 2 layout) - the vertical cuts inside it are left out (gridLinesIn() leaves them out too). Pixel coordinates.
+     *
+     * @param JigsawEdges $edges
+     */
+    public function cellIn(int $c, int $r, int $cols, int $rows, array $edges, float $width, float $height, int $span = 1): string
+    {
+        $u = min($width, $height) / self::SIDE;
+        $x0 = $c * $width;
+        $y0 = $r * $height;
+        $x1 = ($c + $span) * $width;
+        $y1 = $y0 + $height;
+        $d = 'M' . $this->n($x0) . ' ' . $this->n($y0);
+
+        // Every edge is the grid's own cut line (its sign bulges towards +x / +y), so neighbours match exactly
+        // Top, left to right: one connector per cell of the span
+        for ($k = $c; $k < $c + $span; $k++) {
+            if ($r > 0) {
+                $d .= $this->knobAlong($k * $width, $width, $y0, $edges['h'][$r][$k], $u, true, false);
+            }
+        }
+        $d .= 'L' . $this->n($x1) . ' ' . $this->n($y0);
+
+        // Right, top to bottom
+        if ($c + $span < $cols) {
+            $d .= $this->knobAlong($y0, $height, $x1, $edges['v'][$c + $span][$r], $u, false, false);
+        }
+        $d .= 'L' . $this->n($x1) . ' ' . $this->n($y1);
+
+        // Bottom, right to left
+        for ($k = $c + $span - 1; $k >= $c; $k--) {
+            if ($r < $rows - 1) {
+                $d .= $this->knobAlong($k * $width, $width, $y1, $edges['h'][$r + 1][$k], $u, true, true);
+            }
+        }
+        $d .= 'L' . $this->n($x0) . ' ' . $this->n($y1);
+
+        // Left, bottom to top
+        if ($c > 0) {
+            $d .= $this->knobAlong($y0, $height, $x0, $edges['v'][$c][$r], $u, false, true);
+        }
+
+        return $d . 'Z';
+    }
+
+    /**
+     * All inner cut lines of a grid of rectangular cells (gridLines() for cellIn()), pixel coordinates; $merged lists
+     * [c, r] for each vertical cut left out (cut c between columns c - 1 and c, in row r)
+     *
+     * @param JigsawEdges $edges
+     * @param list<array{int, int}> $merged
+     */
+    public function gridLinesIn(int $cols, int $rows, array $edges, float $width, float $height, array $merged = []): string
+    {
+        $u = min($width, $height) / self::SIDE;
+        $d = '';
+
+        for ($y = 1; $y < $rows; $y++) {
+            $yy = $y * $height;
+            $d .= 'M0 ' . $this->n($yy);
+            for ($c = 0; $c < $cols; $c++) {
+                $d .= $this->knobAlong($c * $width, $width, $yy, $edges['h'][$y][$c], $u, true, false)
+                    . 'L' . $this->n(($c + 1) * $width) . ' ' . $this->n($yy);
+            }
+        }
+
+        for ($c = 1; $c < $cols; $c++) {
+            $xx = $c * $width;
+            // One continuous line per cut, a new one only after a left-out piece of it
+            $open = false;
+
+            for ($y = 0; $y < $rows; $y++) {
+                if (in_array([$c, $y], $merged, true)) {
+                    $open = false;
+
+                    continue;
+                }
+
+                $d .= ($open ? '' : 'M' . $this->n($xx) . ' ' . $this->n($y * $height))
+                    . $this->knobAlong($y * $height, $height, $xx, $edges['v'][$c][$y], $u, false, false)
+                    . 'L' . $this->n($xx) . ' ' . $this->n(($y + 1) * $height);
+                $open = true;
+            }
+        }
+
+        return $d;
+    }
+
+    /**
+     * One connector on a cell's edge from $from (length $length) at $across: "L neck C control control neck", the
+     * neck 12 units either side of the edge's middle, controls 22, depth 26 - units of $u (the shorter side / 100).
+     * $sign +1 bulges towards +x / +y. $reverse: the edge is walked from its far end.
+     */
+    private function knobAlong(float $from, float $length, float $across, int $sign, float $u, bool $horizontal, bool $reverse): string
+    {
+        $middle = $from + $length / 2;
+        $neck = (self::NECK_TO - self::NECK_FROM) / 2 * $u;
+        $control = (self::CONTROL_TO - self::CONTROL_FROM) / 2 * $u;
+        $bulge = $across + $sign * self::DEPTH * $u;
+        $direction = $reverse ? -1 : 1;
+        $p = fn (float $along, float $at): string => $horizontal
+            ? $this->n($along) . ' ' . $this->n($at)
+            : $this->n($at) . ' ' . $this->n($along);
+
+        return 'L' . $p($middle - $direction * $neck, $across)
+            . 'C' . $p($middle - $direction * $control, $bulge) . ' ' . $p($middle + $direction * $control, $bulge)
+            . ' ' . $p($middle + $direction * $neck, $across);
+    }
+
+    /**
      * A closed polygon sampled from ONE subpath of absolute M/L/C/Z commands (what piece() and cell() emit; the
      * multi-subpath gridLines() is not a polygon and is refused). Points: the start, one per L, $samplesPerCurve
      * per C (t = 1/n .. 1), and Z repeats the start point, so the first and the last point are equal.

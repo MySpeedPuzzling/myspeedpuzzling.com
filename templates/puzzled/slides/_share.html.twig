@@ -1,13 +1,15 @@
 {# The end: "That was your year", the viewer's own share image - a preview of the chosen style with the ways to share
    it (puzzled/_share_buttons.html.twig - the signed URLs of the viewer's own cards; never in an admin's preview, which
-   keeps the tumbling pieces) - then Watch again and Close as a quiet row. #}
+   keeps the tumbling pieces) - then Watch again and Close as a quiet row. On the Dark style's navy with its soft coral
+   and indigo glows (the intro's .pz-wash--glow). #}
 {%- import 'puzzled/_macros.html.twig' as pz -%}
 {%- set own = recap is not null and recap.solves > 0 -%}
 {%- set cardUrls = isAdminPreview ? null : puzzled_card_urls(owner, recap) -%}
+<div class="pz-wash pz-wash--glow" aria-hidden="true"></div>
 <p class="pz-k pz-pop">{{ (own ? 'puzzled.story.share.kicker' : 'puzzled.story.share.kicker_guest')|trans({'%year%': year}) }}</p>
 <p class="pz-mid pz-mid--small pz-pop" style="--d:.1s">{{ 'puzzled.story.share.title'|trans }}</p>
 {%- if cardUrls is null -%}
-    {{ pz.tumble(['#ffffff', '#ffc857', '#4e54c8', '#ffe1e1', '#1b2033']) }}
+    {{ pz.tumble(['#ffffff', '#ffc857', '#8f6bff', '#ffe1e1', '#fe696a']) }}
 {%- else -%}
     {{ include('puzzled/_share_buttons.html.twig', {cardUrls: cardUrls, isAdminPreview: isAdminPreview}) }}
 {%- endif -%}

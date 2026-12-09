@@ -218,7 +218,8 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
 `puzzled-lab/redesign/round3.html`), backgrounds drawn by `PuzzledCardBackdrop`:
 
 - **Light** "Aurora on white": white, a soft coral and a lavender glow behind the covers, navy ink, the year in a
-  deeper text coral `#ec5357` (`TEXT_CORAL`, 3.5:1 on white - the brand's `#fe696a` is 2.8:1 and stays in accents), quieter text `#5d6679` (the board's `#6b7488` is 4.3:1 on the coral glow), a white numbers
+  deeper text coral `#df4049` (`TEXT_CORAL`, 4.2:1 on white and ≥ 3.5:1 on the glows wherever the title lies - round
+  5; the lavender glow is softer, 0.17 - the brand's `#fe696a` is 2.8:1 and stays in accents), quieter text `#5d6679` (the board's `#6b7488` is 4.3:1 on the coral glow), a white numbers
   panel with a soft shadow.
 - **Dark** "Navy glow": `#232a3b`, a coral glow top right (its bright core in the Story's top safe zone, behind no
   text) and an indigo glow bottom left - true radial glows (Gaussian falloff, no edge), mixed in linear light so the
@@ -230,12 +231,14 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
 - **From my puzzles** (the default): a soft mesh gradient of the covers' own colours, not a picture
   (`PuzzledCardBackdrop::palette()` + `mesh()`): a hue histogram in OKLab over all the covers, weighted by chroma
   (greys, near-whites, near-blacks left out). **One hue family** (round 4, after red-into-green mud): the strongest hue
-  and the others within 60° of it (`FAMILY`), at least 25° apart, up to 6; one hue alone gets an analogous neighbour.
-  **Never the olive / khaki / brown band** (OKLCH 50-150° held dark): yellows and oranges count less and turn red (reds
-  and orange-reds 18-50° lean to crimson 12-20°: held dark they are brick and rust), yellow-greens turn emerald. Each
-  colour is held as light as white ink allows at 6:1 (`MESH_MAX_LUMINANCE` 0.12, so the frosted panel's figures keep
-  4.5:1 too), chroma at least 0.12 (duller reads grey-brown); dull covers get the faint cast of their greys, no hue at
-  all the brand's indigo. The colours glow as large overlapping Gaussian blobs on a ground of the darkest of them,
+  and the others within 60° of it (`FAMILY`), at least 20° apart, up to 6; one hue alone gets an analogous neighbour.
+  **Never the olive / khaki / brown band** (OKLCH 50-135° held dark): yellows and ambers count less and turn vivid
+  orange (32-46°), yellow-greens turn green. Round 5 (the r4 mesh read as one dusky wine band for every set): each
+  colour is held as light as white ink allows at **4.8:1** (`MESH_MAX_LUMINANCE` 0.168) at the **most chroma sRGB
+  holds** there (`VIVID`), so sets differ by their hues and stay vivid; the panel is a deep veil
+  (`rgba(12,14,30,.3)`) so its figures keep 4.5:1 with room. Dull covers get the faint cast of their greys, no hue at
+  all the brand's indigo. The colours glow as large overlapping Gaussian blobs on a deep ground of the family's
+  **coolest** hue (a red family's turned towards violet - never a brick or wine corner),
   **mixed in OKLCH** - lightness and chroma averaged, the hue a weighted circular mean - so two glows meet through their
   hues at full chroma, never through grey or brown; each pixel's chroma and lightness fitted by bisection (no contour
   lines), a light grain on top. Deterministic: the same covers give the same colours. Needs a cover picture: without one
@@ -249,24 +252,30 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   "Puzzled 2026", the covers, the identity row (a white disc with the personality icon from
   `public/img/puzzled/personality/`, or the site's puzzle icon in coral, next to a kicker and a bold line), the three
   numbers on a panel with the site and code under it. The covers take what the other blocks leave at the smallest gap
-  (60 px; the grid whose pieces cover most of that box AND span most of its width, at most one cover left out:
-  `storyGrid()`; a piece may be up to 1.25 × wider than tall or taller than wide, `gridCells()`), the gaps are equal
-  and at most 90 px. So 2-5 covers are one row across the column (4 × 1, 5 × 1 - a 2 × 2 filled half of it), 6-7
-  are 3 × 2, 8+ are 4 × 2 at full width (≈ 908 × 441), no covers a 3 × 2 of tints. A grid narrower than the column lines up with the texts on the left; the single piece
-  and the podium are centred. The name's last line and the title keep ≥ 20 px apart; the bold line ends 24 px inside
+  (60 px; the grid whose pieces cover most of that box AND span most of its width: `storyGrid()`). **Every cover is a
+  piece** (round 5): as many places as covers, or one more with the bottom row's first piece double-wide (5 as 3 + 2,
+  7 as 4 + 3; never flatter than 2.1:1, `wideCells()`); the column's width is shared out exactly (`gridCells()`, a
+  piece up to 1.25 × taller than wide or 1.5 × wider), and `JigsawGeometry::cellIn()` keeps the tabs' shape in a
+  non-square cell (scaled by the shorter side, centred on its edge). So 2-5 covers are one row across the column, 6
+  3 × 2, 7 4 + 3, 8 4 × 2, 9 5 + 4, no covers a 3 × 2 of tints - every grid spans the column; the gaps are equal and
+  at most 90 px. The single piece and the podium are centred. The name's last line and the title keep ≥ 20 px apart; the bold line ends 24 px inside
   the column, the panel's figures start 40 px inside it. Under `STORY_MAX_BYTES`.
 - **og:** under `OG_MAX_BYTES`: the covers in a 470 × 534 box on the left (44 % of the width with its margin) as
-  the Story shows them (one big piece, else the grid that fills that box best, two or three in a row) and never
+  the Story shows them - every cover (one big piece, else the grid that fills that box best: two or three in a row,
+  5 as 3 + 2) and never
   scaled up past their source; on the right a 580 px column: the name (two lines before it shrinks, never under
   34 px - large text on every style), "Puzzled 2026", the identity row (a 96 px disc; the kicker and a personality's
   name one line in every locale, `OG_ONE_LINE_MIN` 34 px, a tier's line two) and the site - no text under 30 px
   (`OG_MIN_TEXT`). Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
-- **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a place without a cover is a tint.
+- **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a card without any cover is a
+  pattern of tints - brand coral, indigo and pale ones, on Colour white, navy, indigo and soft pink (never coral on
+  coral).
 - **Tiers:** full - covers, the personality icon with "My puzzle personality" and its name, puzzles / pieces /
   hours; short - covers, the puzzle icon, a kind line; single - the one cover as one big piece, "One puzzle, and it
-  counts"; community - "Puzzles of the year" over the three podium covers (the middle one raised), "Our community in
-  2026", the community's totals, nothing of the player but name and code. Hours "≈N" ("~" read as a minus at thumbnail
-  size; Japanese without a marker); under an hour minutes; none at
+  counts"; community - "Puzzles of the year" over the three podium covers (the middle one raised; two side by side,
+  centred, the same height), "Our community in 2026", the community's totals, nothing of the player but name and
+  code. Hours "≈N" ("~" read as a minus at thumbnail size; Japanese "約N" with the label "計測時間"); under an hour
+  minutes; none at
   all: puzzling days. A personality **without an icon file** gets the puzzle icon.
 - **Names** follow the owner's own privacy, never the viewer's: a private profile's card carries `#CODE`. Texts shrink
   to fit, a name is then shortened at a word boundary. No co-puzzler, event or anybody else's time is on a card.
@@ -300,17 +309,24 @@ card at most an hour after its owner went private), not turned private for a sig
 ### The share slide
 
 `templates/puzzled/slides/_share.html.twig` + `_share_buttons.html.twig` + `puzzled_share_controller.js`, never in
-an admin's preview (that keeps the tumbling pieces). The whole step fits a phone down to 360x740 (2026-12-09, after
+an admin's preview (that keeps the tumbling pieces). Round 5: on the Dark style's navy `#232a3b` with its soft coral
+and indigo glows (`.pz-wash--glow`, like the intro) instead of the coral gradient, where white text reached 2.9:1 -
+every text, chip and button is ≥ 4.5:1 now (the primary button white with deep coral `#c8314a` text, 5.3:1; the
+secondary ones translucent white; the quiet row white). Japanese gets a font stack with bold weights (Hiragino Sans,
+Noto Sans JP, Yu Gothic …) and 700/800 for the headline and the buttons. The whole step fits a phone down to 360x740 (2026-12-09, after
 Jan saw the Close button cut off and a picker without a picture): the title, then a column that takes the rest -
 
 - **Preview** of the chosen Story card: the very signed JPEG the buttons share, 9:16, rounded with a soft shadow, as
   tall as the slide allows (about 450 px at 390x844, 345 px at 360x740 in Japanese), not a link. Its alt says what
   the card says (`puzzled.share.preview` with `PuzzledCardRenderer::describe()`: the bold line and the numbers).
-  Picking another style keeps the shown card until the new one is fetched (the same fetch the buttons use, shown as
-  an object URL) and decoded, then cross-fades; a shimmer sweeps over it only when that takes over 150 ms. The box
+  Picking a style whose card is not fetched yet dims the shown card at once (opacity .55) and lays the shimmer over
+  it in the same frame - the tap answers at once (round 5: the old card stayed bright for up to 450 ms) - until the
+  new one is fetched (the same fetch the buttons use, shown as an object URL) and decoded, then cross-fades; a card
+  fetched before (kept by URL) cross-fades straight away. The first card's load shimmers only after 150 ms. The box
   has its size before the picture is there - no layout jump. Status messages ("Image copied") are a pill over it.
 - **Card style**: radio chips in one row, a swatch and a short label each (`puzzled.share.style.*`, "My puzzles" =
-  `covers_short`; the full name is the radio's accessible name); a row too wide for the screen scrolls sideways.
+  `covers_short`; the full name is the radio's accessible name); the row is exactly as wide as the buttons and
+  scrolls sideways inside that column when a translation needs more, never past it.
   From my puzzles checked when the card has a cover picture, else Light (`PuzzledCardUrls::offered()` /
   `defaultStyle()`). Picking one makes its signed URL the one the preview, Share, Save, Copy image and the apps'
   `share` bridge use, and fetches it at once.

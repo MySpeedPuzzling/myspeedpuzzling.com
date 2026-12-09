@@ -45,7 +45,7 @@
 
                     <div class="small text-body-secondary mb-3">
                         {% if edition.startsAt %}
-                            <i class="bi bi-calendar-event me-1"></i>{{ edition.startsAt|date('d.m.Y H:i', edition.timezone) }}
+                            <i class="bi bi-calendar-event me-1"></i>{{ edition.startsAt|format_datetime('medium', 'short', timezone: edition.timezone) }}
                         {% elseif edition.dateFrom %}
                             <i class="bi bi-calendar-event me-1"></i>{{ include('_event_date_range.html.twig', {date_from: edition.dateFrom, date_to: edition.dateTo}) }}
                         {% else %}

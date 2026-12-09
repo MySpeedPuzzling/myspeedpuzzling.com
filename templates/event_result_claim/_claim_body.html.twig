@@ -35,7 +35,7 @@
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="same_result" id="same-result-{{ candidate.timeId }}" value="{{ candidate.timeId }}">
                         <label class="form-check-label fs-sm" for="same-result-{{ candidate.timeId }}">
-                            {{ candidate.solvedAt|date('d.m.Y') }}
+                            {{ candidate.solvedAt|format_date('medium') }}
                             {% if candidate.seconds is not null %}· <span class="tabular-nums">{{ candidate.seconds|puzzlingTime }}</span>{% endif %}
                             {% if candidate.puzzlersCount > 1 %}· {{ 'event_result_claim.claim.puzzlers'|trans({'%count%': candidate.puzzlersCount}) }}{% endif %}
                         </label>

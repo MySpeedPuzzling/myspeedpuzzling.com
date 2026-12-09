@@ -138,7 +138,23 @@ final class CompetitionRoundTimezoneTest extends WebTestCase
 
         $crawler = $browser->followRedirect();
         $this->assertResponseIsSuccessful();
-        self::assertStringContainsString('24.10.2026 10:05', $crawler->text());
+        // The rounds page writes the date in the page's language - an English page in the American order, never a
+        // European "24.10.2026" (read as the 10th of a 24th month - or 08.12 as August 12)
+        $line = self::normalizedSpaces($crawler->filter('[data-round-zone]')->first()->ancestors()->first()->text());
+        self::assertStringContainsString('Oct 24, 2026, 10:05 AM', $line);
+        self::assertStringNotContainsString('24.10.2026', $line);
+
+        $crawler = $browser->request('GET', '/sprava-kol-udalosti/' . CompetitionFixture::COMPETITION_UNAPPROVED);
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('24. 10. 2026 10:05', self::normalizedSpaces($crawler->filter('[data-round-zone]')->first()->ancestors()->first()->text()));
+    }
+
+    /**
+     * ICU writes narrow and no-break spaces ("10:05\u{202F}AM") - compared as plain spaces
+     */
+    private static function normalizedSpaces(string $text): string
+    {
+        return (string) preg_replace('/[\s\x{00A0}\x{202F}]+/u', ' ', $text);
     }
 
     public function testRoundOnAnotherLocalDayOfASingleDayEventKeepsItsDate(): void

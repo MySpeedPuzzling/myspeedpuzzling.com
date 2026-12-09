@@ -71,7 +71,7 @@
                                 <div class="mb-3">
                                     <label class="form-label">{{ 'competition.round.form.date'|trans }}</label>
                                     <div class="form-control-plaintext fw-medium">
-                                        <i class="ci-calendar me-1"></i>{{ single_day|date('d.m.Y', false) }}
+                                        <i class="ci-calendar me-1"></i>{{ single_day|format_date('medium', timezone: false) }}
                                     </div>
                                 </div>
                                 <div class="row mb-3">

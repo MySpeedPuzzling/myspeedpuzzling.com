@@ -207,7 +207,7 @@
                 <div class="small text-body-secondary">
                     {{ competition.name }}
                     <span class="mx-1">&middot;</span>{{ ('competition.round.category.' ~ round.overview.category)|trans }}
-                    <span class="mx-1">&middot;</span><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>{{ round.overview.startsAt|date('d.m.Y H:i', round.timezone) }} ({{ timezone_name(round.timezone, round.timezoneAssumed) }})
+                    <span class="mx-1">&middot;</span><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>{{ round.overview.startsAt|format_datetime('medium', 'short', timezone: round.timezone) }} ({{ timezone_name(round.timezone, round.timezoneAssumed) }})
                     {% if round.overview.piecesCount is not null %}
                         <span class="mx-1">&middot;</span>{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'results_desk.pieces'|trans({'%pieces%': round.overview.piecesCount}) }}
                     {% endif %}

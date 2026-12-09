@@ -295,7 +295,7 @@ final class PuzzledPublicPageTest extends WebTestCase
     {
         self::getContainer()->get(EnsureYearRecap::class)->ensure($ownerId, 2026);
         $this->database->executeStatement(
-            'UPDATE player_year_recap SET public_page_enabled = true, public_page_enabled_at = NOW(), public_page_confirmed_while_private = :confirmed WHERE player_id = :id',
+            'UPDATE player_year_recap SET public_page_enabled = true, public_page_enabled_at = ' . TestClock::SQL_NOW . ', public_page_confirmed_while_private = :confirmed WHERE player_id = :id',
             ['id' => $ownerId, 'confirmed' => $confirmed ? 'true' : 'false'],
         );
     }

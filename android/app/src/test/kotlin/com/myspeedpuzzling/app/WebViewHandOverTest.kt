@@ -15,5 +15,8 @@ class WebViewHandOverTest {
         assertEquals(false, WebViewHandOver.shouldTake(Holder.SELF))
         assertEquals(false, WebViewHandOver.shouldTake(Holder.STARTED_SCREEN))
         assertEquals(false, WebViewHandOver.shouldTake(Holder.UNKNOWN))
+        // A sheet over the page, back from the background: the page starts first while the sheet is not started yet -
+        // the sheet keeps its page
+        assertEquals(false, WebViewHandOver.shouldTake(Holder.SHEET))
     }
 }

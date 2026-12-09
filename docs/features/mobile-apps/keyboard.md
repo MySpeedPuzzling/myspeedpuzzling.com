@@ -117,7 +117,9 @@ builds the tab's graph on selection and adds its start screen, but the restored 
 shared WebView, so the new screen's `attachWebView` fails (`webView.parent != null`) and it never visits.
 `WebViewHandOver.kt` (called first in `MspWebFragment.onStart`): when the WebView's parent belongs to another screen that
 is no longer started, the new screen takes it over (`Log.w` "WebView taken over from a stopped screen") and Hotwire's
-own onStart attaches it and visits. A started screen (its own tab in front, a page under a sheet) keeps it. Hotwire
+own onStart attaches it and visits. A started screen keeps it, and so does a sheet or dialog: back from the background
+the page under an open sheet starts before the sheet, so "not started yet" says nothing there (found in review; walked:
+the sign-in sheet open, Home key, back - the sheet keeps its form). Hotwire
 detaches the WebView before every navigation itself, so in normal use it never fires (walked: push + Back, the sign-in
 sheet, tab switches - 0 handovers). Walked on `msp_pixel`: the blank-tab steps → Puzzles and Community load. Test:
 `WebViewHandOverTest`.

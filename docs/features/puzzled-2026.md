@@ -422,7 +422,8 @@ The apps' `share` bridge downloads the image **without the WebView's cookies** (
   this viewer (`PuzzledFeature::isPublicPageOpenTo()`): the visitor's last slide and the og meta. A public owner's
   card URL stays valid after they turn the page off - the same signed URL they share anyway, it dies with the next
   card version. A private owner's card carries the name only while the page is open, so turning it on or off is a new
-  card version both ways: the old URL is a 404 (the named card never outlives the open page), and the switch's answer
+  card version both ways: the old URL is a 404 at the origin (a shared cache may still hold the named card up to the
+  hour of `SHARED_CACHE_SECONDS`, like a player who went private), and the switch's answer
   hands the share step the new URLs (`cards`, `applyCards()` in `puzzled_share_controller.js`).
 
 Per request: signature → owner → `isCardServedTo()` = `isOwnCardServed()` (dark: a non-admin's card 404s even when

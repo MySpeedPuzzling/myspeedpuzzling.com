@@ -158,6 +158,20 @@ final class PuzzledPublicPageTest extends WebTestCase
         self::assertStringContainsString("{$name} letos v dobré společnosti", $crawler->filter('[data-slide="together"]')->text());
         self::assertStringContainsString("Puzzle osobnost hráče {$name}", $crawler->filter('[data-slide="last_piece"]')->text());
 
+        // Every language: the name filled in everywhere, no placeholder or key left over
+        foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
+            $crawler = $this->browser->request('GET', "/{$locale}/puzzled/2026/player3");
+            self::assertResponseIsSuccessful();
+            $html = (string) $this->browser->getResponse()->getContent();
+            self::assertStringNotContainsString('%player%', $html, $locale);
+            self::assertStringNotContainsString('puzzled.visitor.', $html, $locale);
+            self::assertStringNotContainsString('puzzled.card.line.', $html, $locale);
+
+            foreach (['intro', 'pieces', 'together', 'last_piece'] as $slideName) {
+                self::assertStringContainsString($name, $crawler->filter("[data-slide=\"{$slideName}\"]")->text(), "{$locale} {$slideName}");
+            }
+        }
+
         // The owner's own story still speaks to them
         TestingLogin::asPlayer($this->browser, $owner);
         $crawler = $this->browser->request('GET', '/en/puzzled/2026');
@@ -202,9 +216,13 @@ final class PuzzledPublicPageTest extends WebTestCase
         self::assertSame(404, $this->guestGet($codeCard), 'The #CODE card of before is no card any more');
         self::assertSame(200, $this->guestGet($nameCard));
 
-        // The story hands out the same new URL, the public page's og card is the named one too
+        // The story hands out the same new URL; the public page's cards are the named ones too
         $crawler = $this->browser->request('GET', '/en/puzzled/2026');
         self::assertSame($nameCard, $crawler->filter('[data-testid="puzzled-share"]')->attr('data-puzzled-share-image-url-value'));
+        $crawler = $this->browser->request('GET', '/en/puzzled/2026/player2');
+        self::assertResponseIsSuccessful();
+        self::assertSame($nameCard, $crawler->filter('[data-testid="puzzled-public-card"] img')->attr('src'));
+        self::assertSame(200, $this->guestGet((string) $crawler->filter('meta[property="og:image"]')->attr('content')));
 
         $answer = $this->switch(false);
         self::assertFalse($answer['open']);

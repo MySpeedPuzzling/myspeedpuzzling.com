@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- The app's privacy manifest (V1-PLAN WP12). The shell itself tracks nothing; what the website collects is declared
-     in App Store Connect (docs/features/mobile-apps/store/privacy-answers.md). Required-reason APIs: only UserDefaults
-     (CA92.1 - InstallationId.swift moves the old push installation id out of the app's own defaults once); Hotwire
-     Native iOS 1.3.1 uses none (checked 2026-12-07). A new one (file timestamps, system boot time, disk space, active
-     keyboards) needs its entry here. -->
+     in App Store Connect (docs/features/mobile-apps/store/privacy-answers.md). Collected by the shell: crash data - crash,
+     app-hang and stuck-screen reports to Sentry (CrashReporting.swift, docs/features/mobile-apps/crash-reporting.md), not
+     linked to the player, not tracking, for app functionality. Required-reason APIs: UserDefaults (CA92.1 -
+     InstallationId.swift moves the old push installation id out of the app's own defaults once; the Sentry SDK keeps its
+     state there too), and, for the Sentry SDK 9.36.1 (linked statically, so its own manifest is not in the app bundle -
+     its entries are repeated here, from Sentry.framework/PrivacyInfo.xcprivacy): system boot time (35F9.1 - time
+     between events) and file timestamps (C617.1 - its own report files). Hotwire Native iOS 1.3.1 uses none (checked
+     2026-12-07). A new one (disk space, active keyboards) needs its entry here. -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
@@ -12,7 +16,20 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeCrashData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
 		<dict>
@@ -21,6 +38,22 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
 			</array>
 		</dict>
 	</array>

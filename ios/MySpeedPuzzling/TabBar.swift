@@ -256,6 +256,27 @@ enum GlassTabBar {
 /// obscured part out, so a page padding with env() gets the home-indicator gap it had before, never the bar twice. The
 /// top inset under the glass top bar likewise (GlassTopBar).
 final class MspWebView: WKWebView {
+    /// WebKit holds its navigation delegate weakly: the proxy in front of Hotwire's lives as long as it is set
+    private var navigationProxy: NavigationDelegateProxy?
+
+    /// Hotwire's delegate behind a proxy that reports the web content process terminating (WebProcessWatch.swift);
+    /// read back, it is Hotwire's own delegate again
+    override var navigationDelegate: WKNavigationDelegate? {
+        get { navigationProxy?.target }
+        set {
+            guard let newValue else {
+                navigationProxy = nil
+                super.navigationDelegate = nil
+                return
+            }
+            let proxy = NavigationDelegateProxy(target: newValue) { webView in
+                CrashReporting.webContentProcessTerminated(url: webView.url)
+            }
+            navigationProxy = proxy
+            super.navigationDelegate = proxy
+        }
+    }
+
     override var safeAreaInsets: UIEdgeInsets {
         var insets = super.safeAreaInsets
         if #available(iOS 26.0, *) {

@@ -8,4 +8,7 @@ MSP_ASSOCIATED_DOMAINS_MODE =
 // Store billing (the store-subscription bridge component): NO builds without it, e.g. the library-only build
 // (docs/features/mobile-apps/store-billing-bridge.md). Override in Local.xcconfig or on the command line.
 MSP_STORE_BILLING = YES
+// Debug builds send no crash reports (CrashReporting.swift). For a test, set the iOS DSN from Release.xcconfig in
+// Local.xcconfig (docs/features/mobile-apps/crash-reporting.md "As built → iOS")
+MSP_SENTRY_DSN =
 #include? "Local.xcconfig"

@@ -112,7 +112,12 @@ guest layer:
 - **Before this change** (most recent first, `HOME_FEED` already 1, earlier days as highlights, group rows inline):
   161 KB, TTFB p50 35 ms, p90 38 ms (the first request 98 ms). The guest's first page held 25 single finish cards and no
   group, so lazy rows could not change it.
-- **After:** filled in after the deploy.
+- **After** (2e24dba5a): 184 KB, TTFB p50 47 ms, p90 61 ms (the first request 101 ms). The page held one lazy group,
+  whose rows (7.3 KB) now come on open in 8 ms. Not one change's effect: 40dbefcd8 (names never cut, icon meta) went
+  live between the two runs and the 24 hours held other cards, so the 12 ms and 23 KB are not this change's cost.
+- **Pages:** the 24 hours were 29 pages (~720 cards) that evening, a next page 100-113 KB; over 30 pages no card twice
+  and every card most recent first; page 30 opened the first earlier day (Tuesday 8 December).
+- A signed-in measurement from Jan's browser is still open (docs/TODO.md).
 
 The sections below describe "Balanced" as it was built and measured on 2026-12-09; they are history now.
 

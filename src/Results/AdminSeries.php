@@ -22,6 +22,8 @@ readonly final class AdminSeries
         public bool $isOnline,
         public null|string $location,
         public null|string $locationCountryCode,
+        // ISO 3166-2 (`US-WI`), US only (docs/features/us-states.md)
+        public null|string $locationState,
         public null|string $logo,
         public null|string $organizationId,
         public null|string $organizationName,
@@ -61,6 +63,7 @@ readonly final class AdminSeries
      *     is_online: bool,
      *     location: null|string,
      *     location_country_code: null|string,
+     *     location_subdivision_code: null|string,
      *     logo: null|string,
      *     organization_id: null|string,
      *     organization_name: null|string,
@@ -94,6 +97,7 @@ readonly final class AdminSeries
             isOnline: $row['is_online'],
             location: $row['location'],
             locationCountryCode: $row['location_country_code'],
+            locationState: $row['location_subdivision_code'],
             logo: $row['logo'],
             organizationId: $row['organization_id'],
             organizationName: $row['organization_name'],
@@ -143,6 +147,7 @@ readonly final class AdminSeries
             'isOnline' => $this->isOnline,
             'location' => $this->location,
             'locationCountryCode' => $this->locationCountryCode,
+            'locationState' => $this->locationState,
             'logo' => $this->logo,
             'organizationId' => $this->organizationId,
             'organization' => $this->organizationId === null ? null : [

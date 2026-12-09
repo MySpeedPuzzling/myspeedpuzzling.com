@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\EventDateShift;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use SpeedPuzzling\Web\Value\UsState;
 
 #[AsMessageHandler]
 readonly final class EditCompetitionHandler
@@ -109,6 +110,7 @@ readonly final class EditCompetitionHandler
             dateTo: $message->dateTo,
             isOnline: $message->isOnline,
         );
+        $competition->changeLocationSubdivision(UsState::fromCode($message->subdivisionCode));
         $competition->changeEligibility($message->eligibility);
         $competition->changeEventTypes($message->eventTypes);
 

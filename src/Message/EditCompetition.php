@@ -30,6 +30,8 @@ readonly final class EditCompetition implements SerializedByLock
         public null|string $resultsLink,
         public null|string $location,
         public null|string $locationCountryCode,
+        // The US state, ISO 3166-2 (docs/features/us-states.md) - no default: an edit without it would clear the state
+        public null|string $subdivisionCode,
         public null|DateTimeImmutable $dateFrom,
         public null|DateTimeImmutable $dateTo,
         public bool $isOnline,

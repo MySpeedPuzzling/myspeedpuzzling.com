@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use SpeedPuzzling\Web\Value\UsState;
 
 #[AsMessageHandler]
 readonly final class EditCompetitionSeriesHandler
@@ -92,6 +93,7 @@ readonly final class EditCompetitionSeriesHandler
             locationCountryCode: $message->locationCountryCode,
             shortcut: $message->shortcut,
         );
+        $series->changeLocationSubdivision(UsState::fromCode($message->subdivisionCode));
         $series->changeEligibilityAndSchedule($message->eligibility, $message->schedule);
         $series->changeEventTypes($message->eventTypes);
 

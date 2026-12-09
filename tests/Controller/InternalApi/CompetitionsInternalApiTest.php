@@ -183,6 +183,38 @@ final class CompetitionsInternalApiTest extends WebTestCase
         self::assertQueuedEmailCount(0);
     }
 
+    /**
+     * docs/features/us-states.md - "WI" or "US-WI", kept by an update without the key, dropped with another country
+     */
+    public function testTheUsStateOfAnEvent(): void
+    {
+        $browser = self::createClient();
+
+        $answer = self::callInternalApi($browser, 'POST', '/internal-api/competitions', [
+            'name' => 'Madison Puzzle Night',
+            'location' => 'Madison, WI',
+            'locationCountryCode' => 'us',
+            'locationState' => 'WI',
+            'dateFrom' => '2026-11-14',
+            'dateTo' => '2026-11-14',
+        ]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('US-WI', $answer['locationState']);
+        $id = $answer['competitionId'];
+        self::assertIsString($id);
+
+        $answer = self::callInternalApi($browser, 'PATCH', '/internal-api/competitions/' . $id, ['name' => 'Madison Puzzle Night II']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('US-WI', $answer['locationState']);
+
+        self::callInternalApi($browser, 'PATCH', '/internal-api/competitions/' . $id, ['locationState' => 'Nowhere']);
+        self::assertResponseStatusCodeSame(400);
+
+        $answer = self::callInternalApi($browser, 'PATCH', '/internal-api/competitions/' . $id, ['locationCountryCode' => 'ca']);
+        self::assertResponseIsSuccessful();
+        self::assertNull($answer['locationState']);
+    }
+
     public function testCreatedCompetitionStaysPendingWithoutApprove(): void
     {
         $browser = self::createClient();

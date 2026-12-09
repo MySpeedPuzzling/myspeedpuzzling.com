@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\FormData\CompetitionFormData;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventType;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * The competition fields of a create / update body, applied onto the web form's data object - so the API validates
@@ -22,6 +23,7 @@ final class CompetitionInput
         'description',
         'location',
         'locationCountryCode',
+        'locationState',
         'dateFrom',
         'dateTo',
         'link',
@@ -85,6 +87,19 @@ final class CompetitionInput
             }
 
             $data->locationCountryCode = $country?->name;
+        }
+
+        // The US state (docs/features/us-states.md): "WI" or "US-WI", kept only with the US as the country; without
+        // the key an update keeps the stored state
+        if ($input->has('locationState')) {
+            $stateCode = $input->string('locationState');
+            $state = UsState::fromCode($stateCode);
+
+            if ($stateCode !== null && $state === null) {
+                $input->addError('locationState', 'must be a US state code, e.g. "WI" or "US-WI".');
+            }
+
+            $data->subdivisionCode = $state?->value;
         }
 
         if ($input->has('dateFrom')) {

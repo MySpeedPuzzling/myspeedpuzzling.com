@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Services\Organizations\CompetitionSubmittedMailer;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationApprovalPolicy;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\String\Slugger\SluggerInterface;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * A series waits for an admin's approval - unless it is created under an approved organization by its team
@@ -124,6 +125,7 @@ readonly final class AddCompetitionSeriesHandler
             $series->markSubmitted($now);
         }
 
+        $series->changeLocationSubdivision(UsState::fromCode($message->subdivisionCode));
         $this->entityManager->persist($series);
         $this->entityManager->flush();
 

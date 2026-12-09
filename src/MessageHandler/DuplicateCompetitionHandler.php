@@ -128,6 +128,7 @@ readonly final class DuplicateCompetitionHandler
             isDraft: true,
             eligibility: $source->eligibility,
         );
+        $copy->changeLocationSubdivision($source->locationState());
         $copy->changeEventTypes($source->eventTypes());
         // Competitor pages & QR (competition toolkit B1) - event settings like the registration ones
         $copy->changeCompetitorPageSettings($source->competitorPageSettings());

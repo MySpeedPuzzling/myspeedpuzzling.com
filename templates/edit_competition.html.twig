@@ -123,8 +123,9 @@
                                 {{ form_widget(form.location) }}
                                 {{ form_errors(form.location) }}
                             </div>
-                            <div data-competition-form-target="typeSelectedFields" data-controller="country-autocomplete">
+                            <div data-competition-form-target="typeSelectedFields" data-controller="country-autocomplete us-state-field" data-action="change->us-state-field#toggle">
                                 {{ form_row(form.locationCountryCode) }}
+                                {{ include('_us_state_row.html.twig', {field: form.subdivisionCode, country: form.locationCountryCode.vars.data}) }}
                             </div>
 
                             {#- "Move the rounds too" (form.moveRoundsWithDate, only while no round has begun): asked once the start date

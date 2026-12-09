@@ -1,0 +1,9 @@
+{#
+    The "State" select of an event form under its country (docs/features/us-states.md) - shown while the country is the
+    US (us_state_field_controller.js on the wrapper that also holds the country select; the server renders it for the
+    saved country and ignores a state sent with another one). Inputs: field (the subdivisionCode form field), country
+    (the lower-case country code the form holds).
+#}
+<div class="us-state-field" {{ stimulus_target('us-state-field', 'state') }}{% if country|default('')|lower != 'us' %} hidden{% endif %}>
+    {{ form_row(field) }}
+</div>

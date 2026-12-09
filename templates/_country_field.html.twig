@@ -21,7 +21,7 @@
     </p>
 </div>
 {%- if state_field is not null %}
-    <div class="us-state-field" {{ stimulus_target('us-state-field', 'state') }}{% if field.vars.value|default('')|lower != 'us' %} hidden{% endif %}>
+    <div class="us-state-field" {{ stimulus_target('us-state-field', 'state') }}{% if field.vars.data|default('')|lower != 'us' %} hidden{% endif %}>
         {{ form_row(state_field) }}
     </div>
 </div>

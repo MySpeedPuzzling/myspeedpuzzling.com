@@ -37,6 +37,8 @@ final class CompetitionFormData
         #[Assert\Length(max: 250)]
         public null|string $location = null,
         public null|string $locationCountryCode = null,
+        // The US state, ISO 3166-2 (docs/features/us-states.md) - asked while the country is the US
+        public null|string $subdivisionCode = null,
         public null|DateTimeImmutable $dateFrom = null,
         public null|DateTimeImmutable $dateTo = null,
         #[Assert\NotNull]
@@ -128,6 +130,7 @@ final class CompetitionFormData
         $data->resultsLink = $competition->resultsLink;
         $data->location = $competition->location;
         $data->locationCountryCode = $competition->locationCountryCode;
+        $data->subdivisionCode = $competition->locationState()?->value;
         $data->dateFrom = $competition->dateFrom;
         $data->dateTo = $competition->dateTo;
         $data->isOnline = $competition->isOnline;

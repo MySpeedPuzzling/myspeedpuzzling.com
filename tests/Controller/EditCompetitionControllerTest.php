@@ -63,6 +63,35 @@ final class EditCompetitionControllerTest extends WebTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    /**
+     * docs/features/us-states.md - the State select is rendered hidden for a non-US country and saved with the US
+     */
+    public function testTheUsStateIsAskedWithTheUsAndSaved(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_UNAPPROVED);
+        $this->assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('.us-state-field[hidden] select[name="competition_form[subdivisionCode]"]'));
+        // The country options are indexes, each carrying its code
+        $us = $crawler->filter('select[name="competition_form[locationCountryCode]"] option[data-country-code="us"]')->first()->attr('value');
+
+        $browser->submitForm('Save Changes', [
+            'competition_form[location]' => 'Madison, WI',
+            'competition_form[locationCountryCode]' => (string) $us,
+            'competition_form[subdivisionCode]' => 'US-WI',
+        ]);
+        $this->assertResponseRedirects();
+
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertSame('US-WI', $connection->fetchOne('SELECT location_subdivision_code FROM competition WHERE id = :id', ['id' => CompetitionFixture::COMPETITION_UNAPPROVED]));
+
+        $crawler = $browser->request('GET', '/en/edit-event/' . CompetitionFixture::COMPETITION_UNAPPROVED);
+        self::assertCount(0, $crawler->filter('.us-state-field[hidden]'));
+        self::assertSame('US-WI', $crawler->filter('select[name="competition_form[subdivisionCode]"] option[selected]')->attr('value'));
+    }
+
     public function testMaintainerCanSubmitWithoutMaintainers(): void
     {
         $browser = self::createClient();

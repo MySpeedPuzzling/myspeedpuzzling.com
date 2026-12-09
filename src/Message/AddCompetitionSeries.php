@@ -37,6 +37,8 @@ readonly final class AddCompetitionSeries
         public bool $isDraft = false,
         // The e-mail asking an admin to review the new series - pointless when an admin creates it
         public bool $notifyAdmin = true,
+        // The US state, ISO 3166-2 (docs/features/us-states.md) - kept only with the US as the country
+        public null|string $subdivisionCode = null,
     ) {
     }
 }

@@ -9,6 +9,8 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ComputePlayerYearRecap;
 use SpeedPuzzling\Web\Message\ComputeYearRecapCommunity;
 use SpeedPuzzling\Web\Query\GetYearRecap;
+use SpeedPuzzling\Web\Results\Puzzled\RecapColourChip;
+use SpeedPuzzling\Web\Results\Puzzled\RecapColourTile;
 use SpeedPuzzling\Web\Results\Puzzled\RecapEvent;
 use SpeedPuzzling\Web\Results\Puzzled\RecapPuzzle;
 use SpeedPuzzling\Web\Results\Puzzled\YearRecap;
@@ -236,6 +238,35 @@ final class GetYearRecapTest extends KernelTestCase
 
         self::assertNull($recap->streak);
         self::assertNull($recap->percentile);
+    }
+
+    /**
+     * The colour mosaic's tiles are resolved when read: a puzzle whose picture or whole puzzle went secret after the
+     * recap was computed leaves the mosaic entirely - not even its colour stays
+     */
+    public function testTheColourMosaicLeavesOutWhatWentSecretSinceTheRecap(): void
+    {
+        $playerId = YearRecapSeeding::player($this->database, 'recapmosaic');
+
+        foreach ([PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02, PuzzleFixture::PUZZLE_500_03] as $k => $puzzleId) {
+            YearRecapSeeding::result($this->database, $playerId, $puzzleId, sprintf('2023-06-0%d 10:00:00', $k + 1));
+            YearRecapSeeding::colours($this->database, $puzzleId, [['hex' => '#3366cc', 'share' => 0.7, 'family' => 'blue']], ['blue' => 0.7]);
+        }
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ComputePlayerYearRecap($playerId, self::YEAR));
+        $before = self::getContainer()->get(GetYearRecap::class)->forOwner($playerId, self::YEAR)?->colours;
+        self::assertNotNull($before);
+        self::assertSame([PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02, PuzzleFixture::PUZZLE_500_03], array_map(static fn (RecapColourTile $tile): string => $tile->puzzleId, $before->tiles));
+        self::assertSame('blue', $before->chips[0]->family ?? null);
+        self::assertSame(RecapColourChip::SWATCHES['blue'], $before->chips[0]->swatch());
+
+        // Not recomputed: the stored payload still names both
+        $this->database->executeStatement("UPDATE puzzle SET hide_image_until = '2099-01-01' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_500_02]);
+        $this->database->executeStatement("UPDATE puzzle SET hide_until = '2099-01-01' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_500_03]);
+
+        $after = self::getContainer()->get(GetYearRecap::class)->forOwner($playerId, self::YEAR)?->colours;
+        self::assertNotNull($after);
+        self::assertSame([PuzzleFixture::PUZZLE_500_01], array_map(static fn (RecapColourTile $tile): string => $tile->puzzleId, $after->tiles));
     }
 
     /**

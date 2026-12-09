@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Services\Puzzled;
+
+use Imagick;
+use ImagickPixel;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use SpeedPuzzling\Web\Services\Puzzled\JigsawGeometry;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledMosaicRenderer;
+
+/**
+ * The colour mosaic (docs/features/puzzled-2026.md "Colours"): every cover a tile inside one big piece - the tile size
+ * follows the count, so a cover is never repeated and the piece is full; the hue runs across, lightness down.
+ */
+final class PuzzledMosaicRendererTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function counts(): iterable
+    {
+        foreach ([1, 2, 5, 12, 37, 78, 150, 333, 600] as $count) {
+            yield $count . ' covers' => [$count];
+        }
+    }
+
+    #[DataProvider('counts')]
+    public function testEveryCoverHasItsOwnCellInsideThePiece(int $count): void
+    {
+        $layout = (new PuzzledMosaicRenderer(new JigsawGeometry()))->layout($count);
+
+        self::assertCount($count, $layout['cells']);
+        self::assertGreaterThan(0, $layout['tileWidth']);
+
+        $positions = array_map(static fn (array $cell): string => round($cell['x'], 2) . ':' . round($cell['y'], 2), $layout['cells']);
+        self::assertSame($positions, array_values(array_unique($positions)), 'two tiles in one cell');
+
+        foreach ($layout['cells'] as $cell) {
+            self::assertGreaterThan(-$layout['tileWidth'], $cell['x']);
+            self::assertLessThan(PuzzledMosaicRenderer::SIZE, $cell['x']);
+            self::assertGreaterThan(-$layout['tileHeight'], $cell['y']);
+            self::assertLessThan(PuzzledMosaicRenderer::SIZE, $cell['y']);
+        }
+
+        // Few covers are big tiles, many are small ones - never a tile smaller than a recognisable thumbnail
+        self::assertGreaterThanOrEqual(36, min($layout['tileWidth'], $layout['tileHeight']));
+    }
+
+    public function testFewerCoversAreBiggerTiles(): void
+    {
+        $renderer = new PuzzledMosaicRenderer(new JigsawGeometry());
+
+        self::assertGreaterThan($renderer->layout(100)['tileWidth'], $renderer->layout(20)['tileWidth']);
+    }
+
+    public function testColumnsTakeTheHueOrderAndRunLightToDark(): void
+    {
+        $cells = [
+            ['x' => 0.0, 'y' => 0.0, 'column' => 0],
+            ['x' => 0.0, 'y' => 10.0, 'column' => 0],
+            ['x' => 10.0, 'y' => 0.0, 'column' => 1],
+            ['x' => 10.0, 'y' => 10.0, 'column' => 1],
+        ];
+        $tiles = [
+            ['image' => null, 'hex' => '#550000'],
+            ['image' => null, 'hex' => '#ff8888'],
+            ['image' => null, 'hex' => '#000055'],
+            ['image' => null, 'hex' => '#8888ff'],
+        ];
+
+        $assigned = array_map(static fn (array $pair): string => $pair[0]['column'] . '@' . $pair[0]['y'] . '=' . $pair[1]['hex'], PuzzledMosaicRenderer::assign($cells, $tiles));
+
+        self::assertSame(['0@0=#ff8888', '0@10=#550000', '1@0=#8888ff', '1@10=#000055'], $assigned);
+    }
+
+    public function testItDrawsATransparentWebpWithAColourTileForAnUnreadableCover(): void
+    {
+        $cover = new Imagick();
+        $cover->newImage(60, 40, new ImagickPixel('#3e7bf6'));
+        $cover->setImageFormat('png');
+
+        $bytes = (new PuzzledMosaicRenderer(new JigsawGeometry()))->draw([
+            ['bytes' => $cover->getImageBlob(), 'hex' => null],
+            ['bytes' => 'not a picture', 'hex' => '#e5484d'],
+            ['bytes' => null, 'hex' => '#30a46c'],
+        ]);
+
+        $image = new Imagick();
+        $image->readImageBlob($bytes);
+        self::assertSame('WEBP', $image->getImageFormat());
+        self::assertSame(PuzzledMosaicRenderer::SIZE, $image->getImageWidth());
+        self::assertSame(PuzzledMosaicRenderer::SIZE, $image->getImageHeight());
+        // Outside the piece: transparent
+        self::assertLessThan(0.05, $image->getImagePixelColor(2, 2)->getColorValue(Imagick::COLOR_ALPHA));
+    }
+}

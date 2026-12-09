@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Services\ActivityCalendarStreakCalculator;
 use SpeedPuzzling\Web\Services\Puzzled\RecapFacts;
 use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\Puzzled\MosaicOrder;
 use SpeedPuzzling\Web\Value\PuzzledTier;
 
 /**
@@ -38,6 +39,9 @@ readonly final class GetYearRecapFacts
     private const int THEMES = 6;
     private const int SPEED_PIECES = 500;
     private const int COLOUR_CHIPS = 3;
+
+    /** At most this many puzzles of a year are kept for the colour mosaic (it draws at most MosaicOrder::MAX_TILES) */
+    private const int MOSAIC_STORED = 1200;
 
     /** Palette families that are no colour of a stripe (puzzle-vision `colors`: family()) */
     private const array NOT_A_COLOUR = ['grey', 'black', 'white'];
@@ -364,12 +368,17 @@ SQL;
     }
 
     /**
-     * One stripe per solve in date order: the largest palette colour (not grey, black or white) of the puzzle's `colors`
-     * analysis; a solve without one - or of a puzzle whose picture is still secret - has no stripe. Plus each colour
-     * family's share of the analysed solves, and the three families with the most stripes as chips.
+     * The year in colour, from the puzzles' `colors` analyses (a puzzle whose picture is still secret has none here):
+     *
+     * - `puzzles`: every distinct puzzle of the year whose picture is not secret, in the order first solved, with its
+     *   mean colour when analysed (`hex`; mainOf()) - the colour slide's mosaic (MosaicOrder sorts and samples it when
+     *   drawn; GetYearRecap leaves out what is secret by then); at most MOSAIC_STORED, taken evenly;
+     * - `families`: each colour family's share of the analysed solves (a puzzle solved three times counts three times);
+     * - `chips`: the three families that are the main colour (stripeOf(): the largest real colour, not grey, black or
+     *   white) of the most solves.
      *
      * @param non-empty-list<RecapRow> $solves
-     * @return null|array{stripes: list<string>, families: array<string, float>, chips: list<array{family: string, hex: string, stripes: int}>}
+     * @return null|array{puzzles?: list<array{puzzleId: string, hex?: string}>, families?: array<string, float>, chips?: list<array{family: string, hex: string, stripes: int}>}
      */
     private function colours(array $solves): null|array
     {
@@ -390,9 +399,18 @@ SQL;
 
         /** @var array<string, array{hex: string, family: string, families: array<string, float>}> $byPuzzle */
         $byPuzzle = [];
+        /** @var array<string, string> $mainColours */
+        $mainColours = [];
 
         foreach ($analyses as $analysis) {
-            $stripe = $this->stripeOf(json_decode($analysis['palette'] ?? 'null', true));
+            $palette = json_decode($analysis['palette'] ?? 'null', true);
+            $main = $this->mainOf($palette);
+
+            if ($main !== null) {
+                $mainColours[$analysis['puzzle_id']] = $main;
+            }
+
+            $stripe = $this->stripeOf($palette);
 
             if ($stripe === null) {
                 continue;
@@ -410,7 +428,14 @@ SQL;
             $byPuzzle[$analysis['puzzle_id']] = $stripe + ['families' => $families];
         }
 
-        $stripes = [];
+        $puzzles = [];
+
+        foreach (MosaicOrder::sample($puzzleIds, self::MOSAIC_STORED) as $puzzleId) {
+            $puzzleId = (string) $puzzleId;
+            $puzzles[] = isset($mainColours[$puzzleId]) ? ['puzzleId' => $puzzleId, 'hex' => $mainColours[$puzzleId]] : ['puzzleId' => $puzzleId];
+        }
+
+        $analysed = 0;
         /** @var array<string, float> $familyTotals */
         $familyTotals = [];
         /** @var array<string, array<string, int>> $hexesByFamily */
@@ -423,7 +448,7 @@ SQL;
                 continue;
             }
 
-            $stripes[] = $analysis['hex'];
+            $analysed++;
             $hexesByFamily[$analysis['family']][$analysis['hex']] = ($hexesByFamily[$analysis['family']][$analysis['hex']] ?? 0) + 1;
 
             foreach ($analysis['families'] as $family => $share) {
@@ -431,11 +456,11 @@ SQL;
             }
         }
 
-        if ($stripes === []) {
-            return null;
+        if ($analysed === 0) {
+            return ['puzzles' => $puzzles];
         }
 
-        $families = array_map(static fn (float $total): float => round($total / count($stripes), 4), $familyTotals);
+        $families = array_map(static fn (float $total): float => round($total / $analysed, 4), $familyTotals);
         arsort($families);
 
         $chips = [];
@@ -448,10 +473,29 @@ SQL;
         usort($chips, static fn (array $a, array $b): int => [$b['stripes'], $a['family']] <=> [$a['stripes'], $b['family']]);
 
         return [
-            'stripes' => $stripes,
+            'puzzles' => $puzzles,
             'families' => $families,
             'chips' => array_slice($chips, 0, self::COLOUR_CHIPS),
         ];
+    }
+
+    /**
+     * The colour a puzzle is sorted by in the mosaic: the mean of its palette (MosaicOrder::mean())
+     */
+    private function mainOf(mixed $palette): null|string
+    {
+        $colours = [];
+
+        foreach (is_array($palette) ? $palette : [] as $entry) {
+            $hex = is_array($entry) ? ($entry['hex'] ?? null) : null;
+            $share = is_array($entry) ? ($entry['share'] ?? null) : null;
+
+            if (is_string($hex) && (is_float($share) || is_int($share))) {
+                $colours[] = [strtolower($hex), (float) $share];
+            }
+        }
+
+        return MosaicOrder::mean($colours);
     }
 
     /**

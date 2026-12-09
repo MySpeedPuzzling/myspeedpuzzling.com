@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledStoryAvailability;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledFeature;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledMosaic;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\Puzzled\StoryPlan;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -53,6 +54,7 @@ final class PuzzledStoryController extends AbstractController
         readonly private PuzzledStoryAvailability $puzzledStoryAvailability,
         readonly private GetYearRecap $getYearRecap,
         readonly private NameTagQrCode $qrCode,
+        readonly private PuzzledMosaic $puzzledMosaic,
     ) {
     }
 
@@ -132,6 +134,10 @@ final class PuzzledStoryController extends AbstractController
             'plan' => StoryPlan::of($recap),
             'year' => self::YEAR,
             'phoneQr' => $phoneQr,
+            // The colour slide's picture (PuzzledMosaic) - the owner's own story and an admin's preview alike
+            'mosaicUrl' => $recap?->colours !== null && $recap->colours->tiles !== []
+                ? $this->generateUrl('puzzled_mosaic', ['playerId' => $owner->playerId, 'version' => $this->puzzledMosaic->versionOf($owner->playerId, $recap->colours)])
+                : null,
         ]);
         $response->headers->set('X-Robots-Tag', 'noindex');
         $response->headers->set('Cache-Control', 'private, no-store');

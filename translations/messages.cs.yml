@@ -18942,7 +18942,7 @@ puzzled:
             three: "%first%, %second% a %third%"
             two: "%first% a %second%"
             chip: "%colour% %share% %"
-            note: "Jeden proužek za každé puzzle, leden vlevo."
+            caption: "Všechna tvoje letošní puzzle, seřazená podle barev."
             family:
                 red: "červená"
                 orange: "oranžová"

@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\TestDouble;
+
+use Imagick;
+use ImagickPixel;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\ResponseInterface;
+
+/**
+ * Test replacement for PuzzledMosaic's HTTP client (the internal image proxy's thumbnails): every cover asked for is a
+ * small orange PNG, a path containing MISSING is a 404. Records the requested URLs. Static, like the other HTTP mocks -
+ * the test browser reboots the kernel.
+ */
+final class PuzzledMosaicHttpMock
+{
+    public const string MISSING = 'missing-on-proxy';
+
+    /** @var list<string> */
+    private static array $urls = [];
+
+    public static function client(): MockHttpClient
+    {
+        return new MockHttpClient(static function (string $method, string $url): ResponseInterface {
+            self::$urls[] = $url;
+
+            if (str_contains($url, self::MISSING)) {
+                return new MockResponse('', ['http_code' => 404]);
+            }
+
+            return new MockResponse(self::png(), ['http_code' => 200, 'response_headers' => ['Content-Type' => 'image/png']]);
+        });
+    }
+
+    public static function png(string $colour = '#f76b15'): string
+    {
+        $image = new Imagick();
+        $image->newImage(40, 30, new ImagickPixel($colour));
+        $image->setImageFormat('png');
+        $bytes = $image->getImageBlob();
+        $image->clear();
+
+        return $bytes;
+    }
+
+    public static function reset(): void
+    {
+        self::$urls = [];
+    }
+
+    /**
+     * @phpstan-impure
+     *
+     * @return list<string>
+     */
+    public static function urls(): array
+    {
+        return self::$urls;
+    }
+}

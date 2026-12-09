@@ -193,6 +193,13 @@ return static function (ContainerConfigurator $configurator): void {
         ->arg('$httpClient', service('finished_photo.test_http_client'))
         ->arg('$nginxProxyInternalUrl', '%nginxProxyInternalUrl%');
 
+    // The Puzzled colour mosaic's covers (PuzzledMosaic, the internal image proxy's thumbnails) never leave the process
+    $services->set('puzzled_mosaic.test_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
+        ->factory([\SpeedPuzzling\Web\Tests\TestDouble\PuzzledMosaicHttpMock::class, 'client']);
+    $services->set(\SpeedPuzzling\Web\Services\Puzzled\PuzzledMosaic::class)
+        ->arg('$httpClient', service('puzzled_mosaic.test_http_client'))
+        ->arg('$nginxProxyInternalUrl', '%nginxProxyInternalUrl%');
+
     // Google Sheets' export for the data import never leaves the process: the test says what Google answers, hop by
     // hop, and what every host resolves to (static, like the SNS mock)
     $services->set('data_import.google_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)

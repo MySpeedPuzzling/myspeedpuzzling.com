@@ -10,7 +10,8 @@
    partial `slides/_<name>.html.twig`. The background colour is set before first paint (inline style) - no white flash,
    in the apps neither. "Puzzled 2026" is the brand name in every locale - never a translation key.
 
-   Variables: owner (PlayerProfile), isAdminPreview, recap (null|YearRecap), plan (StoryPlan), year, phoneQr (null|svg). #}
+   Variables: owner (PlayerProfile), isAdminPreview, recap (null|YearRecap), plan (StoryPlan), year, phoneQr (null|svg),
+   mosaicUrl (null|string - the colour slide's picture, puzzled_mosaic). #}
 {%- set name = player_display_name(owner.playerName, owner.code) -%}
 {#- The share slide ends on the Dark style's navy with its soft glows (.pz-wash--glow, like the intro): white texts,
     chips and buttons keep 4.5:1 there - on the coral gradient they reached 2.9:1 -#}
@@ -20,7 +21,7 @@
     single: {a: '#ffd36e', b: '#ff9f5a', g1: '#ffc857', g2: '#ff9f5a', ink: true},
     hours: {a: '#1b2033', b: '#3a2f6b', g1: '#3a2f6b', g2: '#ffc857'},
     calendar: {a: '#fe696a', b: '#c63a63', g1: '#fe696a', g2: '#ffc857'},
-    colours: {a: '#17171f', b: '#26232f', g1: recap.colours.chips[0].hex ?? '#d5814c', g2: recap.colours.chips[1].hex ?? '#478cc2'},
+    colours: {a: '#14161f', b: '#1d1b29', g1: recap.colours.chips[0] is defined ? recap.colours.chips[0].swatch : '#f76b15', g2: recap.colours.chips[1] is defined ? recap.colours.chips[1].swatch : '#3e7bf6'},
     first_last: {a: '#4e54c8', b: '#2b2f7a', g1: '#4e54c8', g2: '#e8455f'},
     biggest: {a: '#2b1d4f', b: '#120d26', g1: '#2b1d4f', g2: '#ffc857'},
     speed: {a: '#ff8a5b', b: '#fe696a', g1: '#ff8a5b', g2: '#4e54c8'},

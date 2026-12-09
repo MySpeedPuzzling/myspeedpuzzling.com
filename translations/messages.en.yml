@@ -19210,7 +19210,7 @@ puzzled:
             three: "%first%, %second% and %third%"
             two: "%first% and %second%"
             chip: "%colour% %share%%"
-            note: "One stripe per puzzle, January on the left."
+            caption: "Every puzzle of your year, sorted by colour."
             family:
                 red: "red"
                 orange: "orange"

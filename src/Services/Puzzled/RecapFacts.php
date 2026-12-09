@@ -12,5 +12,5 @@ namespace SpeedPuzzling\Web\Services\Puzzled;
  */
 final class RecapFacts
 {
-    public const int VERSION = 3;
+    public const int VERSION = 4;
 }

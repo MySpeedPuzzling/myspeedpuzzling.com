@@ -58,6 +58,19 @@ readonly final class PuzzledFeature
     }
 
     /**
+     * The colour slide's mosaic of an owner's year (puzzled_mosaic): asked by the story page itself, with the session -
+     * the owner's own story (the same rule as isVisibleTo()), or an admin, whose `?as=` preview shows the mosaic too
+     */
+    public function isMosaicServedTo(null|PlayerProfile $viewer, string $ownerId): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        return $this->puzzled2026 && $viewer !== null && strtolower($viewer->playerId) === strtolower($ownerId);
+    }
+
+    /**
      * The opt-in public page of a player (and its cards): while the flag is on, or to an admin. Whether the owner
      * opted in and whether their profile allows it is the page's own check on top.
      */

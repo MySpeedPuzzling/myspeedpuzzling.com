@@ -458,7 +458,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
 
         /** @var Connection $database */
         $database = self::getContainer()->get(Connection::class);
-        self::assertSame(0, (int) $database->fetchOne('SELECT COUNT(*) FROM puzzle_solving_time WHERE id = :id', ['id' => $removedId]));
+        self::assertFalse($database->fetchOne('SELECT id FROM puzzle_solving_time WHERE id = :id', ['id' => $removedId]));
         self::insertAutoRemoval($database, $removedId, PuzzleSolvingTimeFixture::TIME_42);
 
         $browser->request('GET', '/en/time-added/' . $removedId . '/prediction');

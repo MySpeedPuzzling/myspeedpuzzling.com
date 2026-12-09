@@ -1363,6 +1363,27 @@ $hf-card-radius: .875rem;
     color: $gray-900;
 }
 
+// "↑ N new": the cards it put on top fade from the primary tint to the card's white (1.5 s) - no new colours; under
+// reduced motion the tint stays still until the class leaves (home_feed_controller.js putOnTop())
+@keyframes hf-card-new {
+    from {
+        background-color: rgba($primary, .12);
+    }
+
+    to {
+        background-color: $white;
+    }
+}
+
+.hf-card.hf-card-new {
+    animation: hf-card-new 1.5s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        background-color: rgba($primary, .12);
+    }
+}
+
 // --- Loading -----------------------------------------------------------------------------------------------------------
 
 .hf-next {

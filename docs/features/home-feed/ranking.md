@@ -90,10 +90,19 @@ PHP only, no SQL and no clock: the same rows and context always give the same pl
   read with); the page's rows are read live. Nothing else is cached for a signed-in viewer (decision 7).
 - **The caught-up marker** sits between the two parts (`placeSeenMarker()` finds the first card of the seen part);
   "Nothing new since your last visit" is decided on the window's rows, as before.
-- **"↑ N new"** (`newerPage()`): the rows written after the top mark, planned on their own (one part, every block) and
-  put on top by `home_feed_controller.js` (prepend) - the list below keeps its DOM. Every counted row is in the block
-  exactly once: a card, its block's group or its own "N more". Card ids are the first row's feed_event id
+- **"↑ N new"** (`newerPage()`; Jan 2026-12-09: "I clicked and nothing displayed because the algorithm put it under the
+  post that was on 1st position"): the rows written after the top mark, planned on their own (one part, every block)
+  and put **on the very top** by `home_feed_controller.js` (`putOnTop()`: prepend, above everything on screen whatever
+  their score or lift), each tinted 1.5 s (`.hf-card-new`, the primary tint fading to white; still under reduced
+  motion), then a scroll to the top (instant under reduced motion). The list below never reorders; a reload ranks
+  everything again. Every counted row is in the block exactly once: a card, its block's group or its own "N more".
+  **A session that grew:** when the new finishes of a followed player (or the viewer) continue a session already on
+  screen (gaps under 45 min) and make it 3+, the block holds one busy card of the whole session, and the cards it
+  replaces leave the list (`FeedPage::$replaces` → header `X-Feed-Replaces`: `feed-card-<id>` / `feed-busy-<id>` of the
+  old rows) - never the same finish twice (`mergeGrownSessions()`, one statement more on a tap). A leftover busy player
+  in "N more" is not merged. Card ids are the first row's feed_event id
   (`feed-card-` / `feed-busy-` / `feed-group-` / `feed-more-`), unique because every row is in one card.
+  Pinned by `HomeFeedNewItemsScriptTest` (jsdom, the real controller) and `HomeFeedRankingTest`.
 - **Cards:** `FeedCard::$extra['viewer_seconds']` on a finish card of somebody else on a puzzle the viewer has a solo
   time on → "You: 41:12" (`home_feed.fact.your_time`, `home_feed_delta()`); `FeedFacts::$firstResult` on a public
   actor → "New puzzler · first puzzle logged" (`home_feed.fact.first_result`); a group's time span is its 2-hour block

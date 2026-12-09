@@ -108,6 +108,79 @@ final class HomeFeedRankingTest extends WebTestCase
         TestingViewer::signOut($container);
     }
 
+    public function testNewItemsGoOnTopEvenWhenAnOlderFollowedCardHasABiggerLift(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        /** @var list<string> $puzzles */
+        $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle ORDER BY id LIMIT 3');
+        $database->executeStatement('UPDATE player SET favorite_players = :ids WHERE id = :id', ['ids' => json_encode([PlayerFixture::PLAYER_ADMIN]), 'id' => self::VIEWER]);
+
+        // A followed player's finish 50 minutes ago rises above newer cards (lift 2 h): the list's first card
+        self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzles[0], 2000, 50);
+        self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_STRIPE, $puzzles[1], 2100, 40);
+        self::backfillHomeFeed($container);
+        TestingViewer::signIn($container, self::VIEWER);
+        $viewer = $container->get(GetPlayerProfile::class)->byId(self::VIEWER);
+        $reader = $container->get(HomeFeedReader::class);
+        $first = $reader->page($viewer, FeedChip::All, null, new FeedPreferences(), null);
+        self::assertNotNull($first->topCursor);
+        self::assertSame(FeedCard::REASON_FOLLOWED, $first->cards[0]->reason, 'The followed card is the list\'s top');
+
+        // Somebody's plain finish arrives (written after the read, a moment between the two)
+        $new = self::insertFeedTime($container, PlayerFixture::PLAYER_WITH_STRIPE, $puzzles[2], 2200, 45);
+        self::backfillHomeFeed($container);
+        /** @var string $newEvent */
+        $newEvent = $database->fetchOne('SELECT id FROM feed_event WHERE solving_time_id = :id', ['id' => $new]);
+
+        // "↑ N new" brings it alone - the controller puts it above everything; nothing of the list is in it
+        $block = $reader->newerPage($viewer, FeedChip::All, $first->topCursor, new FeedPreferences());
+        self::assertSame([$newEvent], self::rowIds($block));
+        self::assertSame([], $block->replaces);
+
+        TestingViewer::signOut($container);
+    }
+
+    public function testAFollowedSessionThatGrewIsOneCardOnTopAndLeavesTheList(): void
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        /** @var list<string> $puzzles */
+        $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle ORDER BY id LIMIT 3');
+        $database->executeStatement('UPDATE player SET favorite_players = :ids WHERE id = :id', ['ids' => json_encode([PlayerFixture::PLAYER_ADMIN]), 'id' => self::VIEWER]);
+
+        // Two finishes 20 minutes apart: two cards of their own on the list
+        $older = self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzles[0], 2000, 40);
+        $newer = self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzles[1], 2100, 20);
+        self::backfillHomeFeed($container);
+        TestingViewer::signIn($container, self::VIEWER);
+        $viewer = $container->get(GetPlayerProfile::class)->byId(self::VIEWER);
+        $reader = $container->get(HomeFeedReader::class);
+        $first = $reader->page($viewer, FeedChip::All, null, new FeedPreferences(), null);
+        self::assertNotNull($first->topCursor);
+        /** @var array<string, string> $events */
+        $events = $database->fetchAllKeyValue('SELECT solving_time_id, id FROM feed_event WHERE solving_time_id IN (:a, :b)', ['a' => $older, 'b' => $newer]);
+        $onScreen = array_map(static fn (FeedCard $card): string => $card->domId, $first->cards);
+        self::assertContains('feed-card-' . $events[$older], $onScreen);
+        self::assertContains('feed-card-' . $events[$newer], $onScreen);
+
+        // A third, 5 minutes ago: the session is a busy card of all three, on top, and the two cards leave the list
+        $third = self::insertFeedTime($container, PlayerFixture::PLAYER_ADMIN, $puzzles[2], 2200, 5);
+        self::backfillHomeFeed($container);
+        $block = $reader->newerPage($viewer, FeedChip::All, $first->topCursor, new FeedPreferences());
+
+        self::assertSame(FeedCard::BUSY, $block->cards[0]->type);
+        self::assertCount(3, $block->cards[0]->rows);
+        self::assertCount(3, self::rowIds($block), 'Every finish once');
+        self::assertContains('feed-card-' . $events[$older], $block->replaces);
+        self::assertContains('feed-card-' . $events[$newer], $block->replaces);
+        self::assertNotEmpty($third);
+
+        TestingViewer::signOut($container);
+    }
+
     public function testYourOwnTimeAndANewPuzzlerOnTheCards(): void
     {
         $browser = self::createClient();

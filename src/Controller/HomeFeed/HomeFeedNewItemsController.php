@@ -57,6 +57,11 @@ final class HomeFeedNewItemsController extends AbstractController
             $response->headers->set('X-Feed-Top', $page->topCursor->toString());
         }
 
+        // Cards on screen a merged card replaces (a followed player's session that grew): the controller removes them
+        if ($page->replaces !== []) {
+            $response->headers->set('X-Feed-Replaces', implode(' ', $page->replaces));
+        }
+
         return $response;
     }
 }

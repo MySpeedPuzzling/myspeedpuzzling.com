@@ -13,6 +13,7 @@ readonly final class FeedPage
 {
     /**
      * @param list<FeedCard> $cards
+     * @param list<string> $replaces
      */
     public function __construct(
         public array $cards,
@@ -27,6 +28,9 @@ readonly final class FeedPage
         // The first All page of a signed-in viewer seen within the day, and nothing in it came after their seen mark
         // except their own rows: "Nothing new since your last visit" instead of the "Since" line, and no marker
         public bool $nothingNew = false,
+        // "↑ N new": card ids already on screen that a card of this block replaces (a followed player's session that
+        // grew - the merged card goes on top, the old one leaves; docs/features/home-feed/ranking.md)
+        public array $replaces = [],
     ) {
     }
 }

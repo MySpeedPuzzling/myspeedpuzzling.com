@@ -81,7 +81,8 @@ behaviour changes.
   never puts a marker under the cards it brings). The seen beacon goes after 2 s with the top in view (and on leaving if
   the top moved). "↑ N new"
   counts rows written after the read mark (uuid7 in the top cursor), never by moment; a tap plans only those rows and
-  prepends them as a block of their own (the list below never changes). A guest's window rows: 30 s
+  puts them on the very top (above any lifted card), tinted 1.5 s; the list below never reorders; a followed session
+  that grew to 3+ comes as one merged busy card and its old cards leave (`X-Feed-Replaces`). A guest's window rows: 30 s
   `HomeFeedGuestCache`. Beat your time (`GetBeatYourTime`, overtakes only, solo, 7 days, ≤ 3 + "N more", driven from
   the results tracked in 7 days - `GetBeatYourTimeTest` pins parity) on the first All page. Cards: "You: 41:12"
   (`extra.viewer_seconds`), "New puzzler · first puzzle logged". Counters `feed_daily_stats` (no player id; Redis

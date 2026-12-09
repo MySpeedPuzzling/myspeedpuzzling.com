@@ -23,6 +23,7 @@ const IDLE_STOP_MS = 30 * 60 * 1000;
 const SLOW_MS = 300;
 const SEEN_MIN_VISIBLE_MS = 2000;
 const TOAST_MS = 10000;
+const NEW_HIGHLIGHT_MS = 1600;
 
 export default class extends Controller {
     static targets = ['list', 'next', 'pill', 'pillText', 'nothingNew'];
@@ -386,8 +387,10 @@ export default class extends Controller {
         }
 
         try {
-            // The player asked for the new cards: they come as a block of their own on top (planned on their own -
-            // docs/features/home-feed/ranking.md); the list below keeps every card where it was
+            // The player asked for the new cards: they go on the very top, above everything on screen, whatever their
+            // score or lift (Jan 2026-12-09: a followed card above them hid them) - planned on their own server-side
+            // (docs/features/home-feed/ranking.md). The list below never reorders; a session on screen that grew is
+            // replaced by its merged card on top (X-Feed-Replaces), never shown twice. A reload ranks everything again.
             const url = new URL(this.newUrlValue, window.location.origin);
             const chip = this.chip;
             url.searchParams.set('after', this.top);
@@ -399,8 +402,7 @@ export default class extends Controller {
                 const top = response.headers.get('X-Feed-Top');
 
                 if (html.trim() !== '') {
-                    this.listTarget.prepend(document.createRange().createContextualFragment(html));
-                    this.numberArticles();
+                    this.putOnTop(html, (response.headers.get('X-Feed-Replaces') ?? '').split(' ').filter((id) => id !== ''));
                 }
 
                 if (top) {
@@ -416,8 +418,25 @@ export default class extends Controller {
         } finally {
             this.hidePill();
             const top = this.element.getBoundingClientRect().top + window.scrollY - this.headerHeight();
-            window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+            window.scrollTo({ top: Math.max(0, top), behavior: this.reducedMotion() ? 'instant' : 'smooth' });
         }
+    }
+
+    // The new cards above everything, each briefly tinted (a 1.5 s fade of the primary tint, _home-feed.scss)
+    putOnTop(html, replaces) {
+        replaces.forEach((id) => this.listTarget.querySelector(`#${CSS.escape(id)}`)?.remove());
+        const fragment = document.createRange().createContextualFragment(html);
+        const added = [...fragment.children].filter((element) => element.matches('article.hf-card'));
+        this.listTarget.prepend(fragment);
+        added.forEach((element) => {
+            element.classList.add('hf-card-new');
+            window.setTimeout(() => element.classList.remove('hf-card-new'), NEW_HIGHLIGHT_MS);
+        });
+        this.numberArticles();
+    }
+
+    reducedMotion() {
+        return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
     }
 
     // --- Seen beacon (D20) -----------------------------------------------------------------------------------------

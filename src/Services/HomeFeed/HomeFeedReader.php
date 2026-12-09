@@ -126,9 +126,136 @@ readonly final class HomeFeedReader
         $query = self::withMark($this->newerQuery($viewer, $chip, $preferences, $after, self::WINDOW_ROWS), $mark);
         $candidates = $this->getHomeFeedRows->candidates($query, firstPage: false)['rows'];
         $context = $this->planContext($viewer, $preferences, $followedIds, null);
-        $cards = $this->hydrate($this->planner->plan($candidates, $context)->all(), $query, null, $context);
+        $planned = $this->planner->plan($candidates, $context)->all();
+        $merged = $this->mergeGrownSessions($planned, $candidates, $context, $viewer, $preferences, $after, $mark);
+        $cards = [...$merged['cards'], ...$this->hydrate($merged['planned'], $query, null, $context)];
 
-        return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($candidates[0] ?? null, $now, $mark));
+        // Ids the merged cards replace, so the controller can take the old ones off the list
+        return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($candidates[0] ?? null, $now, $mark), replaces: $merged['replaces']);
+    }
+
+    /**
+     * A followed player (or the viewer) still puzzling: their new finishes continue a session already on screen. The
+     * session becomes one busy card with the rows on screen and the new ones - on top, like every new card - and the
+     * cards it replaces leave the list (FeedPage::$replaces): never the same finish twice. A session of fewer than 3
+     * stays as it was (the new card on top, the old one in its place).
+     *
+     * @param list<FeedPlannedCard> $planned the new block
+     * @param list<FeedCandidate> $newRows
+     * @return array{planned: list<FeedPlannedCard>, cards: list<FeedCard>, replaces: list<string>}
+     */
+    private function mergeGrownSessions(array $planned, array $newRows, FeedPlanContext $context, null|PlayerProfile $viewer, FeedPreferences $preferences, FeedCursor $after, string $mark): array
+    {
+        $personal = array_filter($planned, static fn (FeedPlannedCard $card): bool => in_array($card->reason, [FeedCard::REASON_OWN, FeedCard::REASON_FOLLOWED], true) && $card->actorId !== null);
+
+        if ($personal === [] || $viewer === null) {
+            return ['planned' => $planned, 'cards' => [], 'replaces' => []];
+        }
+
+        // The list's window as it was read (rows up to the top mark)
+        $listQuery = self::withMark($this->query($viewer, FeedChip::All, $preferences, null, null, $this->clock->now()->modify('-' . self::RECENT_HOURS . ' hours'), self::WINDOW_ROWS), $after->id);
+        $listRows = $this->getHomeFeedRows->candidates($listQuery, firstPage: false)['rows'];
+        $sessions = [];
+        $replaces = [];
+        $mergedIds = [];
+
+        foreach ($personal as $card) {
+            if (isset($sessions[(string) $card->actorId])) {
+                continue;
+            }
+
+            $own = $card->reason === FeedCard::REASON_OWN;
+            $mine = static fn (FeedCandidate $row): bool => $row->isFinish() && $row->actorId === $card->actorId
+                && ($own ? $row->involves((string) $context->viewerId) : $context->isFollowed($row));
+            $fresh = array_values(array_filter($newRows, $mine));
+            $old = array_values(array_filter($listRows, $mine));
+
+            if ($fresh === [] || $old === []) {
+                continue;
+            }
+
+            // The old rows that the session reaches back to: gaps under 45 minutes from the oldest new finish down
+            $joined = [];
+            $edge = $fresh[count($fresh) - 1]->occurredAt->getTimestamp();
+
+            foreach ($old as $row) {
+                if ($edge - $row->occurredAt->getTimestamp() >= FeedPlanner::SESSION_GAP_SECONDS) {
+                    break;
+                }
+
+                $joined[] = $row;
+                $edge = $row->occurredAt->getTimestamp();
+            }
+
+            if ($joined === [] || count($fresh) + count($joined) < FeedPlanner::BUSY_MIN_FINISHES) {
+                continue;
+            }
+
+            $sessions[(string) $card->actorId] = ['reason' => $card->reason, 'fresh' => $fresh, 'old' => $joined];
+
+            foreach ($fresh as $row) {
+                $mergedIds[$row->id] = true;
+            }
+
+            foreach ($joined as $row) {
+                $replaces[] = 'feed-card-' . $row->id;
+                $replaces[] = 'feed-busy-' . $row->id;
+            }
+        }
+
+        if ($sessions === []) {
+            return ['planned' => $planned, 'cards' => [], 'replaces' => []];
+        }
+
+        // The new block without the rows the merged cards hold (a busy card of new rows only goes whole)
+        $planned = array_values(array_filter($planned, static fn (FeedPlannedCard $card): bool => array_intersect_key(array_flip($card->rowIds), $mergedIds) === []));
+
+        // The merged sessions' rows in full, the list's and the new ones (one statement)
+        $oldest = min(array_map(static fn (array $session): int => $session['old'][count($session['old']) - 1]->occurredAt->getTimestamp(), $sessions));
+        $range = new FeedQuery(
+            viewerId: $viewer->playerId,
+            viewerCountry: $viewer->country,
+            followedIds: array_values($viewer->favoritePlayers),
+            chip: FeedChip::All,
+            preferences: $preferences,
+            before: null,
+            after: null,
+            notBefore: (new DateTimeImmutable('@' . $oldest))->setTimezone(new DateTimeZone('UTC')),
+            limit: self::WINDOW_ROWS,
+            upToId: $mark,
+        );
+        $rows = [];
+
+        foreach ($this->getHomeFeedRows->pageRead($range, shareable: false)['rows'] as $row) {
+            $rows[$row->id] = $row;
+        }
+
+        $cards = [];
+
+        foreach ($sessions as $session) {
+            $sessionRows = [];
+
+            foreach ([...$session['fresh'], ...$session['old']] as $candidate) {
+                if (isset($rows[$candidate->id])) {
+                    $sessionRows[] = $rows[$candidate->id];
+                }
+            }
+
+            if ($sessionRows === [] || $sessionRows[0]->actor === null || $sessionRows[0]->actor->isPrivate) {
+                continue;
+            }
+
+            $cards[] = new FeedCard(
+                type: FeedCard::BUSY,
+                domId: 'feed-busy-' . $sessionRows[0]->id,
+                at: $sessionRows[0]->occurredAt,
+                rows: $sessionRows,
+                reason: $session['reason'],
+                extra: ['span' => FeedPlanner::BLOCK_SECONDS],
+            );
+        }
+
+        return ['planned' => $planned, 'cards' => $cards, 'replaces' => $replaces];
     }
 
     /**

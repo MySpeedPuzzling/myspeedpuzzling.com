@@ -4,13 +4,13 @@ menu:
     my_profile: "My profile"
     puzzle_add: "Add"
     stopwatch: "Stopwatch"
-    puzzles_overview: "Puzzle"
+    puzzles_overview: "Puzzles"
     ladder: "Leaderboards"
     players: "Players"
     faq: "FAQ"
     sign_in: "Sign in"
     register: "Register"
-    hub: "Hub"
+    hub: "Home"
     feedback: "Send feedback"
     support_us: "Support us"
     terms_of_service: "Terms of service"
@@ -32,6 +32,18 @@ menu:
     for_organizers: "For Organizers"
     feature_requests: "Feature Requests"
     community: "Community"
+    events_short: "Events"
+    messages: "Messages"
+    menu: "Menu"
+    main_navigation: "Main navigation"
+account_menu:
+    groups:
+        puzzling: "Your puzzling"
+        puzzles: "Your puzzles"
+        data: "Your data"
+        account: "Account"
+feedback_hint:
+    moved: "Send feedback moved here"
 
 accessibility:
     toggle_navigation: "Toggle navigation"
@@ -227,7 +239,7 @@ homepage:
         sign_in: "Sign in"
         browse: "Browse %count% puzzles without an account"
         add_puzzle: "Add a puzzle"
-        hub: "Go to your hub"
+        hub: "Go to Home"
         numbers_puzzles: "%puzzles% puzzles"
         numbers_puzzlers: "%puzzlers% puzzlers"
     counters:
@@ -305,7 +317,6 @@ ladder:
     most_solved_puzzle: "Most Assembled Puzzle"
     most_active_puzzlers: "Most Enthusiastic Puzzlers"
     puzzle_solved_count: "Puzzles Solved"
-    link_to_hub: "Looking for most solved puzzle or most active players? We moved it to&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">the new Hub</a>!"
 
 filters:
     button: "Filters"
@@ -2124,10 +2135,10 @@ flashes:
     password_change_failed: "We're sorry, we could not send the password change email right now. We've been notified, please try again later."
 
 hub:
-    title: "Hub"
+    title: "Home"
     meta:
-        title: "Speed Puzzling Hub – Latest Results"
-        description: "Speed puzzling hub with latest results, player rankings, and puzzle statistics. See who's solving fastest and track community progress."
+        title: "Home – Latest Speed Puzzling Results"
+        description: "Catch up on what puzzlers around the world just finished."
     welcome: "Welcome puzzler!"
     welcome_back: "Welcome back"
     recent_activity: "Recent activity"
@@ -8167,7 +8178,7 @@ onboarding:
         title: "Getting started"
         lead: "What you can do here, in 2 minutes."
         more: "More"
-        to_hub: "Go to my Hub"
+        to_hub: "Go to Home"
         register: "Create a free account"
         track:
             title: "Log your puzzles"
@@ -8209,14 +8220,14 @@ onboarding:
         compare:
             title: "See how you compare"
             text: "The <strong>Leaderboard</strong> ranks the fastest puzzlers by piece count. Every puzzle's page shows everyone's times, yours included."
-            where: "Main menu → <strong>Leaderboard</strong>."
+            where: "Main menu → <strong>Leaderboards</strong>."
             button: "Open the Leaderboard"
             more_first_attempt: "<strong>First attempt</strong> is your first time on a puzzle. Solving it again is usually faster, so rankings can show first attempts only."
             more_rating: "<strong>MSP Rating</strong> compares puzzlers across different puzzles. <a href=\"%link%\">How it is calculated</a>."
         favorites:
             title: "Follow other puzzlers"
-            text: "Find friends or top solvers and add them to <strong>Favorites</strong>. Their new times show up in your Hub."
-            where: "Main menu → <strong>Community</strong>. Others find you by your name or your player code (#…)."
+            text: "Find friends or top solvers and add them to <strong>Favorites</strong>. Their new times show up on Home."
+            where: "<strong>Community</strong>. Others find you by your name or your player code (#…)."
             button: "Find players"
         ready:
             title: "When you are ready"

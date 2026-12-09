@@ -9,7 +9,7 @@
   "faq": "よくある質問"
   "sign_in": "サインイン"
   "register": "登録"
-  "hub": "ハブ"
+  "hub": "ホーム"
   "feedback": "フィードバック送信"
   "support_us": "サポート"
   "terms_of_service": "利用規約"
@@ -32,6 +32,18 @@
   "for_organizers": "主催者向け"
   "feature_requests": "機能リクエスト"
   "community": "コミュニティ"
+  "events_short": "イベント"
+  "messages": "メッセージ"
+  "menu": "メニュー"
+  "main_navigation": "メインナビゲーション"
+"account_menu":
+  "groups":
+    "puzzling": "パズル活動"
+    "puzzles": "マイパズル"
+    "data": "マイデータ"
+    "account": "アカウント"
+"feedback_hint":
+  "moved": "フィードバック送信はここに移動しました"
 "accessibility":
   "toggle_navigation": "ナビゲーション切替"
   "barcode_scanner": "バーコードスキャン"
@@ -202,7 +214,7 @@
     "sign_in": "サインイン"
     "browse": "アカウントなしで%count%件のパズルを見る"
     "add_puzzle": "パズルを追加"
-    "hub": "ハブへ"
+    "hub": "ホームへ"
     "numbers_puzzles": "パズル%puzzles%件"
     "numbers_puzzlers": "パズラー%puzzlers%人"
   "counters":
@@ -276,7 +288,6 @@
   "most_solved_puzzle": "最多組立パズル"
   "most_active_puzzlers": "最も熱心なパズラー"
   "puzzle_solved_count": "解いたパズル数"
-  "link_to_hub": "最多解決パズルや最もアクティブなプレイヤーをお探しですか？<a class=\"text-decoration-underline\" href=\"%link%\">新しいハブ</a>に移動しました！"
   "board":
     "msp_rating": "MSP Rating"
     "times": "タイム"
@@ -1942,10 +1953,10 @@ competition_referees:
   "competition_leave_success": "イベントから退出しました。"
   "password_change_failed": "申し訳ございませんが、現在パスワード変更メールを送信できませんでした。通知済みですので、後でもう一度お試しください。"
 "hub":
-  "title": "ハブ"
+  "title": "ホーム"
   "meta":
-    "title": "スピードパズリングハブ – 最新結果"
-    "description": "最新結果、プレイヤーランキング、パズル統計を含むスピードパズリングハブ。最速解決者を確認し、コミュニティの進捗を追跡しましょう。"
+    "title": "ホーム – 最新のスピードパズル結果"
+    "description": "世界中のパズラーが完成させたばかりのパズルをチェックしましょう。"
   "welcome": "ようこそパズラー！"
   "welcome_back": "おかえりなさい"
   "recent_activity": "最近のアクティビティ"
@@ -7636,7 +7647,7 @@ favorite_puzzlers:
     "title": "はじめに"
     "lead": "ここでできることを、2分で。"
     "more": "もっと見る"
-    "to_hub": "ハブへ移動"
+    "to_hub": "ホームへ"
     "register": "無料アカウントを作成"
     "track":
       "title": "パズルを記録する"
@@ -7684,8 +7695,8 @@ favorite_puzzlers:
       "more_rating": "<strong>MSP Rating</strong>は、異なるパズル間でプレイヤーを比較します。<a href=\"%link%\">計算方法</a>"
     "favorites":
       "title": "ほかのプレイヤーをフォローする"
-      "text": "友だちやトッププレイヤーを探して<strong>お気に入り</strong>に追加しましょう。新しいタイムがハブに表示されます。"
-      "where": "メインメニュー → <strong>コミュニティ</strong>。ほかの人は名前またはプレイヤーコード（#…）であなたを探せます。"
+      "text": "友だちやトッププレイヤーを探して<strong>お気に入り</strong>に追加しましょう。新しいタイムがホームに表示されます。"
+      "where": "<strong>コミュニティ</strong>。ほかの人は名前またはプレイヤーコード（#…）であなたを探せます。"
       "button": "プレイヤーを探す"
     "ready":
       "title": "慣れてきたら"

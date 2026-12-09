@@ -66,7 +66,7 @@ readonly final class ReactionNotifications
                 return false;
             }
 
-            return $this->feedSettingsRepository->find($receiverId)?->notifyReactions ?? true;
+            return $this->feedSettingsRepository->find($receiverId)->notifyReactions ?? true;
         }));
 
         if ($receivers === []) {

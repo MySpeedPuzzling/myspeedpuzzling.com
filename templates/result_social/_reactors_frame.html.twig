@@ -1,0 +1,14 @@
+{# "Who applauded" inline under the result detail's row (the same route in a Turbo Frame) - no second modal on top of
+   the site modal; also the "Show more" frames of every variant #}
+{% if offset > 0 %}
+    <turbo-frame id="rx-more-{{ result.timeId|lower }}-{{ offset }}">
+        {{ include('result_social/_reactors.html.twig') }}
+    </turbo-frame>
+{% else %}
+    <turbo-frame id="{{ frame_id }}">
+        <div class="rx-who-inline">
+            <div class="rx-who-inline-title">{{ 'reactions.who_title'|trans }}</div>
+            {{ include('result_social/_reactors.html.twig') }}
+        </div>
+    </turbo-frame>
+{% endif %}

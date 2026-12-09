@@ -13,4 +13,6 @@ enum CardKind: string
     case EventPhotos = 'events';
     // A player's Puzzled share images (PuzzledCards) - kept under the player's id
     case Puzzled = 'puzzled';
+    // A result's story card (ResultStoryCard, docs/features/home-feed/phase-3-reactions-share.md) - kept under the time's id
+    case ResultStory = 'result-story';
 }

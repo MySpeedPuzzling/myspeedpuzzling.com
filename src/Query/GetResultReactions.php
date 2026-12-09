@@ -6,12 +6,14 @@ namespace SpeedPuzzling\Web\Query;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\ResultSocial\ReactionCounts;
 use SpeedPuzzling\Web\Results\ResultSocial\Reactor;
 use SpeedPuzzling\Web\Results\ResultSocial\ReactorsPage;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 /**
  * Reactions on results (docs/features/home-feed/phase-3-reactions-share.md "Read model"). The counts are aggregates over
@@ -26,6 +28,7 @@ readonly final class GetResultReactions
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -45,6 +48,7 @@ readonly final class GetResultReactions
         }
 
         $viewer = $viewerId !== null && Uuid::isValid($viewerId) ? strtolower($viewerId) : null;
+        $secret = PuzzleSecrecy::sqlSecret('p');
 
         $sql = <<<SQL
 SELECT
@@ -54,20 +58,28 @@ SELECT
     (CAST(:viewerId AS UUID) IS NOT NULL AND EXISTS (
         SELECT 1 FROM result_reaction r WHERE r.solving_time_id = pst.id AND r.kind = 'applause' AND r.player_id = CAST(:viewerId AS UUID)
     )) AS applauded,
+    (SELECT w.remove_on_collection_add FROM wish_list_item w WHERE w.player_id = CAST(:viewerId AS UUID) AND w.puzzle_id = pst.puzzle_id LIMIT 1) AS wish_remove_on_collection_add,
     (CAST(:viewerId AS UUID) IS NOT NULL AND EXISTS (
         SELECT 1 FROM wish_list_item w WHERE w.player_id = CAST(:viewerId AS UUID) AND w.puzzle_id = pst.puzzle_id
     )) AS wished,
     (CAST(:viewerId AS UUID) IS NOT NULL AND EXISTS (
+        SELECT 1 FROM result_reaction r WHERE r.solving_time_id = pst.id AND r.kind = 'want' AND r.player_id = CAST(:viewerId AS UUID)
+    )) AS wanted_here,
+    (CAST(:viewerId AS UUID) IS NOT NULL AND EXISTS (
         SELECT 1 FROM collection_item c WHERE c.player_id = CAST(:viewerId AS UUID) AND c.puzzle_id = pst.puzzle_id
-    )) AS owned
+    )) AS owned,
+    {$secret} AS secret,
+    (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp) AS image_held
 FROM puzzle_solving_time pst
+    INNER JOIN puzzle p ON p.id = pst.puzzle_id
 WHERE pst.id IN (:ids)
 SQL;
 
-        /** @var list<array{time_id: string, applause: int, want: int, applauded: bool, wished: bool, owned: bool}> $rows */
+        /** @var list<array{time_id: string, applause: int, want: int, applauded: bool, wish_remove_on_collection_add: null|bool, wished: bool, wanted_here: bool, owned: bool, secret: bool, image_held: bool}> $rows */
         $rows = $this->database->executeQuery($sql, [
             'ids' => $ids,
             'viewerId' => $viewer,
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
         ], [
             'ids' => ArrayParameterType::STRING,
         ])->fetchAllAssociative();
@@ -82,6 +94,10 @@ SQL;
                 applauded: $row['applauded'],
                 wished: $row['wished'],
                 owned: $row['owned'],
+                wishRemoveOnCollectionAdd: $row['wish_remove_on_collection_add'],
+                wantedHere: $row['wanted_here'],
+                secret: $row['secret'],
+                imageHeld: $row['image_held'],
             );
         }
 
@@ -140,7 +156,7 @@ SQL;
 
         if ($rows === [] && $offset === 0) {
             // Nobody nameable: the closing line still says how many private applauders there are
-            $privateCount = (int) $this->database->executeQuery(<<<SQL
+            $count = $this->database->executeQuery(<<<SQL
 SELECT COUNT(*)
 FROM result_reaction r
     INNER JOIN player p ON p.id = r.player_id
@@ -149,6 +165,7 @@ WHERE r.solving_time_id = :timeId
     AND {$isPrivate}
     {$notHidden}
 SQL, ['timeId' => $timeId])->fetchOne();
+            $privateCount = is_numeric($count) ? (int) $count : 0;
         } elseif ($rows !== [] && $hasMore === false) {
             $privateCount = (int) $rows[0]['private_count'];
         }

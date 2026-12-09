@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{# The share page of a result's story card as a page (opened without the site modal, or by a typed URL in the apps -
+   NativePathConfiguration::SHARE_SHEET_ROUTES) #}
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'share_card.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="container py-3" style="max-width: 560px;"
+         data-controller="story-share"
+         data-story-share-image-url-value="{{ result_story_card_url(result.timeId) }}"
+         data-story-share-title-value="{{ 'share_card.text'|trans({'%puzzle%': facts.puzzleName}) }}"
+         data-story-share-url-value="{{ url('puzzle_result_detail', {timeId: result.timeId}) }}"
+         data-story-share-failed-value="{{ 'share_card.failed'|trans }}"
+         data-story-share-copied-value="{{ 'share_card.copied'|trans }}">
+        {% if is_web() %}<h1 class="h4 mb-3">{{ 'share_card.title'|trans }}</h1>{% endif %}
+        <div class="story-share">
+            {{ include('result_social/_share_preview.html.twig') }}
+            {{ include('result_social/_share_actions.html.twig') }}
+        </div>
+    </div>
+{% endblock %}

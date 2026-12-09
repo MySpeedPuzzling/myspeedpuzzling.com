@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Who applauded" as a page: the apps' native sheet (NativePathConfiguration::REACTIONS_SHEET_ROUTES - iOS medium
+    detent with a grabber, Android's modal bottom sheet; system Back closes it first), and the web's full page when opened
+    without a frame. A tap on a name is a default-context visit: the shell closes the sheet and opens the profile.
+#}
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'reactions.who_title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="container py-3 rx-who-page" style="max-width: 560px;">
+        {% if is_web() %}<h1 class="h4 mb-3">{{ 'reactions.who_title'|trans }}</h1>{% endif %}
+        {{ include('result_social/_reactors.html.twig') }}
+    </div>
+{% endblock %}

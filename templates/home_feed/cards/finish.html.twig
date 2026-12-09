@@ -9,6 +9,7 @@
 {% set viewer_id = logged_user.profile ? logged_user.profile.playerId : null %}
 {% set actor_name = row.actor is not null and not row.actor.isPrivate ? player_display_name(row.actor.playerName, row.actor.playerCode) : null %}
 {% set record_type = row.facts.recordType %}
+{% set rx = row.timeId is not null ? (rx_counts|default({}))[row.timeId|lower]|default(null) : null %}
 {% set milestone = row.facts.milestone or row.facts.firstOfPieces is not null %}
 {% set step = card.reason in ['own', 'followed'] ? null : (milestone ? 'milestones' : (record_type ? 'records' : 'finishes_from')) %}
 <article class="hf-card hf-row-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ milestone ? ' is-milestone' }}"
@@ -49,6 +50,9 @@
             hide_name: card.reason == 'own' or actor_name is null or row.actorId == viewer_id ? null : actor_name,
             open_url: path('puzzle_detail', {puzzleId: row.puzzleId}),
             open_label: 'home_feed.menu.open_puzzle'|trans,
+            {# Share to story: the tracker's own public result (D-q13, D-q16) - the story card's gate is the tracker's #}
+            share_time_id: rx is not null and viewer_id is not null and row.actorId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld and not rx.secret ? row.timeId : null,
+            share_puzzle: row.puzzleName,
         }) }}
         </div>
     </header>

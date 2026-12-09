@@ -19,6 +19,13 @@ readonly final class ReactionCounts
         public bool $wished = false,
         // The result's puzzle is in the viewer's collection - no ♡ toggle (wanting what you own means nothing)
         public bool $owned = false,
+        // The wishlist entry's "remove when added to my collection" (null = not on the wishlist) - the Undo restores it
+        public null|bool $wishRemoveOnCollectionAdd = null,
+        // The viewer's own `want` reaction on THIS result - the Undo brings it back only then
+        public bool $wantedHere = false,
+        // The puzzle is secret (no row, no Want it - PuzzleSecrecy) / its picture is held back (no story card)
+        public bool $secret = false,
+        public bool $imageHeld = false,
     ) {
     }
 

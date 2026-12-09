@@ -6,6 +6,7 @@
          data-story-share-title-value="{{ 'share_card.text'|trans({'%puzzle%': facts.puzzleName}) }}"
          data-story-share-url-value="{{ url('puzzle_result_detail', {timeId: result.timeId}) }}"
          data-story-share-failed-value="{{ 'share_card.failed'|trans }}"
+         data-story-share-close-value="{{ 'forms.close'|trans }}"
          data-story-share-copied-value="{{ 'share_card.copied'|trans }}">
         <div class="modal-header">
             {% if back_url is not null %}

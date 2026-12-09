@@ -28,6 +28,7 @@ export default class extends Controller {
         token: String,
         time: String,
         failed: String,
+        close: { type: String, default: 'Close' },
     };
 
     connect() {
@@ -64,6 +65,7 @@ export default class extends Controller {
 
         const url = this.urlValue;
         const failed = this.failedValue;
+        const closeLabel = this.closeValue;
         const row = this.element;
         const send = async () => {
             try {
@@ -95,7 +97,7 @@ export default class extends Controller {
                 }
 
                 restore(row, before);
-                showToast(failed, 'danger');
+                showToast(failed, 'danger', closeLabel);
             }
         };
 
@@ -214,7 +216,7 @@ function pop(button) {
 /**
  * The site-wide toast (#toast-container, the same as a Turbo Stream's) - for a request that never got an answer
  */
-export function showToast(message, type = 'success') {
+export function showToast(message, type = 'success', closeLabel = 'Close') {
     const container = document.getElementById('toast-container');
 
     if (!container || !message) {
@@ -238,8 +240,8 @@ export function showToast(message, type = 'success') {
     close.type = 'button';
     close.className = 'btn-close btn-close-white me-2 m-auto';
     close.dataset.bsDismiss = 'toast';
-    // The translated label rides on the container (base.html.twig, forms.close)
-    close.setAttribute('aria-label', container.dataset.closeLabel || 'Close');
+    // The translated label comes from the caller's Stimulus value (forms.close) - base.html.twig's container stays as it is
+    close.setAttribute('aria-label', closeLabel);
 
     wrapper.append(body, close);
     toast.append(wrapper);

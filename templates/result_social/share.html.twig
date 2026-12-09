@@ -14,6 +14,7 @@
          data-story-share-title-value="{{ 'share_card.text'|trans({'%puzzle%': facts.puzzleName}) }}"
          data-story-share-url-value="{{ url('puzzle_result_detail', {timeId: result.timeId}) }}"
          data-story-share-failed-value="{{ 'share_card.failed'|trans }}"
+         data-story-share-close-value="{{ 'forms.close'|trans }}"
          data-story-share-copied-value="{{ 'share_card.copied'|trans }}">
         {% if is_web() %}<h1 class="h4 mb-3 text-center">{{ 'share_card.title'|trans }}</h1>{% endif %}
         <div class="story-share">

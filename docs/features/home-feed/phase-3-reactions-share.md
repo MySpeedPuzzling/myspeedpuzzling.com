@@ -1093,8 +1093,9 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
 - **Taps run in order**: `reactions_controller.js` chains the POSTs of one result, so the server ends in the state of
   the last tap. After ♡ every heart of the same puzzle on the page follows (`data-rx-puzzle`). Fresh counts: every row
   in chunks of 30, a count dropping to 0 is cleared, own and guest rows hook the refresh too
-  (`reactions_refresh_controller.js`). The client-built toast's close label is translated (`#toast-container`
-  `data-close-label`).
+  (`reactions_refresh_controller.js`). The client-built toast's close label is translated (a `close` Stimulus value on
+  the reactions row and the share controller - never on `base.html.twig`'s container, which every page and the round
+  pages' golden files share).
 - **Guest sign-in** from a feed card returns to Home (`return_url`), never to a feed fragment (`hub_feed_page`,
   `hub_feed_new_items`).
 - **Story card** (VERSION 2): laid out from the bottom first (`layout()`), the contained picture fits between the top

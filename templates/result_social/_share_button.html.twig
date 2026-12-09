@@ -15,6 +15,7 @@
             data-story-share-image-url-value="{{ result_story_card_url(tid) }}"
             data-story-share-title-value="{{ 'share_card.text'|trans({'%puzzle%': puzzle_name}) }}"
             data-story-share-failed-value="{{ 'share_card.failed'|trans }}"
+            data-story-share-close-value="{{ 'forms.close'|trans }}"
             data-action="story-share#share" data-testid="story-share"><i class="bi {{ icon }}{{ variant != 'menu' ? ' me-1' }}" aria-hidden="true"></i> {{ label }}</button>
 {% else %}
     <a class="{{ classes }}" href="{{ result_story_share_url(tid) ~ (from_detail|default(false) ? '?from_detail=1') }}" data-turbo-frame="modal-frame" rel="nofollow" data-testid="story-share"><i class="bi {{ icon }}{{ variant != 'menu' ? ' me-1' }}" aria-hidden="true"></i> {{ label }}</a>

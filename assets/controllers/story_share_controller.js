@@ -18,6 +18,7 @@ export default class extends Controller {
         fileName: { type: String, default: 'myspeedpuzzling-story.jpg' },
         failed: String,
         copied: String,
+        close: { type: String, default: 'Close' },
     };
 
     connect() {
@@ -74,7 +75,7 @@ export default class extends Controller {
             const sent = await sendToNative('share', 'share', { imageUrl: this.imageUrlValue, title: this.titleValue });
 
             if (!sent) {
-                showToast(this.failedValue, 'danger');
+                showToast(this.failedValue, 'danger', this.closeValue);
             }
 
             return;
@@ -88,7 +89,7 @@ export default class extends Controller {
             await navigator.share({ files: [this.file], title: this.titleValue, text: this.titleValue });
         } catch (error) {
             if (error?.name !== 'AbortError') {
-                showToast(this.failedValue, 'danger');
+                showToast(this.failedValue, 'danger', this.closeValue);
             }
         }
     }
@@ -98,9 +99,9 @@ export default class extends Controller {
 
         try {
             await navigator.clipboard.writeText(this.urlValue);
-            showToast(this.copiedValue, 'success');
+            showToast(this.copiedValue, 'success', this.closeValue);
         } catch (error) {
-            showToast(this.failedValue, 'danger');
+            showToast(this.failedValue, 'danger', this.closeValue);
         }
     }
 }

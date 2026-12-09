@@ -8,12 +8,15 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Generator;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\StatisticalInputsSql;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
+use SpeedPuzzling\Web\Value\CandidatePictureEvaluationRow;
 use SpeedPuzzling\Web\Value\ImageEstimateEvaluationRow;
 use SpeedPuzzling\Web\Value\ImageKind;
 use SpeedPuzzling\Web\Value\ImagePriorInput;
 use SpeedPuzzling\Web\Value\PiecesGroup;
+use SpeedPuzzling\Web\Value\StoredPredictionWindows;
 use SpeedPuzzling\Web\Value\TimePredictionSource;
 
 /**
@@ -132,6 +135,87 @@ readonly final class GetImageEstimateEvaluationRows
                 statisticalRange80High: self::intOrNull($row['statistical_r80_high']),
                 estimateP10Offset: self::floatOrNull($row['estimate_p10_offset']),
                 estimateP90Offset: self::floatOrNull($row['estimate_p90_offset']),
+            );
+        }
+    }
+
+    /**
+     * The shown candidate model's picture-only first tries (gate v3, image-estimate-gates.md "Gate v3"): every stored
+     * `candidate` row of CandidatePredictionCalculator::MODEL_VERSION predicted at k = 0 from the picture's estimate
+     * (difficulty_source = image, image_model set) - live or reconstructed - on the same solves and puzzles as rows():
+     * solo, not suspicious, not unboxed, a real time, puzzles added on or after $newerThan, never a secret puzzle. The
+     * reference is the statistical row of the same time where that one was at k = 0 too (the brand × pieces prior). One
+     * statement, streamed.
+     *
+     * @return Generator<CandidatePictureEvaluationRow>
+     */
+    public function candidatePictureRows(DateTimeImmutable $newerThan): Generator
+    {
+        $notSecret = StatisticalInputsSql::NOT_SECRET;
+
+        $rows = $this->database->iterateAssociative("
+            SELECT
+                p.pieces_count,
+                c.image_kind,
+                c.image_model,
+                c.image_model_version,
+                pst.seconds_to_solve,
+                c.predicted_seconds,
+                c.range50_low,
+                c.range50_high,
+                c.range80_low,
+                c.range80_high,
+                CASE WHEN s.predictable AND s.k_indices = 0 THEN s.predicted_seconds END AS statistical_seconds,
+                CASE WHEN s.predictable AND s.k_indices = 0 THEN s.range50_low END AS statistical_r50_low,
+                CASE WHEN s.predictable AND s.k_indices = 0 THEN s.range50_high END AS statistical_r50_high,
+                CASE WHEN s.predictable AND s.k_indices = 0 THEN s.range80_low END AS statistical_r80_low,
+                CASE WHEN s.predictable AND s.k_indices = 0 THEN s.range80_high END AS statistical_r80_high,
+                EXTRACT(EPOCH FROM COALESCE(pst.finished_at, pst.tracked_at)) AS solved_ts,
+                c.source
+            FROM solving_time_prediction c
+            JOIN puzzle_solving_time pst ON pst.id = c.time_id
+            JOIN puzzle p ON p.id = pst.puzzle_id
+            LEFT JOIN solving_time_prediction s ON s.time_id = c.time_id AND s.predictor = 'statistical' AND s.model_version = :statisticalVersion
+            WHERE c.predictor = 'candidate'
+                AND c.model_version = :candidateVersion
+                AND c.predictable = true
+                AND c.k_indices = 0
+                AND c.difficulty_source = 'image'
+                AND c.image_model IS NOT NULL
+                AND c.source IN ('live', 'reconstructed')
+                AND c.predicted_seconds IS NOT NULL
+                AND c.range50_low IS NOT NULL
+                AND c.range80_low IS NOT NULL
+                AND pst.puzzling_type = 'solo'
+                AND pst.suspicious = false
+                AND pst.unboxed = false
+                AND pst.seconds_to_solve > 0
+                AND p.added_at >= :newerThan
+                AND {$notSecret}
+        ", [
+            'candidateVersion' => CandidatePredictionCalculator::MODEL_VERSION,
+            'statisticalVersion' => TimePredictionCalculator::MODEL_VERSION,
+            'newerThan' => $newerThan->format('Y-m-d H:i:s'),
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ]);
+
+        foreach ($rows as $row) {
+            /** @var array{pieces_count: int|string, image_kind: null|string, image_model: string, image_model_version: null|string, seconds_to_solve: int|string, predicted_seconds: int|string, range50_low: int|string, range50_high: int|string, range80_low: int|string, range80_high: int|string, statistical_seconds: null|int|string, statistical_r50_low: null|int|string, statistical_r50_high: null|int|string, statistical_r80_low: null|int|string, statistical_r80_high: null|int|string, solved_ts: float|string, source: string} $row */
+            yield new CandidatePictureEvaluationRow(
+                sizeGroup: PiecesGroup::fromPiecesCount((int) $row['pieces_count']),
+                imageKind: ImageKind::tryFrom((string) $row['image_kind']) ?? ImageKind::Unknown,
+                estimateModel: ImagePriorInput::generationOf($row['image_model'], $row['image_model_version']),
+                actualSeconds: (int) $row['seconds_to_solve'],
+                candidate: new StoredPredictionWindows((int) $row['predicted_seconds'], (int) $row['range80_low'], (int) $row['range50_low'], (int) $row['range50_high'], (int) $row['range80_high']),
+                reference: StoredPredictionWindows::tryOf(
+                    self::intOrNull($row['statistical_seconds']),
+                    self::intOrNull($row['statistical_r80_low']),
+                    self::intOrNull($row['statistical_r50_low']),
+                    self::intOrNull($row['statistical_r50_high']),
+                    self::intOrNull($row['statistical_r80_high']),
+                ),
+                solvedAt: (float) $row['solved_ts'],
+                live: $row['source'] === TimePredictionSource::Live->value,
             );
         }
     }

@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Entity\ImageEstimateEvaluation;
 use SpeedPuzzling\Web\Message\EvaluateImageEstimates;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Evaluation\GateRecordPrinter;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ImageEstimates\ImageEstimateGate;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -100,8 +101,30 @@ final class EvaluateImageEstimatesConsoleCommand extends Command
             ];
         }
 
-        $io->section('Gate v2');
+        $io->section('Gate v2 (the picture model - what members meet while PREDICTION_SHOWN_MODEL = v3)');
         $io->table(['size', 'kind', 'rows', 'measured', 'Spearman', 'honesty 50 % / 80 % (Wilson)', 'k = 0 error ratio, 80 % width', 'k = 1-2 / 3-4 blend − stat', 'gate'], $gate);
+
+        $candidateGate = [];
+
+        foreach ([['all', 'all', $evaluation->overall], ...array_map(static fn (array $group): array => [$group['sizeGroup'], $group['imageKind'], $group], $evaluation->groups)] as [$size, $kind, $metrics]) {
+            /** @var array<string, mixed> $metrics */
+            $candidate = is_array($metrics['candidate'] ?? null) ? $metrics['candidate'] : [];
+            /** @var array<string, mixed> $candidate */
+            $failures = $size === 'all' ? null : ImageEstimateGate::shownCandidateFailures($metrics, $candidate);
+            $candidateGate[] = [
+                $size,
+                $kind,
+                GateRecordPrinter::show($candidate['rows'] ?? null),
+                GateRecordPrinter::show($metrics['spearman'] ?? null),
+                GateRecordPrinter::honesty($candidate),
+                GateRecordPrinter::k0Skill($candidate),
+                GateRecordPrinter::slice($candidate, 'live') . ' | ' . GateRecordPrinter::slice($candidate, 'reconstructed'),
+                $failures === null ? '' : ($failures === [] ? 'PASS' : 'fail: ' . implode('; ', $failures)),
+            ];
+        }
+
+        $io->section(sprintf('Gate v3 (the shown candidate model %d at k = 0 from the picture - what members meet while PREDICTION_SHOWN_MODEL = v7)', CandidatePredictionCalculator::MODEL_VERSION));
+        $io->table(['size', 'kind', 'candidate rows', 'Spearman (picture)', 'honesty 50 % / 80 % (Wilson)', 'k = 0 error ratio, 80 % width', 'live | reconstructed', 'gate'], $candidateGate);
 
         $io->section('Reported, never gating (picture-only rows: error image / stat, 50 % / 80 % hit)');
         $io->table(['size', 'kind', 'tier exact ± SE', 'tier range', 'RPSS', 'k = 0 all', 'k = 0 measured', 'live', 'reconstructed'], $report);

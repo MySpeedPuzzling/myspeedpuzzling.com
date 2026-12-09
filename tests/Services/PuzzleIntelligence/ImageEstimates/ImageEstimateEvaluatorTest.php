@@ -6,8 +6,11 @@ namespace SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\ImageEstimates;
 
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\ImageEstimates\ImageEstimateEvaluator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\Evaluation\RecordPath;
+use SpeedPuzzling\Web\Value\CandidatePictureEvaluationRow;
 use SpeedPuzzling\Web\Value\ImageEstimateEvaluationRow;
+use SpeedPuzzling\Web\Value\StoredPredictionWindows;
 use SpeedPuzzling\Web\Value\ImageKind;
 use SpeedPuzzling\Web\Value\PiecesGroup;
 
@@ -184,6 +187,72 @@ final class ImageEstimateEvaluatorTest extends TestCase
 
         $elsewhere = ImageEstimateEvaluator::evaluate($rows, openBefore: ['pieces_500|box' => ['ridge-siglip2-dinov2 1.0.0']]);
         self::assertFalse(RecordPath::at($elsewhere['groups'], 0, 'calibration', 'previouslyOpen'));
+    }
+
+    /**
+     * Gate v3: each group carries the shown candidate's own picture-only first tries - per size group × image kind,
+     * counted per estimate generation, skill only against a brand-prior reference, the record's split moment, its own
+     * hysteresis per generation; a group without candidate rows has the version and 0 rows.
+     */
+    public function testGateV3CandidateNumbersOfAGroup(): void
+    {
+        $rows = [
+            $this->row('a', k: 0, actual: 1000, image: 1000, imageLog: 0.0, computedAt: 1.0, blend: 1000, statistical: 1200, measuredIndices: 1, measuredScore: null, solvedAt: 10.0),
+            $this->row('b', k: 0, actual: 1000, image: 1000, imageLog: 0.0, computedAt: 1.0, blend: 1000, statistical: 1200, measuredIndices: 1, measuredScore: null, kind: ImageKind::Box, solvedAt: 30.0),
+        ];
+        $candidates = [
+            $this->candidateRow(ImageKind::Flat, predicted: 1100, reference: 1200, solvedAt: 10.0, live: true),
+            $this->candidateRow(ImageKind::Flat, predicted: 1000, reference: null, solvedAt: 30.0),
+            // Another estimate generation in the same group
+            $this->candidateRow(ImageKind::Flat, predicted: 1000, reference: 1000, solvedAt: 40.0, estimateModel: 'ridge-siglip2-dinov2 1.1.0'),
+        ];
+
+        $result = ImageEstimateEvaluator::evaluate($rows, candidateRows: $candidates);
+        $flat = $result['groups'][1];
+        $box = $result['groups'][0];
+
+        self::assertSame(['pieces_500', 'flat'], [$flat['sizeGroup'], $flat['imageKind']]);
+        $candidate = RecordPath::array($flat, 'candidate');
+        self::assertSame(CandidatePredictionCalculator::MODEL_VERSION, $candidate['modelVersion']);
+        self::assertSame(3, $candidate['rows']);
+        self::assertSame(['ridge-siglip2-dinov2 1.0.0' => 2, 'ridge-siglip2-dinov2 1.1.0' => 1], $candidate['estimateModels']);
+
+        $k0 = RecordPath::skill($candidate, '0');
+        self::assertSame(2, $k0['rows'], 'Only the solves with a brand-prior reference are paired');
+        self::assertEqualsWithDelta(round(log(1.1) / 2, 4), $k0['maeCandidate'], 1e-9);
+        self::assertEqualsWithDelta(round(log(1.2) / 2, 4), $k0['maeReference'], 1e-9);
+        // Every candidate row counts for the windows; the record's split moment (the image rows' median solve, 30)
+        self::assertSame(30.0, $result['splitAt']);
+        self::assertSame(1, RecordPath::at($candidate, 'calibration', 'fitRows'));
+        self::assertSame(2, RecordPath::at($candidate, 'calibration', 'testRows'));
+        self::assertArrayNotHasKey('refitHalfLifeDays', RecordPath::array($candidate, 'calibration'), 'The candidate\'s own equal-weight refit');
+        self::assertFalse(RecordPath::at($candidate, 'calibration', 'previouslyOpen'));
+        self::assertSame(1, RecordPath::at($candidate, 'slices', 'live', 'rows'));
+
+        self::assertSame(['modelVersion' => CandidatePredictionCalculator::MODEL_VERSION, 'rows' => 0, 'estimateModels' => []], $box['candidate'], 'No candidate rows: closed');
+        self::assertSame(3, RecordPath::at($result['overall'], 'candidate', 'rows'));
+
+        $generations = ['ridge-siglip2-dinov2 1.0.0', 'ridge-siglip2-dinov2 1.1.0'];
+        $open = ImageEstimateEvaluator::evaluate($rows, candidateRows: $candidates, candidateOpenBefore: ['pieces_500|flat' => $generations]);
+        self::assertTrue(RecordPath::at($open['groups'][1], 'candidate', 'calibration', 'previouslyOpen'));
+        self::assertFalse(RecordPath::at($open['groups'][1], 'calibration', 'previouslyOpen'), 'The picture model\'s own hysteresis is apart');
+
+        $otherGeneration = ImageEstimateEvaluator::evaluate($rows, candidateRows: $candidates, candidateOpenBefore: ['pieces_500|flat' => ['ridge-siglip2-dinov2 1.0.0']]);
+        self::assertFalse(RecordPath::at($otherGeneration['groups'][1], 'candidate', 'calibration', 'previouslyOpen'));
+    }
+
+    private function candidateRow(ImageKind $kind, int $predicted, null|int $reference, float $solvedAt, bool $live = false, string $estimateModel = 'ridge-siglip2-dinov2 1.0.0'): CandidatePictureEvaluationRow
+    {
+        return new CandidatePictureEvaluationRow(
+            sizeGroup: PiecesGroup::FiveHundred,
+            imageKind: $kind,
+            estimateModel: $estimateModel,
+            actualSeconds: 1000,
+            candidate: new StoredPredictionWindows($predicted, $predicted - 300, $predicted - 150, $predicted + 150, $predicted + 300),
+            reference: $reference !== null ? new StoredPredictionWindows($reference, $reference - 300, $reference - 150, $reference + 150, $reference + 300) : null,
+            solvedAt: $solvedAt,
+            live: $live,
+        );
     }
 
     private function row(

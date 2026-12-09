@@ -20,8 +20,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * The gate record of the picture-based estimates (docs/features/insights/image-estimate-gates.md): the stored live and
  * reconstructed (out-of-fold) image / blend / statistical predictions of first tries at k = 0..4 on puzzles added in
  * the last N months, measured per size group × image kind (ImageEstimateEvaluator), appended as the current record that
- * ImageEstimateGate reads. The previous record's open groups carry the honesty hysteresis over. Read only apart from
- * that one row.
+ * ImageEstimateGate reads. Gate v3: each group also carries the shown candidate model's own picture-only first tries
+ * (k = 0, difficulty from the picture - GetImageEstimateEvaluationRows::candidatePictureRows()). The previous record's
+ * open groups carry the honesty hysteresis over, for both. Read only apart from that one row.
  */
 #[AsMessageHandler]
 readonly final class EvaluateImageEstimatesHandler
@@ -39,10 +40,14 @@ readonly final class EvaluateImageEstimatesHandler
         $now = $this->clock->now();
         $newerThan = $now->modify(sprintf('-%d months', max(1, $message->newerThanMonths)));
 
+        $previous = $this->getLatestImageEstimateEvaluation->latest();
+
         $result = ImageEstimateEvaluator::evaluate(
             $this->getImageEstimateEvaluationRows->rows($newerThan, ImageEstimateEvaluator::MAX_K),
             ImageEstimateEvaluator::MEASURED_MIN_INDICES,
-            ImageEstimateGate::honestyOpenGroups($this->getLatestImageEstimateEvaluation->latest()),
+            ImageEstimateGate::honestyOpenGroups($previous),
+            candidateRows: $this->getImageEstimateEvaluationRows->candidatePictureRows($newerThan),
+            candidateOpenBefore: ImageEstimateGate::candidateHonestyOpenGroups($previous),
         );
 
         $evaluation = new ImageEstimateEvaluation(

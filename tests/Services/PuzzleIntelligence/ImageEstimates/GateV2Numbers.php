@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\PuzzleIntelligence\ImageEstimates;
 
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\PredictionModelFitter;
 
 /**
@@ -30,6 +31,28 @@ final class GateV2Numbers
             'estimateModels' => [$generation => 4000],
             'calibration' => self::calibration(),
             'skill' => self::skill(),
+            // Gate v3: the shown candidate model's own picture-only first tries of the group
+            'candidate' => self::candidate($generation),
+        ];
+    }
+
+    /**
+     * A gate v3 `candidate` block that passes: the candidate's version, honest windows judged with its own equal-weight
+     * refit (no refit keys), k = 0 skill against the brand prior - one part changed by $change
+     *
+     * @param array<string, mixed> $change
+     * @return array<string, mixed>
+     */
+    public static function candidate(string $generation, array $change = []): array
+    {
+        return [
+            'modelVersion' => CandidatePredictionCalculator::MODEL_VERSION,
+            'rows' => 3000,
+            'estimateModels' => [$generation => 3000],
+            'calibration' => array_diff_key(self::calibration(), array_flip(['refitHalfLifeDays', 'refitByFirstSolver', 'refitMinimumEffective'])),
+            'skill' => [self::skill()[0]],
+            'slices' => [],
+            ...$change,
         ];
     }
 

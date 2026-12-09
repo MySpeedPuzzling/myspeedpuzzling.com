@@ -8,10 +8,13 @@ use SpeedPuzzling\Web\Query\GetLatestImageEstimateEvaluation;
 use SpeedPuzzling\Web\Results\ImageEstimateEvaluationResult;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Evaluation\OutOfPeriodCalibration;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Evaluation\PredictionGroupAccumulator;
+use SpeedPuzzling\Web\Services\PuzzleIntelligence\Model\CandidatePredictionCalculator;
+use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use SpeedPuzzling\Web\Value\WindowRefit;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Value\ImageKind;
 use SpeedPuzzling\Web\Value\PiecesGroup;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -34,6 +37,17 @@ use Symfony\Contracts\Service\ResetInterface;
  * The tier numbers (exact tier vs its label-noise ceiling, tier range coverage, ranked probability skill) are in the
  * record for people, never a gate.
  *
+ * Gate v3 (image-estimate-gates.md "Gate v3", Jan 2026-12-09) - while the candidate model v7 makes the shown predictions
+ * (PREDICTION_SHOWN_MODEL = v7) the picture-only number a member meets is the candidate's own (its windows carry taste and
+ * pace terms the picture model's record never measured), so a group opens only when BOTH:
+ * a. the picture model's ranking rule passes (rule 3 above - the estimate itself is what both models read), AND
+ * b. the record's `candidate` block - the candidate's own k = 0 picture-only first tries of the group - passes the
+ *    honesty rule (± 3 points by Wilson, ± 5 hysteresis for a group its previous record opened) and the k = 0 skill rule
+ *    (error ≤ K0_ERROR_RATIO × the brand × pieces prior's on the same solves, a narrower 80 % window at equal coverage).
+ * Same thresholds, no new numbers. A record without candidate numbers (gate v2), of another candidate version, or one
+ * whose candidate rows did not measure the estimate generation fails closed. While v3 is shown the v2 rules apply as
+ * before (the picture-only number is then the statistical model's own image row).
+ *
  * The record is read once per request (ResetInterface - FrankenPHP worker mode).
  */
 final class ImageEstimateGate implements ResetInterface
@@ -54,9 +68,15 @@ final class ImageEstimateGate implements ResetInterface
 
     private null|ImageEstimateEvaluationResult $record = null;
 
+    private readonly ShownPredictionModel $shownModel;
+
     public function __construct(
         private readonly GetLatestImageEstimateEvaluation $getLatestImageEstimateEvaluation,
+        // PREDICTION_SHOWN_MODEL: v7 = the candidate's picture-only predictions are what players see (gate v3)
+        #[Autowire(param: 'predictionShownModel')]
+        string $shownModel = 'v3',
     ) {
+        $this->shownModel = ShownPredictionModel::fromSetting($shownModel);
     }
 
     public function reset(): void
@@ -91,7 +111,7 @@ final class ImageEstimateGate implements ResetInterface
             return ['no gate record yet (myspeedpuzzling:evaluate-image-estimates)'];
         }
 
-        if ($this->record->gateVersion < ImageEstimateEvaluator::GATE_VERSION) {
+        if ($this->record->gateVersion < ImageEstimateEvaluator::PICTURE_RULES_SINCE) {
             return [sprintf('the gate record was made for gate v%d, the gate is v%d (myspeedpuzzling:evaluate-image-estimates)', $this->record->gateVersion, ImageEstimateEvaluator::GATE_VERSION)];
         }
 
@@ -113,7 +133,48 @@ final class ImageEstimateGate implements ResetInterface
             return [sprintf('the gate record did not measure the estimates of "%s" in this group', $estimateGeneration)];
         }
 
-        return self::failures($group);
+        if ($this->shownModel->isCandidate() === false) {
+            return self::failures($group);
+        }
+
+        if ($this->record->gateVersion < ImageEstimateEvaluator::CANDIDATE_RULES_SINCE) {
+            return [sprintf('the gate record (gate v%d) has no numbers of the shown candidate model, the shown v7 needs gate v%d (myspeedpuzzling:evaluate-image-estimates)', $this->record->gateVersion, ImageEstimateEvaluator::CANDIDATE_RULES_SINCE)];
+        }
+
+        $candidate = is_array($group['candidate'] ?? null) ? $group['candidate'] : [];
+        $candidateVersion = $candidate['modelVersion'] ?? null;
+
+        if ($candidateVersion !== CandidatePredictionCalculator::MODEL_VERSION) {
+            return [sprintf('the gate record measured candidate model %s, the shown candidate is %d', is_int($candidateVersion) ? (string) $candidateVersion : 'none', CandidatePredictionCalculator::MODEL_VERSION)];
+        }
+
+        $candidateGenerations = is_array($candidate['estimateModels'] ?? null) ? $candidate['estimateModels'] : [];
+        $candidateRows = $candidateGenerations[$estimateGeneration] ?? 0;
+
+        if (!is_int($candidateRows) || $candidateRows <= 0) {
+            return [sprintf('the gate record has no candidate picture-only predictions on the estimates of "%s" in this group', $estimateGeneration)];
+        }
+
+        /** @var array<string, mixed> $candidate */
+        return self::shownCandidateFailures($group, $candidate);
+    }
+
+    /**
+     * Gate v3 while the candidate model is shown: the picture model's ranking rule and the candidate's own picture-only
+     * windows' honesty and k = 0 skill.
+     *
+     * @param array<string, mixed> $metrics the group's numbers
+     * @param array<string, mixed> $candidate the group's `candidate` block
+     * @return list<string>
+     */
+    public static function shownCandidateFailures(array $metrics, array $candidate): array
+    {
+        $own = array_map(
+            static fn (string $failure): string => 'candidate: ' . $failure,
+            [...self::honestyFailures($candidate), ...self::k0SkillFailures($candidate['skill'] ?? null)],
+        );
+
+        return [...self::rankingFailures($metrics), ...$own];
     }
 
     /**
@@ -180,26 +241,7 @@ final class ImageEstimateGate implements ResetInterface
     public static function skillFailures(array $metrics): array
     {
         $skill = $metrics['skill'] ?? null;
-        $failures = [];
-
-        $k0 = PredictionGroupAccumulator::skillBucket($skill, '0');
-        $rows = self::number($k0['rows'] ?? null) ?? 0.0;
-        $candidate = self::number($k0['maeCandidate'] ?? null);
-        $reference = self::number($k0['maeReference'] ?? null);
-
-        if ($rows < self::MIN_SKILL_ROWS) {
-            $failures[] = sprintf('%d paired solves at k = 0, at least %d needed', (int) $rows, self::MIN_SKILL_ROWS);
-        } elseif ($candidate === null || $reference === null || $candidate > self::K0_ERROR_RATIO * $reference + 1e-9) {
-            $failures[] = sprintf('k = 0 error %s > %.2f × the brand prior\'s %s', self::show($candidate), self::K0_ERROR_RATIO, self::show($reference));
-        }
-
-        $width = self::number($k0['width80Candidate'] ?? null);
-        $referenceWidth = self::number($k0['width80Reference'] ?? null);
-
-        if ($rows >= self::MIN_SKILL_ROWS && ($width === null || $referenceWidth === null || $width >= $referenceWidth)) {
-            $failures[] = sprintf('k = 0 80 %% window at equal coverage %s not narrower than the brand prior\'s %s', self::show($width), self::show($referenceWidth));
-        }
-
+        $failures = self::k0SkillFailures($skill);
         $judged = 0.0;
 
         foreach (['1-2', '3-4'] as $bucket) {
@@ -227,6 +269,37 @@ final class ImageEstimateGate implements ResetInterface
     }
 
     /**
+     * The k = 0 part of the skill rule: the picture-only error ≤ K0_ERROR_RATIO × the brand × pieces prior's on the
+     * same solves, with a narrower 80 % window at equal coverage (at least MIN_SKILL_ROWS paired solves).
+     *
+     * @return list<string>
+     */
+    public static function k0SkillFailures(mixed $skill): array
+    {
+        $failures = [];
+
+        $k0 = PredictionGroupAccumulator::skillBucket($skill, '0');
+        $rows = self::number($k0['rows'] ?? null) ?? 0.0;
+        $candidate = self::number($k0['maeCandidate'] ?? null);
+        $reference = self::number($k0['maeReference'] ?? null);
+
+        if ($rows < self::MIN_SKILL_ROWS) {
+            $failures[] = sprintf('%d paired solves at k = 0, at least %d needed', (int) $rows, self::MIN_SKILL_ROWS);
+        } elseif ($candidate === null || $reference === null || $candidate > self::K0_ERROR_RATIO * $reference + 1e-9) {
+            $failures[] = sprintf('k = 0 error %s > %.2f × the brand prior\'s %s', self::show($candidate), self::K0_ERROR_RATIO, self::show($reference));
+        }
+
+        $width = self::number($k0['width80Candidate'] ?? null);
+        $referenceWidth = self::number($k0['width80Reference'] ?? null);
+
+        if ($rows >= self::MIN_SKILL_ROWS && ($width === null || $referenceWidth === null || $width >= $referenceWidth)) {
+            $failures[] = sprintf('k = 0 80 %% window at equal coverage %s not narrower than the brand prior\'s %s', self::show($width), self::show($referenceWidth));
+        }
+
+        return $failures;
+    }
+
+    /**
      * The groups whose honesty a stored record opened (with its own hysteresis), and the estimate generations it
      * measured there - what the next record's hysteresis carries (ImageEstimateEvaluator::evaluate() $openBefore).
      * Only a gate v2 record of the current model version counts, and only groups its honesty test judged with today's
@@ -236,7 +309,7 @@ final class ImageEstimateGate implements ResetInterface
      */
     public static function honestyOpenGroups(null|ImageEstimateEvaluationResult $record): array
     {
-        if ($record === null || $record->gateVersion < ImageEstimateEvaluator::GATE_VERSION || $record->modelVersion !== TimePredictionCalculator::MODEL_VERSION) {
+        if ($record === null || $record->gateVersion < ImageEstimateEvaluator::PICTURE_RULES_SINCE || $record->modelVersion !== TimePredictionCalculator::MODEL_VERSION) {
             return [];
         }
 
@@ -250,6 +323,45 @@ final class ImageEstimateGate implements ResetInterface
             }
 
             $generations = is_array($group['estimateModels'] ?? null) ? array_map('strval', array_keys($group['estimateModels'])) : [];
+            sort($generations);
+            $open[$group['sizeGroup'] . '|' . $group['imageKind']] = $generations;
+        }
+
+        return $open;
+    }
+
+    /**
+     * The groups whose candidate picture-only windows a stored record opened (its own hysteresis included), with the
+     * estimate generations its candidate rows measured there - what the next record's `candidate.previouslyOpen`
+     * carries. Only a gate v3 record of the current statistical model version whose candidate block is of the current
+     * candidate version, judged with the candidate's own refit (equal weight).
+     *
+     * @return array<string, list<string>>
+     */
+    public static function candidateHonestyOpenGroups(null|ImageEstimateEvaluationResult $record): array
+    {
+        if ($record === null || $record->gateVersion < ImageEstimateEvaluator::CANDIDATE_RULES_SINCE || $record->modelVersion !== TimePredictionCalculator::MODEL_VERSION) {
+            return [];
+        }
+
+        $open = [];
+
+        foreach ($record->groups as $group) {
+            $candidate = is_array($group['candidate'] ?? null) ? $group['candidate'] : [];
+            $calibration = is_array($candidate['calibration'] ?? null) ? $candidate['calibration'] : [];
+
+            if (
+                ($candidate['modelVersion'] ?? null) !== CandidatePredictionCalculator::MODEL_VERSION
+                || $calibration === []
+                || !WindowRefit::equalWeight()->judged($calibration)
+                || self::honestyFailures($candidate) !== []
+                || !is_string($group['sizeGroup'] ?? null)
+                || !is_string($group['imageKind'] ?? null)
+            ) {
+                continue;
+            }
+
+            $generations = is_array($candidate['estimateModels'] ?? null) ? array_map('strval', array_keys($candidate['estimateModels'])) : [];
             sort($generations);
             $open[$group['sizeGroup'] . '|' . $group['imageKind']] = $generations;
         }

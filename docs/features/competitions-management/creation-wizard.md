@@ -23,7 +23,11 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   values); a country changed on the page whose zones do not hold the sent zone answers 422 with its default
   preselected and "Check the time zone" (`EventWizardBasicsFormType` PRE_SUBMIT) - never a silent guess. A one-clock
   country ignores the field (a zone set on the round's own page is kept as before). The several-rounds Structure step
-  still uses the country's default zone (docs/TODO.md). A one-round event's round is named after its category, reveal delay and badge colour
+  asks it too (2026-12-09, `EventWizardStructureController`), on the start times and on the schedule table: prefilled
+  with the zone of the event's rounds (the first round's, when it is one of the country's), else the country's default;
+  the start times write every round in it, the table writes new rounds in it and keeps each existing round's own zone
+  (one set on the round's page too) - unless the question is changed, then every round keeps its wall time in the
+  chosen zone. A one-clock country has no field there. A one-round event's round is named after its category, reveal delay and badge colour
   default. Review shows every inferred value with "edit". **Never a round's start**: the organiser schedules every round
   (Jan 2026-11-17) - the one-round path's start is Basics' date + time, the series' rounds start at the typed time, the
   several-rounds templates ask each generated round's day and time.

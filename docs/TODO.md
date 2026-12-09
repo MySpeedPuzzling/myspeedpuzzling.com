@@ -1792,9 +1792,6 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       `puzzleExists`, results counts and the edition's `puzzle_count`, the image aspect ratio while hidden, `/me`
       predicted time answering 200, the add-time EAN lookup no longer finding an image-only secret puzzle (a player may
       add a duplicate).
-- [ ] The wizard's several-rounds Structure step starts every round in the default zone of the event's country - a
-      US Central/Mountain/Pacific organiser still fixes each round on its Edit page. Ask "Time zone" there as Basics and
-      the series' Dates step do (`creation-wizard.md` "Ask only what cannot be inferred", 2026-12-09).
 - [ ] Prague-formatted dates still in `events.html.twig:68` and the edition/event detail meta descriptions.
 - [ ] Deleting a whole event or series does not ask before revealing secret puzzles other events hold (round deletion
       and puzzle removal do - `SecretRevealPreview`).

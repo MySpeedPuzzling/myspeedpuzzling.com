@@ -55,6 +55,7 @@ use SpeedPuzzling\Web\Value\EventWizard\EventWizardStructureTemplate;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Value\RoundTimezone;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\ClickableInterface;
@@ -87,6 +88,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   rounds with made-up starts in between.
  * - **Schedule table** (then "Save & continue"): every round's name, start, who competes and time limit, "remove", spare
  *   rows for new rounds ("Not sure yet" starts here, empty).
+ *
+ * **Time zone**: an event in a country with several clocks (LeagueWizardTimezones::hasSeveralClocks(): US, Canada,
+ * Australia…) is asked the zone the starts are typed in on both forms, as Basics is - its zones first, prefilled with
+ * the zone of the event's rounds (the first round's, when it is one of the country's), else the country's default. The
+ * start times write every round in it. The schedule table writes new rounds in it; an existing round keeps its own zone
+ * (one chosen on its own page too) unless the organiser changes the question - then every round moves to the same wall
+ * time in the chosen zone. A one-clock country: no question, the country's zone as before.
  *
  * Never exactly one round: that is the one-round path (EventWizardPath::of()) - the step refuses it. Once any round has
  * an entry, a result or a stopwatch run (GetEventWizardStructureLock) the step is read-only with links to the rounds'
@@ -153,7 +161,13 @@ final class EventWizardStructureController extends AbstractController
         $scheduleForm = $this->formFactory->createNamed(self::SCHEDULE_FORM, EventWizardScheduleFormType::class, $scheduleData, [
             'action' => $request->getRequestUri(),
             'row_keys' => array_map(static fn (EventWizardScheduleRowFormData $row): bool => $row->isNew() === false, $scheduleData->rows),
+            'country' => $competition->locationCountryCode,
         ]);
+        $askedZone = self::askedZone($competition, $rounds);
+
+        if ($scheduleForm->has('timezone')) {
+            $scheduleForm->get('timezone')->setData($askedZone);
+        }
 
         if ($request->isMethod('POST') && $request->request->has(self::STARTS_FORM)) {
             // The start times' form: the template's answer comes again from the query string, the rounds are generated again
@@ -185,7 +199,13 @@ final class EventWizardStructureController extends AbstractController
                 'action' => $request->getRequestUri(),
                 'rows' => count($planned),
                 'replace' => $rounds !== [],
+                'country' => $competition->locationCountryCode,
             ]);
+
+            if ($startsForm->has('timezone')) {
+                $startsForm->get('timezone')->setData($askedZone);
+            }
+
             $startsForm->handleRequest($request);
         }
 
@@ -271,7 +291,7 @@ final class EventWizardStructureController extends AbstractController
         $starts = $startsForm->getData();
         $rowsForm = $startsForm->get('rows');
         $competitionId = $competition->id->toString();
-        $timezone = RoundTimezone::resolve(null, $competition->locationCountryCode);
+        $timezone = self::chosenZone($startsForm, $competition) ?? RoundTimezone::resolve(null, $competition->locationCountryCode);
         $firstDay = $competition->dateFrom?->format('Y-m-d');
         $lastDay = ($competition->dateTo ?? $competition->dateFrom)?->format('Y-m-d');
         $adds = [];
@@ -478,7 +498,10 @@ final class EventWizardStructureController extends AbstractController
         $deletes = [];
         $edits = [];
         $adds = [];
-        $newZone = RoundTimezone::resolve(null, $competition->locationCountryCode);
+        $chosenZone = self::chosenZone($form, $competition);
+        $newZone = $chosenZone ?? RoundTimezone::resolve(null, $competition->locationCountryCode);
+        // The question changed: every round moves to the same wall time in the chosen zone - else each keeps its own
+        $zoneChanged = $chosenZone !== null && $chosenZone !== self::askedZone($competition, $rounds);
         $rowsForm = $form->get('rows');
         $firstDay = $competition->dateFrom?->format('Y-m-d');
         $lastDay = ($competition->dateTo ?? $competition->dateFrom)?->format('Y-m-d');
@@ -498,7 +521,8 @@ final class EventWizardStructureController extends AbstractController
                 continue;
             }
 
-            $zone = $round !== null ? ($round->timezone ?? $round->displayTimezone()) : $newZone;
+            $ownZone = $round !== null ? ($round->timezone ?? $round->displayTimezone()) : null;
+            $zone = $ownZone !== null && $zoneChanged === false ? $ownZone : $newZone;
             $localStart = $row->localStart();
             assert($localStart !== null && $row->minutesLimit !== null);
 
@@ -546,6 +570,7 @@ final class EventWizardStructureController extends AbstractController
                 && $round->startsAt->getTimestamp() === $startsAt->getTimestamp()
                 && $round->category === $row->category
                 && $round->minutesLimit === $row->minutesLimit
+                && $ownZone === $zone
                 && ($row->category !== RoundCategory::Team || $round->teamSize === $teamSize);
 
             if ($unchanged) {
@@ -712,6 +737,45 @@ final class EventWizardStructureController extends AbstractController
         $data->blocks[4] = new EventWizardStageFormData(null, 5, RoundCategory::Solo, null, 75, challenges: 1);
 
         return $data;
+    }
+
+    /**
+     * The zone the time zone question starts with: the zone of the event's rounds (the first round's) when it is one of
+     * the country's, else the country's default. Null for a country with one clock (no question).
+     *
+     * @param list<CompetitionRound> $rounds
+     */
+    private static function askedZone(Competition $competition, array $rounds): null|string
+    {
+        $country = $competition->locationCountryCode;
+
+        if (LeagueWizardTimezones::hasSeveralClocks($country) === false) {
+            return null;
+        }
+
+        $roundZone = isset($rounds[0]) ? ($rounds[0]->timezone ?? $rounds[0]->displayTimezone()) : null;
+
+        return $roundZone !== null && in_array($roundZone, LeagueWizardTimezones::ofCountry($country), true)
+            ? $roundZone
+            : LeagueWizardTimezones::defaultOf($country);
+    }
+
+    /**
+     * The zone chosen on a form - only for an event in a country with several clocks, and only one of its zones
+     *
+     * @param FormInterface<EventWizardRoundStartsFormData>|FormInterface<EventWizardScheduleFormData> $form
+     */
+    private static function chosenZone(FormInterface $form, Competition $competition): null|string
+    {
+        $country = $competition->locationCountryCode;
+
+        if ($form->has('timezone') === false || LeagueWizardTimezones::hasSeveralClocks($country) === false) {
+            return null;
+        }
+
+        $zone = $form->get('timezone')->getData();
+
+        return is_string($zone) && in_array($zone, LeagueWizardTimezones::ofCountry($country), true) ? $zone : null;
     }
 
     /**

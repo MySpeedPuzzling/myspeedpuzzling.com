@@ -57,6 +57,10 @@ return App::config([
                 'times_board_guest_cache' => [
                     'adapters' => ['cache.adapter.array'],
                 ],
+                // Switched off in tests anyway (HOME_FEED_GUEST_CACHE=0 in .env.test)
+                'home_feed_guest_cache' => [
+                    'adapters' => ['cache.adapter.array'],
+                ],
                 'times_board_snapshot_cache' => [
                     'adapters' => ['cache.adapter.array'],
                 ],

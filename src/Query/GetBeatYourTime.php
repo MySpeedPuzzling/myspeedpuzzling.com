@@ -20,7 +20,8 @@ use SpeedPuzzling\Web\Value\PuzzleSecrecy;
  * finish beat the viewer's solo timed best on that puzzle, the viewer's best was logged before that finish, and the
  * other player's previous best on it (the row's `prev_best_seconds` fact) was none or slower. Solo only on both sides;
  * relax solves, times needing verification, unfinished results and players opted out of rankings never count, on
- * either side. Private players (unless revealed), blocked players, secret puzzles and dismissed cards are left out.
+ * either side. Private players (unless revealed), blocked players, players muted in the feed, secret puzzles and
+ * dismissed cards are left out.
  * One statement.
  */
 readonly final class GetBeatYourTime
@@ -40,9 +41,10 @@ readonly final class GetBeatYourTime
      * Newest first
      *
      * @param list<string> $dismissedFeedEventIds
+     * @param list<string> $hiddenPlayerIds the viewer's feed mutes ("Hide %name% from my feed")
      * @return list<BeatYourTime>
      */
-    public function forViewer(string $viewerId, array $dismissedFeedEventIds): array
+    public function forViewer(string $viewerId, array $dismissedFeedEventIds, array $hiddenPlayerIds = []): array
     {
         if (Uuid::isValid($viewerId) === false) {
             return [];
@@ -54,6 +56,10 @@ readonly final class GetBeatYourTime
         $notDismissed = $dismissed === []
             ? ''
             : ' AND fe.id NOT IN (' . implode(', ', array_map(static fn (string $id): string => "'" . strtolower($id) . "'::uuid", $dismissed)) . ')';
+        $muted = array_values(array_filter($hiddenPlayerIds, static fn (string $id): bool => Uuid::isValid($id)));
+        $notMuted = $muted === []
+            ? ''
+            : ' AND pst.player_id NOT IN (' . implode(', ', array_map(static fn (string $id): string => "'" . strtolower($id) . "'::uuid", $muted)) . ')';
 
         $sql = <<<SQL
 WITH my_puzzles AS MATERIALIZED (
@@ -102,6 +108,7 @@ WHERE fe.kind = 'finish'
     AND pst.seconds_to_solve IS NOT NULL
     AND pst.suspicious = false
     AND pst.pieces_placed IS NULL
+    AND pst.relay_result_id IS NULL
     AND pst.player_id <> :viewerId
     AND actor.ranking_opted_out = false
     AND {$this->privateProfileAccess->sqlIsPublic('actor')}
@@ -109,7 +116,7 @@ WHERE fe.kind = 'finish'
     AND mine.best IS NOT NULL
     AND pst.seconds_to_solve < mine.best
     AND (fe.facts ->> 'prev_best_seconds' IS NULL OR CAST(fe.facts ->> 'prev_best_seconds' AS INT) >= mine.best)
-    {$this->hiddenPlayers->sqlExclude('pst.player_id')}{$notDismissed}
+    {$this->hiddenPlayers->sqlExclude('pst.player_id')}{$notDismissed}{$notMuted}
 ORDER BY fe.occurred_at DESC
 LIMIT :limit
 SQL;

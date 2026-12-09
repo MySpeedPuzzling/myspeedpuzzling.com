@@ -50,7 +50,48 @@ readonly final class FeedRow
         public bool $onWishlist = false,
         public null|string $roundName = null,
         public null|string $roundSlug = null,
+        // The event's series: an edition's (links go to edition_detail - an edition slug is unique only within its
+        // series), or a series pick without an edition (competitionName null, the series alone)
+        public null|string $seriesSlug = null,
+        public null|string $seriesName = null,
     ) {
+    }
+
+    /**
+     * Where the event tag and the round card link - null when a slug is missing (path() never gets a null)
+     *
+     * @return null|array{route: string, parameters: array<string, string>}
+     */
+    public function eventLink(): null|array
+    {
+        if ($this->competitionSlug === null) {
+            return $this->competitionName === null && $this->seriesSlug !== null
+                ? ['route' => 'competition_series_detail', 'parameters' => ['slug' => $this->seriesSlug]]
+                : null;
+        }
+
+        return $this->seriesSlug !== null
+            ? ['route' => 'edition_detail', 'parameters' => ['seriesSlug' => $this->seriesSlug, 'editionSlug' => $this->competitionSlug]]
+            : ['route' => 'event_detail', 'parameters' => ['slug' => $this->competitionSlug]];
+    }
+
+    /**
+     * @return null|array{route: string, parameters: array<string, string>}
+     */
+    public function roundResultsLink(): null|array
+    {
+        if ($this->competitionSlug === null || $this->roundSlug === null) {
+            return null;
+        }
+
+        return $this->seriesSlug !== null
+            ? ['route' => 'edition_round_results', 'parameters' => ['seriesSlug' => $this->seriesSlug, 'editionSlug' => $this->competitionSlug, 'roundSlug' => $this->roundSlug]]
+            : ['route' => 'event_round_results', 'parameters' => ['slug' => $this->competitionSlug, 'roundSlug' => $this->roundSlug]];
+    }
+
+    public function eventLabel(): null|string
+    {
+        return $this->competitionName ?? $this->seriesName;
     }
 
     public function isGroup(): bool

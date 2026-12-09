@@ -18,7 +18,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * A round's official results went public: one `round_results` row per round for Home's feed (Events and Records chips,
- * docs/features/home-feed/phase-2-feed.md). Facts: how many results (tracker-less imported ones counted). Whether the
+ * docs/features/home-feed/phase-2-feed.md). Facts: how many results (tracker-less imported ones counted); a round with
+ * none gets no row. Whether the
  * event may be shown (drafts, unapproved) is decided when the feed is read.
  */
 #[AsMessageHandler]
@@ -55,6 +56,11 @@ readonly final class RecordRoundResultsInFeedWhenPublished
             'SELECT COUNT(*) FROM puzzle_solving_time WHERE competition_round_id = :roundId AND suspicious = false AND pieces_placed IS NULL',
             ['roundId' => $round->id->toString()],
         );
+
+        // A round without a single finished result is no news (and "0 results" above a link looks broken)
+        if ((int) $resultsCount === 0) {
+            return;
+        }
 
         $now = $this->clock->now();
 

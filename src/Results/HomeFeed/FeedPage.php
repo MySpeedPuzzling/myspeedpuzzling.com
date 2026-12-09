@@ -17,10 +17,13 @@ readonly final class FeedPage
     public function __construct(
         public array $cards,
         public null|FeedCursor $nextCursor,
-        // The newest row of this page - the "↑ N new" poll counts what came after it
+        // The top of a first page: the newest row's moment (the seen beacon) and a uuid7 made when the rows were read -
+        // the "↑ N new" poll counts the rows written after it
         public null|FeedCursor $topCursor,
         // The page is past the first 24 hours: the web shows "Show more" instead of loading by itself (D19)
         public bool $earlier = false,
+        // The caught-up marker is on this page or an earlier one, or can no longer come: the next page adds none
+        public bool $markerSettled = false,
     ) {
     }
 }

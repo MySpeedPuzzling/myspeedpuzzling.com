@@ -124,6 +124,8 @@ return static function (ContainerConfigurator $configurator): void {
     // The Times boards' shared best times (TimesBoardSnapshot) - on (Jan, 2026-12-05); off in .env.test for the same
     // reason as the guest cache, the board tests run once more with it on (docs/features/feature_flags.md)
     $parameters->set('env(TIMES_BOARD_SNAPSHOT)', '1');
+    // Home feed's guest rows, 30 seconds (HomeFeedGuestCache) - on; off in .env.test for the same reason
+    $parameters->set('env(HOME_FEED_GUEST_CACHE)', '1');
     $parameters->set('result_review_emails_per_day', '%env(int:RESULT_REVIEW_EMAILS_PER_DAY)%');
     $parameters->set('result_review_email_spacing_seconds', '%env(int:RESULT_REVIEW_EMAIL_SPACING_SECONDS)%');
 
@@ -417,6 +419,9 @@ return static function (ContainerConfigurator $configurator): void {
 
     $services->set(\SpeedPuzzling\Web\Services\TimesBoardGuestCache::class)
         ->arg('$enabled', '%env(bool:TIMES_BOARD_GUEST_CACHE)%');
+
+    $services->set(\SpeedPuzzling\Web\Services\HomeFeed\HomeFeedGuestCache::class)
+        ->arg('$enabled', '%env(bool:HOME_FEED_GUEST_CACHE)%');
 
     $services->set(\SpeedPuzzling\Web\Services\TimesBoardSnapshot::class)
         ->arg('$enabled', '%env(bool:TIMES_BOARD_SNAPSHOT)%');

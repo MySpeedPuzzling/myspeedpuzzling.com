@@ -61,7 +61,7 @@ FROM puzzle_solving_time t
 JOIN player pl ON pl.id = t.player_id
 JOIN puzzle z ON z.id = t.puzzle_id
 WHERE t.tracked_at >= :from AND t.tracked_at < :to
-    AND (t.created_via IS NULL OR t.created_via NOT IN ('event_import', 'spreadsheet_import'))
+    AND (t.created_via IS NULL OR t.created_via NOT IN ('event_import', 'spreadsheet_import', 'bulk'))
     AND t.pieces_placed IS NULL
     AND t.relay_result_id IS NULL
     AND (t.finished_at IS NULL OR t.finished_at >= t.tracked_at - make_interval(days => :lateDays))
@@ -141,6 +141,11 @@ WHERE cr.results_published_at IS NOT NULL
 SQL, $parameters)->fetchAllAssociative();
 
         foreach ($rounds as $round) {
+            // A round without a single finished result is no news (and "0 results" above a link looks broken)
+            if ((int) $round['results_count'] === 0) {
+                continue;
+            }
+
             $rows[] = [
                 'kind' => FeedEventKind::RoundResults->value,
                 'dedupe_key' => 'round:' . $round['id'],

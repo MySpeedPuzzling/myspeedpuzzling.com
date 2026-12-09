@@ -22,6 +22,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 readonly final class HomeFeedView
 {
+    public const string SEEN_SETTLED = 'done';
+
     public function __construct(
         private HomeFeedReader $reader,
         private FeedSettingsProvider $settingsProvider,
@@ -58,9 +60,11 @@ readonly final class HomeFeedView
         $preferences = $this->settingsProvider->forViewer($viewer);
         $cursor = FeedCursor::tryFromString($request->query->get('cursor'));
         $seen = $request->query->get('seen');
+        // "done": a page before placed the caught-up marker or passed the mark (FeedPage::$markerSettled)
+        $markerSettled = $seen === self::SEEN_SETTLED;
         $seenUntil = is_string($seen) && ctype_digit($seen) ? (new DateTimeImmutable('@' . $seen))->setTimezone(new DateTimeZone('UTC')) : null;
 
-        return $this->reader->page($viewer, $chip, $cursor, $preferences, $seenUntil);
+        return $this->reader->page($viewer, $chip, $cursor, $preferences, $seenUntil, $markerSettled);
     }
 
     /**

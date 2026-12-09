@@ -100,11 +100,22 @@ final class FeedAssemblerTest extends TestCase
         $cards = $assembler->hour('2026-10-14 11', $rows, self::VIEWER, [], new FeedPreferences());
 
         $placed = $assembler->placeSeenMarker($cards, new DateTimeImmutable('2026-10-14 11:30:00', new DateTimeZone('UTC')));
-        self::assertSame([FeedCard::FINISH, FeedCard::CAUGHT_UP, FeedCard::FINISH], array_map(static fn (FeedCard $card): string => $card->type, $placed));
+        self::assertSame([FeedCard::FINISH, FeedCard::CAUGHT_UP, FeedCard::FINISH], array_map(static fn (FeedCard $card): string => $card->type, $placed['cards']));
+        self::assertTrue($placed['settled']);
 
-        // Nothing new above it: no marker on top
+        // Nothing new above it: no marker on top of the first page - and none later either
         $top = $assembler->placeSeenMarker($cards, new DateTimeImmutable('2026-10-14 11:55:00', new DateTimeZone('UTC')));
-        self::assertSame($cards, $top);
+        self::assertSame($cards, $top['cards']);
+        self::assertTrue($top['settled']);
+
+        // A next page whose first card is at or under the mark (the pages before were all newer): on top of it
+        $next = $assembler->placeSeenMarker($cards, new DateTimeImmutable('2026-10-14 11:55:00', new DateTimeZone('UTC')), firstPage: false);
+        self::assertSame([FeedCard::CAUGHT_UP, FeedCard::FINISH, FeedCard::FINISH], array_map(static fn (FeedCard $card): string => $card->type, $next['cards']));
+
+        // The mark is under every card of this page: not yet
+        $later = $assembler->placeSeenMarker($cards, new DateTimeImmutable('2026-10-14 11:05:00', new DateTimeZone('UTC')));
+        self::assertSame($cards, $later['cards']);
+        self::assertFalse($later['settled']);
     }
 
     /**

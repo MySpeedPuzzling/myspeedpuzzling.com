@@ -23,4 +23,9 @@ readonly final class FeedEventRepository
     {
         $this->entityManager->persist($feedEvent);
     }
+
+    public function delete(FeedEvent $feedEvent): void
+    {
+        $this->entityManager->remove($feedEvent);
+    }
 }

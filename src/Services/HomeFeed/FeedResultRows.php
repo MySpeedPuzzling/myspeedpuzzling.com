@@ -32,7 +32,8 @@ readonly final class FeedResultRows
     }
 
     /**
-     * No row for imports (an event's or a spreadsheet's), tracker-less results, unfinished results, relay legs and
+     * No row for imports (an event's or a spreadsheet's), bulk "Mark as solved" backlogs (logged at the moment of marking,
+     * never told to followers), tracker-less results, unfinished results, relay legs and
      * results solved more than a week before they were logged. Relax solves and times needing verification get one -
      * the latter is filtered when the feed is read, so a later decision shows or hides it at once.
      */
@@ -42,6 +43,7 @@ readonly final class FeedResultRows
             $solvingTime->player === null
             || $solvingTime->createdVia === SolvingTimeSource::EventImport
             || $solvingTime->createdVia === SolvingTimeSource::SpreadsheetImport
+            || $solvingTime->createdVia === SolvingTimeSource::Bulk
             || $solvingTime->isUnfinished()
             || $solvingTime->isRelayResult()
         ) {

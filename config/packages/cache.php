@@ -109,6 +109,10 @@ return App::config([
                 'times_board_guest_cache' => [
                     'adapters' => ['cache.app'],
                 ],
+                // Home feed rows for a guest (HomeFeedGuestCache): the same for every guest, 30 seconds
+                'home_feed_guest_cache' => [
+                    'adapters' => ['cache.app'],
+                ],
                 // Every entry's best time per Times board (TimesBoardSnapshot): the same for every viewer who hides
                 // nobody, ten minutes (newer times and the viewer's own are read live) - the board, its actions ("Show more",
                 // the gap row) and the overview's tables share it

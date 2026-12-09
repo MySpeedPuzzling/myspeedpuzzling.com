@@ -68,10 +68,17 @@
         <p class="hf-caption">{{ row.comment }}</p>
     {% endif %}
 
-    {% if row.competitionName is not null or row.finishedOnAnotherDay %}
+    {% set event_label = row.eventLabel %}
+    {% if event_label is not null or row.finishedOnAnotherDay %}
         <p class="hf-tags">
-            {% if row.competitionName is not null %}
-                <a class="hf-tag hf-above" href="{{ path('event_detail', {slug: row.competitionSlug}) }}"><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ row.competitionName }}</a>
+            {% if event_label is not null %}
+                {# An edition links with its series (edition slugs are unique only within one), a missing slug never links #}
+                {% set event_link = row.eventLink %}
+                {% if event_link is not null %}
+                    <a class="hf-tag hf-above" href="{{ path(event_link.route, event_link.parameters) }}"><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ event_label }}</a>
+                {% else %}
+                    <span class="hf-tag"><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ event_label }}</span>
+                {% endif %}
             {% endif %}
             {% if row.finishedOnAnotherDay %}
                 <span class="hf-tag hf-tag-plain">{{ 'home_feed.fact.finished_on'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEEE', locale: app.request.locale)}) }}</span>

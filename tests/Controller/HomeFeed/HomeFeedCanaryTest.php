@@ -7,20 +7,29 @@ namespace SpeedPuzzling\Web\Tests\Controller\HomeFeed;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\MessageHandler\BackfillFeedEventsHandler;
+use SpeedPuzzling\Web\MessageHandler\RecordRoundResultsInFeedWhenPublished;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\FeedCursor;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * The read-side rules on every surface of Home's feed (docs/features/home-feed/phase-2-feed.md "Read-side rules and
  * canary tests"; the BlocklistCanaryTest / PrivateProfileCanaryTest pattern for pages that need the flag and a log):
- * - a blocked player is nowhere for the blocker - Home, every chip's page, the new-items fragment - while a bystander
- *   sees them (else the page proves nothing);
+ * - a blocked player is nowhere for the blocker - Home, every chip's page, the new-items fragment, an earlier day -
+ *   while a bystander who follows them sees them (else the page proves nothing); the same with the block the other way;
+ * - "Someone was faster than you": blocked, private, muted players and players faster before never make a card;
+ * - a private member of somebody else's pair is masked, with no id;
+ * - a draft event's round is gone (shown while public);
  * - a private player is named only to the player on her allow list; for anybody else neither her name nor her id is
  *   anywhere in the HTML (memory: masked rows carry no player id);
  * - a time marked as needing verification is gone from the feed at once (read-time filter);
@@ -62,17 +71,25 @@ final class HomeFeedCanaryTest extends WebTestCase
         yield 'Home' => ['/en/hub'];
         yield 'All page' => ['/en/hub/feed?chip=all'];
         yield 'Following page' => ['/en/hub/feed?chip=following'];
+        yield 'Records page' => ['/en/hub/feed?chip=records'];
+        yield 'Photos page' => ['/en/hub/feed?chip=photos'];
+        yield 'Events page' => ['/en/hub/feed?chip=events'];
         yield 'Market page' => ['/en/hub/feed?chip=market'];
         yield 'Home on the Market chip' => ['/en/hub?chip=market'];
+        // "↑ N new" put on top: every row written after the lowest id
+        yield 'New items' => ['/en/hub/feed/new?chip=all&after={written-after-all}'];
+        // An earlier day (highlights only), reached with a cursor 24 hours back
+        yield 'Earlier day' => ['/en/hub/feed?chip=all&cursor={day-ago}'];
     }
 
     #[DataProvider('provideSurfaces')]
     public function testABlockedPlayerIsNowhere(string $url): void
     {
         $browser = self::createClient();
-        self::seedHomeFeed(self::getContainer(), [self::BLOCKED]);
+        $url = $this->seedBlockedPlayerEverywhere($url);
 
         // Followed by the blocker too: a block still wins
+        self::follow(self::BLOCKER, self::BLOCKED);
         self::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
             ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
@@ -82,13 +99,10 @@ final class HomeFeedCanaryTest extends WebTestCase
         $browser->request('GET', $url);
         self::assertResponseIsSuccessful();
         $content = (string) $browser->getResponse()->getContent();
-
-        if (str_contains($url, 'following') === false) {
-            self::assertTrue(
-                str_contains($content, self::BLOCKED) || str_contains($content, self::BLOCKED_NAME),
-                'The surface does not show the player to anyone - it is no canary.',
-            );
-        }
+        self::assertTrue(
+            str_contains($content, self::BLOCKED) || str_contains($content, self::BLOCKED_NAME),
+            'The surface does not show the player to anyone - it is no canary.',
+        );
 
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $browser->request('GET', $url);
@@ -96,6 +110,96 @@ final class HomeFeedCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is shown the id of a player they blocked.');
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown a player they blocked.');
+    }
+
+    public function testABlockGoesOneWayOnly(): void
+    {
+        // One row, one direction (docs/features/player-blocklist.md): the player who blocked never sees the blocked
+        // one, while the blocked one still sees them
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        self::seedHomeFeed(self::getContainer(), [self::BLOCKED, self::BLOCKER]);
+        /** @var string $blockerName */
+        $blockerName = $database->fetchOne('SELECT name FROM player WHERE id = :id', ['id' => self::BLOCKER]);
+        self::follow(self::BLOCKER, self::BLOCKED);
+        self::follow(self::BLOCKED, self::BLOCKER);
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKED, 'blocked' => self::BLOCKER],
+        );
+
+        foreach (['/en/hub', '/en/hub/feed?chip=all', '/en/hub/feed?chip=following'] as $url) {
+            TestingLogin::asPlayer($browser, self::BLOCKED);
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString('href="/en/player-profile/' . self::BLOCKER, $content, "{$url}: the blocker is shown a player they blocked.");
+            self::assertStringNotContainsString($blockerName, $content, "{$url}: the blocker is shown a player they blocked.");
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', $url);
+            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), "{$url}: a block hides the other way too.");
+        }
+    }
+
+    /**
+     * The blocked player's results made to show on every surface - a record with a public photo at a public event, one
+     * of them a day back (the earlier-day page) - and followed by the bystander, so every surface has its positive
+     * control. Returns the URL with its cursor filled in.
+     */
+    private function seedBlockedPlayerEverywhere(string $url): string
+    {
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        self::seedHomeFeed($container, [self::BLOCKED]);
+        self::follow(self::BYSTANDER, self::BLOCKED);
+
+        $database->executeStatement(
+            "UPDATE feed_event SET facts = facts || '{\"puzzle_record\": true, \"rank\": 1, \"of\": 40}'::jsonb, weight = 3, competition_id = :competition
+            WHERE actor_id = :actor AND kind = 'finish'",
+            ['actor' => self::BLOCKED, 'competition' => CompetitionFixture::COMPETITION_WJPC_2024],
+        );
+
+        /** @var list<string> $timeIds */
+        $timeIds = $database->fetchFirstColumn(
+            "SELECT solving_time_id FROM feed_event WHERE actor_id = :actor AND kind = 'finish' ORDER BY occurred_at DESC",
+            ['actor' => self::BLOCKED],
+        );
+        self::assertNotEmpty($timeIds, 'No rows of the blocked player - no canary.');
+
+        foreach ($timeIds as $timeId) {
+            self::givePublicPhoto($database, $timeId);
+        }
+
+        if (str_contains($url, '{day-ago}') && count($timeIds) > 1) {
+            $database->executeStatement(
+                "UPDATE feed_event SET occurred_at = " . TestClock::SQL_NOW . " - INTERVAL '26 hours' WHERE solving_time_id = :id",
+                ['id' => $timeIds[count($timeIds) - 1]],
+            );
+        }
+
+        return strtr($url, [
+            '{written-after-all}' => (new FeedCursor(TestClock::now()->modify('-1 hour'), '00000000-0000-7000-8000-000000000000'))->toString(),
+            '{day-ago}' => (new FeedCursor(TestClock::now()->modify('-24 hours'), 'ffffffff-ffff-ffff-ffff-ffffffffffff'))->toString(),
+        ]);
+    }
+
+    private static function follow(string $follower, string $followed): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE player SET favorite_players = CAST(CAST(favorite_players AS JSONB) || to_jsonb(CAST(:followed AS TEXT)) AS JSON) WHERE id = :follower',
+            ['follower' => $follower, 'followed' => $followed],
+        );
+    }
+
+    private static function givePublicPhoto(Connection $database, string $timeId): void
+    {
+        $database->executeStatement("UPDATE puzzle_solving_time SET finished_puzzle_photo = 'players/feed-canary.jpg' WHERE id = :id", ['id' => $timeId]);
+        $database->executeStatement('INSERT INTO result_media (puzzle_solving_time_id, photos_public, updated_at) VALUES (:id, true, ' . TestClock::SQL_NOW . ') ON CONFLICT DO NOTHING', ['id' => $timeId]);
+        $database->executeStatement(
+            'INSERT INTO result_photo (id, puzzle_solving_time_id, path, position, created_at) VALUES (:photo, :id, :path, 0, ' . TestClock::SQL_NOW . ')',
+            ['photo' => Uuid::uuid7()->toString(), 'id' => $timeId, 'path' => 'players/feed-canary.jpg'],
+        );
     }
 
     public function testAPrivatePlayerIsNamedToHerFriendOnly(): void
@@ -277,20 +381,124 @@ final class HomeFeedCanaryTest extends WebTestCase
         self::assertIsString($ownListing);
         self::assertSame(0, substr_count((string) $browser->getResponse()->getContent(), 'feed-card-' . $ownListing), 'A seller is shown their own listing.');
 
-        // A round of a draft event is never shown
-        /** @var false|array{round_name: string, competition_id: string} $round */
-        $round = $database->fetchAssociative(
-            "SELECT cr.name AS round_name, fe.competition_id FROM feed_event fe JOIN competition_round cr ON cr.id = fe.competition_round_id WHERE fe.kind = 'round_results' LIMIT 1",
+        // A round of a draft event is never shown - while it is public, it is (positive control)
+        $roundId = CompetitionRoundFixture::ROUND_CZECH_FINAL;
+        $database->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $roundId]);
+        $database->executeStatement(
+            'UPDATE puzzle_solving_time SET competition_round_id = :round WHERE id = (SELECT id FROM puzzle_solving_time WHERE pieces_placed IS NULL AND suspicious = false ORDER BY id LIMIT 1)',
+            ['round' => $roundId],
         );
+        (self::getContainer()->get(RecordRoundResultsInFeedWhenPublished::class))(new OfficialRoundResultsPublished(Uuid::fromString($roundId)));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
 
-        if ($round !== false) {
-            TestingLogin::asPlayer($browser, $viewer);
-            $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => $round['competition_id']]);
-            $browser->request('GET', '/en/hub/feed?chip=events');
+        /** @var false|array{id: string, competition_id: string} $round */
+        $round = $database->fetchAssociative("SELECT id, competition_id FROM feed_event WHERE kind = 'round_results' AND competition_round_id = :round", ['round' => $roundId]);
+        self::assertIsArray($round, 'No round rows - no canary.');
+
+        TestingLogin::asPlayer($browser, $viewer);
+        $browser->request('GET', '/en/hub/feed?chip=events');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('feed-card-' . $round['id'], (string) $browser->getResponse()->getContent(), 'A public event\'s round is not shown - no canary.');
+
+        $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => $round['competition_id']]);
+        $browser->request('GET', '/en/hub/feed?chip=events');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('feed-card-' . $round['id'], (string) $browser->getResponse()->getContent(), 'A draft event\'s round is shown.');
+    }
+
+    public function testSomeoneFasterThanYouKeepsBlocksPrivacyMutesAndOvertakesOnly(): void
+    {
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        $viewer = self::STRANGER;
+        /** @var string $puzzle */
+        $puzzle = $database->fetchOne('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) ORDER BY id LIMIT 1');
+
+        // The viewer's solo time three days ago; then faster ones by the blocked and the private player
+        self::insertFeedTime($container, $viewer, $puzzle, 5000, 60 * 24 * 3);
+        $blockedTime = self::insertFeedTime($container, self::BLOCKED, $puzzle, 4000, 60);
+        self::insertFeedTime($container, self::PRIVATE, $puzzle, 3900, 120);
+        self::backfillHomeFeed($container);
+
+        /** @var string $blockedEvent */
+        $blockedEvent = $database->fetchOne('SELECT id FROM feed_event WHERE solving_time_id = :id', ['id' => $blockedTime]);
+
+        TestingLogin::asPlayer($browser, $viewer);
+        $browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('feed-beat-' . $blockedEvent, $content, 'No beat card - no canary.');
+        self::assertStringContainsString(self::BLOCKED_NAME, $content);
+        // Private to the viewer: no card naming her, no id
+        self::assertStringNotContainsString(self::PRIVATE_NAME, $content, 'A private player is named on a beat card.');
+        self::assertStringNotContainsString(self::PRIVATE, $content, 'A private player\'s id is on a beat card.');
+
+        // Muted with "Hide %name% from my feed": no beat card either
+        $database->executeStatement(
+            "INSERT INTO feed_settings (player_id, updated_at, finishes_from, kinds, piece_buckets, hidden_player_ids, dismissed_beaten, seen_until_at, settings_version)
+            VALUES (:viewer, " . TestClock::SQL_NOW . ", 'everyone', '[]', NULL, CAST(:hidden AS JSONB), '[]', NULL, 1)",
+            ['viewer' => $viewer, 'hidden' => json_encode([self::BLOCKED])],
+        );
+        $browser->request('GET', '/en/hub');
+        self::assertStringNotContainsString('feed-beat-' . $blockedEvent, (string) $browser->getResponse()->getContent(), 'A muted player is on a beat card.');
+        $database->executeStatement('DELETE FROM feed_settings WHERE player_id = :viewer', ['viewer' => $viewer]);
+
+        // Blocked: nowhere
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => $viewer, 'blocked' => self::BLOCKED],
+        );
+        $browser->request('GET', '/en/hub');
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::BLOCKED, $content, 'A blocked player\'s id is on a beat card.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'A blocked player is on a beat card.');
+        $database->executeStatement('DELETE FROM user_block WHERE blocker_id = :viewer', ['viewer' => $viewer]);
+
+        // Overtakes only: had the other player been faster than the viewer before, it is no news
+        $database->executeStatement(
+            "UPDATE feed_event SET facts = facts || '{\"prev_best_seconds\": 4500}'::jsonb WHERE id = :id",
+            ['id' => $blockedEvent],
+        );
+        $browser->request('GET', '/en/hub');
+        self::assertStringNotContainsString('feed-beat-' . $blockedEvent, (string) $browser->getResponse()->getContent(), 'A player already faster before is a beat card.');
+    }
+
+    public function testAPrivateMemberOfSomebodyElsesPairIsMasked(): void
+    {
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        $tracker = self::BYSTANDER;
+        // Not on her allow list and blocking nobody (the regular fixture player blocks her)
+        $stranger = PlayerFixture::PLAYER_WITH_STRIPE;
+        /** @var string $puzzle */
+        $puzzle = $database->fetchOne('SELECT puzzle_id FROM puzzle_solving_time ORDER BY id LIMIT 1');
+
+        $pairTime = self::insertFeedTime($container, $tracker, $puzzle, 2500, 20, [$tracker, self::PRIVATE]);
+        self::backfillHomeFeed($container);
+        /** @var string $pairEvent */
+        $pairEvent = $database->fetchOne('SELECT id FROM feed_event WHERE solving_time_id = :id', ['id' => $pairTime]);
+        // A record, so that the card is a card of its own in All for everybody
+        $database->executeStatement("UPDATE feed_event SET facts = facts || '{\"puzzle_record\": true, \"rank\": 1, \"of\": 40}'::jsonb, weight = 3 WHERE id = :id", ['id' => $pairEvent]);
+        self::follow($stranger, $tracker);
+        self::follow(self::FRIEND, $tracker);
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        $browser->request('GET', '/en/hub/feed?chip=following');
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('feed-card-' . $pairEvent, $content, 'The pair\'s card is not shown - no canary.');
+        self::assertStringContainsString(self::PRIVATE_NAME, $content, 'Her friend does not see her name - no canary.');
+
+        TestingLogin::asPlayer($browser, $stranger);
+
+        foreach (['/en/hub', '/en/hub/feed?chip=all', '/en/hub/feed?chip=following', '/en/hub/feed?chip=records'] as $url) {
+            $browser->request('GET', $url);
             self::assertResponseIsSuccessful();
-            $roundEvent = $database->fetchOne("SELECT id FROM feed_event WHERE kind = 'round_results' AND competition_id = :id LIMIT 1", ['id' => $round['competition_id']]);
-            self::assertIsString($roundEvent);
-            self::assertStringNotContainsString('feed-card-' . $roundEvent, (string) $browser->getResponse()->getContent(), 'A draft event\'s round is shown.');
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('feed-card-' . $pairEvent, $content, "{$url}: the pair's card is not shown - no canary.");
+            self::assertStringNotContainsString(self::PRIVATE_NAME, $content, "{$url}: a private pair member is named.");
+            self::assertStringNotContainsString(self::PRIVATE, $content, "{$url}: a private pair member's id is in the page.");
         }
     }
 }

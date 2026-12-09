@@ -14,6 +14,9 @@ import * as Turbo from '@hotwired/turbo';
  *   dims / the fixed-height skeleton below the fold shows (D-design 8);
  * - the element is the held block of the apps' class B page (`data-live-ignore`): a morph after Back keeps it, so the
  *   chip, the appended pages and the scroll position stay; fresh data then comes as "↑ N new" only.
+ * - the runtime state (the list's top, the chip, the frozen seen mark) lives in instance fields mirrored onto the held
+ *   `#home-feed`, never in the layout's data-* values after connect(): the apps' background refresh morphs those
+ *   values to the fresh page's, while the held list still shows the old rows and chip.
  */
 const POLL_MS = 60000;
 const IDLE_STOP_MS = 30 * 60 * 1000;
@@ -39,6 +42,7 @@ export default class extends Controller {
     };
 
     connect() {
+        this.readState();
         this.lastInteraction = Date.now();
         this.visibleSince = document.visibilityState === 'visible' ? Date.now() : null;
         this.pending = 0;
@@ -88,6 +92,31 @@ export default class extends Controller {
         window.removeEventListener('pagehide', this.onLeave);
         document.removeEventListener('msp:page-refreshed', this.onRefreshed);
         document.removeEventListener('msp:shown-again', this.onRefreshed);
+    }
+
+    // --- Runtime state ---------------------------------------------------------------------------------------------
+
+    heldElement() {
+        return this.element.querySelector('#home-feed');
+    }
+
+    // The held block's copy wins: a reconnect after the apps' morph must not take the fresh page's top or chip
+    readState() {
+        const held = this.heldElement();
+        this.top = held?.dataset.hfTop ?? this.topValue;
+        this.chip = held?.dataset.hfChip ?? this.chipValue;
+        this.seen = held?.dataset.hfSeen ?? this.seenValue;
+        this.writeState();
+    }
+
+    writeState() {
+        const held = this.heldElement();
+
+        if (held) {
+            held.dataset.hfTop = this.top;
+            held.dataset.hfChip = this.chip;
+            held.dataset.hfSeen = this.seen;
+        }
     }
 
     // --- Infinite scroll -------------------------------------------------------------------------------------------
@@ -180,7 +209,8 @@ export default class extends Controller {
     }
 
     selectChip(chip) {
-        this.chipValue = chip;
+        this.chip = chip;
+        this.writeState();
 
         document.querySelectorAll('.hf-chip[data-chip]').forEach((element) => {
             const selected = element.dataset.chip === chip;
@@ -220,6 +250,11 @@ export default class extends Controller {
 
     async reloadList() {
         const list = this.listTarget;
+        // Only the latest reload may write: two quick chip taps (or a tap while the pill's reload runs) must never end
+        // with chip A's rows under chip B
+        this.reloadAbort?.abort();
+        const abort = new AbortController();
+        this.reloadAbort = abort;
         const slow = window.setTimeout(() => {
             list.classList.add('is-dimmed');
             list.setAttribute('aria-busy', 'true');
@@ -227,16 +262,23 @@ export default class extends Controller {
 
         try {
             const url = new URL(this.pageUrlValue, window.location.origin);
-            url.searchParams.set('chip', this.chipValue);
-            url.searchParams.set('seen', this.seenValue);
-            const response = await fetch(url.toString(), { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
+            url.searchParams.set('chip', this.chip);
+            url.searchParams.set('seen', this.seen);
+            const response = await fetch(url.toString(), { headers: { Accept: 'text/html' }, credentials: 'same-origin', signal: abort.signal });
 
             if (!response.ok) {
                 throw new Error(String(response.status));
             }
 
-            list.innerHTML = await response.text();
-            this.topValue = response.headers.get('X-Feed-Top') ?? '';
+            const html = await response.text();
+
+            if (this.reloadAbort !== abort) {
+                return;
+            }
+
+            list.innerHTML = html;
+            this.top = response.headers.get('X-Feed-Top') ?? '';
+            this.writeState();
             this.numberArticles();
             this.observeNext();
 
@@ -248,10 +290,18 @@ export default class extends Controller {
             if (window.scrollY > top) {
                 window.scrollTo({ top, behavior: 'instant' });
             }
+        } catch (error) {
+            if (error?.name !== 'AbortError') {
+                throw error;
+            }
         } finally {
             window.clearTimeout(slow);
-            list.classList.remove('is-dimmed');
-            list.setAttribute('aria-busy', 'false');
+
+            if (this.reloadAbort === abort) {
+                this.reloadAbort = null;
+                list.classList.remove('is-dimmed');
+                list.setAttribute('aria-busy', 'false');
+            }
         }
     }
 
@@ -264,14 +314,16 @@ export default class extends Controller {
     // --- "↑ N new" -------------------------------------------------------------------------------------------------
 
     async poll() {
-        if (document.visibilityState !== 'visible' || !this.topValue || Date.now() - this.lastInteraction > IDLE_STOP_MS) {
+        if (document.visibilityState !== 'visible' || !this.top || Date.now() - this.lastInteraction > IDLE_STOP_MS) {
             return;
         }
 
         try {
             const url = new URL(this.countUrlValue, window.location.origin);
-            url.searchParams.set('after', this.topValue);
-            url.searchParams.set('chip', this.chipValue);
+            const chip = this.chip;
+            const top = this.top;
+            url.searchParams.set('after', top);
+            url.searchParams.set('chip', chip);
             const response = await fetch(url.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
             if (!response.ok) {
@@ -279,6 +331,12 @@ export default class extends Controller {
             }
 
             const { count, label } = await response.json();
+
+            // The chip or the list changed while the count was on its way: it counts something no longer shown
+            if (chip !== this.chip || top !== this.top) {
+                return;
+            }
+
             this.showPill(Number(count) || 0, String(label ?? ''));
         } catch {
             // Offline or a deploy: the next poll asks again
@@ -307,7 +365,7 @@ export default class extends Controller {
     }
 
     async showNew() {
-        if (!this.topValue) {
+        if (!this.top) {
             return;
         }
 
@@ -325,13 +383,13 @@ export default class extends Controller {
     // --- Seen beacon (D20) -----------------------------------------------------------------------------------------
 
     sendSeen() {
-        if (!this.signedInValue || !this.topValue || this.visibleSince === null || Date.now() - this.visibleSince < SEEN_MIN_VISIBLE_MS) {
+        if (!this.signedInValue || !this.top || this.visibleSince === null || Date.now() - this.visibleSince < SEEN_MIN_VISIBLE_MS) {
             return;
         }
 
         const data = new FormData();
         data.append('_token', this.tokenValue);
-        data.append('top', this.topValue);
+        data.append('top', this.top);
 
         try {
             if (!navigator.sendBeacon || !navigator.sendBeacon(this.seenUrlValue, data)) {

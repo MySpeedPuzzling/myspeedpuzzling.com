@@ -7,6 +7,12 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Entity\SellSwapListItem;
+use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
+use SpeedPuzzling\Web\Events\PuzzleListedForSale;
+use SpeedPuzzling\Web\Events\PuzzleSolved;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\PruneFeedEvents;
@@ -14,12 +20,21 @@ use SpeedPuzzling\Web\Message\RecordResultInFeed;
 use SpeedPuzzling\Web\Message\RefreshResultInFeed;
 use SpeedPuzzling\Web\MessageHandler\BackfillFeedEventsHandler;
 use SpeedPuzzling\Web\MessageHandler\PruneFeedEventsHandler;
+use SpeedPuzzling\Web\MessageHandler\QueueFeedEventWhenPuzzleSolved;
+use SpeedPuzzling\Web\MessageHandler\RecordListingInFeedWhenListed;
 use SpeedPuzzling\Web\MessageHandler\RecordResultInFeedHandler;
+use SpeedPuzzling\Web\MessageHandler\RecordRoundResultsInFeedWhenPublished;
 use SpeedPuzzling\Web\MessageHandler\RefreshResultInFeedHandler;
+use SpeedPuzzling\Web\Services\HomeFeed\FeedFactsCalculator;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\FeedWeight;
 use SpeedPuzzling\Web\Value\FirstTryResolution;
+use SpeedPuzzling\Web\Value\ListingType;
+use SpeedPuzzling\Web\Value\PuzzleCondition;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
@@ -27,12 +42,17 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 /**
  * Home's feed log writers (docs/features/home-feed/phase-2-feed.md "Write path"):
  * - the add-result flow only queues RecordResultInFeed on `async` - no feed row, no facts in the request;
- * - the async handler writes one row with its facts, idempotent; an edit refreshes it and never creates one;
+ * - the async handler writes one row with its facts, idempotent; an edit refreshes it and never creates one, and takes
+ *   it away when the result no longer belongs (unfinished); imports and bulk backlogs queue nothing and get no row;
+ * - a listing is news once per publish (one row per listing ever), a published round with results one row;
+ * - the facts of a known history (rank, record - never on a tie -, personal best, own best, first try, weight);
  * - the backfill is idempotent and writes the same facts as the live path;
  * - the prune keeps 90 days.
  */
 final class HomeFeedWritersTest extends KernelTestCase
 {
+    use HomeFeedSeeding;
+
     private Connection $database;
 
     protected function setUp(): void
@@ -91,24 +111,29 @@ final class HomeFeedWritersTest extends KernelTestCase
         self::assertSame(1, $this->feedRows('finish:' . $timeId->toString()));
     }
 
-    public function testImportedAndUnfinishedResultsGetNoRow(): void
+    public function testImportedBulkAndUnfinishedResultsGetNoRow(): void
     {
-        // Copies of a finished solo result: imported from a spreadsheet, tracker-less, unfinished, logged a month late
+        // Copies of a finished solo result typed in at the time of solving: imported from a spreadsheet, marked as
+        // solved in bulk, tracker-less, unfinished, logged a month late - and one unmodified copy, which does get a row
         $source = $this->scalar(
-            'SELECT id FROM puzzle_solving_time WHERE player_id IS NOT NULL AND pieces_placed IS NULL AND relay_result_id IS NULL ORDER BY tracked_at DESC LIMIT 1',
+            "SELECT id FROM puzzle_solving_time WHERE player_id IS NOT NULL AND pieces_placed IS NULL AND relay_result_id IS NULL
+                AND (created_via IS NULL OR created_via IN ('form', 'stopwatch', 'api')) AND finished_at IS NULL
+            ORDER BY tracked_at DESC LIMIT 1",
         );
         $this->database->executeStatement('CREATE TEMP TABLE writer_seed AS SELECT * FROM puzzle_solving_time WHERE id = :id', ['id' => $source]);
         $variants = [
-            "created_via = 'spreadsheet_import'",
-            'player_id = NULL',
-            'pieces_placed = 100, seconds_to_solve = NULL',
-            "finished_at = tracked_at - INTERVAL '30 days'",
+            'control' => 'suspicious = false',
+            'spreadsheet' => "created_via = 'spreadsheet_import'",
+            'bulk' => "created_via = 'bulk', seconds_to_solve = NULL",
+            'tracker-less' => 'player_id = NULL',
+            'unfinished' => 'pieces_placed = 100, seconds_to_solve = NULL',
+            'late' => "finished_at = tracked_at - INTERVAL '30 days'",
         ];
-        $skipped = [];
+        $ids = [];
 
-        foreach ($variants as $variant) {
+        foreach ($variants as $name => $variant) {
             $id = Uuid::uuid7()->toString();
-            $skipped[] = $id;
+            $ids[$name] = $id;
             $this->database->executeStatement("UPDATE writer_seed SET id = :id, {$variant}", ['id' => $id]);
             $this->database->executeStatement('INSERT INTO puzzle_solving_time SELECT * FROM writer_seed');
             $this->database->executeStatement('TRUNCATE writer_seed');
@@ -117,15 +142,174 @@ final class HomeFeedWritersTest extends KernelTestCase
 
         $handler = self::getContainer()->get(RecordResultInFeedHandler::class);
 
-        foreach ($skipped as $timeId) {
+        foreach ($ids as $timeId) {
             $handler(new RecordResultInFeed($timeId));
         }
 
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
-        foreach ($skipped as $timeId) {
-            self::assertSame(0, $this->feedRows('finish:' . $timeId), $timeId);
+        self::assertSame(1, $this->feedRows('finish:' . $ids['control']), 'The unmodified copy gets no row - the test proves nothing.');
+
+        foreach ($ids as $name => $timeId) {
+            if ($name !== 'control') {
+                self::assertSame(0, $this->feedRows('finish:' . $timeId), $name);
+            }
         }
+
+        // The backfill skips the same ones
+        $this->database->executeStatement('DELETE FROM feed_event');
+        (self::getContainer()->get(BackfillFeedEventsHandler::class))(new BackfillFeedEvents((new \DateTimeImmutable($this->scalar('SELECT tracked_at FROM puzzle_solving_time WHERE id = :id', ['id' => $source])))->format('Y-m-d')));
+        self::assertSame(1, $this->feedRows('finish:' . $ids['control']));
+
+        foreach ($ids as $name => $timeId) {
+            if ($name !== 'control') {
+                self::assertSame(0, $this->feedRows('finish:' . $timeId), "backfill: {$name}");
+            }
+        }
+    }
+
+    public function testImportsAndBulkQueueNothing(): void
+    {
+        $queue = self::getContainer()->get(QueueFeedEventWhenPuzzleSolved::class);
+        $queue(new PuzzleSolved(Uuid::uuid7(), Uuid::uuid7(), newsworthy: false));
+        $queue(new PuzzleSolved(Uuid::uuid7(), Uuid::uuid7()));
+
+        $queued = array_filter(
+            $this->asyncTransport()->getSent(),
+            static fn ($envelope): bool => $envelope->getMessage() instanceof RecordResultInFeed,
+        );
+        self::assertCount(1, $queued, 'A result that is no news (an import, a bulk backlog) queues no feed message.');
+    }
+
+    public function testAnEditThatMakesTheResultUnfinishedTakesItsRowAway(): void
+    {
+        $timeId = Uuid::uuid7();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddPuzzleSolvingTime(
+            timeId: $timeId,
+            userId: PlayerFixture::PLAYER_REGULAR_USER_ID,
+            puzzleId: PuzzleFixture::PUZZLE_500_01,
+            competitionId: null,
+            time: '00:45:00',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: [],
+            finishedAt: null,
+            firstAttempt: false,
+            unboxed: false,
+            firstTryResolution: FirstTryResolution::None,
+        ));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        (self::getContainer()->get(RecordResultInFeedHandler::class))(new RecordResultInFeed($timeId->toString()));
+        $entityManager->flush();
+        self::assertSame(1, $this->feedRows('finish:' . $timeId->toString()));
+
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET pieces_placed = 100, seconds_to_solve = NULL WHERE id = :id', ['id' => $timeId->toString()]);
+        $entityManager->clear();
+        (self::getContainer()->get(RefreshResultInFeedHandler::class))(new RefreshResultInFeed($timeId->toString()));
+        $entityManager->flush();
+
+        self::assertSame(0, $this->feedRows('finish:' . $timeId->toString()), 'An unfinished result keeps its finish row.');
+    }
+
+    public function testAListingIsNewsOncePerPublish(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $player = $entityManager->getRepository(Player::class)->find(PlayerFixture::PLAYER_REGULAR);
+        self::assertInstanceOf(Player::class, $player);
+        $puzzleId = $this->scalar(
+            'SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM sell_swap_list_item s WHERE s.puzzle_id = p.id AND s.player_id = :player) ORDER BY id LIMIT 1',
+            ['player' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $puzzle = $entityManager->getRepository(Puzzle::class)->find($puzzleId);
+        self::assertInstanceOf(Puzzle::class, $puzzle);
+
+        $listing = new SellSwapListItem(Uuid::uuid7(), $player, $puzzle, ListingType::Sell, 10.0, PuzzleCondition::LikeNew, null, TestClock::now());
+        self::assertSame(1, self::listedEvents($listing->popEvents()), 'Created published: one PuzzleListedForSale');
+
+        $listing->changePublishedOnMarketplace(true);
+        self::assertSame(0, self::listedEvents($listing->popEvents()), 'Already published: nothing');
+        $listing->changePublishedOnMarketplace(false);
+        self::assertSame(0, self::listedEvents($listing->popEvents()));
+        $listing->changePublishedOnMarketplace(true);
+        self::assertSame(1, self::listedEvents($listing->popEvents()), 'Published again: one more');
+
+        $hidden = new SellSwapListItem(Uuid::uuid7(), $player, $puzzle, ListingType::Swap, null, PuzzleCondition::LikeNew, null, TestClock::now(), publishedOnMarketplace: false);
+        self::assertSame(0, self::listedEvents($hidden->popEvents()), 'Created unpublished: no news');
+
+        $entityManager->persist($listing);
+        $entityManager->flush();
+        $writer = self::getContainer()->get(RecordListingInFeedWhenListed::class);
+        $writer(new PuzzleListedForSale($listing->id));
+        $entityManager->flush();
+        $writer(new PuzzleListedForSale($listing->id));
+        $entityManager->flush();
+
+        self::assertSame(1, $this->feedRows('listing:' . $listing->id->toString()), 'One row per listing ever');
+    }
+
+    public function testPublishedRoundResultsGetOneRowAndAnEmptyRoundNone(): void
+    {
+        $round = CompetitionRoundFixture::ROUND_CZECH_FINAL;
+        $this->database->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $round]);
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET competition_round_id = NULL WHERE competition_round_id = :id', ['id' => $round]);
+        $writer = self::getContainer()->get(RecordRoundResultsInFeedWhenPublished::class);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+
+        $writer(new OfficialRoundResultsPublished(Uuid::fromString($round)));
+        $entityManager->flush();
+        self::assertSame(0, $this->feedRows('round:' . $round), 'A round without a finished result is no news.');
+
+        $this->database->executeStatement(
+            'UPDATE puzzle_solving_time SET competition_round_id = :round WHERE id = (SELECT id FROM puzzle_solving_time WHERE pieces_placed IS NULL AND suspicious = false ORDER BY id LIMIT 1)',
+            ['round' => $round],
+        );
+        $writer(new OfficialRoundResultsPublished(Uuid::fromString($round)));
+        $entityManager->flush();
+        $writer(new OfficialRoundResultsPublished(Uuid::fromString($round)));
+        $entityManager->flush();
+
+        self::assertSame(1, $this->feedRows('round:' . $round));
+        self::assertSame(['results_count' => 1], json_decode($this->scalar('SELECT facts FROM feed_event WHERE dedupe_key = :key', ['key' => 'round:' . $round]), true));
+    }
+
+    public function testTheFactsOfAKnownHistory(): void
+    {
+        // A puzzle nobody solved, of a piece count nobody solved: only the times below count
+        $puzzle = $this->scalar('SELECT id FROM puzzle p WHERE NOT EXISTS (SELECT 1 FROM puzzle_solving_time t WHERE t.puzzle_id = p.id) ORDER BY id LIMIT 1');
+        $this->database->executeStatement('UPDATE puzzle SET pieces_count = 777 WHERE id = :id', ['id' => $puzzle]);
+        $container = self::getContainer();
+        $me = PlayerFixture::PLAYER_REGULAR;
+
+        // Nine other solvers (tracker-less: each its own solver), slower than everything below
+        for ($i = 0; $i < 9; $i++) {
+            $other = self::insertFeedTime($container, $me, $puzzle, 5000 + $i, 60 * 24 * 10);
+            $this->database->executeStatement('UPDATE puzzle_solving_time SET player_id = NULL WHERE id = :id', ['id' => $other]);
+        }
+
+        self::insertFeedTime($container, $me, $puzzle, 3600, 60 * 24 * 5);
+        self::insertFeedTime($container, $me, $puzzle, 3300, 60 * 24 * 3);
+        $timeId = self::insertFeedTime($container, $me, $puzzle, 3200, 60);
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET first_attempt = true WHERE id = :id', ['id' => $timeId]);
+
+        $calculator = $container->get(FeedFactsCalculator::class);
+        $calculated = $calculator->calculate($timeId, $me);
+        $facts = $calculated['facts'];
+
+        self::assertSame(1, $facts->rank);
+        self::assertSame(10, $facts->of);
+        self::assertTrue($facts->puzzleRecord, 'Strictly faster than nine others: the puzzle record');
+        self::assertSame(3300, $facts->pbPrevious, 'Personal best on 777 pieces, as of the time');
+        self::assertSame(3300, $facts->ownBestPrevious);
+        self::assertSame(3300, $facts->prevBestSeconds);
+        self::assertTrue($facts->firstTry);
+        self::assertSame(FeedWeight::RARE, $calculated['weight']);
+
+        // Somebody else had exactly this time before: rank 1, but a tie is no record
+        $tie = self::insertFeedTime($container, $me, $puzzle, 3200, 120);
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET player_id = NULL WHERE id = :id', ['id' => $tie]);
+        $tied = $calculator->calculate($timeId, $me)['facts'];
+        self::assertSame(1, $tied->rank);
+        self::assertFalse($tied->puzzleRecord, 'Equalling the record is no puzzle record.');
     }
 
     public function testTheBackfillIsIdempotentAndMatchesTheLivePath(): void
@@ -184,6 +368,14 @@ final class HomeFeedWritersTest extends KernelTestCase
 
         self::assertSame(1, $deleted);
         self::assertSame($before - 1, (int) $this->scalar('SELECT COUNT(*) FROM feed_event'));
+    }
+
+    /**
+     * @param array<object> $events
+     */
+    private static function listedEvents(array $events): int
+    {
+        return count(array_filter($events, static fn (object $event): bool => $event instanceof PuzzleListedForSale));
     }
 
     private function feedRows(string $dedupeKey): int

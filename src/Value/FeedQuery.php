@@ -30,6 +30,9 @@ readonly final class FeedQuery
         public int $limit,
         // Earlier days: only what can become a highlight - weight ≥ 2, a photo, a listing or round, own or followed
         public bool $highlightsOnly = false,
+        // Rows written after this feed_event id ("↑ N new"): ids are uuid7 made at write, so a row the async worker
+        // writes late with an older moment still counts as new
+        public null|string $writtenAfterId = null,
     ) {
     }
 }

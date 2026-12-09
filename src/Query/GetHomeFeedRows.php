@@ -13,6 +13,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedMember;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedRow;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
+use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedGuestCache;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
 use SpeedPuzzling\Web\Value\FeedCardKind;
@@ -48,6 +49,7 @@ readonly final class GetHomeFeedRows
         private HiddenPlayers $hiddenPlayers,
         private PrivateProfileAccess $privateProfileAccess,
         private ResultPhotosVisibility $resultPhotosVisibility,
+        private HomeFeedGuestCache $guestCache,
     ) {
     }
 
@@ -57,6 +59,17 @@ readonly final class GetHomeFeedRows
      * @return list<FeedRow>
      */
     public function page(FeedQuery $query): array
+    {
+        return $this->pageRead($query)['rows'];
+    }
+
+    /**
+     * Newest first, with the read mark: a uuid7 made just before the statement ran (kept with a guest's cached rows) -
+     * every row written after it is newer than this reading ("↑ N new", FeedQuery::$writtenAfterId)
+     *
+     * @return array{rows: list<FeedRow>, readMark: string}
+     */
+    public function pageRead(FeedQuery $query): array
     {
         [$where, $parameters] = $this->conditions($query);
         $columns = $this->columns($query);
@@ -70,7 +83,7 @@ LEFT JOIN sell_swap_list_item ssli ON ssli.id = fe.listing_id
 LEFT JOIN competition_round cr ON cr.id = fe.competition_round_id
 LEFT JOIN puzzle p ON p.id = COALESCE(pst.puzzle_id, ssli.puzzle_id)
 LEFT JOIN competition c ON c.id = fe.competition_id
-LEFT JOIN competition_series cs ON cs.id = c.series_id
+LEFT JOIN competition_series cs ON cs.id = COALESCE(c.series_id, pst.competition_series_id)
 WHERE {$where}
 ORDER BY fe.occurred_at DESC, fe.id DESC
 LIMIT :limit
@@ -79,23 +92,38 @@ SQL;
         $parameters['limit'] = $query->limit;
 
         $viewerId = self::uuidOrNull($query->viewerId);
-
-        return array_map(
-            fn (array $row): FeedRow => $this->hydrate($row, $viewerId),
-            $this->database->executeQuery($sql, $parameters)->fetchAllAssociative(),
+        // The everyone layer: a guest with the default settings reads what every guest reads (30 s)
+        $cacheable = $viewerId === null && $query->preferences->isDefault();
+        // `now` and `notBefore` move with the clock - the cache's 30-second window stands for them (the cursor and
+        // the statement fix everything else)
+        $read = $this->guestCache->read(
+            $cacheable,
+            $sql,
+            array_diff_key($parameters, ['now' => true, 'notBefore' => true]),
+            fn (): array => [
+                'readMark' => Uuid::uuid7()->toString(),
+                'rows' => $this->database->executeQuery($sql, $parameters)->fetchAllAssociative(),
+            ],
         );
+
+        return [
+            'rows' => array_map(fn (array $row): FeedRow => $this->hydrate($row, $viewerId), $read['rows']),
+            'readMark' => $read['readMark'],
+        ];
     }
 
     /**
-     * How many rows newer than `$query->after` the same reading would bring - the "↑ N new" pill. Live, never cached:
-     * GetHomeFeedRows::page() with the same query brings exactly these rows.
+     * How many rows written after `$query->writtenAfterId` the same reading would bring - the "↑ N new" pill, counted up to
+     * `$query->limit` (the pill says "99+" above). Live, never cached: GetHomeFeedRows::page() with the same query brings
+     * exactly these rows.
      */
     public function countNewer(FeedQuery $query): int
     {
         [$where, $parameters] = $this->conditions($query);
 
         $sql = <<<SQL
-SELECT COUNT(*)
+SELECT COUNT(*) FROM (
+SELECT 1
 FROM feed_event fe
 LEFT JOIN player actor ON actor.id = fe.actor_id
 LEFT JOIN puzzle_solving_time pst ON pst.id = fe.solving_time_id
@@ -103,9 +131,13 @@ LEFT JOIN sell_swap_list_item ssli ON ssli.id = fe.listing_id
 LEFT JOIN competition_round cr ON cr.id = fe.competition_round_id
 LEFT JOIN puzzle p ON p.id = COALESCE(pst.puzzle_id, ssli.puzzle_id)
 LEFT JOIN competition c ON c.id = fe.competition_id
-LEFT JOIN competition_series cs ON cs.id = c.series_id
+LEFT JOIN competition_series cs ON cs.id = COALESCE(c.series_id, pst.competition_series_id)
 WHERE {$where}
+LIMIT :limit
+) newer
 SQL;
+
+        $parameters['limit'] = $query->limit;
 
         /** @var int|string $count */
         $count = $this->database->executeQuery($sql, $parameters)->fetchOne();
@@ -130,6 +162,9 @@ SQL;
             ? 'fe.actor_id <> CAST(:viewerId AS UUID)'
             : 'true';
         $onWishlist = 'EXISTS (SELECT 1 FROM wish_list_item wli WHERE wli.player_id = CAST(:viewerId AS UUID) AND wli.puzzle_id = ssli.puzzle_id)';
+        // Cut the scan before the joins: only listings and rows of followed people can count (GIN on participant_ids,
+        // the (kind, occurred_at) index) - not every row since the mark through every join and subquery
+        $candidates = "(fe.kind = 'listing' OR " . self::participantsOverlap(self::uuids($following->followedIds)) . ')';
 
         $sql = <<<SQL
 SELECT
@@ -143,8 +178,9 @@ LEFT JOIN sell_swap_list_item ssli ON ssli.id = fe.listing_id
 LEFT JOIN competition_round cr ON cr.id = fe.competition_round_id
 LEFT JOIN puzzle p ON p.id = COALESCE(pst.puzzle_id, ssli.puzzle_id)
 LEFT JOIN competition c ON c.id = fe.competition_id
-LEFT JOIN competition_series cs ON cs.id = c.series_id
+LEFT JOIN competition_series cs ON cs.id = COALESCE(c.series_id, pst.competition_series_id)
 WHERE fe.occurred_at > CAST(:afterAt AS TIMESTAMP) AND fe.occurred_at <= :now
+    AND {$candidates}
 SQL;
 
         /** @var array{followed: int|string, personal_bests: int|string, wishlist: int|string} $row */
@@ -184,15 +220,22 @@ SQL;
             $parameters['afterId'] = $query->after->id;
         }
 
-        $own = $viewerId !== null ? 'fe.actor_id = CAST(:viewerId AS UUID)' : 'false';
+        // The viewer's own rows: tracked by them or with them in the pair/team (a private tracker stays masked)
+        if ($query->writtenAfterId !== null && Uuid::isValid($query->writtenAfterId)) {
+            $where[] = 'fe.id > CAST(:writtenAfterId AS UUID)';
+            $parameters['writtenAfterId'] = strtolower($query->writtenAfterId);
+        }
+
+        $own = $viewerId !== null ? self::participantsOverlap([$viewerId]) : 'false';
         $followed = self::participantsOverlap(self::uuids($query->followedIds));
         $notSecret = PuzzleSecrecy::sqlNotSecret('p');
         $competitionVisible = 'fe.competition_id IS NOT NULL AND ' . IsCompetitionPubliclyVisible::SQL_CONDITION;
         $photoShown = $this->photoShownSql($viewerId);
 
-        // A finish: not needing verification, puzzle not secret, its tracker public for the viewer (or the viewer),
-        // nobody blocked in it
-        $finishVisible = "fe.kind = 'finish' AND pst.suspicious = false AND pst.player_id IS NOT NULL AND {$notSecret}"
+        // A finish: not needing verification, still finished and no relay leg (an edit may have made it one since it
+        // was written), puzzle not secret, its tracker public for the viewer (or the viewer), nobody blocked in it
+        $finishVisible = "fe.kind = 'finish' AND pst.suspicious = false AND pst.player_id IS NOT NULL"
+            . " AND pst.pieces_placed IS NULL AND pst.relay_result_id IS NULL AND {$notSecret}"
             . " AND ({$this->privateProfileAccess->sqlIsPublic('actor')} OR {$own})"
             . $this->hiddenPlayers->sqlExclude('pst.player_id')
             . $this->hiddenPlayers->sqlExcludeTeam('pst.team');
@@ -293,6 +336,8 @@ SQL;
             : 'false';
         $memberPrivate = $this->privateProfileAccess->sqlIsPrivate('member');
         $competitionVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        // A series pick without an edition (the result's series alone): the series public
+        $seriesPickVisible = 'pst.competition_series_id IS NOT NULL AND cs.approved_at IS NOT NULL AND cs.rejected_at IS NULL AND cs.is_draft = false';
         // "Finish photos" off: no big photos, a photo finish counts as plain (the Photos chip still asks for them)
         $photosOn = $query->chip === FeedChip::Photos || $query->preferences->isOn(FeedCardKind::Photos) ? 'true' : 'false';
 
@@ -342,6 +387,11 @@ fe.id,
     ) END AS photos,
     CASE WHEN fe.competition_id IS NOT NULL AND {$competitionVisible} THEN COALESCE(c.shortcut, c.name) END AS competition_name,
     CASE WHEN fe.competition_id IS NOT NULL AND {$competitionVisible} THEN c.slug END AS competition_slug,
+    CASE
+        WHEN fe.competition_id IS NOT NULL AND {$competitionVisible} THEN cs.slug
+        WHEN fe.competition_id IS NULL AND {$seriesPickVisible} THEN cs.slug
+    END AS series_slug,
+    CASE WHEN fe.competition_id IS NULL AND {$seriesPickVisible} THEN COALESCE(cs.shortcut, cs.name) END AS series_name,
     ssli.id AS listing_id,
     ssli.listing_type,
     ssli.price,
@@ -367,7 +417,7 @@ SQL;
      */
     private function hydrate(array $row, null|string $viewerId): FeedRow
     {
-        /** @var array{id: string, kind: string, occurred_at: string, weight: int|string, facts: string, actor_id: null|string, participant_ids: string, pieces_count: null|int|string, actor_name: null|string, actor_code: null|string, actor_avatar: null|string, actor_country: null|string, actor_private: null|bool, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, puzzle_image_ratio: null|string|float, brand_name: null|string, time_id: null|string, seconds_to_solve: null|int|string, puzzling_type: null|string, comment: null|string, finished_at: null|string, members: null|string, photos: null|string, competition_name: null|string, competition_slug: null|string, listing_id: null|string, listing_type: null|string, price: null|float|string, condition: null|string, sell_swap_list_settings: null|string, on_wishlist: bool, round_name: null|string, round_slug: null|string} $row */
+        /** @var array{id: string, kind: string, occurred_at: string, weight: int|string, facts: string, actor_id: null|string, participant_ids: string, pieces_count: null|int|string, actor_name: null|string, actor_code: null|string, actor_avatar: null|string, actor_country: null|string, actor_private: null|bool, puzzle_id: null|string, puzzle_name: null|string, puzzle_image: null|string, puzzle_image_ratio: null|string|float, brand_name: null|string, time_id: null|string, seconds_to_solve: null|int|string, puzzling_type: null|string, comment: null|string, finished_at: null|string, members: null|string, photos: null|string, competition_name: null|string, competition_slug: null|string, series_slug: null|string, series_name: null|string, listing_id: null|string, listing_type: null|string, price: null|float|string, condition: null|string, sell_swap_list_settings: null|string, on_wishlist: bool, round_name: null|string, round_slug: null|string} $row */
         $utc = new DateTimeZone('UTC');
 
         /** @var array<mixed> $facts */
@@ -449,6 +499,8 @@ SQL;
             onWishlist: $row['on_wishlist'],
             roundName: $row['round_name'],
             roundSlug: $row['round_slug'],
+            seriesSlug: $row['series_slug'],
+            seriesName: $row['series_name'],
         );
     }
 

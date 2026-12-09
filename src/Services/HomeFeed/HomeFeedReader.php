@@ -37,6 +37,8 @@ readonly final class HomeFeedReader
     public const int LOG_DAYS = 90;
     private const int MAX_EMPTY_DAYS_SKIPPED = 6;
     private const int BEAT_CARDS = 3;
+    // The pill counts up to this many and then says "99+"
+    public const int NEW_COUNT_CAP = 100;
     private const string LAST_ID = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
 
     public function __construct(
@@ -49,8 +51,9 @@ readonly final class HomeFeedReader
 
     /**
      * @param null|DateTimeImmutable $seenUntil the viewer's seen mark as it was when the visit began (frozen, D20)
+     * @param bool $markerSettled a page before placed the caught-up marker or passed the mark (FeedPage::$markerSettled)
      */
-    public function page(null|PlayerProfile $viewer, FeedChip $chip, null|FeedCursor $cursor, FeedPreferences $preferences, null|DateTimeImmutable $seenUntil): FeedPage
+    public function page(null|PlayerProfile $viewer, FeedChip $chip, null|FeedCursor $cursor, FeedPreferences $preferences, null|DateTimeImmutable $seenUntil, bool $markerSettled = false): FeedPage
     {
         $now = $this->clock->now();
         $followedIds = $viewer !== null ? array_values(array_map('strtolower', $viewer->favoritePlayers)) : [];
@@ -70,7 +73,7 @@ readonly final class HomeFeedReader
         $dayAgo = $now->modify('-' . self::RECENT_HOURS . ' hours');
 
         if ($cursor === null || $cursor->occurredAt > $dayAgo) {
-            return $this->recentPage($viewer, $cursor, $preferences, $followedIds, $seenUntil, $now, $dayAgo);
+            return $this->recentPage($viewer, $cursor, $preferences, $followedIds, $seenUntil, $now, $dayAgo, $markerSettled);
         }
 
         return $this->earlierDayPage($viewer, $cursor, $preferences, $followedIds, $now);
@@ -81,7 +84,7 @@ readonly final class HomeFeedReader
      */
     public function newerCount(null|PlayerProfile $viewer, FeedChip $chip, FeedCursor $after, FeedPreferences $preferences): int
     {
-        return $this->getHomeFeedRows->countNewer($this->query($viewer, $chip, $preferences, null, $after, $after->occurredAt, 1000));
+        return $this->getHomeFeedRows->countNewer($this->newerQuery($viewer, $chip, $preferences, $after, self::NEW_COUNT_CAP));
     }
 
     /**
@@ -89,54 +92,66 @@ readonly final class HomeFeedReader
      */
     public function newerPage(null|PlayerProfile $viewer, FeedChip $chip, FeedCursor $after, FeedPreferences $preferences): FeedPage
     {
-        $rows = $this->getHomeFeedRows->page($this->query($viewer, $chip, $preferences, null, $after, $after->occurredAt, self::SLICE_ROWS));
+        $read = $this->getHomeFeedRows->pageRead($this->newerQuery($viewer, $chip, $preferences, $after, self::SLICE_ROWS));
+        $rows = $read['rows'];
         $followedIds = $viewer !== null ? array_values(array_map('strtolower', $viewer->favoritePlayers)) : [];
 
         $cards = $chip === FeedChip::All
             ? $this->assembler->recent($rows, $viewer?->playerId, $followedIds, $preferences, false)['cards']
             : $this->assembler->plain($rows, $viewer?->playerId, $followedIds, $chip);
 
-        return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::cursorOf($rows[0] ?? null) ?? $after);
+        return new FeedPage(cards: $cards, nextCursor: null, topCursor: self::topCursor($rows[0] ?? null, $this->clock->now(), $read['readMark']));
     }
 
     /**
      * @param list<string> $followedIds
      */
-    private function recentPage(null|PlayerProfile $viewer, null|FeedCursor $cursor, FeedPreferences $preferences, array $followedIds, null|DateTimeImmutable $seenUntil, DateTimeImmutable $now, DateTimeImmutable $dayAgo): FeedPage
+    private function recentPage(null|PlayerProfile $viewer, null|FeedCursor $cursor, FeedPreferences $preferences, array $followedIds, null|DateTimeImmutable $seenUntil, DateTimeImmutable $now, DateTimeImmutable $dayAgo, bool $markerSettled): FeedPage
     {
-        $rows = $this->getHomeFeedRows->page($this->query($viewer, FeedChip::All, $preferences, $cursor, null, $dayAgo, self::SLICE_ROWS));
+        $read = $this->getHomeFeedRows->pageRead($this->query($viewer, FeedChip::All, $preferences, $cursor, null, $dayAgo, self::SLICE_ROWS));
+        $rows = $read['rows'];
         $sliceWasFull = count($rows) >= self::SLICE_ROWS;
         $assembled = $this->assembler->recent($rows, $viewer?->playerId, $followedIds, $preferences, $sliceWasFull);
         $cards = $assembled['cards'];
         $lastRow = $assembled['lastRow'];
+        $reachedDayEdge = $lastRow === null || ($sliceWasFull === false && $lastRow === end($rows));
+
+        // The one caught-up marker (D-merge), before the beat cards join (they are no rows of the slice). A viewer seen
+        // within the day has it where they left off, on whichever page that falls; else (or when every row of the day
+        // was newer than the mark) it closes the day where the feed crosses 24 hours. Once settled, never again.
+        $seenWithinDay = $seenUntil !== null && $seenUntil > $dayAgo;
+
+        if ($markerSettled === false && $seenWithinDay) {
+            $placed = $this->assembler->placeSeenMarker($cards, $seenUntil, $cursor === null);
+            $cards = $placed['cards'];
+            $markerSettled = $placed['settled'];
+        }
+
+        if ($markerSettled === false && $reachedDayEdge) {
+            if ($seenWithinDay === false) {
+                $cards[] = new FeedCard(type: FeedCard::CAUGHT_UP, domId: 'feed-caught-up', at: $dayAgo, extra: ['seen' => false]);
+            } elseif ($cards !== [] || $cursor !== null) {
+                $cards[] = new FeedCard(type: FeedCard::CAUGHT_UP, domId: 'feed-caught-up', at: $seenUntil, extra: ['seen' => true]);
+            }
+
+            $markerSettled = true;
+        }
 
         if ($cursor === null && $viewer !== null && $preferences->isOn(FeedCardKind::BeatYourTime)) {
             $cards = $this->withBeatCards($cards, $viewer, $preferences);
         }
 
-        $seenWithinDay = $seenUntil !== null && $seenUntil > $dayAgo;
-
-        if ($seenWithinDay) {
-            $cards = $this->assembler->placeSeenMarker($cards, $seenUntil);
-        }
-
-        $reachedDayEdge = $lastRow === null || ($sliceWasFull === false && $lastRow === end($rows));
+        $topCursor = $cursor === null ? self::topCursor($rows[0] ?? null, $now, $read['readMark']) : null;
 
         if ($reachedDayEdge === false) {
-            return new FeedPage(cards: $cards, nextCursor: self::cursorOf($lastRow), topCursor: $cursor === null ? self::cursorOf($rows[0] ?? null) : null);
-        }
-
-        // The feed crosses 24 hours here: the one marker, unless it already sits where the viewer left off (D-merge)
-        $hasMarker = array_filter($cards, static fn (FeedCard $card): bool => $card->type === FeedCard::CAUGHT_UP) !== [];
-
-        if ($hasMarker === false && ($seenWithinDay === false || $cards !== [])) {
-            $cards[] = new FeedCard(type: FeedCard::CAUGHT_UP, domId: 'feed-caught-up', at: $dayAgo, extra: ['seen' => false]);
+            return new FeedPage(cards: $cards, nextCursor: self::cursorOf($lastRow), topCursor: $topCursor, markerSettled: $markerSettled);
         }
 
         return new FeedPage(
             cards: $cards,
             nextCursor: new FeedCursor($dayAgo, self::LAST_ID),
-            topCursor: $cursor === null ? (self::cursorOf($rows[0] ?? null) ?? new FeedCursor($now, self::LAST_ID)) : null,
+            topCursor: $topCursor,
+            markerSettled: $markerSettled,
         );
     }
 
@@ -188,7 +203,8 @@ readonly final class HomeFeedReader
     private function chipPage(null|PlayerProfile $viewer, FeedChip $chip, null|FeedCursor $cursor, FeedPreferences $preferences, array $followedIds, DateTimeImmutable $now): FeedPage
     {
         $days = $chip === FeedChip::Following ? self::FILTERED_SCAN_DAYS : self::LOG_DAYS;
-        $rows = $this->getHomeFeedRows->page($this->query($viewer, $chip, $preferences, $cursor, null, $now->modify("-{$days} days"), self::CHIP_PAGE_ROWS + 1));
+        $read = $this->getHomeFeedRows->pageRead($this->query($viewer, $chip, $preferences, $cursor, null, $now->modify("-{$days} days"), self::CHIP_PAGE_ROWS + 1));
+        $rows = $read['rows'];
         $more = count($rows) > self::CHIP_PAGE_ROWS;
         $rows = array_slice($rows, 0, self::CHIP_PAGE_ROWS);
         $cards = $this->assembler->plain($rows, $viewer?->playerId, $followedIds, $chip);
@@ -200,7 +216,7 @@ readonly final class HomeFeedReader
         return new FeedPage(
             cards: $cards,
             nextCursor: $more ? self::cursorOf(end($rows) ?: null) : null,
-            topCursor: $cursor === null ? (self::cursorOf($rows[0] ?? null) ?? new FeedCursor($now, self::LAST_ID)) : null,
+            topCursor: $cursor === null ? self::topCursor($rows[0] ?? null, $now, $read['readMark']) : null,
         );
     }
 
@@ -212,7 +228,7 @@ readonly final class HomeFeedReader
      */
     private function withBeatCards(array $cards, PlayerProfile $viewer, FeedPreferences $preferences): array
     {
-        $beaten = $this->getBeatYourTime->forViewer($viewer->playerId, $preferences->dismissedBeaten);
+        $beaten = $this->getBeatYourTime->forViewer($viewer->playerId, $preferences->dismissedBeaten, $preferences->hiddenPlayerIds);
 
         if ($beaten === []) {
             return $cards;
@@ -262,6 +278,38 @@ readonly final class HomeFeedReader
             limit: $limit,
             highlightsOnly: $highlightsOnly,
         );
+    }
+
+    /**
+     * "↑ N new": the rows written after the top cursor's id (made when the list was read), within the last 24 hours -
+     * a cursor from long ago (a stale tab, a made-up one) never counts the whole log on every poll
+     */
+    private function newerQuery(null|PlayerProfile $viewer, FeedChip $chip, FeedPreferences $preferences, FeedCursor $after, int $limit): FeedQuery
+    {
+        $query = $this->query($viewer, $chip, $preferences, null, null, $this->clock->now()->modify('-' . self::RECENT_HOURS . ' hours'), $limit);
+
+        return new FeedQuery(
+            viewerId: $query->viewerId,
+            viewerCountry: $query->viewerCountry,
+            followedIds: $query->followedIds,
+            chip: $query->chip,
+            preferences: $query->preferences,
+            before: null,
+            after: null,
+            notBefore: $query->notBefore,
+            limit: $limit,
+            writtenAfterId: $after->id,
+        );
+    }
+
+    /**
+     * The top of a freshly read list: the newest row's moment (the seen beacon marks up to it) and the read mark - a
+     * uuid7 made just before the rows were read (GetHomeFeedRows::pageRead(), kept with a guest's cached rows), so
+     * "↑ N new" counts exactly the rows written after them
+     */
+    private static function topCursor(null|FeedRow $first, DateTimeImmutable $now, string $readMark): FeedCursor
+    {
+        return new FeedCursor($first->occurredAt ?? $now, $readMark);
     }
 
     private static function cursorOf(null|FeedRow $row): null|FeedCursor

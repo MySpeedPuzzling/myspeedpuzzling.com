@@ -13,7 +13,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * An edited result: its existing feed row gets facts, weight, pieces, participants and country again, as of the
- * result's original moment. Never creates a row - a claimed imported result stays out of the feed.
+ * result's original moment. Never creates a row - a claimed imported result stays out of the feed. A result that no
+ * longer belongs (turned unfinished, became a relay leg, its solve date moved more than a week back) loses its row.
  */
 #[AsMessageHandler]
 readonly final class RefreshResultInFeedHandler
@@ -39,7 +40,9 @@ readonly final class RefreshResultInFeedHandler
             return;
         }
 
-        if ($solvingTime->player === null) {
+        if ($this->feedResultRows->belongsInFeed($solvingTime) === false) {
+            $this->feedEventRepository->delete($feedEvent);
+
             return;
         }
 

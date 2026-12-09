@@ -255,27 +255,29 @@ final class FeedAssembler
 
     /**
      * The single caught-up marker (D-merge): where the viewer left off when that was within the last 24 hours, else
-     * where the feed crosses 24 hours. Placed into a recent page's cards when its moment falls inside the page.
+     * where the feed crosses 24 hours. Placed before the first card at or under the seen mark - on top of a next page
+     * too, when the pages before were all newer. On the first page a mark above every card places nothing: nothing new,
+     * the marker would only push the feed down. `settled`: the marker is placed or can no longer come (the mark has been
+     * passed) - the next pages then never add one (HomeFeedReader).
      *
      * @param list<FeedCard> $cards
-     * @return list<FeedCard>
+     * @return array{cards: list<FeedCard>, settled: bool}
      */
-    public function placeSeenMarker(array $cards, DateTimeImmutable $seenUntil): array
+    public function placeSeenMarker(array $cards, DateTimeImmutable $seenUntil, bool $firstPage = true): array
     {
         foreach ($cards as $index => $card) {
             if ($card->isMarker() === false && $card->at <= $seenUntil) {
-                if ($index === 0) {
-                    // Nothing new above it: the marker would only push the feed down
-                    return $cards;
+                if ($index === 0 && $firstPage) {
+                    return ['cards' => $cards, 'settled' => true];
                 }
 
                 array_splice($cards, $index, 0, [new FeedCard(type: FeedCard::CAUGHT_UP, domId: 'feed-caught-up', at: $seenUntil, extra: ['seen' => true])]);
 
-                return $cards;
+                return ['cards' => $cards, 'settled' => true];
             }
         }
 
-        return $cards;
+        return ['cards' => $cards, 'settled' => false];
     }
 
     public static function localDay(DateTimeImmutable $at, DateTimeZone $zone): DateTimeImmutable

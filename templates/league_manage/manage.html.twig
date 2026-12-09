@@ -287,10 +287,11 @@
                                                 {% set shown_divisions = shown_divisions|merge([name]) %}
                                             {% endif %}
                                         {% endfor %}
-                                        <li class="d-flex flex-wrap" style="gap: 0 .5rem;" data-league-night="{{ round.roundId }}">
-                                            <span class="text-break">{{ label }}{% if shown_divisions is not empty %} <span class="text-muted">· {{ shown_divisions|join(', ') }}</span>{% endif %}</span>
+                                        {# One line per night: the label is cut with an ellipsis (full text on hover), "Enter times" stays on the line #}
+                                        <li class="d-flex align-items-baseline gap-2" data-league-night="{{ round.roundId }}">
+                                            <span class="text-truncate flex-grow-1" style="min-width: 0;" title="{{ label }}{{ shown_divisions is not empty ? ' · ' ~ shown_divisions|join(', ') }}">{{ label }}{% if shown_divisions is not empty %} <span class="text-muted">· {{ shown_divisions|join(', ') }}</span>{% endif %}</span>
                                             {% if round.readAsOrganiser %}
-                                                <a class="ms-auto text-nowrap" href="{{ path('live_results', {roundId: round.roundId}) }}" data-turbo="false" data-league-enter-times="{{ round.roundId }}">{{ 'league_manage.enter_times'|trans }}</a>
+                                                <a class="flex-shrink-0 text-nowrap" href="{{ path('live_results', {roundId: round.roundId}) }}" data-turbo="false" data-league-enter-times="{{ round.roundId }}">{{ 'league_manage.enter_times'|trans }}</a>
                                             {% endif %}
                                         </li>
                                     {% endfor %}

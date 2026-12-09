@@ -546,6 +546,8 @@ $lg-tabs-max: 12;
     .lg-puzzle {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas: "image" "text" "top";
+        // cards of one row share its height: keep each card's rows at the top, not stretched
+        align-content: start;
     }
 
     .lg-puzzle-image {

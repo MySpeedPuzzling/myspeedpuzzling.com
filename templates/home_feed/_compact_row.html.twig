@@ -26,7 +26,6 @@
                 {%- if same is not empty -%}
                     <span class="hf-compact-times">
                         {%- for item in same -%}
-                            {%- if not loop.first %}<span class="hf-sep" aria-hidden="true"> · </span>{% endif -%}
                             <a class="hf-compact-time-link{{ loop.first and item.seconds is not null ? ' is-best' }}" href="{{ path('puzzle_result_detail', {timeId: item.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow">
                                 {%- if item.seconds is not null %}<span class="tabular-nums">{{ item.seconds|puzzlingTime }}</span>{% else %}{{ 'home_feed.fact.relax'|trans }}{% endif -%}
                             </a>
@@ -41,7 +40,7 @@
                         {%- endif -%}
                     {%- endif -%}
                     {%- if row.piecesCount is not null -%}
-                        <span class="hf-compact-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount|format_number})|raw }}</span>
+                        <span class="hf-compact-pieces">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}{{ 'pieces_count'|trans({'%count%': row.piecesCount|format_number})|raw }}</span>
                     {%- endif -%}
                 {%- endif -%}
             </span>

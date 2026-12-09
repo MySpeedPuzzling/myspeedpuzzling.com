@@ -1,0 +1,16 @@
+{#
+    A card's muted meta as items - an icon + words each, spaced by a gap, never a " · " (Jan, 2026-12-09: "I do not like
+    to see that ' · '"). Wrapping happens between items; an item keeps together (only an over-long brand breaks inside).
+    Inputs: pieces (null|int), brand (null|string), items (optional list of {icon, text, class?}) - after them.
+#}
+<span class="hf-meta">
+    {%- if pieces|default(null) is not null -%}
+        <span class="hf-meta-item">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}<span>{{ 'pieces_count'|trans({'%count%': pieces|format_number})|raw }}</span></span>
+    {%- endif -%}
+    {%- if brand|default(null) is not empty -%}
+        <span class="hf-meta-item hf-meta-brand"><i class="bi bi-tag" aria-hidden="true"></i><span>{{ brand }}</span></span>
+    {%- endif -%}
+    {%- for item in items|default([]) -%}
+        <span class="hf-meta-item{{ item.class is defined ? ' ' ~ item.class }}"><i class="bi {{ item.icon }}" aria-hidden="true"></i><span>{{ item.text }}</span></span>
+    {%- endfor -%}
+</span>

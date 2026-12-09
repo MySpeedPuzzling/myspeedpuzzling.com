@@ -1,5 +1,10 @@
-{# "Earlier · Sunday 6 December - records 3, photos 12" (of the day's highlights) (the viewer's days, D9) #}
+{# "Sunday 6 December" and the day's highlights as icon items - records, photos (the viewer's days, D9) #}
 <div class="hf-marker hf-day" id="{{ card.domId }}" role="separator">
-    <p class="hf-day-title">{{ 'home_feed.earlier.title'|trans({'%day%': card.at|format_datetime(pattern: 'EEEE d MMMM', locale: app.request.locale)}) }}</p>
-    <p class="hf-marker-text">{{ 'home_feed.earlier.summary'|trans({'%records%': card.extra.records, '%photos%': card.extra.photos}) }}</p>
+    {% set day = card.at|format_datetime(pattern: 'EEEE d MMMM', locale: app.request.locale) %}
+    <p class="hf-day-title">{{ day|slice(0, 1)|upper ~ day|slice(1) }}</p>
+    {# Only what the day has: no "0 photos" #}
+    {% set items = [] %}
+    {% if card.extra.records > 0 %}{% set items = items|merge([{icon: 'bi-trophy', text: 'home_feed.earlier.records'|trans({'%count%': card.extra.records, '%n%': card.extra.records|format_number})}]) %}{% endif %}
+    {% if card.extra.photos > 0 %}{% set items = items|merge([{icon: 'bi-image', text: 'home_feed.earlier.photos'|trans({'%count%': card.extra.photos, '%n%': card.extra.photos|format_number})}]) %}{% endif %}
+    {% if items is not empty %}{{ include('home_feed/_meta.html.twig', {items: items}) }}{% endif %}
 </div>

@@ -18,8 +18,9 @@
         </div>
     </header>
     <p class="hf-beat-line" id="{{ card.domId }}-head" title="{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}">{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}</p>
-    <p class="hf-puzzle-meta tabular-nums">
-        {{- 'home_feed.card.beat_your_time_meta'|trans({'%time%': beat.seconds|puzzlingTime, '%yours%': beat.viewerSeconds|puzzlingTime}) }} · <span class="hf-beat-delta">{{ 'home_feed.card.beat_your_time_by'|trans({'%delta%': home_feed_delta(beat.viewerSeconds - beat.seconds)}) }}</span>
+    <p class="hf-meta tabular-nums">
+        <span class="hf-meta-item"><i class="bi bi-stopwatch" aria-hidden="true"></i><span>{{ 'home_feed.card.beat_your_time_meta'|trans({'%time%': beat.seconds|puzzlingTime, '%yours%': beat.viewerSeconds|puzzlingTime}) }}</span></span>
+        <span class="hf-meta-item hf-beat-delta"><i class="bi bi-lightning-charge" aria-hidden="true"></i><span>{{ 'home_feed.card.beat_your_time_by'|trans({'%delta%': home_feed_delta(beat.viewerSeconds - beat.seconds)}) }}</span></span>
     </p>
     <a class="stretched-link hf-card-link" href="{{ path('puzzle_result_detail', {timeId: beat.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'home_feed.card.open_result'|trans({'%puzzle%': beat.puzzleName}) }}"></a>
 </article>

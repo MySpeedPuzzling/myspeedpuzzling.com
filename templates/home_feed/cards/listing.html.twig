@@ -19,14 +19,18 @@
         }) }}
         </div>
     </header>
-    {# The compact row: the puzzle with the price right-aligned, then "For sale · pieces · brand · condition" #}
+    {# The compact row: the puzzle with the price right-aligned, then pieces, brand, "For sale" and the condition as items #}
     <div class="hf-row-line">
         <span class="hf-puzzle-name" id="{{ card.domId }}-head" title="{{ row.puzzleName }}">{{ row.puzzleName }}</span>
         {% if row.price is not null and row.price > 0 and row.listingType in ['sell', 'both'] %}
             <span class="hf-row-result hf-price">{{ row.price|format_number }}{% if row.currency %} {{ row.currency }}{% endif %}</span>
         {% endif %}
     </div>
-    <span class="hf-puzzle-meta">{{ ('home_feed.card.listing.' ~ row.listingType)|trans }} · {{ 'home_feed.card.pieces_brand'|trans({'%pieces%': row.piecesCount|format_number, '%brand%': row.brandName ?? ''}) }} · {{ ('sell_swap_list.condition.' ~ row.condition)|trans }}</span>
+    {{ include('home_feed/_meta.html.twig', {
+        pieces: row.piecesCount,
+        brand: row.brandName,
+        items: [{icon: 'bi-shop', text: ('home_feed.card.listing.' ~ row.listingType)|trans}, {icon: 'bi-box-seam', text: ('sell_swap_list.condition.' ~ row.condition)|trans}],
+    }) }}
     {% if row.onWishlist %}
         <p class="hf-facts"><span class="result-fact result-fact-win"><i class="bi bi-heart-fill" aria-hidden="true"></i><span>{{ 'home_feed.card.listing.on_wishlist'|trans }}</span></span></p>
     {% endif %}

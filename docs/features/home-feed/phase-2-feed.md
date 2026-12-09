@@ -1405,6 +1405,19 @@ cover moved to the top-left (the corner is the difficulty's).
 
 **Follow-ups 2026-12-09, round 7.** The last chip is remembered per account (D6 reversed, see there).
 
+**Follow-ups 2026-12-09, round 8 (Jan: names always visible, no " · ").**
+- **Nothing is cut:** player names, puzzle names, brands and piece counts wrap instead of ending in "…" (the earlier
+  one-line rule is reversed). The name line wraps between people (a person moves to the next line whole; only a name
+  wider than the line wraps inside itself), "2 min ⋯" stays pinned top-right, the puzzle name wraps with the time on
+  its first line, group rows and every other card the same; a single over-long word breaks only as the last resort.
+- **No middle dots:** the meta is icon items with a gap (`_meta.html.twig`: puzzle piece + pieces, tag + brand,
+  calendar + "finished Tue", a listing's shop + type and box + condition), the reasons (Pair, Following) are separate
+  words, the same puzzle's times are spaced, the "faster than you" line is two icon items, the earlier day shows its
+  date and only the highlights it has (trophy + records, picture + photos). The Relax pill is the site's "Relax"
+  (its title says "Relax, no time").
+- Measured on the preview (long pair names, long puzzle and brand names): no truncated text and no " · " at
+  320/390/1280 px, the Safari engine and both app user agents (before: 219 dots and cut names/puzzles).
+
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes
   with the system cards);

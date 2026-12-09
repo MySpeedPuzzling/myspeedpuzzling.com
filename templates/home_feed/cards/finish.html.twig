@@ -38,7 +38,7 @@
                 {% set context = context|merge(['home_feed.context.following'|trans]) %}
             {% endif %}
             {# Never the country's name: the flag on the avatar says it (Jan, 2026-12-09) #}
-            {% if context is not empty %}<span class="hf-context">{{ context|join(' · ') }}</span>{% endif %}
+            {% for reason in context %}<span class="hf-context">{{ reason }}</span>{% endfor %}
         </div>
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
@@ -62,15 +62,16 @@
     {% endif %}
 
     {# One line each (Jan: "tidy and predictable"): the puzzle (ends in "…", the whole name in its title) with the time;
-       "pieces · brand · finished Tue"; then the pills and facts flowing on one wrapping row #}
+       the pieces, brand and "finished Tue" as icon items; then the pills and facts flowing on one wrapping row #}
     <div class="hf-row-line">
         <a class="hf-puzzle-name hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" title="{{ row.puzzleName }}">{{ row.puzzleName }}</a>
         <span class="hf-row-result">{{ include('home_feed/_time.html.twig', {row: row}) }}</span>
     </div>
-    <span class="hf-puzzle-meta">
-        {{- 'home_feed.card.pieces_brand'|trans({'%pieces%': row.piecesCount|format_number, '%brand%': row.brandName ?? ''}) -}}
-        {%- if row.finishedOnAnotherDay %} · {{ 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)}) }}{% endif -%}
-    </span>
+    {{ include('home_feed/_meta.html.twig', {
+        pieces: row.piecesCount,
+        brand: row.brandName,
+        items: row.finishedOnAnotherDay ? [{icon: 'bi-calendar3', text: 'home_feed.fact.finished_short'|trans({'%day%': row.finishedAt|format_datetime(pattern: 'EEE', locale: app.request.locale)})}] : [],
+    }) }}
 
     {{ include('home_feed/_facts.html.twig', {row: row, viewer_seconds: card.extra.viewer_seconds|default(null)}) }}
 

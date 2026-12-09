@@ -19532,8 +19532,8 @@ home_feed:
         since_seen: "You saw everything after this"
         day: "You've seen everything from the last 24 hours"
     earlier:
-        title: "Earlier · %day%"
-        summary: "Records %records% · photos %photos%"
+        records: "{1}1 record|[0,Inf[%n% records"
+        photos: "{1}1 photo|[0,Inf[%n% photos"
     end:
         log: "That's everything from the last 90 days"
         following: "Nothing older from the people you follow"
@@ -19547,12 +19547,11 @@ home_feed:
         pieces_milestone: "%n% pieces placed"
         nth_of_brand: "%brand% #%n%"
         first_of_pieces: "First %pieces%-piece puzzle"
-        first_result: "New puzzler · first puzzle logged"
+        first_result: "New puzzler, first puzzle logged"
         your_time: "You: %time%"
-        relax: "Relax · no time"
+        relax: "Relax, no time"
         finished_short: "finished %day%"
     card:
-        pieces_brand: "%pieces% pieces · %brand%"
         milestone: "%n% puzzles finished"
         open_result: "Open the result: %puzzle%"
         puzzle_group: "%count% puzzlers finished %puzzle%"

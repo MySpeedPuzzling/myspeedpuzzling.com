@@ -19274,8 +19274,8 @@ home_feed:
         since_seen: "Všechno pod tímto už jsi viděl/a"
         day: "Viděl/a jsi všechno za posledních 24 hodin"
     earlier:
-        title: "Dříve · %day%"
-        summary: "Rekordy %records% · fotky %photos%"
+        records: "{1}1 rekord|[2,4]%n% rekordy|[0,Inf[%n% rekordů"
+        photos: "{1}1 fotka|[2,4]%n% fotky|[0,Inf[%n% fotek"
     end:
         log: "To je vše za posledních 90 dní"
         following: "Od lidí, které sleduješ, už nic staršího není"
@@ -19289,12 +19289,11 @@ home_feed:
         pieces_milestone: "%n% složených dílků"
         nth_of_brand: "%brand% č. %n%"
         first_of_pieces: "První puzzle s %pieces% dílky"
-        first_result: "Nový puzzler · první zapsané puzzle"
+        first_result: "Nový puzzler, první zapsané puzzle"
         your_time: "Ty: %time%"
-        relax: "Relax · bez času"
+        relax: "Relax, bez času"
         finished_short: "složeno %day%"
     card:
-        pieces_brand: "%pieces% dílků · %brand%"
         milestone: "%n% složených puzzle"
         open_result: "Otevřít výsledek: %puzzle%"
         puzzle_group: "{1}%count% puzzler složil %puzzle%|[2,4]%count% puzzleři složili %puzzle%|[0,Inf[%count% puzzlerů složilo %puzzle%"

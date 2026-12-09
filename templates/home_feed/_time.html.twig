@@ -1,6 +1,6 @@
-{# A finish's time, or "Relax · no time" (a relax solve has no time - never "fastest", D-relax) #}
+{# A finish's time, or the Relax pill in its place (a relax solve has no time - never "fastest", D-relax) #}
 {%- if row.seconds is not null -%}
     <span class="hf-time tabular-nums">{{ row.seconds|puzzlingTime }}</span>
 {%- else -%}
-    {{ include('_result_pill.html.twig', {kind: 'relax', label: 'home_feed.fact.relax'|trans}) }}
+    {{ include('_result_pill.html.twig', {kind: 'relax', title: 'home_feed.fact.relax'|trans}) }}
 {%- endif -%}

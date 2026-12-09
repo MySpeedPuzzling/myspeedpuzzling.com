@@ -94,6 +94,8 @@ behaviour changes.
 - **Look** (Jan 2026-12-09): the site's primary + `rgba($primary, .12)` only, no darkened reds (fact pills excepted
   until the badge rework); selected = tint + primary icon (row chips a primary edge, the desktop list none), dark text; compact rows
   (`.hf-row-card`: 64 px picture, name line, puzzle + right-aligned time, meta, facts; 8 px between cards, 12 px inside);
+  names, puzzles, brands and pieces are never cut (they wrap), and no " · " anywhere - the meta is icon items
+  (`_meta.html.twig`);
   every card action in ⋯ (the beat card's too); members see the difficulty corner on puzzle pictures and the skill tier
   icon beside names (`HomeFeedTiers`, two statements a page, `home_feed_tiers()` in `_cards.html.twig`; none for
   opted-out or masked people); links `.hf-link-more`; standard components

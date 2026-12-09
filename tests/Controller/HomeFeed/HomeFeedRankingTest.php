@@ -216,7 +216,7 @@ final class HomeFeedRankingTest extends WebTestCase
 
         self::assertStringContainsString('You: 41:12', $html, 'No "You: 41:12" on a puzzle the viewer solved');
         self::assertSame(1, substr_count($html, 'You: 41:12'), 'Only on the card of the puzzle they solved');
-        self::assertStringContainsString('New puzzler · first puzzle logged', $html);
+        self::assertStringContainsString('New puzzler, first puzzle logged', $html);
         self::assertGreaterThan(0, $crawler->filter('#home-feed article.hf-card')->count());
 
         // A guest sees the new puzzler, never anybody's own time

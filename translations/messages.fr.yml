@@ -19272,8 +19272,8 @@ home_feed:
         since_seen: "Tu as déjà vu tout ce qui suit"
         day: "Tu as tout vu des dernières 24 heures"
     earlier:
-        title: "Plus tôt · %day%"
-        summary: "Records %records% · photos %photos%"
+        records: "{1}1 record|[0,Inf[%n% records"
+        photos: "{1}1 photo|[0,Inf[%n% photos"
     end:
         log: "C'est tout pour les 90 derniers jours"
         following: "Rien de plus ancien des personnes que tu suis"
@@ -19287,12 +19287,11 @@ home_feed:
         pieces_milestone: "%n% pièces posées"
         nth_of_brand: "%brand% n° %n%"
         first_of_pieces: "Premier puzzle de %pieces% pièces"
-        first_result: "Nouveau puzzleur · premier puzzle enregistré"
+        first_result: "Nouveau puzzleur, premier puzzle enregistré"
         your_time: "Toi : %time%"
-        relax: "Relax · sans temps"
+        relax: "Relax, sans temps"
         finished_short: "terminé %day%"
     card:
-        pieces_brand: "%pieces% pièces · %brand%"
         milestone: "%n% puzzles terminés"
         open_result: "Ouvrir le résultat : %puzzle%"
         puzzle_group: "%count% puzzleurs ont terminé %puzzle%"

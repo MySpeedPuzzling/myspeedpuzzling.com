@@ -1002,8 +1002,8 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
 
 - **en**: Reactions. When you applaud a result or tap “Want it” on it, we store your reaction with that result and its
   date. Anyone who can see the result sees how many reactions it has; your name is shown in “who applauded” and in the
-  owner's notification only if your profile is public or you have let them see it, and never between players who
-  have blocked each other. “Want it” also adds the puzzle to your wishlist – who wants a puzzle is shown to nobody, only
+  owner's notification only if your profile is public or you have let them see it, and never to a player who has
+  blocked you. “Want it” also adds the puzzle to your wishlist – who wants a puzzle is shown to nobody, only
   the number. You can take a reaction back at any time; your reactions are part of your data download and are deleted
   with your account. When you finish a puzzle faster than other puzzlers' best time, up to ten of them can get a
   notification with your name and time – only if your profile is public and you have not opted out of rankings. The
@@ -1011,8 +1011,8 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   servers for at most 48 hours.
 - **cs**: Reakce. Když výsledku zatleskáš nebo u něj klepneš na „Chci ji“, uložíme tvou reakci k tomuto výsledku i s
   datem. Kdo výsledek vidí, vidí i počet reakcí; tvé jméno se v seznamu „Kdo tleskal“ a v upozornění majiteli výsledku
-  zobrazí jen tehdy, když máš veřejný profil nebo jsi mu dovolil(a) tě vidět, a nikdy mezi hráči, kteří se navzájem
-  zablokovali. „Chci ji“ zároveň přidá puzzle do tvého seznamu přání – kdo puzzle chce, nevidí nikdo, jen počet.
+  zobrazí jen tehdy, když máš veřejný profil nebo jsi mu dovolil(a) tě vidět, a nikdy hráči, který tě
+  zablokoval. „Chci ji“ zároveň přidá puzzle do tvého seznamu přání – kdo puzzle chce, nevidí nikdo, jen počet.
   Reakci můžeš kdykoli vzít zpět; tvé reakce jsou součástí stažení tvých dat a smažou se se zrušením účtu. Když
   složíš puzzle rychleji, než je nejlepší čas jiných puzzlerů, až deset z nich může dostat upozornění s tvým jménem
   a časem – jen pokud máš veřejný profil a nevyřadil(a) ses z žebříčků. Obrázek tvého výsledku do příběhu vzniká jen
@@ -1020,8 +1020,7 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
 - **de**: Reaktionen. Wenn du einem Ergebnis applaudierst oder bei ihm auf „Will ich haben“ tippst, speichern wir deine
   Reaktion mit diesem Ergebnis und dem Datum. Wer das Ergebnis sehen kann, sieht, wie viele Reaktionen es hat; dein
   Name erscheint unter „Wer applaudiert hat“ und in der Benachrichtigung an den Besitzer nur, wenn dein Profil
-  öffentlich ist oder du ihm erlaubt hast, dich zu sehen – und nie zwischen Spielern, die sich gegenseitig blockiert
-  haben. „Will ich haben“ setzt das Puzzle außerdem auf deine Wunschliste – wer ein Puzzle haben will, sieht niemand,
+  öffentlich ist oder du ihm erlaubt hast, dich zu sehen – und nie einem Spieler, der dich blockiert hat. „Will ich haben“ setzt das Puzzle außerdem auf deine Wunschliste – wer ein Puzzle haben will, sieht niemand,
   nur die Anzahl. Du kannst eine Reaktion jederzeit zurücknehmen; deine Reaktionen sind Teil deines Datendownloads und
   werden mit deinem Konto gelöscht. Wenn du ein Puzzle schneller legst als die Bestzeit anderer Puzzler, können bis zu
   zehn von ihnen eine Benachrichtigung mit deinem Namen und deiner Zeit bekommen – nur wenn dein Profil öffentlich ist
@@ -1029,8 +1028,8 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   eigenen öffentlichen Ergebnisse, nur du kannst es teilen, und es bleibt höchstens 48 Stunden auf unseren Servern.
 - **es**: Reacciones. Cuando aplaudes un resultado o pulsas «Lo quiero» en él, guardamos tu reacción con ese resultado
   y su fecha. Quien puede ver el resultado ve cuántas reacciones tiene; tu nombre aparece en «Quién aplaudió» y en la
-  notificación al propietario solo si tu perfil es público o le has permitido verte, y nunca entre jugadores que se
-  han bloqueado. «Lo quiero» también añade el puzzle a tu lista de deseos: nadie ve quién quiere un puzzle, solo el
+  notificación al propietario solo si tu perfil es público o le has permitido verte, y nunca a un jugador que te haya
+  bloqueado. «Lo quiero» también añade el puzzle a tu lista de deseos: nadie ve quién quiere un puzzle, solo el
   número. Puedes retirar una reacción en cualquier momento; tus reacciones forman parte de la descarga de tus datos y
   se eliminan con tu cuenta. Cuando terminas un puzzle más rápido que el mejor tiempo de otros puzzlers, hasta diez de
   ellos pueden recibir una notificación con tu nombre y tu tiempo, solo si tu perfil es público y no te has excluido de
@@ -1039,7 +1038,7 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
 - **fr**: Réactions. Quand vous applaudissez un résultat ou touchez « Je le veux », nous enregistrons votre réaction
   avec ce résultat et sa date. Toute personne qui peut voir le résultat voit combien de réactions il a ; votre nom
   apparaît dans « Qui a applaudi » et dans la notification au propriétaire seulement si votre profil est public ou si
-  vous lui avez permis de vous voir, et jamais entre joueurs qui se sont bloqués. « Je le veux » ajoute aussi le puzzle
+  vous lui avez permis de vous voir, et jamais à un joueur qui vous a bloqué. « Je le veux » ajoute aussi le puzzle
   à votre liste d'envies : personne ne voit qui veut un puzzle, seulement le nombre. Vous pouvez retirer une réaction à
   tout moment ; vos réactions font partie du téléchargement de vos données et sont supprimées avec votre compte. Quand
   vous terminez un puzzle plus vite que le meilleur temps d'autres puzzlers, jusqu'à dix d'entre eux peuvent recevoir
@@ -1048,7 +1047,7 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   seul pouvez la partager, et elle reste au plus 48 heures sur nos serveurs.
 - **ja**: リアクション。記録に拍手したり「欲しい」をタップしたりすると、そのリアクションを記録と日付とともに保存します。記録を見られる人は
   リアクションの数を見られます。あなたの名前が「拍手した人」や記録の持ち主への通知に表示されるのは、プロフィールが公開されているか、
-  その人に表示を許可している場合だけで、互いにブロックしているプレイヤーの間では表示されません。「欲しい」はパズルをあなたの
+  その人に表示を許可している場合だけで、あなたをブロックしたプレイヤーには表示されません。「欲しい」はパズルをあなたの
   ほしいものリストにも追加します。誰がパズルを欲しがっているかは誰にも表示されず、数だけが表示されます。リアクションはいつでも
   取り消せます。リアクションはデータのダウンロードに含まれ、アカウントの削除とともに削除されます。他のパズラーのベストタイムより
   速くパズルを完成させると、最大10人にあなたの名前とタイムを含む通知が届くことがあります（プロフィールが公開で、ランキングから

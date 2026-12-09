@@ -501,4 +501,41 @@ final class HomeFeedCanaryTest extends WebTestCase
             self::assertStringNotContainsString(self::PRIVATE, $content, "{$url}: a private pair member's id is in the page.");
         }
     }
+
+    /**
+     * Phase 3 (docs/features/home-feed/phase-3-reactions-share.md "Read-side rules"): the reactions row on a pair's
+     * card carries the time id only - never the private member's id, code or name, not even in its form fields
+     */
+    public function testTheReactionsRowOnAPairWithAPrivateMemberCarriesNoPlayerId(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        $tracker = self::BYSTANDER;
+        $stranger = PlayerFixture::PLAYER_WITH_STRIPE;
+        /** @var string $puzzle */
+        $puzzle = $database->fetchOne('SELECT puzzle_id FROM puzzle_solving_time ORDER BY id LIMIT 1');
+
+        $pairTime = self::insertFeedTime($container, $tracker, $puzzle, 2500, 20, [$tracker, self::PRIVATE]);
+        self::backfillHomeFeed($container);
+        /** @var string $pairEvent */
+        $pairEvent = $database->fetchOne('SELECT id FROM feed_event WHERE solving_time_id = :id', ['id' => $pairTime]);
+        $database->executeStatement("UPDATE feed_event SET facts = facts || '{\"puzzle_record\": true, \"rank\": 1, \"of\": 40}'::jsonb, weight = 3 WHERE id = :id", ['id' => $pairEvent]);
+        $database->executeStatement(
+            "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at) VALUES (gen_uuid_v7(), :time, :player, 'applause', " . TestClock::SQL_NOW . ')',
+            ['time' => $pairTime, 'player' => self::FRIEND],
+        );
+        self::follow($stranger, $tracker);
+
+        TestingLogin::asPlayer($browser, $stranger);
+        $browser->request('GET', '/en/hub/feed?chip=following');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+
+        self::assertStringContainsString('rx-' . $pairTime, $content, 'The pair\'s card has no reactions row - no canary.');
+        self::assertStringNotContainsString(self::PRIVATE_NAME, $content, 'A private pair member is named.');
+        self::assertStringNotContainsString(self::PRIVATE, $content, 'A private pair member\'s id is in the page.');
+        self::assertStringNotContainsStringIgnoringCase('player2', $content, 'A private pair member\'s code is in the page.');
+    }
 }

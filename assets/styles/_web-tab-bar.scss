@@ -15,17 +15,21 @@
 
 $tab-bar-height: 3.5rem; // 56 px: the apps' bar, every slot ≥ 44 px tall (Material's 48 dp met)
 $tab-bar-compact: 2.5rem; // landscape phones: icon and label side by side, like iOS
-// The room under the bar for the home indicator: none in a browser tab, so the bar keeps ONE height while Safari's
-// toolbar folds and unfolds (Jan 2026-12-09, after alza.cz on a real iPhone: the bar only moves with the toolbar, it
-// never also grows by the ~34 pt gap - growing while moving read as jumping; the indicator draws over the bar's white,
-// as on alza). An installed web app has no browser toolbar, so nothing changes there and it keeps the gap.
+// The room under the bar for the home indicator (iOS 26 Safari's "Top" tab layout has nothing below the page; an
+// installed web app neither). It is back since the document stopped scrolling (Jan 2026-12-09): Safari's toolbar no
+// longer folds, so env(safe-area-inset-bottom) stays the same per layout - before, it changed during the fold and the
+// bar grew while it moved, which read as jumping (alza.cz has no room for the same reason). The chat page does not
+// scroll its document either.
 $tab-bar-safe-area: var(--tab-bar-safe-area, 0px);
+// What covers the bottom of the layout viewport without the browser saying so in a unit - iOS 26 Safari's floating
+// "Compact" tab pill: the visual viewport ends above it (web_tab_bar_controller.js measures it on resize, never on
+// scroll; 0 everywhere else). The bar stands on it, everything lifted by --tab-bar-height clears it too
+$tab-bar-gap: var(--viewport-bottom-gap, 0px);
 
-@media (display-mode: standalone), (display-mode: fullscreen) {
-    html {
-        --tab-bar-safe-area: env(safe-area-inset-bottom, 0px);
-    }
+html.has-web-tab-bar {
+    --tab-bar-safe-area: env(safe-area-inset-bottom, 0px);
 }
+
 $tab-selected-glyph: #e5484d; // the apps' selected glyph and the Add tile
 $tab-selected-label: #c22b2f; // the apps' selected label (6.0:1 on white)
 $tab-idle: #4b566b; // 7.4:1 on white
@@ -71,7 +75,7 @@ html.site-menu-open {
 
 @media (max-width: 991.98px) {
     html.has-web-tab-bar {
-        --tab-bar-height: calc(#{$tab-bar-height} + #{$tab-bar-safe-area});
+        --tab-bar-height: calc(#{$tab-bar-height} + #{$tab-bar-safe-area} + #{$tab-bar-gap});
 
         // The document never scrolls: the body is the screen, the page scrolls in #page-scroller
         body:not(.conversation-page) {
@@ -94,7 +98,7 @@ html.site-menu-open {
                 // The end of the page never pulls the document (it cannot scroll) or reloads it in Chrome
                 overscroll-behavior-y: contain;
                 // The end of the page is never under the bar (a static room: the bar is always shown at the end of a page)
-                padding-bottom: calc(#{$tab-bar-height} + #{$tab-bar-safe-area} + var(--import-said-height, 0px));
+                padding-bottom: calc(#{$tab-bar-height} + #{$tab-bar-safe-area} + #{$tab-bar-gap} + var(--import-said-height, 0px));
                 // Focus moved into view, #anchor jumps and scrollIntoView stop above the bar here too (WCAG 2.4.11)
                 scroll-padding-bottom: var(--tab-bar-height);
 
@@ -130,7 +134,7 @@ html.site-menu-open {
     .web-tab-bar {
         position: fixed;
         right: 0;
-        bottom: 0;
+        bottom: $tab-bar-gap;
         left: 0;
         z-index: 1030;
         display: block;
@@ -153,7 +157,7 @@ html.site-menu-open {
         }
 
         .web-tab-bar {
-            transform: translateY(calc(100% + 1px));
+            transform: translateY(calc(100% + #{$tab-bar-gap} + 1px));
         }
     }
 
@@ -319,10 +323,10 @@ html.site-menu-open {
 // Landscape phones and short screens: a compact bar, icon with the label beside it (iOS)
 @media (max-width: 991.98px) and (orientation: landscape) and (max-height: 500px) {
     html.has-web-tab-bar {
-        --tab-bar-height: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area});
+        --tab-bar-height: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area} + #{$tab-bar-gap});
 
         body:not(.conversation-page) > .page-scroller {
-            padding-bottom: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area} + var(--import-said-height, 0px));
+            padding-bottom: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area} + #{$tab-bar-gap} + var(--import-said-height, 0px));
         }
     }
 

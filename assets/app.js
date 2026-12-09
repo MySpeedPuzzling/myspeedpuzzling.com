@@ -70,6 +70,26 @@ document.addEventListener('turbo:visit', function(event) {
     }
 });
 
+// What the browser reports about the bottom of the screen, for Jan's iOS 26 Safari tab layouts (?navdebug=1,
+// nav_debug.js - removable with the "hide" mode switch; its own chunk, never loaded otherwise)
+if (!window.isNativeApp) {
+    let navDebug = /[?&]navdebug=/.test(window.location.search);
+
+    try {
+        navDebug = navDebug || window.sessionStorage.getItem('msp-navdebug') === '1';
+    } catch {
+        // No storage: only the address turns it on
+    }
+
+    if (navDebug) {
+        import('./nav_debug.js').then(({ navDebugWanted, startNavDebug }) => {
+            if (navDebugWanted()) {
+                startNavDebug();
+            }
+        });
+    }
+}
+
 // After Turbo morph/render, cached images lose the "loaded" class.
 // Re-check all lazy images and mark already-complete ones as loaded.
 function revealCachedLazyImages() {

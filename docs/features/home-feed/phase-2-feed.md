@@ -138,8 +138,8 @@ The apps keep the phone layout at every width, tablets included: no left list an
 - **Chips**:
   - One sticky row (`top: 0` under the shell's bar) that scrolls sideways with the next chip peeking. ⚙ sits outside the
     scrolling part, at the right edge.
-  - The selected chip uses the segmented look of `_popular-puzzles.scss` (dark text on a tint, measured AA), never
-    white on coral (2.8:1).
+  - The selected chip: the primary tint (`rgba($primary, .12)`) with a primary edge and icon, the text dark
+    (`$gray-900`). Coral text would be 2.8:1. Superseded 2026-12-09 (Jan: "stick to primary"); before, a darkened red.
   - A chip switch is **not a navigation**: no history entry, no new screen, no URL change in the apps. The list swaps
     in place [HIG: segmented filters change the content of the same view].
   - Every launch opens on All (D6).
@@ -606,12 +606,20 @@ POSTs (stateless token; the no-referrer gotcha, memory `project_no_referrer_brea
 
 ### "Since you were here" and the seen mark (D20)
 
-- **When the beacon fires.** `hub_feed_seen` is sent when the player **leaves** Home (`turbo:before-visit`, `pagehide`,
-  `visibilitychange` → hidden) after Home was visible for at least 2 s, carrying the newest card the player saw.
-  `sendBeacon` is used where possible. The server throttles it to one write per 5 minutes per account, forward only.
+- **When the beacon fires** (changed 2026-12-09). `hub_feed_seen` is sent once the top of the list has been in view for
+  2 s, and again when the player leaves (`turbo:before-visit`, `pagehide`, `visibilitychange` → hidden) if the top moved
+  since (a "↑ N new" tap). It carries the newest card. `sendBeacon` where possible; forward only, no throttle. Sending it
+  only on leaving raced the reload's own request, so a refresh did not reliably see the new mark.
 - **The line is frozen for the visit.** It is computed once, at the visit's first render. In the apps it sits in the
-  held block, so the morph cannot remove it. On the web a reload within the visit still shows it, because `seen_until`
-  moves only on leaving.
+  held block, so the morph cannot remove it. A reload is a new visit: it reads the moved mark.
+- **"Nothing new since your last visit"** (Jan, 2026-12-09). When the first All page has no row after the seen mark (the
+  viewer's own rows aside), the "Since" line's place shows a small green check and this line instead, never both. That
+  page has no caught-up marker, and the controller's `seen` is `done`, so a reload from the top (the "↑ N new" tap, a chip
+  back to All) places none either: the marker never lands right under cards that just arrived. The line hides as soon as
+  the pill shows (it would no longer be true). The "Since" counts are not read then (one statement less).
+- **The marker's rule, in one sentence.** "You're all caught up" marks where the part seen before this visit starts. It
+  is placed at the first render (or at 24 h) and only moves with that mark: the pill tap keeps it where it was (under
+  both the visit's new cards and the pill's), and a visit that opened with nothing new has none.
 
 ### Live: "↑ N new" without jumps
 
@@ -1070,9 +1078,9 @@ are review items.
   activity page" end. *Why:* "endless" (Jan). Infinite scroll that hides the footer is a known web accessibility trap,
   and a results table is a weak end. → **For Jan** (the web deviates from the brief's "infinite scroll for web" after
   24 h).
-- **D20 Seen mark.** Sent when leaving Home after ≥ 2 s visible, at most one write per 5 min, forward only. The
-  "Since" line is frozen for the visit. *Why:* a refresh or Back a minute later must not remove the line or shift the
-  held list.
+- **D20 Seen mark.** Sent after the top was 2 s in view (and on leaving when the top moved), forward only. The "Since"
+  line is frozen for the visit; a reload is a new visit ("Nothing new since your last visit", 2026-12-09). *Why:* Back
+  must not remove the line or shift the held list; a refresh with nothing new says so (Jan).
 - **D-merge.** "You were here" and "You're all caught up" become one marker. When `seen_until` is within 24 h, it sits
   there; otherwise it sits at 24 h. *Why:* two markers a few cards apart repeat each other (Instagram shows one). → **For
   Jan** ("caught up after 24 h").
@@ -1115,8 +1123,10 @@ are review items.
 - **D-design 9 Tab re-tap.** While the pill shows, it carries `data-native-tab-retap`, so a re-tap loads the new cards
   and scrolls up. Otherwise a re-tap scrolls up. *Why:* the feed-app convention, and the existing F11 hook makes it
   server-only.
-- **D-design 10 Contrast.** Reuse the measured `_popular-puzzles.scss` chip colours per platform, never white on coral.
-  Meaning is never carried by colour alone. *Why:* WCAG AA.
+- **D-design 10 Contrast.** Superseded 2026-12-09 (Jan: "stick to primary"): the site's primary coral and its tint
+  only, no darkened reds. Selected states = the tint + a primary edge/icon with dark text; links coral (the site's link
+  colour); "↑ N new" is the site's `btn btn-primary btn-sm rounded-pill btn-shadow`. Meaning is never carried by colour
+  alone. *Why:* one palette across the site; WCAG AA for text.
 - **D-design 11 ARIA.** One tablist pattern for the chips everywhere; `role=feed` with focusable articles, `aria-busy`
   and Page Up/Down; the pill announces once; toasts are `role=status`, last ≥ 10 s and are keyboard-reachable.
 - **D-design 12 Tap areas.** One stretched link, with secondary controls above it; `<details>` expanders; a scroll-snap
@@ -1275,7 +1285,35 @@ Records chip no longer takes "beat own time" alone.
 the round card's podium, a visual check of the finish photo strip (the preview has no photo files). In docs/TODO.md.
 
 **Not measured yet:** build step 0 on production (weights, the 60-120 cards a day), `EXPLAIN` on a synthetic 150k-row
-log, the backfill's runtime per day on production (on the preview's fixture-sized log a day takes well under a second).
+log (the production `EXPLAIN` at 32.7k rows is in "Follow-ups 2026-12-09"), the backfill's runtime per day on production (on the preview's fixture-sized log a day takes well under a second).
+
+**Follow-ups 2026-12-09 (Jan on production, straight to main).**
+- **Sideways scrollbar under "Recent activity":** the desktop left list. `.hf-chips-scroll`'s focus-ring room
+  (`margin: -2px; padding: 2px`) carried into the vertical list made it 202 px in the 200 px rail, whose `overflow: auto`
+  then showed a horizontal bar with "always show scroll bars". The vertical list drops the room (inset focus ring), the
+  rail scrolls up and down only (`overflow: hidden auto`). "Recent activity" is the rail's link to the old page, not a
+  heading. No other sideways overflow at 320/390/1280/1440 (the chip row scrolls in its own box, bar hidden).
+- **"Nothing new since your last visit"** and the caught-up rule: see "Since you were here" above.
+- **Colours:** primary + its tint only (D-design 10). The fact pills keep their colours until the site-wide badge rework
+  replaces them (`$hf-fact-strong-*`).
+- **Standard components:** the pill is `btn btn-primary btn-sm rounded-pill btn-shadow` (a 44/48 hit area around it); the
+  piece buckets are the site's `btn-check` + `btn-outline-secondary` toggles (chosen: tint + primary check).
+- **Links:** "Show all", "Results →", "Community →" are one `.hf-link-more` (primary, semi-bold, trailing arrow - a
+  chevron that turns for what opens in place -, underline on hover/focus, 44 px, 48 in the apps).
+- **Cards:** the site's white card (card border + `$box-shadow-sm`, as the Community and player cards).
+- **Group cards:** a busy player's "Finished 3 puzzles" is a secondary line (regular, muted) under the name; covers are
+  52 px squares with a gap, rounded, a hairline edge, a "+N" on the 4th when there are more (it opens the list). Expanded
+  rows carry the puzzle's 44 px picture, its name, a muted "who · pieces" line and the time; a player's several finishes
+  in "N more" are one block (`FeedCard::byPlayer()`, the latest player first; a pair/team or a masked finish is its own
+  row), and the header says "12 puzzlers · 08:00-09:00 · fastest …". The beat card's "Was faster than you on …" and a
+  milestone line are no longer stronger than the name.
+- **Customize feed modal:** Reset / Done in the site modal's fixed `.modal-footer` (only the body scrolls; nothing below
+  the footer); the page form (apps, no script) keeps them last.
+- **Production EXPLAIN (ANALYZE, BUFFERS), read-only, warm, 2026-12-09** (32.7k finish rows), two signed-in viewers (32
+  and 103 follows), seen mark 12 h and ~7 days, read mark fresh and 24 h stale: All first page 5.5-17.6 ms, Following
+  8.1-28.5 ms, Market 0.5-1.9 ms, "↑ N new" 0.1-2.7 ms, "Since" 1.4-7.1 ms, beat cards 16-44 ms (the slowest: a viewer of
+  50 popular puzzles hashes their 27.5k times; the heaviest solvers, 1-2k puzzles, take ~20 ms). Planning 2-14 ms. All
+  under the 50 ms line - no index added.
 
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes

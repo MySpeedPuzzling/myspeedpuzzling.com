@@ -1,0 +1,10 @@
+{# Reset (a text button) and Done (the one primary action) - the end of the page, or the site modal's fixed footer #}
+<div class="hf-settings-actions{{ in_footer|default(false) ? ' hf-settings-actions-footer' }}">
+    <form method="post" action="{{ path('hub_feed_settings_reset') }}">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <button type="submit" class="btn btn-link">{{ 'home_feed.settings.reset'|trans }}</button>
+    </form>
+    <form method="post" action="{{ path('hub_feed_settings_done') }}" data-turbo-frame="_top">
+        <button type="submit" class="btn btn-primary hf-settings-done">{{ 'home_feed.settings.done'|trans }}</button>
+    </form>
+</div>

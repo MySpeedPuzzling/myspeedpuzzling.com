@@ -10,7 +10,7 @@
     <div class="hf-card-body">
         <a class="hf-puzzle-image hf-above" href="{{ path('puzzle_detail', {puzzleId: beat.puzzleId}) }}" tabindex="-1" aria-hidden="true">{{ include('_puzzle_row_image.html.twig', {image: beat.puzzleImage, alt: '', position: 10, ratio: null}) }}</a>
         <div class="hf-puzzle">
-            <p class="hf-group-title mb-1" id="{{ card.domId }}-head">{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}</p>
+            <p class="hf-puzzle-name mb-1" id="{{ card.domId }}-head">{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}</p>
             <span class="hf-puzzle-meta tabular-nums">{{ 'home_feed.card.beat_your_time_meta'|trans({'%time%': beat.seconds|puzzlingTime, '%yours%': beat.viewerSeconds|puzzlingTime}) }}</span>
         </div>
     </div>

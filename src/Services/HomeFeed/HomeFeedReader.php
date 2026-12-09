@@ -121,6 +121,16 @@ readonly final class HomeFeedReader
         // was newer than the mark) it closes the day where the feed crosses 24 hours. Once settled, never again.
         $seenWithinDay = $seenUntil !== null && $seenUntil > $dayAgo;
 
+        // Nothing came after the seen mark (the viewer's own rows aside - they know them): the page opens with "Nothing
+        // new since your last visit" and has no marker at all - not under the viewer's own new card, and not under
+        // cards a later "↑ N new" puts on top (the controller then reads with seen=done)
+        $nothingNew = $cursor === null && $viewer !== null && $seenWithinDay
+            && self::hasRowsAfter($rows, $seenUntil, $viewer->playerId) === false;
+
+        if ($nothingNew) {
+            $markerSettled = true;
+        }
+
         if ($markerSettled === false && $seenWithinDay) {
             $placed = $this->assembler->placeSeenMarker($cards, $seenUntil, $cursor === null);
             $cards = $placed['cards'];
@@ -144,7 +154,7 @@ readonly final class HomeFeedReader
         $topCursor = $cursor === null ? self::topCursor($rows[0] ?? null, $now, $read['readMark']) : null;
 
         if ($reachedDayEdge === false) {
-            return new FeedPage(cards: $cards, nextCursor: self::cursorOf($lastRow), topCursor: $topCursor, markerSettled: $markerSettled);
+            return new FeedPage(cards: $cards, nextCursor: self::cursorOf($lastRow), topCursor: $topCursor, markerSettled: $markerSettled, nothingNew: $nothingNew);
         }
 
         return new FeedPage(
@@ -152,7 +162,29 @@ readonly final class HomeFeedReader
             nextCursor: new FeedCursor($dayAgo, self::LAST_ID),
             topCursor: $topCursor,
             markerSettled: $markerSettled,
+            nothingNew: $nothingNew,
         );
+    }
+
+    /**
+     * Whether a row of the slice (newest first) came after the seen mark and is somebody else's - the viewer's own
+     * finish logged since is no news to them
+     *
+     * @param list<FeedRow> $rows
+     */
+    private static function hasRowsAfter(array $rows, DateTimeImmutable $seenUntil, string $viewerId): bool
+    {
+        foreach ($rows as $row) {
+            if ($row->occurredAt <= $seenUntil) {
+                return false;
+            }
+
+            if ($row->involves($viewerId) === false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

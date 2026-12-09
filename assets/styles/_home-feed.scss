@@ -3,10 +3,13 @@
 // (1015) → header / tab bar (1030) → Bootstrap's offcanvas backdrop (1079) → the ⋯ sheet (Bootstrap's offcanvas, 1080 -
 // above its own backdrop, else every tap closes it) → toasts (1090).
 
-$hf-chip-selected-bg: mix($primary, $white, 18%);
-$hf-chip-selected-text: mix($primary, $black, 35%);
-// Small link text inside the feed: coral itself is 2.8:1 on white (fails AA below 18 px)
-$hf-link: $hf-chip-selected-text;
+// Colours (Jan 2026-12-09): the site's primary coral and its tint only - no darkened reds, no new values. Coral text is
+// 2.8:1 on white, so a selected chip or tag keeps neutral dark text ($gray-900) with the coral icon and indicator; links
+// are coral, the site's link colour, at the semi-bold size the site already uses for them.
+$hf-tint: rgba($primary, .12);
+// The fact pills keep their look until the site-wide badge rework replaces them (another change) - only .hf-fact-strong
+$hf-fact-strong-bg: mix($primary, $white, 18%);
+$hf-fact-strong-text: mix($primary, $black, 35%);
 $hf-card-radius: .875rem;
 
 // --- Layout: phones and the apps one column; the web from 992 px a left list, from 1200 px a right rail -------------
@@ -55,8 +58,15 @@ $hf-card-radius: .875rem;
     position: sticky;
     top: calc(var(--header-height, 0px) + 1rem);
     max-height: calc(100vh - var(--header-height, 0px) - 2rem);
-    overflow: auto;
+    // Up and down only: the left list's row once took 202 px of the 200 px column and showed a sideways scrollbar under
+    // its last link with "always show scroll bars" (Jan, 2026-12-09)
+    overflow: hidden auto;
     padding-top: 1rem;
+
+    // The focus ring inside the box, so the clip never cuts it
+    a:focus-visible {
+        outline-offset: -2px;
+    }
 }
 
 .hf-rail-links {
@@ -80,6 +90,7 @@ $hf-card-radius: .875rem;
 .hf-rail-card {
     margin-bottom: 1rem;
     padding: 1rem;
+    border: $card-border-width solid $card-border-color;
     border-radius: $hf-card-radius;
     background: $white;
     box-shadow: $box-shadow-sm;
@@ -100,11 +111,6 @@ $hf-card-radius: .875rem;
     color: $gray-900;
 }
 
-.hf-rail-more {
-    font-size: .875rem;
-    font-weight: $font-weight-medium;
-    text-decoration: none;
-}
 
 // --- Chips: one sticky row that scrolls sideways inside its own box, ⚙ pinned right -----------------------------------
 
@@ -176,11 +182,16 @@ $hf-card-radius: .875rem;
         border-color: $gray-500;
     }
 
+    // Selected: the primary tint with a primary edge; the text stays dark (coral text would be 2.8:1)
     &.is-selected {
-        border-color: transparent;
-        background: $hf-chip-selected-bg;
-        color: $hf-chip-selected-text;
+        border-color: $primary;
+        background: $hf-tint;
+        color: $gray-900;
         font-weight: $font-weight-semibold;
+    }
+
+    .hf-chip-check {
+        color: $primary;
     }
 }
 
@@ -227,6 +238,9 @@ $hf-card-radius: .875rem;
         flex-direction: column;
         gap: .25rem;
         overflow: visible;
+        // The row's focus-ring room (-2px) would make the list 2 px wider than its column
+        margin: 0;
+        padding: 0;
     }
 
     .hf-chip {
@@ -245,8 +259,18 @@ $hf-card-radius: .875rem;
             background: $gray-100;
         }
 
+        // Selected: the primary tint, a primary bar on the leading edge and a primary icon; the text stays dark
         &.is-selected {
-            background: $hf-chip-selected-bg;
+            background: $hf-tint;
+            box-shadow: inset 3px 0 0 $primary;
+
+            .bi {
+                color: $primary;
+            }
+        }
+
+        &:focus-visible {
+            outline-offset: -2px;
         }
 
         .bi {
@@ -289,30 +313,20 @@ $hf-card-radius: .875rem;
     top: 3.5rem;
 }
 
+// The site's small primary button (btn btn-primary btn-sm rounded-pill btn-shadow) - only its 44 pt / 48 dp hit area here
 .hf-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: .375rem;
-    height: 36px;
+    position: relative;
     margin-top: .25rem;
-    padding: 0 1rem;
-    border: 0;
-    border-radius: 999px;
-    // Tonal on every platform: white on coral is 2.8:1 (D-design 10)
-    background: $hf-chip-selected-bg;
-    color: $hf-chip-selected-text;
-    font-size: .875rem;
-    font-weight: $font-weight-semibold;
-    box-shadow: 0 .375rem 1rem rgba($black, .18);
 
-    &[hidden] {
-        display: none;
+    .bi {
+        margin-right: .25rem;
     }
-}
 
-// Android: the M3 tonal pill, a little flatter
-.hf-pill-android {
-    box-shadow: 0 .125rem .5rem rgba($black, .16);
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -7px -2px;
+    }
 }
 
 // --- "Since you were here" -------------------------------------------------------------------------------------------
@@ -339,7 +353,8 @@ $hf-card-radius: .875rem;
 .hf-since-part {
     max-width: 100%;
     min-width: 0;
-    color: $hf-link;
+    color: $primary;
+    font-weight: $font-weight-medium;
     text-decoration: none;
     // A long part wraps inside itself, never past the screen edge (D-design 14)
     white-space: normal;
@@ -349,6 +364,16 @@ $hf-card-radius: .875rem;
         margin-right: .5rem;
         color: $gray-500;
         white-space: nowrap;
+    }
+}
+
+// "Nothing new since your last visit": the "Since" line's place and size, a small green check (the caught-up marker's)
+.hf-nothing-new {
+    align-items: center;
+    color: $gray-700;
+
+    .bi {
+        color: $success;
     }
 }
 
@@ -371,9 +396,11 @@ $hf-card-radius: .875rem;
 .hf-card {
     position: relative;
     padding: .875rem 1rem;
+    // The site's white card: Bootstrap's card border + .shadow-sm (the Community and player cards)
+    border: $card-border-width solid $card-border-color;
     border-radius: $hf-card-radius;
     background: $white;
-    box-shadow: 0 1px 2px rgba($black, .06), 0 2px 10px rgba($black, .05);
+    box-shadow: $box-shadow-sm;
     // Break a word only when it cannot fit on a line alone ("Ravensbur-ger" never)
     overflow-wrap: break-word;
 
@@ -570,8 +597,8 @@ $hf-card-radius: .875rem;
 }
 
 .hf-fact-strong {
-    background: $hf-chip-selected-bg;
-    color: $hf-chip-selected-text;
+    background: $hf-fact-strong-bg;
+    color: $hf-fact-strong-text;
     font-weight: $font-weight-semibold;
 }
 
@@ -596,8 +623,9 @@ $hf-card-radius: .875rem;
     display: inline-flex;
     align-items: center;
     gap: .25rem;
-    color: $hf-link;
+    color: $primary;
     font-size: .8125rem;
+    font-weight: $font-weight-medium;
     text-decoration: none;
 }
 
@@ -605,12 +633,12 @@ $hf-card-radius: .875rem;
     color: $gray-600;
 }
 
+// "100 puzzles finished": a line of its own under the name, never stronger than the name
 .hf-milestone {
     margin-bottom: .5rem !important;
-    color: $hf-chip-selected-text;
-    font-size: 1.375rem;
-    font-weight: $font-weight-bold;
-    line-height: 1.2;
+    color: $gray-900;
+    font-size: .9375rem;
+    font-weight: $font-weight-medium;
 }
 
 // Photos first: a swipeable strip on phones, a grid on desktop; never under a click of the card while swiped
@@ -779,15 +807,45 @@ $hf-card-radius: .875rem;
     }
 }
 
-.hf-expand-button {
+// "Show all", "Results →", "Community →": one link style (the Community page's "See all →" shape) - primary, semi-bold, a
+// trailing arrow (a chevron that turns when it opens in place), underlined on hover and focus, 44 pt tall
+.hf-link-more {
     display: inline-flex;
     align-items: center;
-    gap: .5rem;
+    gap: .375rem;
     min-height: 44px;
-    padding: 0 .25rem;
-    border: 0;
-    color: $hf-link;
+    color: $primary;
     font-size: .875rem;
+    font-weight: $font-weight-semibold;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        color: $primary;
+        text-decoration: underline;
+        text-underline-offset: .2em;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+        border-radius: .25rem;
+    }
+}
+
+.hf-link-more-chevron {
+    font-size: .75rem;
+    transition: transform .2s;
+
+    [open] > summary & {
+        transform: rotate(180deg);
+    }
+}
+
+// The apps: 48 dp (Android's minimum, more than iOS's 44 pt)
+.hf-layout-app .hf-link-more {
+    min-height: 48px;
 }
 
 .hf-more-summary {
@@ -829,11 +887,13 @@ $hf-card-radius: .875rem;
     list-style: none;
 }
 
+// One finish in an expanded group (≈ 56 px): the puzzle's picture, its name, a muted "who · pieces" line, the time
 .hf-compact {
     display: flex;
     align-items: center;
-    gap: .5rem;
+    gap: .625rem;
     min-height: 44px;
+    padding: .375rem 0;
     border-top: 1px solid $gray-100;
     font-size: .875rem;
 
@@ -843,23 +903,78 @@ $hf-card-radius: .875rem;
     }
 }
 
-.hf-compact-people {
-    display: inline-flex;
-    gap: .25rem;
+.hf-compact-thumb {
+    flex: none;
+    display: block;
+    line-height: 0;
+
+    .lazy-img-wrapper {
+        border: 1px solid $border-color;
+        background: $gray-100;
+    }
+
+    img {
+        object-fit: cover;
+    }
+}
+
+.hf-compact-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
     min-width: 0;
 }
 
+.hf-compact-people {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+}
+
 .hf-compact-puzzle {
-    flex: 1 1 auto;
-    min-width: 0;
     overflow: hidden;
-    color: $gray-700;
+    color: $gray-900;
+    font-weight: $font-weight-medium;
     text-decoration: none;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
+// "Sarah Williams · 1,000 pieces" - muted, one line, the name gives way first
+.hf-compact-sub {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+    min-width: 0;
+    overflow: hidden;
+    color: $gray-600;
+    font-size: .8125rem;
+    white-space: nowrap;
+
+    .hf-person {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    .hf-name {
+        max-width: 100%;
+        color: $gray-600;
+        font-weight: $font-weight-normal;
+        font-size: .8125rem;
+    }
+
+    .hf-person + .hf-compact-pieces::before {
+        content: "·";
+        margin-right: .375rem;
+    }
+}
+
+.hf-compact-pieces {
+    flex: none;
+}
+
 .hf-compact-time {
+    flex: none;
     margin-left: auto;
     color: $gray-900;
     font-weight: $font-weight-semibold;
@@ -867,40 +982,92 @@ $hf-card-radius: .875rem;
 
     .hf-time {
         font-size: .9375rem;
+        font-variant-numeric: tabular-nums;
     }
 }
 
-.hf-thumbs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: .375rem;
-    max-width: calc(4 * 72px + 3 * .375rem);
-    margin-top: .5rem;
+// A player's several finishes in a group: the person and "N puzzles" once, their puzzles under it
+.hf-player-block {
+    border-top: 1px solid $gray-100;
 
-    // The covers fill their column, never wider than the card
-    > a,
-    > a > * {
-        display: block;
-        width: 100%;
-        max-width: 100%;
+    > .hf-compact-list {
+        margin: 0;
+        padding-left: .5rem;
+    }
+
+    .hf-compact:first-child {
+        border-top: 0;
+    }
+}
+
+.hf-player-block-head {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 40px;
+    margin: 0;
+}
+
+.hf-player-block-count {
+    color: $gray-600;
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+// A busy player's covers: square tiles with a gap, rounded like every puzzle picture, a hairline edge so a light cover
+// holds on the white card; the 4th says "+N" when there are more. 4 x 52 px + 3 gaps fit a 320 px phone
+.hf-thumbs {
+    display: flex;
+    gap: .5rem;
+    margin-top: .5rem;
+}
+
+.hf-thumb {
+    position: relative;
+    display: block;
+    flex: none;
+    line-height: 0;
+
+    .lazy-img-wrapper {
+        border: 1px solid $border-color;
+        background: $gray-100;
     }
 
     img {
-        width: 100%;
-        height: auto;
-        aspect-ratio: 1;
         object-fit: cover;
     }
+}
+
+.hf-thumb-rest {
+    cursor: pointer;
+}
+
+.hf-thumb-more {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: $border-radius;
+    background: rgba($gray-900, .55);
+    color: $white;
+    font-size: 1rem;
+    font-weight: $font-weight-semibold;
+    line-height: 1;
+}
+
+// The secondary line under a name ("Finished 3 puzzles"): regular, a little smaller, muted - never as strong as the name
+.hf-group-sub {
+    margin: .25rem 0 0;
+    color: $gray-600;
+    font-size: .875rem;
 }
 
 .hf-card-group > .hf-expand {
     margin-top: .25rem;
 }
 
-.hf-results-link,
-.hf-dismiss {
-    color: $hf-link;
-}
+
 
 // The round card: its title beside the trophy, "Event results · N results" on its own line under it
 .hf-round-title {
@@ -919,8 +1086,8 @@ $hf-card-radius: .875rem;
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: $hf-chip-selected-bg;
-    color: $hf-chip-selected-text;
+    background: $hf-tint;
+    color: $primary;
 }
 
 .hf-card-note {
@@ -1024,7 +1191,7 @@ $hf-card-radius: .875rem;
     visibility: hidden;
     background: $white;
     border-radius: 1rem 1rem 0 0;
-    box-shadow: 0 -.5rem 1.5rem rgba($black, .16);
+    box-shadow: $box-shadow-lg;
     transform: translateY(100%);
     @include transition(transform .25s ease-in-out);
 
@@ -1093,7 +1260,7 @@ $hf-card-radius: .875rem;
     background: $gray-900;
     color: $white;
     font-size: .9375rem;
-    box-shadow: 0 .5rem 1.5rem rgba($black, .25);
+    box-shadow: $box-shadow-lg;
     pointer-events: auto;
 }
 
@@ -1112,7 +1279,7 @@ $hf-card-radius: .875rem;
 
 .hf-toast-button {
     min-height: 36px;
-    color: mix($primary, $white, 45%);
+    color: $primary;
     font-weight: $font-weight-semibold;
     text-decoration: none;
 }
@@ -1187,39 +1354,37 @@ $hf-card-radius: .875rem;
     gap: .5rem;
 }
 
-// The piece buckets as filter chips (M3 filter chip): outlined off, tonal with a check on - never solid coral
+// The piece buckets: the site's toggle buttons (btn-check + btn-outline-secondary); a chosen one takes the feed's
+// selected look - the primary tint and edge, a primary check, the text dark (never white or coral text on coral)
 .hf-bucket {
     display: inline-flex;
     align-items: center;
     gap: .375rem;
     min-height: 40px;
-    padding: 0 .875rem;
-    border: 1px solid $gray-400;
-    border-radius: .5rem;
-    background: $white;
-    color: $gray-800;
-    font-size: .875rem;
-    font-weight: $font-weight-medium;
-    cursor: pointer;
 
     .bi {
         display: none;
+        color: $primary;
     }
 }
 
 .btn-check:checked + .hf-bucket {
-    border-color: transparent;
-    background: $hf-chip-selected-bg;
-    color: $hf-chip-selected-text;
+    border-color: $primary;
+    background: $hf-tint;
+    color: $gray-900;
 
     .bi {
         display: inline;
     }
 }
 
-.btn-check:focus-visible + .hf-bucket {
-    outline: 2px solid $primary;
-    outline-offset: 2px;
+// In the site modal's fixed footer: the footer draws the line and the padding
+.hf-settings-actions.hf-settings-actions-footer {
+    position: static;
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0;
+    border-top: 0;
 }
 
 .hf-hidden-list {

@@ -39,7 +39,8 @@
          data-home-feed-seen-url-value="{{ path('hub_feed_seen') }}"
          data-home-feed-chip-value="{{ feed_chip.value }}"
          data-home-feed-top-value="{{ feed_page.topCursor ? feed_page.topCursor.toString : '' }}"
-         data-home-feed-seen-value="{{ feed_seen_until ? feed_seen_until|date('U') : '' }}"
+         {# "done" when nothing was new: a later read from the top (the pill, a chip back to All) places no marker #}
+         data-home-feed-seen-value="{{ feed_nothing_new ? 'done' : (feed_seen_until ? feed_seen_until|date('U') : '') }}"
          data-home-feed-signed-in-value="{{ signed_in ? 'true' : 'false' }}"
          data-home-feed-web-value="{{ web ? 'true' : 'false' }}"
          data-home-feed-android-value="{{ is_android() ? 'true' : 'false' }}"
@@ -88,7 +89,7 @@
 
                 {# "↑ N new": floats under the sticky chips, over the list - the list never moves by itself #}
                 <div class="hf-pill-region" role="status" aria-live="polite">
-                    <button type="button" class="hf-pill{{ is_android() ? ' hf-pill-android' }}" hidden data-home-feed-target="pill" data-action="home-feed#showNew">
+                    <button type="button" class="btn btn-primary btn-sm rounded-pill btn-shadow hf-pill" hidden data-home-feed-target="pill" data-action="home-feed#showNew">
                         <i class="bi bi-arrow-up" aria-hidden="true"></i>
                         <span data-home-feed-target="pillText"></span>
                     </button>
@@ -96,6 +97,13 @@
 
                 {% if feed_since is not null %}
                     {{ include('home_feed/_since.html.twig', {since: feed_since}) }}
+                {% elseif feed_nothing_new %}
+                    {# Opened or refreshed with nothing new since the last visit: one calm line, never with the "Since" one;
+                       the controller hides it once "↑ N new" shows (it would no longer be true) #}
+                    <p class="hf-since hf-nothing-new" data-home-feed-target="nothingNew">
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                        <span>{{ 'home_feed.since.nothing_new'|trans }}</span>
+                    </p>
                 {% endif %}
 
                 <div class="hf-list" role="feed" aria-busy="false" aria-label="{{ 'home_feed.label'|trans }}" data-home-feed-target="list" id="hf-list">
@@ -126,7 +134,7 @@
                         <span class="text-nowrap">{{ 'home_feed.rail.today_puzzles'|trans({'%count%': today.solved, '%n%': today.solved|format_number}) }}</span>
                         · <span class="text-nowrap">{{ 'home_feed.rail.today_puzzlers'|trans({'%count%': today.puzzlers, '%n%': today.puzzlers|format_number}) }}</span>
                     </p>
-                    <a class="hf-rail-more" href="{{ path('players') }}">{{ 'home_feed.rail.community'|trans }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    <a class="hf-link-more" href="{{ path('players') }}">{{ 'home_feed.rail.community'|trans }} <span aria-hidden="true">→</span></a>
                 </section>
                 {# "This weekend" and "Trending puzzles" are not built yet (docs/TODO.md "Home feed") #}
             </aside>

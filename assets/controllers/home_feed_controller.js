@@ -25,7 +25,7 @@ const SEEN_MIN_VISIBLE_MS = 2000;
 const TOAST_MS = 10000;
 
 export default class extends Controller {
-    static targets = ['list', 'next', 'pill', 'pillText'];
+    static targets = ['list', 'next', 'pill', 'pillText', 'nothingNew'];
 
     static values = {
         pageUrl: String,
@@ -45,6 +45,8 @@ export default class extends Controller {
         this.readState();
         this.lastInteraction = Date.now();
         this.visibleSince = document.visibilityState === 'visible' ? Date.now() : null;
+        this.sentTop = null;
+        this.armSeen();
         this.pending = 0;
         this.loadingNext = false;
 
@@ -64,6 +66,7 @@ export default class extends Controller {
         this.onVisibility = () => {
             if (document.visibilityState === 'visible') {
                 this.visibleSince = Date.now();
+                this.armSeen();
                 this.poll();
             } else {
                 this.sendSeen();
@@ -88,6 +91,7 @@ export default class extends Controller {
 
     disconnect() {
         this.sendSeen();
+        window.clearTimeout(this.seenTimer);
         this.observer.disconnect();
         window.clearInterval(this.timer);
         ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((name) => window.removeEventListener(name, this.onInteraction));
@@ -361,6 +365,11 @@ export default class extends Controller {
 
         this.pending = count;
         this.pillTarget.hidden = false;
+
+        // "Nothing new since your last visit" is no longer true: it goes, never left above new cards
+        if (this.hasNothingNewTarget) {
+            this.nothingNewTarget.hidden = true;
+        }
     }
 
     hidePill() {
@@ -377,6 +386,8 @@ export default class extends Controller {
             // The player asked for the new cards: the list reads again from the top on the same chip - the new rows
             // join the groups of their hour ("N more finishes" of the same hour is one card, never two)
             await this.reloadList();
+            // The new top is in view now: mark it seen once it has been for 2 s
+            this.armSeen();
         } finally {
             this.hidePill();
             const top = this.element.getBoundingClientRect().top + window.scrollY - this.headerHeight();
@@ -386,8 +397,19 @@ export default class extends Controller {
 
     // --- Seen beacon (D20) -----------------------------------------------------------------------------------------
 
+    // The mark goes once the top has been in view for 2 s - not only on leaving: a beacon sent while the page unloads
+    // races the reload's own request, and the refreshed Home must say "Nothing new since your last visit" every time.
+    // The page's own "Since" line and marker stay frozen for the visit (they were read at the first render).
+    armSeen() {
+        window.clearTimeout(this.seenTimer);
+
+        if (this.signedInValue && document.visibilityState === 'visible') {
+            this.seenTimer = window.setTimeout(() => this.sendSeen(), SEEN_MIN_VISIBLE_MS + 50);
+        }
+    }
+
     sendSeen() {
-        if (!this.signedInValue || !this.top || this.visibleSince === null || Date.now() - this.visibleSince < SEEN_MIN_VISIBLE_MS) {
+        if (!this.signedInValue || !this.top || this.top === this.sentTop || this.visibleSince === null || Date.now() - this.visibleSince < SEEN_MIN_VISIBLE_MS) {
             return;
         }
 
@@ -403,7 +425,7 @@ export default class extends Controller {
             // Leaving anyway
         }
 
-        this.visibleSince = null;
+        this.sentTop = this.top;
     }
 
     // --- The card ⋯ menu, actions and toasts -----------------------------------------------------------------------
@@ -481,6 +503,16 @@ export default class extends Controller {
         if (response.ok) {
             // The player asked for the change back: the list reads again from the top (not an unasked jump)
             await this.reloadList();
+        }
+    }
+
+    // A busy card's "+N" cover opens its list, as "Show all" does
+    openExpand(event) {
+        const details = event.currentTarget.closest('article')?.querySelector('details.hf-expand');
+
+        if (details) {
+            details.open = true;
+            details.querySelector('summary')?.focus({ preventScroll: true });
         }
     }
 

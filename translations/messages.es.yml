@@ -19169,6 +19169,7 @@ home_feed:
         label: "Filtrar las novedades"
     since:
         line: "Desde tu última visita:"
+        nothing_new: "Nada nuevo desde tu última visita"
         followed_finishes: "{1}1 puzzle terminado por gente que sigues|[0,Inf[%count% puzzles terminados por gente que sigues"
         pbs: "{1}1 récord personal|[0,Inf[%count% récords personales"
         wishlist: "{1}1 puzzle de tu lista de deseos a la venta|[0,Inf[%count% puzzles de tu lista de deseos a la venta"
@@ -19205,6 +19206,8 @@ home_feed:
         show_all: "Mostrar todo"
         more: "{1}1 puzzle terminado más|[0,Inf[%count% puzzles terminados más"
         busy: "{1}Terminó 1 puzzle|[0,Inf[Terminó %count% puzzles"
+        puzzlers: "{1}1 puzzlero|[0,Inf[%count% puzzleros"
+        puzzles_count: "{1}1 puzzle|[0,Inf[%count% puzzles"
         listing:
             sell: "En venta"
             swap: "Para intercambio"

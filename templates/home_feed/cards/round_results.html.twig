@@ -19,7 +19,7 @@
     {% endif %}
     <footer class="feed-card-footer hf-card-foot">
         {% if results_link is not null %}
-            <a class="btn btn-sm btn-link hf-above hf-results-link" href="{{ path(results_link.route, results_link.parameters) }}">{{ 'home_feed.card.results_link'|trans }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            <a class="hf-link-more hf-above" href="{{ path(results_link.route, results_link.parameters) }}">{{ 'home_feed.card.results_link'|trans }} <span aria-hidden="true">→</span></a>
         {% endif %}
     </footer>
 </article>

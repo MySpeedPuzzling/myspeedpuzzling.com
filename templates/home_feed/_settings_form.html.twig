@@ -56,12 +56,11 @@
         <h2 class="hf-settings-heading">{{ 'home_feed.settings.pieces'|trans }}</h2>
         <div class="hf-settings-pieces">
             {% for bucket in ['under_500', '500_999', '1000_1499', '1500_plus'] %}
-                <label class="hf-piece-chip">
-                    <input type="checkbox" class="btn-check" name="pieces[]" value="{{ bucket }}"
-                           {{ preferences.pieceBuckets is null or bucket in piece_values ? 'checked' }}
-                           data-setting="pieces" data-action="change->home-feed-settings#save">
-                    <span class="hf-bucket"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ ('home_feed.settings.pieces_bucket.' ~ bucket)|trans }}</span>
-                </label>
+                {# The site's toggle button (Bootstrap btn-check + btn-outline-secondary, as the puzzle filters); chosen: the primary tint + a primary check #}
+                <input type="checkbox" class="btn-check" id="hf-pieces-{{ bucket }}" name="pieces[]" value="{{ bucket }}" autocomplete="off"
+                       {{ preferences.pieceBuckets is null or bucket in piece_values ? 'checked' }}
+                       data-setting="pieces" data-action="change->home-feed-settings#save">
+                <label class="btn btn-outline-secondary btn-sm rounded-pill hf-bucket" for="hf-pieces-{{ bucket }}"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ ('home_feed.settings.pieces_bucket.' ~ bucket)|trans }}</label>
             {% endfor %}
         </div>
     </section>
@@ -87,13 +86,8 @@
         {% endif %}
     </section>
 
-    <div class="hf-settings-actions">
-        <form method="post" action="{{ path('hub_feed_settings_reset') }}">
-            <input type="hidden" name="_token" value="{{ token }}">
-            <button type="submit" class="btn btn-link">{{ 'home_feed.settings.reset'|trans }}</button>
-        </form>
-        <form method="post" action="{{ path('hub_feed_settings_done') }}" data-turbo-frame="_top">
-            <button type="submit" class="btn btn-primary hf-settings-done">{{ 'home_feed.settings.done'|trans }}</button>
-        </form>
-    </div>
+    {# The site modal puts Reset / Done into its fixed .modal-footer (settings_modal.html.twig); the page keeps them here #}
+    {% if with_actions is not defined or with_actions %}
+        {{ include('home_feed/_settings_actions.html.twig', {token: token}) }}
+    {% endif %}
 </div>

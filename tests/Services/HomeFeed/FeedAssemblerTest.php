@@ -118,6 +118,39 @@ final class FeedAssemblerTest extends TestCase
         self::assertFalse($later['settled']);
     }
 
+    public function testAGroupsRowsArePerPlayerInTheOrderOfTheirLatestFinish(): void
+    {
+        $private = new FeedRow(
+            id: Uuid::uuid7()->toString(),
+            kind: FeedEventKind::Finish,
+            occurredAt: new DateTimeImmutable('2026-10-14 11:20:00', new DateTimeZone('UTC')),
+            weight: FeedWeight::PLAIN,
+            facts: new FeedFacts(),
+            actorId: 'hidden',
+            actor: FeedMember::masked(),
+            participantIds: ['hidden'],
+            piecesCount: 500,
+        );
+        // Newest first, as the assembler hands them over
+        $card = new FeedCard(type: FeedCard::MORE, domId: 'feed-more', at: new DateTimeImmutable('2026-10-14 11:00:00'), rows: [
+            self::row(50, 'pia', 'a'),
+            self::row(45, 'ciara', 'b'),
+            self::row(40, 'pia', 'c'),
+            $private,
+            self::row(10, 'pia', 'd'),
+        ]);
+
+        $blocks = $card->byPlayer();
+
+        self::assertCount(3, $blocks);
+        self::assertSame('pia', $blocks[0]['member']?->playerId);
+        self::assertSame(['Puzzle a', 'Puzzle c', 'Puzzle d'], array_map(static fn (FeedRow $row): null|string => $row->puzzleName, $blocks[0]['rows']));
+        self::assertSame('ciara', $blocks[1]['member']?->playerId);
+        // A masked finish is a block of its own, never grouped (it has no id to group by)
+        self::assertNull($blocks[2]['member']?->playerId);
+        self::assertSame(3, $card->puzzlerCount());
+    }
+
     /**
      * @param list<string> $photos
      */

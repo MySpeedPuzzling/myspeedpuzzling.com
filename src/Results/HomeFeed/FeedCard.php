@@ -80,6 +80,51 @@ readonly final class FeedCard
     }
 
     /**
+     * How many different people finished in a group card ("12 puzzlers"): the registered participants of its rows, once
+     * each - a count only, so a private person is counted, never named
+     */
+    public function puzzlerCount(): int
+    {
+        $ids = [];
+
+        foreach ($this->rows as $row) {
+            foreach ($row->participantIds as $id) {
+                $ids[$id] = true;
+            }
+        }
+
+        return max(1, count($ids));
+    }
+
+    /**
+     * A group card's rows per player, in the order of each player's latest finish (the rows come newest first): the
+     * solo finishes of one public player share a block, a pair/team or a masked (private) finish stays a block of its
+     * own - masked rows carry no id to group by, and must not be told apart by grouping either
+     *
+     * @return list<array{member: null|FeedMember, rows: list<FeedRow>}>
+     */
+    public function byPlayer(): array
+    {
+        $blocks = [];
+
+        foreach ($this->rows as $index => $row) {
+            $member = $row->actor;
+            $groupable = $row->members === [] && $member !== null && $member->isPrivate === false && $member->playerId !== null;
+            $key = $groupable ? 'player:' . $member->playerId : 'row:' . $index;
+
+            if (isset($blocks[$key])) {
+                $blocks[$key]['rows'][] = $row;
+
+                continue;
+            }
+
+            $blocks[$key] = ['member' => $member, 'rows' => [$row]];
+        }
+
+        return array_values($blocks);
+    }
+
+    /**
      * Up to 5 public people of a group card for the avatar stack (private people are counted, never pictured)
      *
      * @return list<FeedMember>

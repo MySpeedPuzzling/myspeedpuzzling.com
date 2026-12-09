@@ -33,7 +33,7 @@ readonly final class HomeFeedView
     }
 
     /**
-     * @return array{feed_page: FeedPage, feed_chip: FeedChip, feed_preferences: FeedPreferences, feed_since: null|array{followed: int, personal_bests: int, wishlist: int}, feed_seen_until: null|DateTimeImmutable}
+     * @return array{feed_page: FeedPage, feed_chip: FeedChip, feed_preferences: FeedPreferences, feed_since: null|array{followed: int, personal_bests: int, wishlist: int}, feed_nothing_new: bool, feed_seen_until: null|DateTimeImmutable}
      */
     public function firstPage(Request $request, null|PlayerProfile $viewer): array
     {
@@ -42,11 +42,15 @@ readonly final class HomeFeedView
         $seenUntil = $preferences->seenUntilAt;
         $page = $this->reader->page($viewer, $chip, null, $preferences, $seenUntil);
 
+        // Nothing new: the calm line instead of the "Since" one (never both), and no count statement for it
+        $nothingNew = $chip === FeedChip::All && $page->nothingNew;
+
         return [
             'feed_page' => $page,
             'feed_chip' => $chip,
             'feed_preferences' => $preferences,
-            'feed_since' => $chip === FeedChip::All ? $this->since($viewer, $preferences, $seenUntil) : null,
+            'feed_since' => $chip === FeedChip::All && $nothingNew === false ? $this->since($viewer, $preferences, $seenUntil) : null,
+            'feed_nothing_new' => $nothingNew,
             'feed_seen_until' => $seenUntil,
         ];
     }

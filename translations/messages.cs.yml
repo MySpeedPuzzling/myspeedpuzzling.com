@@ -19164,6 +19164,7 @@ home_feed:
         label: "Filtr přehledu"
     since:
         line: "Od tvé poslední návštěvy:"
+        nothing_new: "Od tvé poslední návštěvy nic nového"
         followed_finishes: "{1}1 složení od lidí, které sleduješ|[0,Inf[%count% složení od lidí, které sleduješ"
         pbs: "{1}1 osobní rekord|[2,4]%count% osobní rekordy|[0,Inf[%count% osobních rekordů"
         wishlist: "{1}1 puzzle z tvého seznamu přání na prodej|[0,Inf[%count% puzzle z tvého seznamu přání na prodej"
@@ -19200,6 +19201,8 @@ home_feed:
         show_all: "Zobrazit vše"
         more: "{1}Ještě 1 složení|[0,Inf[Ještě %count% složení"
         busy: "{1}Složil/a 1 puzzle|[2,4]Složil/a %count% puzzle|[0,Inf[Složil/a %count% puzzle"
+        puzzlers: "{1}1 puzzler|[2,4]%count% puzzleři|[0,Inf[%count% puzzlerů"
+        puzzles_count: "{1}1 puzzle|[0,Inf[%count% puzzle"
         listing:
             sell: "Na prodej"
             swap: "Na výměnu"

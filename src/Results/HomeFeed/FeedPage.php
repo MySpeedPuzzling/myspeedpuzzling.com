@@ -24,6 +24,9 @@ readonly final class FeedPage
         public bool $earlier = false,
         // The caught-up marker is on this page or an earlier one, or can no longer come: the next page adds none
         public bool $markerSettled = false,
+        // The first All page of a signed-in viewer seen within the day, and nothing in it came after their seen mark
+        // except their own rows: "Nothing new since your last visit" instead of the "Since" line, and no marker
+        public bool $nothingNew = false,
     ) {
     }
 }

@@ -19130,6 +19130,7 @@ home_feed:
         label: "フィードを絞り込む"
     since:
         line: "前回の訪問以降："
+        nothing_new: "前回の訪問以降、新しいものはありません"
         followed_finishes: "フォロー中の人の完成 %count%件"
         pbs: "自己ベスト %count%件"
         wishlist: "ほしいものリストのパズルの出品 %count%件"
@@ -19166,6 +19167,8 @@ home_feed:
         show_all: "すべて表示"
         more: "ほかに%count%件の完成"
         busy: "%count%個のパズルを完成"
+        puzzlers: "%count%人のパズラー"
+        puzzles_count: "%count%個のパズル"
         listing:
             sell: "販売"
             swap: "交換"

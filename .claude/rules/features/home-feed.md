@@ -60,7 +60,11 @@ Loaded when you touch the feed's code, templates, assets or docs. Design of reco
 - **Assembly** (`FeedAssembler`, PHP only): All's last 24 h in whole hours - own/followed and rare (weight 3) cards
   always, then ≤ 2 best, ≤ 1 busy player or puzzle group (≥ 3 people, a pair = 2), exactly one "N more" (a weak finish
   never gets its own card); then one earlier local day per page (`highlightsOnly`, ≤ 12 cards); other chips one card a
-  row, 25 a page (Following scans 30 days). One caught-up marker (seen within 24 h: there; else at 24 h), settled once across pages (`seen=done`). "↑ N new"
+  row, 25 a page (Following scans 30 days). One caught-up marker (seen within 24 h: there; else at 24 h), settled once across pages (`seen=done`); it marks where
+  the part seen before this visit starts and only moves with that mark. Nothing after the mark (own rows aside) =
+  "Nothing new since your last visit" instead of the "Since" line, no marker, `seen=done` for every later read (the pill
+  never puts a marker under the cards it brings). The seen beacon goes after 2 s with the top in view (and on leaving if
+  the top moved). "↑ N new"
   counts rows written after the read mark (uuid7 in the top cursor), never by moment. A guest's rows: 30 s
   `HomeFeedGuestCache`. Beat your
   time (`GetBeatYourTime`, overtakes only, solo, 7 days, ≤ 3 + "N more") on the first All page.
@@ -68,6 +72,12 @@ Loaded when you touch the feed's code, templates, assets or docs. Design of reco
   (`FeedCardKind` - only kinds that exist are listed: no dead controls), piece buckets, hidden players, dismissed beat
   cards, seen mark (forward only), `settings_version`. Every change is a `ChangeFeedSetting` (autosave, "Show fewer",
   Undo, "Stop showing these"); POSTs use the stateless CSRF id `home_feed`.
+- **Look** (Jan 2026-12-09): the site's primary + `rgba($primary, .12)` only, no darkened reds (fact pills excepted
+  until the badge rework); selected = tint + primary edge/icon, dark text; links `.hf-link-more`; standard components
+  (pill = `btn btn-primary btn-sm rounded-pill btn-shadow`, toggles = `btn-check` + `btn-outline-secondary`); cards =
+  card border + `$box-shadow-sm`; a name is always the card's strongest text. Group rows: puzzle picture + name + muted
+  "who · pieces" + time, one block per player (`FeedCard::byPlayer()`). Customize in the site modal: actions in the
+  fixed `.modal-footer`.
 - **Platforms**: one template set (`templates/home_feed/`), branches by `is_web()` / `is_ios()` / `is_android()`. Apps:
   `#home-feed` is the held block of the class B route (`data-live-ignore` - the morph keeps chips, pages and scroll; new
   rows only via "↑ N new"), Customize is `NativePathConfiguration::FEED_SETTINGS_ROUTES` (modal, default detent, no

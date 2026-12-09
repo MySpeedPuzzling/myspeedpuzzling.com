@@ -257,6 +257,33 @@ final class HomeFeedActionsTest extends WebTestCase
         self::assertSame([], array_filter($again->cards, static fn (FeedCard $card): bool => $card->type === FeedCard::CAUGHT_UP));
     }
 
+    public function testNothingNewSinceTheLastVisit(): void
+    {
+        $browser = self::createClient();
+        // Rows 30 and 80 minutes ago
+        self::seedHomeFeed(self::getContainer(), [PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN]);
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $database = self::getContainer()->get(Connection::class);
+
+        // Last here 60 minutes ago: the newer card on top, the marker under it, no "Nothing new"
+        $this->post($browser, '/en/hub/feed/seen', ['top' => rtrim(strtr(base64_encode(TestClock::now()->modify('-60 minutes')->format('Y-m-d H:i:s.u') . '|018d0000-0000-0000-0000-0000000000aa'), '+/', '-_'), '=')]);
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertCount(1, $crawler->filter('#feed-caught-up'));
+        self::assertCount(0, $crawler->filter('.hf-nothing-new'));
+
+        // Seen everything (a refresh after the 2-second mark): the calm line, no marker, and a reload from the top
+        // (the pill, a chip back to All) places none either
+        $database->executeStatement('UPDATE feed_settings SET seen_until_at = ' . TestClock::SQL_NOW . " - INTERVAL '1 minute' WHERE player_id = :player", ['player' => self::VIEWER]);
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertCount(1, $crawler->filter('.hf-nothing-new'), 'No "Nothing new since your last visit" line.');
+        self::assertCount(0, $crawler->filter('#feed-caught-up'), 'A marker although nothing is new.');
+        self::assertCount(0, $crawler->filter('.hf-since-lead'), 'The "Since" line and "Nothing new" together.');
+        self::assertSame('done', $crawler->filter('[data-home-feed-seen-value]')->attr('data-home-feed-seen-value'));
+
+        $crawler = $browser->request('GET', '/en/hub/feed?chip=all&seen=done');
+        self::assertCount(0, $crawler->filter('#feed-caught-up'));
+    }
+
     public function testAGuestsRowsAreCachedWithTheirReadMark(): void
     {
         // One kernel, no requests: the test client resets the array cache between requests

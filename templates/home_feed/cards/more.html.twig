@@ -1,7 +1,9 @@
-{# "23 more finishes · 18:00-19:00": every other finish of the hour (D-singletons) - a weak finish never gets a card of its
-   own; expands in place to compact rows #}
+{# "23 more finishes · 12 puzzlers · 18:00-19:00": every other finish of the hour (D-singletons) - a weak finish never
+   gets a card of its own; expands in place to compact rows, a player with several finishes as one block (their latest
+   first) #}
 {% set fastest = card.fastest %}
 {% set zone = home_feed_zone() %}
+{% set puzzlers = card.puzzlerCount %}
 <article class="hf-card hf-card-more" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ card.at|date('U') }}">
     {# One leftover is one compact row: shown, not hidden behind a tap #}
     <details class="hf-expand"{{ card.rows|length == 1 ? ' open' }}>
@@ -9,12 +11,13 @@
             {{ include('home_feed/_stack.html.twig', {card: card}) }}
             <span class="hf-more-text">
                 <span class="hf-group-title" id="{{ card.domId }}-head">{{ 'home_feed.card.more'|trans({'%count%': card.rows|length}) }}</span>
-                <span class="hf-group-meta">{{ include('home_feed/_hour_span.html.twig', {card: card, zone: zone}) }}{% if fastest is not null %} · {{ 'home_feed.card.fastest'|trans({'%time%': fastest.seconds|puzzlingTime}) }}{% endif %}</span>
+                <span class="hf-group-meta">
+                    {%- if puzzlers > 1 and puzzlers < card.rows|length %}{{ 'home_feed.card.puzzlers'|trans({'%count%': puzzlers}) }} · {% endif -%}
+                    {{ include('home_feed/_hour_span.html.twig', {card: card, zone: zone}) }}{% if fastest is not null %} · {{ 'home_feed.card.fastest'|trans({'%time%': fastest.seconds|puzzlingTime}) }}{% endif -%}
+                </span>
             </span>
             <i class="bi bi-chevron-down hf-more-chevron" aria-hidden="true"></i>
         </summary>
-        <ul class="hf-compact-list">
-            {% for item in card.rows %}{{ include('home_feed/_compact_row.html.twig', {row: item}) }}{% endfor %}
-        </ul>
+        {{ include('home_feed/_compact_blocks.html.twig', {card: card}) }}
     </details>
 </article>

@@ -16,6 +16,9 @@ use SpeedPuzzling\Web\Exceptions\TooManyPuzzlesToMarkSolved;
 use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
 use SpeedPuzzling\Web\Message\AddPuzzleTracking;
 use SpeedPuzzling\Web\Message\MarkPuzzlesSolved;
+use SpeedPuzzling\Web\Query\GetCommunityPulse;
+use SpeedPuzzling\Web\Query\GetPlayerActivityCalendar;
+use SpeedPuzzling\Web\Query\GetPlayerStatsSnapshot;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -165,6 +168,32 @@ final class MarkPuzzlesSolvedHandlerTest extends KernelTestCase
             'SELECT COUNT(*) FROM wish_list_item WHERE player_id = :player AND puzzle_id = :puzzle',
             ['player' => self::PLAYER, 'puzzle' => $puzzleId],
         )));
+    }
+
+    public function testABacklogIsNoNightOwlNoHourOfTheDayAndNotTodaysCommunityPuzzling(): void
+    {
+        $this->database->executeStatement("UPDATE player SET timezone = 'UTC' WHERE id = :id", ['id' => self::PLAYER]);
+        $nightOwls = self::getContainer()->get(GetPlayerStatsSnapshot::class)->forPlayer(self::PLAYER)->nightOwlSolves;
+        $hours = array_sum(self::getContainer()->get(GetPlayerActivityCalendar::class)->hourOfDayBucketsInMonth(self::PLAYER, 2026, 10));
+        $pulse = self::getContainer()->get(GetCommunityPulse::class)->lastDay()->solved;
+
+        // Marked today without a date, and one marked as solved today at 23:30 - logged when marked, not when solved
+        [$undated, $today] = $this->newPuzzles(2);
+        $this->mark([$undated]);
+        $this->mark([$today], SolveDate::fromParts('2026', '10', '14', TestClock::now()));
+        $this->database->executeStatement(
+            "UPDATE puzzle_solving_time SET tracked_at = '2026-10-14 23:30:00' WHERE puzzle_id IN (:a, :b)",
+            ['a' => $undated, 'b' => $today],
+        );
+
+        self::assertSame($nightOwls, self::getContainer()->get(GetPlayerStatsSnapshot::class)->forPlayer(self::PLAYER)->nightOwlSolves);
+        self::assertSame($hours, array_sum(self::getContainer()->get(GetPlayerActivityCalendar::class)->hourOfDayBucketsInMonth(self::PLAYER, 2026, 10)));
+
+        $this->database->executeStatement(
+            'UPDATE puzzle_solving_time SET tracked_at = :now WHERE puzzle_id IN (:a, :b)',
+            ['now' => TestClock::now()->modify('-1 minute')->format('Y-m-d H:i:s'), 'a' => $undated, 'b' => $today],
+        );
+        self::assertSame($pulse, self::getContainer()->get(GetCommunityPulse::class)->lastDay()->solved, 'A backlog is history, not today\'s puzzling');
     }
 
     public function testASecretPuzzleRefusesTheWholeBatchBeforeAnythingIsWritten(): void

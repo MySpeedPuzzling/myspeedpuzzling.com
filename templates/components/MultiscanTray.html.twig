@@ -287,13 +287,13 @@
                     <select id="multiscan-solved-month" class="form-select form-select-sm flex-grow-1" data-model="on(change)|solvedMonth" aria-label="{{ 'mark_solved.when.month'|trans }}" {% if this.solvedYear == '' %}disabled{% endif %}>
                         <option value="">{{ 'mark_solved.when.month'|trans }}</option>
                         {% for m in 1..12 %}
-                            <option value="{{ m }}" {% if this.solvedMonth == m ~ '' %}selected{% endif %}>{{ ('2000-' ~ '%02d'|format(m) ~ '-15')|format_date(pattern: 'LLL') }}</option>
+                            <option value="{{ m }}" {% if this.solvedYear != '' and this.solvedMonth == m ~ '' %}selected{% endif %}>{{ ('2000-' ~ '%02d'|format(m) ~ '-15')|format_date(pattern: 'LLL') }}</option>
                         {% endfor %}
                     </select>
-                    <select id="multiscan-solved-day" class="form-select form-select-sm flex-shrink-0 w-auto" data-model="on(change)|solvedDay" aria-label="{{ 'mark_solved.when.day'|trans }}" {% if this.solvedMonth == '' %}disabled{% endif %}>
+                    <select id="multiscan-solved-day" class="form-select form-select-sm flex-shrink-0 w-auto" data-model="on(change)|solvedDay" aria-label="{{ 'mark_solved.when.day'|trans }}" {% if this.solvedYear == '' or this.solvedMonth == '' %}disabled{% endif %}>
                         <option value="">{{ 'mark_solved.when.day'|trans }}</option>
                         {% for d in 1..31 %}
-                            <option value="{{ d }}" {% if this.solvedDay == d ~ '' %}selected{% endif %}>{{ d }}</option>
+                            <option value="{{ d }}" {% if this.solvedYear != '' and this.solvedMonth != '' and this.solvedDay == d ~ '' %}selected{% endif %}>{{ d }}</option>
                         {% endfor %}
                     </select>
                 {% endif %}

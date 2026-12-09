@@ -147,13 +147,17 @@ Jan's calls:
   period at midnight + `PuzzleSolvingTime::solveDayKnownOnlyTo()`. So a backlog with a month or year never makes a
   streak, a calendar day, a weekday, "this week" or today's community numbers. Left empty = no date (`finished_at`
   null) - like a relax result typed without one today, which the readers that need a day take as the day it was
-  logged (`COALESCE(finished_at, tracked_at)`): an undated backlog does count as solved today. Not in the future (the
-  player's today, in their time zone).
+  logged (`COALESCE(finished_at, tracked_at)`): an undated backlog does count as solved today for streaks, the
+  calendar and the statistics. Not in the future (the player's today, in their time zone).
 - **Quiet:** the results are `created_via = bulk` (`SolvingTimeSource::Bulk`, a string column - no migration) and
   `NotifyWhenPuzzleSolved` returns early for them: no bell row, no push. They count everywhere else: statistics, XP,
   achievements, "solved" on cards and filters, the wishlist lets them go (`RemoveFromWishListWhenPuzzleSolved`). Like a
   spreadsheet import they are no solve moment, so the readers of the hour (Night Owl, the hour-of-day chart) leave
-  them out. They do show in recent activity like any relax result.
+  them out, and like an import they are history, not today's puzzling: the community's last 24 hours
+  (`GetCommunityPulse` - the Community page's "today" and the native widget) leaves them out, dated or not. They do
+  show in the recent-activity feeds (the Hub, a player's favourites) like any relax result.
+- The collection route marks whatever puzzle ids are posted, not only that collection's items - harmless (a player
+  may add a result of any puzzle), and the bar only ever posts the page's cards.
 
 How it works:
 - `MarkPuzzlesSolved` (player, puzzle ids, `null|SolveDate`) → `MarkPuzzlesSolvedHandler`, answering a
@@ -188,4 +192,5 @@ How it works:
 
 Tests: `tests/MessageHandler/MarkPuzzlesSolvedHandlerTest.php`, `tests/Controller/MarkSelectedPuzzlesSolvedControllerTest.php`,
 `tests/Value/SolveDateTest.php`, `tests/Component/MultiscanTrayTest.php` (Mark as solved), `SecretPuzzleWritesTest`
-(`mark_solved`).
+(`mark_solved`); `MarkPuzzlesSolvedHandlerTest::testABacklogIsNoNightOwlNoHourOfTheDayAndNotTodaysCommunityPuzzling`
+pins the three exclusions.

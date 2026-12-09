@@ -63,7 +63,8 @@ apps in all 6 locales (iOS `MySpeedPuzzlingWidget/<lang>.lproj/Localizable.strin
 ### Who and what is counted, who is named (`GetCommunityPulse`)
 
 - **The window:** results tracked in the last 24 hours (rolling, UTC). Not suspicious. Not imported (`created_via`
-  `event_import` / `spreadsheet_import`, which are history and not today's puzzling). Not finished more than 48 hours
+  `event_import` / `spreadsheet_import`, nor `bulk` - a backlog marked as solved in one go - which are history and not
+  today's puzzling). Not finished more than 48 hours
   earlier (a backfill typed in today; `finished_at` may carry only a day, hence the second day). Not dated to a month or
   a year only (`finished_at_precision`).
 - **Numbers:** solves = `CountsAsSolve` (an unfinished result is not a solve), pieces = `piecesPuzzled()`, puzzlers =

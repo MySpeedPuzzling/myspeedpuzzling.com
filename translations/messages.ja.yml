@@ -18871,6 +18871,16 @@ community_today:
     "show_all_time": "全期間を見る"
 puzzled:
     admin_preview: "管理者プレビュー：%player%さんの1年。閲覧のみで、ここでは共有も切り替えもできません。"
+    public:
+        title: "%player%さんの%name%"
+        bar: "%player%さんの1年"
+        description: "%name%：パズルの1年を短いストーリーで。MySpeedPuzzlingにて。"
+        own: "自分の%name%を見る"
+        discover: "MySpeedPuzzlingを見てみる"
+        preview: "%player%さんの%year%年カード：%line%。%numbers%"
+        share:
+            kicker: "%player%さんの%year%年でした"
+            title: "あなたの1年はどうでしたか？"
     story:
         status: "%total%枚中%current%枚目"
         roledescription: "ストーリー"
@@ -19078,6 +19088,18 @@ puzzled:
             colour: "カラー"
             covers: "わたしのパズル"
             covers_short: "わたしのパズル"
+        public:
+            label: "公開ページ"
+            "on": "リンクを知っている人は誰でもあなたの%name%を見られます。"
+            "off": "オフ：あなたの%name%を見られるのはあなただけです。"
+            turn_on: "公開ページをオンにする"
+            turn_off: "公開ページをオフにする"
+            failed: "うまくいきませんでした。もう一度お試しください。"
+            warning:
+                title: "あなたのプロフィールは非公開です"
+                text: "公開ページをオンにすると、リンクを知っている人は誰でもあなたの%name%（名前、パズル、数字）を見られるようになります。プロフィール自体は非公開のままです。"
+                confirm: "それでもオンにする"
+                cancel: "キャンセル"
     entry:
         menu: "%name% - あなたのパズルの1年"
         card: "あなたのパズルの1年を、短いストーリーで。"

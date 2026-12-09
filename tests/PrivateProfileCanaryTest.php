@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PartnerFinderFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\DomCrawler\Crawler;
@@ -2193,6 +2194,47 @@ final class PrivateProfileCanaryTest extends WebTestCase
                 self::assertStringNotContainsString('avatars/', $content, "{$where} carries her avatar.");
                 self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
                 self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Puzzled 2026, the friend's opt-in public page (docs/features/puzzled-2026.md "The public page"): the friend's own
+     * facts as the friend sees them, but she - a private co-puzzler - follows the VIEWER: masked for a guest and for
+     * a stranger (no name, id, code, link or avatar), named only for the friend himself (the control).
+     */
+    public function testThePuzzledPublicPageMasksHerForAnybodyNotOnHerList(): void
+    {
+        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            YearRecapSeeding::result($connection, self::FRIEND, PuzzleFixture::PUZZLE_1000_04, '2026-03-03 10:00:00', team: [self::OWNER]);
+            $connection->executeStatement('UPDATE player SET avatar = :avatar WHERE id = :id', ['avatar' => 'avatars/' . self::OWNER . '-1.jpg', 'id' => self::OWNER]);
+            self::getContainer()->get(EnsureYearRecap::class)->ensure(self::FRIEND, 2026);
+            $connection->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => self::FRIEND]);
+
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/puzzled/2026/player3'), 'The friend\'s own view of his page does not name her - it is no canary.');
+
+            $guest = $browser;
+            foreach (['a guest' => null, 'a member' => self::STRANGERS['member'], 'an admin' => self::STRANGERS['admin']] as $who => $viewer) {
+                $guest->getCookieJar()->clear();
+
+                if ($viewer !== null) {
+                    TestingLogin::asPlayer($guest, $viewer);
+                }
+
+                $content = $this->get($guest, '/en/puzzled/2026/player3');
+                self::assertStringContainsString('a puzzler', $content, "{$who}: the masked row is not there - no canary.");
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, "The public page names her to {$who}.");
+                self::assertStringNotContainsString(self::OWNER, $content, "The public page carries her id for {$who}.");
+                self::assertStringNotContainsString('avatars/', $content, "The public page carries her avatar for {$who}.");
+                self::assertStringNotContainsStringIgnoringCase('player2', $content, "The public page carries her code for {$who}.");
+                self::assertStringContainsString('no-store', (string) $guest->getResponse()->headers->get('Cache-Control'));
             }
         } finally {
             $this->restoreFeatureFlagEnv();

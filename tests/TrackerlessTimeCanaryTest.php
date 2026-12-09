@@ -1189,4 +1189,31 @@ final class TrackerlessTimeCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::PALS, $content);
         self::assertStringNotContainsString(self::CREW, $content);
     }
+
+    /**
+     * Puzzled 2026, the opt-in public page (docs/features/puzzled-2026.md "The public page"): a guest watching the
+     * admin's page gets the same community count - an imported result without a tracker counted, no anonymous team
+     * named
+     */
+    public function testThePuzzledPublicPageCountsTheirPieces(): void
+    {
+        $before = YearRecapSeeding::at(self::getContainer()->get(GetYearRecapCommunityFacts::class)->forYear(2026), 'totals', 'pieces');
+        self::assertIsInt($before);
+
+        $this->seed();
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', '/en/puzzled/2026');
+        self::assertResponseIsSuccessful();
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_ADMIN]);
+
+        // While dark the public pages are an admin's only: the admin watches their own page as a visitor does
+        $crawler = $this->browser->request('GET', '/en/puzzled/2026/admin');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-testid="puzzled-public-bar"]'));
+        self::assertSame((string) ($before + 2000), $crawler->filter('[data-testid="puzzled-slide-community"] .pz-odo [data-count]')->attr('data-count'));
+        $content = (string) $this->browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::PALS, $content);
+        self::assertStringNotContainsString(self::CREW, $content);
+    }
 }

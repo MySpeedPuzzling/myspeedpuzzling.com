@@ -53,6 +53,9 @@ readonly final class YearRecap
         // "More puzzles than N % of puzzlers" - only from 50 and when the player did not opt out of rankings
         public null|int $percentile,
         public null|RecapCommunity $community,
+        // The owner's opt-in public page (PuzzledPublicPageController): open = turned on, and the owner public or
+        // confirmed the warning as a private player - their own share step shows the switch from it
+        public bool $publicPageOpen = false,
     ) {
     }
 }

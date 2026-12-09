@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Puzzled;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetYearRecap;
@@ -53,7 +54,11 @@ final class PuzzledGateTest extends WebTestCase
      * query (name the fixture player whose page or card it asks for), optionally `by_viewer` - per viewer, parameters,
      * query and POST body merged over the shared ones (a viewer's own card version, a form's fields) - and the expected
      * answer per flag state (`off` / `on`) and viewer: an HTTP status or SIGN_IN. While dark (`off`) only an admin
-     * passes: 200, or 303 for a POST. The public page + its toggle (M4) are added here with their controllers.
+     * passes: 200, or 303 for a POST (sent with `body` and a same-origin header - the stateless CSRF token).
+     *
+     * A public page case names `public`: its owner is a made-up player with a solve of the year (code `GatePublic`,
+     * asked as `gatepublic` - the code is case-insensitive), whether they turned the page on (`opted_in`), are private
+     * (`private`) and confirmed the warning (`confirmed`). A mosaic case with `public` opens its owner's page too.
      *
      * A card case names `card`: whose card (a fixture player), which variant, and how its signed `{version}` is made
      * (`signed` = as the story hands it out - From my puzzles, `signed_dark` = the same in the Dark style,
@@ -61,7 +66,7 @@ final class PuzzledGateTest extends WebTestCase
      * English, `other_style` = signed for Dark, asked as Light). Its 200 is shared-cacheable once the flag is on
      * (`shared_when_on`) - a card URL's bytes never change.
      *
-     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}>>
+     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, body?: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string, public?: bool}, public?: array{opted_in: bool, private: bool, confirmed: bool}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}>>
      */
     private const array ROUTES = [
         'puzzled_story' => [
@@ -190,6 +195,78 @@ final class PuzzledGateTest extends WebTestCase
                 'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
                 'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
+            // The owner's opt-in public page shows the colour slide to its visitors - asked again on every request
+            "the mosaic of an opened public page: anybody once the flag is on" => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'mosaic' => ['owner' => PlayerFixture::PLAYER_WITH_STRIPE, 'version' => 'current', 'public' => true],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
+                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+            ],
+            "the mosaic of a page not turned on" => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'mosaic' => ['owner' => PlayerFixture::PLAYER_WITH_STRIPE, 'version' => 'current'],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
+            ],
+        ],
+        // The opt-in public page (docs/features/puzzled-2026.md "The public page"): anybody once the flag is on, only an
+        // admin while dark - and only a page its owner opened; every other case is the same 404, for an admin too (any
+        // year without opt-in only through the `?as=` preview)
+        'puzzled_public' => [
+            'an opened page (the code in other letters)' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en', 'code' => 'gatepublic'],
+                'query' => [],
+                'public' => ['opted_in' => true, 'private' => false, 'confirmed' => false],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
+                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+            ],
+            'a page not turned on' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en', 'code' => 'GatePublic'],
+                'query' => [],
+                'public' => ['opted_in' => false, 'private' => false, 'confirmed' => false],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+            ],
+            "a private owner's page, warning not confirmed (went private after turning it on)" => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en', 'code' => 'GatePublic'],
+                'query' => [],
+                'public' => ['opted_in' => true, 'private' => true, 'confirmed' => false],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+            ],
+            "a private owner's page, warning confirmed" => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'cs', 'code' => 'GatePublic'],
+                'query' => [],
+                'public' => ['opted_in' => true, 'private' => true, 'confirmed' => true],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
+                'on' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
+            ],
+            'an unknown code' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en', 'code' => 'nobody-has-this-code'],
+                'query' => [],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+            ],
+        ],
+        // The owner's switch of their public page: always the signed-in player's own year; a guest has nothing to switch
+        'puzzled_public_switch' => [
+            'turning the own page on' => [
+                'method' => 'POST',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'body' => ['_token' => 'csrf-token', 'enabled' => '1'],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 303],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 303, self::ADMIN => 303],
+            ],
         ],
     ];
 
@@ -278,10 +355,15 @@ final class PuzzledGateTest extends WebTestCase
         if (isset($request['mosaic'])) {
             $parameters = self::mosaicParameters($browser->getContainer(), $request['mosaic']) + $parameters;
         }
+
+        if (isset($request['public'])) {
+            self::seedPublicPage($browser->getContainer(), $request['public']);
+        }
         $query = ($own['query'] ?? []) + $request['query'];
 
         $url = $browser->getContainer()->get(RouterInterface::class)->generate($route, $parameters + $query);
-        $browser->request($request['method'], $url, $own['body'] ?? []);
+        // A POST carries the stateless CSRF token: the double-submit value and a same-origin header
+        $browser->request($request['method'], $url, $own['body'] ?? $request['body'] ?? [], server: $request['method'] === 'POST' ? ['HTTP_ORIGIN' => 'http://localhost'] : []);
         $response = $browser->getResponse();
         $body = (string) $response->getContent();
 
@@ -357,7 +439,7 @@ final class PuzzledGateTest extends WebTestCase
      * The `playerId` and `version` of a mosaic URL as the story hands it out - the owner's year seeded with two analysed
      * puzzles first - or an old version
      *
-     * @param array{owner: string, version: string} $mosaic
+     * @param array{owner: string, version: string, public?: bool} $mosaic
      * @return array<string, string>
      */
     private static function mosaicParameters(ContainerInterface $container, array $mosaic): array
@@ -375,6 +457,10 @@ final class PuzzledGateTest extends WebTestCase
         $colours = $container->get(GetYearRecap::class)->forOwner($mosaic['owner'], 2026)?->colours;
         self::assertNotNull($colours);
 
+        if ($mosaic['public'] ?? false) {
+            $database->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => $mosaic['owner']]);
+        }
+
         return [
             'playerId' => $mosaic['owner'],
             'version' => $mosaic['version'] === 'old_version' ? '0123456789abcdef' : $container->get(PuzzledMosaic::class)->versionOf($mosaic['owner'], $colours),
@@ -382,9 +468,27 @@ final class PuzzledGateTest extends WebTestCase
     }
 
     /**
+     * The public page's owner: a made-up player with a solve of the year, their recap computed, the page as the case says
+     *
+     * @param array{opted_in: bool, private: bool, confirmed: bool} $public
+     */
+    private static function seedPublicPage(ContainerInterface $container, array $public): void
+    {
+        $database = $container->get(Connection::class);
+        $ownerId = YearRecapSeeding::player($database, 'GatePublic', private: $public['private'], name: 'Gate Publicova');
+        YearRecapSeeding::result($database, $ownerId, PuzzleFixture::PUZZLE_500_01, '2026-03-03 10:00:00');
+        $container->get(EnsureYearRecap::class)->ensure($ownerId, 2026);
+        $database->executeStatement(
+            'UPDATE player_year_recap SET public_page_enabled = :on, public_page_confirmed_while_private = :confirmed WHERE player_id = :id',
+            ['on' => $public['opted_in'], 'confirmed' => $public['confirmed'], 'id' => $ownerId],
+            ['on' => ParameterType::BOOLEAN, 'confirmed' => ParameterType::BOOLEAN],
+        );
+    }
+
+    /**
      * One request of ROUTES, typed as the map allows (the constant's literal type has no optional keys)
      *
-     * @return array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}
+     * @return array{method: string, parameters: array<string, string>, query: array<string, string>, body?: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string, public?: bool}, public?: array{opted_in: bool, private: bool, confirmed: bool}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}
      */
     private static function request(string $route, string $case): array
     {

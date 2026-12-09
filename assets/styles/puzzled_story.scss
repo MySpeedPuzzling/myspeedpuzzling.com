@@ -526,7 +526,7 @@ body {
 
 // Rubik has no Japanese letters: a Japanese font WITH bold weights next (system-ui on many Androids has only one, so
 // the headline and the buttons fell back to a thin regular)
-:lang(ja) :is(.pz-k, .pz-mid, .pz-t, .pz-s, .pz-big, .pz-btn, .pz-style, .pz-quiet-btn) {
+:lang(ja) :is(.pz-k, .pz-mid, .pz-t, .pz-s, .pz-big, .pz-btn, .pz-style, .pz-quiet-btn, .pz-public-text, .pz-public-warning-title, .pz-public-warning-text) {
     font-family: Rubik, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", YuGothic, Meiryo, sans-serif;
 }
 
@@ -1575,12 +1575,18 @@ body {
 // chips, the buttons and the quiet row - every phone fits it all (360x740 still shows a card over 220 px tall)
 
 .pz-share {
+    position: relative; // the public page warning lies over the column
     flex: 1 1 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 2.4cqw;
     margin-top: 3.5cqw;
+}
+
+// A visitor's last slide: the owner's card, then "See your own Puzzled 2026" - a breath between them
+.pz-share--public {
+    margin-bottom: 3.5cqw;
 }
 
 .pz-preview {
@@ -1855,6 +1861,133 @@ body {
     color: rgba(255, 255, 255, .85);
     font: 500 3.6cqw/1.3 Rubik, system-ui, sans-serif;
     text-align: center;
+}
+
+// The public page switch (the owner's share step, _share_buttons.html.twig): one row, the label and its line on the
+// left, a switch on the right - the whole row is the hit area (≥ 44 px)
+.pz-public {
+    margin: 0;
+}
+
+.pz-public-row {
+    display: flex;
+    align-items: center;
+    gap: 3cqw;
+    min-height: 44px;
+    padding: 1.6cqw 3.4cqw;
+    border-radius: 4cqw;
+    background: rgba(255, 255, 255, .1);
+    cursor: pointer;
+}
+
+.pz-public-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .4cqw;
+    font: 400 3.3cqw/1.25 Rubik, system-ui, sans-serif;
+    color: rgba(255, 255, 255, .88); // ≥ 9:1 on the slide's navy
+
+    b {
+        font-weight: 700;
+        font-size: 3.6cqw;
+        color: #fff;
+    }
+}
+
+// A native checkbox drawn as a switch (role="switch"): keyboard, screen readers and forms work as they are
+.pz-switch {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    position: relative;
+    width: 46px;
+    height: 28px;
+    margin: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .32);
+    cursor: pointer;
+    transition: background-color .2s ease;
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+        transition: transform .2s ease;
+    }
+
+    &:checked {
+        background: #2fbf71;
+
+        &::after {
+            transform: translateX(18px);
+        }
+    }
+
+    &:disabled {
+        opacity: .6;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+
+        &::after {
+            transition: none;
+        }
+    }
+}
+
+// A private owner turning the page on: the warning over the share column, inside the slide - never a browser dialog
+.pz-public-warning {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 2.4cqw;
+    padding: 5cqw 4.6cqw 2cqw;
+    border-radius: 5cqw;
+    background: #2d3550;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, .35);
+    text-align: left;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &:focus {
+        outline: none;
+    }
+}
+
+.pz-public-warning-title {
+    margin: 0;
+    color: $sun; // 9:1 on the panel
+    font: 700 4.4cqw/1.2 Rubik, system-ui, sans-serif;
+}
+
+.pz-public-warning-text {
+    margin: 0;
+    color: #fff;
+    font: 400 3.6cqw/1.4 Rubik, system-ui, sans-serif;
+}
+
+.pz-public-cancel {
+    align-self: center;
 }
 
 // The guess (slides/_pieces.html.twig): "Take a guess!" as a sun-yellow badge and the instruction right above the

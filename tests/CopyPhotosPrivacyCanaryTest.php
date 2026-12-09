@@ -302,7 +302,7 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
     /**
      * Puzzled 2026, the story page (docs/features/puzzled-2026.md): the owner solved the puzzles of the photographed
      * copies this year - the story shows the puzzles' own pictures, never a photo of the copy: to the owner, to an
-     * admin's preview of it, to anybody else's own story
+     * admin's preview of it, to anybody else's own story, to a guest on the owner's opt-in public page
      */
     public function testThePuzzledStoryCarriesNothingOfThem(): void
     {
@@ -321,6 +321,13 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
                 self::assertResponseIsSuccessful($url);
                 $this->assertCarriesNoPhoto((string) $browser->getResponse()->getContent(), $secrets, $url);
             }
+
+            // The owner's opt-in public page (docs/features/puzzled-2026.md "The public page"), watched by a guest
+            $connection->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => self::OWNER]);
+            $browser->getCookieJar()->clear();
+            $browser->request('GET', '/en/puzzled/2026/player4');
+            self::assertResponseIsSuccessful();
+            $this->assertCarriesNoPhoto((string) $browser->getResponse()->getContent(), $secrets, 'the public page');
         } finally {
             $this->restoreFeatureFlagEnv();
         }

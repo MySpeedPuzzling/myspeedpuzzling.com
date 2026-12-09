@@ -19173,6 +19173,16 @@ puzzled:
         later: "Maybe later"
         find_it_later: "You can find it any time in your menu."
     admin_preview: "Admin preview: the year of %player%. Read-only - nothing here can be shared or switched."
+    public:
+        title: "%player%'s %name%"
+        bar: "The year of %player%"
+        description: "%name%: a year in puzzles, told as a short story on MySpeedPuzzling."
+        own: "See your own %name%"
+        discover: "Discover MySpeedPuzzling"
+        preview: "%player%'s %year% card: %line%. %numbers%"
+        share:
+            kicker: "That was the %year% of %player%"
+            title: "And what did your year look like?"
     story:
         status: "Slide %current% of %total%"
         roledescription: "story"
@@ -19380,6 +19390,18 @@ puzzled:
             colour: "Colour"
             covers: "From my puzzles"
             covers_short: "My puzzles"
+        public:
+            label: "Public page"
+            "on": "Anyone with the link can watch your %name%."
+            "off": "Off - only you can watch your %name%."
+            turn_on: "Turn the public page on"
+            turn_off: "Turn the public page off"
+            failed: "That did not work. Please try again."
+            warning:
+                title: "Your profile is private"
+                text: "With the public page on, anyone with the link can watch your %name% - your name, your puzzles and your numbers. Your profile itself stays private."
+                confirm: "Turn it on anyway"
+                cancel: "Cancel"
 participant_names:
     title: "Names in public results"
     button: "Names in public results"

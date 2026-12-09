@@ -18905,6 +18905,16 @@ community_today:
     "show_all_time": "Zobrazit celkově"
 puzzled:
     admin_preview: "Náhled pro administrátora: rok hráče %player%. Jen ke čtení - nic tu nejde sdílet ani přepnout."
+    public:
+        title: "%name% hráče %player%"
+        bar: "Rok hráče %player%"
+        description: "%name%: rok v puzzle jako krátký příběh na MySpeedPuzzling."
+        own: "Podívej se na svůj %name%"
+        discover: "Objev MySpeedPuzzling"
+        preview: "Karta %year% hráče %player%: %line%. %numbers%"
+        share:
+            kicker: "Takový byl rok %year% hráče %player%"
+            title: "A jaký byl tvůj rok?"
     story:
         status: "Snímek %current% z %total%"
         roledescription: "příběh"
@@ -19112,6 +19122,18 @@ puzzled:
             colour: "Barevný"
             covers: "Z mých puzzle"
             covers_short: "Moje puzzle"
+        public:
+            label: "Veřejná stránka"
+            "on": "Kdokoli s odkazem se může podívat na tvůj %name%."
+            "off": "Vypnuto - tvůj %name% vidíš jen ty."
+            turn_on: "Zapnout veřejnou stránku"
+            turn_off: "Vypnout veřejnou stránku"
+            failed: "Nepovedlo se. Zkus to prosím znovu."
+            warning:
+                title: "Tvůj profil je soukromý"
+                text: "Se zapnutou veřejnou stránkou se kdokoli s odkazem může podívat na tvůj %name% - na tvoje jméno, tvoje puzzle i tvoje čísla. Tvůj profil zůstane soukromý."
+                confirm: "Přesto zapnout"
+                cancel: "Zrušit"
     entry:
         menu: "%name% - tvůj puzzle rok"
         card: "Tvůj puzzle rok v jednom krátkém příběhu."

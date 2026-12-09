@@ -26,6 +26,7 @@ use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
+use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
@@ -2083,6 +2084,51 @@ final class BlocklistCanaryTest extends WebTestCase
             $content = (string) $browser->getResponse()->getContent();
             self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker\'s story names a player they blocked.');
             self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker\'s story names a player they blocked.');
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Puzzled 2026, the owner's opt-in public page (docs/features/puzzled-2026.md "The public page"): another player's
+     * story names its co-puzzlers by THIS viewer's rules - the blocker never sees the player they blocked there, a
+     * bystander does (the control). The owner blocking the viewer, or the viewer the owner, is a 404 either way.
+     */
+    public function testThePuzzledPublicPageLeavesOutABlockedCoPuzzler(): void
+    {
+        $this->overrideFeatureFlagEnv('PUZZLED_2026', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            $ownerId = YearRecapSeeding::player($connection, 'blockpubowner', name: 'Pia Pageowner');
+            YearRecapSeeding::result($connection, $ownerId, PuzzleFixture::PUZZLE_1000_04, '2026-03-03 10:00:00', team: [self::BLOCKED]);
+            self::getContainer()->get(EnsureYearRecap::class)->ensure($ownerId, 2026);
+            $connection->executeStatement('UPDATE player_year_recap SET public_page_enabled = true WHERE player_id = :id', ['id' => $ownerId]);
+            $connection->executeStatement(
+                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+                ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+            );
+
+            TestingLogin::asPlayer($browser, self::BYSTANDER);
+            $browser->request('GET', '/en/puzzled/2026/blockpubowner');
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'The bystander does not see the co-puzzler - it is no canary.');
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', '/en/puzzled/2026/blockpubowner');
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString(self::BLOCKED, $content, 'The public page names a player the viewer blocked.');
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The public page names a player the viewer blocked.');
+
+            // A block between the owner and the viewer: no page for that viewer
+            $connection->executeStatement(
+                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+                ['id' => Uuid::uuid7()->toString(), 'blocker' => $ownerId, 'blocked' => self::BLOCKER],
+            );
+            $browser->request('GET', '/en/puzzled/2026/blockpubowner');
+            self::assertResponseStatusCodeSame(404);
         } finally {
             $this->restoreFeatureFlagEnv();
         }

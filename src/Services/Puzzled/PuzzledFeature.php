@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Puzzled;
 
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Results\Puzzled\PuzzledPublicPage;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * Who gets Puzzled 2026, the year-in-review story (flag PUZZLED_2026, docs/features/feature_flags.md): admins always,
  * every other signed-in player only while the flag is on; the opt-in public pages only while the flag is on (admins
- * always). The single decision point - every controller, menu row, banner, card URL and share link asks here (Twig:
+ * always), a guest too, and only the pages their owners opened. The single decision point - every controller, menu row, banner, card URL and share link asks here (Twig:
  * puzzled_visible()), nothing else decides. While dark everybody but an admin gets a 404 (never a 403, never a
  * redirect: nothing may hint the feature exists). When the flag goes after January, the class stays as the place that
  * says who gets the page.
@@ -71,12 +72,24 @@ readonly final class PuzzledFeature
     }
 
     /**
-     * The opt-in public page of a player (and its cards): while the flag is on, or to an admin. Whether the owner
-     * opted in and whether their profile allows it is the page's own check on top.
+     * The opt-in public pages at all (puzzled_public): anybody, a guest too, while the flag is on; only an admin while
+     * dark. Asked before a code is looked up, so a refused viewer learns nothing about it. isPublicPageOpenTo() decides
+     * one page on top.
      */
     public function isPublicPageVisible(): bool
     {
         return $this->puzzled2026 || $this->isAdmin();
+    }
+
+    /**
+     * One player's public page for this request (the page itself and its colour picture): the pages are visible at all
+     * (isPublicPageVisible()), the owner opened it - turned on, and public or confirmed the warning as a private player
+     * (an admin too sees only an opened page here; any other year only through the `?as=` preview) - and no block
+     * stands between the owner and the viewer, either way. Whether the owner has a story at all is the page's own check.
+     */
+    public function isPublicPageOpenTo(PuzzledPublicPage $page): bool
+    {
+        return $this->isPublicPageVisible() && $page->isOpen && $page->blockedWithViewer === false;
     }
 
     public function isOn(): bool

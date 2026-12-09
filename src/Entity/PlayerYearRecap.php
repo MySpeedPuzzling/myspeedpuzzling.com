@@ -54,6 +54,15 @@ class PlayerYearRecap
     public null|DateTimeImmutable $publicPageEnabledAt = null;
 
     /**
+     * A private owner confirmed the warning that the public page shows their year to anyone with the link (Jan
+     * 2026-12-09) - without it a private owner's page is closed (also one turned on while the profile was public:
+     * going private pauses it until they confirm). Cleared when the page is turned off.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $publicPageConfirmedWhilePrivate = false;
+
+    /**
      * @param array<string, mixed> $payload
      */
     public function __construct(
@@ -88,11 +97,16 @@ class PlayerYearRecap
     }
 
     /**
-     * The player opens the public page of their year (off by default). Turning it on again keeps the moment
-     * it was first turned on.
+     * The player opens the public page of their year (off by default, PuzzledPublicPageController). Turning it on again
+     * keeps the moment it was first turned on; a private owner's confirmation of the warning is kept until the page is
+     * turned off (ChangePuzzledPublicPageHandler asks for it).
      */
-    public function enablePublicPage(DateTimeImmutable $now): void
+    public function enablePublicPage(DateTimeImmutable $now, bool $privateOwnerConfirmed): void
     {
+        if ($privateOwnerConfirmed) {
+            $this->publicPageConfirmedWhilePrivate = true;
+        }
+
         if ($this->publicPageEnabled === true) {
             return;
         }
@@ -105,5 +119,14 @@ class PlayerYearRecap
     {
         $this->publicPageEnabled = false;
         $this->publicPageEnabledAt = null;
+        $this->publicPageConfirmedWhilePrivate = false;
+    }
+
+    /**
+     * Whether the public page is open: turned on, and the owner public or confirmed the warning as a private player
+     */
+    public function isPublicPageOpen(bool $ownerIsPrivate): bool
+    {
+        return $this->publicPageEnabled && ($ownerIsPrivate === false || $this->publicPageConfirmedWhilePrivate);
     }
 }

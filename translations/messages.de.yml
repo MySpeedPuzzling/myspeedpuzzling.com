@@ -18907,6 +18907,16 @@ community_today:
     "show_all_time": "Insgesamt anzeigen"
 puzzled:
     admin_preview: "Admin-Vorschau: das Jahr von %player%. Nur zum Ansehen - hier lässt sich nichts teilen oder umschalten."
+    public:
+        title: "%name% von %player%"
+        bar: "Das Jahr von %player%"
+        description: "%name%: ein Jahr voller Puzzles, als kurze Story auf MySpeedPuzzling."
+        own: "Dein eigenes %name% ansehen"
+        discover: "MySpeedPuzzling entdecken"
+        preview: "Die %year%-Karte von %player%: %line%. %numbers%"
+        share:
+            kicker: "Das war das Jahr %year% von %player%"
+            title: "Und wie sah dein Jahr aus?"
     story:
         status: "Folie %current% von %total%"
         roledescription: "Story"
@@ -19114,6 +19124,18 @@ puzzled:
             colour: "Farbig"
             covers: "Aus meinen Puzzles"
             covers_short: "Meine Puzzles"
+        public:
+            label: "Öffentliche Seite"
+            "on": "Alle mit dem Link können dein %name% ansehen."
+            "off": "Aus - nur du kannst dein %name% ansehen."
+            turn_on: "Öffentliche Seite einschalten"
+            turn_off: "Öffentliche Seite ausschalten"
+            failed: "Das hat nicht geklappt. Bitte versuche es noch einmal."
+            warning:
+                title: "Dein Profil ist privat"
+                text: "Mit der öffentlichen Seite können alle mit dem Link dein %name% ansehen - deinen Namen, deine Puzzles und deine Zahlen. Dein Profil selbst bleibt privat."
+                confirm: "Trotzdem einschalten"
+                cancel: "Abbrechen"
     entry:
         menu: "%name% - dein Puzzlejahr"
         card: "Dein Puzzlejahr in einer kurzen Geschichte."

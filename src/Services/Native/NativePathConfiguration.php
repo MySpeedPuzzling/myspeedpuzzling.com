@@ -86,12 +86,14 @@ final readonly class NativePathConfiguration
     /**
      * Full-screen stories (Puzzled 2026, docs/features/feature_flags.md "PUZZLED_2026"): a full-screen modal over the
      * tab - tapping and swiping belong to the story, so no swipe-down dismiss and no pull-to-refresh; the shell's own
-     * close (iOS) and system Back (Android) end it. Matched by the whole path, so the public pages and card images
-     * under the same prefix stay default pushes. Android: the plain web fragment in the modal context (full screen),
-     * not the bottom sheet; `modal_style` and `modal_dismiss_gesture_enabled` are iOS properties.
+     * close (iOS) and system Back (Android) end it. The owner's opt-in public page is the same story (read-only), so
+     * it opens the same way. Matched by the whole path, so the card images and the colour picture under the same
+     * prefix are no modal. Android: the plain web fragment in the modal context (full screen), not the bottom sheet;
+     * `modal_style` and `modal_dismiss_gesture_enabled` are iOS properties.
      */
     public const array FULL_SCREEN_STORY_ROUTES = [
         'puzzled_story',
+        'puzzled_public',
     ];
 
     /**

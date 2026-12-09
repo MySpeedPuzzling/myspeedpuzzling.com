@@ -327,13 +327,13 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
 
 - **Feature:** Puzzled 2026, the year-in-review story of a player's 2026 (docs/features/puzzled-2026.md): the story
   page and its share images (Story + og cards). Ships dark; the entry points (menu row, Hub card, own-profile card)
-  come with it. The opt-in public pages (`/puzzled/2026/{code}` and their cards) are **not built** - no route exists
+  come with it, and the opt-in public pages (`/puzzled/2026/{code}`, docs "The public page")
 - **Flag:** env var `PUZZLED_2026` → parameter `puzzled2026` (`config/services.php`, default `0` as an `env(...)`
   parameter - **no `.env` line**), bound as `$puzzled2026` → `PuzzledFeature` (`src/Services/Puzzled/`), the single
   decision point: `isVisibleTo(?PlayerProfile)` = `ADMIN_ACCESS`, or the flag on and signed in;
   `isOwnCardServed(PlayerProfile $owner)` = the flag on, or the card's OWNER is an admin (decided by the owner, never
   the session - the apps' share bridge downloads cards without cookies); `isOn()`. `isPublicPageVisible()` (the flag
-  on, or an admin) was written for the public page and has no caller. Twig function `puzzled_visible()`
+  on - guests too - or an admin) gates the public page; `isPublicPageOpenTo()` adds the owner's opt-in and blocks. Twig function `puzzled_visible()`
   (`PuzzledTwigExtension`) for every link. Every controller, menu row, card and card URL asks `PuzzledFeature` -
   nothing else decides
 - **Default:** off. Admins always see everything (and may preview any player's story read-only: `?as={code}`);
@@ -347,6 +347,10 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
     (`/{_locale}/puzzled/2026/card/{variant}/{version}.{ext}`, signed URLs, `PuzzledCardSignature`): while the flag
     is off only an admin's own card is served (a non-admin's card is a 404 even with a valid signature), with
     `private, no-store`; with the flag on every owner's card, `public, max-age=3600`
+  - `src/Controller/Puzzled/PuzzledPublicPageController.php` - `puzzled_public` (`/{_locale}/puzzled/2026/{code}`):
+    while dark an admin only (and only an opted-in page), with the flag on anybody incl. guests - always only an
+    opted-in owner with a solve of the year and no block either way; every other case the same 404
+  - `src/Controller/Puzzled/PuzzledPublicPageSwitchController.php` - `puzzled_public_switch` (the owner's switch)
   - Entry points, each behind `puzzled_visible()` - whoever the gate keeps out gets nothing, not even the URL:
     - `templates/_account_menu_items.html.twig` - the menu row "Puzzled 2026 - your year in puzzles" (`bi-stars`): the
       web avatar dropdown, the apps' "You" page and an older shell's More page (tile label "Puzzled 2026")

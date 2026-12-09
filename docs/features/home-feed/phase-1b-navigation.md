@@ -771,4 +771,8 @@ Extra checks: the add-result form at 390×844, 375×667 and 320×568 with the iO
 (touch emulation, `pointer: coarse`): a focused text field hides the bar and sets `--tab-bar-height` to 0, blurred the
 Save button scrolls clear above the bar. The apps' ☰ sheet, More page and You page rendered before and after with the
 iOS and Android user agents at 320 / 390 in de and ja: differences only from the decided order, headings and the new
-apps-only Push notifications item. **Japanese at 992 px on a real Windows machine is still for Jan to check.**
+apps-only Push notifications item. Extra cells (en fr de ja, guest and signed in): 280 px (icons-only tab bar, the
+feedback icon leaves the top bar), landscape 844×390 (the compact bar), a 200 % root font (the top bar and tab bar glyphs
+are in pixels; the FAQ's long e-mail address overflows the page itself - not the navigation), the notifications dropdown
+open at 320 px; the avatar panel fits a 1280×768 and a 992×768 screen. **Japanese at 992 px on a real Windows machine
+is still for Jan to check.**

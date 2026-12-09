@@ -1449,6 +1449,14 @@ Measured at 375 px: the text column 241 → 267 px (+26), posts in the first 844
 an 8 px grey gap band: the band costs one post a screen (5 at 375 px) and adds a second colour, while the rich posts
 already separate by their pictures and name lines - the old Recent activity table was hairline rows too.
 
+**Follow-ups 2026-12-09, round 11 (followed players).** The "Following" word is gone: a followed player has the site's
+favourite star before their name (`ci-star-filled text-warning`, as on the leaderboards and the old Recent activity;
+"Following" for screen readers), wherever their name is in the feed - never on a masked (private) person. A followed
+player's post adds one quiet cue: a 3 px primary edge on its left (an inset shadow - nothing moves), on the cards and
+along the screen's edge on the small phones' rows. Picked over a faint primary tint (b - reads as a selected or
+highlighted state and lowers the pills' contrast) and the name in primary ink (c - reads as a link and is lost on a
+pair line). "You" keeps its word.
+
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes
   with the system cards);

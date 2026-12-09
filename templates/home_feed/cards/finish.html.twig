@@ -11,7 +11,7 @@
 {% set record_type = row.facts.recordType %}
 {% set milestone = row.facts.milestone or row.facts.firstOfPieces is not null %}
 {% set step = card.reason in ['own', 'followed'] ? null : (milestone ? 'milestones' : (record_type ? 'records' : 'finishes_from')) %}
-<article class="hf-card hf-row-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ milestone ? ' is-milestone' }}"
+<article class="hf-card hf-row-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ card.reason == 'followed' ? ' is-followed' }}{{ milestone ? ' is-milestone' }}"
          id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
     <span class="hf-row-thumb hf-above diff-corner-host">
         <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
@@ -34,8 +34,6 @@
             {% if row.isGroup %}{% set context = context|merge([(row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans]) %}{% endif %}
             {% if card.reason == 'own' or (viewer_id is not null and row.involves(viewer_id)) %}
                 {% set context = context|merge(['home_feed.context.you'|trans]) %}
-            {% elseif card.reason == 'followed' %}
-                {% set context = context|merge(['home_feed.context.following'|trans]) %}
             {% endif %}
             {# Never the country's name: the flag on the avatar says it (Jan, 2026-12-09) #}
             {% for reason in context %}<span class="hf-context">{{ reason }}</span>{% endfor %}

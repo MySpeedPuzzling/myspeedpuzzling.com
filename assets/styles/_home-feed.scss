@@ -1889,3 +1889,22 @@ $hf-chips-fade: 28px;
         border-radius: 0;
     }
 }
+
+// A followed player: the site's favourite star before the name (_person.html.twig), and on a followed player's post a
+// quiet primary edge on its left - an inset shadow, so nothing moves; on a small phone's edge-to-edge row it runs along
+// the screen's edge (Jan, 2026-12-09: "visually different from others ... very decently")
+.hf-followed-star {
+    margin-right: .25rem;
+    font-size: .8125em;
+    vertical-align: .05em;
+}
+
+.hf-card.is-followed {
+    box-shadow: inset 3px 0 0 rgba($primary, .55), $box-shadow-sm;
+}
+
+@media (max-width: 459.98px) {
+    .hf-list > .hf-card.is-followed {
+        box-shadow: inset 3px 0 0 rgba($primary, .55);
+    }
+}

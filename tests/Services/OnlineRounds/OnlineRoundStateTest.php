@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -81,6 +82,9 @@ final class OnlineRoundStateTest extends KernelTestCase
                 'name' => 'Online Round',
                 'minutesLimit' => 60,
                 'piecesTotal' => 3000,
+                // The puzzle at GO (join-link.md §3.5): the round's one public puzzle - the fixture's has no picture
+                'puzzle' => ['name' => 'Puzzle 15', 'brand' => 'Trefl', 'pieces' => 3000, 'imageUrl' => null],
+                'puzzleReveal' => null,
                 'status' => RoundClock::WAITING,
                 'startedAtMs' => null,
                 'stoppedAtMs' => null,
@@ -265,7 +269,9 @@ final class OnlineRoundStateTest extends KernelTestCase
         self::assertSame(RoundClock::RUNNING, $roundState['status']);
         self::assertSame(1_791_892_500_000, $roundState['startedAtMs']);
         self::assertSame(1_791_892_500_000 + 3_600_000, $roundState['endsAtMs']);
-        self::assertSame(RoundClock::fromRound($round, $this->clock->now())->stateHash(), $roundState['stateHash']);
+        // The clock's hash with the shown puzzle folded in (the puzzle at GO, join-link.md §3.5)
+        $clockHash = RoundClock::fromRound($round, $this->clock->now())->stateHash();
+        self::assertSame(self::getContainer()->get(OnlineRoundPuzzle::class)->forRound($round->id->toString(), $this->clock->now())->stateHash($clockHash), $roundState['stateHash']);
     }
 
     /**
@@ -297,6 +303,7 @@ final class OnlineRoundStateTest extends KernelTestCase
             $container->get(OfficialResultsSubscription::class),
             $container->get(GetOnlineTeamMembers::class),
             $this->clock,
+            $container->get(OnlineRoundPuzzle::class),
         );
 
         return $roundState->forParticipant($this->access()->forToken($token));

@@ -4,6 +4,7 @@
     moment of the touch itself.
 #}
 <section class="compete-screen compete-screen--waiting" data-compete-screen="waiting" aria-labelledby="compete-waiting-line" hidden>
+    {{ include('compete/_round_puzzle.html.twig', {variant: 'card'}) }}
     <div class="compete-clock" role="timer" data-compete-field="elapsed">00:00:00</div>
     <p class="compete-clock-caption" id="compete-waiting-line" data-compete-field="waitingLine">{{ 'compete.screen.waiting'|trans }}</p>
     {% if round is not null %}
@@ -22,6 +23,7 @@
 </section>
 
 <section class="compete-screen compete-screen--running" data-compete-screen="running" aria-labelledby="compete-running-clock" hidden>
+    {{ include('compete/_round_puzzle.html.twig', {variant: 'row'}) }}
     <div class="compete-clock compete-clock--running" id="compete-running-clock" role="timer" data-compete-field="elapsed">00:00:00</div>
     <p class="compete-clock-caption" data-compete-field="remaining"></p>
     {%~ if detection is defined and detection is not null %}

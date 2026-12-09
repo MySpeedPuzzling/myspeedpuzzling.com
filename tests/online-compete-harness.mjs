@@ -59,7 +59,8 @@ import {
     wakeTapText,
 } from '../assets/online/compete_flow.js';
 import { createCompeteApi, isDeadLink, readCompeteAnswer } from '../assets/online/compete_api.js';
-import { deriveView } from '../assets/online/round_state.js';
+import { adoptRoundClock, CHECK_AFTER_MS, deriveView, needsStateFetch, nextStateCheckAt, PUZZLE_MESSAGE, SETTINGS_MESSAGE } from '../assets/online/round_state.js';
+import { puzzleCard } from '../assets/online/round_puzzle.js';
 
 const ROUND = '018d0050-0000-0000-0000-000000000101';
 const PARTICIPANT = '018d0050-0000-0000-0000-000000000202';
@@ -1047,6 +1048,75 @@ const scenarios = {
         // No connect route (yet): nothing is sent
         const without = createCompeteApi({ urls: { state: '/s' }, fetch: async () => { throw new Error('must not be called'); } });
         assert.deepEqual(await without.connect({ csrfToken: 'x' }), { kind: 'offline' });
+    },
+    async 'the puzzle at GO: nothing with several puzzles, the hatched placeholder while hidden, the puzzle once public (join-link.md §3.5)'() {
+        // Several puzzles, none, or an older server: no card
+        assert.deepEqual(puzzleCard(state()), { kind: 'none' });
+        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: null } })), { kind: 'none' });
+        assert.deepEqual(puzzleCard({ ...state(), round: null }), { kind: 'none' });
+
+        // Hidden entirely: when it comes out, nothing of the puzzle
+        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true } } })), { kind: 'secret', reveal: { when: 'go', atMs: null } });
+        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: START + 5 * MINUTE, atGo: false } } })), { kind: 'secret', reveal: { when: 'at', atMs: START + 5 * MINUTE } });
+        assert.deepEqual(puzzleCard(state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: false } } })), { kind: 'secret', reveal: { when: 'later', atMs: null } });
+
+        const puzzle = { name: 'Starry Night', brand: 'Ravensburger', pieces: 1000, imageUrl: 'https://img.example/preset:puzzle_medium/plain/puzzles/x.jpg' };
+
+        // Public: name, brand, pieces and the picture
+        assert.deepEqual(puzzleCard(state({ round: { puzzle, puzzleReveal: null } })), {
+            kind: 'puzzle', name: 'Starry Night', brand: 'Ravensburger', pieces: 1000, imageUrl: puzzle.imageUrl, pictureHeld: false, reveal: null,
+        });
+
+        // Picture only: the name now, the picture at GO - never a picture while the state holds it back
+        assert.deepEqual(puzzleCard(state({ round: { puzzle, puzzleReveal: { held: 'image', atMs: START, atGo: true } } })), {
+            kind: 'puzzle', name: 'Starry Night', brand: 'Ravensburger', pieces: 1000, imageUrl: null, pictureHeld: true, reveal: { when: 'go', atMs: START },
+        });
+
+        // Only a picture the page may load; a blank name is no puzzle
+        assert.equal(puzzleCard(state({ round: { puzzle: { ...puzzle, imageUrl: 'javascript:alert(1)' }, puzzleReveal: null } })).imageUrl, null);
+        assert.equal(puzzleCard(state({ round: { puzzle: { ...puzzle, imageUrl: '//evil.example/x.jpg' }, puzzleReveal: null } })).imageUrl, null);
+        assert.equal(puzzleCard(state({ round: { puzzle: { ...puzzle, brand: null, pieces: 0 }, puzzleReveal: null } })).pieces, null);
+        assert.deepEqual(puzzleCard(state({ round: { puzzle: { ...puzzle, name: ' ' }, puzzleReveal: null } })), { kind: 'none' });
+    },
+
+    async 'the puzzle at GO: the page fetches its state at the reveal - the push, the heartbeat\'s hash, the known moment (join-link.md §3.5)'() {
+        const hidden = state({ round: { stateHash: 'h-held', settingsHash: 's', puzzle: null, puzzleReveal: { held: 'name', atMs: null, atGo: true } } });
+
+        // The reveal push of this round: always fetched - it carries no puzzle
+        assert.equal(needsStateFetch(hidden, { type: PUZZLE_MESSAGE, roundId: ROUND }), true);
+        assert.equal(needsStateFetch(hidden, { type: PUZZLE_MESSAGE, roundId: ROUND.toUpperCase() }), true);
+        // Another message type on the topic says nothing about the puzzle
+        assert.equal(needsStateFetch(hidden, { type: SETTINGS_MESSAGE, roundId: ROUND, settingsHash: 's' }), false);
+        assert.equal(needsStateFetch(hidden, { type: 'official_results.refresh', roundId: ROUND }), false);
+
+        // A missed push: the heartbeat names the hash of what is visible now - another one once the puzzle came out
+        assert.equal(needsStateFetch(hidden, { stateHash: 'h-held', settingsHash: 's', roundId: ROUND }), false);
+        assert.equal(needsStateFetch(hidden, { stateHash: 'h-clock', settingsHash: 's', roundId: ROUND }), true);
+
+        // A scheduled reveal comes with no write and no push: the page checks 1 s after its moment, before the start too
+        const scheduled = state({ round: { puzzle: null, puzzleReveal: { held: 'name', atMs: START - 5 * MINUTE, atGo: false } } });
+        assert.equal(nextStateCheckAt(scheduled, START - 10 * MINUTE), START - 5 * MINUTE + CHECK_AFTER_MS);
+        assert.equal(nextStateCheckAt(scheduled, START - 4 * MINUTE), null, 'the moment passed - nothing else coming without a start');
+
+        // The reveal at the start: the start's checks already cover it - and a stopwatch push keeps the reveal
+        const started = adoptRoundClock(hidden, { roundId: ROUND, status: 'scheduled', startedAtMs: START, stoppedAtMs: null, minutesLimit: 60, asOfMs: START - 10_000, stateHash: 'h-clock' });
+        assert.equal(nextStateCheckAt(started, START - 5_000), START - 2_000);
+        assert.equal(nextStateCheckAt(started, START), START + CHECK_AFTER_MS);
+        assert.deepEqual(started.round.puzzleReveal, hidden.round.puzzleReveal, 'a clock push never touches the puzzle');
+        // ... nor the held hash: after the reveal the heartbeat names the clock's own one - another than the held one
+        assert.equal(started.round.stateHash, 'h-held');
+        assert.equal(needsStateFetch(started, { stateHash: 'h-clock', settingsHash: 's', roundId: ROUND }), true);
+        // A puzzle shown: its hash carries the shown puzzle, so a push keeps it too - a swapped puzzle still reaches the phone
+        const shown = adoptRoundClock(state({ round: { stateHash: 'h-shown', puzzle: { name: 'Sunset', brand: null, pieces: 500, imageUrl: null }, puzzleReveal: null } }), { roundId: ROUND, status: 'running', startedAtMs: START, stoppedAtMs: null, minutesLimit: 60, asOfMs: START, stateHash: 'h-clock' });
+        assert.equal(shown.round.stateHash, 'h-shown');
+        assert.equal(needsStateFetch(shown, { stateHash: 'h-swapped', settingsHash: 's', roundId: ROUND }), true);
+        // Nothing shown, nothing held back: the push's hash is taken, as always
+        const plain = adoptRoundClock(state({ round: { stateHash: 'h-old', puzzle: null, puzzleReveal: null } }), { roundId: ROUND, status: 'running', startedAtMs: START, stoppedAtMs: null, minutesLimit: 60, asOfMs: START, stateHash: 'h-clock' });
+        assert.equal(plain.round.stateHash, 'h-clock');
+
+        // A round that ended checks nothing more for its puzzle
+        const ended = state({ startedAtMs: START, stoppedAtMs: START + MINUTE, round: { puzzle: null, puzzleReveal: { held: 'name', atMs: START + 5 * MINUTE, atGo: false } } });
+        assert.equal(nextStateCheckAt(ended, START + 2 * MINUTE), null);
     },
 };
 

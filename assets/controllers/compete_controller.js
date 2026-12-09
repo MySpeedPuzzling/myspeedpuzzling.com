@@ -9,10 +9,12 @@ import {
     formatClock,
     needsStateFetch,
     nextStateCheckAt,
+    PUZZLE_MESSAGE,
     readClock,
     resultSeconds,
     SETTINGS_MESSAGE,
 } from '../online/round_state.js';
+import { puzzleCard } from '../online/round_puzzle.js';
 import { createBeforeUnloadHandler, openEventOutbox, uuidv7 } from '../online/event_outbox.js';
 import { openMediaOutbox } from '../online/media_outbox.js';
 import { BURST_CONTENT_TYPE, createFrameBuffer } from '../online/frame_buffer.js';
@@ -88,8 +90,9 @@ import { chooseTranslation } from '../translation_choice.js';
  * - state: the first one from the page, then the round's Mercure stream (official_results_events.js) and fetches - on
  *   (re)connect, on return, 2 s before / 1 s after the start, whenever a heartbeat's hashes (the round clock's, the
  *   online timing settings') or round differ, and within a second of the organiser saving the settings (the
- *   `online.settings` push - round_state.js needsStateFetch()); the newest wins by asOfMs (round_state.js adoptState /
- *   adoptRoundClock). New settings apply as the state changes: live video, see each other and the studio at once
+ *   `online.settings` push - round_state.js needsStateFetch()) and of a reveal of the round's puzzle (the
+ *   `online.puzzle` push, a state check at the known reveal moment - the puzzle at GO, round_puzzle.js); the newest
+ *   wins by asOfMs (round_state.js adoptState / adoptRoundClock). New settings apply as the state changes: live video, see each other and the studio at once
  *   (compete_video_page.js plans by the state), time's up asks by the newest measure, finish detection switches between
  *   `shadow` and `on` before GO (the organiser can't change it after) and `off` stops the detector - a page without the
  *   detection parts offers a reload instead (compete_detection_basics.js reloadForDetection());
@@ -795,9 +798,10 @@ export default class extends Controller {
             return;
         }
 
-        // Not a clock: the organiser saved the online timing settings - fetched when they differ from the ones held
+        // Not a clock: the organiser saved the online timing settings - fetched when they differ from the ones held; the
+        // round's puzzle came out (or a reveal setting changed) - fetched, the push carries no puzzle
         if (typeof data?.type === 'string') {
-            if (data.type === SETTINGS_MESSAGE && needsStateFetch(this.state, data)) {
+            if ((data.type === SETTINGS_MESSAGE || data.type === PUZZLE_MESSAGE) && needsStateFetch(this.state, data)) {
                 this.refreshSoon(SETTINGS_REFRESH_JITTER_MS);
             }
 
@@ -1831,6 +1835,7 @@ export default class extends Controller {
             this.setData('go', view.startedAtMs !== null && digit === 0 ? '1' : '0');
         }
 
+        this.paintPuzzle(view);
         this.paintFinish(screen, view, serverNow);
         this.paintBanners(screen, view);
         this.paintStatus();
@@ -2067,6 +2072,82 @@ export default class extends Controller {
         this.setShown('connectLine', line !== '');
         this.setShown('signIn', status === 'anonymous');
         this.setShown('thisIsMe', this.preview && Boolean(this.connectValue?.url));
+    }
+
+    /**
+     * The puzzle at GO (join-link.md §3.5, templates/compete/_round_puzzle.html.twig): the card on the waiting screen,
+     * the row above the clock while it runs - from the state only (round_puzzle.js puzzleCard()), texts as text.
+     */
+    paintPuzzle(view) {
+        const card = puzzleCard(this.state);
+        const shown = card.kind !== 'none';
+
+        this.setData('puzzle', shown ? '1' : '0');
+        this.setShown('puzzle', shown);
+
+        if (!shown) {
+            return;
+        }
+
+        const secret = card.kind === 'secret';
+        const reveal = card.reveal;
+        let when = '';
+
+        if (reveal !== null) {
+            const atGo = reveal.when === 'go' || (reveal.when === 'at' && reveal.atMs === view.startedAtMs);
+            const time = reveal.atMs !== null ? this.revealTime(reveal.atMs) : '';
+
+            if (secret) {
+                when = atGo ? this.t('puzzle_reveal_go') : (reveal.when === 'at' ? this.t('puzzle_reveal_at', { time }) : this.t('puzzle_reveal_later'));
+            } else {
+                when = atGo ? this.t('puzzle_picture_go') : (reveal.when === 'at' ? this.t('puzzle_picture_at', { time }) : this.t('puzzle_picture_later'));
+            }
+        }
+
+        const image = secret ? null : card.imageUrl;
+
+        this.setShown('puzzleSecret', secret || card.pictureHeld);
+        this.setShown('puzzlePicture', image !== null);
+        this.setPuzzleImage(image);
+
+        if (secret) {
+            this.setField('puzzleName', this.t('puzzle_secret'));
+            this.setField('puzzleMeta', when);
+
+            return;
+        }
+
+        const meta = [card.brand, card.pieces !== null ? this.t('puzzle_pieces', { count: card.pieces }) : null, when]
+            .filter((part) => typeof part === 'string' && part !== '');
+
+        this.setField('puzzleName', card.name);
+        this.setField('puzzleMeta', meta.join(' · '));
+    }
+
+    setPuzzleImage(url) {
+        if (this.painted.get('puzzleImage') === url) {
+            return;
+        }
+
+        this.painted.set('puzzleImage', url);
+
+        for (const image of this.element.querySelectorAll('[data-compete-puzzle-image]')) {
+            if (url === null) {
+                image.removeAttribute('src');
+                image.hidden = true;
+            } else {
+                image.src = url;
+                image.hidden = false;
+            }
+        }
+    }
+
+    revealTime(atMs) {
+        try {
+            return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(atMs));
+        } catch (e) {
+            return '';
+        }
     }
 
     setField(name, text) {

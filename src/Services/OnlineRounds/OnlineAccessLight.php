@@ -68,6 +68,7 @@ final readonly class OnlineAccessLight
         private CompetitionRoundRepository $competitionRoundRepository,
         private OnlineRoundRepository $onlineRoundRepository,
         private ClockInterface $clock,
+        private OnlineRoundPuzzle $onlineRoundPuzzle,
     ) {
     }
 
@@ -217,14 +218,14 @@ final readonly class OnlineAccessLight
     {
         return function (ItemInterface $item) use ($roundId): array {
             $item->expiresAfter(self::ROUND_HASH_TTL_SECONDS);
-            // One statement: the online round with its round
+            // One statement: the online round with its round - and one for its puzzle as the public sees it (hashes())
             $onlineRound = $this->onlineRoundRepository->ofRound($roundId);
 
             if ($onlineRound !== null) {
-                return self::hashes($onlineRound->round, $onlineRound, $this->clock->now());
+                return $this->hashes($onlineRound->round, $onlineRound, $this->clock->now());
             }
 
-            return self::hashes($this->competitionRoundRepository->get($roundId), null, $this->clock->now());
+            return $this->hashes($this->competitionRoundRepository->get($roundId), null, $this->clock->now());
         };
     }
 
@@ -245,11 +246,15 @@ final readonly class OnlineAccessLight
     /**
      * @return array{stateHash: string, settingsHash: null|string}
      */
-    private static function hashes(CompetitionRound $round, null|OnlineRound $onlineRound, DateTimeImmutable $now): array
+    private function hashes(CompetitionRound $round, null|OnlineRound $onlineRound, DateTimeImmutable $now): array
     {
+        $clockHash = RoundClock::fromRound($round, $now)->stateHash();
+
         return [
-            // Of the stored values only - the moment does not change it (RoundClock::stateHash())
-            'stateHash' => RoundClock::fromRound($round, $now)->stateHash(),
+            // Of the stored values only - the moment does not change it (RoundClock::stateHash()) - but for a puzzle a
+            // reveal still keeps back: the same hash as the participant state's (OnlineRoundPuzzleNow::stateHash(), one
+            // statement), so it turns over at the reveal and every phone fetches its state (join-link.md §3.5)
+            'stateHash' => $onlineRound === null ? $clockHash : $this->onlineRoundPuzzle->forRound($round->id->toString(), $now)->stateHash($clockHash),
             'settingsHash' => $onlineRound === null ? null : OnlineParticipantSettings::of($onlineRound)->hash(),
         ];
     }
@@ -275,10 +280,10 @@ final readonly class OnlineAccessLight
                 $round = $access->round;
                 $onlineRound = $access->onlineRound;
                 $now = $this->clock->now();
-                $this->cache->get(self::roundHashKey($round->id->toString()), static function (ItemInterface $item) use ($round, $onlineRound, $now): array {
+                $this->cache->get(self::roundHashKey($round->id->toString()), function (ItemInterface $item) use ($round, $onlineRound, $now): array {
                     $item->expiresAfter(self::ROUND_HASH_TTL_SECONDS);
 
-                    return self::hashes($round, $onlineRound, $now);
+                    return $this->hashes($round, $onlineRound, $now);
                 });
             }
 

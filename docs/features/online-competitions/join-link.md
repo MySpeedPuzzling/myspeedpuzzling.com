@@ -288,3 +288,54 @@ scenarios "the simple timer: …" / "automatic confirmation: …" in `tests/onli
   earlier round, the automatic confirmation of a pair, a dissolved pair, privacy of a private
   teammate in the state and live.json, links per person with team labels + CSV), `HtmlEscapingCanaryTest`
   (`testOnlineTeamAndMemberNames`). The characterisation tests are unchanged.
+
+## As built: Stream D (the puzzle at GO)
+
+- **State:** `round.puzzle` = `{name, brand, pieces, imageUrl}` | null and `round.puzzleReveal` =
+  `{held: name|image, atMs, atGo}` | null, both from `OnlineRoundPuzzle` (`src/Services/OnlineRounds/`) - one
+  `RoundPuzzlesVisibleNow` statement, so hide entirely / picture only, the puzzle's own embargo and unboxed pictures follow
+  the public rule. `puzzle` only with exactly one round puzzle the public sees by name; `imageUrl` only once the picture
+  is out, through the images proxy (`ImageThumbnailTwigExtension`, preset `puzzle_medium`). `puzzleReveal` carries
+  nothing of the puzzle: what is still held back, the next moment (`atMs`, null for a manual reveal or a stopwatch reveal
+  before its start - also the far-future stand-in `HIDDEN_UNTIL_REVEALED` of a puzzle created for the round is no
+  moment) and `atGo` (the moment is the start, or a stopwatch reveal before any start - a start without "Reveal the
+  puzzles" reveals nothing, so no "at GO" once started). `piecesTotal` unchanged. Both keys sit
+  in `round` - the top-level key set is pinned (`ApiStateControllerTest`); `OnlineRoundStateTest`'s whole-state
+  assertion gained the two keys.
+- **Hash:** `OnlineRoundPuzzleNow::stateHash()` = the round clock's own hash while the page shows no puzzle and nothing
+  is held back (several puzzles, none), else `sha1([clockHash, 'puzzle', held, shown?])` - `shown` = the shown puzzle's
+  name, brand, pieces and image URL (all public at that moment; a held name has nothing shown to fold), so a reveal, a
+  "hide entirely" → "picture only" switch and a swapped / added / removed puzzle or an unboxed round's picture out on
+  publishing all change it and open phones refetch (security review of the first version: a swap stayed on the old
+  puzzle until a reload). `RoundClock::stateHash()` is untouched
+  (stopwatch payloads, time proposals). The heartbeat's cached round hashes (`OnlineAccessLight::hashes()`) use the same
+  helper for online rounds - a link looked up anew costs one statement more (5, `ApiHeartbeatControllerTest`); a cached
+  heartbeat still costs none.
+- **Refetch at the reveal:** (1) `OfficialResultsLiveUpdates::puzzlesRevealed()` (every reveal write: stopwatch start
+  with the tick, Reveal now, reveal settings, arranging, publishing unboxed results) calls
+  `OnlineRoundPuzzleLiveUpdates`: online rounds only - forget the round's cached hashes, then a public
+  `{type: "online.puzzle", roundId}` on the stopwatch topic (no puzzle, no `asOfMs`; other pages of the topic need
+  `status` and let it pass); the page refetches within a second (`round_state.js` `PUZZLE_MESSAGE`,
+  `needsStateFetch()`). (2) A known moment without a write (scheduled, automatic, a stopwatch reveal at a countdown's
+  end): `nextStateCheckAt()` checks 1 s after `puzzleReveal.atMs`. (3) A missed push: the heartbeat's hash - a
+  stopwatch push keeps the state's hash while `puzzle` or `puzzleReveal` is set (`adoptRoundClock()`), else the push's
+  clock hash would hide a reveal or a swap from the heartbeat; the cost is one state fetch after each clock push in such
+  a round (spread over the phones' heartbeats; at the start the page fetches anyway).
+- **Page:** `templates/compete/_round_puzzle.html.twig` (rendered empty, filled by `paintPuzzle()` from
+  `assets/online/round_puzzle.js` `puzzleCard()` as text; only an http(s) or site-path picture URL is loaded) - a card at
+  the top of the waiting screen, a one-line row above the clock while running. Hidden: a hatched lock tile, "Secret
+  puzzle", "Revealed at GO" / "Revealed at 14:05" / "Revealed by the organiser"; picture only: the name, brand · pieces ·
+  "Picture at GO". The picture box has a fixed size, so the reveal moves nothing; with the row shown
+  (`data-puzzle="1"`) the running screen tightens its gaps, and upright on a phone the camera preview (24vh), the clock
+  and the Finished button (max(7.5rem, 21vh)) give back the row's height - checked at 360 × 640 with the camera and a
+  banner: Finished whole, 24 px above the bottom. No camera-mode dependency (works with or without the
+  camera box). Styles only in the `compete` entry; the card has the soft card shadow (a border in dark mode).
+- **Texts (English only, `compete.puzzle.*`):** `secret`, `reveal_go`, `reveal_at`, `reveal_later`, `picture_go`,
+  `picture_at`, `picture_later`, `pieces` - JS keys `puzzle_*` in `_texts.html.twig`.
+- **Pairs and teams (stream B):** the card is the round's, so every member's link shows the same one, and a secret one
+  stays out of every member's state and page (`PairsAndTeams/OnlineTeamPuzzleAtGoTest`). The simple timer (stream A)
+  has no camera box, so the running screen has more room. Both modes were checked at 360 × 640.
+- **Tests:** `OnlinePuzzleAtGoTest` (public puzzle + clock hash, several puzzles, hide entirely / picture only until the
+  stopwatch start, scheduled without a write, manual + the push, no push without online timing, a round's own secret
+  puzzle with its stand-in hide dates, a start without the tick - state, page and heartbeat), `SecretPuzzleRoutesTest::testAnOnlineParticipantsStateNeverCarriesTheSecretBeforeTheReveal` (both hide
+  modes), two scenarios in `tests/online-compete-harness.mjs` (the card, the refetch: push, hash, moment).

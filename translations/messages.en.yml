@@ -11070,6 +11070,15 @@ compete:
         wake_tap: "Tap here once - so you hear the start and the screen stays on"
         wake_tap_running: "Tap here once - so you hear time's up and the screen stays on"
         keep_open: "Keep this page open and in front of you until the end."
+    puzzle:
+        secret: "Secret puzzle"
+        reveal_go: "Revealed at GO"
+        reveal_at: "Revealed at %time%"
+        reveal_later: "Revealed by the organiser"
+        picture_go: "Picture at GO"
+        picture_at: "Picture at %time%"
+        picture_later: "Picture revealed by the organiser"
+        pieces: "%count% pieces"
     finish:
         button: "Finished"
         button_hint: "Tap the moment your puzzle is complete."

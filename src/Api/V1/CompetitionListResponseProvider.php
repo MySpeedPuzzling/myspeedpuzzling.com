@@ -46,6 +46,7 @@ final readonly class CompetitionListResponseProvider implements ProviderInterfac
                 logo: $event->logo,
                 location: $event->location,
                 countryCode: $event->locationCountryCode?->name,
+                state: $event->locationState?->value,
                 isOnline: $event->isOnline,
                 dateFrom: $event->dateFrom?->format('c'),
                 dateTo: $event->dateTo?->format('c'),

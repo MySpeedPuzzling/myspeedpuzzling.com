@@ -25,7 +25,7 @@ filter by state, not just country. v1 is US only, built so other countries' subd
 |---|---|
 | Edit profile + onboarding `finish_profile` (both `EditProfileFormType`) | the "State" select under Country, shown while Country = United States |
 | Event wizard basics, past event, series basics; edit event; edit series | the "State" select under Country, shown while Country = United States |
-| Internal API create/update competition and series | optional `state` (`"WI"` or `"US-WI"`); an update without the key keeps the stored state |
+| Internal API create/update competition and series | optional `locationState` (`"WI"` or `"US-WI"`, answered as `"US-WI"`); an update without the key keeps the stored state |
 
 The select is a plain `<select>` (native picker on iOS and Android, no TomSelect for 51 short options). A small Stimulus
 controller (`us_state_field_controller.js`) shows it while the country select says `us`; the server renders it visible

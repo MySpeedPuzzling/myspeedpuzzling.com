@@ -117,6 +117,7 @@ final class UpdateSeriesController extends AbstractController
                 isOnline: $data->isOnline === true,
                 location: $data->location,
                 locationCountryCode: $data->locationCountryCode,
+                subdivisionCode: $data->subdivisionCode,
                 logo: null,
                 maintainerIds: $maintainerIds ?? $data->maintainers,
                 eligibility: $data->eligibility,

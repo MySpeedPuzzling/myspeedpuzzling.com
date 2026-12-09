@@ -83,6 +83,7 @@ final class EditCompetitionSeriesHandlerTest extends KernelTestCase
             isOnline: $series->isOnline,
             location: $series->location,
             locationCountryCode: $series->locationCountryCode,
+            subdivisionCode: null,
             logo: null,
             maintainerIds: [],
             eligibility: $eligibility,

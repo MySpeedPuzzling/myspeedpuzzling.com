@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\ImageOptimizer;
 use SpeedPuzzling\Web\Services\Organizations\CompetitionSubmittedMailer;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationApprovalPolicy;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * A one-time event waits for an admin's approval - unless it is created under an approved organization by its team
@@ -126,6 +127,7 @@ readonly final class AddCompetitionHandler
             $competition->markSubmitted($now);
         }
 
+        $competition->changeLocationSubdivision(UsState::fromCode($message->subdivisionCode));
         $this->entityManager->persist($competition);
         $this->entityManager->flush();
 

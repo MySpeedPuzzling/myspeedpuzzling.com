@@ -76,6 +76,7 @@ final readonly class CompetitionDetailResponseProvider implements ProviderInterf
             description: $competition->description,
             location: $competition->location,
             countryCode: $competition->locationCountryCode?->name,
+            state: $competition->locationState?->value,
             isOnline: $competition->isOnline,
             dateFrom: $competition->dateFrom?->format('c'),
             dateTo: $competition->dateTo?->format('c'),

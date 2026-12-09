@@ -137,6 +137,7 @@ final class EditCompetitionSeriesController extends AbstractController
                         isOnline: $data->isOnline === true,
                         location: $data->isOnline === true ? null : $data->location,
                         locationCountryCode: $data->locationCountryCode,
+                        subdivisionCode: $data->subdivisionCode,
                         logo: $data->logo,
                         maintainerIds: $data->maintainers,
                         eligibility: $data->eligibility,

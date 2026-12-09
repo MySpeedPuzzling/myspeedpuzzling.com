@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Results\League\LeagueLink;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventTypes;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * @phpstan-type CompetitionEventDatabaseRow array{
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Value\EventTypes;
  *     shortcut: null|string,
  *     location: null|string,
  *     location_country_code: null|string,
+ *     location_subdivision_code?: null|string,
  *     date_from: null|string,
  *     date_to: null|string,
  *     logo: null|string,
@@ -130,6 +132,8 @@ readonly final class CompetitionEvent
         // Something to show on its Photos page (docs/features/galleries.md §5.1, E1: a shared finish photo) - only
         // GetCompetitionEvents::byId(withPhotos: true) reads it, so only the event and edition pages pay for it
         public bool $hasPhotos = false,
+        // The venue's US state (docs/features/us-states.md) - only with the US as the country
+        public null|UsState $locationState = null,
     ) {
         $this->link = $this->appendUtm($link);
         // While the event manages registration on MySpeedPuzzling the external link stays saved but is not shown -
@@ -190,6 +194,7 @@ readonly final class CompetitionEvent
             competitorPages: self::parseBool($row['competitor_pages'] ?? false),
             leagues: LeagueLink::listFromJson($row['public_leagues'] ?? null),
             hasPhotos: self::parseBool($row['has_photos'] ?? false),
+            locationState: UsState::forCountry($row['location_country_code'], $row['location_subdivision_code'] ?? null),
         );
     }
 

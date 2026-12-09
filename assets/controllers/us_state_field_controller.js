@@ -16,7 +16,10 @@ export default class extends Controller {
             return;
         }
 
-        const isUs = String(this.countryTarget.value || '').toLowerCase() === 'us';
+        // The event forms' option values are indexes - every country option carries its code (`data-country-code`)
+        const option = this.countryTarget.selectedOptions?.[0];
+        const code = option?.dataset.countryCode ?? this.countryTarget.value ?? '';
+        const isUs = String(code).toLowerCase() === 'us';
 
         if (this.stateTarget.hidden === isUs) {
             this.stateTarget.hidden = !isUs;

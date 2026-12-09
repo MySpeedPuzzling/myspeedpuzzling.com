@@ -38,8 +38,9 @@
                 <div data-organizer-form-target="part" data-show-field="isOnline" data-show-values="0">
                     {{ form_row(form.location, {help: 'event_wizard_series.basics.location_help'}) }}
                 </div>
-                <div data-controller="country-autocomplete">
+                <div data-controller="country-autocomplete us-state-field" data-action="change->us-state-field#toggle">
                     {{ form_row(form.locationCountryCode, {help: 'event_wizard_series.basics.country_help'}) }}
+                    {{ include('_us_state_row.html.twig', {field: form.subdivisionCode, country: form.locationCountryCode.vars.data}) }}
                 </div>
 
                 {#- Rarely needed when an event is created - closed unless something in it was refused -#}

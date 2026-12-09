@@ -80,6 +80,7 @@ final class CreateSeriesController extends AbstractController
             isOnline: $data->isOnline === true,
             location: $data->location,
             locationCountryCode: $data->locationCountryCode,
+            subdivisionCode: $data->subdivisionCode,
             logo: null,
             maintainerIds: $maintainerIds ?? [],
             slug: $slug,

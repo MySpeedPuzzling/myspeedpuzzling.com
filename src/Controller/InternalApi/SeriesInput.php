@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Entity\CompetitionSeries;
 use SpeedPuzzling\Web\FormData\CompetitionFormData;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * The series fields of a create / update body, applied onto the web form's data object of "Add event" with "Recurring"
@@ -25,6 +26,7 @@ final class SeriesInput
         'isOnline',
         'location',
         'locationCountryCode',
+        'locationState',
         'eligibility',
         'schedule',
         'eventTypes',
@@ -41,6 +43,7 @@ final class SeriesInput
             link: $series->link,
             location: $series->location,
             locationCountryCode: $series->locationCountryCode,
+            subdivisionCode: $series->locationState()?->value,
             isOnline: $series->isOnline,
             isRecurring: true,
             eligibility: $series->eligibility,
@@ -107,6 +110,19 @@ final class SeriesInput
             }
 
             $data->locationCountryCode = $country?->name;
+        }
+
+        // The US state (docs/features/us-states.md): "WI" or "US-WI", kept only with the US as the country; without
+        // the key an update keeps the stored state
+        if ($input->has('locationState')) {
+            $stateCode = $input->string('locationState');
+            $state = UsState::fromCode($stateCode);
+
+            if ($stateCode !== null && $state === null) {
+                $input->addError('locationState', 'must be a US state code, e.g. "WI" or "US-WI".');
+            }
+
+            $data->subdivisionCode = $state?->value;
         }
 
         if ($input->has('isOnline')) {

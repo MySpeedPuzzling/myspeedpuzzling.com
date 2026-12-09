@@ -160,6 +160,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
                         isOnline: $isOnline,
                         location: $isOnline ? null : $data->location,
                         locationCountryCode: $data->locationCountryCode,
+                        subdivisionCode: $data->subdivisionCode,
                         logo: $data->logo,
                         maintainerIds: $data->maintainers,
                         eligibility: $data->eligibility,
@@ -214,6 +215,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
             location: $isOnline ? null : $data->location,
             // Kept for an online series too - it sets the zone of the dates' rounds
             locationCountryCode: $data->locationCountryCode,
+            subdivisionCode: $data->subdivisionCode,
             logo: $data->logo,
             maintainerIds: $data->maintainers,
             organizationId: $data->organizationId,

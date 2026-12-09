@@ -124,6 +124,7 @@ final class EditProfileFormType extends AbstractType
             'choice_label' => static fn (string $code): string => CountryCode::fromCode($code)?->localizedName($locale) ?? $code,
             'choice_attr' => static fn (string $code): array => [
                 'data-flag' => $code,
+                'data-country-code' => $code,
                 'data-alias' => CountryCode::fromCode($code)->value ?? '',
             ],
             'choice_translation_domain' => false,

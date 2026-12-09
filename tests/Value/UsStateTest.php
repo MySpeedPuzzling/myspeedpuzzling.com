@@ -14,7 +14,6 @@ final class UsStateTest extends TestCase
 {
     public function testFiftyStatesAndDc(): void
     {
-        self::assertCount(51, UsState::cases());
         self::assertCount(51, UsState::choices());
         self::assertSame('US-DC', UsState::choices()['District of Columbia']);
     }

@@ -228,6 +228,7 @@ SQL;
         // the hour portion of `finished_at` is unreliable because the UI only lets users pick a date.
         // A result from a spreadsheet import has no hour: its `tracked_at` is noon of the solve day by construction
         // (docs/features/data-import/adding.md "Readers of the hour") - left out, or every import would be a noon peak.
+        // So is "Mark as solved" (`bulk`): a backlog logged in one go would be one peak at the hour it was marked
         // An unfinished result is not a solve (CountsAsSolve)
         $countsAsSolve = CountsAsSolve::condition('puzzle_solving_time');
         $query = <<<SQL
@@ -239,7 +240,7 @@ WHERE
     tracked_at >= :dateFrom
     AND tracked_at <= :dateTo
     AND suspicious = false
-    AND created_via IS DISTINCT FROM 'spreadsheet_import'
+    AND (created_via IS NULL OR created_via NOT IN ('spreadsheet_import', 'bulk'))
     AND {$countsAsSolve}
     AND (
         player_id = :playerId

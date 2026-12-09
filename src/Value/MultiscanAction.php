@@ -17,6 +17,8 @@ enum MultiscanAction: string
     case Lend = 'lend';
     case Borrow = 'borrow';
     case Return = 'return';
+    // A relax result each, one shared optional date (docs/features/collections/bulk-actions.md "Mark as solved")
+    case MarkSolved = 'mark_solved';
 
     public function needsPerson(): bool
     {
@@ -38,10 +40,16 @@ enum MultiscanAction: string
         return $this === self::RemoveFromCollection;
     }
 
-    /** The bar's second row: what the action goes to or comes from */
+    /** The shared "When?" of Mark as solved - optional: empty = no date */
+    public function needsSolveDate(): bool
+    {
+        return $this === self::MarkSolved;
+    }
+
+    /** The bar's second row: what the action goes to or comes from, or when it happened */
     public function needsTarget(): bool
     {
-        return $this->needsTargetCollection() || $this->needsSourceCollection() || $this->needsPerson();
+        return $this->needsTargetCollection() || $this->needsSourceCollection() || $this->needsPerson() || $this->needsSolveDate();
     }
 
     public function icon(): string
@@ -54,6 +62,7 @@ enum MultiscanAction: string
             self::Lend => 'bi-box-arrow-up-right',
             self::Borrow => 'bi-box-arrow-in-down-left',
             self::Return => 'bi-box-arrow-in-left',
+            self::MarkSolved => 'bi-check2-circle',
         };
     }
 }

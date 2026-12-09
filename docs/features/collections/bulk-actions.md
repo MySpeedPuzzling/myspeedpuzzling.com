@@ -131,3 +131,66 @@ How it works:
   list page without the modal frame.
 
 Tests: `tests/MessageHandler/SelectedListPuzzlesHandlersTest.php`, `tests/Controller/SelectedListPuzzlesControllerTest.php`.
+
+## Mark as solved (2026-12-09)
+
+Asked by a puzzler doing an inventory: "I'm trying to update my backlog of puzzles I completed before joining the
+platform. Having to go through them one by one to mark them as solved/relax is super tedious." Her backlog is already
+in her library, often scanned in with multiscan.
+
+Jan's calls:
+- **Where:** "Mark as solved…" on the selection bar of the player's own collection pages (behind ⋯ on every screen,
+  like Set a field…) and of the unsolved page (second, after Add to collection…), plus the multiscan action "Mark as
+  solved" (docs/features/multiscan/README.md §4). Members only, like the bars and multiscan.
+- **One optional "When?"** for the whole batch: a day, a month or only a year, stored the way the data import stores a
+  date it knows only so exactly (docs/features/data-import/date-precision.md): `finished_at` = the first day of the
+  period at midnight + `PuzzleSolvingTime::solveDayKnownOnlyTo()`. So a backlog with a month or year never makes a
+  streak, a calendar day, a weekday, "this week" or today's community numbers. Left empty = no date (`finished_at`
+  null) - like a relax result typed without one today, which the readers that need a day take as the day it was
+  logged (`COALESCE(finished_at, tracked_at)`): an undated backlog does count as solved today for streaks, the
+  calendar and the statistics. Not in the future (the player's today, in their time zone).
+- **Quiet:** the results are `created_via = bulk` (`SolvingTimeSource::Bulk`, a string column - no migration) and
+  `NotifyWhenPuzzleSolved` returns early for them: no bell row, no push. They count everywhere else: statistics, XP,
+  achievements, "solved" on cards and filters, the wishlist lets them go (`RemoveFromWishListWhenPuzzleSolved`). Like a
+  spreadsheet import they are no solve moment, so the readers of the hour (Night Owl, the hour-of-day chart) leave
+  them out, and like an import they are history, not today's puzzling: the community's last 24 hours
+  (`GetCommunityPulse` - the Community page's "today" and the native widget) leaves them out, dated or not. They do
+  show in the recent-activity feeds (the Hub, a player's favourites) like any relax result.
+- The collection route marks whatever puzzle ids are posted, not only that collection's items - harmless (a player
+  may add a result of any puzzle), and the bar only ever posts the page's cards.
+
+How it works:
+- `MarkPuzzlesSolved` (player, puzzle ids, `null|SolveDate`) → `MarkPuzzlesSolvedHandler`, answering a
+  `SelectedPuzzlesOutcome` (changed = marked, alreadyThere = already solved). Like the multiscan batch handlers it
+  validates everything before the first write - the player, every puzzle, secret puzzles (`assertWritableBy()`:
+  refused from anybody before their reveal), the cap - then calls `AddPuzzleTrackingHandler::__invoke()` (the add
+  form's own relax handler, untouched) per puzzle inside its one transaction, all-or-nothing. A month or year is set
+  right after each result is created: `PuzzleSolvingTimeRepository::findById()` is `EntityManager::find()`, which
+  hands out the persisted entity, flushed or not.
+- **Already solved** = any finished result, solo or in a pair/team (`UserPuzzleStatuses::isSolved()`, read fresh in the
+  handler): skipped quietly, counted ("N were already solved") - never a second result.
+- **Cap:** `MarkPuzzlesSolved::MAX_PUZZLES` = 100 results per submission, counted after the solved ones are left out
+  ("Select all" on a mostly solved collection is fine); more → `TooManyPuzzlesToMarkSolved`, and the modal says so up
+  front ("you can mark at most 100 at once") without a submit. Measured: 100 results with a month date in 1.8 s in the
+  handler test (`MarkPuzzlesSolvedHandlerTest::testAFullBatchOfAHundred`, worktree runner, 4 CPUs, 2026-12-09) - each
+  goes through the single handler (an advisory lock, a player lookup, an insert, 2 async dispatches for badges/XP).
+- **"When?"** = `Value\SolveDate::fromParts(year, month, day, today)`: year empty = no date; a month without a year or
+  a day without a month is `invalid`, so is a day that does not exist and a year before 1950; after the player's
+  today is `future` (`InvalidSolveDate`). Three plain selects (`puzzle_selection/_solve_date_fields.html.twig`: year
+  from this year down to 1950, month names from ICU, day 1-31) - the platform's own picker on phones, never
+  `<input type="month">` (no picker in desktop Safari / Firefox).
+- **Selection bars:** `MarkSelectedPuzzlesSolvedController` (`collection_selected_mark_solved`) and
+  `MarkSelectedListPuzzlesSolvedController` (`puzzle_list_selected_mark_solved`, unsolved only) share
+  `Services\MarkSelectedPuzzlesSolved` (secret puzzles left out up front and counted, `MarkSolvedSelection`) and the
+  modal `puzzle_selection/mark_solved_modal.html.twig` (explicit `action`). The bar's post opens it; its own submit
+  (`confirm`) marks. 403 for non-members, 404 for another player's collection, **422 for a refused date** (the modal
+  again with the date as typed and why - nothing written). Done: the modal closes and the page loads again
+  (`<turbo-stream action="refresh">` + flash - the cards' solved state and the unsolved list change); without the
+  modal frame a redirect with the flash.
+- **Multiscan:** `MultiscanAction::MarkSolved`, reason `already_solved` (an "already done" reason), LiveProps
+  `solvedYear` / `solvedMonth` / `solvedDay` in the bar's second row (README §4).
+
+Tests: `tests/MessageHandler/MarkPuzzlesSolvedHandlerTest.php`, `tests/Controller/MarkSelectedPuzzlesSolvedControllerTest.php`,
+`tests/Value/SolveDateTest.php`, `tests/Component/MultiscanTrayTest.php` (Mark as solved), `SecretPuzzleWritesTest`
+(`mark_solved`); `MarkPuzzlesSolvedHandlerTest::testABacklogIsNoNightOwlNoHourOfTheDayAndNotTodaysCommunityPuzzling`
+pins the three exclusions.

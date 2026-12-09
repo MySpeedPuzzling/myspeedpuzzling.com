@@ -1,0 +1,27 @@
+{#
+    The one "When?" of "Mark as solved" (docs/features/collections/bulk-actions.md "Mark as solved"): a year, then
+    optionally its month, then optionally the day - plain selects, the platform's own picker on phones (no
+    <input type="month">: desktop Safari and Firefox have no picker for it). Empty year = no date.
+    Expects `year`, `month`, `day` (the values as typed) and `id_prefix`.
+#}
+{% set this_year = now()|date('Y') %}
+<div class="d-flex gap-2 mark-solved-when" role="group" aria-labelledby="{{ id_prefix }}-label">
+    <select name="when_year" id="{{ id_prefix }}-year" class="form-select" aria-label="{{ 'mark_solved.when.year'|trans }}">
+        <option value="">{{ 'mark_solved.when.no_date'|trans }}</option>
+        {% for y in this_year..constant('SpeedPuzzling\\Web\\Value\\SolveDate::EARLIEST_YEAR') %}
+            <option value="{{ y }}" {% if year == y ~ '' %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+    </select>
+    <select name="when_month" id="{{ id_prefix }}-month" class="form-select" aria-label="{{ 'mark_solved.when.month'|trans }}">
+        <option value="">{{ 'mark_solved.when.month'|trans }}</option>
+        {% for m in 1..12 %}
+            <option value="{{ m }}" {% if month != '' and month|number_format == m %}selected{% endif %}>{{ ('2000-' ~ '%02d'|format(m) ~ '-15')|format_date(pattern: 'LLLL') }}</option>
+        {% endfor %}
+    </select>
+    <select name="when_day" id="{{ id_prefix }}-day" class="form-select" aria-label="{{ 'mark_solved.when.day'|trans }}" style="max-width: 6.5rem;">
+        <option value="">{{ 'mark_solved.when.day'|trans }}</option>
+        {% for d in 1..31 %}
+            <option value="{{ d }}" {% if day != '' and day|number_format == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+    </select>
+</div>

@@ -2554,11 +2554,11 @@ competition_referees:
         "short": "Autant que vous voulez"
       "multiscan":
         "title": "Scan multiple"
-        "text": "Scannez une pile de boîtes et ajoutez, déplacez ou prêtez-les toutes d'un coup."
+        "text": "Scannez une pile de boîtes et ajoutez, déplacez, prêtez-les ou marquez-les comme résolues toutes d'un coup."
         "short": "Ajoutez une pile de boîtes"
       "collection_tools":
         "title": "Beaucoup de puzzles d'un coup"
-        "text": "Cochez des puzzles sur la page de votre collection pour remplir l'un de vos propres champs sur tous à la fois - une étagère, un prix - ou pour leur imprimer des étiquettes d'étagère avec un code QR."
+        "text": "Cochez des puzzles sur la page de votre collection pour les marquer comme résolus avec une seule date, remplir l'un de vos propres champs sur tous à la fois - une étagère, un prix - ou leur imprimer des étiquettes d'étagère avec un code QR."
       "search_scanner":
         "title": "Scanner depuis la recherche"
         "text": "Trouvez n'importe quel puzzle en pointant l'appareil photo vers son code-barres, dans la recherche et dans la base de données de puzzles."
@@ -7865,6 +7865,7 @@ multiscan:
         same_collection: "choisissez une autre collection de destination"
         not_in_any_collection: "dans aucune de tes collections"
         pick_source: "choisis la collection qu’il quitte"
+        already_solved: "déjà résolu"
     row:
         not_this: "Pas celui-ci ?"
         none_of_these: "Aucun de ceux-ci : trouver le bon puzzle"
@@ -7884,6 +7885,7 @@ multiscan:
         return_mixed: "Retourné / à rendre"
         move_to_collection: "Déplacer vers…"
         remove_from_collection: "Retirer de…"
+        mark_solved: "Marquer comme résolus"
     bar:
         move_target_required: "Choisis où les déplacer"
         suggested: "Suggéré"
@@ -7893,6 +7895,7 @@ multiscan:
         from: "de"
         add_note: "Ajouter une note"
         nothing: "Rien à faire : %reason%"
+        when: "quand"
     action_menu:
         add_to_library: "Ajouter à une collection"
         move_to_collection: "Déplacer vers une autre collection"
@@ -7903,6 +7906,7 @@ multiscan:
         return_returned: "Rendu"
         return_give_back: "Rendre"
         return_mixed: "Rendu / rendre"
+        mark_solved: "Marquer comme résolus (sans temps)"
     sheet:
         title: "{1}Que faire du puzzle scanné ?|[0,Inf[Que faire des %count% puzzles scannés ?"
         title_empty: "Que faire des puzzles que tu scannes ?"
@@ -7923,6 +7927,7 @@ multiscan:
         return_mixed: "Clôturer %count%"
         move_to_collection: "Déplacer %count%"
         remove_from_collection: "Retirer %count%"
+        mark_solved: "Marquer %count%"
     field:
         collection_choose: "Choisis une collection"
         person_placeholder: "Cherchez un joueur ou saisissez un nom"
@@ -7944,6 +7949,8 @@ multiscan:
         move_to_collection: "{1}Un puzzle déplacé vers %name%.|[0,Inf[%count% puzzles déplacés vers %name%."
         remove_from_collection: "{1}Un puzzle retiré de %name%.|[0,Inf[%count% puzzles retirés de %name%."
         already_there: "{1}Un y était déjà.|[0,Inf[%count% y étaient déjà."
+        mark_solved: "{1}Un puzzle marqué comme résolu.|[0,Inf[%count% puzzles marqués comme résolus."
+        already_solved: "{1}Un était déjà résolu.|[0,Inf[%count% étaient déjà résolus."
     error:
         move_target_required: "Choisis la collection vers laquelle les déplacer."
         nothing_to_apply: "Rien à appliquer - aucun des puzzles scannés ne convient à cette action."
@@ -14892,6 +14899,7 @@ my_data:
         api: "Application"
         event_import: "Événement"
         spreadsheet_import: "Import"
+        bulk: "Marqué comme résolu"
     cell:
         ticked: "Oui"
         with: "avec %names%"
@@ -19096,3 +19104,24 @@ participant_names:
         linked: "Un participant lié à un profil MySpeedPuzzling affiche aussi le nom de son profil, sauf si ce profil est privé."
         organisers: "Les pages d'organisation, les exports et les badges imprimés gardent le nom complet."
         team_names: "Les noms d'équipe que vous avez saisis vous-même s'affichent tels que vous les avez écrits."
+mark_solved:
+    action: "Marquer comme résolus…"
+    title: "{1}Marquer un puzzle comme résolu|[0,Inf[Marquer %count% puzzles comme résolus"
+    message: "{1}Il reçoit un résultat relax : résolu, sans temps. Vos abonnés ne sont pas prévenus.|[0,Inf[Chacun reçoit un résultat relax : résolu, sans temps. Vos abonnés ne sont pas prévenus."
+    submit: "{1}Marquer comme résolu|[0,Inf[Marquer %count% comme résolus"
+    done: "{1}Un puzzle marqué comme résolu.|[0,Inf[%count% puzzles marqués comme résolus."
+    already_solved: "{1}Un était déjà résolu.|[0,Inf[%count% étaient déjà résolus."
+    already_solved_note: "{1}Un des puzzles sélectionnés est déjà résolu et reste tel quel.|[0,Inf[%count% des puzzles sélectionnés sont déjà résolus et restent tels quels."
+    unavailable_note: "{1}Un puzzle ne peut pas encore être marqué et est laissé de côté.|[0,Inf[%count% puzzles ne peuvent pas encore être marqués et sont laissés de côté."
+    nothing_to_mark: "Tous les puzzles sélectionnés sont déjà résolus."
+    too_many: "Cela fait %count% puzzles : vous pouvez en marquer au plus %max% à la fois. Sélectionnez-en moins, puis marquez le reste."
+    when:
+        label: "Quand ?"
+        help: "L'année seule, ou l'année et le mois, suffit si vous ne vous souvenez pas de plus. Sans année, les résultats n'ont pas de date."
+        year: "Année"
+        month: "Mois"
+        day: "Jour"
+        no_date: "Sans date"
+        error:
+            invalid: "Cette date n'existe pas. Choisissez une année, puis un mois, puis un jour."
+            future: "Cette date est dans le futur."

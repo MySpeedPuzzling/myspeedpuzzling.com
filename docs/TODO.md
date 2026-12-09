@@ -2338,7 +2338,9 @@ Shipped 2026-09-22. Design and plan: [`features/multiscan/README.md`](features/m
 - [ ] Aggregated lending notification ("Anna lent you 6 puzzles") instead of one per puzzle
 - [x] Tray persistence across a reload (`sessionStorage` mirror + `restore()` action) - shipped 2026-09-28 with the required quick-add photo
 - [ ] Native apps: a multi-mode scanner in the iOS/Android shells (today the single-shot native scanner is re-opened per code)
-- [ ] More actions: mark solved without a time (shared date), list for swap/free, remove from library
+- [x] More actions: mark solved without a time (shared date) - shipped 2026-12-09 as "Mark as solved" (also on the
+      collection and unsolved selection bars, [`features/collections/bulk-actions.md`](features/collections/bulk-actions.md) "Mark as solved")
+- [ ] More actions: list for swap/free, remove from library
 - [ ] "Undo last batch" for lend/return
 - [ ] Watch the numbers after a few weeks: not-found rate, links created (`puzzle_change_request` rows with `proposed_ean` only), quick-adds
 - [ ] Recognise the box from a photo (2026-12-09 inventory feedback: small brands without barcodes, names in an

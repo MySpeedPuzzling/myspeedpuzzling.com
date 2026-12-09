@@ -1,0 +1,53 @@
+{#
+    "Mark as solved…" for the puzzles selected on a collection page (MarkSelectedPuzzlesSolvedController) or the
+    unsolved page (MarkSelectedListPuzzlesSolvedController) - docs/features/collections/bulk-actions.md "Mark as solved".
+    Expects `selection`, `attempt` (MarkSolvedAttempt) and `action_url`.
+#}
+{% set marking = attempt.selection %}
+{% set count = marking.toMark|length %}
+<turbo-frame id="modal-frame">
+    <div class="modal-header">
+        <h5 class="modal-title">{{ 'mark_solved.title'|trans({'%count%': count}) }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>
+    </div>
+
+    <div class="modal-body">
+        {% if marking.alreadySolved > 0 %}
+            <p class="text-muted small">{{ 'mark_solved.already_solved_note'|trans({'%count%': marking.alreadySolved}) }}</p>
+        {% endif %}
+        {% if marking.unavailable > 0 %}
+            <p class="text-muted small">{{ 'mark_solved.unavailable_note'|trans({'%count%': marking.unavailable}) }}</p>
+        {% endif %}
+
+        {% if selection.puzzleIds is empty %}
+            <div class="alert alert-warning mb-0">{{ 'collection_selection.nothing_selected'|trans }}</div>
+        {% elseif count == 0 %}
+            <div class="alert alert-info mb-0">{{ 'mark_solved.nothing_to_mark'|trans }}</div>
+        {% elseif marking.tooMany %}
+            <div class="alert alert-warning mb-0" data-testid="mark-solved-too-many">{{ 'mark_solved.too_many'|trans({'%count%': count, '%max%': constant('SpeedPuzzling\\Web\\Message\\MarkPuzzlesSolved::MAX_PUZZLES')}) }}</div>
+        {% else %}
+            <p>{{ 'mark_solved.message'|trans({'%count%': count}) }}</p>
+
+            <form method="post" action="{{ action_url }}" data-turbo-frame="modal-frame" data-collection-selection-form>
+                {{ include('puzzle_selection/_hidden_inputs.html.twig') }}
+                <input type="hidden" name="confirm" value="1">
+
+                <div class="mb-4">
+                    <label class="form-label fw-medium" id="mark-solved-when-label" for="mark-solved-when-year">{{ 'mark_solved.when.label'|trans }}</label>
+                    {{ include('puzzle_selection/_solve_date_fields.html.twig', {year: attempt.year, month: attempt.month, day: attempt.day, id_prefix: 'mark-solved-when'}) }}
+                    {% if attempt.error %}
+                        <div class="invalid-feedback d-block">{{ ('mark_solved.when.error.' ~ attempt.error)|trans }}</div>
+                    {% endif %}
+                    <small class="form-text text-muted">{{ 'mark_solved.when.help'|trans }}</small>
+                </div>
+
+                <div class="d-grid gap-2 d-sm-flex">
+                    <button type="submit" class="btn btn-primary flex-grow-1" data-loading-text="{{ 'forms.saving'|trans }}">
+                        <i class="bi bi-check2-circle me-1"></i> {{ 'mark_solved.submit'|trans({'%count%': count}) }}
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+</turbo-frame>

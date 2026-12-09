@@ -18,4 +18,8 @@ enum SolvingTimeSource: string
     // A player's own spreadsheet (docs/features/data-import/writer.md) - the result is the player's, written by
     // ImportedResultWriter beside the add form's handlers
     case SpreadsheetImport = 'spreadsheet_import';
+    // "Mark as solved" on several puzzles at once - a backlog solved before joining (docs/features/collections/bulk-actions.md
+    // "Mark as solved"): relax results without a time, never told to followers, logged at the moment of marking - so
+    // `tracked_at` is no solve moment (no hour, like an import)
+    case Bulk = 'bulk';
 }

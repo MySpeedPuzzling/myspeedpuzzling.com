@@ -118,6 +118,7 @@ Version 1 — only the puzzle varies, the shared input is natural:
 | Lend to … | person (`#code` or name), note | resolved, not lent by me | already lent to X |
 | Borrowed from … | person, note | resolved, not held by me | already borrowed from X |
 | Mark returned / Give back | — | I am owner or holder of an open lend | not lent / not borrowed |
+| Mark as solved (2026-12-09) | "when" (optional): a year, then optionally its month and day | resolved, not solved by me (any finished result, solo or pair/team) | already solved (already there - quiet, "N were already solved") |
 
 "Mark returned" (I am the owner) and "Give back" (I am the holder) are one action on the server
 (`ReturnLentPuzzles`) and one button whose label follows the rows. Rows can belong to different
@@ -145,9 +146,17 @@ Remove reuses
 the collection holding most of them, pinned when the action is chosen (`MultiscanTray::onActionUpdated()` - a select
 showing another value than its prop is re-sent by Live) and kept after Apply.
 
-Later (per-puzzle inputs or wide side effects): mark solved without a time, list for swap/free (sell
-needs a price per box), remove from library, mark sold to X (wipes collections + wishlist — never
-batched blindly).
+**Mark as solved** (2026-12-09, a player's inventory of puzzles solved before she joined): one relax result (no time)
+per puzzle not solved yet, `MarkPuzzlesSolved` - the same message as the selection bars' "Mark as solved…"
+(docs/features/collections/bulk-actions.md "Mark as solved": the date's precision, quiet for followers, the cap).
+The bar's second row is "when" with three plain selects - year ("No date" = none), month, day; the month and day
+selects are off until the part before them is picked, and what they still hold then is not taken. The date never
+disables Apply: a day that does not exist or lies in the future is the error line, nothing written. Not kept in the
+browser's copy of the tray (the person and the note are not either). Eligibility reason `already_solved` is one of
+`ALREADY_DONE_REASONS`; the recap says "N puzzles marked as solved. N were already solved."
+
+Later (per-puzzle inputs or wide side effects): list for swap/free (sell needs a price per box), remove from library,
+mark sold to X (wipes collections + wishlist — never batched blindly).
 
 Batch **lend** re-uses the single handler, so today the borrower gets one notification per puzzle.
 Aggregating into one ("Anna lent you 6 puzzles") needs a new notification type — follow-up.

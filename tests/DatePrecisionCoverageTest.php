@@ -29,7 +29,7 @@ final class DatePrecisionCoverageTest extends TestCase
     /** Files reading the solve day in SQL without a word about its precision */
     private const array ANCHOR_IS_RIGHT = [
         'MessageHandler/SnapshotPlayerInsightsHandler.php' => self::INSIGHTS,
-        'Query/AchievementSqlRules.php' => 'Night Owl: the logging day equals the solve day - never a spreadsheet import (`created_via`), and only imports store a precision.',
+        'Query/AchievementSqlRules.php' => 'Night Owl: the logging day equals the solve day - never a spreadsheet import or a result of "Mark as solved" (`created_via`), and only those two store a precision.',
         'Query/FindSimilarSpeedPuzzler.php' => self::LONG_WINDOW,
         'Query/GetCandidatePrediction.php' => self::ORDER,
         'Query/GetCoPuzzlers.php' => self::FIRST_LAST . ' The shortcut score decays over a half-life of months.',

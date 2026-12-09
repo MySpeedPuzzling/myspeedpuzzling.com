@@ -796,11 +796,11 @@
         "short": "いくつでも"
       "multiscan":
         "title": "まとめてスキャン"
-        "text": "箱をまとめてスキャンし、一度に追加・移動・貸し出しできます。"
+        "text": "箱をまとめてスキャンし、一度に追加・移動・貸し出し・完成済みにできます。"
         "short": "箱の山を追加"
       "collection_tools":
         "title": "複数のパズルを一度に"
-        "text": "コレクションのページでパズルにチェックを入れて、自分の項目（棚や価格など）をまとめて設定したり、QRコード付きの棚ラベルを印刷したりできます。"
+        "text": "コレクションのページでパズルにチェックを入れて、ひとつの日付でまとめて完成済みにしたり、自分の項目（棚や価格など）をまとめて設定したり、QRコード付きの棚ラベルを印刷したりできます。"
       "search_scanner":
         "title": "検索バーからスキャン"
         "text": "カメラをバーコードに向けるだけで、検索でもパズルデータベースでも、どんなパズルでも見つかります。"
@@ -7788,6 +7788,7 @@ multiscan:
         same_collection: "移動先に別のコレクションを選んでください"
         not_in_any_collection: "どのコレクションにも入っていません"
         pick_source: "どのコレクションから移すか選んでください"
+        already_solved: "すでに完成済み"
     row:
         not_this: "これではない？"
         none_of_these: "どれでもない – 正しいパズルを探す"
@@ -7807,6 +7808,7 @@ multiscan:
         return_mixed: "返してもらった / 返す"
         move_to_collection: "移動…"
         remove_from_collection: "削除…"
+        mark_solved: "完成済みにする"
     bar:
         move_target_required: "移動先を選んでください"
         suggested: "おすすめ"
@@ -7816,6 +7818,7 @@ multiscan:
         from: "元"
         add_note: "メモを追加"
         nothing: "できることがありません：%reason%"
+        when: "いつ"
     action_menu:
         add_to_library: "コレクションに追加"
         move_to_collection: "別のコレクションへ移動"
@@ -7826,6 +7829,7 @@ multiscan:
         return_returned: "返してもらった"
         return_give_back: "返す"
         return_mixed: "返してもらった / 返す"
+        mark_solved: "完成済みにする（タイムなし）"
     sheet:
         title: "スキャンした%count%個のパズルをどうしますか？"
         title_empty: "スキャンするパズルをどうしますか？"
@@ -7846,6 +7850,7 @@ multiscan:
         return_mixed: "%count%件を完了"
         move_to_collection: "%count%件を移動"
         remove_from_collection: "%count%件を削除"
+        mark_solved: "%count%個を完成済みに"
     field:
         collection_choose: "コレクションを選ぶ"
         person_placeholder: "プレイヤーを検索するか名前を入力"
@@ -7867,6 +7872,8 @@ multiscan:
         move_to_collection: "[0,Inf[%count%件のパズルを%name%に移動しました。"
         remove_from_collection: "[0,Inf[%count%件のパズルを%name%から削除しました。"
         already_there: "%count%個はすでに入っていました。"
+        mark_solved: "%count%個のパズルを完成済みにしました。"
+        already_solved: "%count%個はすでに完成済みでした。"
     error:
         move_target_required: "移動先のコレクションを選んでください。"
         nothing_to_apply: "適用できるものがありません - スキャンしたパズルのどれもこの操作の対象になりません。"
@@ -14888,6 +14895,7 @@ my_data:
         api: "アプリ"
         event_import: "イベント"
         spreadsheet_import: "インポート"
+        bulk: "完成済みにした"
     cell:
         ticked: "はい"
         with: "%names% と"
@@ -19064,3 +19072,24 @@ participant_names:
         linked: "MySpeedPuzzlingのプロフィールとつながっている参加者は、プロフィールが非公開でない限り、プロフィール名も表示されます。"
         organisers: "主催者用ページ、エクスポート、印刷した名札ではフルネームのままです。"
         team_names: "ご自身で入力したチーム名は、入力したとおりに表示されます。"
+mark_solved:
+    action: "完成済みにする…"
+    title: "%count%個のパズルを完成済みにする"
+    message: "それぞれにリラックスの記録（完成・タイムなし）が付きます。フォロワーには通知されません。"
+    submit: "%count%個を完成済みにする"
+    done: "%count%個のパズルを完成済みにしました。"
+    already_solved: "%count%個はすでに完成済みでした。"
+    already_solved_note: "選択したパズルのうち%count%個はすでに完成済みのため、そのままです。"
+    unavailable_note: "%count%個のパズルはまだ完成済みにできないため、除外します。"
+    nothing_to_mark: "選択したパズルはすべて完成済みです。"
+    too_many: "%count%個のパズルです。一度に完成済みにできるのは%max%個までです。数を減らして選び、残りはそのあとで行ってください。"
+    when:
+        label: "いつ？"
+        help: "覚えているのが年だけ、または年と月だけでも大丈夫です。年がない場合、記録に日付は付きません。"
+        year: "年"
+        month: "月"
+        day: "日"
+        no_date: "日付なし"
+        error:
+            invalid: "この日付は存在しません。年、月、日の順に選んでください。"
+            future: "この日付は未来です。"

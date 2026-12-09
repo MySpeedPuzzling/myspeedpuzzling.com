@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Message\EditPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\LendPuzzlesToPlayer;
 use SpeedPuzzling\Web\Message\LendPuzzleToPlayer;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
+use SpeedPuzzling\Web\Message\MarkPuzzlesSolved;
 use SpeedPuzzling\Web\Message\MovePuzzleToCollection;
 use SpeedPuzzling\Web\Message\StartStopwatch;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
@@ -79,6 +80,7 @@ final class SecretPuzzleWritesTest extends KernelTestCase
         yield 'borrow (multiscan)' => ['borrow_bulk'];
         yield 'time (form, saved stopwatch, API v1)' => ['time'];
         yield 'relax / tracking' => ['tracking'];
+        yield 'mark as solved (several at once)' => ['mark_solved'];
         yield 'a time moved onto it' => ['edit_time'];
     }
 
@@ -298,6 +300,7 @@ final class SecretPuzzleWritesTest extends KernelTestCase
                 unboxed: false,
                 createdVia: SolvingTimeSource::Api,
             ),
+            'mark_solved' => new MarkPuzzlesSolved($playerId, [$puzzleId]),
             'tracking' => new AddPuzzleTracking(
                 trackingId: Uuid::uuid7(),
                 userId: $userId,

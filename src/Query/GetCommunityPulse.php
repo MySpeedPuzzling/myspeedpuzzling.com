@@ -80,6 +80,7 @@ readonly final class GetCommunityPulse
             'finishedSince' => $now->modify('-' . self::FINISHED_WITHIN_HOURS . ' hours')->format('Y-m-d H:i:s'),
             'eventImport' => SolvingTimeSource::EventImport->value,
             'spreadsheetImport' => SolvingTimeSource::SpreadsheetImport->value,
+            'bulk' => SolvingTimeSource::Bulk->value,
             'settledBefore' => $now->modify('-' . self::FASTEST_SETTLED_MINUTES . ' minutes')->format('Y-m-d H:i:s'),
         ];
 
@@ -152,7 +153,8 @@ SQL;
     }
 
     /**
-     * The results of the window: added within it, finished within FINISHED_WITHIN_HOURS, not suspicious, not imported.
+     * The results of the window: added within it, finished within FINISHED_WITHIN_HOURS, not suspicious, not imported,
+     * not a backlog marked as solved in one go (`bulk` - history, not today's puzzling, even without a date).
      * A result known only to its month or year (`finished_at_precision`, docs/features/data-import/date-precision.md)
      * is history by definition - its first-day `finished_at` is not a day - so it is left out too.
      */
@@ -164,7 +166,7 @@ SQL;
     AND COALESCE({$alias}.finished_at, {$alias}.tracked_at) >= CAST(:finishedSince AS timestamp)
     AND {$alias}.finished_at_precision IS NULL
     AND {$alias}.suspicious = false
-    AND ({$alias}.created_via IS NULL OR {$alias}.created_via NOT IN (:eventImport, :spreadsheetImport))
+    AND ({$alias}.created_via IS NULL OR {$alias}.created_via NOT IN (:eventImport, :spreadsheetImport, :bulk))
 SQL;
     }
 

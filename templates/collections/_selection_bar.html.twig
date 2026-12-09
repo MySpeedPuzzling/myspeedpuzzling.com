@@ -11,6 +11,7 @@
     {label: 'collection_selection.move'|trans, icon: 'bi bi-folder-symlink', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'move'})},
     {label: 'collection_selection.copy'|trans, icon: 'bi bi-copy', url: path('collection_selected_move', {collectionId: route_collection_id, mode: 'copy'})},
     {label: 'collection_selection.lend'|trans, icon: 'bi bi-box-arrow-right', url: path('collection_selected_lend', {collectionId: route_collection_id})},
+    {label: 'mark_solved.action'|trans, icon: 'bi bi-check2-circle', url: path('collection_selected_mark_solved', {collectionId: route_collection_id}), menu: true},
     {label: 'collection_tools.set_field.action'|trans, icon: 'bi bi-input-cursor-text', url: path('collection_selected_set_field', {collectionId: route_collection_id}), menu: true},
 ]|merge(print_labels)|merge([
     {label: 'collection_selection.remove'|trans, icon: 'ci-trash', url: path('collection_selected_remove', {collectionId: route_collection_id}), danger: true},

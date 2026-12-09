@@ -46,6 +46,11 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
 
     /** Files reading puzzle_solving_time without CountsAsSolve */
     private const array CLASSIFIED = [
+        'MessageHandler/BackfillFeedEventsHandler.php' => self::HISTORY . ' The feed backfill writes rows for finished results only (`pieces_placed IS NULL`).',
+        'MessageHandler/QueueFeedEventWhenPuzzleSolved.php' => self::NEUTRAL . ' Queues the feed row by the result id; RecordResultInFeedHandler skips an unfinished result.',
+        'MessageHandler/RecordRoundResultsInFeedWhenPublished.php' => self::HISTORY . ' Counts a round\'s finished results (`pieces_placed IS NULL`) for the feed card.',
+        'Query/GetBeatYourTime.php' => self::PERFORMANCE,
+        'Query/GetHomeFeedRows.php' => self::HISTORY . ' The feed lists finish rows, which are never written for an unfinished result.',
         'ConsoleCommands/RecalculatePuzzleStatisticsConsoleCommand.php' => 'neutral: picks the puzzles to recompute - PuzzleStatisticsCalculator leaves unfinished results out of the counts.',
         'ConsoleCommands/WarmupImgproxyCacheConsoleCommand.php' => self::NEUTRAL,
         'Controller/EditTimeController.php' => 'neutral: only the edit form\'s name contains the table\'s name - no query.',

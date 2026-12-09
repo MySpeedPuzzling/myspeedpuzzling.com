@@ -25,6 +25,9 @@ final class SeriesPickQueryCoverageTest extends TestCase
 
     /** Files reading puzzle_solving_time with competition_id that do not need to know about series picks */
     private const array NOT_SERIES_AWARE = [
+        'MessageHandler/BackfillFeedEventsHandler.php' => self::NOT_A_TIMES_EVENT . ' The feed row keeps the edition only (feed_event.competition_id, the event chip and the Events chip); a series pick has no edition to show.',
+        'Query/GetHomeFeedRows.php' => self::PER_COMPETITION . ' The feed\'s event chip and Events chip read feed_event.competition_id, an edition; a series-level time has none.',
+        'Services/HomeFeed/FeedFactsCalculator.php' => self::NOT_A_TIMES_EVENT . ' Only whether a time was at an event (weight 1): an edition link; a series pick alone does not count.',
         'Query/GetYearRecapFacts.php' => 'Puzzled\'s "events attended" (docs/features/puzzled-2026.md) lists the editions and one-time events a player had results at, by competition id - a series pick names no edition to show; it does count as "at an event" in the habits (YearRecapPersonResults reads competition_series_id).',
         'Query/GetRelayResultRound.php' => 'An imported relay result is always linked to its one-time event and round explicitly - never a series pick (solo-and-relays.md §2).',
         'MessageHandler/DeleteCompetitionHandler.php' => self::RELEASES_ON_DELETE,

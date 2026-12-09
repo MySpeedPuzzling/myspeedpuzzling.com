@@ -204,6 +204,7 @@ $hf-card-radius: .875rem;
 
     &.is-selected {
         padding-left: .5rem;
+        border-color: $primary;
     }
 }
 

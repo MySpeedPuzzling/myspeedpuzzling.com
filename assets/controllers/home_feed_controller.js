@@ -66,6 +66,8 @@ export default class extends Controller {
         this.onVisibility = () => {
             if (document.visibilityState === 'visible') {
                 this.visibleSince = Date.now();
+                // Coming back is an interaction: an old tab must ask, or "Nothing new" would stand with no pill
+                this.lastInteraction = Date.now();
                 this.armSeen();
                 this.poll();
             } else {
@@ -77,6 +79,7 @@ export default class extends Controller {
         // The held block's state, never the fresh page's values the morph just wrote onto the layout
         this.onRefreshed = () => {
             this.readState();
+            this.lastInteraction = Date.now();
             this.poll();
         };
         document.addEventListener('visibilitychange', this.onVisibility);

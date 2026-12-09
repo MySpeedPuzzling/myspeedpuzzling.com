@@ -168,8 +168,8 @@ The apps keep the phone layout at every width, tablets included: no left list an
 ### Android (Material 3 shell, solid bars, system Back closes overlays first)
 
 - **Title**: none, as on iOS. The solid top app bar keeps the v5 contents.
-- **Chips**: M3 filter chips, single select, with a check mark on the selected one. Colours: `mix($primary,$white,18%)`
-  with `mix($primary,$black,35%)` text, the `_popular-puzzles.scss` precedent. Sticky, scrolling sideways, with ⚙ as an
+- **Chips**: M3 filter chips, single select, with a check mark on the selected one. Colours: the primary tint with a primary edge
+  and check, dark text (D-design 10, 2026-12-09). Sticky, scrolling sideways, with ⚙ as an
   icon button pinned right [M3 chips].
 - **System Back**: when the player picks a chip other than All **during this visit**, the page registers an open overlay
   through the `overlay` bridge component. The first Back returns to All, and the next leaves the tab.
@@ -1079,8 +1079,9 @@ are review items.
   and a results table is a weak end. → **For Jan** (the web deviates from the brief's "infinite scroll for web" after
   24 h).
 - **D20 Seen mark.** Sent after the top was 2 s in view (and on leaving when the top moved), forward only. The "Since"
-  line is frozen for the visit; a reload is a new visit ("Nothing new since your last visit", 2026-12-09). *Why:* Back
-  must not remove the line or shift the held list; a refresh with nothing new says so (Jan).
+  line is frozen for the visit (the apps' held block keeps it through Back and the morph); a reload - and on the web a
+  Back, which reloads - is a new visit ("Nothing new since your last visit", 2026-12-09). *Why:* the apps' kept copy must
+  not lose the line or shift the held list; a refresh with nothing new says so (Jan).
 - **D-merge.** "You were here" and "You're all caught up" become one marker. When `seen_until` is within 24 h, it sits
   there; otherwise it sits at 24 h. *Why:* two markers a few cards apart repeat each other (Instagram shows one). → **For
   Jan** ("caught up after 24 h").

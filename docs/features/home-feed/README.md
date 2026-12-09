@@ -15,7 +15,7 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
 | Phase | Scope | Plan | State |
 |-------|-------|------|-------|
 | 1 | Community: the state of the puzzling world | `phase-1-community.md` | decided, building (branch `home-feed-p1-community`) |
-| 2 | Feed v1 on a `feed_event` log | - | not started |
+| 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | planned 2026-12-09, plan waiting for review and the open questions (branch `home-feed-p2-feed`) |
 | 3 | Reactions (👏, ♡ Want it) + story-sized share card | - | not started |
 | 4 | Comments | - | not started |
 | 5 | Puzzle Q&A (questions routed to solvers, tips) | - | not started |
@@ -166,6 +166,10 @@ Plan: [`phase-1-community.md`](phase-1-community.md). In short:
   they used.
 
 ### Phase 2 - Feed v1 on a `feed_event` log
+
+Plan: [`phase-2-feed.md`](phase-2-feed.md) - proposes to pull the Market listings (wishlist matches in All, every
+listing under Market) and the in-feed "Someone beat your time" card forward from Phase 3, so the Phase 2 chips and
+Customize switches have something behind them (its open question 1); the notification stays in Phase 3.
 
 - **The feed**: infinite scroll, Instagram/Facebook style but built around times; newest first; the last 24 h, then a
   "You're all caught up" marker, then earlier days summarised more tightly (each earlier day shows only its highlights).

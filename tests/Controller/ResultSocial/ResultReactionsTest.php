@@ -239,6 +239,29 @@ final class ResultReactionsTest extends WebTestCase
     }
 
     /**
+     * A private player's own applause is hers to see: her own row, never "and 1 private puzzler" for herself
+     */
+    public function testAPrivateApplauderSeesHerOwnRow(): void
+    {
+        $this->seedApplause(self::TIME, [PlayerFixture::PLAYER_PRIVATE]);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
+
+        $this->browser->request('GET', '/en/result/' . self::TIME . '/applause');
+        self::assertResponseIsSuccessful();
+        $page = (string) $this->browser->getResponse()->getContent();
+
+        self::assertStringContainsString('Jane Smith', $page);
+        self::assertStringNotContainsString('private puzzler', $page);
+
+        // Anybody else still gets the closing line only
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->browser->request('GET', '/en/result/' . self::TIME . '/applause');
+        $page = (string) $this->browser->getResponse()->getContent();
+        self::assertStringNotContainsString('Jane Smith', $page);
+        self::assertStringContainsString('1 private puzzler', $page);
+    }
+
+    /**
      * The bell row names only an applauder the reader may see: a private applauder makes it "1 puzzler applauded…" -
      * unless the private player put the reader on their allow list (PLAYER_WITH_FAVORITES is on PLAYER_PRIVATE's)
      */

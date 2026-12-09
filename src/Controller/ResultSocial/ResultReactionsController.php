@@ -52,7 +52,7 @@ final class ResultReactionsController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $page = $this->getResultReactions->applauders($result->timeId, max(0, $request->query->getInt('offset')));
+        $page = $this->getResultReactions->applauders($result->timeId, max(0, $request->query->getInt('offset')), $viewer->playerId);
         $frame = (string) $request->headers->get('Turbo-Frame');
 
         $template = match (true) {

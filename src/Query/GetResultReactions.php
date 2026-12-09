@@ -107,9 +107,9 @@ SQL;
     /**
      * "Who applauded", newest first: players the viewer blocks are left out (one way, the viewer's own blocks - the
      * list never says how many); a player private to the viewer is never a row - only counted for the closing line of
-     * the last page. One statement.
+     * the last page - except the viewer themself, who always sees their own row. One statement.
      */
-    public function applauders(string $timeId, int $offset = 0): ReactorsPage
+    public function applauders(string $timeId, int $offset = 0, null|string $viewerId = null): ReactorsPage
     {
         if (Uuid::isValid($timeId) === false) {
             return new ReactorsPage([], false, 0, 0);
@@ -119,6 +119,10 @@ SQL;
         $limit = self::PAGE + 1;
         $notHidden = $this->hiddenPlayers->sqlExclude('r.player_id');
         $isPrivate = $this->privateProfileAccess->sqlIsPrivate('p');
+        $viewerId = $viewerId !== null && Uuid::isValid($viewerId) ? strtolower($viewerId) : null;
+        // A private viewer's own applause is theirs to see: never "1 private puzzler" for themself
+        $notViewer = $viewerId === null ? '' : " AND r.player_id <> '{$viewerId}'::uuid";
+        $isPrivate = "({$isPrivate}{$notViewer})";
 
         $sql = <<<SQL
 WITH visible AS MATERIALIZED (

@@ -63,20 +63,6 @@ final class PuzzledCardBackdrop
     }
 
     /**
-     * The colour of the Light, Dark or Colour background at a point, as draw() computes it (for the image checks)
-     *
-     * @return array{int, int, int}
-     */
-    public static function colourAt(PuzzledCardStyle $style, PuzzledCardVariant $variant, float $x, float $y): array
-    {
-        $image = self::draw($style === PuzzledCardStyle::Covers ? PuzzledCardStyle::Light : $style, $variant);
-        $pixel = $image->getImagePixelColor((int) $x, (int) $y)->getColor();
-        $image->clear();
-
-        return [(int) $pixel['r'], (int) $pixel['g'], (int) $pixel['b']];
-    }
-
-    /**
      * Covers: darkens the rows of each zone (top, bottom, the brightest luminance allowed there) just enough that
      * the zone's lightest point stays under it - white ink then keeps its contrast whatever the covers are. A soft
      * ramp above and below each zone, no edge.
@@ -226,9 +212,9 @@ final class PuzzledCardBackdrop
         $strip = new Imagick();
 
         foreach (array_slice($pictures, 0, 4) as $picture) {
-            // A few colours per cover: stretched over the card they run as soft vertical streaks
+            // A few colours per cover: stretched over the card they run as soft streaks
             $tile = clone $picture;
-            $tile->resizeImage(3, 4, Imagick::FILTER_BOX, 1);
+            $tile->resizeImage(4, 6, Imagick::FILTER_BOX, 1);
             $tile->setImageBackgroundColor(new ImagickPixel(PuzzledCardRenderer::NAVY));
             $tile = $tile->mergeImageLayers(Imagick::LAYERMETHOD_FLATTEN);
             $tile->setImageColorspace(Imagick::COLORSPACE_SRGB);
@@ -242,7 +228,7 @@ final class PuzzledCardBackdrop
         $field->setImagePage(0, 0, 0, 0);
         $field->modulateImage(100, 135, 100);
         $field->resizeImage(intdiv($width, self::SCALE), intdiv($height, self::SCALE), Imagick::FILTER_GAUSSIAN, 1);
-        $field->gaussianBlurImage(0, intdiv($width, self::SCALE) / 18);
+        $field->blurImage(0, intdiv($width, self::SCALE) / 18);
 
         $canvas = self::upscale($field, $width, $height);
 

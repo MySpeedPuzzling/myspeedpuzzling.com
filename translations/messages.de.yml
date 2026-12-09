@@ -19059,6 +19059,7 @@ puzzled:
         save: "Bild speichern"
         copy_image: "Bild kopieren"
         copy_link: "Link kopieren"
+        preview_off: "Admin-Vorschau - Teilen ist aus."
         copied_image: "Bild kopiert"
         copied_link: "Link kopiert"
         failed: "Das hat hier nicht geklappt. Versuch es stattdessen mit „Bild speichern“."

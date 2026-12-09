@@ -19057,6 +19057,7 @@ puzzled:
         save: "Uložit obrázek"
         copy_image: "Kopírovat obrázek"
         copy_link: "Kopírovat odkaz"
+        preview_off: "Náhled pro admina - sdílení je vypnuté."
         copied_image: "Obrázek zkopírován"
         copied_link: "Odkaz zkopírován"
         failed: "Tady to nešlo. Zkus místo toho Uložit obrázek."

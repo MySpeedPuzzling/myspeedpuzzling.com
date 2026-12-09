@@ -19023,6 +19023,7 @@ puzzled:
         save: "画像を保存"
         copy_image: "画像をコピー"
         copy_link: "リンクをコピー"
+        preview_off: "管理者プレビュー - 共有はオフです。"
         copied_image: "画像をコピーしました"
         copied_link: "リンクをコピーしました"
         failed: "ここではうまくいきませんでした。代わりに「画像を保存」をお試しください。"

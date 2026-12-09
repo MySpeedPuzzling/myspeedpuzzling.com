@@ -19062,6 +19062,7 @@ puzzled:
         save: "Guardar imagen"
         copy_image: "Copiar imagen"
         copy_link: "Copiar enlace"
+        preview_off: "Vista previa de administrador: compartir está desactivado."
         copied_image: "Imagen copiada"
         copied_link: "Enlace copiado"
         failed: "Aquí no ha funcionado. Prueba con «Guardar imagen»."

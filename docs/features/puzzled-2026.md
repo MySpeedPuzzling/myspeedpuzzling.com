@@ -23,7 +23,8 @@ Loose ends and cuts: `docs/TODO.md` "Puzzled 2026". Flags: `docs/features/featur
 - **While dark:** everybody but an admin gets a **404** - a guest too, never a 403, never a sign-in redirect. With the
   flag on, a guest opening the story goes through the sign-in and back.
 - **Admin preview `?as={code}`:** another player's story, read-only. Non-admins get a 404 before the code is looked up
-  (also with the flag on). An "Admin preview" bar, no share buttons, no phone QR code.
+  (also with the flag on). An "Admin preview" bar, no share buttons, no phone QR code; the share step shows the
+  player's card and style chips read-only with the note "Admin preview - sharing is off" (Jan 2026-12-09).
 - `PuzzledGateTest` reads every `puzzled_*` route from the router and asks each as a guest, a player and an admin with
   the flag off and on - a new route fails it until it has its entry in `ROUTES`.
 
@@ -298,10 +299,12 @@ The apps' `share` bridge downloads the image **without the WebView's cookies** (
   128 bits; the route is `/{_locale}/puzzled/2026/card/{variant}/{style}/{version}.jpg` - a token opens only its style;
 - **card version** (`PuzzledCards::versionOf()`) = a hash of everything drawn, `PuzzledCardRenderer::VERSION`, the
   style and the icon file included: a new name, privacy switched, a recompute or a new drawing = a new URL;
-- only the owner gets URLs: `puzzled_card_urls(owner, recap)` (`PuzzledCardTwigExtension` → `PuzzledCardUrls`) is
-  null unless the owner is the signed-in viewer - never in an admin's `?as=` preview.
+- only the owner gets URLs: `puzzled_card_urls(owner, recap, preview)` (`PuzzledCardTwigExtension` →
+  `PuzzledCardUrls`) is null unless the owner is the signed-in viewer - or, with `preview`, the viewer is an admin (the
+  `?as=` preview's read-only share step, Jan 2026-12-09).
 
-Per request: signature → owner → `isOwnCardServed()` (dark: a non-admin's card 404s even when signed) → recap → facts
+Per request: signature → owner → `isCardServedTo()` = `isOwnCardServed()` (dark: a non-admin's card 404s even when
+signed) or an admin's session (the preview; `private, no-store` while dark, so no cache keeps it) → recap → facts
 rebuilt, version + extension compared (any failure = 404): **an outdated URL is a 404 even when its file is still
 kept** (a player who went private never keeps their name on an old card) → the kept file, or drawn.
 
@@ -312,8 +315,8 @@ card at most an hour after its owner went private), not turned private for a sig
 
 ### The share slide
 
-`templates/puzzled/slides/_share.html.twig` + `_share_buttons.html.twig` + `puzzled_share_controller.js`, never in
-an admin's preview (that keeps the tumbling pieces). Round 5: on the Dark style's navy `#232a3b` with its soft coral
+`templates/puzzled/slides/_share.html.twig` + `_share_buttons.html.twig` + `puzzled_share_controller.js`; in an
+admin's preview the card and style chips only, read-only, with a note instead of the buttons. Round 5: on the Dark style's navy `#232a3b` with its soft coral
 and indigo glows (`.pz-wash--glow`, like the intro) instead of the coral gradient, where white text reached 2.9:1 -
 every text, chip and button is ≥ 4.5:1 now (the primary button white with deep coral `#c8314a` text, 5.3:1; the
 secondary ones translucent white; the quiet row white). Japanese gets a font stack with bold weights (Hiragino Sans,

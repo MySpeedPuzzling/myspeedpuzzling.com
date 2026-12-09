@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Value\OccurrenceSession;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundTimezone;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * One dated (or not yet dated) occurrence on the events page: a one-time event or an edition of a series
@@ -70,6 +71,8 @@ readonly final class EventOccurrence
         // its own rounds (of a session of several: the session's), in start order - their categories and revealed
         // puzzle names (docs/features/events-page/high-frequency-series.md "Events pages")
         public array $rounds = [],
+        // the venue's US state (docs/features/us-states.md): its own, else its series' when it takes the series' country
+        public null|UsState $state = null,
     ) {
     }
 

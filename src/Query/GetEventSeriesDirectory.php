@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Results\EventSeriesRow;
 use SpeedPuzzling\Web\Results\OrganizationRef;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EventTypes;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * The series of the events page's directory (docs/features/events-page/implementation-plan.md, 1.4). Edition counts,
@@ -65,7 +66,7 @@ readonly final class GetEventSeriesDirectory
         $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
 
         $query = <<<SQL
-SELECT cs.id, cs.name, cs.slug, cs.is_online, cs.location, cs.location_country_code,
+SELECT cs.id, cs.name, cs.slug, cs.is_online, cs.location, cs.location_country_code, cs.location_subdivision_code,
     ({$visible}) AS is_public,
     cs.eligibility, cs.schedule, cs.is_draft, cs.event_types,
     o.id AS organization_id,
@@ -100,6 +101,7 @@ SQL;
                 schedule: self::nullableString($row['schedule']),
                 isDraft: (bool) $row['is_draft'],
                 eventTypes: EventTypes::fromJson($row['event_types']),
+                state: UsState::forCountry(is_string($row['location_country_code']) ? $row['location_country_code'] : null, $row['location_subdivision_code']),
             );
         }
 

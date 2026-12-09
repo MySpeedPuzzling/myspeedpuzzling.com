@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\UsState;
 
 /**
  * One puzzler in the directory (docs/features/players-page/README.md, "Browse all"). Public numbers only.
@@ -24,6 +25,8 @@ readonly final class PlayersDirectoryCard
         public bool $competesInEvents,
         public bool $swapsPuzzles,
         public bool $onInstagram,
+        // The US state (docs/features/us-states.md) - public profiles only, like the whole directory
+        public null|UsState $playerState = null,
     ) {
     }
 
@@ -33,6 +36,7 @@ readonly final class PlayersDirectoryCard
      *     player_code: string,
      *     player_name: null|string,
      *     player_country: null|string,
+     *     player_subdivision_code?: null|string,
      *     player_avatar: null|string,
      *     puzzles: int|string,
      *     best500_seconds: null|int|string,
@@ -56,6 +60,7 @@ readonly final class PlayersDirectoryCard
             competesInEvents: $row['competes_in_events'],
             swapsPuzzles: $row['swaps_puzzles'],
             onInstagram: $row['on_instagram'],
+            playerState: UsState::forCountry($row['player_country'], $row['player_subdivision_code'] ?? null),
         );
     }
 }

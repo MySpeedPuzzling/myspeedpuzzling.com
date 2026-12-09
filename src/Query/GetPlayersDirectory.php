@@ -40,6 +40,12 @@ readonly final class GetPlayersDirectory
             $parameters['country'] = $criteria->scope->country->name;
         }
 
+        // Public profiles only (below), so a state never tells anything about a private player
+        if ($criteria->state !== null) {
+            $conditions[] = 'p.subdivision_code = :state';
+            $parameters['state'] = $criteria->state->value;
+        }
+
         if ($criteria->activeThisMonth) {
             $conditions[] = 's.solves30d > 0';
         }
@@ -70,6 +76,7 @@ SELECT
     d.player_code,
     d.player_name,
     d.player_country,
+    d.player_subdivision_code,
     d.player_avatar,
     d.puzzles,
     d.best500_seconds,
@@ -84,6 +91,7 @@ FROM (
         p.code AS player_code,
         p.name AS player_name,
         p.country AS player_country,
+        p.subdivision_code AS player_subdivision_code,
         p.avatar AS player_avatar,
         COALESCE(s.{$puzzlesColumn}, 0) AS puzzles,
         s.best500_seconds,
@@ -115,6 +123,7 @@ SQL;
              *     player_code: string,
              *     player_name: null|string,
              *     player_country: null|string,
+             *     player_subdivision_code: null|string,
              *     player_avatar: null|string,
              *     puzzles: int|string,
              *     best500_seconds: null|int|string,

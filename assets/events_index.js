@@ -171,15 +171,19 @@ export function entryTitle(entry) {
 }
 
 /**
- * Whether an entry with `scopeKey` (its `sc`) belongs to `scope` (`all`, `online` or a country code). Online entries
- * have the scope key `online` - they count under Online only, never under a country.
+ * Whether an entry with `scopeKey` (its `sc`) belongs to `scope` (`all`, `online`, a country code or a US state
+ * `us-wi`). Online entries have the scope key `online` - they count under Online only, never under a country. A
+ * country takes its states' keys too (docs/features/us-states.md) - EventsScope::matchesKey() in PHP is the same rule.
  */
 export function scopeMatches(scopeKey, scope) {
     if (!scope || scope === 'all') {
         return true;
     }
 
-    return String(scopeKey ?? '') === String(scope);
+    const key = String(scopeKey ?? '');
+    const wanted = String(scope);
+
+    return key === wanted || (wanted !== 'online' && !wanted.includes('-') && key.startsWith(`${wanted}-`));
 }
 
 /**

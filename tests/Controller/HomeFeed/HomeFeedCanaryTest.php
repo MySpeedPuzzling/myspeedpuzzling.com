@@ -591,4 +591,46 @@ final class HomeFeedCanaryTest extends WebTestCase
         self::assertStringNotContainsString(self::PRIVATE, $content, 'A private pair member\'s id is in the page.');
         self::assertStringNotContainsStringIgnoringCase('player2', $content, 'A private pair member\'s code is in the page.');
     }
+
+    /**
+     * Phase 4 (docs/features/home-feed/phase-4-comments.md "Read-side rules"): the 💬 entry on a pair's card carries the
+     * time id and a count only - never the private member's or a private commenter's id, code or name; a comment by a
+     * player the viewer blocks is not counted
+     */
+    public function testTheCommentEntryCarriesNoPlayerIdAndCountsWhatTheViewerIsShown(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $database = $container->get(Connection::class);
+        $tracker = self::BYSTANDER;
+        $stranger = PlayerFixture::PLAYER_WITH_STRIPE;
+        /** @var string $puzzle */
+        $puzzle = $database->fetchOne('SELECT puzzle_id FROM puzzle_solving_time ORDER BY id LIMIT 1');
+
+        $pairTime = self::insertFeedTime($container, $tracker, $puzzle, 2500, 20, [$tracker, self::PRIVATE]);
+        self::backfillHomeFeed($container);
+        foreach ([self::PRIVATE, self::FRIEND, PlayerFixture::PLAYER_REGULAR] as $commenter) {
+            $database->executeStatement(
+                'INSERT INTO result_comment (id, solving_time_id, player_id, content, created_at) VALUES (gen_uuid_v7(), :time, :player, :content, ' . TestClock::SQL_NOW . ')',
+                ['time' => $pairTime, 'player' => $commenter, 'content' => 'Comment by ' . $commenter],
+            );
+        }
+        // The viewer blocks PLAYER_REGULAR: their comment is not counted for the viewer
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['blocker' => $stranger, 'blocked' => PlayerFixture::PLAYER_REGULAR],
+        );
+        self::follow($stranger, $tracker);
+
+        TestingLogin::asPlayer($browser, $stranger);
+        $browser->request('GET', '/en/hub/feed?chip=following');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+
+        self::assertStringContainsString('rc-entry-n-' . $pairTime . '">2<', $content, 'The pair\'s card has no comment entry counting what the viewer is shown - no canary.');
+        self::assertStringNotContainsString(self::PRIVATE_NAME, $content, 'A private pair member or commenter is named.');
+        self::assertStringNotContainsString(self::PRIVATE, $content, 'A private player\'s id is in the page.');
+        self::assertStringNotContainsStringIgnoringCase('player2', $content, 'A private player\'s code is in the page.');
+    }
 }

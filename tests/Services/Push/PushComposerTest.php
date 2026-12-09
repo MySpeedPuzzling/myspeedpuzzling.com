@@ -118,6 +118,51 @@ final class PushComposerTest extends KernelTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{string, NotificationType, array<string, mixed>, list<string>, list<string>}>
+     */
+    public static function comments(): iterable
+    {
+        foreach (PushComposer::LOCALES as $locale) {
+            yield "comment named {$locale}" => [$locale, NotificationType::ResultComments, ['commentCount' => 1, 'commentNamedPlayerId' => self::ID, 'commentNamedPlayerName' => 'Anna', 'commentText' => 'Lovely colours'], ['Anna', 'Lovely colours'], []];
+            // A private commenter (or one blocked either way) reaches the composer without a name: "A puzzler"
+            yield "comment anonymous {$locale}" => [$locale, NotificationType::ResultComments, ['commentCount' => 2, 'commentText' => 'Wow'], ['Wow'], ['Anna']];
+            yield "comment without a text {$locale}" => [$locale, NotificationType::ResultComments, ['commentCount' => 3, 'commentNamedPlayerId' => self::ID, 'commentNamedPlayerName' => 'Anna'], ['Anna', 'Night Sky'], []];
+            yield "reply named {$locale}" => [$locale, NotificationType::ResultCommentReplies, ['commentCount' => 1, 'commentNamedPlayerId' => self::ID, 'commentNamedPlayerName' => 'Anna', 'commentText' => 'Agreed', 'commentNewestId' => self::ID], ['Anna', 'Agreed'], []];
+        }
+    }
+
+    /**
+     * Comments (docs/features/home-feed/phase-4-comments.md "Push"): titled by the puzzle, the body quotes the newest
+     * comment with the name the reader may see, else "A puzzler"; the path opens the thread (a reply: the comment)
+     *
+     * @param array<string, mixed> $fields
+     * @param list<string> $present
+     * @param list<string> $absent
+     */
+    #[DataProvider('comments')]
+    public function testCommentPushesInEveryLocale(string $locale, NotificationType $type, array $fields, array $present, array $absent): void
+    {
+        self::bootKernel();
+        $message = self::getContainer()->get(PushComposer::class)->forNotification(self::notification($type, extra: [...$fields, 'resultTimeId' => self::ID]), self::ID, $locale);
+
+        self::assertNotNull($message);
+        self::assertSame(PushCategory::Comments, $message->category);
+        self::assertSame('Night Sky', $message->title);
+        self::assertStringContainsString($type === NotificationType::ResultCommentReplies ? 'comment=' : 'focus=comments', $message->path);
+        self::assertSame('comments-' . self::ID, $message->threadId);
+        self::assertDoesNotMatchRegularExpression('/%[a-z_]+%|\{[a-z_]+\}/', $message->title . ' ' . $message->body, 'a placeholder is left');
+        self::assertStringNotContainsString('·', $message->body);
+
+        foreach ($present as $needle) {
+            self::assertStringContainsString($needle, $message->body);
+        }
+
+        foreach ($absent as $needle) {
+            self::assertStringNotContainsString($needle, $message->body);
+        }
+    }
+
     public function testTheApplauseText(): void
     {
         self::bootKernel();

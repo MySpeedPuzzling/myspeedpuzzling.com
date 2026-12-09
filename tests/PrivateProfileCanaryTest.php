@@ -2292,6 +2292,62 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Comments (docs/features/home-feed/phase-4-comments.md "Private players"): her comment shows as a Hidden Puzzler
+     * to everybody she did not choose - in the thread, the counts JSON and the bell row (and so its push: the worker
+     * reveals nobody) - with no name, code or id anywhere; a reply to her comment by her friend carries none of it
+     * either. Her friend sees her name (the control).
+     */
+    public function testHerCommentsNameHerToNobodyButHerFriend(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            $member = self::STRANGERS['member'];
+            // The friend's solo time - her comment there, the friend replies, the member owns nothing here
+            $friendsTime = PuzzleSolvingTimeFixture::TIME_18;
+            $membersTime = PuzzleSolvingTimeFixture::TIME_24;
+            $stream = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost'];
+
+            TestingLogin::asPlayer($browser, self::OWNER);
+            foreach ([$friendsTime, $membersTime] as $timeId) {
+                $browser->request('POST', '/en/result/' . $timeId . '/comments', ['_token' => 'csrf-token', 'text' => 'A word from her'], server: $stream);
+                self::assertResponseIsSuccessful();
+            }
+
+            /** @var string $hers */
+            $hers = self::getContainer()->get(Connection::class)->fetchOne(
+                'SELECT id::text FROM result_comment WHERE player_id = :p AND solving_time_id = :t',
+                ['p' => self::OWNER, 't' => $friendsTime],
+            );
+
+            TestingLogin::asPlayer($browser, self::FRIEND);
+            self::assertStringContainsString(self::OWNER_NAME, $this->get($browser, '/en/result/' . $friendsTime), 'Her friend does not see her name - it is no canary.');
+            $browser->request('POST', '/en/result/' . $friendsTime . '/comments', ['_token' => 'csrf-token', 'text' => 'A reply to her', 'parent' => $hers], server: $stream);
+            self::assertResponseIsSuccessful();
+
+            TestingLogin::asPlayer($browser, $member);
+            $bell = $this->get($browser, '/en/notifications');
+            self::assertStringContainsString('data-notification-kind="comments"', $bell, 'The member has no comments row - it is no canary.');
+
+            foreach (
+                [
+                'the member\'s bell' => $bell,
+                'the friend\'s result' => $this->get($browser, '/en/result/' . $friendsTime),
+                'the member\'s result' => $this->get($browser, '/en/result/' . $membersTime),
+                'the counts' => $this->get($browser, '/en/result-comments/counts?ids=' . $friendsTime . ',' . $membersTime),
+                ] as $where => $content
+            ) {
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$where} names her.");
+                self::assertStringNotContainsString(self::OWNER, $content, "{$where} carries her id.");
+                self::assertStringNotContainsStringIgnoringCase('player2', $content, "{$where} carries her code.");
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
      * The "Someone was faster than you" bell row (docs/features/home-feed/phase-3-reactions-share.md "FasterThanYou")
      * names the finisher in a place nobody is revealed in: written while she was public, it goes from every bell once
      * she turns private - her friend's included - and once she opts out of rankings (the feed card's rule).

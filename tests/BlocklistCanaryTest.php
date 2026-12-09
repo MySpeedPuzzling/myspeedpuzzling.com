@@ -2193,6 +2193,63 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * Comments (docs/features/home-feed/phase-4-comments.md "Blocks (both ways)"): the blocked player's comment on a
+     * third result is nowhere for the blocker - not in the thread, not in the count, not named in the bell; the blocked
+     * side commenting on the blocker's result gets the same answer as anybody, sees their own words, and nobody else does
+     * (the shadow rule) - no notification for the blocker.
+     */
+    public function testCommentsOfABlockedPlayerAreNowhereForTheBlocker(): void
+    {
+        $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+
+        try {
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            $blockersTime = PuzzleSolvingTimeFixture::TIME_18;
+            // PLAYER_REGULAR's own solo time - a third player's result both may comment on
+            $thirdTime = PuzzleSolvingTimeFixture::TIME_06;
+            $stream = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost'];
+
+            TestingLogin::asPlayer($browser, self::BLOCKED);
+            $browser->request('POST', '/en/result/' . $thirdTime . '/comments', ['_token' => 'csrf-token', 'text' => 'Words of the blocked one'], server: $stream);
+            self::assertResponseIsSuccessful();
+
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+            $browser->request('GET', '/en/result/' . $thirdTime);
+            self::assertStringContainsString('Words of the blocked one', (string) $browser->getResponse()->getContent(), 'The comment is not shown before the block - it is no canary.');
+
+            $this->block();
+            self::ensureKernelShutdown();
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, self::BLOCKER);
+
+            $browser->request('GET', '/en/result/' . $thirdTime);
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringNotContainsString('Words of the blocked one', $content);
+            self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+            self::assertStringNotContainsString(self::BLOCKED, $content);
+            $browser->request('GET', '/en/result-comments/counts?ids=' . $thirdTime);
+            self::assertStringContainsString('"' . $thirdTime . '":0', (string) $browser->getResponse()->getContent());
+
+            // The blocked side on the blocker's result: the same answer, their own words for them only
+            $notificationsBefore = $connection->fetchOne('SELECT COUNT(*) FROM notification WHERE player_id = :p', ['p' => self::BLOCKER]);
+            TestingLogin::asPlayer($browser, self::BLOCKED);
+            $browser->request('POST', '/en/result/' . $blockersTime . '/comments', ['_token' => 'csrf-token', 'text' => 'Into the void'], server: $stream);
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('Into the void', (string) $browser->getResponse()->getContent());
+            self::assertEquals($notificationsBefore, $connection->fetchOne('SELECT COUNT(*) FROM notification WHERE player_id = :p', ['p' => self::BLOCKER]));
+
+            foreach ([self::BLOCKER, self::BYSTANDER] as $viewer) {
+                TestingLogin::asPlayer($browser, $viewer);
+                $browser->request('GET', '/en/result/' . $blockersTime);
+                self::assertStringNotContainsString('Into the void', (string) $browser->getResponse()->getContent(), 'A shadowed comment is shown to somebody but its author.');
+            }
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
      * The "Someone was faster than you" bell row (docs/features/home-feed/phase-3-reactions-share.md "FasterThanYou")
      * names the finisher: written before the block, it is read with today's blocks - the blocked finisher is nowhere in
      * the blocker's notifications, not the name, the id or the code.

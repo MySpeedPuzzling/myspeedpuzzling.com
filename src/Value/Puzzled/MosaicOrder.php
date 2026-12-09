@@ -22,7 +22,7 @@ final class MosaicOrder
     private const float HUE_START = 10.0;
 
     /** Below this chroma a mean colour is a grey (a mean is duller than the analyzer's palette colours, its line 0.035) */
-    private const float GREY_CHROMA = 0.02;
+    private const float GREY_CHROMA = 0.04;
 
     private const int GROUP_COLOUR = 0;
     private const int GROUP_GREY = 1;

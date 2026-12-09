@@ -96,4 +96,26 @@ final class PuzzledMosaicRendererTest extends TestCase
         // Outside the piece: transparent
         self::assertLessThan(0.05, $image->getImagePixelColor(2, 2)->getColorValue(Imagick::COLOR_ALPHA));
     }
+
+    /**
+     * A print file (CMYK) or a HEIC rendition (YCbCr) is turned into sRGB first - pasted as it is, orange turns blue
+     */
+    public function testACoverInAnotherColourspaceKeepsItsColours(): void
+    {
+        $cover = new Imagick();
+        $cover->newImage(60, 60, new ImagickPixel('#f76b15'));
+        $cover->transformImageColorspace(Imagick::COLORSPACE_CMYK);
+        $cover->setImageFormat('jpeg');
+
+        $renderer = new PuzzledMosaicRenderer(new JigsawGeometry());
+        $cell = $renderer->layout(1)['cells'][0];
+        $layout = $renderer->layout(1);
+
+        $image = new Imagick();
+        $image->readImageBlob($renderer->draw([['bytes' => $cover->getImageBlob(), 'hex' => null]]));
+        $pixel = $image->getImagePixelColor((int) ($cell['x'] + $layout['tileWidth'] / 2), (int) ($cell['y'] + $layout['tileHeight'] / 2));
+
+        self::assertGreaterThan(0.8, $pixel->getColorValue(Imagick::COLOR_RED));
+        self::assertLessThan(0.3, $pixel->getColorValue(Imagick::COLOR_BLUE));
+    }
 }

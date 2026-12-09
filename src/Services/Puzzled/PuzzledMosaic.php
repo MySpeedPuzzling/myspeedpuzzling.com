@@ -86,14 +86,18 @@ readonly final class PuzzledMosaic
 
         $tiles = self::tilesOf($colours);
         $preset = self::presetFor($this->renderer->layout(count($tiles)));
-        $bytes = $this->covers(array_map(static fn (RecapColourTile $tile): null|string => $tile->image, $tiles), $preset, $playerId);
+        [$bytes, $failed] = $this->covers(array_map(static fn (RecapColourTile $tile): null|string => $tile->image, $tiles), $preset, $playerId);
 
         $image = $this->renderer->draw(array_map(
             static fn (RecapColourTile $tile, null|string $cover): array => ['bytes' => $cover, 'hex' => $tile->hex],
             $tiles,
             $bytes,
         ));
-        $this->cardCache->write($path, $image);
+
+        // A cover the proxy could not give is a tile of its colour today - not kept, so the next view tries it again
+        if ($failed === 0) {
+            $this->cardCache->write($path, $image);
+        }
 
         return new KeptResultImage($image, $this->clock->now());
     }
@@ -115,8 +119,11 @@ readonly final class PuzzledMosaic
     }
 
     /**
+     * The covers' bytes and how many could not be fetched. A chunk where every cover failed stops the rest (the proxy
+     * is down - one timeout, not one per chunk).
+     *
      * @param list<null|string> $paths
-     * @return list<null|string>
+     * @return array{list<null|string>, int}
      */
     private function covers(array $paths, string $preset, string $playerId): array
     {
@@ -138,6 +145,8 @@ readonly final class PuzzledMosaic
                 ]);
             }
 
+            $chunkFailed = 0;
+
             foreach ($responses as $index => $response) {
                 try {
                     $covers[$index] = $response->getStatusCode() === 200 ? $response->getContent(false) : null;
@@ -146,8 +155,16 @@ readonly final class PuzzledMosaic
                 }
 
                 if ($covers[$index] === null) {
-                    $failed++;
+                    $chunkFailed++;
                 }
+            }
+
+            $failed += $chunkFailed;
+
+            if ($responses !== [] && $chunkFailed === count($responses)) {
+                $failed += count(array_filter(array_slice($paths, (int) array_key_last($chunk) + 1), static fn (null|string $path): bool => $path !== null));
+
+                break;
             }
         }
 
@@ -156,6 +173,6 @@ readonly final class PuzzledMosaic
             $this->logger->info('Covers of a Puzzled colour mosaic could not be fetched', ['playerId' => $playerId, 'failed' => $failed]);
         }
 
-        return array_values($covers);
+        return [array_values($covers), $failed];
     }
 }

@@ -384,6 +384,12 @@ readonly final class PuzzledMosaicRenderer
             $image = new Imagick();
             $image->readImageBlob($bytes);
             $image->setIteratorIndex(0);
+
+            // A HEIC rendition decodes as YCbCr, a print file as CMYK - composited as they are they turn green and pink
+            if ($image->getImageColorspace() !== Imagick::COLORSPACE_SRGB) {
+                $image->transformImageColorspace(Imagick::COLORSPACE_SRGB);
+            }
+
             $image->setImageBackgroundColor(new ImagickPixel(self::GROUND));
             $image = $image->mergeImageLayers(Imagick::LAYERMETHOD_FLATTEN);
             $image->cropThumbnailImage($width, $height);

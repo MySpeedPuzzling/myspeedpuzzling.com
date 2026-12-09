@@ -225,12 +225,15 @@ server, then the chips, then the caption "Every puzzle of your year, sorted by c
   stay empty. Tiles are cut along the piece's curve, thin dark gaps (`GROUND`) between them, rounded corners from 24 px.
 - **The order** (`MosaicOrder`): by each cover's mean colour (the analysis palette's mean in linear light, or the
   cover's own pixels when not analysed) - colourful ones by OKLCH hue from red (`HUE_START` 10°) through orange,
-  yellow, green, teal, blue, purple to pink, then greys light to dark, then unknown. The column-by-column fill
+  yellow, green, teal, blue, purple to pink, then greys (chroma below `GREY_CHROMA` 0.04 - a busy cover's muddy mean
+  has no real hue) light to dark, then unknown. The column-by-column fill
   (`assign()`): each column takes the next tiles of the hue order, the lightest on top - the rainbow runs left to right,
   light to dark runs down. A year above `MosaicOrder::MAX_TILES` (600) is sampled evenly over that order.
 - **Covers**: the internal image proxy's renditions (`puzzle_small`, `puzzle_medium` above 200 px tiles,
-  `puzzle_large` above 400), 24 at a time (`PuzzledMosaic`) - a year of 600 is a few seconds once; one that cannot be
-  fetched or decoded is a tile of its colour. Kept by `CardCache` (`cards/puzzled/<playerId>/<version>.webp`, 48 h).
+  `puzzle_large` above 400), 24 at a time (`PuzzledMosaic`) - a year of 600 is a few seconds once; any colourspace
+  (a HEIC rendition's YCbCr, a print file's CMYK) is turned into sRGB; one that cannot be fetched or decoded is a tile
+  of its colour. Kept by `CardCache` (`cards/puzzled/<playerId>/<version>.webp`, 48 h) - but not a drawing with a
+  cover missing (the next view asks again); a chunk where every cover failed stops the fetching (the proxy is down).
 - **URL** `puzzled_mosaic` with the owner and the mosaic version (`PuzzledMosaic::versionOf()`: a hash of the
   renderer's version, `RecapFacts::VERSION` and the drawn tiles as resolved at read time). The controller asks
   `isMosaicServedTo()` first, rebuilds the tiles and compares the version: a puzzle or picture gone secret since makes

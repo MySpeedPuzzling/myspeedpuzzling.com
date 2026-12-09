@@ -18259,6 +18259,7 @@ league_roster:
         tickets: "export vstupenek"
         orders: "export objednávek"
         questionnaire: "odpovědi z dotazníku"
+        participant_list: "seznam účastníků"
     whitelist: "Čteme jen číslo objednávky, název vstupenky, jména, otázku na tým, sloupec s parťákem a e-mail z dotazníku. Telefonní čísla, adresy, platby a odbavení nikdy nečteme ani neukládáme."
     captain_only: "Týmy zatím jen s kapitánem: %count%. Parťáky můžete doplnit později - v tabulce účastníků, nebo sloupcem s parťákem při dalším nahrání."
     event:
@@ -18271,6 +18272,7 @@ league_roster:
         not_recognised: "Soubor „%file%“ nepoznáváme jako export vstupenek. Nahrajte export vstupenek nebo objednávek spolu s odpověďmi z dotazníku."
         ambiguous: "Soubor „%file%“ vypadá jako dva druhy exportu najednou - nepoznáme, který to je."
         role_twice: "„%file%“ a „%other%“ jsou stejný druh exportu. Nahrajte od každého druhu jeden."
+        list_alone: "„%file%“ je seznam účastníků - nahrajte ho samotný, bez dalších exportů."
         unreadable: "Soubor „%file%“ se nepodařilo přečíst: %reason%"
         no_orders: "V těchto souborech jsme nenašli žádná čísla objednávek."
         not_in_tickets: "Objednávky v dotazníku, které nejsou v exportu vstupenek (%count%): %orders%. Nemají název vstupenky - vyberte jejich kolo níže."

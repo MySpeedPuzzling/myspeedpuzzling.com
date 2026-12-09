@@ -285,6 +285,86 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
     }
 
     /**
+     * A country with several clocks: Structure asks the zone the starts are typed in (Basics' list, the country's zones
+     * first) on the start times and on the schedule table. An untouched re-save moves nothing - also a round given
+     * another zone on its own page; a changed question moves every round to the same wall time there.
+     */
+    public function testAUsEventBuildsItsRoundsInTheTimeZoneTheOrganiserChose(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', '/en/new-event/basics');
+        $us = (string) $crawler->filter('select[name="event_wizard_basics_form[locationCountryCode]"] option[data-icon="fi fi-us"]')->first()->attr('value');
+        $competitionId = $this->startDraft('every_round_counts', overrides: ['locationCountryCode' => $us, 'location' => 'Library, Chicago']);
+
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/structure');
+        $crawler = $this->buildTemplate($crawler, ['template' => 'every_round_counts', 'soloRounds' => '2', 'pairsRounds' => '0', 'teamsRounds' => '0']);
+        $select = 'select[name="event_wizard_starts[timezone]"]';
+        self::assertSame('America/New_York', $crawler->filter($select . ' option[selected]')->attr('value'), 'The country\'s default first');
+        self::assertContains($crawler->filter($select . ' option')->first()->attr('value'), \DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, 'US'));
+
+        $form = $crawler->filter('form[name="event_wizard_starts"]')->form();
+        $form['event_wizard_starts[rows][0][time]'] = '09:00';
+        $form['event_wizard_starts[rows][1][time]'] = '10:30';
+        $form['event_wizard_starts[timezone]'] = 'America/Chicago';
+        $this->browser->submit($form);
+        self::assertResponseRedirects();
+
+        // 09:00 in Chicago in June (CDT, UTC-5) = 14:00 UTC
+        $rounds = $this->rounds($competitionId);
+        self::assertSame(['America/Chicago', 'America/Chicago'], array_column($rounds, 'timezone'));
+        self::assertStringStartsWith('2027-06-15 14:00', $rounds[0]['starts_at']);
+        self::assertStringStartsWith('2027-06-15 15:30', $rounds[1]['starts_at']);
+
+        // The second round moved to Denver on its own page (the same instant): an untouched re-save keeps both zones
+        $this->database()->executeStatement("UPDATE competition_round SET timezone = 'America/Denver' WHERE id = :id", ['id' => $rounds[1]['id']]);
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/structure');
+        $select = 'select[name="event_wizard_schedule[timezone]"]';
+        self::assertSame('America/Chicago', $crawler->filter($select . ' option[selected]')->attr('value'), 'The zone of the event\'s rounds');
+        $form = $crawler->filter('form[name="event_wizard_schedule"]')->form();
+        $form['event_wizard_schedule[rows][new0][name]'] = 'Bonus round';
+        $form['event_wizard_schedule[rows][new0][start]'] = '2027-06-15T12:00';
+        $this->browser->submit($form);
+        self::assertResponseRedirects();
+
+        $rounds = $this->rounds($competitionId);
+        self::assertSame(['America/Chicago', 'America/Denver', 'America/Chicago'], array_column($rounds, 'timezone'));
+        self::assertStringStartsWith('2027-06-15 14:00', $rounds[0]['starts_at']);
+        self::assertStringStartsWith('2027-06-15 15:30', $rounds[1]['starts_at']);
+        self::assertStringStartsWith('2027-06-15 17:00', $rounds[2]['starts_at'], 'A new round in the zone asked');
+
+        // Another zone chosen: every round keeps its wall time there (PDT, UTC-7)
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/structure');
+        $form = $crawler->filter('form[name="event_wizard_schedule"]')->form();
+        $form['event_wizard_schedule[timezone]'] = 'America/Los_Angeles';
+        $this->browser->submit($form);
+        self::assertResponseRedirects();
+
+        $rounds = $this->rounds($competitionId);
+        self::assertSame(array_fill(0, 3, 'America/Los_Angeles'), array_column($rounds, 'timezone'));
+        self::assertStringStartsWith('2027-06-15 16:00', $rounds[0]['starts_at']);
+        // Denver's 09:30 (shown on the table) is 09:30 in Los Angeles now
+        self::assertStringStartsWith('2027-06-15 16:30', $rounds[1]['starts_at']);
+        self::assertStringStartsWith('2027-06-15 19:00', $rounds[2]['starts_at']);
+    }
+
+    public function testAOneClockCountryIsNotAskedTheTimeZoneOnStructure(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft('every_round_counts');
+
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/structure');
+        $crawler = $this->buildTemplate($crawler, ['template' => 'every_round_counts', 'soloRounds' => '2', 'pairsRounds' => '0', 'teamsRounds' => '0']);
+        self::assertCount(0, $crawler->filter('select[name="event_wizard_starts[timezone]"]'));
+        self::assertCount(0, $crawler->filter('[data-event-wizard-timezone]'));
+        $this->createRounds($crawler, ['09:00', '10:00']);
+        self::assertResponseRedirects();
+        self::assertSame(['Europe/Prague', 'Europe/Prague'], array_column($this->rounds($competitionId), 'timezone'));
+
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/structure');
+        self::assertCount(0, $crawler->filter('select[name="event_wizard_schedule[timezone]"]'));
+    }
+
+    /**
      * A round added later in the schedule table joins the standing that adds up every round of its category
      * (StandingsJoiningNewRounds) - never one the organiser narrowed by hand, never a qualification step (offered).
      */
@@ -653,7 +733,10 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
     /**
      * Basics of a new several-rounds event (no start time on this path), submitted - the new event's id.
      */
-    private function startDraft(string $structure, null|string $lastDay = null): string
+    /**
+     * @param array<string, string> $overrides field of the Basics form => value
+     */
+    private function startDraft(string $structure, null|string $lastDay = null, array $overrides = []): string
     {
         $before = $this->competitionIds();
         $crawler = $this->browser->request('GET', '/en/new-event/basics?path=several_rounds&structure=' . $structure);
@@ -669,6 +752,10 @@ final class EventWizardSeveralRoundsTest extends WebTestCase
         if ($lastDay !== null) {
             $values['event_wizard_basics_form[multiDay]'] = '1';
             $values['event_wizard_basics_form[dateTo]'] = $lastDay;
+        }
+
+        foreach ($overrides as $field => $value) {
+            $values['event_wizard_basics_form[' . $field . ']'] = $value;
         }
 
         $this->browser->submit($crawler->filter('form[name="event_wizard_basics_form"]')->form(), $values);

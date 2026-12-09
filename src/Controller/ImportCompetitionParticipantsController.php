@@ -78,8 +78,8 @@ final class ImportCompetitionParticipantsController extends AbstractController
 
         $file = $formData->file[0];
 
-        // Ticketing exports (several files, or one that is a tickets or orders export beyond doubt -
-        // RosterExportFormat::recognisedAlone()) go through the roster join: only the joined table is kept. Every other
+        // Ticketing exports (several files, or one that is a tickets or orders export or a registration site's participant
+        // list beyond doubt - RosterExportFormat::recognisedAlone()) go through the roster join: only the joined table is kept. Every other
         // single file keeps this import's own path exactly
         if (count($formData->file) > 1 || $this->rosterUpload->isRoster($file)) {
             $table = $this->rosterUpload->join($formData->file);

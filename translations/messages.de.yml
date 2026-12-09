@@ -18261,6 +18261,7 @@ league_roster:
         tickets: "Ticket-Export"
         orders: "Bestellungs-Export"
         questionnaire: "Antworten aus dem Fragebogen"
+        participant_list: "Teilnehmerliste"
     whitelist: "Wir lesen nur die Bestellnummer, den Titel des Tickets, Namen, die Teamfrage, eine Spalte für den Partner und die E-Mail aus dem Fragebogen. Telefonnummern, Adressen, Zahlungen und Check-ins werden nie gelesen oder gespeichert."
     captain_only: "Teams bisher nur mit ihrem Kapitän: %count%. Partner können später ergänzt werden - in der Teilnehmertabelle oder mit einer Partnerspalte beim nächsten Hochladen."
     event:
@@ -18273,6 +18274,7 @@ league_roster:
         not_recognised: "Wir erkennen „%file%“ nicht als Ticket-Export. Lade den Ticket- oder Bestellungs-Export und die Antworten aus dem Fragebogen hoch."
         ambiguous: "„%file%“ sieht aus wie zwei Arten von Export zugleich - wir können nicht sagen, welche."
         role_twice: "„%file%“ und „%other%“ sind dieselbe Art von Export. Lade von jeder Art einen hoch."
+        list_alone: "„%file%“ ist eine Teilnehmerliste - lade sie allein hoch, ohne andere Exporte."
         unreadable: "„%file%“ konnte nicht gelesen werden: %reason%"
         no_orders: "In diesen Dateien haben wir keine Bestellnummern gefunden."
         not_in_tickets: "Bestellungen im Fragebogen, die nicht im Ticket-Export sind (%count%): %orders%. Sie haben keinen Ticket-Titel - wähle unten ihre Runde."

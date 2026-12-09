@@ -378,6 +378,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Dark standings embed (`?theme=dark`, `standing_embed.scss`): the title, headings and podium numbers have no contrast on a dark host page; the league embed patches its own parts inline (`templates/league/embed.html.twig`) - fix it once in the shared stylesheet
 - [ ] "Enter times" from a league page opens the live results entry, whose back link goes to the event's rounds, not back to the league
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
+- [ ] Roster page copy still names only the three ticketing exports: `league_roster.intro`, `join.not_recognised`,
+      `join.no_orders` ("no order numbers") and `whitelist` ("the e-mail from the questionnaire") - mention the
+      participant list (`ParticipantListFormat`, roster-import.md) in all 6 locales
 - [ ] A ticket is stored trimmed + lower-cased, so the teams page shows `t-1001` for the organiser's `T-1001` - keeping the typed spelling needs a schema change (the unique index `league_entrant_ticket_unique` on `league_id, external_id` becomes a functional `lower(external_id)` index, or a second display column), and the ticket queries match on the stored value
 
 ## Mobile apps - the Profile tab's "You" page (`docs/features/mobile-apps/native-chrome.md` "You page", 2026-12-05)
@@ -1792,9 +1795,6 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       `puzzleExists`, results counts and the edition's `puzzle_count`, the image aspect ratio while hidden, `/me`
       predicted time answering 200, the add-time EAN lookup no longer finding an image-only secret puzzle (a player may
       add a duplicate).
-- [ ] The wizard's several-rounds Structure step starts every round in the default zone of the event's country - a
-      US Central/Mountain/Pacific organiser still fixes each round on its Edit page. Ask "Time zone" there as Basics and
-      the series' Dates step do (`creation-wizard.md` "Ask only what cannot be inferred", 2026-12-09).
 - [ ] Prague-formatted dates still in `events.html.twig:68` and the edition/event detail meta descriptions.
 - [ ] Deleting a whole event or series does not ask before revealing secret puzzles other events hold (round deletion
       and puzzle removal do - `SecretRevealPreview`).

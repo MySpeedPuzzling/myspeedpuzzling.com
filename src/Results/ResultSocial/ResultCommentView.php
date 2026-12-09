@@ -37,6 +37,8 @@ readonly final class ResultCommentView
         // The viewer wrote it (the shadow rule shows a shadowed comment to its author only)
         public bool $isOwn,
         public array $replies = [],
+        // The viewer's own live comment inside its 15-minute edit window
+        public bool $editable = false,
     ) {
     }
 
@@ -52,14 +54,6 @@ readonly final class ResultCommentView
         }
 
         return PlayerDisplayName::of($this->authorName, $this->authorCode);
-    }
-
-    public function isEditableBy(null|string $viewerId, DateTimeImmutable $now): bool
-    {
-        return $this->isOwn
-            && $viewerId !== null
-            && $this->isLive()
-            && $now < $this->createdAt->modify('+15 minutes');
     }
 
     /**
@@ -82,6 +76,7 @@ readonly final class ResultCommentView
             $this->editedAt,
             $this->isOwn,
             $replies,
+            $this->editable,
         );
     }
 }

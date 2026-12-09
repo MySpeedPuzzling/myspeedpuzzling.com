@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Message\EditPlayerCode;
 use SpeedPuzzling\Web\Message\EditPlayerVisibility;
 use SpeedPuzzling\Web\Message\EditProfile;
 use SpeedPuzzling\Web\Query\GetOauthIdentities;
+use SpeedPuzzling\Web\Query\GetResultComments;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Query\GetApiUsage;
 use SpeedPuzzling\Web\Query\GetLivingStoreSubscription;
@@ -76,6 +77,7 @@ final class EditProfileController extends AbstractController
         readonly private ReactionsVisibility $reactionsVisibility,
         readonly private CommentsFeature $commentsFeature,
         readonly private CommentsVisibility $commentsVisibility,
+        readonly private GetResultComments $getResultComments,
         readonly private FeedSettingsRepository $feedSettingsRepository,
     ) {
     }
@@ -298,6 +300,9 @@ final class EditProfileController extends AbstractController
             'older_private_result_photos' => $this->getOlderPrivateResultPhotos->countFor($player->playerId),
             // The private switch's one added line (docs/features/galleries.md §3.2): links that stop working / are Paused
             'unconfirmed_gallery_links' => $this->getGallery->linksWithoutPrivateConfirmationOf($player->playerId),
+            // "Your comments" (docs/features/home-feed/phase-4-comments.md D-own-earlier): linked only once the player
+            // wrote one - also while opted out, so an author always reaches their words
+            'has_own_comments' => $this->commentsFeature->isVisible() && $this->getResultComments->hasAnyOf($player->playerId),
         ]);
     }
 

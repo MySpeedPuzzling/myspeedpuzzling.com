@@ -1,0 +1,297 @@
+// Comments on results (docs/features/home-feed/phase-4-comments.md "Per surface"). Jan's rules: the primary colour only,
+// standard components, compact; muted text $gray-700 (≥ 4.5:1 on white), colour on icons only; hit areas ≥ 44 pt / 48 dp
+// by padding and negative margins, never by visible height. The feed entry is its own block below - the reactions
+// redesign may move it without touching the thread.
+
+$rc-target: 44px;
+
+// The feed card's 💬 + count - in the footer line beside 👏 (D-feed-entry)
+.hf-card-foot.has-comments {
+    grid-column: 2;
+    justify-content: flex-start;
+    margin: .25rem 0 -.125rem;
+}
+
+.rc-entry {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem;
+    min-width: $rc-target;
+    height: $rc-target;
+    margin: -11px 0;
+    padding: 0 .375rem;
+    color: $gray-700;
+    font-size: .8125rem;
+    line-height: 1;
+    text-decoration: none;
+    border-radius: 999px;
+    -webkit-tap-highlight-color: transparent;
+
+    &:hover {
+        color: $primary;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: -6px;
+    }
+
+    .bi {
+        font-size: 1rem;
+    }
+}
+
+.has-reactions.has-comments .rc-entry {
+    margin-left: .25rem;
+}
+
+.rc-entry-n {
+    min-width: 3ch;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+}
+
+// The thread on the result detail
+.rc-thread {
+    margin-top: 1rem;
+    padding-top: .75rem;
+    border-top: 1px solid $gray-200;
+    scroll-margin-top: 1rem;
+}
+
+.rc-heading {
+    display: flex;
+    align-items: baseline;
+    gap: .375rem;
+    margin: 0 0 .5rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.rc-heading-count {
+    color: $gray-700;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.rc-muted {
+    color: $gray-700;
+    font-size: .8125rem;
+}
+
+.rc-list {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.rc-item.is-focused > .rc-comment {
+    animation: rc-tint 1.5s ease-out;
+}
+
+@keyframes rc-tint {
+    from { background: rgba($primary, .12); }
+    to { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rc-item.is-focused > .rc-comment {
+        animation: none;
+    }
+}
+
+.rc-comment {
+    min-width: 0;
+    border-radius: .5rem;
+}
+
+.rc-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .25rem .375rem;
+    min-width: 0;
+    font-size: .8125rem;
+    line-height: 1.3;
+}
+
+.rc-author {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-width: 0;
+    color: $gray-900;
+    text-decoration: none;
+
+    &:hover .rc-name {
+        text-decoration: underline;
+    }
+}
+
+.rc-head > .lb-avatar + .rc-name {
+    margin-left: .125rem;
+}
+
+.rc-name {
+    font-weight: 600;
+    color: $gray-900;
+    overflow-wrap: anywhere;
+}
+
+.rc-time,
+.rc-edited {
+    color: $gray-700;
+}
+
+.rc-menu {
+    margin-left: auto;
+}
+
+.rc-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: $rc-target;
+    height: $rc-target;
+    margin: -11px -.625rem -11px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: $gray-700;
+
+    &:hover,
+    &:focus-visible {
+        background: $gray-100;
+        color: $gray-900;
+    }
+}
+
+.rc-text {
+    margin: .125rem 0 0;
+    padding-left: 1.75rem;
+    font-size: .875rem;
+    color: $gray-900;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.rc-reply {
+    display: inline-flex;
+    align-items: center;
+    min-height: $rc-target;
+    margin: -11px 0 -11px 1.25rem;
+    padding: 0 .5rem;
+    border: 0;
+    background: transparent;
+    color: $gray-700;
+    font-size: .75rem;
+    font-weight: 600;
+
+    &:hover,
+    &:focus-visible {
+        color: $primary;
+    }
+}
+
+// One level: replies indented by the avatar width + the gap (~36 px) - ≥ 230 px of text at 320 px
+.rc-replies {
+    display: flex;
+    flex-direction: column;
+    gap: .625rem;
+    margin-top: .5rem;
+    padding-left: 1.75rem;
+}
+
+.rc-tombstone > .rc-muted {
+    font-style: italic;
+}
+
+.rc-earlier {
+    display: inline-block;
+    padding: .25rem 0 .5rem;
+}
+
+// The composer: in-flow, the last element of the thread (never position: fixed - D-one-surface)
+.rc-composer {
+    margin-top: .875rem;
+}
+
+.rc-field {
+    min-height: 2.5rem;
+    max-height: 8rem;
+    resize: none;
+    font-size: .9375rem;
+    line-height: 1.4;
+}
+
+.rc-composer-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .5rem;
+    margin-top: .375rem;
+}
+
+.rc-counter {
+    margin-right: auto;
+    color: $gray-700;
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.rc-post {
+    min-height: 36px;
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+.rc-replying {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    margin-bottom: .375rem;
+    font-size: .8125rem;
+    color: $gray-700;
+}
+
+.rc-replying-cancel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: $rc-target;
+    height: $rc-target;
+    margin: -11px 0;
+    border: 0;
+    background: transparent;
+    color: $gray-700;
+}
+
+.rc-private-note {
+    margin-bottom: .375rem;
+}
+
+.rc-error {
+    margin: .25rem 0 0;
+    color: $danger;
+    font-size: .8125rem;
+}
+
+.rc-closed {
+    margin-top: .75rem;
+}
+
+// Another attempt's comments on the result detail: "💬 N" as a link to its own detail
+.pr-attempt-comments {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    min-height: $rc-target;
+    margin: -11px 0;
+    color: $gray-700;
+    font-size: .8125rem;
+    text-decoration: none;
+}

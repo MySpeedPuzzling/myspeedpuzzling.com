@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetExportableCollections;
 use SpeedPuzzling\Web\Query\GetExportableLendBorrowHistory;
 use SpeedPuzzling\Web\Query\GetExportableLentOut;
 use SpeedPuzzling\Web\Query\GetExportableEventPhotos;
+use SpeedPuzzling\Web\Query\GetExportableComments;
 use SpeedPuzzling\Web\Query\GetExportableReactions;
 use SpeedPuzzling\Web\Query\GetExportablePreviouslyOwned;
 use SpeedPuzzling\Web\Query\GetExportablePuzzleSolveSummary;
@@ -26,6 +27,7 @@ use SpeedPuzzling\Web\Results\Export\ExportableCollectionItem;
 use SpeedPuzzling\Web\Results\Export\ExportableLendBorrowTransfer;
 use SpeedPuzzling\Web\Results\Export\ExportableLentPuzzle;
 use SpeedPuzzling\Web\Results\Export\ExportableEventPhoto;
+use SpeedPuzzling\Web\Results\Export\ExportableComment;
 use SpeedPuzzling\Web\Results\Export\ExportableReaction;
 use SpeedPuzzling\Web\Results\Export\ExportablePreviouslyOwned;
 use SpeedPuzzling\Web\Results\Export\ExportablePuzzle;
@@ -92,6 +94,7 @@ readonly final class PuzzleLibraryExportBuilder
         private GetExportablePreviouslyOwned $getExportablePreviouslyOwned,
         private GetExportableEventPhotos $getExportableEventPhotos,
         private GetExportableReactions $getExportableReactions,
+        private GetExportableComments $getExportableComments,
         private GetExportablePuzzleSolveSummary $getExportablePuzzleSolveSummary,
         private GetCollectionDisplayMode $getCollectionDisplayMode,
         private ResolvePuzzleListInsights $resolvePuzzleListInsights,
@@ -130,6 +133,7 @@ readonly final class PuzzleLibraryExportBuilder
         $previouslyOwned = $this->getExportablePreviouslyOwned->byPlayerId($playerId);
         $eventPhotos = $this->getExportableEventPhotos->byPlayerId($playerId);
         $reactions = $this->getExportableReactions->byPlayerId($playerId);
+        $comments = $this->getExportableComments->byPlayerId($playerId);
 
         $puzzleIds = [];
         foreach ([$collectionItems, $wishList, $lentOut, $borrowed, $history, $sellSwap, $soldSwapped, $previouslyOwned] as $items) {
@@ -257,6 +261,15 @@ readonly final class PuzzleLibraryExportBuilder
                 rows: array_map(
                     static fn (ExportableReaction $reaction): array => $reaction->toColumns(),
                     $reactions,
+                ),
+            ),
+            new ExportSection(
+                name: 'comments',
+                description: 'Your comments on results (docs/features/home-feed/phase-4-comments.md): your own words only. A deleted comment is listed while its text is kept (30 days).',
+                columns: ExportableComment::COLUMNS,
+                rows: array_map(
+                    static fn (ExportableComment $comment): array => $comment->toColumns(),
+                    $comments,
                 ),
             ),
         ];

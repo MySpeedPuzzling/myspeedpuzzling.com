@@ -1,0 +1,16 @@
+{#
+    A comment turned into the composer in place (EditResultCommentController GET, its rc-body-<id> frame). Saving answers
+    the thread's stream; Cancel reloads the thread's view of the comment.
+#}
+<turbo-frame id="rc-body-{{ comment_id }}" class="d-block">
+    <form class="rc-composer rc-edit" method="post" action="{{ path('result_comments_edit', {commentId: comment_id}) }}" data-turbo-frame="_top">
+        <input type="hidden" name="_token" value="{{ csrf_token('result_comments') }}">
+        <input type="hidden" name="return" value="{{ path('puzzle_result_detail', {timeId: time_id|lower}) }}">
+        <label class="visually-hidden" for="rc-edit-{{ comment_id }}">{{ 'result_comments.field_label'|trans }}</label>
+        <textarea class="form-control rc-field" id="rc-edit-{{ comment_id }}" name="text" rows="2" maxlength="{{ constant('SpeedPuzzling\\Web\\Value\\ResultCommentText::MAX_LENGTH') }}" required>{{ content }}</textarea>
+        <div class="rc-composer-foot">
+            <a class="btn btn-link btn-sm" href="{{ path('puzzle_result_detail', {timeId: time_id|lower}) }}#comment-{{ comment_id }}" data-turbo-frame="_top">{{ 'result_comments.cancel'|trans }}</a>
+            <button type="submit" class="btn btn-primary btn-sm">{{ 'result_comments.save'|trans }}</button>
+        </div>
+    </form>
+</turbo-frame>

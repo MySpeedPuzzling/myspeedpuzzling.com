@@ -1,0 +1,20 @@
+{#
+    "Show earlier comments": the window before the first one shown, rendered into the frame above the list - with its own
+    "Show earlier" frame while more are left.
+    Inputs: thread (CommentThread), page (ResultCommentsPage::forResult())
+#}
+{%- set tid = thread.timeId -%}
+<turbo-frame id="rc-earlier-{{ tid }}" class="d-block">
+    {% if thread.earlier > 0 %}
+        <turbo-frame id="rc-earlier-{{ tid }}-{{ thread.firstId }}" class="d-block">
+            <a class="rc-earlier hf-link-more" href="{{ path('result_comments_thread', {timeId: tid, before: thread.firstId}) }}" rel="nofollow" data-turbo-frame="rc-earlier-{{ tid }}-{{ thread.firstId }}">
+                {{- 'result_comments.show_earlier'|trans({'%count%': thread.earlier}) -}}
+            </a>
+        </turbo-frame>
+    {% endif %}
+    <ol class="rc-list list-unstyled mb-0">
+        {% for comment in thread.comments %}
+            {{ include('result_comments/_comment.html.twig', {comment: comment, time_id: tid, can_write: page.can_write, is_owner: page.is_owner}) }}
+        {% endfor %}
+    </ol>
+</turbo-frame>

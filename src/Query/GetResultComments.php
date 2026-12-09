@@ -10,6 +10,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\ResultComment;
 use SpeedPuzzling\Web\Results\ResultSocial\CommentSummary;
 use SpeedPuzzling\Web\Results\ResultSocial\CommentThread;
 use SpeedPuzzling\Web\Results\ResultSocial\MyResultComment;
@@ -99,6 +100,7 @@ SQL;
         ])->fetchAllAssociative();
 
         $utc = new DateTimeZone('UTC');
+        $editableAfter = $this->clock->now()->modify('-' . ResultComment::EDIT_WINDOW_MINUTES . ' minutes');
         /** @var array<string, list<ResultCommentView>> $repliesOf */
         $repliesOf = [];
         /** @var list<array{row: array{id: string, parent_id: null|string, shown: bool, deleted: bool, created_at: string, edited_at: null|string, is_own: bool, content: null|string, masked: bool, author_id: null|string, author_name: null|string, author_code: null|string, author_avatar: null|string, author_country: null|string}}> $topLevel */
@@ -125,7 +127,7 @@ SQL;
             }
 
             if ($row['shown']) {
-                $repliesOf[$parentId][] = self::view($row, $utc);
+                $repliesOf[$parentId][] = self::view($row, $utc, $editableAfter);
                 $count++;
             }
         }
@@ -137,7 +139,7 @@ SQL;
             $replies = $repliesOf[$row['id']] ?? [];
 
             if ($row['shown']) {
-                $comments[] = self::view($row, $utc)->withReplies($replies);
+                $comments[] = self::view($row, $utc, $editableAfter)->withReplies($replies);
 
                 continue;
             }
@@ -383,8 +385,10 @@ SQL, [
     /**
      * @param array{id: string, parent_id: null|string, shown: bool, deleted: bool, created_at: string, edited_at: null|string, is_own: bool, content: null|string, masked: bool, author_id: null|string, author_name: null|string, author_code: null|string, author_avatar: null|string, author_country: null|string} $row
      */
-    private static function view(array $row, DateTimeZone $utc): ResultCommentView
+    private static function view(array $row, DateTimeZone $utc, DateTimeImmutable $editableAfter): ResultCommentView
     {
+        $createdAt = new DateTimeImmutable($row['created_at'], $utc);
+
         return new ResultCommentView(
             id: $row['id'],
             parentId: $row['parent_id'],
@@ -396,9 +400,10 @@ SQL, [
             authorCountry: $row['author_country'],
             authorMasked: $row['masked'],
             content: $row['content'],
-            createdAt: new DateTimeImmutable($row['created_at'], $utc),
+            createdAt: $createdAt,
             editedAt: $row['edited_at'] !== null ? new DateTimeImmutable($row['edited_at'], $utc) : null,
             isOwn: $row['is_own'],
+            editable: $row['is_own'] && $createdAt > $editableAfter,
         );
     }
 

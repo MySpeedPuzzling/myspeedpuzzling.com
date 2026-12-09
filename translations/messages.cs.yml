@@ -1287,6 +1287,10 @@ competition_referees:
   notify_reactions_help: "Potlesk u tvých výsledků"
   notify_faster: "Někdo byl rychlejší než já"
   notify_faster_feed_help: "Skryje také kartu na Domů"
+  notify_comments: "Komentáře k mým výsledkům"
+  notify_comments_help: "Když ostatní skládači okomentují tvoje výsledky"
+  notify_comment_replies: "Odpovědi na moje komentáře"
+  notify_comment_replies_help: "Když někdo odpoví pod tvůj komentář"
 "puzzle_name_display":
   "matched": "Shoda: %name%"
   "language_not_set": "jazyk neuveden"
@@ -1763,6 +1767,14 @@ competition_referees:
   faster:
       text: "%name% – rychlejší než ty na %puzzle%"
       vs_yours: "tvůj čas %yours%"
+  comments:
+    named_alone: "%name% okomentoval(a) tvoje složení puzzle %puzzle%"
+    named: "%name% a %count% další okomentovali tvoje složení puzzle %puzzle%|%name% a %count% další okomentovali tvoje složení puzzle %puzzle%|%name% a %count% dalších okomentovalo tvoje složení puzzle %puzzle%"
+    anonymous: "%count% skládač okomentoval tvoje složení puzzle %puzzle%|%count% skládači okomentovali tvoje složení puzzle %puzzle%|%count% skládačů okomentovalo tvoje složení puzzle %puzzle%"
+  comment_replies:
+    named_alone: "%name% odpověděl(a) na tvůj komentář ke složení puzzle %puzzle%"
+    named: "%name% a %count% další odpověděli na tvůj komentář ke složení puzzle %puzzle%|%name% a %count% další odpověděli na tvůj komentář ke složení puzzle %puzzle%|%name% a %count% dalších odpovědělo na tvůj komentář ke složení puzzle %puzzle%"
+    anonymous: "%count% skládač odpověděl na tvůj komentář ke složení puzzle %puzzle%|%count% skládači odpověděli na tvůj komentář ke složení puzzle %puzzle%|%count% skládačů odpovědělo na tvůj komentář ke složení puzzle %puzzle%"
 
 xp:
     level_chip: "Lv %level%"
@@ -3250,6 +3262,7 @@ recap_progress:
     "listing": "Nahlásit inzerát"
     "gallery": "Nahlásit galerii"
     "event_photo": "Nahlásit fotku"
+    result_comment: "Nahlásit"
   "title":
     "player": "Nahlásit hráče"
     "result": "Nahlásit výsledek"
@@ -3257,6 +3270,7 @@ recap_progress:
     "photo": "Nahlásit fotku"
     "gallery": "Nahlásit galerii"
     "event_photo": "Nahlásit tuto fotku"
+    result_comment: "Nahlásit tento komentář"
   "intro":
     "player": "Dejte nám vědět, co je špatně na profilu tohoto hráče - jméno, obrázek, popis nebo odkazy."
     "result": "Dejte nám vědět, co je špatně na tomto výsledku nebo jeho komentáři."
@@ -3264,6 +3278,7 @@ recap_progress:
     "photo": "Dejte nám vědět, co je s touto fotkou špatně - uvidíme, kterou fotku výsledku myslíte."
     "gallery": "Dejte nám vědět, co je s touto galerií špatně - její název nebo popis. Fotku z ní nahlásíte přes „Nahlásit fotku“ v prohlížeči fotek."
     "event_photo": "Napište nám, co je na této fotce z akce špatně."
+    result_comment: "Napiš nám, co je s tímto komentářem špatně."
   "form":
     "reason": "Proč to nahlašujete?"
     "details": "Chcete nám ještě něco sdělit? (nepovinné)"
@@ -17576,6 +17591,7 @@ native_app:
             followed: "Skládači, které sleduješ"
             reactions: "Potlesk"
             faster: "Někdo byl rychlejší než ty"
+            comments: "Komentáře"
         categories:
             messages:
                 label: "Zprávy"
@@ -17601,6 +17617,9 @@ native_app:
             faster:
                 label: "Někdo byl rychlejší než ty"
                 help: "Skládač složil puzzle, které máš složené, rychleji než tvůj rekord"
+            comments:
+                label: "Komentáře"
+                help: "Komentáře k tvým výsledkům a odpovědi na tvoje komentáře"
         settings:
             title: "Push notifikace"
             intro: "Vyber si, o čem ti má telefon dát vědět. Na stránce Notifikace zůstane všechno tak jako tak."
@@ -17641,6 +17660,8 @@ native_app:
                 text: "Povol upozornění a dozvíš se, když skládač, kterého sleduješ, přidá čas. Změnit to můžeš kdykoli v Push notifikacích."
         faster_body: "%name% – čas %time%, před tvým rekordem %yours%"
         faster_body_no_best: "%name% – čas %time%"
+        comment_body: "%name%: %text%"
+        comment_reply_body: "%name% odpovídá: %text%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -19478,3 +19499,53 @@ share_card:
 og:
     result_title: "%name%: %time% na %puzzle%"
     result_title_relax: "%name% složil(a) %puzzle%"
+result_comments:
+  heading: "Komentáře"
+  sign_in: "Přihlas se a čti a piš komentáře"
+  show_earlier: "Zobrazit %count% starší komentář|Zobrazit %count% starší komentáře|Zobrazit %count% starších komentářů"
+  placeholder: "Napiš komentář…"
+  field_label: "Komentář"
+  post: "Odeslat"
+  reply: "Odpovědět"
+  replying_to: "Odpověď pro %name%"
+  cancel_reply: "Zrušit odpověď"
+  cancel: "Zrušit"
+  save: "Uložit"
+  edit: "Upravit"
+  delete: "Smazat"
+  remove: "Odstranit"
+  delete_confirm: "Smazat tento komentář?"
+  remove_confirm: "Odstranit tento komentář?"
+  edited: "upraveno"
+  deleted_line: "Komentář byl smazán"
+  hidden_line: "Skrytý komentář"
+  turned_off: "Komentáře jsou vypnuté"
+  private_note: "Ostatní uvidí tvůj komentář jako od Utajeného Puzzlera, pokud nesmí vidět tvůj profil."
+  actions: "Akce komentáře"
+  muted: "Teď nemůžeš komentovat."
+  too_many: "Komentuješ hodně - zkus to znovu za pár minut."
+  empty: "Nejdřív něco napiš."
+  too_long: "Komentář může mít nejvýš %max% znaků."
+  failed: "Nepovedlo se - zkus to znovu"
+  posted: "Komentář odeslán"
+  saved: "Komentář uložen"
+  deleted: "Komentář smazán"
+  removed: "Komentář odstraněn"
+  entry_label: "Komentáře: %count%"
+  back_to_result: "Zpět na výsledek"
+  mine:
+    title: "Tvoje komentáře"
+    intro: "Všechny komentáře, které jsi napsal(a) k výsledkům ostatních. Kterýkoli tu můžeš smazat - i když máš komentáře skryté."
+    empty: "Zatím jsi nenapsal(a) žádný komentář."
+    on_result: "K složení puzzle %puzzle% (%date%)"
+    unavailable: "K výsledku, který už nevidíš"
+    reply: "Odpověď"
+    deleted: "Smazáno - moderátoři ho vidí ještě 30 dní, pak se vymaže."
+    open: "Otevřít"
+    more: "Zobrazit další"
+comments_opt_out:
+  label: "Skrýt komentáře"
+  help: "Komentáře nikde neuvidíš ani se o nich nedozvíš a nikdo nebude moct komentovat tvoje výsledky ani tam odpovídat - ani výsledky, které sdílíš s ostatními. Co už bylo napsáno, zůstane. Nic se nemaže - kdykoli to můžeš vrátit. Upozornění na komentáře najdeš v části Zprávy a upozornění."
+reactions_opt_out:
+  label: "Skrýt potlesk"
+  help: "Potlesk nikde neuvidíš ani se o něm nedozvíš a nikdo nebude moct tleskat tvým výsledkům - ani výsledkům, které sdílíš s ostatními. Co už bylo dáno, zůstane. Nic se nemaže - kdykoli to můžeš vrátit. Upozornění na potlesk najdeš v části Zprávy a upozornění."

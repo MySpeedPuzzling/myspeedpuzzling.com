@@ -1,0 +1,58 @@
+{#
+    The comments of one result (docs/features/home-feed/phase-4-comments.md "The thread on the result detail") - the one
+    home of the thread on every platform: read, write, reply, edit. Rendered only while comments_shown(). Re-rendered
+    whole by every POST's stream answer (morph), so the page the player acted on is never stale.
+
+    Inputs:
+      - time_id (string)
+      - summary (CommentSummary)
+      - thread (null|CommentThread): null for a guest - the count and the sign-in line only, never a text or an author
+      - can_write (bool): signed in, the result takes new comments (commentable, no owner opted out)
+      - is_owner (bool): the viewer owns the result - Delete on every comment
+      - focus (null|string): 'comments' or a comment id - scrolled into view once rendered (a 💬 tap, a notification)
+      - error / text / parent_id: a refused POST's message and the kept text
+    Masked authors ("Hidden Puzzler") carry no player id, code, name, avatar or link anywhere in this markup.
+#}
+{%- set tid = time_id|lower -%}
+{%- set viewer = logged_user.profile -%}
+{%- set error = error|default(null) -%}
+<section class="rc-thread" id="comments-{{ tid }}" aria-labelledby="rc-h-{{ tid }}"
+         data-controller="result-comments"
+         data-result-comments-focus-value="{{ focus|default('') }}"
+         data-result-comments-time-value="{{ tid }}"
+         data-rc-time="{{ tid }}">
+    <h3 class="rc-heading" id="rc-h-{{ tid }}">
+        {{- 'result_comments.heading'|trans -}}
+        {%- if summary.count > 0 %} <span class="rc-heading-count rc-n-{{ tid }}" data-rc-n="{{ tid }}">{{ summary.count|format_number }}</span>{% endif -%}
+    </h3>
+
+    {% if thread is null %}
+        {# Guests (D-guests): the count above, a way in - nothing for crawlers to index #}
+        <p class="rc-muted mb-0">
+            <a href="{{ path('login', {return: app.request.requestUri}) }}" rel="nofollow" data-turbo-frame="_top">{{ 'result_comments.sign_in'|trans }}</a>
+        </p>
+    {% else %}
+        {% if thread.earlier > 0 %}
+            <turbo-frame id="rc-earlier-{{ tid }}" class="d-block">
+                <a class="rc-earlier hf-link-more" href="{{ path('result_comments_thread', {timeId: tid, before: thread.firstId}) }}" rel="nofollow" data-turbo-frame="rc-earlier-{{ tid }}">
+                    {{- 'result_comments.show_earlier'|trans({'%count%': thread.earlier}) -}}
+                </a>
+            </turbo-frame>
+        {% endif %}
+
+        <ol class="rc-list list-unstyled mb-0" id="rc-list-{{ tid }}">
+            {% for comment in thread.comments %}
+                {{ include('result_comments/_comment.html.twig', {comment: comment, time_id: tid, can_write: can_write, is_owner: is_owner|default(false)}) }}
+            {% endfor %}
+        </ol>
+
+        <div class="visually-hidden" role="status" id="rc-status-{{ tid }}">{{ status|default(null) is not null ? status|trans }}</div>
+
+        {% if can_write %}
+            {{ include('result_comments/_composer.html.twig', {time_id: tid, error: error, text: text|default(''), parent_id: parent_id|default(null)}) }}
+        {% elseif not summary.accepts %}
+            {# An owner hid comments (D-turned-off): what was written stays, nothing new - nothing at all would look like a bug #}
+            <p class="rc-muted rc-closed mb-0">{{ 'result_comments.turned_off'|trans }}</p>
+        {% endif %}
+    {% endif %}
+</section>

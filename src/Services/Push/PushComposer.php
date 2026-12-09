@@ -322,7 +322,7 @@ final readonly class PushComposer
         $text = trim((string) preg_replace('/\s+/u', ' ', (string) $n->commentText));
 
         return $this->trans($n->isCommentReply() ? 'native_app.push.comment_reply_body' : 'native_app.push.comment_body', [
-            '%name%' => $named ?? $this->trans('native_app.push.a_puzzler'),
+            '%name%' => $named ?? $this->trans('native_app.push.someone'),
             '%text%' => $text,
         ]);
     }

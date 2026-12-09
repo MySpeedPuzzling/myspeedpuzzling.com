@@ -32,7 +32,8 @@ readonly final class EditResultCommentHandler
         $comment = $this->resultCommentRepository->get($message->commentId);
         $now = $this->clock->now();
 
-        if ($comment->isWrittenBy($message->playerId) === false
+        if (
+            $comment->isWrittenBy($message->playerId) === false
             || $comment->isEditableAt($now) === false
             || $this->commentsVisibility->forReceiver($comment->player) === false
         ) {

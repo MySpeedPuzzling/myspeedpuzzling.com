@@ -1,0 +1,96 @@
+{#
+    One comment and its replies (docs/features/home-feed/phase-4-comments.md "One comment"). A tombstone ("Comment
+    deleted" / "Hidden comment") has no author, no text and no id. A masked author is "Hidden Puzzler": neutral avatar, no
+    link, no code, no player id. The text is auto-escaped + nl2br - never |raw.
+    Inputs: comment (ResultCommentView), time_id, can_write (bool), is_owner (bool: the viewer owns the result - Delete on
+    every comment), reply (bool, optional)
+#}
+{%- set reply = reply|default(false) -%}
+{%- set viewer_id = logged_user.profile ? logged_user.profile.playerId : null -%}
+{%- if not comment.isLive -%}
+    <li class="rc-item rc-tombstone">
+        <p class="rc-muted mb-0">{{ (comment.state == 'deleted' ? 'result_comments.deleted_line' : 'result_comments.hidden_line')|trans }}</p>
+        {% if comment.replies is not empty %}
+            <ol class="rc-replies list-unstyled mb-0">
+                {% for child in comment.replies %}
+                    {{ include('result_comments/_comment.html.twig', {comment: child, time_id: time_id, can_write: false, is_owner: is_owner|default(false), reply: true}) }}
+                {% endfor %}
+            </ol>
+        {% endif %}
+    </li>
+{%- else -%}
+    {%- set name = comment.authorDisplayName -%}
+    {%- set is_own = comment.isOwn -%}
+    {%- set is_admin = logged_user.profile and logged_user.profile.isAdmin -%}
+    {%- set can_edit = comment.editable -%}
+    {%- set can_delete = is_own or is_owner|default(false) -%}
+    {%- set reply_to = reply ? comment.parentId : comment.id -%}
+    <li class="rc-item{{ reply ? ' is-reply' }}" id="comment-{{ comment.id }}">
+        <article class="rc-comment" aria-labelledby="rc-a-{{ comment.id }}">
+            <header class="rc-head">
+                {% if comment.authorMasked %}
+                    {{- include('_player_avatar.html.twig', {player_id: null, name: 'secret_puzzler_name'|trans, avatar: null, country_code: null, hidden: true, size: 'sm'}) -}}
+                    <span class="rc-name" id="rc-a-{{ comment.id }}">{{ 'secret_puzzler_name'|trans }}</span>
+                {% else %}
+                    <a class="rc-author" href="{{ path('player_profile', {playerId: comment.authorId}) }}" data-turbo-frame="_top">
+                        {{- include('_player_avatar.html.twig', {player_id: comment.authorId, name: name, avatar: comment.authorAvatar, country_code: comment.authorCountry, size: 'sm'}) -}}
+                        <span class="rc-name" id="rc-a-{{ comment.id }}">{{ name }}</span>
+                    </a>
+                {% endif %}
+                <time class="rc-time" datetime="{{ comment.createdAt|date('c') }}" data-relative-time>{{ comment.createdAt|ago }}</time>
+                {%- if comment.editedAt is not null %}<span class="rc-edited">{{ 'result_comments.edited'|trans }}</span>{% endif -%}
+                {% if viewer_id is not null %}
+                    <div class="dropdown rc-menu">
+                        <button type="button" class="rc-menu-btn" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'result_comments.actions'|trans }}">
+                            <i class="bi bi-three-dots" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            {% if can_edit %}
+                                <li><a class="dropdown-item" href="{{ path('result_comments_edit', {commentId: comment.id}) }}" data-turbo-frame="rc-body-{{ comment.id }}" rel="nofollow"><i class="bi bi-pencil me-2" aria-hidden="true"></i>{{ 'result_comments.edit'|trans }}</a></li>
+                            {% endif %}
+                            {% if can_delete %}
+                                <li>
+                                    <form method="post" action="{{ path('result_comments_delete', {commentId: comment.id}) }}" data-turbo-confirm="{{ 'result_comments.delete_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'result_comments.delete'|trans }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('result_comments') }}">
+                                        <input type="hidden" name="return" value="{{ app.request.requestUri }}">
+                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2" aria-hidden="true"></i>{{ 'result_comments.delete'|trans }}</button>
+                                    </form>
+                                </li>
+                            {% elseif is_admin %}
+                                <li>
+                                    <form method="post" action="{{ path('admin_remove_result_comment', {commentId: comment.id}) }}" data-turbo-confirm="{{ 'result_comments.remove_confirm'|trans }}" data-native-confirm-style="destructive" data-native-confirm-button="{{ 'result_comments.remove'|trans }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('result_comments') }}">
+                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-shield-x me-2" aria-hidden="true"></i>{{ 'result_comments.remove'|trans }}</button>
+                                    </form>
+                                </li>
+                            {% endif %}
+                            {% if not is_own %}
+                                <li><a class="dropdown-item" href="{{ path('report_content', {type: 'result_comment', subjectId: comment.id}) }}" data-turbo-frame="modal-frame" rel="nofollow"><i class="bi bi-flag me-2" aria-hidden="true"></i>{{ 'content_report.action.result_comment'|trans }}</a></li>
+                                <li>
+                                    <form method="post" action="{{ path('block_by_content', {type: 'result_comment', subjectId: comment.id}) }}" data-turbo-frame="_top" data-turbo-confirm="{{ 'blocklist.block_confirm'|trans }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('block_by_content') }}">
+                                        <input type="hidden" name="return" value="{{ path('puzzle_result_detail', {timeId: time_id}) }}">
+                                        <button type="submit" class="dropdown-item"><i class="bi bi-slash-circle me-2" aria-hidden="true"></i>{{ 'blocklist.block_player'|trans }}</button>
+                                    </form>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                {% endif %}
+            </header>
+            <turbo-frame id="rc-body-{{ comment.id }}" class="d-block">
+                <p class="rc-text">{{ comment.content|nl2br }}</p>
+            </turbo-frame>
+            {% if can_write %}
+                <button type="button" class="rc-reply" data-action="result-comments#reply" data-parent="{{ reply_to }}" data-name="{{ comment.authorMasked ? 'secret_puzzler_name'|trans : name }}">{{ 'result_comments.reply'|trans }}</button>
+            {% endif %}
+        </article>
+        {% if not reply and comment.replies is not empty %}
+            <ol class="rc-replies list-unstyled mb-0">
+                {% for child in comment.replies %}
+                    {{ include('result_comments/_comment.html.twig', {comment: child, time_id: time_id, can_write: can_write, is_owner: is_owner|default(false), reply: true}) }}
+                {% endfor %}
+            </ol>
+        {% endif %}
+    </li>
+{%- endif -%}

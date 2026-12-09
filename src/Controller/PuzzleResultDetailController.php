@@ -7,11 +7,14 @@ namespace SpeedPuzzling\Web\Controller;
 use SpeedPuzzling\Web\Exceptions\PuzzleResultNotFound;
 use SpeedPuzzling\Web\Query\GetPuzzleResultDetail;
 use SpeedPuzzling\Web\Query\GetRelayResultRound;
+use SpeedPuzzling\Web\Query\GetResultComments;
 use SpeedPuzzling\Web\Query\GetResultReactions;
+use SpeedPuzzling\Web\Services\ResultSocial\CommentsVisibility;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Services\CustomFields\OwnCustomValuesOnResults;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use Ramsey\Uuid\Uuid;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,6 +36,8 @@ final class PuzzleResultDetailController extends AbstractController
         readonly private GetRelayResultRound $getRelayResultRound,
         readonly private ReactionsFeature $reactionsFeature,
         readonly private GetResultReactions $getResultReactions,
+        readonly private CommentsVisibility $commentsVisibility,
+        readonly private GetResultComments $getResultComments,
     ) {
     }
 
@@ -64,6 +69,27 @@ final class PuzzleResultDetailController extends AbstractController
             return $this->relayResult($request, $timeId) ?? throw $notFound;
         }
 
+        // Comments (FEED_COMMENTS + not opted out, docs/features/home-feed/phase-4-comments.md "The thread on the result
+        // detail"): one summaries statement for every attempt, the opened attempt's thread for a signed-in viewer - none
+        // while comments are hidden from the viewer
+        $commentSummaries = [];
+        $commentThread = null;
+        $focusComment = $request->query->getString('comment');
+        $focusComment = Uuid::isValid($focusComment) ? strtolower($focusComment) : null;
+
+        if ($this->commentsVisibility->forViewer()) {
+            $commentSummaries = $this->getResultComments->summariesFor(
+                array_map(static fn ($attempt): string => $attempt->timeId, $result->attempts),
+                $viewer?->playerId,
+                $viewer->isAdmin ?? false,
+            );
+            $focusSummary = $commentSummaries[strtolower($result->focusTimeId)] ?? null;
+
+            if ($viewer !== null && $focusSummary !== null && $focusSummary->threadShown) {
+                $commentThread = $this->getResultComments->thread($result->focusTimeId, $viewer->playerId, focusId: $focusComment);
+            }
+        }
+
         $template = $request->headers->get('Turbo-Frame') === 'modal-frame'
             ? 'puzzle_result/_modal.html.twig'
             : 'puzzle_result/detail.html.twig';
@@ -82,6 +108,9 @@ final class PuzzleResultDetailController extends AbstractController
             'reaction_counts' => $this->reactionsFeature->isVisible()
                 ? $this->getResultReactions->countsFor(array_map(static fn ($attempt): string => $attempt->timeId, $result->attempts), $viewer?->playerId)
                 : [],
+            'comment_summaries' => $commentSummaries,
+            'comment_thread' => $commentThread,
+            'comment_focus' => $focusComment ?? ($request->query->getString('focus') === 'comments' ? 'comments' : null),
             'round_choice_refusal' => match ($request->query->getString('round_choice')) {
                 ChooseSolvingTimeRoundController::REFUSED_NOT_A_CANDIDATE => 'shared_round.flash.not_a_candidate',
                 ChooseSolvingTimeRoundController::REFUSED_TRY_AGAIN => 'shared_round.flash.try_again',

@@ -1733,6 +1733,10 @@ edit_profile:
     notify_reactions_help: "Applause on your results"
     notify_faster: "Someone was faster than me"
     notify_faster_feed_help: "Also hides the card on Home"
+    notify_comments: "Comments on my results"
+    notify_comments_help: "When other puzzlers comment on your results"
+    notify_comment_replies: "Replies to my comments"
+    notify_comment_replies_help: "When someone replies under a comment you wrote"
 
 # docs/features/puzzle-names/README.md "Display"
 puzzle_name_display:
@@ -2236,6 +2240,14 @@ notifications:
     faster:
         text: "%name% was faster than you on %puzzle%"
         vs_yours: "vs your %yours%"
+    comments:
+        named_alone: "%name% commented on your finish of %puzzle%"
+        named: "%name% and 1 other commented on your finish of %puzzle%|%name% and %count% others commented on your finish of %puzzle%"
+        anonymous: "1 puzzler commented on your finish of %puzzle%|%count% puzzlers commented on your finish of %puzzle%"
+    comment_replies:
+        named_alone: "%name% replied to your comment on a finish of %puzzle%"
+        named: "%name% and 1 other replied to your comment on a finish of %puzzle%|%name% and %count% others replied to your comment on a finish of %puzzle%"
+        anonymous: "1 puzzler replied to your comment on a finish of %puzzle%|%count% puzzlers replied to your comment on a finish of %puzzle%"
 
 xp:
     level_chip: "Lv %level%"
@@ -3781,6 +3793,7 @@ content_report:
         listing: "Report this listing"
         gallery: "Report gallery"
         event_photo: "Report photo"
+        result_comment: "Report"
     title:
         player: "Report this player"
         result: "Report this result"
@@ -3788,6 +3801,7 @@ content_report:
         photo: "Report this photo"
         gallery: "Report this gallery"
         event_photo: "Report this photo"
+        result_comment: "Report this comment"
     intro:
         player: "Tell us what is wrong with this player's profile - their name, picture, description or links."
         result: "Tell us what is wrong with this result or its comment."
@@ -3795,6 +3809,7 @@ content_report:
         photo: "Tell us what is wrong with this photo - we will see which photo of the result you mean."
         gallery: "Tell us what is wrong with this gallery - its title or description. To report one of its photos, use “Report photo” in the photo viewer."
         event_photo: "Tell us what is wrong with this photo from an event."
+        result_comment: "Tell us what is wrong with this comment."
     form:
         reason: "Why are you reporting it?"
         details: "Anything else we should know? (optional)"
@@ -17832,6 +17847,7 @@ native_app:
             followed: "Puzzlers you follow"
             reactions: "Applause"
             faster: "Someone was faster than you"
+            comments: "Comments"
         categories:
             messages:
                 label: "Messages"
@@ -17857,6 +17873,9 @@ native_app:
             faster:
                 label: "Someone was faster than you"
                 help: "A puzzler finished a puzzle you solved faster than your best"
+            comments:
+                label: "Comments"
+                help: "Comments on your results and replies to your comments"
         settings:
             title: "Push notifications"
             intro: "Choose what your phone tells you about. Everything stays on the Notifications page either way."
@@ -17897,6 +17916,8 @@ native_app:
                 text: "Allow notifications to hear when a puzzler you follow adds a time. You can change it anytime in Push notifications."
         faster_body: "%name% finished in %time% - ahead of your best %yours%"
         faster_body_no_best: "%name% finished in %time%"
+        comment_body: "%name%: %text%"
+        comment_reply_body: "%name% replied: %text%"
 native_chrome:
     # Native chrome of the apps (docs/features/mobile-apps/native-chrome.md)
     update:
@@ -19736,3 +19757,53 @@ share_card:
 og:
     result_title: "%name%: %time% on %puzzle%"
     result_title_relax: "%name% finished %puzzle%"
+result_comments:
+    heading: "Comments"
+    sign_in: "Sign in to read and write comments"
+    show_earlier: "Show 1 earlier comment|Show %count% earlier comments"
+    placeholder: "Add a comment…"
+    field_label: "Comment"
+    post: "Post"
+    reply: "Reply"
+    replying_to: "Replying to %name%"
+    cancel_reply: "Cancel the reply"
+    cancel: "Cancel"
+    save: "Save"
+    edit: "Edit"
+    delete: "Delete"
+    remove: "Remove"
+    delete_confirm: "Delete this comment?"
+    remove_confirm: "Remove this comment?"
+    edited: "edited"
+    deleted_line: "Comment deleted"
+    hidden_line: "Hidden comment"
+    turned_off: "Comments are turned off"
+    private_note: "Others see your comment as from a Hidden Puzzler, unless they may see your profile."
+    actions: "Comment actions"
+    muted: "You can't comment right now."
+    too_many: "You're commenting a lot - try again in a few minutes."
+    empty: "Write something first."
+    too_long: "A comment can be at most %max% characters long."
+    failed: "That didn't work - try again"
+    posted: "Comment posted"
+    saved: "Comment saved"
+    deleted: "Comment deleted"
+    removed: "Comment removed"
+    entry_label: "Comments, %count%"
+    back_to_result: "Back to the result"
+    mine:
+        title: "Your comments"
+        intro: "Every comment you wrote on other players' results. You can delete any of them here - also while comments are hidden for you."
+        empty: "You haven't written any comments yet."
+        on_result: "On a finish of %puzzle% (%date%)"
+        unavailable: "On a result you can no longer see"
+        reply: "Reply"
+        deleted: "Deleted - kept for the moderators for 30 days, then erased."
+        open: "Open"
+        more: "Show more"
+comments_opt_out:
+    label: "Hide comments"
+    help: "You won't see comments anywhere or be told about them, and nobody can comment on your results or reply there - also on results you share with others. What was written before stays. Nothing is deleted - switch it back any time. Notifications about comments are under Messaging & notifications."
+reactions_opt_out:
+    label: "Hide applause"
+    help: "You won't see applause anywhere or be told about it, and nobody can applaud your results - also results you share with others. What was given before stays. Nothing is deleted - switch it back any time. Notifications about applause are under Messaging & notifications."

@@ -15,8 +15,8 @@ use InvalidArgumentException;
  * - one tab or blank per inner side, flat outer border; neighbours share each edge exactly.
  *
  * Seeds give the same layout as the prototype (same LCG). Path strings print numbers like the JS template literals:
- * integers stay integers, other values carry at most 1 decimal ("42.8"). The Python emblem build reads the export
- * `tools/puzzled-art/geometry.json` (written by JigsawGeometryExportTest) - never a second implementation.
+ * integers stay integers, other values carry at most 1 decimal ("42.8"). The one implementation: every piece the
+ * story and the cards draw comes from here.
  *
  * Stateless: no per-request state, so no ResetInterface.
  *

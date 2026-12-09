@@ -39,7 +39,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
     public static function setUpBeforeClass(): void
     {
-        // A stand-in emblem (the art lives in public/img/puzzled/emblems): one personality has it, the others fall back
+        // A stand-in emblem (the art lives in public/img/puzzled/personality): one personality has it, the others fall back
         self::$emblemDirectory = sys_get_temp_dir() . '/puzzled-card-test-emblems-' . getmypid();
         @mkdir(self::$emblemDirectory, 0777, true);
         $emblem = new Imagick();

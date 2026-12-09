@@ -1223,11 +1223,16 @@ body {
     visibility: hidden;
     transition: opacity .5s .4s, visibility 0s .9s;
 
+    // The personality's badge icon (tools/puzzled-art: the approved achievement-badge art) on a white disc
     .pz-emblem {
         display: block;
-        width: 52cqw;
-        height: 52cqw;
+        width: 44cqw;
+        height: 44cqw;
         margin: 3cqw 0 4cqw;
+        padding: 9cqw;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 2cqw 6cqw -2cqw rgba(0, 0, 0, .45);
         object-fit: contain;
     }
 

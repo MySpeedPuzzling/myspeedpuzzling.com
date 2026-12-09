@@ -49,7 +49,7 @@ final class PuzzledTwigExtension extends AbstractExtension
         }
 
         return is_file(rtrim($this->puzzledEmblemDirectory, '/') . '/' . $personality . '.svg')
-            ? 'img/puzzled/emblems/' . $personality . '.svg'
+            ? 'img/puzzled/personality/' . $personality . '.svg'
             : null;
     }
 }

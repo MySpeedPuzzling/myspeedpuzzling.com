@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
 use SpeedPuzzling\Web\Value\NewEdition;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -116,9 +117,12 @@ final class EventWizardSeriesDatesController extends AbstractController
             namePattern: AddEditionsFormData::defaultNamePattern($series->name),
         );
         EventWizardDatesPrefill::apply($data, $editions);
+        $country = $series->locationCountryCode?->name;
+        $seriesZone = $this->timezone($series, $editions);
+        $data->timezone = in_array($seriesZone, LeagueWizardTimezones::ofCountry($country), true) ? $seriesZone : LeagueWizardTimezones::defaultOf($country);
 
         /** @var FormInterface<EventWizardDatesFormData> $form */
-        $form = $this->formFactory->createNamed('', EventWizardDatesFormType::class, $data);
+        $form = $this->formFactory->createNamed('', EventWizardDatesFormType::class, $data, ['country' => $country]);
         $isPost = $request->isMethod('POST');
 
         if ($isPost) {
@@ -150,7 +154,7 @@ final class EventWizardSeriesDatesController extends AbstractController
             if ($newEditions === []) {
                 $selectionError = $this->translator->trans('add_editions.none_selected', [], 'validators');
             } else {
-                $rounds = $formData->hasRounds() ? $this->rounds($formData, $newEditions, $this->timezone($series, $editions), $form) : [];
+                $rounds = $formData->hasRounds() ? $this->rounds($formData, $newEditions, self::chosenZone($formData, $country) ?? $seriesZone, $form) : [];
 
                 if ($rounds !== null) {
                     $created = $this->messageBus->dispatch(new AddEventWizardEditions(
@@ -193,7 +197,7 @@ final class EventWizardSeriesDatesController extends AbstractController
             'csrf_token_id' => self::CSRF_TOKEN_PREFIX . $seriesId,
             'existing_count' => count($editions),
             'name_example' => $this->nameExample($form, $preview, $request->getLocale()),
-            'timezone' => $this->timezone($series, $editions),
+            'timezone' => $seriesZone,
             'timezone_assumed' => RoundTimezone::isAssumed(null, $series->locationCountryCode?->name),
         ]);
 
@@ -255,6 +259,18 @@ final class EventWizardSeriesDatesController extends AbstractController
         }
 
         return $rounds;
+    }
+
+    /**
+     * The zone chosen on the form - only for a series in a country with several clocks, and only one of its zones
+     */
+    private static function chosenZone(EventWizardDatesFormData $data, null|string $country): null|string
+    {
+        if (LeagueWizardTimezones::hasSeveralClocks($country) && $data->timezone !== null && in_array($data->timezone, LeagueWizardTimezones::ofCountry($country), true)) {
+            return $data->timezone;
+        }
+
+        return null;
     }
 
     /**

@@ -27,6 +27,10 @@ final class EventWizardDatesFormData extends AddEditionsFormData
     // "HH:MM", local in the series' zone - the start of every date's round
     public null|string $startTime = null;
 
+    // The zone of the start - asked only for a series in a country with several clocks (US, Canada, Australia…); null =
+    // the series' zone (EventWizardSeriesDatesController)
+    public null|string $timezone = null;
+
     public function hasRounds(): bool
     {
         return $this->withRounds !== false;

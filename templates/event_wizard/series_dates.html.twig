@@ -112,7 +112,12 @@
                                 {{ form_errors(form.startTime) }}
                             </div>
                         </div>
-                        <div class="col-12 form-text mt-1">{{ 'event_wizard_series.dates.start_time_zone'|trans({'%zone%': timezone_name(timezone, timezone_assumed)}) }}</div>
+                        {% if form.timezone is defined %}
+                            {#- A country with several clocks (US, Canada, Australia…): the zone is asked, its zones first -#}
+                            <div class="col-12 col-sm-8 mt-3" data-event-wizard-timezone>{{ form_row(form.timezone) }}</div>
+                        {% else %}
+                            <div class="col-12 form-text mt-1">{{ 'event_wizard_series.dates.start_time_zone'|trans({'%zone%': timezone_name(timezone, timezone_assumed)}) }}</div>
+                        {% endif %}
                     </div>
                 </div>
 

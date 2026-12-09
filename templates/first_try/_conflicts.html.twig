@@ -61,7 +61,7 @@
 
             {% if conflict.earlierUnmarkedSolvedAt is not null %}
                 <p class="fs-sm text-muted mb-2" data-testid="first-try-earlier-unmarked">
-                    <i class="bi bi-info-circle me-1"></i>{{ 'first_try.page.earlier_unmarked'|trans({'%date%': conflict.earlierUnmarkedSolvedAt|date('d.m.Y')}) }}
+                    <i class="bi bi-info-circle me-1"></i>{{ 'first_try.page.earlier_unmarked'|trans({'%date%': conflict.earlierUnmarkedSolvedAt|format_date('medium')}) }}
                 </p>
             {% endif %}
 
@@ -87,7 +87,7 @@
                     {% if late.time.secondsToSolve is not null %}· {{ late.time.secondsToSolve|puzzlingTime }}{% endif %}
                     · {{ _self.result_label(late.time, player_id) }}
                     <span class="ms-1">{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}</span><br>
-                    <span class="text-muted">{{ 'first_try.page.late_row'|trans({'%date%': late.earlierSolvedAt|date('d.m.Y')}) }}</span>
+                    <span class="text-muted">{{ 'first_try.page.late_row'|trans({'%date%': late.earlierSolvedAt|format_date('medium')}) }}</span>
                 </p>
                 <div class="d-flex flex-wrap gap-2">
                     <form method="post" action="{{ path('first_try_late_remove', {timeId: late.time.timeId}) }}">

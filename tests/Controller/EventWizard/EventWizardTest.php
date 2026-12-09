@@ -158,6 +158,95 @@ final class EventWizardTest extends WebTestCase
         self::assertNull($rounds[0]['badge_background_color']);
     }
 
+    public function testAUsEventStartsInTheTimeZoneTheOrganiserChoseAndKeepsIt(): void
+    {
+        $this->browser = $this->newClient();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        // A one-clock country (cz, the player's): the time zone question stays out of sight
+        $crawler = $this->browser->request('GET', '/en/new-event/basics');
+        self::assertNotNull($crawler->filter('[data-event-wizard-timezone]')->attr('hidden'));
+        $shownFor = explode(' ', (string) $crawler->filter('[data-event-wizard-timezone]')->attr('data-show-values'));
+        self::assertContains($this->countryValue('us'), $shownFor);
+        self::assertContains($this->countryValue('ca'), $shownFor);
+        self::assertNotContains($this->countryValue('cz'), $shownFor);
+        self::assertNotContains($this->countryValue('de'), $shownFor);
+
+        $competitionId = $this->startDraft(['locationCountryCode' => $this->countryValue('us'), 'location' => 'Library, Chicago', 'timezone' => 'America/Chicago']);
+        self::assertNotNull($competitionId);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/puzzle', 303);
+
+        $round = $this->database()->fetchAssociative('SELECT * FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]);
+        self::assertIsArray($round);
+        self::assertSame('America/Chicago', $round['timezone']);
+        // 10:00 in Chicago in June (CDT, UTC-5) = 15:00 UTC
+        self::assertStringStartsWith('2027-06-15 15:00', self::text($round['starts_at']));
+
+        // Back on Basics: the question is shown, the US zones first, the chosen one selected
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/basics');
+        self::assertResponseIsSuccessful();
+        self::assertNull($crawler->filter('[data-event-wizard-timezone]')->attr('hidden'));
+        self::assertSame('America/Chicago', $crawler->filter('select[name="event_wizard_basics_form[timezone]"] option[selected]')->attr('value'));
+        self::assertContains($crawler->filter('select[name="event_wizard_basics_form[timezone]"] option')->first()->attr('value'), \DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, 'US'));
+
+        // Saved again with another name: the zone and the start stay
+        $form = $crawler->filter('form[name="event_wizard_basics_form"]')->form();
+        $form['event_wizard_basics_form[name]'] = 'Windy City Cup';
+        $this->browser->submit($form);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/puzzle', 303);
+
+        $round = $this->database()->fetchAssociative('SELECT * FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]);
+        self::assertIsArray($round);
+        self::assertSame('America/Chicago', $round['timezone']);
+        self::assertStringStartsWith('2027-06-15 15:00', self::text($round['starts_at']));
+
+        // Another of its zones chosen: the round moves to the same wall time there
+        $crawler = $this->browser->request('GET', '/en/new-event/' . $competitionId . '/basics');
+        $form = $crawler->filter('form[name="event_wizard_basics_form"]')->form();
+        $form['event_wizard_basics_form[timezone]'] = 'America/Los_Angeles';
+        $this->browser->submit($form);
+        self::assertResponseRedirects('/en/new-event/' . $competitionId . '/puzzle', 303);
+        self::assertSame('America/Los_Angeles', $this->dbString('SELECT timezone FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]));
+        self::assertStringStartsWith('2027-06-15 17:00', $this->dbString('SELECT starts_at FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]));
+    }
+
+    public function testACountryChangedOnThePageAsksTheTimeZoneBack(): void
+    {
+        $this->browser = $this->newClient();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $before = $this->dbInt('SELECT COUNT(*) FROM competition');
+
+        // The page was built for cz (Europe/Prague in the hidden select), then the organiser picked the US
+        $this->startDraft(['locationCountryCode' => $this->countryValue('us'), 'location' => 'Library, Denver', 'timezone' => 'Europe/Prague']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($before, $this->dbInt('SELECT COUNT(*) FROM competition'));
+
+        $crawler = $this->browser->getCrawler();
+        self::assertNull($crawler->filter('[data-event-wizard-timezone]')->attr('hidden'));
+        self::assertSelectorTextContains('[data-event-wizard-timezone]', 'Check the time zone');
+        // The US default preselected, the US zones first
+        self::assertSame('America/New_York', $crawler->filter('select[name="event_wizard_basics_form[timezone]"] option[selected]')->attr('value'));
+        self::assertContains($crawler->filter('select[name="event_wizard_basics_form[timezone]"] option')->first()->attr('value'), \DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, 'US'));
+
+        $form = $crawler->filter('form[name="event_wizard_basics_form"]')->form();
+        $form['event_wizard_basics_form[timezone]'] = 'America/Denver';
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame($before + 1, $this->dbInt('SELECT COUNT(*) FROM competition'));
+        self::assertSame('America/Denver', $this->dbString("SELECT cr.timezone FROM competition_round cr JOIN competition c ON c.id = cr.competition_id WHERE c.location = 'Library, Denver'"));
+    }
+
+    public function testAOneClockCountryIgnoresAZoneLeftInTheHiddenQuestion(): void
+    {
+        $this->browser = $this->newClient();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        // Chosen for the US first, then the country changed back to cz: Prague as always
+        $competitionId = $this->startDraft(['timezone' => 'America/Chicago']);
+        self::assertNotNull($competitionId);
+        self::assertSame('Europe/Prague', $this->dbString('SELECT timezone FROM competition_round WHERE competition_id = :id', ['id' => $competitionId]));
+    }
+
     public function testASecondSubmitOfTheSamePageCreatesNoSecondDraft(): void
     {
         $this->browser = $this->newClient();
@@ -577,6 +666,16 @@ final class EventWizardTest extends WebTestCase
         $created = array_values(array_diff($this->competitionIds(), $before));
 
         return $created[0] ?? null;
+    }
+
+    /**
+     * The country field's value of a country (its values are not the codes - the choices are grouped)
+     */
+    private function countryValue(string $code): string
+    {
+        $crawler = $this->browser->request('GET', '/en/new-event/basics');
+
+        return (string) $crawler->filter('select[name="event_wizard_basics_form[locationCountryCode]"] option[data-icon="fi fi-' . $code . '"]')->first()->attr('value');
     }
 
     /**

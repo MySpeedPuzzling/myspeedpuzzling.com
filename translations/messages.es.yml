@@ -16345,6 +16345,9 @@ event_wizard:
         country_help: "También fija la zona horaria del inicio."
         more_details: "Más datos (descripción, web, logo, coorganizadores…)"
         secret_would_be_revealed: "Esto adelanta el inicio, así que el puzzle secreto también se revelaría antes. Cambia el inicio en la página de la propia ronda, donde puedes confirmarlo."
+        timezone: "Zona horaria"
+        timezone_help: "La hora de inicio es en esta zona horaria."
+        timezone_check: "Revisa la zona horaria: la lista empieza ahora con las zonas del país que elegiste."
     puzzle:
         title: "Puzzle y formato"
         who_competes: "¿Quién compite?"

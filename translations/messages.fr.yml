@@ -16338,6 +16338,9 @@ event_wizard:
         country_help: "Il détermine aussi le fuseau horaire du début."
         more_details: "Plus de détails (description, site web, logo, co-organisateurs…)"
         secret_would_be_revealed: "Cela avance le début, le puzzle secret serait donc aussi révélé plus tôt. Modifiez le début sur la page de la manche, où vous pouvez le confirmer."
+        timezone: "Fuseau horaire"
+        timezone_help: "L'heure de début est dans ce fuseau horaire."
+        timezone_check: "Vérifiez le fuseau horaire : la liste commence maintenant par les fuseaux du pays choisi."
     puzzle:
         title: "Puzzle et format"
         who_competes: "Qui participe ?"

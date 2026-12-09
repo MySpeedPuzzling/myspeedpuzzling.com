@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\FormData\EventWizardDatesFormData;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -24,6 +25,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * the picked days, starting, count, the name pattern) without what the series already says (event types, who can
  * enter - its editions follow the series), plus each date's round: who competes, the time limit, the start time - or
  * "No rounds - just dates on the calendar". A GET form without a name, like the classic page: the preview is a link.
+ * A series in a country with several clocks (option `country`, LeagueWizardTimezones::hasSeveralClocks()) is also asked
+ * the start's time zone - its country's zones first, as in the event wizard's Basics.
  *
  * @extends AbstractType<EventWizardDatesFormData>
  */
@@ -94,6 +97,18 @@ final class EventWizardDatesFormType extends AbstractType
             'attr' => ['placeholder' => '19:00', 'autocomplete' => 'off'],
         ]);
 
+        if (LeagueWizardTimezones::hasSeveralClocks(is_string($options['country']) ? $options['country'] : null)) {
+            $builder->add('timezone', ChoiceType::class, [
+                'label' => 'event_wizard.basics.timezone',
+                'help' => 'event_wizard.basics.timezone_help',
+                'required' => false,
+                'placeholder' => false,
+                'choices' => LeagueWizardTimezones::choices(),
+                'preferred_choices' => LeagueWizardTimezones::ofCountry(is_string($options['country']) ? $options['country'] : null),
+                'choice_translation_domain' => false,
+            ]);
+        }
+
         // The round's fields are asked only with "Each date has a round"
         $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
             $form = $event->getForm();
@@ -130,6 +145,9 @@ final class EventWizardDatesFormType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => EventWizardDatesFormData::class,
+            // the series' country (lower-case code) - see the class comment
+            'country' => null,
         ]);
+        $resolver->setAllowedTypes('country', ['null', 'string']);
     }
 }

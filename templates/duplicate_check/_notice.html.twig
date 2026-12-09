@@ -5,7 +5,7 @@
 #}
 {%- macro line(line, same_day) -%}
     {%- set time = line.time.secondsToSolve|puzzlingTime -%}
-    {%- set date = line.time.solvedAt|date('d.m.Y') -%}
+    {%- set date = line.time.solvedAt|format_date('medium') -%}
     {%- set name = line.person is not null and line.person.label is not null ? line.person.label : 'first_try.a_puzzler'|trans|capitalize -%}
     {%- if line.kind == 'own' -%}
         {%- if not same_day -%}

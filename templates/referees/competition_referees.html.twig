@@ -119,7 +119,7 @@
                                 </td>
                                 <td class="small d-none d-md-table-cell" data-referee-activity>{{ activity }}</td>
                                 <td class="small text-muted">
-                                    {{ referee.addedAt|date('d.m.Y') }}
+                                    {{ referee.addedAt|format_date('medium') }}
                                     {% if referee.addedByName is not null %}· {{ referee.addedByName }}{% endif %}
                                 </td>
                                 <td class="text-end">

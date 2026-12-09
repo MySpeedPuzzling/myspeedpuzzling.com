@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Value\FeedChip;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -43,6 +44,8 @@ final class HomeFeedPageController extends AbstractController
         ]);
         $response->headers->set('X-Robots-Tag', 'noindex');
         $response->headers->set('Cache-Control', 'private, no-store');
+        // Kept as set: the session listener would otherwise make it "private, must-revalidate"
+        $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');
 
         // A chip switch reads the list from its top: the pill then counts from this page's newest row
         if ($page->topCursor !== null) {

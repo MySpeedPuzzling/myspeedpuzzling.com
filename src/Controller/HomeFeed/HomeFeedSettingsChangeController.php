@@ -14,7 +14,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Saves one Customize feed switch or selector (autosave, D-design 3), "Show fewer like this"'s Undo and "Stop showing
@@ -32,7 +31,6 @@ final class HomeFeedSettingsChangeController extends AbstractController
     }
 
     #[Route(path: '/{_locale}/hub/feed/settings/change', name: 'hub_feed_settings_change', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();

@@ -14,7 +14,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * "Stop showing these" (D-beat): switches off "Someone beat my time" - the very switch Customize feed shows; the row
@@ -31,7 +30,6 @@ final class HomeFeedStopBeatenController extends AbstractController
     }
 
     #[Route(path: '/{_locale}/hub/feed/beaten/stop', name: 'hub_feed_stop_beaten', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();

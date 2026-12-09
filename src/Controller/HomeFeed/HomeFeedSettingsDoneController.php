@@ -11,7 +11,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Done in Customize feed: everything is saved already. The apps close the sheet and reload Home under it
@@ -25,10 +24,9 @@ final class HomeFeedSettingsDoneController extends AbstractController
     }
 
     #[Route(path: '/{_locale}/hub/feed/settings/done', name: 'hub_feed_settings_done', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
-        if ($this->homeFeedFeature->isVisible() === false) {
+        if ($this->homeFeedFeature->isVisible() === false || $this->getUser() === null) {
             throw $this->createNotFoundException();
         }
 

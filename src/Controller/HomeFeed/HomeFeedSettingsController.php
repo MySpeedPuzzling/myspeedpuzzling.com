@@ -13,8 +13,8 @@ use SpeedPuzzling\Web\Value\FeedPieceBucket;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Customize feed (docs/features/home-feed/phase-2-feed.md "Chips and settings"): a native modal in the apps (path
@@ -32,13 +32,17 @@ final class HomeFeedSettingsController extends AbstractController
     }
 
     #[Route(path: '/{_locale}/hub/feed/settings', name: 'hub_feed_settings', methods: ['GET'])]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null || $this->homeFeedFeature->isVisible() === false) {
+        // While dark: a 404 for everybody but an admin, never a sign-in redirect that would hint the page exists
+        if ($this->homeFeedFeature->isVisible() === false) {
             throw $this->createNotFoundException();
+        }
+
+        if ($viewer === null) {
+            return $this->redirectToRoute('login');
         }
 
         $preferences = $this->settingsProvider->forViewer($viewer);
@@ -55,6 +59,8 @@ final class HomeFeedSettingsController extends AbstractController
             'piece_values' => array_map(static fn (FeedPieceBucket $bucket): string => $bucket->value, $preferences->pieceBuckets ?? []),
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
+        // Kept as set: the session listener would otherwise make it "private, must-revalidate"
+        $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');
 
         return $response;
     }

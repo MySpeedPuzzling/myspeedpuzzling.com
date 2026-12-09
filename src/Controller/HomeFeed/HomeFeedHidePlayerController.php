@@ -13,7 +13,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * "Hide %name% from my feed" (D8): a mute in the feed only, never a block. The card's feed_event id is posted, never a
@@ -30,7 +29,6 @@ final class HomeFeedHidePlayerController extends AbstractController
     }
 
     #[Route(path: '/{_locale}/hub/feed/hide', name: 'hub_feed_hide_player', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();

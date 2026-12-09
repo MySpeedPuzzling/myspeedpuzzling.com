@@ -13,7 +13,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Dismiss on "Someone was faster than you" (D-beat): the card goes for good and its place asks inline "Stop showing
@@ -30,7 +29,6 @@ final class HomeFeedDismissBeatenController extends AbstractController
     }
 
     #[Route(path: '/{_locale}/hub/feed/beaten/dismiss', name: 'hub_feed_dismiss_beaten', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();

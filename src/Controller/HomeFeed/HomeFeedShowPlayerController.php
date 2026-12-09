@@ -12,7 +12,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * "Show again" (Customize feed → Hidden players, by the list's position) and the Undo of "Hide %name%" (by the card's
@@ -28,7 +27,6 @@ final class HomeFeedShowPlayerController extends AbstractController
     }
 
     #[Route(path: '/{_locale}/hub/feed/show', name: 'hub_feed_show_player', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();

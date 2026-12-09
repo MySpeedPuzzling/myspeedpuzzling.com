@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Value\FeedCursor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -48,6 +49,8 @@ final class HomeFeedNewItemsController extends AbstractController
 
         $response = $this->render('home_feed/_cards.html.twig', ['cards' => $page->cards, 'feed_chip' => $chip]);
         $response->headers->set('Cache-Control', 'private, no-store');
+        // Kept as set: the session listener would otherwise make it "private, must-revalidate"
+        $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         if ($page->topCursor !== null) {

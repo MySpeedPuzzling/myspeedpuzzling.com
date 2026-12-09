@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Value\FeedCursor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -49,6 +50,8 @@ final class HomeFeedNewCountController extends AbstractController
         // The pill's words come with the number: the plural forms are the catalogue's (cs has three)
         $response = new JsonResponse(['count' => $count, 'label' => $count > 0 ? $this->translator->trans('home_feed.new_pill', ['%count%' => $count]) : '']);
         $response->headers->set('Cache-Control', 'private, no-store');
+        // Kept as set: the session listener would otherwise make it "private, must-revalidate"
+        $response->headers->set(AbstractSessionListener::NO_AUTO_CACHE_CONTROL_HEADER, 'true');
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         return $response;

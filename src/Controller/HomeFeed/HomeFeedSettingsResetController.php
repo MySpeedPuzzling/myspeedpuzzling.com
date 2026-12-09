@@ -12,7 +12,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Reset in Customize feed: every default again, then the form once more
@@ -27,7 +26,6 @@ final class HomeFeedSettingsResetController extends AbstractController
     }
 
     #[Route(path: '/{_locale}/hub/feed/settings/reset', name: 'hub_feed_settings_reset', methods: ['POST'])]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function __invoke(Request $request): Response
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();

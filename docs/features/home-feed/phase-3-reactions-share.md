@@ -980,8 +980,9 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   for 500 pièces, "1.00…" for 1.000 Teile on Android) and the brand at 375-390 px, and its right alignment made the 👏
   wander between cards. Measured after the change (preview, 320 px all 6 locales web + Android de, 390 px web + iOS,
   1280 px): no pieces · brand line is cut, no page overflow, the 👏 sits at the same x on every card (105 px at 320/390,
-  372 px on desktop) - measured again after the rebase onto main's compact card (one-line name, "· finished Tue" on the
-  meta line, difficulty corner): the same, nothing cut. The emoji is pulled onto the text's edge (`margin-left: -8px`, Android -10px); the result
+  372 px on desktop) - measured again after the rebase onto main's card that wraps instead of cutting (40dbefcd8: the
+  meta as icon items, `_meta.html.twig`): no page overflow, the 👏 at the same x on every card; the meta wraps by
+  design, so the row cannot squeeze it any more. The emoji is pulled onto the text's edge (`margin-left: -8px`, Android -10px); the result
   detail's row does the same.
 - **"Want it" word**: only on the result detail (`inline: true`, left-aligned with room). On the feed row the ♡ is
   icon + count (Jan's density rule); the word going after the first tap made the right-aligned row jump under the
@@ -1016,8 +1017,7 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   images, the node harness tests `ReactionsScriptTest` / `StoryShareScriptTest`, the Android channels and the share
   bridge sending image + link (batched app build). Cases of "Tests to add" without a test of their own: Undo
   restoring the entry's own `removeOnCollectionAdd`, a result moved to another puzzle (its old wants leave the
-  count), the push limiters (6 h per result, 8 a day, none after 30 days), every pair/team member notified, no
-  applause from a member of the pair/team, the bell row left out once every reaction is withdrawn, the ICU plurals for
+  count), the push limiters (6 h per result, 8 a day, none after 30 days), the ICU plurals for
   0/1/2/5/21 in every locale, `CopyPhotosPrivacyCanaryTest` for the card (it draws only `ResultCardPhoto`), the
   `SecretPuzzleRouteCanaryTest` entry (the routes take a time id, not a puzzle id - secret puzzles are covered by
   `ResultStoryCardControllerTest` and the reactable rule).

@@ -17,6 +17,8 @@ const AWAY_AFTER_PX = 16;
 const BACK_AFTER_PX = 40;
 // Following what grows in after a restore (pictures, live components) ends at the visitor's first touch, or after this
 const RESTORE_FOLLOW_MS = 4000;
+// The bars' slide in "hide" mode (_web-tab-bar.scss $chrome-motion)
+const CHROME_SLIDE_MS = 220;
 
 /**
  * The page's scroller on phone web (#page-scroller in base.html.twig, `display: contents` everywhere else; the module
@@ -28,6 +30,8 @@ const RESTORE_FOLLOW_MS = 4000;
  *   end, when focus goes into them, and on every new page;
  * - keeps an open flatpickr calendar (appended to <body>) next to its field while the page scrolls;
  * - scrolls `#top` links (the document's top to a browser) to the scroller's top;
+ * - our pull-to-refresh lives in pwa_lifecycle_controller.js (the installed app's, also on the phone web's box);
+ * - `navtap` (?navtap=1): keeps the document at 1 px and turns iOS's tap on the clock (document to 0) into "box to top";
  * - undoes iOS Safari's pan of the document that a keyboard may leave behind (the document never scrolls here).
  * It writes no style; nothing runs while the document scrolls (a desktop: the wrapper has no box).
  */
@@ -45,7 +49,7 @@ export default class extends Controller {
         this.down = 0;
         this.up = 0;
         this.root = document.documentElement;
-        this.root.classList.remove('nav-chrome-away');
+        this.root.classList.remove('nav-chrome-away', 'nav-chrome-gone');
 
         this.onScroll = () => {
             if (this.frame) {
@@ -67,13 +71,20 @@ export default class extends Controller {
                 rememberPageScroll();
             }
         };
-        this.onLoad = () => markHistoryEntry();
+        this.onLoad = () => {
+            markHistoryEntry();
+            this.park();
+        };
         this.onFocusIn = (event) => {
             if (event.target instanceof Element && event.target.closest('.site-header, .web-tab-bar')) {
                 this.show();
             }
         };
-        this.onViewport = () => this.undoKeyboardPan();
+        this.onViewport = () => {
+            this.undoKeyboardPan();
+            this.park();
+        };
+        this.onWindowScroll = () => this.statusBarTap();
         this.onClick = (event) => this.toTop(event);
 
         this.element.addEventListener('scroll', this.onScroll, { passive: true });
@@ -85,10 +96,14 @@ export default class extends Controller {
         document.addEventListener('focusin', this.onFocusIn);
         window.addEventListener('pagehide', this.onLeave);
         window.visualViewport?.addEventListener('resize', this.onViewport);
+        window.addEventListener('scroll', this.onWindowScroll, { passive: true });
+        window.addEventListener('resize', this.onViewport, { passive: true });
 
         if (restore && restore.y > 0) {
             this.followRestore(restore.y);
         }
+
+        this.park();
     }
 
     disconnect() {
@@ -104,11 +119,15 @@ export default class extends Controller {
         document.removeEventListener('focusin', this.onFocusIn);
         window.removeEventListener('pagehide', this.onLeave);
         window.visualViewport?.removeEventListener('resize', this.onViewport);
+        window.removeEventListener('scroll', this.onWindowScroll);
+        window.removeEventListener('resize', this.onViewport);
+        clearTimeout(this.parkTimer);
 
         cancelAnimationFrame(this.frame);
         this.frame = null;
         clearTimeout(this.saveTimer);
-        this.root.classList.remove('nav-chrome-away');
+        clearTimeout(this.goneTimer);
+        this.root.classList.remove('nav-chrome-away', 'nav-chrome-gone');
     }
 
     active() {
@@ -216,7 +235,7 @@ export default class extends Controller {
 
             // Never while the visitor works in the header or the bar (a dropdown open, a focused control)
             if (this.down >= AWAY_AFTER_PX && !document.activeElement?.closest?.('.site-header, .web-tab-bar')) {
-                this.root.classList.add('nav-chrome-away');
+                this.away();
             }
         } else if (delta < 0) {
             this.up -= delta;
@@ -228,9 +247,32 @@ export default class extends Controller {
         }
     }
 
+    away() {
+        if (this.root.classList.contains('nav-chrome-away')) {
+            return;
+        }
+
+        this.root.classList.add('nav-chrome-away');
+        // Out of the page after the slide: iOS 26 Safari tints its toolbar from the bar even when it is moved away
+        clearTimeout(this.goneTimer);
+        this.goneTimer = setTimeout(() => {
+            if (this.root.classList.contains('nav-chrome-away')) {
+                this.root.classList.add('nav-chrome-gone');
+            }
+        }, CHROME_SLIDE_MS + 40);
+    }
+
     show() {
         this.down = 0;
         this.up = 0;
+        clearTimeout(this.goneTimer);
+
+        if (this.root.classList.contains('nav-chrome-gone')) {
+            this.root.classList.remove('nav-chrome-gone');
+            // Laid out again below the screen first, so it slides in rather than appearing
+            document.querySelector('.web-tab-bar')?.getBoundingClientRect();
+        }
+
         this.root.classList.remove('nav-chrome-away');
     }
 
@@ -250,6 +292,36 @@ export default class extends Controller {
         });
     }
 
+    // ---- the status-bar tap (`navtap`, ?navtap=1 - Jan's comparison) ----------------------------------------------
+
+    // iOS scrolls only the DOCUMENT to the top on a tap on the clock. With `navtap` the document is one pixel taller
+    // than the screen (_web-tab-bar.scss) and kept at 1; swipes go to the box (overscroll contained), so the document
+    // moves only by that tap - to 0, which is the signal
+    tapsTheClock() {
+        return this.root.classList.contains('navtap') && this.active();
+    }
+
+    park() {
+        if (!this.tapsTheClock() || window.scrollY === 1) {
+            return;
+        }
+
+        window.scrollTo({ top: 1, left: 0, behavior: 'instant' });
+    }
+
+    statusBarTap() {
+        if (!this.tapsTheClock() || window.scrollY > 0) {
+            return;
+        }
+
+        this.show();
+        this.element.scrollTo({ top: 0, left: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+
+        // Back to 1 once iOS's own glide of the document to 0 is over (parking at once would fight it)
+        clearTimeout(this.parkTimer);
+        this.parkTimer = setTimeout(() => this.park(), 450);
+    }
+
     // ---- iOS keyboard ------------------------------------------------------------------------------------------------
 
     // The document never scrolls here, but iOS Safari pans it to show a focused field above the keyboard. Once the
@@ -262,8 +334,11 @@ export default class extends Controller {
             return;
         }
 
-        if (viewport.height >= window.innerHeight - 1 && (window.scrollY !== 0 || document.documentElement.scrollTop !== 0)) {
-            window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        // `navtap` keeps the document at 1 (above); a pan to 0 would read as a tap on the clock
+        const rest = this.tapsTheClock() ? 1 : 0;
+
+        if (viewport.height >= window.innerHeight - 1 && window.scrollY !== rest) {
+            window.scrollTo({ top: rest, left: 0, behavior: 'instant' });
         }
     }
 }

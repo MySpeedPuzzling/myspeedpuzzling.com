@@ -1,7 +1,11 @@
-{# The phone web's bars while the page scrolls (docs/features/home-feed/phase-1b-navigation.md "Inner scroller"), until
-   Jan picks one (then the loser goes, with this switch): "always" (default) = the header and the tab bar always on
-   screen; "hide" = they slide away while scrolling down and come back on a scroll up (LinkedIn's Home), on every page;
-   "home" = only on Home (LinkedIn: Home hides, the other tabs keep the bar). `?navmode=hide|home|always` on any address
-   stores the choice for this browser (localStorage `msp-navmode`, "always" forgets it); the class on <html> is set
-   here, before the first paint. Web only, ES5, fails open. #}
-<script>(function () { try { var m = /[?&]navmode=(hide|home|always)(&|$)/.exec(window.location.search), s = window.localStorage; if (m) { if (m[1] === 'always') { s.removeItem('msp-navmode'); } else { s.setItem('msp-navmode', m[1]); } } var v = s.getItem('msp-navmode'); if (v === 'hide' || v === 'home') { document.documentElement.classList.add('navmode-' + v); } } catch (e) {} })();</script>
+{# The phone web's page scroll and bars, until Jan picks (docs/features/home-feed/phase-1b-navigation.md "Inner scroller";
+   then the losers go, with this switch). `?navmode=` on any address, kept for this browser (localStorage `msp-navmode`):
+   - "always" (default): the page scrolls in its own box, the header and the tab bar always on screen;
+   - "hide": the same, and they slide away while scrolling down, back on a scroll up (LinkedIn's Home) - every page;
+   - "home": "hide" only on Home (LinkedIn: Home hides, the other tabs keep the bar);
+   - "page": the document scrolls as before the box (Safari's own pull-to-refresh and status-bar tap; the bar fixed,
+     always on screen, one height - and the first tap after a scroll swallowed by Safari's toolbar).
+   `?navtap=1|0` (localStorage `msp-navtap`): the status-bar tap for the box - the document is kept one pixel taller
+   and parked at 1, so a tap on the clock (which scrolls the document to 0) can scroll the box to the top.
+   Classes on the root element before the first paint. Web only, ES5, fails open. #}
+<script>(function () { try { var q = window.location.search, s = window.localStorage, c = document.documentElement.classList, m = /[?&]navmode=(hide|home|page|always)(&|$)/.exec(q), t = /[?&]navtap=([01])(&|$)/.exec(q); if (m) { if (m[1] === 'always') { s.removeItem('msp-navmode'); } else { s.setItem('msp-navmode', m[1]); } } if (t) { if (t[1] === '1') { s.setItem('msp-navtap', '1'); } else { s.removeItem('msp-navtap'); } } var v = s.getItem('msp-navmode'); if (v === 'hide' || v === 'home' || v === 'page') { c.add('navmode-' + v); } if (v !== 'page' && s.getItem('msp-navtap') === '1') { c.add('navtap'); } } catch (e) {} })();</script>

@@ -29,10 +29,12 @@ adds two routes (the web You page) - nothing to order around a deploy.
 > a scroll was swallowed by Safari. On phone web (< 992 px, `is_web()`, every page with the bar except the chat) the
 > **document no longer scrolls**: `body` is the screen, the page scrolls inside `#page-scroller`, so Safari's toolbar
 > never folds and the bars sit still above it. Back lands where you were (per history entry), a re-tap of the active
-> tab glides to the top, the bar pads for the home indicator again. Two behaviours for Jan to compare, one switch:
-> **always** (default - header and bar always on screen) and **hide** (they slide away on a scroll down, LinkedIn's
-> Home; `home` = only on Home) - the loser is deleted once Jan picks. Lost by design, as on LinkedIn: Safari's
-> pull-to-refresh and the status-bar tap-to-top. Details: "As built" → "Inner scroller".
+> tab glides to the top, the bar pads for the home indicator again. Jan: "pull-to-refresh and tap-the-clock are very
+> important" - the box has its own pull-to-refresh, and `?navtap=1` tries the status-bar tap (a 1 px document). Modes
+> for Jan to compare on his phones, one switch: **always** (default - header and bar always on screen), **hide** (they
+> slide away on a scroll down, LinkedIn's Home; `home` = only on Home) and **page** (the document scrolls as before -
+> Safari's own pull-to-refresh and status-bar tap, the first tap after a scroll swallowed). The losers are deleted once
+> Jan picks. Details: "As built" → "Inner scroller".
 
 ## Goal
 
@@ -648,9 +650,12 @@ fixtures - started for the test session and stopped right after). Devices: iPhon
    puzzle (the pickers open under their field and scroll with it), pick a date; close the keyboard (Android: with Back
    too) → the bar is back and the header is not cut off at the top; submit works, errors show; nothing covers the
    submit button.
-5. **The two modes**: open `…/?navmode=hide` - scrolling down slides the header and the bar away, a short scroll up
-   brings both back, as does the top and the end of a page; `?navmode=home` does it only on Home; `?navmode=always`
-   (the default) keeps both on screen. Pick one (the other is deleted).
+5. **The modes** (URLs in the PR): `?navmode=page` (the document scrolls as before), `?navmode=always` (the box, bars
+   always on screen - the default), `?navmode=hide` (the bars slide away on a scroll down, back on a short scroll up,
+   at the top and the end), `?navmode=home` (that only on Home); each with `&navtap=1` / `&navtap=0` (the status-bar
+   tap in the box). In the box: pull down at the top → our spinner, released past it → the page reloads; never
+   mid-scroll, sideways, with ☰ or a sheet open, after typing in a form. Tap the clock → the box glides to the top
+   (`navtap=1`) - and watch whether Safari's toolbar now folds again. Pick one (the others are deleted).
 6. **Re-tap**: on a long page, tap the lit tab - the page glides to the top; tap it again at the top - the tab's page
    loads.
 7. Bottom sheets and selection bars (library selection, multiscan, comparison launcher, toasts, chat composer) sit
@@ -833,11 +838,20 @@ there):
   contain`, `position: relative` - the containing block of whatever is absolutely placed in the page, which otherwise
   stretched the document to 3051 px and would not scroll with the page), pads its end by the bar.
 - **Deviation from the brief** ("header / scroller / bar as a flex column"): the scroller is as tall as the screen, the
-  header stays `sticky` *inside* it and the bar stays `position: fixed` *outside* it, over its end. A scroller that
-  starts below the header would offset every `top: var(--header-height)` / `scroll-margin-top` of the site (about 40
-  rules plus the JS of the data import, the events page and the compact bar) twice, and in "hide" mode a header or a
-  bar that slides away from a flex column leaves a blank strip; here the content shows through where they were. A
-  fixed bar over a document that never scrolls does not move.
+  header stays `sticky` *inside* it and the bar sits *outside* it over its end, `position: absolute` in the body (the
+  screen, which never scrolls). A scroller that starts below the header would offset every `top: var(--header-height)`
+  / `scroll-margin-top` of the site (about 40 rules plus the JS of the data import, the events page and the compact
+  bar) twice, and in "hide" mode a header or a bar that slides away from a flex column leaves a blank strip; here the
+  content shows through where they were. Not `position: fixed` (iOS 26.0 drew bottom-fixed bars halfway up the screen
+  with Reduce Motion + Prefer Cross-Fade Transitions - the research for Jan), not a flex item with a negative margin
+  either (tried: the bar's real height - its 1 px border, landscape - never matched the margin, the scroller came out
+  1-17 px short). Outside the scroller mode (desktop, the chat, `hide_tab_bar`) the bar stays fixed as before.
+- **Nothing can scroll the document:** `html` and `body` are `overflow: hidden` at the screen's height (WebKit 240861: a
+  vertical swipe starting on a sideways strip can still fold Safari's toolbar if there is any document scroll at all),
+  and every sideways strip of the site's styles (`overflow-x: auto`, 19 files, plus Bootstrap's `.table-responsive`)
+  got `overscroll-behavior-x: contain` - the x axis only: a y `contain` on a strip could keep a vertical swipe from
+  reaching the page's scroller. Only on screens (`@media screen`): a printed page is narrower than 992 px as well and
+  prints whole (measured with print media emulation).
 - Locks: `body.modal-open`, `body.global-search-shown`, `html.site-menu-open`, `html.ev-sheet-open` hold the scroller
   (`overflow-y: hidden`, which keeps its position). `scroll-behavior: smooth` like the document (app.scss).
 - Measured in headless Chrome (iPhone/Android user agents, touch): document `scrollHeight` = viewport height at 320 and
@@ -873,16 +887,45 @@ reached, the visitor touches the page, or 4 s pass. A Turbo forward visit starts
 carries `data-turbo-eval="false"`); a bfcache restore keeps everything by itself. Measured: Puzzles at 1800 → a puzzle
 → Back = 1800; reload at 900 = 900; Puzzles 900 → Community (top) 400 → Back = 900 → Forward = 400.
 
-**Two modes, one switch** (until Jan picks; then the loser and the switch go): `?navmode=hide|home|always` on any
+**Modes, one switch** (until Jan picks; then the losers and the switch go): `?navmode=hide|home|page|always` on any
 address stores the choice in localStorage `msp-navmode` (`always` forgets it); `_web_nav_mode.html.twig` puts
-`navmode-hide` / `navmode-home` on `<html>` before the first paint.
-- **always** (default): header and bar always on screen.
+`navmode-hide` / `navmode-home` / `navmode-page` on `<html>` before the first paint.
+- **always** (default): the box, header and bar always on screen.
 - **hide**: on every page with the scroller, a scroll down of 16 px slides the header up and the bar down (`transform`
-  only, 0.22 s, compositor; the scroller keeps its size, so nothing below moves), a scroll up of 40 px brings them back;
-  always shown near the top, at the end, on focus inside them, after every visit; no motion under reduced motion. Not
-  changed while hidden: `--tab-bar-height` (bars lifted above the tab bar keep their place, a gap below them) and the
-  `top: var(--header-height)` of sticky sub-bars (they keep the header's room) - fine on Home, which has neither.
+  only, 0.22 s, compositor; the scroller keeps its size, so nothing below moves) and, once out of sight, the bar gets
+  `display: none` (`nav-chrome-gone`; iOS 26 Safari tints its toolbar from a wide element at the bottom even when it is
+  moved away or transparent - taken off again, laid out below the screen, before it slides back); a scroll up of 40 px
+  brings them back; always shown near the top, at the end, on focus inside them, after every visit; no motion under
+  reduced motion. Not changed while hidden: `--tab-bar-height` (bars lifted above the tab bar keep their place, a gap
+  below them) and the `top: var(--header-height)` of sticky sub-bars (they keep the header's room) - fine on Home,
+  which has neither.
 - **home**: the same, only on Home (`hub`, `homepage`; `data-page-scroller-home-value`) - LinkedIn's split.
+- **page**: no box (every scroller rule carries `:not(.navmode-page)`; the wrapper is `display: contents`), the document
+  scrolls as before this change: the bar fixed, always on screen, one height in a browser tab (no home-indicator room,
+  it would change with Safari's folding toolbar; an installed app keeps it), the body pads its end. Safari's own
+  pull-to-refresh and status-bar tap - and the swallowed first tap after a scroll Jan wanted gone. Measured: document
+  3548 px, the bar fixed at 787-844 and the header at 0 after scrolling 1500, our pull-to-refresh never starts.
+
+**Our pull-to-refresh in the box** (Jan: "very important"): the installed web app's (`pwa_lifecycle_controller.js` +
+`assets/pull_to_refresh.js`, tested under node) now also runs on the phone web while the page scrolls in its box:
+pulling down at the box's top shows the arrow/spinner below the header following the finger (damped, `transform`
+only), released past 70 px it reloads by a Turbo replace visit (the installed app keeps its full reload). Never while
+the box is scrolled (start or during), sideways or diagonal, with a second finger, with a modal / sheet / ☰ / the
+search open, on a page whose form was touched (`input`/`change` inside a form - the add-result form: like the apps'
+`data-native-prevent-pull-to-refresh`) or is being typed in, under a running clock, in "page" mode, on the chat (no
+box), above 991 px. Reduced motion: no glide, a slower spinner. Measured: a pull at the top → one `replace` visit; at
+500 px, with ☰ open, after typing in the add form (text kept), in "page" mode → none.
+
+**The status-bar tap (`?navtap=1|0`, localStorage `msp-navtap`, class `navtap`; experimental):** iOS scrolls only the
+document to the top on a tap on the clock. With `navtap` the box mode keeps the document one pixel taller than the
+screen (the body's 1 px top margin - the reboot forces a body's top padding to 0 below lg; `html` scrolls, `overflow:
+auto`) and parked at `scrollY = 1` (the inline restore script before the first paint, the controller on load, resize
+and after the keyboard). Swipes go to the box (`overscroll-behavior: contain`), so the document moves only by that tap:
+`scrollY` 0 → the box glides to the top (a jump under reduced motion), the bars show, and 450 ms later (iOS's own glide
+of the document is over) the document is parked at 1 again. Measured headless: parked at 1 of 845; a swipe moves the box
+(403), never the document (1); the document set to 0 → box 0, document 1 again. **The risk Jan tests:** the 1 px of
+document scroll may let Safari fold its toolbar again (and WebKit 240861's sideways-strip swipe has a document to
+scroll); then `navtap` stays off.
 
 **Re-tap** (the apps' F11): a tap on the lit tab with the page scrolled glides it to the top (a jump under reduced
 motion); at the top the tab's link is followed as before.
@@ -897,9 +940,18 @@ shows a readout (innerHeight, visual viewport height/offsetTop/scale, safe areas
 the gap, `--tab-bar-height`, the bar's box; kept for the tab, `?navdebug=0` ends it; `assets/nav_debug.js`, its own
 chunk) for Jan's screenshots in each layout.
 
-**Lost by design, as on LinkedIn:** Safari's pull-to-refresh (the document never scrolls; `overscroll-behavior` keeps
-Chrome's off too) and the tap on the status bar to go to the top (Jan: LinkedIn does nothing there either - the re-tap
-of the lit tab gives it back). The installed web app keeps its own pull-to-refresh (`pwa_lifecycle_controller`).
+Research for Jan (2026-12-09): LinkedIn (`main#workspace`) and Threads (`div#scrollview`) scroll an inner box; on
+iOS 26 `100dvh` ends above Safari's toolbar and `env(safe-area-inset-bottom)` is 0 while the toolbar covers the bottom
+(so the body uses `100dvh` and the gap is expected to read 0 there); iOS 26 ignores `theme-color` and samples fixed or
+sticky elements at the bottom for the toolbar's tint (our white bar = a white toolbar). **Not added:**
+`interactive-widget=resizes-content` in the viewport meta (Android Chrome): it makes the keyboard shrink `innerHeight`
+too, and the bar's keyboard rule tells the keyboard by the visual viewport being smaller than `innerHeight` - the bar
+would stay on the keyboard. Chrome brings a focused field into view without it (the add form walk).
 
-**Not verifiable headless:** Safari's toolbar itself, iOS's keyboard pan (the controller takes a pan left after the
-keyboard closes back to 0 - checklist item 4), the Compact pill's numbers (item 2).
+**Safari's own pull-to-refresh and status-bar tap** are gone in the box (the document never scrolls; LinkedIn has
+neither). Given back: our pull-to-refresh (above), the re-tap of the lit tab, and - to be tried - `navtap`. "page" mode
+keeps Safari's own.
+
+**Not verifiable headless:** Safari's toolbar itself (also with `navtap`'s 1 px), the real status-bar tap, iOS's
+keyboard pan (the controller takes a pan left after the keyboard closes back to 0, or 1 with `navtap` - checklist item
+4), the Compact pill's numbers (item 2), the feel of our pull-to-refresh against Safari's.

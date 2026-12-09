@@ -273,6 +273,7 @@
     display: flex;
     gap: .75rem;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     padding-bottom: .25rem;
     -webkit-overflow-scrolling: touch;

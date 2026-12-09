@@ -263,6 +263,7 @@ $progression-muted: #5b616d;
     margin: 0 -15px 1rem;
     padding: 2px 15px;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
 

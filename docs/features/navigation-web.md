@@ -40,14 +40,16 @@ Rule summary for sessions: `.claude/rules/features/navigation.md`. The October 2
   toolbar jumped and lost the bar - never tie it to Safari's toolbar again).
 - **The phone web's page scrolls in its own box** (`#page-scroller`, < 992 px, every page with the bar except the chat):
   the document never scrolls, so Safari's address bar and toolbar never fold, the bars never move with them, and no tap
-  is swallowed (LinkedIn's mobile web). The header stays sticky inside the scroller, the bar `position: fixed` outside
-  it. Code reads the page's scroll through `assets/page_scroller.js` (`scrollRoot()`, `pageScrollY()`,
+  is swallowed (LinkedIn's mobile web). The header stays sticky inside the scroller, the bar sits outside it
+  (`position: absolute` in the non-scrolling body; fixed elsewhere). Code reads the page's scroll through `assets/page_scroller.js` (`scrollRoot()`, `pageScrollY()`,
   `scrollPageTo/By()`, `onPageScroll()`), never `window.scrollY`. Back lands where you were (a key per history entry,
   sessionStorage, restored before the first paint); a re-tap of the lit tab glides to the top; `#top` links and open
   flatpickr calendars follow the scroller. Design, audit and measurements: `home-feed/phase-1b-navigation.md` "As built"
   → "Inner scroller".
-- **Two modes until Jan picks** (`?navmode=hide|home|always`, localStorage): always (default) / the header and the bar
-  slide away on a scroll down and back on a scroll up (every page / only Home).
+- **Modes until Jan picks** (`?navmode=hide|home|page|always`, localStorage): always (default) / the header and the bar
+  slide away on a scroll down and back on a scroll up (every page / only Home) / page = the document scrolls as before.
+  In the box: our pull-to-refresh (`pwa_lifecycle_controller.js`) and, with `?navtap=1`, the status-bar tap (a 1 px
+  document parked at 1).
 - **Room at the bottom**: `env(safe-area-inset-bottom)` (constant now that Safari's toolbar never folds - iOS 26's Top
   layout) + `--viewport-bottom-gap` (iOS 26's Compact pill, measured on resize from the visual viewport). `?navdebug=1`
   shows what the browser reports.

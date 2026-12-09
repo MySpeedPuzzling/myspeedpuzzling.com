@@ -71,7 +71,8 @@ export default class extends Controller {
             return;
         }
 
-        const gap = Math.round(window.innerHeight - (viewport.offsetTop + viewport.height));
+        // "page" mode (Jan's comparison): the document scrolls and Safari's toolbar folds - nothing to stand on
+        const gap = this.root.classList.contains('navmode-page') ? 0 : Math.round(window.innerHeight - (viewport.offsetTop + viewport.height));
 
         if (gap > GAP_MAX_PX) {
             return;

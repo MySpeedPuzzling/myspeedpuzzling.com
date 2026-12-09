@@ -102,9 +102,11 @@ that would otherwise be forgotten. Newest section on top.
   LAN preview (checklist in the PR; item 1, the first tap in Safari's three tab layouts, is a merge gate); set
   `FeedbackMovedHint::UNTIL` to deploy + 14 days at merge
 - [ ] Phase 1b, phone web's inner scroller (`phase-1b-navigation.md` "As built" → "Inner scroller"): Jan picks
-  `always` or `hide`/`home` (`?navmode=`) - then delete the loser, the switch (`_web_nav_mode.html.twig`,
-  `navmode-*`, `nav-chrome-away`) and the `?navdebug=1` readout (`assets/nav_debug.js` + its lines in `app.js`); with
-  his `?navdebug=1` screenshots of iOS 26 Safari's Compact / Bottom / Top layouts, confirm or fix `--viewport-bottom-gap`
+  `page`, `always`, `hide` or `home` (`?navmode=`) and `navtap` on/off - then delete the losers (for `page`: the box,
+  `page_scroller*`, the restore script, our phone-web pull-to-refresh), the switch (`_web_nav_mode.html.twig`,
+  `navmode-*`, `navtap`, `nav-chrome-*`) and the `?navdebug=1` readout (`assets/nav_debug.js` + its lines in `app.js`);
+  with his `?navdebug=1` screenshots of iOS 26 Safari's Compact / Bottom / Top layouts, confirm or fix
+  `--viewport-bottom-gap`
 - [ ] Phase 1b, after the deploy: PWA check (installed to the home screen, the bar stays put); the baseline watch on
   day 3, 7 and 14 (feedback per day, phone-web results, trial starts / Membership views / guest registrations from
   phones - a drop over 20 % goes to Jan); Search Console before/after for the Spanish brand pages ("puzles" → "puzzles")

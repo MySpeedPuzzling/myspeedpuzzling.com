@@ -60,14 +60,18 @@ disliked the October sidebar rework; item order and naming are tuned by Jan late
   Compact pill, measured on resize only); `?navdebug=1` = readout of what the browser reports (`nav_debug.js`, removable).
 - **Phone web scrolls in `#page-scroller`, never the document** (LinkedIn's mobile web, Jan 2026-12-09; phase-1b doc
   "As built" → "Inner scroller"): < 992, `is_web()`, every page with the bar except the chat (`display: contents`
-  everywhere else - desktop, apps, `hide_tab_bar`). The header is sticky inside it, the bar fixed outside it; it is
-  `position: relative` and must never get a transform/filter/contain/will-change. **Read and move the page's scroll only
+  everywhere else - desktop, apps, `hide_tab_bar`; screens only, print scrolls whole). The header is sticky inside it,
+  the bar `position: absolute` in the body outside it (never fixed there: iOS 26.0); it is `position: relative` and must
+  never get a transform/filter/contain/will-change. `html` + `body` never scroll (`overflow: hidden`); a new sideways
+  strip (`overflow-x: auto`) gets `overscroll-behavior-x: contain`. **Read and move the page's scroll only
   through `assets/page_scroller.js`** (`scrollRoot()`, `pageScrollY()`, `scrollPageTo/By()`, `onPageScroll()`) -
   `window.scrollY`/`scrollTo` do nothing there; `scrollIntoView` and root-less IntersectionObservers just work.
   A new overlay that locks the page also locks the scroller (`_web-tab-bar.scss`). Back restores the position per
   history entry (`history.state.mspScrollKey`, sessionStorage, inline `_page_scroller_restore.html.twig`; app.js
-  hands the key to its Back reload). Re-tap of the lit tab = to the top. Modes until Jan picks (then delete the loser):
-  `?navmode=always` (default) / `hide` / `home` (`_web_nav_mode.html.twig`, `nav-chrome-away`).
+  hands the key to its Back reload). Re-tap of the lit tab = to the top. Pull-to-refresh in the box =
+  `pwa_lifecycle_controller.js` (never after a form was touched). Modes until Jan picks (then delete the losers):
+  `?navmode=always` (default) / `hide` / `home` / `page` (no box - every scroller rule `:not(.navmode-page)`), `?navtap=1`
+  (status-bar tap: 1 px document parked at 1) - `_web_nav_mode.html.twig`, `nav-chrome-away`/`-gone`.
 - **Anything fixed/sticky at the bottom must use `var(--tab-bar-height`** or be allowlisted with a reason
   (`BottomAnchoredElementsTest`, SCSS + inline styles). Modal sheets cover the bar instead.
 - **No bar** on pages with `{% set hide_tab_bar = true %}` (running stopwatch and **every page that

@@ -20,9 +20,11 @@ export function pageScroller() {
         return null;
     }
 
-    const overflow = window.getComputedStyle(element).overflowY;
+    const style = window.getComputedStyle(element);
+    const overflow = style.overflowY;
 
-    return overflow === 'auto' || overflow === 'scroll' || overflow === 'hidden' ? element : null;
+    // `hidden` = held still by an open overlay (it still is the page's scroller); `display: contents` = no box at all
+    return style.display !== 'contents' && (overflow === 'auto' || overflow === 'scroll' || overflow === 'hidden') ? element : null;
 }
 
 export function scrollRoot() {

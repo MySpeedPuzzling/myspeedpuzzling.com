@@ -226,6 +226,7 @@ $community-card-radius: .75rem;
     flex-wrap: nowrap;
     max-width: 100%;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
 
     &::-webkit-scrollbar {

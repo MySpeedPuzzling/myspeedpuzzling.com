@@ -255,6 +255,7 @@ $cmp-bleed: 1rem;
     gap: .5rem;
     padding: .375rem 1.5rem .375rem $cmp-bleed;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
 
@@ -710,6 +711,7 @@ $cmp-bleed: 1rem;
     margin: 0 (-$cmp-bleed);
     padding: .625rem $cmp-bleed .125rem;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
 
     &::-webkit-scrollbar {
@@ -1202,6 +1204,7 @@ $cmp-bleed: 1rem;
     position: relative;
     margin: 0 (-$cmp-bleed);
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     border-top: 1px solid $cmp-line;
     -webkit-overflow-scrolling: touch;
 

@@ -50,6 +50,7 @@ $dr-meter-track: #cde2fb;
   display: flex;
   gap: .5rem;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: thin;
   white-space: nowrap;
 
@@ -417,6 +418,7 @@ $dr-meter-track: #cde2fb;
 .dr-tabs {
   flex-wrap: nowrap;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   overflow-y: hidden;
   white-space: nowrap;
   scrollbar-width: thin;

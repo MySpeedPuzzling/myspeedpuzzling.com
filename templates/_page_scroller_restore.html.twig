@@ -27,6 +27,12 @@
                 restore.key = state.mspScrollKey;
             }
         }
+        var scroller = document.getElementById('page-scroller');
+        var boxed = scroller && window.getComputedStyle(scroller).overflowY === 'auto';
+        // `navtap` (?navtap=1): the document rests at 1 px (page_scroller_controller.js) - before the first paint
+        if (boxed && document.documentElement.classList.contains('navtap') && window.scrollY !== 1) {
+            window.scrollTo({top: 1, left: 0, behavior: 'instant'});
+        }
         if (restore.key === null) {
             return;
         }
@@ -36,8 +42,7 @@
                 restore.y = saved[i][1];
             }
         }
-        var scroller = document.getElementById('page-scroller');
-        if (restore.y > 0 && scroller && window.getComputedStyle(scroller).overflowY === 'auto') {
+        if (restore.y > 0 && boxed) {
             // Instant: the scroller glides like the document (scroll-behavior: smooth) - a restored page must not
             if (typeof scroller.scrollTo === 'function') {
                 scroller.scrollTo({top: restore.y, left: 0, behavior: 'instant'});

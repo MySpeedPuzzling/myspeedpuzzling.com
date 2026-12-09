@@ -28,6 +28,9 @@ use SpeedPuzzling\Web\Value\CompetitorPageSettings;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\ParticipantClaimPolicy;
+use SpeedPuzzling\Web\Value\ParticipantNameOrder;
+use SpeedPuzzling\Web\Value\ParticipantNames\ParticipantNamesSetting;
+use SpeedPuzzling\Web\Value\ParticipantNamesShown;
 use SpeedPuzzling\Web\Value\QrTagMode;
 use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -89,6 +92,19 @@ class Competition implements EntityWithEvents
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(length: 20, nullable: true, enumType: ParticipantClaimPolicy::class)]
     public null|ParticipantClaimPolicy $participantClaims = null;
+
+    /**
+     * How public pages show the participants' names (docs/features/competitions-management/participant-names-privacy.md):
+     * null = full names; changeParticipantNames() / participantNamesSetting().
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 20, nullable: true, enumType: ParticipantNamesShown::class)]
+    public null|ParticipantNamesShown $participantNames = null;
+
+    /** Which word of the organiser's names is the last name - null = "First Last" */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 20, nullable: true, enumType: ParticipantNameOrder::class)]
+    public null|ParticipantNameOrder $participantNameOrder = null;
 
     /**
      * @param Collection<int, Player> $maintainers
@@ -437,6 +453,21 @@ class Competition implements EntityWithEvents
     public function changeParticipantClaimPolicy(null|ParticipantClaimPolicy $policy): void
     {
         $this->participantClaims = $policy;
+    }
+
+    public function changeParticipantNames(null|ParticipantNamesShown $shown, ParticipantNameOrder $order): void
+    {
+        $this->participantNames = $shown;
+        $this->participantNameOrder = $order === ParticipantNameOrder::FirstLast ? null : $order;
+    }
+
+    public function participantNamesSetting(): ParticipantNamesSetting
+    {
+        return new ParticipantNamesSetting(
+            $this->participantNames,
+            $this->participantNameOrder ?? ParticipantNameOrder::FirstLast,
+            $this->endsAt(),
+        );
     }
 
     /**

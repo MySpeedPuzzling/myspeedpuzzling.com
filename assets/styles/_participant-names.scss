@@ -1,0 +1,7 @@
+// "Names in public results" (templates/participant_names_settings.html.twig,
+// docs/features/competitions-management/participant-names-privacy.md): the preview shows the column of the chosen
+// order only - no script, the radio itself decides. A browser without :has() shows both columns.
+.participant-names-form:has(input[value="first_last"]:checked) .participant-names-last-first,
+.participant-names-form:has(input[value="last_first"]:checked) .participant-names-first-last {
+    display: none;
+}

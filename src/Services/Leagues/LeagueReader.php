@@ -40,6 +40,7 @@ use SpeedPuzzling\Web\Results\PublishedRoundEntrant;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\StandingCalculator;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwardNeedsExpectations;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
+use SpeedPuzzling\Web\Value\ParticipantNames\PublicNames;
 use SpeedPuzzling\Web\Value\League\LeagueIdentity;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
@@ -637,7 +638,7 @@ readonly class LeagueReader
                     'piecesCount' => LeaguePieces::ofEntry($round['puzzle_format'], $round['puzzles_to_solve'], $round['pieces_total'], $round['pieces_by_round_puzzle'], $entry['puzzles']),
                     'missingPieces' => $entry['missingPieces'],
                     'hidden' => false,
-                    'people' => array_map(static fn (array $member): LeagueViewPerson => self::publicPerson(OfficialEntrantsView::entrant($member['name'], $member['country'], $member['playerId'], $member['playerCode'], null, null, $member['playerIsPrivate'], $viewer)), $entry['members']),
+                    'people' => array_map(static fn (array $member): LeagueViewPerson => self::publicPerson(OfficialEntrantsView::entrant($member['name'], $member['country'], $member['playerId'], $member['playerCode'], null, null, $member['playerIsPrivate'], $viewer, PublicNames::full(), null)), $entry['members']),
                 ];
             }
         }
@@ -775,7 +776,7 @@ readonly class LeagueReader
                 }
 
                 $roster[$team['entrantId']][$person->playerId ?? 'name:' . ParticipantNameKey::of($person->name)] ??= self::publicPerson(
-                    OfficialEntrantsView::entrant($person->name, $person->country, $person->playerId, $person->playerCode, $person->playerCountry, null, $person->playerIsPrivate, $viewer),
+                    OfficialEntrantsView::entrant($person->name, $person->country, $person->playerId, $person->playerCode, $person->playerCountry, null, $person->playerIsPrivate, $viewer, $person->names, $person->playerName),
                 );
             }
         }

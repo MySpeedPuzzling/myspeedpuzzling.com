@@ -15,7 +15,8 @@ use SpeedPuzzling\Web\Value\CountryCode;
 readonly final class PublishedRoundEntrant
 {
     public function __construct(
-        // The organiser's participant name - the official record
+        // The name the page shows: the organiser's participant name - shortened ("Jan M.") when the event chose so
+        // (docs/features/competitions-management/participant-names-privacy.md)
         public string $playerName,
         public null|CountryCode $playerCountry,
         // The linked player when the viewer may see them, else null
@@ -24,6 +25,10 @@ readonly final class PublishedRoundEntrant
         // The linked player, whoever it is - never rendered: who the viewer is and what the add-time form fills in
         public null|string $linkedPlayerId,
         public null|string $linkedPlayerCode,
+        // The organiser's participant name as typed - never rendered: who the viewer is (their own entry)
+        public string $recordedName,
+        // The linked player's MySpeedPuzzling name, shown next to a shortened name - only when the viewer may see them
+        public null|string $profileName = null,
     ) {
     }
 }

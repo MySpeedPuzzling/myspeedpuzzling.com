@@ -38,6 +38,10 @@ paths:
   - "src/**/EventWizardStandingRules*"
   - "src/**/SetUpEventWizardRound*"
   - "templates/event_wizard/**"
+  - "src/**/*ParticipantName*"
+  - "src/Value/ParticipantNames/**"
+  - "templates/participant_names_settings.html.twig"
+  - "docs/features/competitions-management/participant-names-privacy.md"
 ---
 
 # Competition toolkit v2 (the deferred items, 2026-11-18)
@@ -187,3 +191,12 @@ The as-built summary of the toolkit's v2 packages (record: `docs/features/compet
   `input->`), unbound in `disconnect()`; prefills via `setTimeEntry()` / `formatTimeEntry()` (58:12, not 0:58:12).
   `parseResultTime()` drops leading zeros (one digit kept). Player's add form untouched. Tests `TimeEntryScriptsTest`,
   `LiveResultsScriptsTest`; judge bundle budget 245.5 KB / 68 KB gzip.
+- **Names in public results (2026-12-08)**: `participant-names-privacy.md` — `competition.participant_names`
+  (`ParticipantNamesShown`: NULL full / `after_event` / `always`) + `participant_name_order` (NULL first_last /
+  `last_first`), page `participant_names_settings` (`COMPETITION_EDIT`, preview, edit page + "Participants & profiles"
+  card). Names stay stored in full; **only public readers shorten** ("Anna S.", more letters while two collide -
+  `ShortenedNames`, pure) through `GetPublicParticipantNames::forEvent($id, <participant_names column of a statement the
+  reader already runs>)` - NULL = 0 statements (budgets/goldens unchanged), set = 1 memoized. `OfficialEntrantsView`
+  entrants: `playerName` shown, `recordedName` stored (**match on it, never on the shown name**), `profileName` = MSP
+  name when shortened + visible. Organiser surfaces never shorten. A new public surface listing participants goes into
+  `ParticipantNamesCanaryTest`.

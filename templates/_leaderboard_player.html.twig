@@ -11,6 +11,7 @@
       - profile_params (map, optional): extra query parameters of the profile link (e.g. ?return=)
       - show_tier (bool, optional, default true): the skill tier icon - off where the data has no tier
       - highlight_query (string, optional): marks the searched text in the name (search results)
+      - player.profileName (optional): a linked player's MySpeedPuzzling name, shown after an event's shortened name
 
     The name truncates with an ellipsis instead of widening the table - the row must never scroll sideways.
 #}
@@ -45,6 +46,10 @@
             {%- endif -%}
             {{- highlight_query is defined and highlight_query ? highlight(name, highlight_query) : name -}}
         </a>
+        {#- A shortened event name ("Jan M.", participant-names-privacy.md) of a player the viewer may see: their MySpeedPuzzling name too -#}
+        {%- if player.profileName ?? null -%}
+            <span class="lb-profile-name text-muted small ms-1" data-profile-name>({{ player.profileName }})</span>
+        {%- endif -%}
     {%- else -%}
         <span class="lb-name lb-name-guest">{{ name }}</span>
     {%- endif -%}

@@ -1,0 +1,106 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Names in public results" (docs/features/competitions-management/participant-names-privacy.md): full names, or
+    "Jan M." after the event or always, which word is the last name, and a preview of the event's own names in both
+    orders - the column of the order not chosen is hidden by CSS (`.participant-names-form:has(...)`, _events-organizer.scss).
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block title %}{{ 'participant_names.title'|trans }} - {{ competition.name }}{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'events.title'|trans, url: path('events')},
+        {label: competition.name, url: path('edit_competition', {competitionId: competition.id})},
+        {label: 'participant_names.title'|trans},
+    ]}) }}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('edit_competition', {competitionId: competition.id}), fallbackTitle: 'competition.edit_event'|trans}) }}
+
+    <div class="pb-4">
+        <div class="row gy-3 pb-3">
+            <div class="col-lg-8">
+                <h1 class="h2">{{ 'participant_names.title'|trans }}</h1>
+                <p class="text-muted">{{ competition.name }}</p>
+
+                {% for flash_message in app.flashes('success') %}
+                    <div class="alert alert-success" role="status">
+                        <i class="ci-check-circle me-2"></i>{{ flash_message }}
+                    </div>
+                {% endfor %}
+
+                <p>{{ 'participant_names.intro'|trans }}</p>
+                <p class="small text-muted">{{ 'participant_names.organisers_see_full'|trans }}</p>
+
+                <div class="card shadow my-4">
+                    <div class="card-body">
+                        {{ form_start(form, {attr: {class: 'participant-names-form', 'data-participant-names-form': ''}}) }}
+                            {{ form_errors(form) }}
+                            <fieldset class="mb-3">
+                                <legend class="form-label fw-semibold fs-6 mb-1">{{ 'participant_names.shown_label'|trans }}</legend>
+                                {{ form_errors(form.shown) }}
+                                {% for choice in form.shown %}
+                                    {# The theme's radio widget renders its own .form-check with the label #}
+                                    <div class="mb-1">
+                                        {{ form_widget(choice, {attr: {'aria-describedby': choice.vars.id ~ '_help'}}) }}
+                                        <div class="form-text mt-0 ps-4" id="{{ choice.vars.id }}_help">{{ ('participant_names.shown.' ~ choice.vars.value ~ '_help')|trans }}</div>
+                                    </div>
+                                {% endfor %}
+                                {% if not dated %}
+                                    <p class="small text-muted mb-0" data-participant-names-undated>{{ 'participant_names.undated_hint'|trans }}</p>
+                                {% endif %}
+                            </fieldset>
+
+                            <fieldset class="mb-3">
+                                <legend class="form-label fw-semibold fs-6 mb-1">{{ 'participant_names.order_label'|trans }}</legend>
+                                {{ form_errors(form.order) }}
+                                {% for choice in form.order %}
+                                    <div class="mb-1">{{ form_widget(choice) }}</div>
+                                {% endfor %}
+                            </fieldset>
+
+                            <h2 class="h6 mt-4">{{ 'participant_names.preview.title'|trans }}</h2>
+                            {% if preview.sample %}
+                                <p class="small text-muted">{{ 'participant_names.preview.sample'|trans }}</p>
+                            {% endif %}
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle small mb-2" data-participant-names-preview>
+                                    <thead>
+                                    <tr>
+                                        <th scope="col">{{ 'participant_names.preview.in_your_list'|trans }}</th>
+                                        <th scope="col" class="participant-names-first-last">{{ 'participant_names.preview.shown_as'|trans }}</th>
+                                        <th scope="col" class="participant-names-last-first">{{ 'participant_names.preview.shown_as'|trans }}</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for row in preview.rows %}
+                                        <tr>
+                                            <td>{{ row.name }}</td>
+                                            <td class="participant-names-first-last fw-semibold">{{ row.firstLast }}</td>
+                                            <td class="participant-names-last-first fw-semibold">{{ row.lastFirst }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="small text-muted">{{ 'participant_names.preview.told_apart'|trans }}</p>
+
+                            <button type="submit" class="btn btn-primary">{{ 'participant_names.save'|trans }}</button>
+                        {{ form_end(form) }}
+                    </div>
+                </div>
+
+                <h2 class="h5">{{ 'participant_names.where.title'|trans }}</h2>
+                <ul class="small">
+                    <li>{{ 'participant_names.where.public'|trans }}</li>
+                    <li>{{ 'participant_names.where.linked'|trans }}</li>
+                    <li>{{ 'participant_names.where.organisers'|trans }}</li>
+                    <li>{{ 'participant_names.where.team_names'|trans }}</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+{% endblock %}

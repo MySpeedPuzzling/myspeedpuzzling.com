@@ -29,6 +29,7 @@ readonly final class GetAnalyticsStudioEntrants
 {
     public function __construct(
         private Connection $database,
+        private GetPublicParticipantNames $getPublicParticipantNames,
     ) {
     }
 
@@ -69,6 +70,7 @@ json_build_object(
     'name', cp.name,
     'country', cp.country,
     'player_id', player.id,
+    'player_name', player.name,
     'player_code', player.code,
     'player_country', player.country,
     'player_avatar', player.avatar,
@@ -127,22 +129,23 @@ SQL;
             ['entryIds' => ArrayParameterType::STRING],
         );
         $entrants = [];
+        $names = $this->getPublicParticipantNames->forEvent($round->competitionId, $round->participantNames);
 
         $labels = $round->tableNumbersOff ? null : $round->tableLabels;
 
         foreach ($rows as $row) {
             /** @var array{kind: string, id: string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_puzzles: null|string, team_name: null|string, members: null|string} $row */
-            /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, time_predictions_opted_out: bool, ranking_opted_out: bool}> $members */
+            /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_avatar: null|string, player_is_private: null|bool, time_predictions_opted_out: bool, ranking_opted_out: bool}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
 
             $entrants[] = new AnalyticsStudioEntrant(
                 ref: $row['kind'] === 'team' ? RoundEntryRef::team($row['id']) : RoundEntryRef::participantRound($row['id']),
-                teamName: $row['team_name'],
+                teamName: $names->teamName($row['team_name']),
                 tableNumber: $round->tableNumbersOff ? null : $row['table_number'],
                 result: RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
                 puzzles: RoundEntryPuzzles::fromStored($row['result_puzzles']),
                 members: array_map(
-                    static function (array $member): AnalyticsStudioMember {
+                    static function (array $member) use ($names): AnalyticsStudioMember {
                         $isPrivate = $member['player_is_private'] === true;
                         $playerId = $member['player_id'] !== null && $isPrivate === false ? strtolower($member['player_id']) : null;
 
@@ -157,6 +160,8 @@ SQL;
                                 $member['player_avatar'],
                                 $isPrivate,
                                 null,
+                                $names,
+                                $member['player_name'],
                             ),
                             publicPlayerId: $playerId,
                             playerCode: $playerId !== null && $member['player_code'] !== null ? strtoupper($member['player_code']) : null,

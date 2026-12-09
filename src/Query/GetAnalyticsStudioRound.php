@@ -20,7 +20,7 @@ use SpeedPuzzling\Web\Value\TableLabels;
  * embeds IsCompetitionPubliclyVisible::SQL_CONDITION (an edition of a draft or unapproved series included), so a round
  * of an event that is not public - for its team too - or a round without a slug is AnalyticsStudioNotFound.
  *
- * @phpstan-type Row array{id: string, competition_id: string, name: string, slug: string, category: string, starts_at: string, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_first_started_at: null|string, stopwatch_stopped_at: null|string, results_published_at: null|string, table_numbers_off: bool, puzzle_format: string, puzzles_to_solve: null|int, event_name: string, event_slug: null|string, series_name: null|string, series_slug: null|string, live_results: bool, event_rounds: null|string, table_labels: null|string}
+ * @phpstan-type Row array{id: string, competition_id: string, name: string, slug: string, category: string, starts_at: string, minutes_limit: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_first_started_at: null|string, stopwatch_stopped_at: null|string, results_published_at: null|string, table_numbers_off: bool, puzzle_format: string, puzzles_to_solve: null|int, event_name: string, event_slug: null|string, participant_names: null|string, series_name: null|string, series_slug: null|string, live_results: bool, event_rounds: null|string, table_labels: null|string}
  */
 readonly final class GetAnalyticsStudioRound
 {
@@ -87,6 +87,7 @@ SELECT
     cr.table_labels::text AS table_labels,
     c.name AS event_name,
     c.slug AS event_slug,
+    c.participant_names,
     cs.name AS series_name,
     cs.slug AS series_slug,
     {$liveResults} AS live_results,
@@ -157,6 +158,7 @@ SQL,
                 $eventRounds,
             ),
             tableLabels: TableLabels::fromStored($row['table_labels']),
+            participantNames: $row['participant_names'],
         );
     }
 

@@ -47,6 +47,7 @@ readonly final class GetCompetitorList
         private Connection $database,
         private OfficialEntrantsView $officialEntrantsView,
         private PrivateProfileAccess $privateProfileAccess,
+        private GetPublicParticipantNames $getPublicParticipantNames,
     ) {
     }
 
@@ -64,13 +65,16 @@ readonly final class GetCompetitorList
 
         $publiclyVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
 
-        /** @var false|array{name: string, slug: null|string, competitor_pages: bool, is_hidden: bool, series_name: null|string, series_slug: null|string} $competition */
+        $namesShown = GetPublicParticipantNames::sqlColumn('c');
+
+        /** @var false|array{name: string, slug: null|string, competitor_pages: bool, participant_names: null|string, is_hidden: bool, series_name: null|string, series_slug: null|string} $competition */
         $competition = $this->database->fetchAssociative(
             <<<SQL
 SELECT
     c.name,
     c.slug,
     c.competitor_pages,
+    {$namesShown} AS participant_names,
     (NOT COALESCE({$publiclyVisible}, false)) AS is_hidden,
     cs.name AS series_name,
     cs.slug AS series_slug
@@ -85,6 +89,7 @@ SQL,
             throw new CompetitorPageNotFound();
         }
 
+        $names = $this->getPublicParticipantNames->forEvent($competitionId, $competition['participant_names']);
         $people = [];
         /** @var array<string, array{team_name: null|string, team_names: list<string>, is_team: bool, members: list<PublishedRoundEntrant>, tables: list<array{number: int, label: null|string, round: string}>}> $lineups */
         $lineups = [];
@@ -100,6 +105,8 @@ SQL,
                     null,
                     $member['player_is_private'] === true,
                     $viewerPlayerId,
+                    $names,
+                    $member['player_name'],
                 ),
                 $row['members'],
             );
@@ -118,7 +125,7 @@ SQL,
             }
 
             $lineupId = CompetitionLineupId::of($competitionId, array_column($row['members'], 'participant_id'));
-            $teamName = $row['team_name'] !== null && trim($row['team_name']) !== '' ? $row['team_name'] : null;
+            $teamName = $row['team_name'] !== null && trim($row['team_name']) !== '' ? $names->teamName($row['team_name']) : null;
 
             // Rows come in schedule order: the latest round's team name wins (the line-up page's header)
             // Every team name it played under is searchable, the tables of all its rounds in schedule order
@@ -222,7 +229,7 @@ SQL,
     /**
      * Everybody going and every pair/team with its members - one statement; pairs/teams in schedule order of their rounds.
      *
-     * @return list<array{kind: string, id: string, category: null|string, team_name: null|string, members: list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_country: null|string, player_is_private: null|bool}>, tables: list<array{number: int, label: null|string, round: string}>}>
+     * @return list<array{kind: string, id: string, category: null|string, team_name: null|string, members: list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_is_private: null|bool}>, tables: list<array{number: int, label: null|string, round: string}>}>
      */
     private function entrants(string $competitionId): array
     {
@@ -234,6 +241,7 @@ json_build_object(
     'name', cp.name,
     'country', cp.country,
     'player_id', player.id,
+    'player_name', player.name,
     'player_code', player.code,
     'player_country', player.country,
     'player_is_private', {$private}
@@ -298,7 +306,7 @@ SQL,
 
         foreach ($rows as $row) {
             /** @var array{kind: string, id: string, category: null|string, team_name: null|string, members: null|string, tables: null|string} $row */
-            /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_country: null|string, player_is_private: null|bool}> $members */
+            /** @var list<array{participant_id: string, name: string, country: null|string, player_id: null|string, player_name: null|string, player_code: null|string, player_country: null|string, player_is_private: null|bool}> $members */
             $members = $row['members'] !== null ? json_decode($row['members'], true, flags: JSON_THROW_ON_ERROR) : [];
             /** @var list<array{number: int, label: null|string, round: string}> $tables */
             $tables = $row['tables'] !== null ? json_decode($row['tables'], true, flags: JSON_THROW_ON_ERROR) : [];

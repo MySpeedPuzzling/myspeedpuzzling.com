@@ -44,6 +44,8 @@ readonly final class AnalyticsStudioRound
         public array $eventRounds,
         // The names of the round's table numbers (table-labels-and-plates.md) - entrants carry `tableLabel` only when set
         public null|TableLabels $tableLabels = null,
+        // The event's `participant_names` (GetPublicParticipantNames::forEvent()) - null = full names
+        public null|string $participantNames = null,
     ) {
     }
 

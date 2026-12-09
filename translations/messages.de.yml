@@ -7662,7 +7662,7 @@ onboarding:
         track:
             title: "Tragen Sie Ihre Puzzles ein"
             text: "Dafür ist MySpeedPuzzling da. Jedes eingetragene Puzzle baut Ihre Historie auf."
-            where: "Die <strong>+</strong>-Schaltfläche oben auf jeder Seite."
+            where: "<strong>+ %add%</strong> oben auf der Seite am Computer, der Tab <strong>%add%</strong> unten am Handy und in der App."
             button_finished: "Ich habe ein Puzzle beendet"
             button_stopwatch: "Ich fange gleich eines an"
             more_relax: "Keine Zeit gemessen? Wählen Sie <strong>Relax</strong>. Auch das Datum müssen Sie nicht mehr wissen."
@@ -7672,7 +7672,7 @@ onboarding:
         profile:
             title: "Machen Sie es zu Ihrem"
             text: "Fügen Sie Name, Foto und Land hinzu, damit andere Sie erkennen und Sie in der Rangliste Ihres Landes erscheinen."
-            where: "Avatar-Menü → <strong>Profil bearbeiten</strong>."
+            where: "<strong>%me%</strong> → <strong>%edit_profile%</strong> (am Computer: Ihr Bild oben rechts)."
             button: "Mein Profil vervollständigen"
             more_title: "Was kann ich noch ändern?"
             more_basics: "<strong>Über Sie</strong>: Name, Foto, Land, Stadt, ein paar Worte, soziale Netzwerke."
@@ -7684,7 +7684,7 @@ onboarding:
         library:
             title: "Bauen Sie Ihre Puzzlebibliothek auf"
             text: "Fügen Sie die Puzzles, die Sie zu Hause haben, Ihrer <strong>Sammlung</strong> hinzu. Vieles baut darauf auf: was als Nächstes kommt, Verkaufen, Tauschen und Verleihen."
-            where: "Avatar-Menü → <strong>Puzzlebibliothek</strong>. Oder <strong>Zu meiner Sammlung hinzufügen</strong> auf der Seite jedes Puzzles."
+            where: "<strong>%me%</strong> → <strong>%library%</strong>. Oder <strong>Zu meiner Sammlung hinzufügen</strong> auf der Seite jedes Puzzles."
             button_add: "Ein Puzzle hinzufügen, das ich besitze"
             button: "Puzzles durchstöbern"
             more_database: "In der Datenbank sind Tausende Puzzles. Suchen Sie nach Name, Marke, Teilezahl oder Barcode."
@@ -7694,7 +7694,7 @@ onboarding:
         statistics:
             title: "Verfolgen Sie Ihren Fortschritt"
             text: "Jedes eingetragene Puzzle fließt in Ihre Statistiken ein: Summen, Diagramme, Aktivitätskalender und Ihre Serie."
-            where: "Avatar-Menü → <strong>Statistiken</strong>."
+            where: "<strong>%me%</strong> → <strong>%statistics%</strong>."
             button: "Meine Statistiken"
         compare:
             title: "Vergleichen Sie sich mit anderen"
@@ -14538,7 +14538,7 @@ import_guide:
         title: "Daten von woanders importieren"
         hint: "Eine Tabelle oder der Export einer anderen App - Ergebnisse, Sammlung, Wunschliste"
         text: "Du führst deine Zeiten oder deine Sammlung schon in einer Tabelle oder einer anderen App? Du musst nichts noch einmal eintippen. Bring eine Excel- oder CSV-Datei oder eine Google-Tabelle, prüfe, was wir verstanden haben, und füge es deinem Profil hinzu - nichts wird doppelt hinzugefügt, und du kannst es rückgängig machen."
-        where: "Dein Menü oben auf jeder Seite: <strong>Tabelle importieren</strong>."
+        where: "<strong>%me%</strong> → <strong>%import%</strong> (am Computer: dein Bild oben rechts)."
     export_card:
         title: "Daten mitbringen"
         text: "Du führst deine Ergebnisse oder deine Sammlung in einer Tabelle? Importiere eine Excel- oder CSV-Datei oder eine Google-Tabelle - du prüfst alles, bevor etwas hinzugefügt wird."

@@ -33,18 +33,24 @@ disliked the October sidebar rework; item order and naming are tuned by Jan late
   utility row (key menu, Membership + Trial badge, Feature requests, FAQ, language) and one bar `Home | Puzzles ·
   Marketplace | Community · Leaderboards · Events` + search, + Add, Stopwatch (signed in), Send feedback, Messages,
   Notifications, avatar; < 992 a slim top bar (logo, search, feedback, Messages, Notifications / Sign in, ☰). CSS
-  decides what shows - **never render Messages or Notifications twice** (`#unread-badge-container` is replaced by the
-  Mercure stream by id; `BlocklistCanaryTest`/`NativeChromeTest` select it). No id or test id twice in the chrome
+  decides what shows - **never render Messages or Notifications twice** (the Mercure stream replaces the count `#unread-badge-box` by id
+  - only the count: it is rendered in the sender's request, so the link and its label stay in the page's language;
+  `#unread-badge-container` is the older shells' header only; `BlocklistCanaryTest`/`NativeChromeTest` select the box).
+  No "0" on Messages or the bell (the count is `hidden`). No id or test id twice in the chrome
   (`WebSiteHeaderTest`). Width rules: ≥ 1400 place icons + search field; 1200-1399 neither; 992-1199 full width,
   tighter (the overrides sit last in `_site-header.scss`). Active place = coral `#c22b2f`, hover = grey pill.
 - **Active place** = `nav_place()` → `NavigationPlace::forRoute()` (one route → place map; marketplace → Puzzles,
-  events/leaderboards/another player → Community, the viewer's own pages → Me, Messages/Notifications → none).
+  events (+ archive, series, organisers, leagues)/leaderboards/another player → Community, the viewer's own pages →
+  Me, Messages/Notifications → none); the desktop link inside a place = `nav_sub_place()` →
+  `NavigationPlace::subPlaceForRoute()` (marketplace | ladder | events) - the template never re-derives either.
+  `NavigationPlaceRoutesTest`: every listed route name/prefix exists.
 - **Tab bar** (`_web_tab_bar.html.twig`, < 992, tablets capped at 600 px): the apps' glyphs (`_tab_icon.html.twig` =
   the Android drawables' Phosphor paths) and `native_app.titles.*` labels. **State = classes on `<html>` only**:
   the server sets `has-web-tab-bar`, `web_tab_bar_controller.js` keeps it in step over Turbo visits and toggles
   `tab-bar-hidden` (iPhone-class WebKit only: hidden while Safari's toolbar is folded - measured viewport height, a
   scroll-direction fallback) and `keyboard-closed`; `_web-tab-bar.scss` derives `--tab-bar-height` (0 while hidden or
-  while a text field has focus on a touch screen). Permanent on Android, iPad, pointer devices and in a PWA.
+  while a text field has focus on a touch screen and the visual viewport shows a keyboard - never for a `<select>`,
+  never for an autofocus without a keyboard). Permanent on Android, iPad, pointer devices and in a PWA.
 - **Anything fixed/sticky at the bottom must use `var(--tab-bar-height`** or be allowlisted with a reason
   (`BottomAnchoredElementsTest`, SCSS + inline styles). Modal sheets cover the bar instead.
 - **No bar** on pages with `{% set hide_tab_bar = true %}` (running stopwatch, `_auth_layout`, and **every page that

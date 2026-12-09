@@ -98,7 +98,8 @@ final class WebSiteHeaderTest extends WebTestCase
         self::assertSame('modal-frame', $header->filter('[data-testid="header-feedback"]')->attr('data-turbo-frame'));
         self::assertCount(1, $crawler->filter('[data-testid="feedback-hint"]'), 'the one-time hint, until FeedbackMovedHint::UNTIL (the frozen test clock is before it)');
         // Messages and Notifications once in the DOM (one header for every width - the Mercure stream replaces by id)
-        self::assertCount(1, $crawler->filter('#unread-badge-container'));
+        self::assertCount(1, $crawler->filter('#unread-badge-box'));
+        self::assertCount(0, $crawler->filter('#unread-badge-container'), 'the older shells\' container is not on the web (the stream would put its words there)');
         self::assertCount(1, $crawler->filter('[data-controller="notifications-dropdown"]'));
         // The utility row: Membership, Feature requests, FAQ - and no feedback link
         self::assertCount(1, $crawler->filter('.topbar [data-testid="utility-membership"]'));

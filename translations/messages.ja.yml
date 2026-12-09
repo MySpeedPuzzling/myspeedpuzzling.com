@@ -7652,7 +7652,7 @@ favorite_puzzlers:
     "track":
       "title": "パズルを記録する"
       "text": "MySpeedPuzzlingの中心となる機能です。記録したパズルがあなたの履歴になります。"
-      "where": "各ページ上部の<strong>＋</strong>ボタン。"
+      "where": "パソコンではページ上部の<strong>＋ %add%</strong>、スマホとアプリでは下の<strong>%add%</strong>タブ。"
       "button_finished": "パズルを完成させた"
       "button_stopwatch": "これから始める"
       "more_relax": "タイムを計っていませんか？<strong>リラックス</strong>を選んでください。日付を覚えていなくても大丈夫です。"
@@ -7662,7 +7662,7 @@ favorite_puzzlers:
     "profile":
       "title": "プロフィールを整える"
       "text": "名前、写真、国を追加すると、ほかの人があなたを見つけやすくなり、国別ランキングにも表示されます。"
-      "where": "アバターメニュー → <strong>プロフィール編集</strong>"
+      "where": "<strong>%me%</strong> → <strong>%edit_profile%</strong>（パソコンでは右上の自分の画像）"
       "button": "プロフィールを完成させる"
       "more_title": "ほかに何を変更できますか？"
       "more_basics": "<strong>基本情報</strong>：名前、写真、国、都市、自己紹介、SNS。"
@@ -7674,7 +7674,7 @@ favorite_puzzlers:
     "library":
       "title": "パズルライブラリを作る"
       "text": "家にあるパズルを<strong>コレクション</strong>に追加しましょう。次に解くパズル選び、販売、交換、貸し借りなど、多くの機能がこれをもとに動きます。"
-      "where": "アバターメニュー → <strong>パズルライブラリ</strong>。または各パズルのページの<strong>マイコレクションに追加</strong>。"
+      "where": "<strong>%me%</strong> → <strong>%library%</strong>。または各パズルのページの<strong>マイコレクションに追加</strong>。"
       "button_add": "持っているパズルを追加"
       "button": "パズルを探す"
       "more_database": "データベースには数千のパズルがあります。名前、ブランド、ピース数、バーコードで検索できます。"
@@ -7684,7 +7684,7 @@ favorite_puzzlers:
     "statistics":
       "title": "上達を確認する"
       "text": "記録したパズルはすべて統計に反映されます：合計、グラフ、アクティビティカレンダー、連続記録。"
-      "where": "アバターメニュー → <strong>統計</strong>"
+      "where": "<strong>%me%</strong> → <strong>%statistics%</strong>"
       "button": "自分の統計"
     "compare":
       "title": "ほかの人と比べる"
@@ -14529,7 +14529,7 @@ import_guide:
         title: "ほかの場所からデータをインポート"
         hint: "スプレッドシートやほかのアプリのエクスポート - 記録・コレクション・ほしい物リスト"
         text: "タイムやコレクションをすでにスプレッドシートやほかのアプリで管理していますか？入力し直す必要はありません。Excel / CSV ファイルや Google スプレッドシートを用意し、読み取った内容を確認してプロフィールに追加します。二重に追加されることはなく、あとで元に戻せます。"
-        where: "各ページ上部のメニュー：<strong>スプレッドシートをインポート</strong>。"
+        where: "<strong>%me%</strong> → <strong>%import%</strong>（パソコンでは右上の自分の画像）"
     export_card:
         title: "データをインポート"
         text: "記録やコレクションをスプレッドシートで管理していましたか？Excel / CSV ファイルや Google スプレッドシートをインポートできます。追加の前に、すべて確認できます。"

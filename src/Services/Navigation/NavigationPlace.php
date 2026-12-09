@@ -27,10 +27,50 @@ enum NavigationPlace: string
 
     private const array ADD = ['puzzle_add', 'stopwatch', 'stopwatch_puzzle', 'finish_stopwatch', 'multiscan', 'edit_time'];
 
-    private const array COMMUNITY = ['players', 'players_per_country', 'players_directory', 'events', 'events_archive',
-        'recent_activity', 'comparison', 'partner_finder', 'badges_overview', 'wjpc_hub', 'wjpc_2024'];
+    private const array COMMUNITY = ['players', 'players_per_country', 'players_directory', 'recent_activity',
+        'comparison', 'partner_finder', 'badges_overview', 'wjpc_hub', 'wjpc_2024'];
 
-    private const array COMMUNITY_PREFIXES = ['ladder', 'event_'];
+    private const array COMMUNITY_PREFIXES = ['ladder'];
+
+    /** The desktop bar's Events link (a part of Community): events, their series, organisers and leagues */
+    private const array EVENTS = ['events', 'events_archive', 'competition_series_detail', 'organizations',
+        'organization_detail'];
+
+    private const array EVENTS_PREFIXES = ['event_', 'league_'];
+
+    /**
+     * Every route name and prefix the table lists (NavigationPlaceTest: each one names a real route, so a renamed route
+     * fails a test instead of losing its place quietly)
+     *
+     * @return array{names: list<string>, prefixes: list<string>}
+     */
+    public static function listedRoutes(): array
+    {
+        return [
+            'names' => [...self::HOME, ...self::PUZZLES, ...self::ADD, ...self::COMMUNITY, ...self::EVENTS,
+                ...self::PLAYER_PAGES, ...self::ME, 'puzzle_picker'],
+            'prefixes' => [...self::PUZZLES_PREFIXES, ...self::COMMUNITY_PREFIXES, ...self::EVENTS_PREFIXES,
+                ...self::ME_PREFIXES, 'marketplace'],
+        ];
+    }
+
+    /**
+     * The desktop bar's link inside a place (Puzzles · Marketplace | Community · Leaderboards · Events): `marketplace`,
+     * `ladder` or `events`; null = the place's own link. The same table as forRoute(), so both bars agree.
+     */
+    public static function subPlaceForRoute(null|string $route): null|string
+    {
+        if ($route === null) {
+            return null;
+        }
+
+        return match (true) {
+            str_starts_with($route, 'marketplace') => 'marketplace',
+            str_starts_with($route, 'ladder') => 'ladder',
+            in_array($route, self::EVENTS, true), self::startsWithAny($route, self::EVENTS_PREFIXES) => 'events',
+            default => null,
+        };
+    }
 
     /** Pages about one player: Me when it is the viewer, Community when it is somebody else */
     private const array PLAYER_PAGES = ['player_profile', 'player_statistics', 'activity_calendar', 'player_achievements',
@@ -70,6 +110,7 @@ enum NavigationPlace: string
             in_array($route, self::ADD, true) => self::Add,
             in_array($route, self::PUZZLES, true), self::startsWithAny($route, self::PUZZLES_PREFIXES) => self::Puzzles,
             in_array($route, self::COMMUNITY, true), self::startsWithAny($route, self::COMMUNITY_PREFIXES) => self::Community,
+            in_array($route, self::EVENTS, true), self::startsWithAny($route, self::EVENTS_PREFIXES) => self::Community,
             in_array($route, self::ME, true), self::startsWithAny($route, self::ME_PREFIXES) => self::Me,
             default => null,
         };

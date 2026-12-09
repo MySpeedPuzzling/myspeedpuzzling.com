@@ -75,7 +75,7 @@
   "brand_puzzles": "Puzzles %brand%"
   "pieces_puzzles": "Puzzles de %pieces% piezas"
   "wjpc_edition": "WJPC %year%"
-  "puzzle_add": "Agregar puzzle"
+  "puzzle_add": "Añadir puzzle"
   "puzzle_tracker_app": "Aplicación Puzzle Tracker"
   "guides": "Guías de speed puzzling"
   "wjpc": "Campeonato Mundial de Puzzles"
@@ -434,8 +434,8 @@
     "finished": "Rompecabezas completado"
 "puzzle_add":
   "meta":
-    "title": "Agregar puzzle"
-  "title": "Agregar..."
+    "title": "Añadir puzzle"
+  "title": "Añadir..."
   "chosen_puzzle": "Rompecabezas seleccionado:"
   "choose_puzzle": "Elegir un puzzle"
   "puzzle_needed": "Debes seleccionar un puzzle de la lista o añadir uno nuevo"
@@ -3603,7 +3603,7 @@ badges:
   "settings_alert":
     "cta": "Completar configuración"
     "missing_currency": "Configurar moneda"
-    "missing_shipping_countries": "Agregar países de envío"
+    "missing_shipping_countries": "Añadir países de envío"
     "subtitle": "Si deseas publicar ofertas en el Marketplace, por favor completa estos pasos primero."
     "title": "¡Ya casi!"
 "puzzler_offers":
@@ -7663,7 +7663,7 @@ favorite_puzzlers:
     "track":
       "title": "Registra tus puzzles"
       "text": "Para esto sirve MySpeedPuzzling. Cada puzzle que registras construye tu historial."
-      "where": "El botón <strong>+</strong> en la parte superior de cada página."
+      "where": "<strong>+ %add%</strong> arriba en la página en el ordenador; la pestaña <strong>%add%</strong> abajo en el móvil y en la app."
       "button_finished": "He terminado un puzzle"
       "button_stopwatch": "Voy a empezar uno"
       "more_relax": "¿No mediste el tiempo? Elige <strong>Relax</strong>. Tampoco hace falta recordar la fecha."
@@ -7673,7 +7673,7 @@ favorite_puzzlers:
     "profile":
       "title": "Hazlo tuyo"
       "text": "Añade tu nombre, foto y país para que los demás te reconozcan y aparezcas en la clasificación de tu país."
-      "where": "Menú del avatar → <strong>Editar perfil</strong>."
+      "where": "<strong>%me%</strong> → <strong>%edit_profile%</strong> (en el ordenador: tu foto arriba a la derecha)."
       "button": "Completar mi perfil"
       "more_title": "¿Qué más puedo cambiar?"
       "more_basics": "<strong>Sobre ti</strong>: nombre, foto, país, ciudad, unas palabras, redes sociales."
@@ -7685,7 +7685,7 @@ favorite_puzzlers:
     "library":
       "title": "Crea tu biblioteca de puzzles"
       "text": "Añade los puzzles que tienes en casa a tu <strong>Colección</strong>. Muchas cosas se apoyan en ella: qué resolver después, vender, intercambiar y prestar."
-      "where": "Menú del avatar → <strong>Biblioteca de puzzles</strong>. O <strong>Añadir a mi colección</strong> en la página de cualquier puzzle."
+      "where": "<strong>%me%</strong> → <strong>%library%</strong>. O <strong>Añadir a mi colección</strong> en la página de cualquier puzzle."
       "button_add": "Añadir un puzzle que tengo"
       "button": "Explorar puzzles"
       "more_database": "Hay miles de puzzles en la base de datos. Busca por nombre, marca, número de piezas o código de barras."
@@ -7695,7 +7695,7 @@ favorite_puzzlers:
     "statistics":
       "title": "Sigue tu progreso"
       "text": "Cada puzzle que registras alimenta tus estadísticas: totales, gráficos, calendario de actividad y tu racha."
-      "where": "Menú del avatar → <strong>Estadísticas</strong>."
+      "where": "<strong>%me%</strong> → <strong>%statistics%</strong>."
       "button": "Mis estadísticas"
     "compare":
       "title": "Compárate con otros"
@@ -14538,7 +14538,7 @@ import_guide:
         title: "Importa tus datos desde otro sitio"
         hint: "Una hoja de cálculo o la exportación de otra app: resultados, colección, lista de deseos"
         text: "¿Ya llevas tus tiempos o tu colección en una hoja de cálculo o en otra app? No hace falta escribirlo otra vez. Trae un archivo de Excel o CSV o una hoja de Google, revisa lo que hemos entendido y añádelo a tu perfil: nada se añade dos veces y puedes deshacerlo."
-        where: "Tu menú, arriba en cada página: <strong>Importar una hoja de cálculo</strong>."
+        where: "<strong>%me%</strong> → <strong>%import%</strong> (en el ordenador: tu foto arriba a la derecha)."
     export_card:
         title: "Traer datos"
         text: "¿Llevabas tus resultados o tu colección en una hoja de cálculo? Importa un archivo de Excel o CSV o una hoja de Google: lo revisas todo antes de que se añada nada."

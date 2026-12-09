@@ -61,6 +61,34 @@ final class NavigationWordsTest extends KernelTestCase
         self::assertSame([], $offenders, "\"Hub\" is Home now ({$locale})");
     }
 
+    /**
+     * The guides' "where" lines name the places and items as they are now (the tab bar, Me = the You page, the desktop
+     * avatar panel with the same items): no "avatar menu" left, and the bolded words are the items' own labels -
+     * passed in by the templates (onboarding/_guide_step.html.twig, getting_started.html.twig), never typed again.
+     */
+    #[DataProvider('locales')]
+    public function testTheGuidesSayWhereThingsAreNow(string $locale): void
+    {
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        $lines = [
+            'onboarding.guide.track.where' => ['%add%'],
+            'onboarding.guide.profile.where' => ['%me%', '%edit_profile%'],
+            'onboarding.guide.library.where' => ['%me%', '%library%'],
+            'onboarding.guide.statistics.where' => ['%me%', '%statistics%'],
+            'import_guide.newcomer.where' => ['%me%', '%import%'],
+        ];
+
+        foreach ($lines as $key => $placeholders) {
+            $line = $translator->trans($key, locale: $locale);
+
+            foreach ($placeholders as $placeholder) {
+                self::assertStringContainsString($placeholder . '</strong>', $line, "{$key} ({$locale}) bolds the item's own label {$placeholder}");
+            }
+
+            self::assertDoesNotMatchRegularExpression('/avatar|アバター/iu', $line, "{$key} ({$locale}): there is no avatar menu on a phone");
+        }
+    }
+
     public function testSpanishSaysPuzzles(): void
     {
         $offenders = array_keys(array_filter($this->messages('es'), static fn (string $value): bool => preg_match('/\bpuzles?\b/iu', $value) === 1));

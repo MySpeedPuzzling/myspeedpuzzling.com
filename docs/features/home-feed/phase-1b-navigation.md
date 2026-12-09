@@ -187,7 +187,7 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
   @media (max-width: 991.98px) { html.has-web-tab-bar { --tab-bar-height: calc(56px + <safe-area inset>); } }
   html.tab-bar-hidden:not(:has(.web-tab-bar:focus-within)) { --tab-bar-height: 0px; }   /* scroll-hide never hides a focused bar */
   @media (pointer: coarse) {
-    html:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=file]),textarea,select,[contenteditable=true]):focus):not(.keyboard-closed) { --tab-bar-height: 0px; }
+    html:has(:is(input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=reset],[type=file]),textarea,[contenteditable=true]):focus):not(.keyboard-closed) { --tab-bar-height: 0px; }
   }
   ```
   and the bar itself is hidden whenever `--tab-bar-height` is 0 by the same selectors. Static values live in critical
@@ -201,7 +201,11 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
   `:focus-within` guard on `tab-bar-hidden` above). **Android Back closing the keyboard**
   can leave the field focused: when `visualViewport.height` grows back to the full height while a field still has
   focus, the controller adds `keyboard-closed` to `<html>`, which switches the `:has()` rule off (`:not(.keyboard-closed)`)
-  and so restores the variable and the bar; the class is removed on the next `focusin`. The field keeps its focus.
+  and so restores the variable and the bar. The same check runs on every `focusin` and once at `connect()`: a focus
+  with no keyboard on screen (an autofocused search field, a hardware keyboard) gets `keyboard-closed` at once, so the
+  bar never disappears without a keyboard; a keyboard that opens later shrinks the visual viewport and the class goes
+  again (an unzoomed viewport only). A `<select>` is not in the rule at all (it opens no keyboard; the bar would stay
+  away after a pick). The field keeps its focus.
 - **Lifting**: fixed elements move up with `transform: translateY(calc(-1 * var(--tab-bar-height, 0px)))` with the
   bar's duration and easing (compositor only; where an element already uses `transform`, the lift is composed into
   it); sticky bottom elements use `bottom: var(--tab-bar-height, 0px)` (a sticky offset, no animation needed). Static
@@ -237,12 +241,16 @@ The guideline behind each choice in brackets. Every new control keeps a ≥ 44 p
 - **Excluded routes** (no tab bar; full-screen tools and sign-in): one mechanism - a page variable
   `{% set hide_tab_bar = true %}` at the template's top (like `hide_comparison_launcher`), plus pages that empty
   `block header` lose it automatically because the bar renders inside that block. Set in: `stopwatch.html.twig`
-  (route `stopwatch`, the running clock), `_auth_layout.html.twig` (all sign-in/up/reset pages). Not excluded:
+  (route `stopwatch`, the running clock), `round_stopwatch.html.twig`, `compete/page` + `compete/not_found`,
+  `online_rounds/watch` + `watch_unavailable`, `participants_sheet/page`, `_auth_layout.html.twig` (all
+  sign-in/up/reset pages). Not excluded:
   `finish_stopwatch` is `PuzzleAddController`'s add-result form (bar shown, Add active, hidden while a field has
   focus like on `puzzle_add`). Already without the header:
   `compete/*`, `online_rounds/watch*`, `participants_sheet/page`, `round_stopwatch`; own layouts: displays/overlays
-  (`competition_display`), judge/live entry (`live_results/_layout`), analytics studio, print pages. A test lists them
-  (`WebTabBarTest::EXCLUDED`).
+  (`competition_display`), judge/live entry (`live_results/_layout`), analytics studio, print pages.
+  `WebTabBarTest::testTheFullScreenAndSignInPagesHaveNoBar` renders login and register without the bar, requires
+  `hide_tab_bar` in every template of `WebTabBarTest::EXCLUDED` (the list above) and in every template that empties
+  `block header`.
 - **☰ = the site menu sheet** [the apps' ☰; one list for both]: a `<dialog>` opened with `showModal()` (native focus
   trap, Esc, `::backdrop`), full height under the top bar on phones, a 420 px right panel on tablets, containing the
   **same partials as the apps' ☰ sheet**: main tiles (Events,
@@ -425,11 +433,14 @@ and no es value says "puzles".
 - `src/Value/FeedbackMovedHint.php` (the `UNTIL` constant) + `templates/_feedback_link.html.twig` (one feedback link for
   the bar, the top bar and the ☰ help links).
 - `templates/_site_header.html.twig` (the new web header: utility row, desktop bar, phone top bar - **one** set of
-  Messages/Notifications elements for all widths, CSS decides placement: `#unread-badge-container` is replaced by the
-  Mercure stream by id and the notifications dropdown controller binds once, so they must not be rendered twice; the
-  id `unread-badge-container`, the Mercure `target="unread-badge-container"` and the count element `.navbar-tool-label`
-  are **kept**, because `BlocklistCanaryTest:384` and `NativeChromeTest:327/358` select them - if the markup must
-  change, those canaries move to the new selector in the same commit and are never weakened),
+  Messages/Notifications elements for all widths, CSS decides placement: the count `#unread-badge-box`
+  (`messaging/_unread_badge_box.html.twig`, inside `messaging/_messages_tool.html.twig`) is replaced by the Mercure
+  stream by id and the notifications dropdown controller binds once, so they must not be rendered twice. As built
+  (review fix): the stream replaces **only the count**, never the link - it is rendered in the sender's request or a
+  worker, so a label in it would be in the sender's language; `#unread-badge-container` (`_unread_badge.html.twig`,
+  main's bytes) stays for the older shells' frozen header only. `BlocklistCanaryTest` and `NativeChromeTest` moved to
+  `#unread-badge-box .navbar-tool-label` in the same commit, `NativeChromeTest` also checks the stream's web part has
+  no words and no link. No "0": the counts are `hidden` at 0),
   `_account_menu_panel.html.twig`, `_web_tab_bar.html.twig`, `_site_menu_dialog.html.twig`, `_tab_icon.html.twig`
   (inline SVGs: Phosphor house/users/user-circle regular+fill, Lucide puzzle via `_puzzle_icon.html.twig`), the
   Phosphor MIT notice in `assets/icons/phosphor/` (like `assets/icons/lucide/`).
@@ -464,7 +475,8 @@ and no es value says "puzles".
   Getting started leaves the avatar menu, so on desktop it is reached through the footer, the Getting started card on
   Home, the FAQ, the statistics empty state and the registration welcome page (all link it today) - onboarding keeps
   its reach.
-- `templates/messaging/_unread_badge.html.twig`: translated `aria-label`.
+- `templates/messaging/_messages_tool.html.twig` + `_unread_badge_box.html.twig`: the web header's Messages, translated
+  `aria-label`, the live count alone in the box (`_unread_badge.html.twig` stays main's, for the older shells).
 - Bottom-anchored styles of the table above (incl. `data_import/added_rows.html.twig`); `stopwatch.html.twig`,
   `round_stopwatch.html.twig`, `_auth_layout.html.twig` (`hide_tab_bar`); `app.scss` (dropdown z-index < 992).
 - Translations (table above), `ios/.../es.lproj/Localizable.strings`, `android/.../values-es/strings.xml`.
@@ -486,7 +498,7 @@ gains a surface**: every rule in `.claude/rules/queries.md` (blocked players, pr
 verification, tracker-less results, series picks, drafts, custom values, shared collections and galleries, copy
 photos) is about statements returning other players' or events' data, and these surfaces run none;
 the unread counts stay the header's existing queries (already covered by `BlocklistCanaryTest:384` and
-`NativeChromeTest:327/358` via `#unread-badge-container .navbar-tool-label` - kept, see "Files to add").
+`NativeChromeTest:327/358` via `#unread-badge-box .navbar-tool-label`, see "Files to add").
 The rules that do apply:
 - `NativeAppPurchaseCanaryTest` / D5: nothing priced or purchasable reaches an app (Membership in the apps' Account
   group = D5 rules; Referral Program web only); the web You page may show the Trial badge and link Membership.
@@ -528,7 +540,7 @@ back to English). Words fixed on purpose (`.claude/rules/translations.md`) are r
 - **`WebTabBarTest`** (new): the bar renders on a web page with 5 items in order, labels per locale (6), the right item
   `aria-current` per route (table sample); guests' Me → login with return; **iOS and Android app user agents (with and
   without `button`, `top-bar`) render no `[data-testid="web-tab-bar"]` and no `_site_header`** (the "no second tab bar"
-  guard); `EXCLUDED` routes render no bar; guest Add/Me/Stopwatch/feedback links carry `rel="nofollow"`; **the
+  guard); the `EXCLUDED` templates set `hide_tab_bar` (a source check; login/register rendered); guest Add/Me/Stopwatch/feedback links carry `rel="nofollow"`; **the
   add-result guards**: `puzzle_add` and `finish_stopwatch` render the bar with Add active and `<html>` carries
   `has-web-tab-bar`; the form's submit button is not inside any `position: fixed` container; the built CSS
   (`public/build/*.css`, or the SCSS source when the build is absent in CI) contains the `:has(…:focus)` keyboard rule

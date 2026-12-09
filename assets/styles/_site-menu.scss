@@ -49,9 +49,11 @@
     }
 
     // /more of older builds: the player's own list as a grid per group, one gap apart
+    // One grid per group (the You page's groups, no headings here): a group's lone last tile must read as the end of
+    // the group, not as a missing tile - so the groups stand clearly apart
     .native-menu-account-groups {
         display: grid;
-        gap: $native-menu-gap;
+        gap: 1rem;
     }
 
     // /more of older builds: the player card under the main tiles ("the site first, then you")

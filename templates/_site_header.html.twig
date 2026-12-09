@@ -2,7 +2,7 @@
     The web's header since phase 1b (docs/features/home-feed/phase-1b-navigation.md; Jan's picks 2026-12-08) - web only
     (base.html.twig: is_web(); the apps keep native/_legacy_header.html.twig or their native bars). ONE header for every
     width, CSS decides what shows where - Messages and Notifications exist once in the DOM (the Mercure stream replaces
-    #unread-badge-container by id, the notifications dropdown binds once):
+    the count #unread-badge-box by id, the notifications dropdown binds once):
     - ≥ 992 px (variant 1): the utility row (the moderators' key, Membership + Trial badge, Feature requests, FAQ,
       language), then one bar - logo, `Home | Puzzles · Marketplace | Community · Leaderboards · Events`, search, + Add,
       Stopwatch (signed in), Send feedback, Messages, Notifications, the avatar with its panel (variant C) - guests:
@@ -15,6 +15,7 @@
 #}
 {% set signed_in = logged_user.profile is not null %}
 {% set place = nav_place() %}
+{% set sub_place = nav_sub_place() %}
 {% set canonical_route = app.request.attributes.get('_canonical_route') ?? currentRoute %}
 {% set is_moderator = is_granted('PUZZLE_MODERATION_ACCESS') %}
 {# The backlog of every queue - one statement for the key menu and the ☰ dialog (GetAdminQueueCounts) #}
@@ -79,12 +80,12 @@
                 {% import _self as nav %}
                 {{ nav.place_link(path(home_route), 'menu.hub'|trans, include('_tab_icon.html.twig', {name: 'home', filled: place == 'home'}), place == 'home', 'place-home') }}
                 <span class="site-places-divider" aria-hidden="true"></span>
-                {{ nav.place_link(path('puzzles'), 'menu.puzzles_overview'|trans, include('_puzzle_icon.html.twig', {class: 'tab-icon'}), place == 'puzzles' and not (canonical_route starts with 'marketplace'), 'place-puzzles') }}
-                {{ nav.place_link(path('marketplace'), 'marketplace.title'|trans, '<i class="bi bi-shop tab-icon" aria-hidden="true"></i>', canonical_route starts with 'marketplace', 'place-marketplace') }}
+                {{ nav.place_link(path('puzzles'), 'menu.puzzles_overview'|trans, include('_puzzle_icon.html.twig', {class: 'tab-icon'}), place == 'puzzles' and sub_place is null, 'place-puzzles') }}
+                {{ nav.place_link(path('marketplace'), 'marketplace.title'|trans, include('_tab_icon.html.twig', {name: 'storefront'}), sub_place == 'marketplace', 'place-marketplace') }}
                 <span class="site-places-divider" aria-hidden="true"></span>
-                {{ nav.place_link(path('players'), 'menu.community'|trans, include('_tab_icon.html.twig', {name: 'community', filled: canonical_route in ['players', 'players_per_country', 'players_directory']}), place == 'community' and not (canonical_route starts with 'ladder') and not (canonical_route == 'events' or canonical_route starts with 'event_'), 'place-community') }}
-                {{ nav.place_link(path('ladder'), 'menu.ladder'|trans, '<i class="bi bi-trophy tab-icon" aria-hidden="true"></i>', canonical_route starts with 'ladder', 'place-ladder') }}
-                {{ nav.place_link(path('events'), 'menu.events_short'|trans, '<i class="bi bi-calendar3 tab-icon" aria-hidden="true"></i>', canonical_route == 'events' or canonical_route starts with 'event_', 'place-events') }}
+                {{ nav.place_link(path('players'), 'menu.community'|trans, include('_tab_icon.html.twig', {name: 'community', filled: place == 'community' and sub_place is null}), place == 'community' and sub_place is null, 'place-community') }}
+                {{ nav.place_link(path('ladder'), 'menu.ladder'|trans, include('_tab_icon.html.twig', {name: 'trophy'}), sub_place == 'ladder', 'place-ladder') }}
+                {{ nav.place_link(path('events'), 'menu.events_short'|trans, include('_tab_icon.html.twig', {name: 'calendar'}), sub_place == 'events', 'place-events') }}
             </nav>
 
             <div class="site-tools">
@@ -118,17 +119,17 @@
                 {% if signed_in %}
                     {% set unread_messages_count = get_conversations.countUnreadForPlayer(logged_user.profile.playerId) %}
                     <div class="site-tool-wrap site-messages">
-                        {{ include('messaging/_unread_badge.html.twig', {count: unread_messages_count}) }}
+                        {{ include('messaging/_messages_tool.html.twig', {count: unread_messages_count}) }}
                     </div>
 
                     {# The notifications page passes its count (0 - it has just marked everything read) #}
                     {% set notifications_count = notifications_count is defined ? notifications_count : get_notifications.countUnreadForPlayer(logged_user.profile.playerId) %}
                     {# The bell opens the newest notifications (notifications_dropdown_controller.js loads them on the first open); the link still leads to the page for a middle click #}
                     <div class="navbar-tool dropdown site-tool-wrap" data-controller="notifications-dropdown" data-notifications-dropdown-src-value="{{ path('notifications_dropdown') }}">
-                        <a class="navbar-tool {% if app.request.pathInfo == path('notifications') %}active{% endif %}" rel="nofollow" href="{{ path('notifications') }}" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-turbo-prefetch="false" aria-label="{{ 'accessibility.notifications_count'|trans({'%count%': notifications_count > 99 ? '99+' : notifications_count}) }}" data-notifications-dropdown-target="toggle">
+                        <a class="navbar-tool {% if app.request.pathInfo == path('notifications') %}active{% endif %}" rel="nofollow" href="{{ path('notifications') }}" role="button" data-bs-toggle="dropdown" data-bs-display="static" data-bs-auto-close="outside" aria-expanded="false" data-turbo-prefetch="false" aria-label="{{ 'accessibility.notifications_count'|trans({'%count%': notifications_count > 99 ? '99+' : notifications_count}) }}" data-notifications-dropdown-target="toggle">
                             <div class="navbar-tool-icon-box {{ notifications_count > 0 ? 'bg-secondary' }}" data-notifications-dropdown-target="box">
                                 {# Counted up to GetNotifications::BADGE_CAP (100) only #}
-                                <span class="navbar-tool-label {{ notifications_count == 0 ? 'bg-secondary text-dark' }} {{ notifications_count > 99 ? 'navbar-tool-label-wide' }}" aria-hidden="true" data-notifications-dropdown-target="count">{{ notifications_count > 99 ? '99+' : notifications_count }}</span>
+                                <span class="navbar-tool-label {{ notifications_count > 99 ? 'navbar-tool-label-wide' }}"{% if notifications_count == 0 %} hidden{% endif %} aria-hidden="true" data-notifications-dropdown-target="count">{{ notifications_count > 99 ? '99+' : notifications_count }}</span>
                                 <i class="navbar-tool-icon ci-bell" aria-hidden="true"></i>
                             </div>
                         </a>

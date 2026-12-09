@@ -7729,7 +7729,7 @@ favorite_puzzlers:
     "track":
       "title": "Enregistrez vos puzzles"
       "text": "C'est à cela que sert MySpeedPuzzling. Chaque puzzle enregistré construit votre historique."
-      "where": "Le bouton <strong>+</strong> en haut de chaque page."
+      "where": "<strong>+ %add%</strong> en haut de la page sur ordinateur, l'onglet <strong>%add%</strong> en bas sur téléphone et dans l'app."
       "button_finished": "J'ai terminé un puzzle"
       "button_stopwatch": "Je vais en commencer un"
       "more_relax": "Pas de temps mesuré ? Choisissez <strong>Relax</strong>. Inutile de vous souvenir de la date non plus."
@@ -7739,7 +7739,7 @@ favorite_puzzlers:
     "profile":
       "title": "Personnalisez votre profil"
       "text": "Ajoutez votre nom, une photo et votre pays, pour que les autres vous reconnaissent et que vous apparaissiez dans le classement de votre pays."
-      "where": "Menu de l'avatar → <strong>Modifier le profil</strong>."
+      "where": "<strong>%me%</strong> → <strong>%edit_profile%</strong> (sur ordinateur : votre photo en haut à droite)."
       "button": "Compléter mon profil"
       "more_title": "Que puis-je modifier d'autre ?"
       "more_basics": "<strong>À propos de vous</strong> : nom, photo, pays, ville, quelques mots, réseaux sociaux."
@@ -7751,7 +7751,7 @@ favorite_puzzlers:
     "library":
       "title": "Constituez votre bibliothèque de puzzles"
       "text": "Ajoutez les puzzles que vous avez chez vous à votre <strong>Collection</strong>. Beaucoup de choses s'appuient dessus : quoi faire ensuite, vendre, échanger et prêter."
-      "where": "Menu de l'avatar → <strong>Bibliothèque de puzzles</strong>. Ou <strong>Ajouter à ma collection</strong> sur la page de n'importe quel puzzle."
+      "where": "<strong>%me%</strong> → <strong>%library%</strong>. Ou <strong>Ajouter à ma collection</strong> sur la page de n'importe quel puzzle."
       "button_add": "Ajouter un puzzle que je possède"
       "button": "Parcourir les puzzles"
       "more_database": "La base contient des milliers de puzzles. Cherchez par nom, marque, nombre de pièces ou code-barres."
@@ -7761,7 +7761,7 @@ favorite_puzzlers:
     "statistics":
       "title": "Suivez vos progrès"
       "text": "Chaque puzzle enregistré alimente vos statistiques : totaux, graphiques, calendrier d'activité et votre série."
-      "where": "Menu de l'avatar → <strong>Statistiques</strong>."
+      "where": "<strong>%me%</strong> → <strong>%statistics%</strong>."
       "button": "Mes statistiques"
     "compare":
       "title": "Comparez-vous aux autres"
@@ -14533,7 +14533,7 @@ import_guide:
         title: "Importez vos données d'ailleurs"
         hint: "Un tableur ou l'export d'une autre application - résultats, collection, liste de souhaits"
         text: "Vous tenez déjà vos temps ou votre collection dans un tableur ou une autre application ? Inutile de tout retaper. Apportez un fichier Excel ou CSV ou une feuille Google Sheets, vérifiez ce que nous avons compris et ajoutez-le à votre profil - rien n'est ajouté deux fois et vous pouvez annuler."
-        where: "Votre menu, en haut de chaque page : <strong>Importer un tableur</strong>."
+        where: "<strong>%me%</strong> → <strong>%import%</strong> (sur ordinateur : votre photo en haut à droite)."
     export_card:
         title: "Apporter des données"
         text: "Vous teniez vos résultats ou votre collection dans un tableur ? Importez un fichier Excel ou CSV ou une feuille Google Sheets - vous vérifiez tout avant que quoi que ce soit soit ajouté."

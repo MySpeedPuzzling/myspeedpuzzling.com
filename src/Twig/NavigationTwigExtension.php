@@ -14,7 +14,8 @@ use Twig\TwigFunction;
 
 /**
  * `nav_place()` - the place (home | puzzles | add | community | me) of the current page for the web's desktop bar and
- * phone tab bar (NavigationPlace). No statement: the viewer comes from the profile the header has loaded already.
+ * phone tab bar (NavigationPlace); `nav_sub_place()` - the desktop bar's link inside it (marketplace | ladder | events).
+ * No statement: the viewer comes from the profile the header has loaded already.
  * `feedback_moved_hint()` - whether the "Send feedback moved here" hint is still on (FeedbackMovedHint, the app's clock).
  */
 final class NavigationTwigExtension extends AbstractExtension
@@ -33,8 +34,14 @@ final class NavigationTwigExtension extends AbstractExtension
     {
         return [
             new TwigFunction('nav_place', $this->place(...)),
+            new TwigFunction('nav_sub_place', $this->subPlace(...)),
             new TwigFunction('feedback_moved_hint', fn (): bool => FeedbackMovedHint::isShownAt($this->clock->now())),
         ];
+    }
+
+    public function subPlace(): null|string
+    {
+        return NavigationPlace::subPlaceForRoute($this->route());
     }
 
     public function place(): null|string
@@ -45,14 +52,22 @@ final class NavigationTwigExtension extends AbstractExtension
             return null;
         }
 
-        $route = $request->attributes->get('_canonical_route') ?? $request->attributes->get('_route');
+        $route = $this->route();
         $routeParams = $request->attributes->get('_route_params');
         $playerId = is_array($routeParams) ? ($routeParams['playerId'] ?? null) : null;
 
         return NavigationPlace::forRoute(
-            is_string($route) ? $route : null,
+            $route,
             is_string($playerId) ? $playerId : null,
             $this->retrieveLoggedUserProfile->getProfile()?->playerId,
         )?->value;
+    }
+
+    private function route(): null|string
+    {
+        $request = $this->requestStack->getMainRequest();
+        $route = $request?->attributes->get('_canonical_route') ?? $request?->attributes->get('_route');
+
+        return is_string($route) ? $route : null;
     }
 }

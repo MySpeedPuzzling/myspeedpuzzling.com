@@ -73,7 +73,7 @@ final class SiteNavigationLinksTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $phone = [
-            ...$this->routes($crawler, ['[data-testid="header-search"]', '[data-testid="header-feedback"]', '#unread-badge-container', '[data-controller="notifications-dropdown"]', '[data-testid="web-tab-bar"]', '[data-testid="site-menu"]', 'footer.site-footer']),
+            ...$this->routes($crawler, ['[data-testid="header-search"]', '[data-testid="header-feedback"]', '[data-testid="header-messages"]', '[data-controller="notifications-dropdown"]', '[data-testid="web-tab-bar"]', '[data-testid="site-menu"]', 'footer.site-footer']),
             ...$this->routes($you, ['[data-testid="native-you"]']),
         ];
         $desktop = $this->routes($crawler, ['.site-logo', '[data-testid="site-places"]', '[data-testid="site-utility"]', '.site-tools', '[data-testid="account-panel"]', 'footer.site-footer']);

@@ -24,6 +24,21 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class WebTabBarTest extends WebTestCase
 {
+    /**
+     * The full-screen tools and the sign-in pages: no tab bar (phase-1b-navigation.md "Excluded routes"). Displays,
+     * overlays, the judge's pages and the analytics studio have layouts of their own (no base header at all).
+     */
+    private const array EXCLUDED = [
+        'stopwatch.html.twig' => 'the running stopwatch',
+        'round_stopwatch.html.twig' => 'a round\'s stopwatch',
+        'compete/page.html.twig' => 'an online competition',
+        'compete/not_found.html.twig' => 'an online competition',
+        'online_rounds/watch.html.twig' => 'watching an online round',
+        'online_rounds/watch_unavailable.html.twig' => 'watching an online round',
+        'participants_sheet/page.html.twig' => 'the participants sheet',
+        '_auth_layout.html.twig' => 'every sign-in, sign-up and reset page',
+    ];
+
     private const array TABS = ['home', 'puzzles', 'add', 'community', 'me'];
 
 
@@ -155,7 +170,9 @@ final class WebTabBarTest extends WebTestCase
 
         self::assertGreaterThan(3, $emptied);
 
-        self::assertStringContainsString('{% set hide_tab_bar = true %}', (string) file_get_contents(__DIR__ . '/../../templates/stopwatch.html.twig'));
+        foreach (self::EXCLUDED as $template => $why) {
+            self::assertStringContainsString('{% set hide_tab_bar = true %}', (string) file_get_contents(__DIR__ . '/../../templates/' . $template), "{$template} ({$why}) has no tab bar");
+        }
     }
 
     /** The add-result form must never break: the bar is there with Add active, and the form's buttons are no part of it */
@@ -183,7 +200,9 @@ final class WebTabBarTest extends WebTestCase
 
         // The bar hides while a text field has the keyboard (touch screens), so it never covers the form or sits on the keyboard
         $scss = (string) file_get_contents(__DIR__ . '/../../assets/styles/_web-tab-bar.scss');
-        self::assertMatchesRegularExpression('/@media \(pointer: coarse\) \{\s*html\.has-web-tab-bar:has\(:is\(input:not\([^)]*\]\), textarea, select, \[contenteditable="true"\]\):focus\):not\(\.keyboard-closed\)/', $scss);
+        self::assertMatchesRegularExpression('/@media \(pointer: coarse\) \{\s*html\.has-web-tab-bar:has\(:is\(input:not\([^)]*\]\), textarea, \[contenteditable="true"\]\):focus\):not\(\.keyboard-closed\)/', $scss);
+        // …never on a <select> (it opens no keyboard, the bar would stay away after a pick)
+        self::assertDoesNotMatchRegularExpression('/:has\(:is\([^{]*\bselect\b[^{]*\):focus\)/', $scss);
         self::assertStringContainsString('--tab-bar-height: 0px;', $scss);
     }
 

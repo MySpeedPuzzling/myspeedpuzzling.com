@@ -1,0 +1,9 @@
+{#
+    The web header's Messages count (_messages_tool.html.twig) - no words and no link here: the Mercure stream
+    (_unread_badge_stream.html.twig) renders it in the sender's request or a worker, so only the count is replaced and
+    the link with its label stays as the recipient's page rendered it. No "0": an empty envelope says nothing is unread.
+#}
+<div id="unread-badge-box" class="navbar-tool-icon-box {{ count > 0 ? 'bg-secondary' }}">
+    <span class="navbar-tool-label"{% if count == 0 %} hidden{% endif %} aria-hidden="true">{{ count }}</span>
+    <i class="navbar-tool-icon ci-mail" aria-hidden="true"></i>
+</div>

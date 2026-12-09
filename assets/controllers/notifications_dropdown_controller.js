@@ -40,8 +40,15 @@ export default class extends Controller {
 
     loaded() {
         this.countTarget.textContent = '0';
-        this.countTarget.classList.add('bg-secondary', 'text-dark');
         this.countTarget.classList.remove('navbar-tool-label-wide');
+
+        if (this.countTarget.closest('.site-header') !== null) {
+            // The web header: no "0" on the bell (like the apps' bars) - the count goes away
+            this.countTarget.hidden = true;
+        } else {
+            // The older shells' header (native/_legacy_header.html.twig) as it was: a grey 0
+            this.countTarget.classList.add('bg-secondary', 'text-dark');
+        }
         this.boxTarget.classList.remove('bg-secondary');
     }
 

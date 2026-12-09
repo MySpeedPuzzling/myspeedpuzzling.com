@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller;
 
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\StartFreeTrial;
 use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\FreeTrialConditions;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\FreeTrialSource;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
@@ -18,6 +23,8 @@ use Symfony\Component\Routing\RouterInterface;
  */
 final class YouPageTest extends WebTestCase
 {
+    use FreeTrialConditions;
+
     public function testASignedInPlayerSeesTheirFourGroups(): void
     {
         $browser = self::createClient();
@@ -49,6 +56,34 @@ final class YouPageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="native-you-account"] [data-testid="menu-push"]'));
         self::assertCount(0, $crawler->filter('[data-testid="menu-referral"]'));
         self::assertCount(0, $crawler->filter('.badge.bg-success'), 'no trial badge in the apps');
+    }
+
+    /**
+     * Membership with its trial badge (Decisions 3): under Account on the web You page and in the desktop panel (one
+     * shared list), and in the utility row - never in the apps (no purchase there).
+     */
+    public function testTheTrialBadgeShowsOnTheWebOnly(): void
+    {
+        $browser = self::createClient();
+        $container = self::getContainer();
+        $this->registeredDaysAgo($container->get(Connection::class), PlayerFixture::PLAYER_REGULAR, 8);
+        $container->get(MessageBusInterface::class)->dispatch(new StartFreeTrial(PlayerFixture::PLAYER_REGULAR, FreeTrialSource::MembershipPage));
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/me');
+        self::assertResponseIsSuccessful();
+        $badge = $crawler->filter('[data-testid="native-you-account"] [data-testid="menu-membership"] .badge');
+        self::assertCount(1, $badge, 'the web You page: Membership with the trial badge');
+        self::assertSame('Trial', trim($badge->text()));
+        self::assertCount(1, $crawler->filter('[data-testid="account-panel"] [data-testid="menu-membership"] .badge'), 'the desktop panel: the same item');
+        self::assertCount(1, $crawler->filter('[data-testid="utility-membership"] .badge'), 'the utility row keeps it');
+
+        foreach (['ios' => NativeChromeTest::ios('button', 'auth-state', 'top-bar'), 'android' => NativeChromeTest::android('button', 'auth-state', 'top-bar')] as $platform => $userAgent) {
+            $app = $browser->request('GET', '/native/en/you', server: ['HTTP_USER_AGENT' => $userAgent]);
+            self::assertResponseIsSuccessful($platform);
+            self::assertCount(0, $app->filter('.badge.bg-success'), "no trial badge in the apps ({$platform})");
+            self::assertCount(0, $app->filter('[data-testid="utility-membership"]'), "no utility row in the apps ({$platform})");
+        }
     }
 
     public function testAGuestSignsInFirst(): void

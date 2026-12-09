@@ -7737,7 +7737,7 @@ onboarding:
         track:
             title: "Zapisujte svá puzzle"
             text: "K tomu MySpeedPuzzling slouží. Každé zapsané puzzle tvoří vaši historii."
-            where: "Tlačítko <strong>+</strong> nahoře na každé stránce."
+            where: "<strong>+ %add%</strong> nahoře na stránce na počítači, záložka <strong>%add%</strong> dole na telefonu a v aplikaci."
             button_finished: "Dokončil(a) jsem puzzle"
             button_stopwatch: "Právě začínám skládat"
             more_relax: "Neměřili jste čas? Zvolte <strong>Relax</strong>. Ani datum si nemusíte pamatovat."
@@ -7747,7 +7747,7 @@ onboarding:
         profile:
             title: "Udělejte si to po svém"
             text: "Přidejte jméno, fotku a zemi, aby vás ostatní poznali a objevili jste se v žebříčku své země."
-            where: "Menu u avataru → <strong>Upravit profil</strong>."
+            where: "<strong>%me%</strong> → <strong>%edit_profile%</strong> (na počítači: váš obrázek vpravo nahoře)."
             button: "Dokončit můj profil"
             more_title: "Co dalšího mohu změnit?"
             more_basics: "<strong>O vás</strong>: jméno, fotka, země, město, pár slov, sociální sítě."
@@ -7759,7 +7759,7 @@ onboarding:
         library:
             title: "Vytvořte si knihovnu puzzle"
             text: "Přidejte puzzle, která máte doma, do své <strong>Sbírky</strong>. Staví na ní spousta věcí: co skládat dál, prodej, výměna i půjčování."
-            where: "Menu u avataru → <strong>Puzzle knihovna</strong>. Nebo <strong>Přidat do mé sbírky</strong> na stránce kteréhokoli puzzle."
+            where: "<strong>%me%</strong> → <strong>%library%</strong>. Nebo <strong>Přidat do mé sbírky</strong> na stránce kteréhokoli puzzle."
             button_add: "Přidat puzzle, které mám"
             button: "Procházet puzzle"
             more_database: "V databázi jsou tisíce puzzle. Hledejte podle názvu, značky, počtu dílků nebo čárového kódu."
@@ -7769,7 +7769,7 @@ onboarding:
         statistics:
             title: "Sledujte svůj pokrok"
             text: "Každé zapsané puzzle se propíše do statistik: součty, grafy, kalendář aktivity a vaše série."
-            where: "Menu u avataru → <strong>Statistiky</strong>."
+            where: "<strong>%me%</strong> → <strong>%statistics%</strong>."
             button: "Moje statistiky"
         compare:
             title: "Porovnejte se s ostatními"
@@ -14536,7 +14536,7 @@ import_guide:
         title: "Importujte svá data odjinud"
         hint: "Tabulka nebo export z jiné aplikace - výsledky, sbírka, seznam přání"
         text: "Vedete si časy nebo sbírku v tabulce či jiné aplikaci? Nemusíte nic přepisovat. Přineste soubor Excel nebo CSV nebo Google tabulku, zkontrolujte, jak jsme jí porozuměli, a přidejte vše na svůj profil - nic se nepřidá dvakrát a dá se to vrátit zpět."
-        where: "Vaše nabídka nahoře na každé stránce: <strong>Importovat tabulku</strong>."
+        where: "<strong>%me%</strong> → <strong>%import%</strong> (na počítači: váš obrázek vpravo nahoře)."
     export_card:
         title: "Přenést data sem"
         text: "Vedete si výsledky nebo sbírku v tabulce? Importujte soubor Excel nebo CSV nebo Google tabulku - než se cokoli přidá, všechno si zkontrolujete."

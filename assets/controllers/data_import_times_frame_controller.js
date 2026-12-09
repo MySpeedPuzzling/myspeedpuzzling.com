@@ -138,7 +138,8 @@ export default class extends Controller {
                 return;
             }
 
-            const limit = window.innerHeight - Math.ceil(bar.getBoundingClientRect().height) - 8;
+            // The bar's own top: it stands above the web tab bar on a phone
+            const limit = Math.floor(bar.getBoundingClientRect().top) - 8;
             const bottom = question.getBoundingClientRect().bottom;
 
             if (bottom > limit) {

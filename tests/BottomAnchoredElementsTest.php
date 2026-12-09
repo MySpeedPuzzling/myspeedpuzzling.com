@@ -9,8 +9,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * The web tab bar sits at the bottom of every phone page (phase 1b, docs/features/home-feed/phase-1b-navigation.md
  * "Lifting"): anything else anchored to the bottom of the viewport would hide under it. So every `position: fixed` or
- * `sticky` rule with a `bottom` - in the styles (wherever `bottom` sits in the rule) and in a template's inline style -
- * either moves with the bar (`var(--tab-bar-height` - a fixed bar is lifted by a transform, a sticky one by its bottom
+ * `sticky` rule with a `bottom` - in the styles (wherever `bottom` sits in the rule, and wherever the position comes
+ * from: the same block, another block of the same selector or a parent, or a `position-fixed` class in the markup), in
+ * a template's inline style, and `position-* bottom-*` utility classes - either moves with the bar (`var(--tab-bar-height` - a fixed bar is lifted by a transform, a sticky one by its bottom
  * offset) or is listed here with the reason it does not need to.
  */
 final class BottomAnchoredElementsTest extends TestCase
@@ -45,10 +46,27 @@ final class BottomAnchoredElementsTest extends TestCase
     {
         $offenders = [];
         $seen = [];
+        $positionedByMarkup = $this->classesPositionedInTemplates();
 
         foreach ($this->styleFiles() as $file) {
-            foreach ($this->rules((string) file_get_contents($file)) as [$selector, $declarations]) {
-                if (preg_match('/(^|;|\s)position:\s*(fixed|sticky)/', $declarations) !== 1 || preg_match('/(^|;|\s)bottom:/', $declarations) !== 1) {
+            $rules = $this->rules((string) file_get_contents($file));
+
+            // The position may come from another block of the same selector (a media query that sets only `bottom`,
+            // a parent's rule) or from a class in the markup (`class="position-fixed toast-container"`)
+            $positioned = [];
+
+            foreach ($rules as [$selector, $declarations]) {
+                if (preg_match('/(^|;|\s)position:\s*(fixed|sticky)/', $declarations) === 1) {
+                    $positioned[$selector] = true;
+                }
+            }
+
+            foreach ($rules as [$selector, $declarations]) {
+                if (preg_match('/(^|;|\s)bottom:\s*(?!auto|initial|unset|inherit)/', $declarations) !== 1) {
+                    continue;
+                }
+
+                if (!$this->isPositioned($selector, $positioned, $positionedByMarkup)) {
                     continue;
                 }
 
@@ -65,32 +83,142 @@ final class BottomAnchoredElementsTest extends TestCase
         self::assertSame([], array_values(array_diff(array_keys(self::ALLOWED), $seen)), 'ALLOWED lists rules that no longer exist - remove them');
     }
 
+    /** The phone toasts: position from the markup (base.html.twig), `bottom` from a media query - the case a per-block check missed */
+    public function testThePhoneToastsAreLifted(): void
+    {
+        self::assertArrayHasKey('toast-container', $this->classesPositionedInTemplates());
+
+        $lifted = false;
+
+        foreach ($this->rules((string) file_get_contents(self::ROOT . '/assets/styles/app.scss')) as [$selector, $declarations]) {
+            if (str_ends_with($selector, '.toast-container') && preg_match('/(^|;|\s)bottom:/', $declarations) === 1) {
+                $lifted = $lifted || str_contains($declarations, 'var(--tab-bar-height');
+            }
+        }
+
+        self::assertTrue($lifted, 'the phone toasts sit above the tab bar');
+    }
+
     public function testEveryBottomAnchoredInlineStyleMovesWithTheTabBar(): void
     {
         $offenders = [];
-        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/templates', \FilesystemIterator::SKIP_DOTS));
 
-        foreach ($iterator as $file) {
-            if (!$file instanceof \SplFileInfo || !str_ends_with($file->getFilename(), '.twig')) {
-                continue;
-            }
-
-            $source = (string) file_get_contents($file->getPathname());
-            preg_match_all('/style="([^"]*)"/', $source, $styles);
-
+        foreach ($this->templates() as $path => $source) {
             // Bootstrap's bottom-anchored utility classes never see the bar either
             if (preg_match('/class="[^"]*\b(fixed-bottom|sticky-bottom)\b/', $source) === 1) {
-                $offenders[] = substr($file->getPathname(), strlen(self::ROOT . '/')) . ': a fixed-bottom / sticky-bottom class';
+                $offenders[] = $path . ': a fixed-bottom / sticky-bottom class';
             }
 
-            foreach ($styles[1] as $style) {
-                if (preg_match('/position:\s*(fixed|sticky)/', $style) === 1 && preg_match('/(^|;|\s)bottom:/', $style) === 1 && !str_contains($style, 'var(--tab-bar-height')) {
-                    $offenders[] = substr($file->getPathname(), strlen(self::ROOT . '/')) . ': ' . $style;
+            foreach ($this->tags($source) as $tag) {
+                preg_match('/\sstyle="([^"]*)"/', $tag, $style);
+                preg_match('/\sclass="([^"]*)"/', $tag, $class);
+                $style = $style[1] ?? '';
+                $class = $class[1] ?? '';
+                $lifted = str_contains($style, 'var(--tab-bar-height');
+
+                if (preg_match('/position:\s*(fixed|sticky)/', $style) === 1 && preg_match('/(^|;|\s)bottom:/', $style) === 1 && !$lifted) {
+                    $offenders[] = $path . ': ' . $style;
+                }
+
+                // `class="position-fixed bottom-0"`: the same, by utility classes (an inline `bottom` with the variable lifts it)
+                if (preg_match('/\bposition-(fixed|sticky)\b/', $class) === 1 && preg_match('/(^|\s)bottom-(0|50|100)\b/', $class) === 1 && !$lifted) {
+                    $offenders[] = $path . ': class="' . $class . '"';
                 }
             }
         }
 
-        self::assertSame([], $offenders, 'Inline styles anchored to the bottom of the viewport must use var(--tab-bar-height)');
+        self::assertSame([], $offenders, 'Elements anchored to the bottom of the viewport (inline styles or position-* + bottom-* classes) must use var(--tab-bar-height)');
+    }
+
+    /**
+     * @param array<string, true> $positioned
+     * @param array<string, true> $positionedByMarkup
+     */
+    private function isPositioned(string $selector, array $positioned, array $positionedByMarkup): bool
+    {
+        // The same selector (another block of it: a media query, an @include), or the same element with more to it
+        // (`&.is-open`, `&:hover` of a positioned rule) - a descendant or a ::before has a position of its own
+        foreach (array_keys($positioned) as $positionedSelector) {
+            $rest = substr($selector, strlen($positionedSelector));
+
+            if ($selector === $positionedSelector || (str_starts_with($selector, $positionedSelector) && preg_match('/^(\.|\[|#|:(?!:))[^\s>+~]*$/', $rest) === 1 && !str_contains($rest, '::'))) {
+                return true;
+            }
+        }
+
+        // The selector's last compound names a class that the markup positions
+        $compounds = preg_split('/[\s>+~]+/', trim($selector));
+        $last = is_array($compounds) ? (string) end($compounds) : '';
+        preg_match_all('/\.([a-zA-Z0-9_-]+)/', $last, $classes);
+
+        foreach ($classes[1] as $className) {
+            if (isset($positionedByMarkup[$className])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The classes that stand next to `position-fixed` / `position-sticky` in a template (the element's own styles live
+     * in a stylesheet rule named after one of them)
+     *
+     * @return array<string, true>
+     */
+    private function classesPositionedInTemplates(): array
+    {
+        $classes = [];
+
+        foreach ($this->templates() as $source) {
+            preg_match_all('/class="([^"]*)"/', $source, $attributes);
+
+            foreach ($attributes[1] as $attribute) {
+                if (preg_match('/\bposition-(fixed|sticky)\b/', $attribute) !== 1) {
+                    continue;
+                }
+
+                // Plain class names only (not Twig expressions), not Bootstrap's own utilities
+                $plain = (string) preg_replace('/\{\{.*?\}\}|\{%.*?%\}/', ' ', $attribute);
+
+                foreach (preg_split('/\s+/', trim($plain)) ?: [] as $name) {
+                    if (preg_match('/^[a-z][a-z0-9_-]*$/', $name) === 1 && preg_match('/^(position|top|bottom|start|end|z|translate|d|p[xytbse]?|m[xytbse]?|bg|text|border|rounded|shadow|w|h|fs|fw|gap|flex|align|justify|overflow|opacity)-/', $name) !== 1) {
+                        $classes[$name] = true;
+                    }
+                }
+            }
+        }
+
+        return $classes;
+    }
+
+    /** @return array<string, string> path => source */
+    private function templates(): array
+    {
+        $templates = [];
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/templates', \FilesystemIterator::SKIP_DOTS));
+
+        foreach ($iterator as $file) {
+            if ($file instanceof \SplFileInfo && str_ends_with($file->getFilename(), '.twig')) {
+                $templates[substr($file->getPathname(), strlen(self::ROOT . '/'))] = (string) file_get_contents($file->getPathname());
+            }
+        }
+
+        ksort($templates);
+
+        return $templates;
+    }
+
+    /**
+     * The opening tags of a template, Twig inside them kept whole (a `{{ a > b }}` does not end the tag)
+     *
+     * @return list<string>
+     */
+    private function tags(string $source): array
+    {
+        preg_match_all('/<[a-zA-Z][a-zA-Z0-9-]*(?:\{\{.*?\}\}|\{%.*?%\}|\{#.*?#\}|[^<>{]|\{(?![{%#]))*>/s', $source, $tags);
+
+        return $tags[0];
     }
 
     /** @return list<string> */

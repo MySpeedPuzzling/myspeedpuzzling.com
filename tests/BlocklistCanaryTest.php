@@ -389,7 +389,7 @@ final class BlocklistCanaryTest extends WebTestCase
 
         self::assertSame($before - 1, (int) $browser->request('GET', '/en/hub', server: $app)->filter('#native-nav-badge-messages')->attr('value'), 'A blocked player\'s request lights the badge.');
         $web = $browser->request('GET', '/en/hub');
-        self::assertSame((string) ($before - 1), trim($web->filter('#unread-badge-container .navbar-tool-label')->text()), 'The web header counts a blocked player\'s request.');
+        self::assertSame((string) ($before - 1), trim($web->filter('#unread-badge-box .navbar-tool-label')->text()), 'The web header counts a blocked player\'s request.');
     }
 
     /**

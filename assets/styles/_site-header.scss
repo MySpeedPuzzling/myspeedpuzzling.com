@@ -226,6 +226,8 @@ $site-ink: $gray-800;
         gap: .375rem;
         width: 7rem;
         height: 2.5rem;
+        // The other tools have room inside their round boxes; the bordered field needs it outside (+ Add next to it)
+        margin-right: .5rem;
         padding: 0 .5rem 0 .875rem;
         border: 1px solid $border-color;
         border-radius: 50rem;
@@ -585,7 +587,8 @@ $site-ink: $gray-800;
     }
 }
 
-// Phones and tablets: the hint hangs from the top bar's right edge (under the icon it would leave a 320 px screen)
+// Phones and tablets: the hint hangs from the top bar's right edge (under the icon it would leave a 320 px screen);
+// its arrow points at the speech bubble icon (feedback_hint_controller.js measures `--hint-arrow-right`)
 @media (max-width: 991.98px) {
     .site-bar-inner {
         position: relative;
@@ -596,11 +599,11 @@ $site-ink: $gray-800;
     }
 
     .feedback-hint {
-        top: calc(100% - .25rem);
+        top: calc(100% + .25rem);
         right: .75rem;
 
         &::before {
-            display: none;
+            right: var(--hint-arrow-right, 1.5rem);
         }
     }
 }

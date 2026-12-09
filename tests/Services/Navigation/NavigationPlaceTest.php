@@ -41,6 +41,10 @@ final class NavigationPlaceTest extends TestCase
         yield 'a leaderboard' => ['ladder_solo_500_pieces_country', null, null, NavigationPlace::Community];
         yield 'events' => ['events', null, null, NavigationPlace::Community];
         yield 'an event' => ['event_detail', null, null, NavigationPlace::Community];
+        yield 'events archive' => ['events_archive', null, null, NavigationPlace::Community];
+        yield 'a series' => ['competition_series_detail', null, null, NavigationPlace::Community];
+        yield 'an organiser' => ['organization_detail', null, null, NavigationPlace::Community];
+        yield 'a league' => ['league_detail', null, null, NavigationPlace::Community];
         yield 'another player' => ['player_profile', self::OTHER, self::VIEWER, NavigationPlace::Community];
         yield 'a player for a guest' => ['player_profile', self::OTHER, null, NavigationPlace::Community];
         yield 'own profile' => ['player_profile', self::VIEWER, self::VIEWER, NavigationPlace::Me];
@@ -61,5 +65,32 @@ final class NavigationPlaceTest extends TestCase
     public function testThePlaceOfAPage(null|string $route, null|string $routePlayerId, null|string $viewer, null|NavigationPlace $place): void
     {
         self::assertSame($place, NavigationPlace::forRoute($route, $routePlayerId, $viewer));
+    }
+
+    /**
+     * @return iterable<string, array{string|null, string|null}>
+     */
+    public static function subPlaces(): iterable
+    {
+        yield 'puzzles' => ['puzzles', null];
+        yield 'marketplace' => ['marketplace', 'marketplace'];
+        yield 'marketplace item' => ['marketplace_puzzle', 'marketplace'];
+        yield 'community' => ['players', null];
+        yield 'leaderboards' => ['ladder', 'ladder'];
+        yield 'a leaderboard' => ['ladder_solo_500_pieces_country', 'ladder'];
+        yield 'events' => ['events', 'events'];
+        yield 'events archive' => ['events_archive', 'events'];
+        yield 'an event' => ['event_detail', 'events'];
+        yield 'a series' => ['competition_series_detail', 'events'];
+        yield 'an organiser' => ['organization_detail', 'events'];
+        yield 'a league' => ['league_detail', 'events'];
+        yield 'another player' => ['player_profile', null];
+        yield 'no route' => [null, null];
+    }
+
+    #[DataProvider('subPlaces')]
+    public function testTheDesktopLinkInsideAPlace(null|string $route, null|string $subPlace): void
+    {
+        self::assertSame($subPlace, NavigationPlace::subPlaceForRoute($route));
     }
 }

@@ -164,7 +164,6 @@ export default class extends Controller {
         window.clearTimeout(this.lookTimer);
         document.documentElement.style.scrollPaddingBottom = '';
         document.documentElement.style.removeProperty('--import-said-height');
-        document.body.style.paddingBottom = '';
     }
 
     submit(event) {
@@ -594,10 +593,10 @@ export default class extends Controller {
         const said = this.element.querySelector('#import-answer-said');
         const height = said === null || said.childElementCount === 0 ? 0 : Math.ceil(said.getBoundingClientRect().height);
 
-        document.documentElement.style.scrollPaddingBottom = height > 0 ? `${height + 8}px` : '';
-        // The line is fixed to the window: the page itself is that much longer, so its end (the footer's links) is
-        // never under the line - and a bar that sticks to the bottom of the screen (the grid's) stands on it
-        document.body.style.paddingBottom = height > 0 ? `${height}px` : '';
+        // Above the web tab bar (phones, _web-tab-bar.scss) the line stands on: the browser's own scrolling stops above
+        // both. The page's end keeps the line's room through `--import-said-height` - the stylesheet adds it to the
+        // body's padding (and to the tab bar's room there), and a bar that sticks to the bottom (the grid's) stands on it
+        document.documentElement.style.scrollPaddingBottom = height > 0 ? `calc(${height + 8}px + var(--tab-bar-height, 0px))` : '';
         document.documentElement.style.setProperty('--import-said-height', `${height}px`);
 
         return height;
@@ -607,7 +606,26 @@ export default class extends Controller {
         const header = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || HEADER_PX;
         const box = element.getBoundingClientRect();
 
-        return box.top >= header && box.bottom <= window.innerHeight - this.room();
+        return box.top >= header && box.bottom <= this.bottomLimit();
+    }
+
+    /**
+     * The top of what covers the bottom of the screen: the line that stays in view - fixed just above the web tab bar
+     * on a phone (its top is there also while it is empty) - or else the tab bar itself.
+     */
+    bottomLimit() {
+        this.room();
+        const said = this.element.querySelector('#import-answer-said');
+
+        if (said !== null) {
+            return said.getBoundingClientRect().top;
+        }
+
+        const bar = document.querySelector('.web-tab-bar');
+        // Not rendered (a desktop, the apps): nothing covers the bottom; slid away: its top is below the screen
+        const covered = bar === null || bar.getClientRects().length === 0 ? 0 : Math.max(0, window.innerHeight - bar.getBoundingClientRect().top);
+
+        return window.innerHeight - covered;
     }
 
     /**
@@ -620,7 +638,7 @@ export default class extends Controller {
     reveal(element, toTop) {
         const header = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || HEADER_PX;
         const top = header + 20;
-        const bottom = window.innerHeight - this.room() - 8;
+        const bottom = this.bottomLimit() - 8;
         const box = element.getBoundingClientRect();
 
         if (box.top < top) {

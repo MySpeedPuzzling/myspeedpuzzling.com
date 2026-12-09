@@ -738,7 +738,9 @@ td.rank {
 
 // The bell's dropdown (templates/notifications/_dropdown.html.twig): the newest notifications, scrolling inside.
 // Opened by a click only - the theme opens navbar dropdowns on hover from lg up and hides `.show` there, and the click
-// is what loads it (notifications_dropdown_controller.js)
+// is what loads it (notifications_dropdown_controller.js). `.navbar` = the older shells' header
+// (native/_legacy_header.html.twig); the web header (_site_header.html.twig) is no `.navbar`, the theme's hover rule
+// never reaches it, and its bell opens with `data-bs-display="static"` (no Popper)
 .navbar .navbar-tool.dropdown {
     &:hover > .notifications-dropdown:not(.show) {
         display: none;
@@ -764,14 +766,16 @@ td.rank {
         font-size: .75rem;
     }
 
-    // Bootstrap places navbar dropdowns by CSS, not Popper: on a phone the bell is too far left for a right-aligned
-    // menu, so it spans the screen under the header
+    // Placed by CSS, not Popper (a `.navbar` dropdown, and the web header's `data-bs-display="static"`): on a phone the
+    // bell is too far left for a right-aligned menu, so it spans the screen under the header. No transform either - a
+    // Popper position left on it would move the fixed panel off the screen's edge
     @include media-breakpoint-down(sm) {
         position: fixed !important;
         top: calc(var(--header-height, 97px) - .5rem) !important;
         right: .75rem !important;
         left: .75rem !important;
         width: auto;
+        transform: none !important;
     }
 
     .notifications-dropdown-body {
@@ -2204,7 +2208,9 @@ header.sticky-top {
 }
 
 @media (max-width: 380px) {
-    header .container {
+    // The older shells' header (native/_legacy_header.html.twig); the web header keeps the page's gutter - its phone
+    // bar (logo + five 44 px tools) fits 320 px with it, and the logo lines up with the content
+    header:not(.site-header) .container {
         padding: 0 5px !important;
     }
 

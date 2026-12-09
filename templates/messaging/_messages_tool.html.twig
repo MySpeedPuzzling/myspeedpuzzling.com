@@ -1,0 +1,5 @@
+{# The web header's Messages (_site_header.html.twig): the link and its label in the page's language; the count inside is live (_unread_badge_box.html.twig) #}
+<a class="navbar-tool {% if (app.request.attributes.get('_route') ?? '') starts with 'conversation' %}active{% endif %}" href="{{ path('conversations_list') }}" aria-label="{{ 'menu.messages'|trans }}" data-testid="header-messages">
+    {{ include('messaging/_unread_badge_box.html.twig') }}
+    <div class="navbar-tool-text ms-n3 d-none"><small>{{ 'menu.messages'|trans }}</small></div>
+</a>

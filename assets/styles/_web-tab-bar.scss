@@ -13,7 +13,8 @@ $tab-selected-label: #c22b2f; // the apps' selected label (6.0:1 on white)
 $tab-idle: #4b566b; // 7.4:1 on white
 $tab-motion: .25s cubic-bezier(.2, .8, .2, 1);
 
-// While a text field has the keyboard (touch screens only - a mouse focus in a narrow window keeps the bar), and while
+// While a text field has the keyboard (touch screens only - a mouse focus in a narrow window keeps the bar; a <select>
+// never opens one, and a focus without a keyboard gets `keyboard-closed` from the controller), and while
 // the scroll-hide says so - but never while the focus is inside the bar itself (keyboard and switch users)
 @mixin tab-bar-hidden {
     html.has-web-tab-bar.tab-bar-hidden:not(:has(.web-tab-bar:focus-within)) {
@@ -21,10 +22,16 @@ $tab-motion: .25s cubic-bezier(.2, .8, .2, 1);
     }
 
     @media (pointer: coarse) {
-        html.has-web-tab-bar:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="hidden"], [type="color"]), textarea, select, [contenteditable="true"]):focus):not(.keyboard-closed) {
+        html.has-web-tab-bar:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="hidden"], [type="color"]), textarea, [contenteditable="true"]):focus):not(.keyboard-closed) {
             @content;
         }
     }
+}
+
+// The data import's line that stays in view (#import-answer-said, data_import_answers_controller.js): the end of the
+// page keeps its room - under the tab bar's room on a phone (below)
+body {
+    padding-bottom: var(--import-said-height, 0px);
 }
 
 html {
@@ -47,7 +54,7 @@ html.site-menu-open {
 
         // The end of the page is never under the bar (a static room: the bar is always shown at the end of a page)
         body:not(.conversation-page) {
-            padding-bottom: calc(#{$tab-bar-height} + #{$tab-bar-safe-area});
+            padding-bottom: calc(#{$tab-bar-height} + #{$tab-bar-safe-area} + var(--import-said-height, 0px));
         }
 
         // A dropdown that opens downward near the bottom (a row's "…" menu) sits above the bar, below the modals
@@ -235,7 +242,7 @@ html.site-menu-open {
         --tab-bar-height: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area});
 
         body:not(.conversation-page) {
-            padding-bottom: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area});
+            padding-bottom: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area} + var(--import-said-height, 0px));
         }
     }
 

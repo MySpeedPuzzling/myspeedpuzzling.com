@@ -1,3 +1,11 @@
+{# Rendered in the sender's request or a worker (MercureNotifier::notifyUnreadCountChanged): nothing in the recipient's words - only counts #}
+{# The web header (_messages_tool.html.twig): the count alone #}
+<turbo-stream action="replace" target="unread-badge-box">
+    <template>
+        {{ include('messaging/_unread_badge_box.html.twig') }}
+    </template>
+</turbo-stream>
+{# The older shells' header (native/_legacy_header.html.twig, frozen as it was) #}
 <turbo-stream action="replace" target="unread-badge-container">
     <template>
         {{ include('messaging/_unread_badge.html.twig') }}

@@ -8183,7 +8183,7 @@ onboarding:
         track:
             title: "Log your puzzles"
             text: "This is what MySpeedPuzzling is for. Every puzzle you log builds your history."
-            where: "The <strong>+</strong> button at the top of every page."
+            where: "<strong>+ %add%</strong> at the top of the page on a computer; the <strong>%add%</strong> tab at the bottom on a phone and in the app."
             button_finished: "I finished a puzzle"
             button_stopwatch: "I am about to start one"
             more_relax: "No time measured? Choose <strong>Relax</strong>. You do not need to remember the date either."
@@ -8193,7 +8193,7 @@ onboarding:
         profile:
             title: "Make it yours"
             text: "Add your name, photo and country, so others recognise you and you appear in your country's rankings."
-            where: "Avatar menu → <strong>Edit profile</strong>."
+            where: "<strong>%me%</strong> → <strong>%edit_profile%</strong> (on a computer: your picture at the top right)."
             button: "Finish my profile"
             more_title: "What else can I change?"
             more_basics: "<strong>About you</strong>: name, photo, country, city, a few words, social links."
@@ -8205,7 +8205,7 @@ onboarding:
         library:
             title: "Build your puzzle library"
             text: "Add the puzzles you have at home to your <strong>Collection</strong>. A lot here builds on it: what to solve next, selling, swapping and lending."
-            where: "Avatar menu → <strong>Puzzle library</strong>. Or <strong>Add to my collection</strong> on any puzzle's page."
+            where: "<strong>%me%</strong> → <strong>%library%</strong>. Or <strong>Add to my collection</strong> on any puzzle's page."
             button_add: "Add a puzzle I own"
             button: "Browse puzzles"
             more_database: "Thousands of puzzles are in the database. Search by name, brand, piece count or barcode."
@@ -8215,7 +8215,7 @@ onboarding:
         statistics:
             title: "Watch your progress"
             text: "Every puzzle you log feeds your statistics: totals, charts, an activity calendar and your streak."
-            where: "Avatar menu → <strong>Statistics</strong>."
+            where: "<strong>%me%</strong> → <strong>%statistics%</strong>."
             button: "My statistics"
         compare:
             title: "See how you compare"
@@ -14785,7 +14785,7 @@ import_guide:
         title: "Import your data from elsewhere"
         hint: "A spreadsheet or another app's export - results, collection, wish list"
         text: "Already keep your times or your collection in a spreadsheet or another app? You do not have to type it again. Bring an Excel or CSV file or a Google sheet, check what we understood, and add it to your profile - nothing is added twice and you can undo it."
-        where: "Your menu at the top of every page: <strong>Import a spreadsheet</strong>."
+        where: "<strong>%me%</strong> → <strong>%import%</strong> (on a computer: your picture at the top right)."
     export_card:
         title: "Bring data in"
         text: "Kept your results or your collection in a spreadsheet? Import an Excel or CSV file or a Google sheet - you check everything before anything is added."

@@ -27,8 +27,9 @@ const SHOW_DELAY = 250; // ms - Safari's toolbar animation
  *   toolbar), the scroll direction decides: hidden after a scroll down, back after a scroll up of 48 px + 250 ms.
  *   Always shown near the top and at the end of the page. A standalone PWA, iPads, Android and pointer devices keep a
  *   permanent bar.
- * - `keyboard-closed` - Android's Back closes the keyboard but leaves the field focused: the CSS rule that hides the bar
- *   while a text field has focus is switched off until the next focus.
+ * - `keyboard-closed` - a focused field with no keyboard on screen (an autofocus, Android's Back closing the keyboard
+ *   but leaving the field focused): the CSS rule that hides the bar while a text field has focus is switched off until
+ *   a keyboard shows up (the visual viewport shrinks).
  * Passive listeners, one rAF per frame, reading only scrollY / innerHeight / visualViewport / the page's height.
  * The state of a new page (a Turbo visit, the back/forward cache) is taken from the viewport, never "shown" by default.
  */
@@ -46,7 +47,12 @@ export default class extends Controller {
             this.noteKeyboard();
             this.schedule();
         };
-        this.onFocusIn = () => this.root.classList.remove('keyboard-closed');
+        // A focus first says "no keyboard yet" from the viewport: an autofocused field (the search page, Turbo's
+        // [autofocus]) or a field that never opens one keeps the bar; the keyboard's own resize hides it right after
+        this.onFocusIn = () => {
+            this.root.classList.remove('keyboard-closed');
+            this.noteKeyboard();
+        };
         this.onPageShow = () => this.update(true);
 
         if (this.followsToolbar) {
@@ -57,6 +63,7 @@ export default class extends Controller {
 
         window.visualViewport?.addEventListener('resize', this.onResize, { passive: true });
         document.addEventListener('focusin', this.onFocusIn);
+        this.noteKeyboard();
         this.update(true);
     }
 
@@ -94,7 +101,10 @@ export default class extends Controller {
         }
     }
 
-    // A focused text field whose keyboard went away (the visual viewport is back to the layout viewport's height)
+    // A focused text field and the keyboard: none on screen (never opened - an autofocus, a hardware keyboard - or closed
+    // by Android's Back while the field keeps the focus) = `keyboard-closed`, which switches the CSS focus rule off; a
+    // keyboard that opens (a tap into the still-focused field) switches it on again. A pinch zoom also shrinks the visual
+    // viewport: only an unzoomed one is read
     noteKeyboard() {
         const viewport = window.visualViewport;
         const field = document.activeElement;
@@ -105,6 +115,8 @@ export default class extends Controller {
 
         if (viewport.height >= window.innerHeight - 1) {
             this.root.classList.add('keyboard-closed');
+        } else if (viewport.height < window.innerHeight - 120 && Math.abs((viewport.scale || 1) - 1) < 0.01) {
+            this.root.classList.remove('keyboard-closed');
         }
     }
 

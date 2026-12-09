@@ -14,7 +14,16 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   `event_wizard_series_continue` send a draft there ("Continue setting up" on the edit page, the draft banner, "You
   organize").
 - **Ask only what cannot be inferred** (smart forms): the round's start = the event's date + start time in the zone of
-  its country (`RoundTimezone`), a one-round event's round is named after its category, reveal delay and badge colour
+  its country (`RoundTimezone`) - **a country keeping more than one clock** (US, Canada, Australia, Mexico, Brazil,
+  Russia, Spain, Portugal, New Zealand…: `LeagueWizardTimezones::hasSeveralClocks()`, zones with the same clock all
+  year such as Germany's Berlin + Busingen count as one) **is asked "Time zone"** on Basics and on the series' Dates
+  step (the league wizard's list and labels, the country's zones first; default = the zone of the event's round / the
+  series' last date's round, else the country's default; stored as `competition_round.timezone`, kept when Basics is
+  saved again). Basics shows the question while such a country is chosen (organizer-form part over the country field's
+  values); a country changed on the page whose zones do not hold the sent zone answers 422 with its default
+  preselected and "Check the time zone" (`EventWizardBasicsFormType` PRE_SUBMIT) - never a silent guess. A one-clock
+  country ignores the field (a zone set on the round's own page is kept as before). The several-rounds Structure step
+  still uses the country's default zone (docs/TODO.md). A one-round event's round is named after its category, reveal delay and badge colour
   default. Review shows every inferred value with "edit". **Never a round's start**: the organiser schedules every round
   (Jan 2026-11-17) - the one-round path's start is Basics' date + time, the series' rounds start at the typed time, the
   several-rounds templates ask each generated round's day and time.

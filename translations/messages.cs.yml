@@ -16340,6 +16340,9 @@ event_wizard:
         country_help: "Určuje také časové pásmo začátku."
         more_details: "Další údaje (popis, web, logo, spoluorganizátoři…)"
         secret_would_be_revealed: "Tím se začátek posune dřív, takže by se dřív odhalilo i tajné puzzle. Začátek změňte na vlastní stránce kola, kde to můžete potvrdit."
+        timezone: "Časové pásmo"
+        timezone_help: "Čas začátku platí v tomto časovém pásmu."
+        timezone_check: "Zkontrolujte časové pásmo – seznam teď začíná pásmy země, kterou jste vybrali."
     puzzle:
         title: "Puzzle a formát"
         who_competes: "Kdo soutěží?"

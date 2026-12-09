@@ -142,6 +142,41 @@ final class EventWizardSeriesTest extends WebTestCase
         self::assertResponseRedirects('/en/new-event/series/' . $seriesId . '/next-dates');
     }
 
+    public function testAUsSeriesStartsItsDatesInTheTimeZoneTheOrganiserChose(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $seriesId = $this->startSeries();
+        self::assertNotNull($seriesId);
+
+        // A one-clock country (cz): no question, the zone is named
+        $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/dates');
+        self::assertCount(0, $crawler->filter('select[name="timezone"]'));
+
+        $this->database()->executeStatement("UPDATE competition_series SET location_country_code = 'us' WHERE id = :id", ['id' => $seriesId]);
+
+        // The US: asked, the country's default preselected
+        $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/dates');
+        self::assertSame('America/New_York', $crawler->filter('select[name="timezone"] option[selected]')->attr('value'));
+
+        $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/dates?' . http_build_query([...self::MONTHLY, 'timezone' => 'America/Chicago']));
+        self::assertResponseIsSuccessful();
+        $this->browser->submit($crawler->filter('#event-wizard-dates-preview form')->form());
+        self::assertResponseRedirects('/en/new-event/series/' . $seriesId . '/review', 303);
+
+        $rounds = $this->rounds($seriesId);
+        self::assertCount(12, $rounds);
+
+        foreach ($rounds as $round) {
+            self::assertSame('America/Chicago', $round['timezone']);
+            $local = new DateTimeImmutable(self::string($round['starts_at']), new DateTimeZone('UTC'))->setTimezone(new DateTimeZone('America/Chicago'));
+            self::assertSame('19:00', $local->format('H:i'));
+        }
+
+        // The next dates start from the zone of the last date's round
+        $crawler = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/dates');
+        self::assertSame('America/Chicago', $crawler->filter('select[name="timezone"] option[selected]')->attr('value'));
+    }
+
     public function testTheSameBasicsPageSentTwiceCreatesOneSeries(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);

@@ -16334,6 +16334,9 @@ event_wizard:
         country_help: "開始時刻のタイムゾーンも決まります。"
         more_details: "その他の詳細（説明、ウェブサイト、ロゴ、共同主催者…）"
         secret_would_be_revealed: "開始が早まるため、非公開パズルも早く公開されてしまいます。開始時刻は、確認ができるそのラウンドのページで変更してください。"
+        timezone: "タイムゾーン"
+        timezone_help: "開始時刻はこのタイムゾーンの時刻です。"
+        timezone_check: "タイムゾーンを確認してください。選んだ国のタイムゾーンがリストの先頭に表示されています。"
     puzzle:
         title: "パズルと形式"
         who_competes: "誰が出場しますか？"

@@ -158,7 +158,7 @@ Every story starts with `intro` and ends with `share`; `community` comes right b
 
 | Slide | Tiers | Shown when |
 |---|---|---|
-| `intro` | all | always - the covers fly into a 4 × 3 jigsaw (a missing cover is a coloured tile) |
+| `intro` | all | always - the covers fly into a 4 × 3 jigsaw (a missing cover is a coloured piece); every tile IS its piece: an SVG of its cell + 30 for the knobs, clipped by `puzzled_cell()` (seed 11), so its own picture fills its tabs; the seams (`puzzled_grid_lines`, same seed) fade in once landed |
 | `pieces` | full, short | pieces > 0 (the guess first) |
 | `single` | single | always - that one puzzle, its pieces, its day when known |
 | `hours` | full, short, single | known times round to at least 1 hour |

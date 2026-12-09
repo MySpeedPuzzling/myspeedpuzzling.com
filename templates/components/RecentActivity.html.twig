@@ -85,7 +85,7 @@
                                     {% endif %}
 
                                     <div class="ps-tags">
-                                        {{ include('_leaderboard_time_badges.html.twig', {time: item, skip_first_try: true}) }}
+                                        {{ include('_leaderboard_time_badges.html.twig', {time: item}) }}
                                     </div>
                                 </td>
 
@@ -99,7 +99,7 @@
                                         data-row-link-target="link"
                                         data-testid="relay-result"
                                     >
-                                        <span class="badge rounded-pill bg-secondary"><i class="bi bi-arrow-repeat"></i> {{ 'relay_result.badge'|trans }}</span>
+                                        {{ include('_result_pill.html.twig', {kind: 'relay'}) }}
                                         <span class="d-block small text-muted">{{ 'relay_result.profile_total'|trans({'%count%': item.relayPuzzleCount, '%time%': item.relayTotalSeconds|puzzlingTime}) }}</span>
                                     </a>
                                     {% else %}
@@ -115,7 +115,7 @@
                                         {%- elseif item.isUnfinished -%}
                                             {{ include('_unfinished_result_badge.html.twig', {placed: item.piecesPlaced, total: item.piecesCount, finished_later: item.finishedLaterSeconds, stacked: true}) }}
                                         {%- else -%}
-                                            <span class="badge rounded-pill bg-secondary"><i class="bi bi-cup-hot"></i> {{ 'badge.relax'|trans }}</span>
+                                            {{ include('_result_pill.html.twig', {kind: 'relax'}) }}
                                         {%- endif -%}
                                     </a>
                                     {% endif %}
@@ -127,9 +127,6 @@
                                         <time class="lb-time-date" datetime="{{ result_date_machine(item.finishedAt, item.datePrecision) }}">{{ result_date(item.finishedAt, item.datePrecision) }}</time>
                                     {% else %}
                                         <time class="lb-time-date" datetime="{{ item.trackedAt|date('c') }}" data-relative-time>{{ item.trackedAt|ago }}</time>
-                                    {% endif %}
-                                    {% if item.firstAttempt %}
-                                        <span class="lb-first-try-line"><span class="badge rounded-pill bg-info lb-first-try">{{ 'first_attempt'|trans }}</span></span>
                                     {% endif %}
 
                                     {% if item.isSpeedMode and logged_user.profile is not null and item.playerId is not same as logged_user.profile.playerId %}

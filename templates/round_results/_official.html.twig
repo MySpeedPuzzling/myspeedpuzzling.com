@@ -53,7 +53,7 @@
                             {% if (entry.isTeam and entry.teamName is not null) or entry.qualified or (entry.division is not null and official.division is null) %}
                                 <div class="lb-badges">
                                     {%- if entry.isTeam and entry.teamName is not null -%}
-                                        <span class="badge rounded-pill lb-team-badge" data-official-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ entry.teamName }}</span>
+                                        <span class="result-pill result-pill-neutral result-pill-wraps" data-official-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ entry.teamName }}</span>
                                     {%- endif -%}
                                     {%- if entry.qualified -%}
                                         <span class="badge rounded-pill official-qualified-badge" title="{{ 'official_results.qualified'|trans }}" data-official-qualified><span aria-hidden="true">{{ 'round_results.official.qualified_short'|trans }}</span><span class="visually-hidden">{{ 'official_results.qualified'|trans }}</span></span>

@@ -31,7 +31,7 @@
                             {% if with_rank %}<td class="text-center tabular-nums" data-round-result-rank>{{ result.rank }}</td>{% endif %}
                             <td class="player-name">
                                 {#- The team's name at the event stays on top once anybody claimed it (nobody yet: _anonymous_puzzlers says it) -#}
-                                {% if result.teamName is not null and result.players|length > 1 and result.players|filter(p => p.anonymousSlot is null) is not empty %}<div class="lb-badges mb-1"><span class="badge rounded-pill lb-team-badge" data-round-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ result.teamName }}</span></div>{% endif %}
+                                {% if result.teamName is not null and result.players|length > 1 and result.players|filter(p => p.anonymousSlot is null) is not empty %}<div class="lb-badges mb-1"><span class="result-pill result-pill-neutral result-pill-wraps" data-round-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ result.teamName }}</span></div>{% endif %}
                                 {% for player in result.players|filter(p => p.anonymousSlot is null) %}
                                     {% if not loop.first %}<br>{% endif %}
                                     {% if player.isPrivate and (logged_user.profile is null or player.playerId != logged_user.profile.playerId) %}

@@ -36,7 +36,7 @@
                         {% endfor %}
 
                         {% if entry.isTeam and entry.teamName is not null %}
-                            <div class="lb-badges"><span class="badge rounded-pill lb-team-badge" data-official-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ entry.teamName }}</span></div>
+                            <div class="lb-badges"><span class="result-pill result-pill-neutral result-pill-wraps" data-official-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ entry.teamName }}</span></div>
                         {% endif %}
 
                         <div class="small text-muted" data-official-challenge-round>{{ 'round_results.challenge.round_result'|trans({'%rank%': entry.rank, '%result%': include('official_results/_result.html.twig', {result: entry.result, pieces_count: entry.ownPiecesCount(round.puzzlesToSolve)})|striptags|trim}) }}</div>

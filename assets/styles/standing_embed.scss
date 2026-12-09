@@ -22,6 +22,7 @@
 @import 'bootstrap/scss/helpers';
 @import 'bootstrap/scss/utilities/api';
 
+@import 'result-pills';
 @import 'leaderboard';
 @import 'flag-icons/sass/flag-icons';
 // The embeddable league's own parts (templates/league/_tables.html.twig) - the page's styles
@@ -171,7 +172,7 @@ html.standing-embed-root,
         color: $embed-dark-muted;
     }
 
-    .lb-team-badge,
+    .result-pill,
     .badge.text-bg-light {
         background: #2c313a !important;
         color: $embed-dark-text !important;

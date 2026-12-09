@@ -60,7 +60,7 @@
                             {% if (public_row.isTeam and public_row.teamName is not null) or not row.complete %}
                                 <div class="lb-badges">
                                     {%- if public_row.isTeam and public_row.teamName is not null -%}
-                                        <span class="badge rounded-pill lb-team-badge"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ public_row.teamName }}</span>
+                                        <span class="result-pill result-pill-neutral result-pill-wraps"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ public_row.teamName }}</span>
                                     {%- endif -%}
                                     {%- if not row.complete -%}
                                         <span class="badge rounded-pill text-bg-light border" data-standing-incomplete>{{ 'public_standing.rounds_of'|trans({'%scored%': row.roundsScored, '%count%': table.roundsRequired}) }}</span>

@@ -1,0 +1,100 @@
+// A result's own attributes as pills, and the facts after them as plain text (templates/_result_pill.html.twig,
+// docs/features/result-badges.md) - one look on every surface: ranking rows, the feed, notifications, the review page,
+// Compare, My activity.
+//
+// 1st try and Unboxed: a 1.5 px outline in the theme's own $info / $warning over a 10 % tint of it; their words and icon
+// in a darker ink of the same hue, because the theme colours fail as text (2.22:1 and 1.94:1 on white). The inks pass
+// WCAG AA on every surface they meet - white, the striped row, the own row (#f0ecfb) and their tint - see below.
+// Everything else (attempts, team, photos, relax, relay) is the same pill in grey; "needs verification" is grey and
+// dashed with an hourglass - never the orange of Unboxed, never read as an accusation.
+// The facts (rank, personal best, record, milestones) are an icon + grey text: only the attributes have a shape.
+
+// $info's hue (210°), lightness 70 % → 40 %: 5.81:1 on white, 5.38:1 on its tint, 5.00:1 on the own row
+$result-pill-first-try-ink: #0f65bd;
+// $warning's hue (24°), lightness 70 % → 36 %: 5.56:1 on white, 5.21:1 on its tint, 4.79:1 on the own row
+$result-pill-unboxed-ink: #aa4d0e;
+
+.result-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+    padding: 1px 6px;
+    border: 1.5px solid $gray-400;
+    border-radius: 999px;
+    background: $white;
+    color: $gray-700;
+    font-size: .6875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: left;
+    white-space: nowrap;
+    text-decoration: none;
+    vertical-align: middle;
+
+    .bi {
+        flex: none;
+        line-height: 1;
+    }
+}
+
+a.result-pill:hover,
+a.result-pill:focus-visible {
+    border-color: $gray-600;
+    color: $gray-900;
+}
+
+// A team's name may be long: it wraps inside its pill (a rounded box on two lines), never past the row's edge
+.result-pill-wraps,
+.result-pill-verification {
+    white-space: normal;
+    // anywhere, not break-word: in a flex box break-word does not let the text shrink below its longest word
+    overflow-wrap: anywhere;
+}
+
+.result-pill-first-try {
+    border-color: $info;
+    background: mix($info, $white, 10%);
+    color: $result-pill-first-try-ink;
+}
+
+.result-pill-unboxed {
+    border-color: $warning;
+    background: mix($warning, $white, 10%);
+    color: $result-pill-unboxed-ink;
+}
+
+.result-pill-verification {
+    border-style: dashed;
+    border-color: $gray-600;
+}
+
+// A fact after the pills: an icon and grey text in regular weight; a win (record, personal best, a top-3 rank) gets a
+// small coral icon - the only colour a fact has
+.result-fact {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+    color: $gray-700;
+    font-weight: 400;
+
+    > .bi {
+        flex: none;
+        color: $gray-600;
+    }
+}
+
+.result-fact-win > .bi {
+    color: $primary;
+}
+
+// A row of pills (and facts) on its own: wraps; the pills come first, so they are never pushed off the line
+.result-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+}

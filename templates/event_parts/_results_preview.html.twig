@@ -37,7 +37,7 @@
                                 {{ include('_leaderboard_player.html.twig', {player: entrant, small: entry.isTeam, show_tier: false}) }}
                             {% endfor %}
                             {%- if entry.isTeam and entry.teamName is not null %}
-                                <div class="lb-badges"><span class="badge rounded-pill lb-team-badge" data-official-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ entry.teamName }}</span></div>
+                                <div class="lb-badges"><span class="result-pill result-pill-neutral result-pill-wraps" data-official-team-name><i class="bi bi-people-fill" aria-hidden="true"></i> {{ entry.teamName }}</span></div>
                             {%- endif %}
                         </td>
                         <td class="lb-time"><span class="lb-time-value">{{ include('official_results/_result.html.twig', {result: entry.result, pieces_count: round.puzzles|length == 1 ? preview.puzzle.piecesCount : null}) }}</span></td>

@@ -1,43 +1,45 @@
 {#
-    Badges of a leaderboard time (the pills: attempts, 1st try, unboxed, suspicious - then the event line) - nothing when it has none.
+    The pills of a leaderboard time (_result_pill.html.twig, docs/features/result-badges.md) - then the event line;
+    nothing when it has none. The order is the same everywhere: 1st try, Unboxed, attempts, team, photos, verification.
 
     Inputs:
       - time: PuzzleSolver or PuzzleSolversGroup, or a result row with the same fields (SolvedPuzzle, RecentActivityItem,
         PuzzleResultAttempt); `suspicious` is carried only by the rows of somebody's own results - nowhere else shows one
       - attempts (int, optional): how many times the player/pair/team solved the puzzle - a pill from 2 on
       - team_page_label (string, optional): links a pair/team time to its team page - the team's name when it has one
-      - skip_first_try (bool, optional): the caller shows "1st try" elsewhere (recent activity: next to the time)
       - photos (int, optional): the camera of a puzzle page leaderboard row - how many photos of the result the viewer
         would see on its result detail (docs/features/result-photos.md "As built: phase 3"); a plain pill, the row
         itself opens the result detail
+      - facts (string, optional): the row's facts, already rendered (the profile's rank, a prediction) - after the pills,
+        before the event line
 #}
 {%- set attempts = attempts|default(1) -%}
 {%- set team_link = team_page_label is defined and time.teamId is defined and time.teamId is not null -%}
-{%- set show_first_try = time.firstAttempt and not (skip_first_try is defined and skip_first_try) -%}
 {%- set suspicious = time.suspicious is defined and time.suspicious -%}
 {%- set photos = photos|default(0) -%}
-{%- if show_first_try or time.unboxed or attempts > 1 or team_link or suspicious or photos > 0 -%}
+{#- A {% set %} block is safe markup - trimming it here would make it plain text, escaped when printed -#}
+{%- set facts = facts|default('') -%}
+{%- if time.firstAttempt or time.unboxed or attempts > 1 or team_link or suspicious or photos > 0 or facts|trim is not empty -%}
     <div class="lb-badges">
-        {%- if photos > 0 -%}
-            <span class="badge rounded-pill lb-photos-badge" data-testid="result-photos-count" title="{{ 'result_photos.leaderboard.photos'|trans({'%count%': photos}) }}"><i class="bi bi-camera" aria-hidden="true"></i><span class="visually-hidden">{{ 'result_photos.leaderboard.photos'|trans({'%count%': photos}) }}</span><span aria-hidden="true">{{ photos }}</span></span>
-        {%- endif -%}
-        {%- if team_link -%}
-            <a href="{{ path('puzzling_team_detail', {teamId: time.teamId}) }}" data-testid="team-link">
-                <span class="badge rounded-pill lb-team-badge"><i class="bi bi-people-fill"></i> {{ time.teamName ?? team_page_label }}</span>
-            </a>
-        {%- endif -%}
-        {%- if attempts > 1 -%}
-            <span class="badge rounded-pill lb-attempts-badge"><i class="bi bi-arrow-repeat"></i> {{ 'puzzle_times.leaderboard.attempts'|trans({'%count%': attempts}) }}</span>
-        {%- endif -%}
-        {%- if show_first_try -%}
-            <span class="badge rounded-pill bg-info">{{ 'first_attempt'|trans }}</span>
+        {%- if time.firstAttempt -%}
+            {{ include('_result_pill.html.twig', {kind: 'first_try'}) }}
         {%- endif -%}
         {%- if time.unboxed -%}
-            <span class="badge rounded-pill bg-warning"><i class="bi bi-eye-slash"></i> {{ 'unboxed'|trans }}</span>
+            {{ include('_result_pill.html.twig', {kind: 'unboxed'}) }}
+        {%- endif -%}
+        {%- if attempts > 1 -%}
+            {{ include('_result_pill.html.twig', {kind: 'attempts', count: attempts}) }}
+        {%- endif -%}
+        {%- if team_link -%}
+            {{ include('_result_pill.html.twig', {kind: 'team', label: time.teamName ?? team_page_label, href: path('puzzling_team_detail', {teamId: time.teamId}), testid: 'team-link'}) }}
+        {%- endif -%}
+        {%- if photos > 0 -%}
+            {{ include('_result_pill.html.twig', {kind: 'photos', count: photos, testid: 'result-photos-count'}) }}
         {%- endif -%}
         {%- if suspicious -%}
-            <span class="badge rounded-pill bg-warning" data-testid="suspicious-badge"><i class="bi bi-exclamation-triangle"></i> {{ 'badge.suspicious'|trans }}</span>
+            {{ include('_result_pill.html.twig', {kind: 'verification', testid: 'suspicious-badge'}) }}
         {%- endif -%}
+        {{- facts -}}
     </div>
 {%- endif -%}
 {#- The event is a line of its own under the pills (_competition_badge) - last, so in a tags row it never splits the

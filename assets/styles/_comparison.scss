@@ -936,26 +936,13 @@ $cmp-bleed: 1rem;
             white-space: normal;
         }
 
-        .cmp-badge-first {
-            height: 16px;
+        // "1st try" (_result_pill.html.twig) a size smaller in a stacked table cell
+        .result-pill {
             margin-top: .125rem;
+            padding: 0 5px;
             font-size: .625rem;
-            line-height: 16px;
         }
     }
-}
-
-.cmp-badge-first {
-    display: inline-flex;
-    align-items: center;
-    height: 18px;
-    padding: 0 .375rem;
-    border-radius: 999px;
-    background: #e5f1ff;
-    color: #1d5fa8;
-    font-size: .6875rem;
-    font-weight: 500;
-    white-space: nowrap;
 }
 
 // Image, name and meta of a compared puzzle

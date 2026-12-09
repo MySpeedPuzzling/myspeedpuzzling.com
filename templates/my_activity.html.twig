@@ -225,19 +225,12 @@
                             <div class="flex-grow-1 min-w-0">
                                 <a class="fw-semibold d-block text-truncate" href="{{ path('puzzle_detail', {puzzleId: result.puzzleId}) }}">{{ result.puzzleName }}</a>
                                 <span class="fs-sm text-body-secondary d-block">{{ result.brandName }} · {{ 'my_activity.pieces'|trans({'%count%': result.piecesCount}) }}</span>
-                                <span class="d-flex flex-wrap gap-1 mt-1">
-                                    {% if result.awaitingVerification %}
-                                        <span class="badge bg-warning text-dark">{{ 'my_activity.mark.awaiting_verification'|trans }}</span>
-                                    {% endif %}
-                                    {% if result.personalBest %}
-                                        <span class="badge bg-success">{{ 'my_activity.mark.personal_best'|trans }}</span>
-                                    {% endif %}
-                                    {% if result.firstAttempt %}
-                                        <span class="badge bg-info">{{ 'my_activity.mark.first_try'|trans }}</span>
-                                    {% endif %}
-                                    {% if not result.isSolo() %}
-                                        <span class="badge bg-secondary">{{ ('my_activity.mark.' ~ (result.puzzlersCount == 2 ? 'pair' : 'team'))|trans }}</span>
-                                    {% endif %}
+                                {#- The result's pills first, then its facts as text (docs/features/result-badges.md) -#}
+                                <span class="result-pills mt-1">
+                                    {%- if result.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif -%}
+                                    {%- if not result.isSolo() %}{{ include('_result_pill.html.twig', {kind: 'team', label: ('my_activity.mark.' ~ (result.puzzlersCount == 2 ? 'pair' : 'team'))|trans}) }}{% endif -%}
+                                    {%- if result.awaitingVerification %}{{ include('_result_pill.html.twig', {kind: 'verification', label: 'my_activity.mark.awaiting_verification'|trans}) }}{% endif -%}
+                                    {%- if result.personalBest %}<span class="result-fact result-fact-win fs-xs ms-1"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i>{{ 'my_activity.mark.personal_best'|trans }}</span>{% endif -%}
                                 </span>
                             </div>
                             <div class="text-end flex-shrink-0">

@@ -63,33 +63,34 @@
                         {% endif %}
 
                         <div class="ps-tags">
-                            {# Rank for solo (only if ranking exists - won't exist for relax-only puzzles) #}
-                            {% if puzzle.players is null and this.ranking[puzzle.puzzleId] is defined %}
-                                {{ include('_rank_chip.html.twig', {rank: this.ranking[puzzle.puzzleId].rank, total: this.ranking[puzzle.puzzleId].totalPlayers}) }}
-                            {% endif %}
-
-                            {# Under a prediction sort: what the sort reads - the latest attempt against its prediction #}
-                            {% if puzzle.players is null and this.predictionSort %}
-                                {% set prediction_percent = this.latestAttemptPredictionPercent(solved_puzzle) %}
-                                {% if prediction_percent is not null %}
-                                    <span class="pr-chip pr-chip-prediction{{ prediction_percent < 0 ? ' pr-chip-prediction-ahead' }}" data-testid="prediction-chip">
-                                        {%- if prediction_percent < 0 -%}
-                                            {{ 'profile.latest_attempt_prediction.faster'|trans({'%percent%': -prediction_percent}) }}
-                                        {%- elseif prediction_percent > 0 -%}
-                                            {{ 'profile.latest_attempt_prediction.slower'|trans({'%percent%': prediction_percent}) }}
-                                        {%- else -%}
-                                            {{ 'profile.latest_attempt_prediction.on_target'|trans }}
-                                        {%- endif -%}
-                                    </span>
-                                {% endif %}
-                            {% endif %}
-
+                            {#- The pills first, then the facts as text: the rank (solo, only if a ranking exists - none
+                                for relax-only puzzles) and, under a prediction sort, the latest attempt against its
+                                prediction (docs/features/result-badges.md) -#}
+                            {% set row_facts %}
+                                {%- if puzzle.players is null and this.ranking[puzzle.puzzleId] is defined -%}
+                                    {{ include('_rank_chip.html.twig', {rank: this.ranking[puzzle.puzzleId].rank, total: this.ranking[puzzle.puzzleId].totalPlayers, as_fact: true}) }}
+                                {%- endif -%}
+                                {%- if puzzle.players is null and this.predictionSort -%}
+                                    {%- set prediction_percent = this.latestAttemptPredictionPercent(solved_puzzle) -%}
+                                    {%- if prediction_percent is not null -%}
+                                        <span class="pr-chip pr-chip-prediction{{ prediction_percent < 0 ? ' pr-chip-prediction-ahead' }}" data-testid="prediction-chip">
+                                            {%- if prediction_percent < 0 -%}
+                                                {{ 'profile.latest_attempt_prediction.faster'|trans({'%percent%': -prediction_percent}) }}
+                                            {%- elseif prediction_percent > 0 -%}
+                                                {{ 'profile.latest_attempt_prediction.slower'|trans({'%percent%': prediction_percent}) }}
+                                            {%- else -%}
+                                                {{ 'profile.latest_attempt_prediction.on_target'|trans }}
+                                            {%- endif -%}
+                                        </span>
+                                    {%- endif -%}
+                                {%- endif -%}
+                            {% endset %}
                             {{ include('_leaderboard_time_badges.html.twig', {
                                 time: puzzle,
                                 attempts: solved_puzzle|length,
                                 team_page_label: (puzzle.players|length + puzzle.anonymousCount == 2 ?'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans,
+                                facts: row_facts,
                             }) }}
-
                         </div>
                     </td>
 
@@ -103,7 +104,7 @@
                             data-row-link-target="link"
                             data-testid="relay-result"
                         >
-                            <span class="badge rounded-pill bg-secondary"><i class="bi bi-arrow-repeat"></i> {{ 'relay_result.badge'|trans }}</span>
+                            {{ include('_result_pill.html.twig', {kind: 'relay'}) }}
                             <span class="d-block small text-muted">{{ 'relay_result.profile_total'|trans({'%count%': puzzle.relayPuzzleCount, '%time%': puzzle.relayTotalSeconds|puzzlingTime}) }}</span>
                         </a>
                         {% else %}
@@ -119,7 +120,7 @@
                             {%- elseif puzzle.isUnfinished -%}
                                 {{ include('_unfinished_result_badge.html.twig', {placed: puzzle.piecesPlaced, total: puzzle.piecesCount, finished_later: puzzle.finishedLaterSeconds, stacked: true}) }}
                             {%- else -%}
-                                <span class="badge rounded-pill bg-secondary"><i class="bi bi-cup-hot"></i> {{ 'badge.relax'|trans }}</span>
+                                {{ include('_result_pill.html.twig', {kind: 'relax'}) }}
                             {%- endif -%}
                         </a>
                         {% endif %}

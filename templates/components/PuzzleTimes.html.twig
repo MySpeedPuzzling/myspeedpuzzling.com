@@ -480,7 +480,6 @@
                             {{~ include('_leaderboard_time_badges.html.twig', {
                                 time: best,
                                 attempts: aggregated_solver|length,
-                                skip_first_try: true,
                                 photos: this.photoCounts[best.timeId] ?? 0,
                             }|merge(nobody_claimed ? {} : {team_page_label: (this.category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans})) }}
                         </td>
@@ -556,7 +555,6 @@
                                 {{~ include('_leaderboard_time_badges.html.twig', {
                                     time: lead,
                                     attempts: unfinished_row|length,
-                                    skip_first_try: true,
                                 }|merge(lead.isSolo or lead.nobodyClaimed ? {} : {team_page_label: (this.category == 'duo' ? 'puzzling_team.pair_page' : 'puzzling_team.team_page')|trans})) }}
                             </td>
 
@@ -645,10 +643,10 @@
                                             {%~ if relax_row|length > 1 or relax_photos > 0 %}
                                                 <span class="lb-relax-extras">
                                                     {%- if relax_row|length > 1 -%}
-                                                        <span class="badge rounded-pill" title="{{ 'relax_solvers.solved_times'|trans({'%count%': relax_row|length}) }}">×{{ relax_row|length }}</span>
+                                                        {{ include('_result_pill.html.twig', {kind: 'attempts', label: '×' ~ relax_row|length, title: 'relax_solvers.solved_times'|trans({'%count%': relax_row|length})}) }}
                                                     {%- endif -%}
                                                     {%- if relax_photos > 0 -%}
-                                                        <span class="badge rounded-pill lb-photos-badge" data-testid="result-photos-count" title="{{ 'result_photos.leaderboard.photos'|trans({'%count%': relax_photos}) }}"><i class="bi bi-camera" aria-hidden="true"></i><span class="visually-hidden">{{ 'result_photos.leaderboard.photos'|trans({'%count%': relax_photos}) }}</span><span aria-hidden="true">{{ relax_photos }}</span></span>
+                                                        {{ include('_result_pill.html.twig', {kind: 'photos', count: relax_photos, testid: 'result-photos-count'}) }}
                                                     {%- endif -%}
                                                 </span>
                                             {%~ endif %}

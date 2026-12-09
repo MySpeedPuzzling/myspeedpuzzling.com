@@ -648,13 +648,12 @@
                 {% else %}
                     <i class="bi bi-cup-hot text-muted"></i> <span class="text-muted">{{ 'badge.relax'|trans }}</span>
                 {% endif %}
-                {% if notification.firstAttempt %}
+                {% if notification.firstAttempt or notification.unboxed %}
                     <br>
-                    <span class="badge rounded-pill bg-info">{{ 'first_attempt'|trans }}</span>
-                {% endif %}
-                {% if notification.unboxed %}
-                    <br>
-                    <span class="badge rounded-pill bg-warning"><i class="bi bi-eye-slash"></i> {{ 'unboxed'|trans }}</span>
+                    <span class="result-pills mt-1">
+                        {%- if notification.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif -%}
+                        {%- if notification.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}) }}{% endif -%}
+                    </span>
                 {% endif %}
             </td>
 

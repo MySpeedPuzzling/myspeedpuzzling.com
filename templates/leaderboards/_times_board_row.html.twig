@@ -44,7 +44,7 @@
         <div class="ps-puzzle-sub">{{ solving_time.manufacturerName }}</div>
 
         <div class="ps-tags">
-            {{ include('_leaderboard_time_badges.html.twig', {time: solving_time, attempts: solving_time.solvedTimes, skip_first_try: true}) }}
+            {{ include('_leaderboard_time_badges.html.twig', {time: solving_time, attempts: solving_time.solvedTimes}) }}
         </div>
     </td>
 

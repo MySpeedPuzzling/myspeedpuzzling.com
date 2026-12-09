@@ -90,14 +90,6 @@ $lb-tints: (
     }
 }
 
-.lb-attempts-badge,
-.lb-team-badge,
-// The camera of a result with photos the viewer may see (docs/features/result-photos.md "As built: phase 3")
-.lb-photos-badge {
-    background: #eef0f4;
-    color: #4b5160;
-}
-
 .lb-rank {
     display: block;
     min-width: 2ch;
@@ -255,31 +247,10 @@ a.lb-name,
         margin-left: $lb-indent;
     }
 
-    // A linked badge (pair/team page) sits in an <a>: both are flex boxes so it shares the line with the plain badges
-    a {
-        display: inline-flex;
-        max-width: 100%;
-        text-decoration: none;
-    }
-
-    .badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
-        max-width: 100%;
-        white-space: normal;
-        text-align: left;
-        // anywhere, not break-word: a one-word event name ("SpeedPuzzling.com") must break too, in a flex box
-        // break-word does not let the text shrink below its longest word
-        overflow-wrap: anywhere;
-        font-size: .6875rem;
-        font-weight: 500;
-        line-height: 1.2;
-        padding: .25em .55em;
-
-        .bi {
-            line-height: 1;
-        }
+    // The pills (_result_pill.html.twig, _result-pills.scss), then the facts as text - a little more room before them
+    .result-pill + .result-fact,
+    .result-pill + .pr-chip {
+        margin-left: 3px;
     }
 }
 
@@ -712,20 +683,6 @@ a.lb-event-link:focus-visible {
             max-height: 72px !important;
         }
     }
-}
-
-// "1st try" on its own line under the date (leaderboard, ladders, recent activity)
-.lb-first-try-line {
-    display: block;
-    margin-top: 3px;
-    line-height: 1;
-}
-
-.lb-first-try-line .lb-first-try {
-    padding: .2em .55em;
-    font-size: .6875rem;
-    font-weight: 500;
-    line-height: 1.2;
 }
 
 // No photo: the country's square flag cropped to the avatar circle, with a hairline so light flags keep their edge
@@ -1180,14 +1137,6 @@ $lb-relax-ink: #7a5a2e;
     margin-top: 2px;
     padding-left: $lb-indent;
     font-size: .75rem;
-}
-
-.lb-relax-extras .badge {
-    // The striped rows are as light as a secondary pill - a hairline keeps "×2" visible on every row
-    border: 1px solid rgba(0, 0, 0, .12);
-    background: #fff !important;
-    color: $lb-secondary;
-    font-weight: 500;
 }
 
 .lb-relax-more[aria-expanded="true"] {

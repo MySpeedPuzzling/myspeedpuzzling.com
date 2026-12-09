@@ -58,8 +58,12 @@
                             <strong>{{ result_date(copy.solvedAt, copy.datePrecision) }}</strong>
                             {% if copy.secondsToSolve is not null %}· {{ copy.secondsToSolve|puzzlingTime }}{% endif %}
                             · {{ _self.people_label(copy, player_id) }}
-                            {% if copy.firstAttempt %}<span class="badge rounded-pill bg-info ms-1">{{ 'first_attempt'|trans }}</span>{% endif %}
-                            {% if copy.unboxed %}<span class="badge rounded-pill bg-warning ms-1"><i class="bi bi-eye-slash"></i> {{ 'unboxed'|trans }}</span>{% endif %}
+                            {% if copy.firstAttempt or copy.unboxed %}
+                                <span class="result-pills ms-1">
+                                    {%- if copy.firstAttempt %}{{ include('_result_pill.html.twig', {kind: 'first_try'}) }}{% endif -%}
+                                    {%- if copy.unboxed %}{{ include('_result_pill.html.twig', {kind: 'unboxed'}) }}{% endif -%}
+                                </span>
+                            {% endif %}
                             {% if copy.competitionName is not null %}<br><i class="bi bi-trophy me-1"></i>{{ copy.competitionName }}{% endif %}
                             {% if copy.comment is not null and copy.comment|trim is not empty %}<br><span class="fst-italic">“{{ copy.comment|length > 120 ? copy.comment|slice(0, 120) ~ '…' : copy.comment }}”</span>{% endif %}
                             <span class="d-block text-muted small">{{ 'review_results.duplicates.saved_at'|trans({'%date%': copy.trackedAt|date('d.m.Y H:i:s')}) }}</span>

@@ -65,7 +65,7 @@
                         {{ include('_leaderboard_player.html.twig', {player: entrant, small: item.isTeam, show_tier: false}) }}
                     {% endfor %}
                     {% if item.isTeam and item.teamName is not null %}
-                        <div class="lb-badges"><span class="badge rounded-pill lb-team-badge"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ item.teamName }}</span></div>
+                        <div class="lb-badges"><span class="result-pill result-pill-neutral result-pill-wraps"><i class="bi bi-people-fill" aria-hidden="true"></i> {{ item.teamName }}</span></div>
                     {% endif %}
                 {% else %}
                     <span data-standing-name>{{ row.name }}</span>

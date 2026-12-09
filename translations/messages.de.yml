@@ -720,7 +720,6 @@
     "explain_best": "Jede Zeit ist jeweils die beste auf diesem Puzzle."
     "explain_first": "Jede Zeit ist jeweils der erste Versuch auf diesem Puzzle."
   "cell":
-    "first_try": "1. Versuch"
     "not_solved": "Nicht gelöst"
     "not_solved_by": "Nicht gelöst: %names%"
     "faster_by": "%name% schneller um"
@@ -10415,7 +10414,6 @@ my_activity:
         numbers: "{1}1 Puzzle, %pieces% Teile|[0,Inf[%count% Puzzles, %pieces% Teile"
     mark:
         awaiting_verification: "Wartet auf Überprüfung"
-        first_try: "Erster Versuch"
         pair: "Paar"
         personal_best: "Persönliche Bestzeit"
         team: "Team"

@@ -1360,7 +1360,6 @@ competition_referees:
     "explain_best": "各タイムはそのパズルでのそれぞれのベストです。"
     "explain_first": "各タイムはそのパズルでのそれぞれの初回です。"
   "cell":
-    "first_try": "初回"
     "not_solved": "未完成"
     "not_solved_by": "未完成：%names%"
     "faster_by": "%name%の方が速い："
@@ -10534,7 +10533,6 @@ my_activity:
     mark:
         awaiting_verification: "確認待ち"
         personal_best: "自己ベスト"
-        first_try: "初挑戦"
         pair: "ペア"
         team: "チーム"
     favorites_title: "お気に入りのパズラー"

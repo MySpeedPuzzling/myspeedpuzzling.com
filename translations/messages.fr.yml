@@ -753,7 +753,6 @@
     "explain_best": "Chaque temps est le meilleur de chacun sur ce puzzle."
     "explain_first": "Chaque temps est la première tentative de chacun sur ce puzzle."
   "cell":
-    "first_try": "1ère tentative"
     "not_solved": "Non résolu"
     "not_solved_by": "Non résolu : %names%"
     "faster_by": "%name% plus rapide de"
@@ -10538,7 +10537,6 @@ my_activity:
     mark:
         awaiting_verification: "En attente de vérification"
         personal_best: "Meilleur temps personnel"
-        first_try: "Première tentative"
         pair: "Duo"
         team: "Équipe"
     favorites_title: "Vos puzzleurs favoris"

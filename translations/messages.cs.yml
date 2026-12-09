@@ -757,7 +757,6 @@ comparison:
         explain_best: "U každého je jeho nejlepší čas na daném puzzle."
         explain_first: "U každého je jeho první pokus na daném puzzle."
     cell:
-        first_try: "1. pokus"
         not_solved: "Nesloženo"
         not_solved_by: "Nesloženo: %names%"
         faster_by: "%name% rychlejší o"
@@ -10541,7 +10540,6 @@ my_activity:
     mark:
         awaiting_verification: "Čeká na ověření"
         personal_best: "Osobní rekord"
-        first_try: "První pokus"
         pair: "Dvojice"
         team: "Tým"
     favorites_title: "Tvoji oblíbení puzzleři"

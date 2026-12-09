@@ -769,7 +769,6 @@ comparison:
         explain_best: "Each time is their best on that puzzle."
         explain_first: "Each time is their first try on that puzzle."
     cell:
-        first_try: "1st try"
         not_solved: "Not solved"
         not_solved_by: "Not solved: %names%"
         faster_by: "%name% faster by"
@@ -10789,7 +10788,6 @@ my_activity:
     mark:
         awaiting_verification: "Awaiting verification"
         personal_best: "Personal best"
-        first_try: "First try"
         pair: "Pair"
         team: "Team"
     favorites_title: "Your favourite puzzlers"

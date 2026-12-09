@@ -66,6 +66,13 @@ class MspWebFragment : HotwireWebFragment(), ShowsErrorScreen {
     // page still asks for one (an older layout).
     override fun shouldObserveTitleChanges() = false
 
+    // A restored screen that no longer belongs to the tab may still hold its WebView: Hotwire would then never visit
+    // here - a blank tab (WebViewHandOver)
+    override fun onStart() {
+        WebViewHandOver.takeIfHeldByStoppedScreen(this, navigator.session.webView)
+        super.onStart()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         // The top bar at rest: white, no line - it lifts to a light grey once the page scrolls (TopBarLift, F14)

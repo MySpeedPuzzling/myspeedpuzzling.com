@@ -50,21 +50,21 @@ final class NativeHorizontalScrollScriptTest extends TestCase
         $nested = $this->scenario('<div id="outer" style="overflow-x: scroll" data-sw="2000" data-cw="390"><div id="inner" style="overflow-x: auto" data-sw="900" data-cw="300"><span id="chip">x</span></div></div>', '#chip');
         self::assertSame(['inner'], $nested['marked']);
 
-        $body = $this->scenario('<p id="text">x</p><style>body { overflow-x: auto }</style>', '#text');
+        $body = $this->scenario('<p id="text">x</p>', '#text', pageOverflows: true);
         self::assertSame([], $body['marked']);
     }
 
     /**
      * @return array{marked: list<string>, hotwireSaw: null|bool, error: null|string}
      */
-    private function scenario(string $html, string $touch): array
+    private function scenario(string $html, string $touch, bool $pageOverflows = false): array
     {
         $node = new ExecutableFinder()->find('node');
 
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
 
         $process = new Process([$node, __DIR__ . '/native-horizontal-scroll-harness.mjs']);
-        $process->setInput(json_encode([['html' => $html, 'touch' => $touch]], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode([['html' => $html, 'touch' => $touch, 'pageOverflows' => $pageOverflows]], JSON_THROW_ON_ERROR));
         $process->setTimeout(90);
         $process->mustRun();
 

@@ -31,6 +31,15 @@ for (const scenario of scenarios) {
     Object.defineProperty(win.Element.prototype, 'scrollWidth', { get: size('data-sw') });
     Object.defineProperty(win.Element.prototype, 'clientWidth', { get: size('data-cw') });
 
+    // A page wider than the screen: <body> and <html> overflow too - they are never marked
+    if (scenario.pageOverflows) {
+        for (const element of [doc.body, doc.documentElement]) {
+            element.setAttribute('data-sw', '1200');
+            element.setAttribute('data-cw', '390');
+            element.style.overflowX = 'auto';
+        }
+    }
+
     let error = null;
     let hotwireSaw = null;
     try {

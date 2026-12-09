@@ -22,6 +22,10 @@ use SpeedPuzzling\Web\Value\FeedWeight;
 final class FeedAssembler
 {
     public const int CARDS_PER_PAGE = 25;
+    // The All chip's first page: whole 2-hour blocks until about a phone screen and a half (10 compact cards); the
+    // next page is asked for 1.5 screens ahead, so the rest comes while the first screen is read
+    // (docs/features/home-feed/ranking.md "Speed")
+    public const int FIRST_PAGE_CARDS = 10;
     public const int EARLIER_DAY_CARDS = 12;
 
     /**

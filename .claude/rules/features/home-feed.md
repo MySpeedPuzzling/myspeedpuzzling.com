@@ -10,6 +10,7 @@ paths:
   - "src/Value/FeedF*"
   - "src/Value/FeedP*"
   - "src/Value/FeedQ*"
+  - "src/Value/FeedR*"
   - "src/Value/FeedW*"
   - "src/**/*HomeFeed*"
   - "src/**/*FeedPlayer*"
@@ -73,7 +74,10 @@ behaviour changes.
   (viewer's puzzles + best solo time, partners, wishlist, collection; live) → plan → `pageRead()` of the page's time
   range only. The window is anchored at the page mark (uuid7, `fe.id <= mark`); the cursor carries the block edge +
   mark (`FeedCursor::$pageMark`), a page = whole blocks until 25 cards or 150 rows: no row twice or skipped. No cache
-  for a signed-in viewer. Then one earlier local day per page (`FeedAssembler::earlierDay()`, `highlightsOnly`,
+  for a signed-in viewer. The first All page takes ~10 cards (`FeedAssembler::FIRST_PAGE_CARDS`), the next ones 25
+  (asked 1.5 screens ahead). A group of 4+ finishes loads its rows on open: a lazy `target="_top"` frame in the closed
+  `<details>` → `hub_feed_group` (the rows' feed_event ids, `FeedRowIds`; read again through every condition,
+  `FeedQuery::$ids`); the canary reads every page with its frames. Then one earlier local day per page (`FeedAssembler::earlierDay()`, `highlightsOnly`,
   ≤ 12 cards); other chips one card a row, 25 a page (Following scans 30 days). One caught-up marker (between the
   parts; else at 24 h), settled once across pages (`seen=done`); it marks where
   the part seen before this visit starts and only moves with that mark. Nothing after the mark (own rows aside) =

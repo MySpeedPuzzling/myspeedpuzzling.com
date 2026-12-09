@@ -321,7 +321,7 @@ readonly final class HomeFeedReader
         // The seen mark splits the list only while it lies within the window, and until the marker is placed
         $seenWithinDay = $seenUntil !== null && $seenUntil > $windowStart;
         $context = $this->planContext($viewer, $preferences, $followedIds, $markerSettled === false && $seenWithinDay ? $seenUntil : null);
-        $page = $this->planner->plan($candidates, $context)->page($cursor?->occurredAt, FeedAssembler::CARDS_PER_PAGE);
+        $page = $this->planner->plan($candidates, $context)->page($cursor?->occurredAt, $cursor === null ? FeedAssembler::FIRST_PAGE_CARDS : FeedAssembler::CARDS_PER_PAGE);
         $cards = $this->hydrate($page['cards'], $query, $cursor?->occurredAt, $context);
         $reachedDayEdge = $page['more'] === false;
 

@@ -261,7 +261,9 @@ rows, `RefreshedPageRowIdsTest`).
 **Tap areas.**
 - One stretched primary link (`.stretched-link`) per card: the result detail, the listing, or the round.
 - The name and puzzle links, ⋯, the expanders and the photo strip sit above it in the z-order.
-- Group, busy and "more" expanders are `<details>`, because the native morph keeps their open state.
+- Group, busy and "more" expanders are `<details>`, because the native morph keeps their open state. A group of 4+
+  finishes loads its rows when opened: a `loading="lazy"` turbo-frame (`target="_top"`) inside the closed `<details>`,
+  `hub_feed_group` with the rows' feed_event ids (`ranking.md` "Speed").
 - The photo strip is a horizontal `scroll-snap` box. A swipe on it never starts the card link (pointer moves over 10 px
   cancel the click).
 - Every control is at least 44 pt / 48 dp. `NativeNoDeadTapsTest` lists the new controls. ⋯ and the expanders are

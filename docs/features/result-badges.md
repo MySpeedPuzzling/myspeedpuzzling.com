@@ -58,7 +58,7 @@ The outline stays the bright theme colour: it is decoration, the word carries th
   in "Solved in relax mode".
 - The feed's fact line (`home_feed/_facts.html.twig`): pills first (1st try, Unboxed), then the facts as text; its Relax
   in place of the time (`home_feed/_time.html.twig`).
-- Notifications, "Review your results" (`review_results/_set`), My activity, Compare (`comparison/_cell_meta`), the
+- Notifications, "Review your results" (`review_results/_set`, the first-try conflicts `first_try/_conflicts`), My activity, Compare (`comparison/_cell_meta`), the
   pair/team page.
 - A team's name on event results and standings (`round_results/*`, `standing/*`, `event_parts/_results_preview`) is the
   same grey pill (`result-pill result-pill-neutral result-pill-wraps`), also in the standings embed (`standing_embed.scss`

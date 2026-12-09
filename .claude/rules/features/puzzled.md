@@ -67,7 +67,8 @@ the doc and this file when behaviour changes.
 - `PuzzledFeature` (`src/Services/Puzzled/`): `isVisibleTo(?PlayerProfile)` = admin, or flag on and signed in;
   `isOwnCardServed($owner)` = flag on, or the card's owner is an admin (decided by the owner, never the session);
   `isCardServedTo($owner)` = that, or an admin's session (the preview's share step; `private, no-store` while dark);
-  `isOn()`, `isAdmin()`; `isPublicPageVisible()` has no caller (the public page is not built).
+  `isMosaicServedTo($viewer, $ownerId)` = admin, or flag on and the viewer owns the year (the session decides - the
+  story page asks); `isOn()`, `isAdmin()`; `isPublicPageVisible()` has no caller (the public page is not built).
 - `puzzled_story` `GET /{_locale}/puzzled/2026` (`PuzzledStoryController`): always the signed-in player's own year;
   flag on + guest → sign-in and back. `?as={code}` = an admin's read-only preview (404 for anybody else before the code
   is read; "Admin preview" bar, no share buttons, no phone QR). `private, no-store`, `noindex`.
@@ -76,6 +77,9 @@ the doc and this file when behaviour changes.
 - **No solve of the year = no story** (`PuzzledStoryAvailability::isStoryFor()` = the gate AND `HasYearInPuzzles`,
   memoized per request): `puzzled_visible()`, the announcement rule and the story controller (after the gate's 404,
   own story and `?as=` → Hub) ask it. The community tier is reached by nobody (TODO: remove).
+- `puzzled_mosaic` `GET /{_locale}/puzzled/2026/mosaic/{playerId}/{version}.webp` (`PuzzledMosaicController`): the
+  colour slide's picture; version = `PuzzledMosaic::versionOf()` (an old one is a 404 even when kept), `private,
+  no-store`, `noindex`.
 - Entry points, all behind `puzzled_visible()`: the menu row in `templates/_account_menu_items.html.twig` (web
   dropdown, the apps' "You" page, an older shell's More page), `templates/puzzled/_entry_card.html.twig` on the Hub
   and on the player's OWN profile only (`PuzzledEntryPointsTest`). Web links carry `data-turbo="false"`. The card
@@ -108,6 +112,14 @@ the doc and this file when behaviour changes.
   photos or members-only numbers.
 - Payload keys: doc "Payload keys". `themes`, `brands`, `distinctPuzzles`, `firstTries` are stored but not shown
   (`brands` only as the explorer's reason, from `habitCounts`).
+- **The colour slide** (doc "The colour slide"): `colours.puzzles` = every distinct puzzle with a non-secret picture
+  `{puzzleId, hex?}` (dominant colour of its analysis); `GetYearRecap` drops a puzzle or picture secret by now
+  entirely; no known chip → no slide. `PuzzledMosaicRenderer`: a square grid on the body's edges clipped by one
+  `JigsawGeometry` piece (one cover per cell, never repeated; leftovers/slivers = shaded neighbour colour);
+  `MosaicOrder` sorts by dominant colour (hue across, light to dark down a column, ≤ 600 sampled evenly); covers via
+  `puzzled_mosaic.http_client` (16 at once), the dev proxy's "?" placeholder = no cover; chips show
+  `RecapColourChip::SWATCHES`, never a covers' colour. **Bump `PuzzledMosaicRenderer::VERSION`** when its drawing
+  changes.
 
 ## Personality
 

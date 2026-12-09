@@ -15,6 +15,8 @@ Loose ends and cuts: `docs/TODO.md` "Puzzled 2026". Flags: `docs/features/featur
     with the flag on;
   - `isOwnCardServed(PlayerProfile $owner)`: a card image is decided by its **owner**, never the session (the apps
     download it without cookies - "Share images"): flag on → every owner's card, flag off → only an admin's own;
+  - `isMosaicServedTo(?PlayerProfile $viewer, string $ownerId)`: the colour slide's picture, asked by the story page
+    with the session - an admin always (the `?as=` preview shows it too), the owner of the year once the flag is on;
   - `isPublicPageVisible()`: for the public page, which is not built - no caller.
 - **Flag:** env var `PUZZLED_2026` → parameter `puzzled2026` (`config/services.php`, default `0` as an `env(...)`
   parameter, no `.env` line), bound as `$puzzled2026`.
@@ -32,8 +34,9 @@ Loose ends and cuts: `docs/TODO.md` "Puzzled 2026". Flags: `docs/features/featur
 |---|---|---|
 | `puzzled_story` | `GET /{_locale}/puzzled/2026` (+ `?as=`) | the story, always the signed-in player's own year; `private, no-store` |
 | `puzzled_card` | `GET /{_locale}/puzzled/2026/card/{variant}/{version}.{ext}` | a share image: `story` or `og`, `png` or `jpg` |
+| `puzzled_mosaic` | `GET /{_locale}/puzzled/2026/mosaic/{playerId}/{version}.webp` | the colour slide's picture ("The colour slide"); `private, no-store` |
 
-Both are `noindex`.
+All are `noindex`.
 
 ## Data
 
@@ -99,7 +102,7 @@ fact without data is left out, never stored empty.
 | `biggest` | `{puzzleId, pieces}` |
 | `coPuzzlers` | up to 10 `{playerId, solves}` (raw ids; the read model shows 5) |
 | `events` | `{competitionId, date, precision, solves}` - editions and one-time events with a result |
-| `colours` | `{stripes, families, chips}` - a stripe per solve from the `colors` analysis (none for a secret picture), 3 chips |
+| `colours` | `{puzzles, families, chips}` - `puzzles`: every distinct puzzle of the year whose picture is not secret, in the order first solved, up to 1,200 (taken evenly), each `{puzzleId, hex?}` - `hex` = the dominant colour of its `colors` analysis' palette (`MosaicOrder::dominant()`), missing when not analysed; `families`: each family's share of the analysed solves; `chips`: the 3 families that are the largest real colour (not grey, black or white) of the most solves (since `RecapFacts::VERSION` 4; before it a `stripes` list per solve) |
 | `themes` | up to 6 `{tag, puzzles}` (`puzzle_tag`, never uncertain) |
 | `speed` | `{pieces, puzzleId, seconds, date, precision, previousBest, isNewBest}` |
 | `streak` | `{days, from, to}` - left out when the player opted out of streaks |
@@ -117,6 +120,9 @@ everybody with 5+ solves), `personalities` (how many players each one picks).
 read** - a co-puzzler blocked or gone private later disappears at once:
 
 - puzzles: a deleted, merged-away or secret puzzle is left out, a secret picture has no image;
+- the colour mosaic (`RecapColours::$tiles`): a secret puzzle or picture is left out entirely - not even its colour; a
+  puzzle without a picture is a tile of its colour (or left out when not analysed); no chip of a known family → no
+  colours at all (the slide is not shown);
 - co-puzzlers: hidden ones left out (`HiddenPlayers`); a private one the viewer may not see (`PrivateProfileAccess`)
   is masked - only the number of shared solves, no id, code, name, link or avatar; up to 5 rows;
 - events: publicly visible only (`IsCompetitionPubliclyVisible` - no draft, nothing unapproved);
@@ -186,7 +192,7 @@ Every story starts with `intro` and ends with `share`; `community` comes right b
 | `single` | single | always - that one puzzle, its pieces, its day when known |
 | `hours` | full, short, single | known times round to at least 1 hour |
 | `calendar` | full, short | months known and active days > 0; streak line unless opted out |
-| `colours` | full, short | colours exist - the colour barcode and 3 chips |
+| `colours` | full, short | a chip of a known family exists (one analysed puzzle) - the covers sorted by colour in one big piece, 3 chips |
 | `first_last` | full, short | first and last known and not the same solve on the same day |
 | `biggest` | full, short | a biggest puzzle with pieces |
 | `speed` | full, short | a solo 500-piece own time this year |
@@ -198,6 +204,54 @@ Every story starts with `intro` and ends with `share`; `community` comes right b
 | `share` | all | always |
 
 `together`: masked people are counted together ("… and 2 more puzzlers"); events are tickets, never with a day.
+
+### The colour slide
+
+"Your year in colour" (`slides/_colours.html.twig`; Jan 2026-12-09, after the one-stripe-per-solve barcode read as
+noise): the title names the 3 chips' families ("Yellow, orange and blue"), then **every puzzle of the year** as a small
+tile, sorted by colour and packed into the silhouette of **one big jigsaw piece** - a single picture drawn on the
+server, then the chips, then the caption "Every puzzle of your year, sorted by colour."
+
+- **Chips** show a clean, fixed swatch per family (`RecapColourChip::SWATCHES`: red `#e5484d`, orange `#f76b15`,
+  yellow `#ffc53d`, green `#30a46c`, teal `#12a594`, blue `#3e7bf6`, purple `#8e4ec6`, pink `#e93d82`, brown
+  `#a0643c`) with the family's share - never the covers' averaged colour (an "orange" looked beige). The slide's two
+  background glows (`looks.colours`) are the first two chips' swatches. The stored chip `hex` is drawn nowhere (it is
+  part of the share card's version hash only, so the cards' drawing is unchanged).
+- **The picture** (`PuzzledMosaicRenderer`, Imagick, a transparent WebP 1200 × 1200; after Jan's reference - an
+  Instagram post of hundreds of cover thumbnails in one piece, 2026-12-09): a grid of square tiles clipped by the
+  smooth outline of `JigsawGeometry::piece([1, 1, -1, -1])` (tabs top and right, like the prototype's `#pc`), a faint
+  light edge along it. The grid's lines fall on the body's four straight edges (the body is a whole number of columns
+  and rows, cells within 15 % of square - up to 2:1 for 12 covers or fewer); `layout()` picks the columns × rows whose
+  cells at least 20 % inside the piece (`INSIDE`, a summed-area table of the piece's mask) hold every cover with the
+  least flat area left. The cells least inside that are left over and the slivers the outline cuts into are flat tiles
+  of their nearest neighbour's colour, leaning 35 % to the ground (`EDGE_SHADE`) - the piece's rim, never a hole. Square
+  corners, gaps of 6 % of a tile (1-3 px, `GROUND` showing through). A few puzzles are big tiles, hundreds small ones,
+  no cover ever repeated.
+- **The order** (`MosaicOrder`): by each cover's **dominant** colour (`dominant()`: the saturated colours in 30° hue
+  buckets weighted by share × vividness, the best bucket smoothed with its neighbours gives the mean of its colours; a
+  cover with under 10 % saturated colour is a grey, its mean) - from the stored `colors` analysis' palette, or from the
+  cover's own pixels (12 × 12) when not analysed. Colourful ones by OKLCH hue from red (`HUE_START` 10°) through
+  orange, the beige band, yellow, green, teal, blue, purple to pink, then greys (chroma below `GREY_CHROMA` 0.04) light
+  to dark, then unknown. The column-by-column fill (`assign()`): each column takes the next tiles of the hue order, the
+  lightest on top - the rainbow runs left to right, light to dark runs down. A year above `MosaicOrder::MAX_TILES`
+  (600) is sampled evenly over that order.
+- **Covers**: the internal image proxy's renditions (`puzzle_small`, `puzzle_medium` above 200 px tiles,
+  `puzzle_large` above 400), all asked at once through a client of its own (`puzzled_mosaic.http_client`, 16
+  connections - the framework's keeps 6 per host) and read as they arrive; when the first 16 all failed the proxy is
+  down and the rest is cancelled. Not a cover (a tile of its colour): an error, a body that is no image or under 100
+  bytes, the dev proxy's "?" placeholder (`X-Cache-Status: PLACEHOLDER`; production's proxy answers 404). Any
+  colourspace (a HEIC rendition's YCbCr, a print file's CMYK) is turned into sRGB; a cover is its middle square, box
+  scaled. Measured in dev with 600 real covers: fetch 1.7 s cold / 0.1 s cached + drawing 1.1-1.2 s - drawn in the
+  request, kept by `CardCache` (`cards/puzzled/<playerId>/<version>.webp`, 48 h), but not a drawing with a cover
+  missing (the next view asks again).
+- **URL** `puzzled_mosaic` with the owner and the mosaic version (`PuzzledMosaic::versionOf()`: a hash of the
+  renderer's version, `RecapFacts::VERSION` and the drawn tiles as resolved at read time). The controller asks
+  `isMosaicServedTo()` first, rebuilds the tiles and compares the version: a puzzle or picture gone secret since makes
+  the old URL a 404 even when its file is still kept, and the story hands out the new one. `private, no-store`.
+- **On the slide**: one `<img>` (eager, low priority) over the piece's faint silhouette (`puzzled_mosaic_piece_path()`),
+  so a slow first drawing is never a hole; the markup names no puzzle. Without a tile left (every picture gone secret)
+  the piece is striped in the families' swatches, as wide as their shares. The kicker, title, piece and chips pop in one
+  after another (`.pz-pop`), still with reduced motion.
 
 ### Interaction
 
@@ -458,7 +512,9 @@ Personality names in cs/de/es/fr use the generic masculine, like the site's badg
   `TrackerlessTimeCanaryTest`, `CustomValuesPrivacyCanaryTest`, `CopyPhotosPrivacyCanaryTest`. **Coverage lists**:
   `BlocklistQueryCoverageTest`, `SeriesPickQueryCoverageTest`, `TrackerlessTimeQueryCoverageTest`,
   `SolvingTimeReadersAreClassifiedTest`, `DatePrecisionCoverageTest`.
-- A new surface showing recap data goes into the matching canaries.
+- A new surface showing recap data goes into the matching canaries. The colour mosaic shows only puzzles' catalogue
+  pictures (never a copy photo, no player), resolved at read time like every puzzle of the story
+  (`GetYearRecapTest`, `PuzzledStoryControllerTest`).
 
 ## Computing recaps from the console
 
@@ -477,5 +533,6 @@ stale; a failing player is logged and skipped, the run then fails. **Not schedul
 - The opt-in public page (`/puzzled/2026/{code}`) and its og card - only the unused `isPublicPageVisible()` and the
   `public_page_enabled*` columns exist.
 - The share variants Collectible card, Receipt and Colour poster.
+- The colour mosaic as a share image (a 5th style "Mosaic" on the share step).
 - Sound in the story.
 - Slides for the stored but unshown facts (theme stickers, brands, first tries).

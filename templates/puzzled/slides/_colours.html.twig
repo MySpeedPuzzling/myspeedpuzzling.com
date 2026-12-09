@@ -1,11 +1,11 @@
-{# The year as a colour barcode: one stripe per solve with a colour analysis, in date order (at most 240 drawn - a busy
-   year is sampled evenly, it stays the same picture), then the three colours of the year as chips. #}
-{%- set known = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'brown'] -%}
-{%- set chips = recap.colours.chips|filter(chip => chip.family in known) -%}
-{%- set stripes = recap.colours.stripes -%}
-{%- set step = (stripes|length / 240)|round(0, 'ceil') -%}
-{%- set drawn = step > 1 ? stripes|filter((hex, k) => k % step == 0) : stripes -%}
+{# The year in colour: every puzzle of the year as a small tile, sorted by colour (a rainbow, left to right) inside one
+   big jigsaw piece - ONE picture drawn on the server (puzzled_mosaic, PuzzledMosaic), over the piece's silhouette while
+   it loads - then the three colours of the year as chips in clean swatches of their family. Without a single cover
+   to show (every picture gone secret since), the piece is striped in the families' swatches instead. #}
+{%- set colours = recap.colours -%}
+{%- set chips = colours.chips -%}
 {%- set names = chips|map(chip => ('puzzled.story.colours.family.' ~ chip.family)|trans) -%}
+{%- set piece = puzzled_mosaic_piece_path() -%}
 <p class="pz-k pz-pop">{{ 'puzzled.story.colours.kicker'|trans }}</p>
 {%- if names|length >= 1 -%}
     {%- if names|length >= 3 -%}
@@ -18,14 +18,34 @@
     {#- Only the first letter up: a German noun keeps its own capital -#}
     <p class="pz-mid pz-pop" style="--d:.1s">{{ title|slice(0, 1)|upper ~ title|slice(1) }}</p>
 {%- endif -%}
-<div class="pz-code" aria-hidden="true" style="--n:{{ drawn|length }}">
-    {%- for hex in drawn -%}<i style="background:{{ hex }};--i:{{ loop.index0 }}"></i>{%- endfor -%}
+<div class="pz-mosaic pz-pop" style="--d:.3s" aria-hidden="true" data-testid="puzzled-mosaic">
+    {%- if mosaicUrl -%}
+        <svg viewBox="0 0 1200 1200"><path d="{{ piece }}" fill="rgba(255,255,255,.08)"/></svg>
+        <img src="{{ mosaicUrl }}" width="1200" height="1200" alt="" decoding="async" fetchpriority="low">
+    {%- else -%}
+        {#- Bands of the families' swatches, rainbow order, as wide as their share -#}
+        {%- set known = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'brown'] -%}
+        {%- set bands = colours.families|filter((share, family) => family in known and share > 0) -%}
+        {%- set total = bands|reduce((sum, share) => sum + share, 0) -%}
+        <svg viewBox="0 0 1200 1200">
+            <defs><clipPath id="pz-mosaic-clip"><path d="{{ piece }}"/></clipPath></defs>
+            <g clip-path="url(#pz-mosaic-clip)">
+                <rect width="1200" height="1200" fill="#0d0f17"/>
+                {%- set x = 0 -%}
+                {%- for family in known|filter(family => bands[family] is defined) -%}
+                    {%- set width = 1200 * bands[family] / total -%}
+                    <rect x="{{ x|round(1) }}" width="{{ (width + 1)|round(1) }}" height="1200" fill="{{ constant('SpeedPuzzling\\Web\\Results\\Puzzled\\RecapColourChip::SWATCHES')[family] }}"/>
+                    {%- set x = x + width -%}
+                {%- endfor -%}
+            </g>
+        </svg>
+    {%- endif -%}
 </div>
 {%- if chips is not empty -%}
     <div class="pz-chips">
         {%- for chip in chips -%}
-            <span class="pz-pop" style="--d:{{ 1.9 + loop.index0 * 0.15 }}s"><i style="background:{{ chip.hex }}" aria-hidden="true"></i>{{ 'puzzled.story.colours.chip'|trans({'%colour%': names[loop.index0], '%share%': ((recap.colours.families[chip.family] ?? 0) * 100)|round}) }}</span>
+            <span class="pz-pop" style="--d:{{ 0.7 + loop.index0 * 0.12 }}s"><i style="background:{{ chip.swatch }}" aria-hidden="true"></i>{{ 'puzzled.story.colours.chip'|trans({'%colour%': names[loop.index0], '%share%': ((colours.families[chip.family] ?? 0) * 100)|round}) }}</span>
         {%- endfor -%}
     </div>
 {%- endif -%}
-<p class="pz-s">{{ 'puzzled.story.colours.note'|trans({'%count%': stripes|length}) }}</p>
+<p class="pz-s">{{ 'puzzled.story.colours.caption'|trans }}</p>

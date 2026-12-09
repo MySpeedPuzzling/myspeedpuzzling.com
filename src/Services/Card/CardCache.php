@@ -38,12 +38,12 @@ readonly final class CardCache
 
     /**
      * @param string $subjectId the gallery's, the event's or the player's id - never a share token, which must not sit in a file name
-     * @param string $extension the image format: `jpg`, or `png` (a Puzzled Story without puzzle pictures)
+     * @param string $extension the image format: `jpg`, `png` or `webp` (the Puzzled colour mosaic, transparent)
      * @throws \InvalidArgumentException not an id, not a version or not an image extension
      */
     public static function pathOf(CardKind $kind, string $subjectId, string $version, string $extension = 'jpg'): string
     {
-        if (Uuid::isValid($subjectId) === false || CardVersion::looksValid($version) === false || in_array($extension, ['jpg', 'png'], true) === false) {
+        if (Uuid::isValid($subjectId) === false || CardVersion::looksValid($version) === false || in_array($extension, ['jpg', 'png', 'webp'], true) === false) {
             throw new \InvalidArgumentException('A card is kept under an id and a version.');
         }
 

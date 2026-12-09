@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\Puzzled;
 
 /**
- * A puzzle of a "Puzzled" story, resolved at read time - `image` is null while the puzzle's picture is secret.
+ * A puzzle of a "Puzzled" story, resolved at read time - `image` is null while the puzzle's picture is secret
+ * (`pictureHidden`).
  */
 readonly final class RecapPuzzle
 {
@@ -15,6 +16,7 @@ readonly final class RecapPuzzle
         public null|string $brandName,
         public null|string $image,
         public int $piecesCount,
+        public bool $pictureHidden = false,
     ) {
     }
 }

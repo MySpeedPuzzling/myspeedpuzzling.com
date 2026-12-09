@@ -18940,7 +18940,7 @@ puzzled:
             three: "%first%, %second% et %third%"
             two: "%first% et %second%"
             chip: "%colour% %share% %"
-            note: "Une bande par puzzle, janvier à gauche."
+            caption: "Tous les puzzles de votre année, rangés par couleur."
             family:
                 red: "rouge"
                 orange: "orange"

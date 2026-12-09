@@ -18908,7 +18908,7 @@ puzzled:
             three: "%first%、%second%、%third%"
             two: "%first%と%second%"
             chip: "%colour% %share%%"
-            note: "1本のしまがパズル1つ。左端が1月です。"
+            caption: "今年のパズルを、色の順に並べました。"
             family:
                 red: "赤"
                 orange: "オレンジ"

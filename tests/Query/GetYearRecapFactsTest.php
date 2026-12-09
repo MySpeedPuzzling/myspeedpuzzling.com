@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetYearRecapFacts;
 use SpeedPuzzling\Web\Services\Puzzled\RecapFacts;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Value\Puzzled\MosaicOrder;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -298,7 +299,7 @@ final class GetYearRecapFactsTest extends KernelTestCase
         self::assertFalse(YearRecapSeeding::at($speed, 'isNewBest'));
     }
 
-    public function testColoursOneStripePerSolveFromTheLargestRealColour(): void
+    public function testColoursEveryDistinctPuzzleWithItsMeanColourAndChipsFromTheLargestRealColour(): void
     {
         $playerId = YearRecapSeeding::player($this->database, 'recapcolours');
         YearRecapSeeding::colours($this->database, PuzzleFixture::PUZZLE_500_01, [
@@ -313,12 +314,21 @@ final class GetYearRecapFactsTest extends KernelTestCase
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2023-03-02 10:00:00');
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2023-03-01 10:00:00');
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2023-03-03 10:00:00');
-        // No analysis: no stripe
+        // No analysis: in the mosaic without a colour (read off its picture when drawn), no chip
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2023-03-04 10:00:00');
+        // A picture still secret: not in the mosaic at all
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_02, '2023-03-05 10:00:00');
+        $this->database->executeStatement("UPDATE puzzle SET hide_image_until = '2099-01-01' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_1000_02]);
 
         $colours = $this->query->forPlayer($playerId, self::YEAR)['colours'];
 
-        self::assertSame(['#2255aa', '#cc3311', '#cc3311'], YearRecapSeeding::at($colours, 'stripes'));
+        // Distinct puzzles in the order first solved; the hex is the palette's mean (by share, in linear light)
+        self::assertSame([
+            ['puzzleId' => PuzzleFixture::PUZZLE_500_01, 'hex' => MosaicOrder::dominant([['#f0f0f0', 0.5], ['#2255aa', 0.3], ['#aa2222', 0.2]])],
+            ['puzzleId' => PuzzleFixture::PUZZLE_500_02, 'hex' => MosaicOrder::dominant([['#cc3311', 0.6], ['#111111', 0.4]])],
+            ['puzzleId' => PuzzleFixture::PUZZLE_1000_01],
+        ], YearRecapSeeding::at($colours, 'puzzles'));
+        self::assertStringNotContainsString(PuzzleFixture::PUZZLE_1000_02, (string) json_encode($colours));
         self::assertSame(['family' => 'red', 'hex' => '#cc3311', 'stripes' => 2], YearRecapSeeding::at($colours, 'chips', 0));
         self::assertSame(['family' => 'blue', 'hex' => '#2255aa', 'stripes' => 1], YearRecapSeeding::at($colours, 'chips', 1));
         self::assertEqualsWithDelta(round((0.2 + 0.6 + 0.6) / 3, 4), YearRecapSeeding::at($colours, 'families', 'red'), 0.0001);

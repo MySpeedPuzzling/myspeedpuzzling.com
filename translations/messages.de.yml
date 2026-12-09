@@ -18944,7 +18944,7 @@ puzzled:
             three: "%first%, %second% und %third%"
             two: "%first% und %second%"
             chip: "%colour% %share% %"
-            note: "Ein Streifen pro Puzzle, Januar links."
+            caption: "Alle Puzzles deines Jahres, nach Farben sortiert."
             family:
                 red: "Rot"
                 orange: "Orange"

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Results\Puzzled\RecapColours;
+use SpeedPuzzling\Web\Results\Puzzled\RecapColourTile;
 use SpeedPuzzling\Web\Results\Puzzled\RecapCommunity;
 use SpeedPuzzling\Web\Results\Puzzled\RecapPuzzle;
 use SpeedPuzzling\Web\Results\Puzzled\RecapPuzzleOnDay;
@@ -183,7 +184,7 @@ final class StoryPlanTest extends TestCase
             speed: null,
             coPuzzlers: [],
             events: $together && $has ? [new \SpeedPuzzling\Web\Results\Puzzled\RecapEvent('c', 'Cup', 'cup', null, 'cz', new DateTimeImmutable('2026-01-02'), \SpeedPuzzling\Web\Value\DatePrecision::Day, 1)] : [],
-            colours: $colours && $has ? new RecapColours(['#ff0000'], ['red' => 1.0], []) : null,
+            colours: $colours && $has ? new RecapColours([new RecapColourTile('a', 'puzzles/a.jpg', '#ff0000')], ['red' => 1.0], []) : null,
             themes: [],
             personality: $personality && $solves >= 5 ? PuzzledPersonality::Zen : null,
             personalityReason: $personality && $solves >= 5 ? new \SpeedPuzzling\Web\Results\Puzzled\RecapPersonalityReason(4, $solves) : null,

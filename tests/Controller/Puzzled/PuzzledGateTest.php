@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Puzzled;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetYearRecap;
@@ -11,8 +12,11 @@ use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardSignature;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardUrls;
+use SpeedPuzzling\Web\Services\Puzzled\PuzzledMosaic;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
@@ -57,7 +61,7 @@ final class PuzzledGateTest extends WebTestCase
      * English, `other_style` = signed for Dark, asked as Light). Its 200 is shared-cacheable once the flag is on
      * (`shared_when_on`) - a card URL's bytes never change.
      *
-     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}>>
+     * @var array<string, array<string, array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}>>
      */
     private const array ROUTES = [
         'puzzled_story' => [
@@ -159,6 +163,34 @@ final class PuzzledGateTest extends WebTestCase
                 'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
             ],
         ],
+        // The colour slide's picture: asked by the story page itself, so the SESSION decides - the owner's own story
+        // (once the flag is on) or an admin, whose ?as= preview shows it; a guest never. Always private, no-store.
+        'puzzled_mosaic' => [
+            "the admin's own mosaic" => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'mosaic' => ['owner' => PlayerFixture::PLAYER_ADMIN, 'version' => 'current'],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
+            ],
+            "a player's own mosaic: theirs once the flag is on, an admin's preview always" => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'mosaic' => ['owner' => PlayerFixture::PLAYER_REGULAR, 'version' => 'current'],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 200],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 200, self::ADMIN => 200],
+            ],
+            'an old mosaic version' => [
+                'method' => 'GET',
+                'parameters' => ['_locale' => 'en'],
+                'query' => [],
+                'mosaic' => ['owner' => PlayerFixture::PLAYER_REGULAR, 'version' => 'old_version'],
+                'off' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+                'on' => [self::ANONYMOUS => 404, self::PLAYER => 404, self::ADMIN => 404],
+            ],
+        ],
     ];
 
     protected function tearDown(): void
@@ -242,6 +274,10 @@ final class PuzzledGateTest extends WebTestCase
         if (isset($request['card'])) {
             $parameters = self::cardParameters($browser->getContainer(), $request['card'], $parameters['_locale']) + $parameters;
         }
+
+        if (isset($request['mosaic'])) {
+            $parameters = self::mosaicParameters($browser->getContainer(), $request['mosaic']) + $parameters;
+        }
         $query = ($own['query'] ?? []) + $request['query'];
 
         $url = $browser->getContainer()->get(RouterInterface::class)->generate($route, $parameters + $query);
@@ -318,9 +354,37 @@ final class PuzzledGateTest extends WebTestCase
     }
 
     /**
+     * The `playerId` and `version` of a mosaic URL as the story hands it out - the owner's year seeded with two analysed
+     * puzzles first - or an old version
+     *
+     * @param array{owner: string, version: string} $mosaic
+     * @return array<string, string>
+     */
+    private static function mosaicParameters(ContainerInterface $container, array $mosaic): array
+    {
+        $database = $container->get(Connection::class);
+
+        foreach ([PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02] as $k => $puzzleId) {
+            YearRecapSeeding::result($database, $mosaic['owner'], $puzzleId, sprintf('2026-03-0%d 10:00:00', $k + 1));
+            $database->executeStatement("DELETE FROM puzzle_image_analysis WHERE puzzle_id = :id AND analyzer = 'colors'", ['id' => $puzzleId]);
+            YearRecapSeeding::colours($database, $puzzleId, [['hex' => '#3366cc', 'share' => 0.6, 'family' => 'blue']], ['blue' => 0.6]);
+        }
+
+        $database->executeStatement('DELETE FROM player_year_recap WHERE player_id = :id', ['id' => $mosaic['owner']]);
+        $container->get(EnsureYearRecap::class)->ensure($mosaic['owner'], 2026);
+        $colours = $container->get(GetYearRecap::class)->forOwner($mosaic['owner'], 2026)?->colours;
+        self::assertNotNull($colours);
+
+        return [
+            'playerId' => $mosaic['owner'],
+            'version' => $mosaic['version'] === 'old_version' ? '0123456789abcdef' : $container->get(PuzzledMosaic::class)->versionOf($mosaic['owner'], $colours),
+        ];
+    }
+
+    /**
      * One request of ROUTES, typed as the map allows (the constant's literal type has no optional keys)
      *
-     * @return array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}
+     * @return array{method: string, parameters: array<string, string>, query: array<string, string>, by_viewer?: array<string, array{parameters?: array<string, string>, query?: array<string, string>, body?: array<string, string>}>, card?: array{owner: string, variant: string, version: string}, mosaic?: array{owner: string, version: string}, shared_when_on?: bool, off: array<string, int|string>, on: array<string, int|string>}
      */
     private static function request(string $route, string $case): array
     {

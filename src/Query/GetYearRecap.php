@@ -12,6 +12,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\Puzzled\RecapColourChip;
 use SpeedPuzzling\Web\Results\Puzzled\RecapColours;
+use SpeedPuzzling\Web\Results\Puzzled\RecapColourTile;
 use SpeedPuzzling\Web\Results\Puzzled\RecapCommunity;
 use SpeedPuzzling\Web\Results\Puzzled\RecapCoPuzzler;
 use SpeedPuzzling\Web\Results\Puzzled\RecapEvent;
@@ -36,6 +37,7 @@ use SpeedPuzzling\Web\Value\PuzzledTier;
  * preview):
  *
  * - puzzles: names, brands, pictures - a deleted, merged-away or secret puzzle is left out, a secret picture has no image;
+ * - the colour mosaic: a secret puzzle or picture is left out entirely - not even its colour;
  * - co-puzzlers: players the viewer hides are left out (HiddenPlayers); a private player the viewer may not see is
  *   masked - the row carries the number of shared solves only (PrivateProfileAccess), up to 5 rows;
  * - events: only publicly visible ones (IsCompetitionPubliclyVisible - no draft, nothing unapproved);
@@ -120,7 +122,7 @@ readonly final class GetYearRecap
             speed: self::speed(self::map($payload['speed'] ?? null), $puzzles),
             coPuzzlers: $this->coPuzzlers(self::list($payload['coPuzzlers'] ?? null)),
             events: $this->events(self::list($payload['events'] ?? null)),
-            colours: self::colours(self::map($payload['colours'] ?? null)),
+            colours: self::colours(self::map($payload['colours'] ?? null), $puzzles),
             themes: self::themes(self::list($payload['themes'] ?? null)),
             personality: $personality,
             personalityReason: $personality === null ? null : self::personalityReason(self::map($payload['habitCounts'] ?? null), $personality->value),
@@ -160,6 +162,10 @@ readonly final class GetYearRecap
             $ids[] = self::map($entry)['puzzleId'] ?? null;
         }
 
+        foreach (self::list(self::map($payload['colours'] ?? null)['puzzles'] ?? null) as $entry) {
+            $ids[] = self::map($entry)['puzzleId'] ?? null;
+        }
+
         return array_values(array_unique(array_filter($ids, static fn (mixed $id): bool => is_string($id) && Uuid::isValid($id))));
     }
 
@@ -194,6 +200,7 @@ readonly final class GetYearRecap
                 brandName: $row['brand_name'],
                 image: $row['picture_hidden'] ? null : $row['image'],
                 piecesCount: $row['pieces_count'],
+                pictureHidden: $row['picture_hidden'],
             );
         }
 
@@ -460,14 +467,28 @@ readonly final class GetYearRecap
     }
 
     /**
+     * The colour slide's facts: the mosaic's tiles - a secret or gone puzzle and a secret picture are left out
+     * entirely (not even its colour), a puzzle without a picture is a tile of its analysed colour or left out - and
+     * the chips of known families. Null without a chip (not one puzzle of the year analysed): the slide is not shown.
+     *
      * @param array<mixed> $stored
+     * @param array<string, RecapPuzzle> $puzzles
      */
-    private static function colours(array $stored): null|RecapColours
+    private static function colours(array $stored, array $puzzles): null|RecapColours
     {
-        $stripes = array_values(array_filter(self::list($stored['stripes'] ?? null), static fn (mixed $hex): bool => is_string($hex) && preg_match('/^#[0-9a-f]{6}$/', $hex) === 1));
+        $tiles = [];
 
-        if ($stripes === []) {
-            return null;
+        foreach (self::list($stored['puzzles'] ?? null) as $entry) {
+            $entry = self::map($entry);
+            $puzzle = $puzzles[self::string($entry['puzzleId'] ?? null)] ?? null;
+            $hex = self::string($entry['hex'] ?? null);
+            $hex = preg_match('/^#[0-9a-f]{6}$/', $hex) === 1 ? $hex : null;
+
+            if ($puzzle === null || $puzzle->pictureHidden || ($puzzle->image === null && $hex === null)) {
+                continue;
+            }
+
+            $tiles[] = new RecapColourTile($puzzle->puzzleId, $puzzle->image, $hex);
         }
 
         $families = [];
@@ -483,14 +504,19 @@ readonly final class GetYearRecap
         foreach (self::list($stored['chips'] ?? null) as $chip) {
             $chip = self::map($chip);
             $hex = self::string($chip['hex'] ?? null);
+            $family = self::string($chip['family'] ?? null);
 
-            if (preg_match('/^#[0-9a-f]{6}$/', $hex) === 1) {
-                $chips[] = new RecapColourChip(self::string($chip['family'] ?? null), $hex, self::int($chip['stripes'] ?? null));
+            if (preg_match('/^#[0-9a-f]{6}$/', $hex) === 1 && RecapColourChip::isKnown($family)) {
+                $chips[] = new RecapColourChip($family, $hex, self::int($chip['stripes'] ?? null));
             }
         }
 
-        /** @var list<string> $stripes */
-        return new RecapColours($stripes, $families, $chips);
+        // The slide says the year's colours: without one analysed puzzle (no chip) it is not shown at all
+        if ($chips === []) {
+            return null;
+        }
+
+        return new RecapColours($tiles, $families, $chips);
     }
 
     /**

@@ -55,9 +55,9 @@ IOS_SPAN = 224
 IOS_GLYPH = IOS_BOX * IOS_SPAN / 256  # 26.25 pt, the glyph images' side
 # The disc 30 pt with a 16 pt plus, on an image as much taller than the disc as needed to end where the glyphs end
 IOS_DISC, IOS_PLUS = 30, 16
-# Android: one 34 dp icon slot (itemIconSize) - the disc fills it, every glyph (24 dp box) ends at its bottom edge
-AND_ICON, AND_GLYPH = 34, 24
-AND_PLUS = 19
+# Android: one 28 dp icon slot (itemIconSize; 34 until the compact bar of 2026-12-09) - the disc fills it, every glyph (24 dp box) ends at its bottom edge
+AND_ICON, AND_GLYPH = 28, 24
+AND_PLUS = 16
 
 
 def path_of(name: str) -> str:

@@ -561,16 +561,18 @@ tab's fresh form, predictive back, tab reset after sign-in/out) is untouched.
   - The tab bar does not grow with Dynamic Type (checked at the largest accessibility size); long press shows the
     Large Content Viewer (vector assets; the Puzzles symbol is a bitmap since F22b - not walked).
 - **Android** (`TabBarStyle.kt`, `TabTileDrawable.kt`, `activity_main.xml`, `res/values/tab_bar.xml`, `res/drawable/tab_*`, `res/color/tab_label.xml`):
-  BottomNavigationView, 80 dp, white with a 1 dp hairline (no Material You lilac, no elevation). Material's active
+  BottomNavigationView, **64 dp** (Material 3 Expressive's short bar; 80 dp until 2026-12-09, when a tester - 80 % Android
+  for 20 years - found it taller than NYT Games, Spotify and others, and Jan asked for the industry's compact size), white with a 1 dp hairline (no Material You lilac, no elevation). Material's active
   indicator (a pill around the icon only) is off; the items' background (`TabTileDrawable`, set in code) = a ripple
-  around a tile with 20 dp corners in #FFE1E1 behind icon and label when checked: 71 x 64 dp, centred, but never wider
+  around a tile with 20 dp corners in #FFE1E1 behind icon and label when checked: 71 x 52 dp, centred, but never wider
   than its item minus half a dp each side (a phone under ~355 dp has items under 72 dp; at 320 dp the tile is 63 dp - walked; there "Communauté" is cut to
-  "Communa…" by Material, the only label that does not fit). Labels 11 sp medium in both states (no bold jump), dark on the tile. Icons in a 34 dp slot
-  (`itemIconSize`) and **every icon ends on its bottom edge** (Jan 2026-12-03, as on iOS): the disc fills it (34 dp,
-  19 dp plus), the glyphs (24 dp box) are drawn so their visible bottom is the slot's bottom, the picture (24 dp, ring
-  30 dp) has its ring end there; colours are baked into the drawables
+  "Communa…" by Material, the only label that does not fit). Labels 11 sp medium in both states (no bold jump), dark on the tile. Icons in a 28 dp slot
+  (`itemIconSize`; 34 dp until 2026-12-09) and **every icon ends on its bottom edge** (Jan 2026-12-03, as on iOS): the disc fills it (28 dp,
+  16 dp plus), the glyphs (24 dp box, unchanged) are drawn so their visible bottom is the slot's bottom, the picture (22 dp, ring
+  28 dp) has its ring end there; colours are baked into the drawables
   (`ic_tab_<tab>.xml` = a selector checked → fill, else outline; `itemIconTintList = null`), so the picture needs no
-  per-item tint hack any more. `itemPaddingTop` 10 dp / `itemPaddingBottom` 23 dp leave 5 dp from every icon to its
+  per-item tint hack any more. `android:minHeight` 64 dp (Material's style says 80), `itemPaddingTop` 8 dp / `itemPaddingBottom` 15 dp (10 / 23 in the
+  80 dp bar) leave the same small gap from every icon to its
   label (before: 19 dp under the glyphs, 9.5 under the disc, 12 under the ring - measured on the emulator), the disc
   2 dp inside the tile's top when Add is selected. Hotwire's controller, the menu ids and the reselect listener are untouched.
 - **Light only**, as the whole app (WP12): no `values-night` (it would resolve on a dark-mode phone and paint a dark

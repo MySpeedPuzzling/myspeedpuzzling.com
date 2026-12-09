@@ -14,7 +14,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 /**
  * The bottom tab bar's look (Jan's pick 2026-12-03, proposal C - docs/features/mobile-apps/native-chrome.md "Tab bar").
  * Hotwire only fills the menu; everything visual is ours: the layout (activity_main.xml - white bar with a hairline,
- * 11 sp labels, 36 dp icons), the tile behind the selected item (TabTileDrawable) and the drawables (res/drawable/ic_tab_*: Phosphor
+ * 11 sp labels, 28 dp icon slot, 64 dp tall (the compact bar, 2026-12-09)), the tile behind the selected item (TabTileDrawable) and the drawables (res/drawable/ic_tab_*: Phosphor
  * outline when idle, fill when selected - Puzzles: Lucide's puzzle, outline -> filled, as on the website -, colours baked in;
  * Add = a coral disc; tools/store-assets/tabs).
  */
@@ -30,13 +30,13 @@ object TabBarStyle {
     }
 
     /**
-     * The picture's diameter inside the 34 dp icon slot, and the ring around it when the Profile tab is selected. The
+     * The picture's diameter inside the 28 dp icon slot, and the ring around it when the Profile tab is selected. The
      * ring ends on the slot's bottom edge, where the glyphs and the disc end (one icon -> label gap, Jan 2026-12-03)
      */
-    const val AVATAR_DP = 24f
+    const val AVATAR_DP = 22f
     const val RING_GAP_DP = 1.5f
     const val RING_WIDTH_DP = 1.5f
-    const val ICON_DP = 34f
+    const val ICON_DP = 28f
 
     /** The player's picture as the Profile tab's icon: plain when idle, ringed in the selected colour when selected */
     fun profileIcon(context: Context, picture: Drawable): Drawable {

@@ -47,6 +47,7 @@ final class SystemClockCoverageTest extends TestCase
         'ConsoleCommands/RecalculateCommunityStatsConsoleCommand.php' => [['microtime('], self::DURATION],
         'ConsoleCommands/RecalculateInsightsDailyConsoleCommand.php' => [['microtime('], self::DURATION],
         'ConsoleCommands/RefreshPopularPuzzlesConsoleCommand.php' => [['hrtime('], self::DURATION],
+        'ConsoleCommands/FeedReplayConsoleCommand.php' => [['hrtime('], self::DURATION],
         'ConsoleCommands/RecalculateKarmaConsoleCommand.php' => [['microtime('], self::DURATION],
         'ConsoleCommands/RefreshCandidatePredictionEvidenceConsoleCommand.php' => [['microtime('], self::DURATION],
         'ConsoleCommands/RefreshPuzzleTagsConsoleCommand.php' => [['microtime('], self::DURATION],

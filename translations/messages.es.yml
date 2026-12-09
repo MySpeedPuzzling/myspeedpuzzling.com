@@ -19052,7 +19052,7 @@ puzzled:
         single: "Un puzzle, y cuenta"
         community: "Parte de un año de puzzles"
         community_numbers: "Nuestra comunidad en %year%"
-        about: "~%figure%"
+        about: "≈%figure%"
         puzzles: "puzzle|puzzles"
         pieces: "pieza|piezas"
         hours: "hora cronometrada|horas cronometradas"
@@ -19069,6 +19069,14 @@ puzzled:
         failed: "Aquí no ha funcionado. Prueba con «Guardar imagen»."
         preparing: "Preparando tu imagen…"
         text: "Mi año en puzzles: Puzzled 2026 en MySpeedPuzzling"
+        preview: "Tu imagen de Puzzled %year%, %style%: %line%. %numbers%"
+        style:
+            label: "Estilo de la imagen"
+            light: "Claro"
+            dark: "Oscuro"
+            colour: "Color"
+            covers: "De mis puzzles"
+            covers_short: "Mis puzzles"
     entry:
         menu: "%name% - tu año de puzzles"
         card: "Tu año de puzzles en una historia breve."

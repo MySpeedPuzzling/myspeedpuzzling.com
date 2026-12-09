@@ -187,6 +187,37 @@ final class JigsawGeometryTest extends TestCase
         $this->geometry->polygon($this->geometry->gridLines(3, 3, $this->geometry->edges(3, 3, 1)));
     }
 
+    public function testRectangularCellsAreTheGridsCutAndKeepTheTabsShape(): void
+    {
+        $edges = $this->geometry->edges(3, 2, 7);
+
+        // At 100 × 100 the very same paths as the unit grid
+        self::assertSame($this->geometry->gridLines(3, 2, $edges), $this->geometry->gridLinesIn(3, 2, $edges, 100, 100));
+        for ($r = 0; $r < 2; $r++) {
+            for ($c = 0; $c < 3; $c++) {
+                self::assertSame($this->geometry->cell($c, $r, 3, 2, $edges), $this->geometry->cellIn($c, $r, 3, 2, $edges, 100, 100));
+            }
+        }
+
+        // A flat cell (300 × 200): the tab is scaled by the shorter side, centred on its edge - its curve reaches 0.75 ×
+        // 26 % of 200 out - never stretched along the longer side
+        $polygon = $this->geometry->polygon($this->geometry->cellIn(0, 0, 3, 2, $edges, 300, 200));
+        $xs = [0.0, ...array_column($polygon, 0)];
+        $ys = [0.0, ...array_column($polygon, 1)];
+        $sign = $edges['v'][1][0];
+        self::assertEqualsWithDelta($sign === 1 ? 339.0 : 300.0, max($xs), 0.5);
+        $bottom = $edges['h'][1][0];
+        self::assertEqualsWithDelta($bottom === 1 ? 239.0 : 200.0, max($ys), 0.5);
+
+        // A double-wide piece: no cut inside it, and the grid's lines leave that cut out
+        $wide = $this->geometry->cellIn(0, 1, 3, 2, $edges, 300, 200, 2);
+        self::assertStringNotContainsString('M600 200', $this->geometry->gridLinesIn(3, 2, $edges, 300, 200));
+        self::assertStringContainsString('L600 200', $wide);
+        $lines = $this->geometry->gridLinesIn(3, 2, $edges, 300, 200, [[1, 1]]);
+        self::assertStringNotContainsString('300 200C', $lines . $wide);
+        self::assertSame($this->geometry->polygon($wide)[0], [0.0, 200.0]);
+    }
+
     /**
      * @param list<array{float, float}> $polygon
      */

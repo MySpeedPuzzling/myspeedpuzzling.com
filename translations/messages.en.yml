@@ -19314,7 +19314,7 @@ puzzled:
         single: "One puzzle, and it counts"
         community: "Part of a year of puzzling"
         community_numbers: "Our community in %year%"
-        about: "~%figure%"
+        about: "≈%figure%"
         puzzles: "puzzle|puzzles"
         pieces: "piece|pieces"
         hours: "hour on the clock|hours on the clock"
@@ -19331,6 +19331,14 @@ puzzled:
         failed: "That did not work here. Try Save image instead."
         preparing: "Getting your image ready…"
         text: "My year in puzzles: Puzzled 2026 on MySpeedPuzzling"
+        preview: "Your Puzzled %year% image, %style%: %line%. %numbers%"
+        style:
+            label: "Card style"
+            light: "Light"
+            dark: "Dark"
+            colour: "Colour"
+            covers: "From my puzzles"
+            covers_short: "My puzzles"
 participant_names:
     title: "Names in public results"
     button: "Names in public results"

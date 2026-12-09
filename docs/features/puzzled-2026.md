@@ -212,21 +212,75 @@ Every story starts with `intro` and ends with `share`; `community` comes right b
 `PuzzledCardRenderer` draws them with Imagick from `PuzzledCardFacts` only - everything a card draws, nothing else,
 the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `PuzzledCardController` serves `puzzled_card`.
 
-### Variants and tiers
+### Styles, variants and tiers
 
-`PuzzledCardVariant`: **Story** 1080 × 1920 and **og** 1200 × 630.
+**Four styles** (`PuzzledCardStyle`, the player picks one on the share slide; redesign of 2026-12-09, Jan's board
+`puzzled-lab/redesign/round3.html`), backgrounds drawn by `PuzzledCardBackdrop`:
 
-- **Story:** the coral → indigo gradient, eased so every line reaches ≥ 4.5:1 in white or navy; nothing but
-  background in the top `SAFE_TOP` / bottom `SAFE_BOTTOM` px (Instagram's buttons); name and "Puzzled 2026" on top,
-  covers in the middle, identity row, three big numbers and `myspeedpuzzling.com` at the bottom. PNG without any
-  puzzle picture, else JPEG (under `STORY_MAX_BYTES`).
-- **og:** JPEG under `OG_MAX_BYTES`: covers as a jigsaw left; name, emblem + personality name, "Puzzled 2026" and the
-  site right. Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
-- **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a place without a cover is a tint.
-- **Tiers:** full - covers, emblem with "My puzzle personality" and its name, puzzles / pieces / hours; short - covers,
-  the piece emblem, a kind line; single - the one cover as one big piece, "One puzzle, and it counts"; community - the
-  community's podium covers and totals, nothing of the player but name and code. Hours "~N"; under an hour minutes;
-  none at all: puzzling days. A personality **without an emblem** (see "Emblems") gets the white piece emblem.
+- **Light** "Aurora on white": white, a soft coral and a lavender glow behind the covers, navy ink, the year in a
+  deeper text coral `#df4049` (`TEXT_CORAL`, 4.2:1 on white and ≥ 3.5:1 on the glows wherever the title lies - round
+  5; the lavender glow is softer, 0.17 - the brand's `#fe696a` is 2.8:1 and stays in accents), quieter text `#5d6679` (the board's `#6b7488` is 4.3:1 on the coral glow), a white numbers
+  panel with a soft shadow.
+- **Dark** "Navy glow": `#232a3b`, a coral glow top right (its bright core in the Story's top safe zone, behind no
+  text) and an indigo glow bottom left - true radial glows (Gaussian falloff, no edge), mixed in linear light so the
+  coral reads coral, not maroon; white ink, a frosted panel.
+- **Colour** "Coral to rose": `#f45f63 → #e9505f (22 %) → #c8385f (40 %) → #b02f5c` (og: 30 / 48 %), white ink, a
+  white panel with navy numbers. The light top holds only large bold text (name, title: ≥ 3:1, `COLOUR_CONTRAST` for
+  Bold+ at ≥ `LARGE_TEXT` 32 px); from 40 % down every point is ≥ 4.5:1, for the kicker, the footer and the og's
+  kicker and site.
+- **From my puzzles** (the default) - "Dusky", Jan's pick of 2026-12-09 from the r3/r4/r5 board (r5's vivid orange →
+  magenta → blue was not taken): a soft mesh gradient of the covers' own colours, one family held dark and soft (wine →
+  plum with the lab covers), not a picture (`PuzzledCardBackdrop::palette()` + `mesh()`): a hue histogram in OKLab over
+  all the covers, weighted by chroma (greys, near-whites, near-blacks left out). **One hue family** (round 4, after
+  red-into-green mud): the strongest hue and the others within 60° of it (`FAMILY`), at least 25° apart, up to 6; one
+  hue alone gets an analogous neighbour. **Never the olive / khaki / brown band** (OKLCH 50-150° held dark): yellows
+  and oranges count less and turn red (reds and orange-reds 18-50° lean to crimson 12-20°: held dark they are brick and
+  rust), yellow-greens turn emerald. Each colour is held as light as white ink allows at 6:1 (`MESH_MAX_LUMINANCE`
+  0.12, so the frosted panel's figures keep 4.5:1 too), chroma at least 0.12 (duller reads grey-brown); dull covers get
+  the faint cast of their greys, no hue at all the brand's indigo. The colours glow as large overlapping Gaussian blobs
+  on a ground as deep as the darkest of them in the family's **coolest hue, never a red** (round 5: a brick `#812535`
+  bottom looked muddy - a red family's ground turns 60 % of the way towards violet, `groundHue()`: crimson → plum),
+  **mixed in OKLCH** - lightness and chroma averaged, the hue a weighted circular mean - so two glows meet through their
+  hues at full chroma, never through grey or brown; each pixel's chroma and lightness fitted by bisection (no contour
+  lines), a light grain on top. Deterministic: the same covers give the same colours. Needs a cover picture: without one
+  that can be read it is drawn as Light (`PuzzledCardImage::$style` says what was drawn) and the share slide does not
+  offer it.
+
+`PuzzledCardVariant`: **Story** 1080 × 1920 and **og** 1200 × 630, both JPEG.
+
+- **Story:** one layout for every style. Instagram's profile bar covers the top 250 px and its reply bar the bottom
+  340 px (`SAFE_TOP` / `SAFE_BOTTOM`): only background there; everything sits in the 1330 px band between: the name and
+  "Puzzled 2026", the covers, the identity row (a white disc with the personality icon from
+  `public/img/puzzled/personality/`, or the site's puzzle icon in coral, next to a kicker and a bold line), the three
+  numbers on a panel with the site and code under it. The covers take what the other blocks leave at the smallest gap
+  (60 px; the grid whose pieces cover most of that box AND span most of its width: `storyGrid()`). **Every cover is a
+  piece** (round 5): as many places as covers, or one more with the bottom row's first piece double-wide (5 as 3 + 2,
+  7 as 4 + 3; never flatter than 2.1:1, `wideCells()`); the column's width is shared out exactly (`gridCells()`, a
+  piece up to 1.25 × taller than wide or 1.5 × wider), and `JigsawGeometry::cellIn()` keeps the tabs' shape in a
+  non-square cell (scaled by the shorter side, centred on its edge). So 2-5 covers are one row across the column, 6
+  3 × 2, 7 4 + 3, 8 4 × 2, 9 5 + 4, no covers a 3 × 2 of tints - every grid spans the column; the gaps are equal and
+  at most 90 px. The single piece and the podium are centred. The name's last line and the title keep ≥ 20 px apart; the bold line ends 24 px inside
+  the column, the panel's figures start 40 px inside it. Under `STORY_MAX_BYTES`.
+- **og:** under `OG_MAX_BYTES`: the covers in a 470 × 534 box on the left (44 % of the width with its margin) as
+  the Story shows them - every cover (one big piece, else the grid that fills that box best: two or three in a row,
+  5 as 3 + 2) and never
+  scaled up past their source; on the right a 580 px column: the name (two lines before it shrinks, never under
+  34 px - large text on every style), "Puzzled 2026", the identity row (a 96 px disc; the kicker and a personality's
+  name one line in every locale, `OG_ONE_LINE_MIN` 34 px, a tier's line two) and the site - no text under 30 px
+  (`OG_MIN_TEXT`). Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
+- **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a card without any cover is a
+  pattern of tints - brand coral, indigo and pale ones, on Colour white, navy, indigo and soft pink (never coral on
+  coral).
+- **Tiers:** full - covers, the personality icon with "My puzzle personality" and its name, puzzles / pieces /
+  hours; short - covers, the puzzle icon, a kind line; single - the one cover as one big piece, "One puzzle, and it
+  counts"; community - "Puzzles of the year" over the three podium covers (the middle one raised; two side by side,
+  centred, the same height), "Our community in 2026", the community's totals, nothing of the player but name and
+  code. A space-grouped figure (cs, fr: "351 708") is drawn with two no-break spaces between the groups (`GROUP_GAP`,
+  ≈ 0.37 em - one space closed up in the heavy weight); the story's big figures get the same (the `figure` macro turns
+  fr's narrow U+202F into U+00A0, widened by `word-spacing`; the count-up likewise). Hours "≈N" ("~" read as a minus
+  at thumbnail size; Japanese "約N" with the label "計測時間"); under an hour
+  minutes; none at
+  all: puzzling days. A personality **without an icon file** gets the puzzle icon.
 - **Names** follow the owner's own privacy, never the viewer's: a private profile's card carries `#CODE`. Texts shrink
   to fit, a name is then shortened at a word boundary. No co-puzzler, event or anybody else's time is on a card.
 - **Fonts** (`PuzzledCardFonts`): Rubik, then a committed **Noto Sans JP subset** (`assets/fonts/NotoSansJP/`, OFL;
@@ -240,9 +294,10 @@ The apps' `share` bridge downloads the image **without the WebView's cookies** (
 `HttpURLConnection`), so the URL says whose card it is and proves the server issued it (`PuzzledCardSignature`):
 
 - `{version}` = `<owner id, 32 hex>-<card version, 16 hex>-<signature, 32 hex>`; signature = HMAC-SHA256 with the
-  kernel secret over `puzzled-card|<owner>|<year>|<variant>|<locale>|<RecapFacts::VERSION>|<card version>`, 128 bits;
-- **card version** (`PuzzledCards::versionOf()`) = a hash of everything drawn, `PuzzledCardRenderer::VERSION` and the
-  emblem file included: a new name, privacy switched, a recompute or a new drawing = a new URL;
+  kernel secret over `puzzled-card|<owner>|<year>|<variant>|<style>|<locale>|<RecapFacts::VERSION>|<card version>`,
+  128 bits; the route is `/{_locale}/puzzled/2026/card/{variant}/{style}/{version}.jpg` - a token opens only its style;
+- **card version** (`PuzzledCards::versionOf()`) = a hash of everything drawn, `PuzzledCardRenderer::VERSION`, the
+  style and the icon file included: a new name, privacy switched, a recompute or a new drawing = a new URL;
 - only the owner gets URLs: `puzzled_card_urls(owner, recap)` (`PuzzledCardTwigExtension` → `PuzzledCardUrls`) is
   null unless the owner is the signed-in viewer - never in an admin's `?as=` preview.
 
@@ -257,45 +312,80 @@ card at most an hour after its owner went private), not turned private for a sig
 
 ### The share slide
 
-`templates/puzzled/_share_buttons.html.twig` + `puzzled_share_controller.js`, never in an admin's preview:
+`templates/puzzled/slides/_share.html.twig` + `_share_buttons.html.twig` + `puzzled_share_controller.js`, never in
+an admin's preview (that keeps the tumbling pieces). Round 5: on the Dark style's navy `#232a3b` with its soft coral
+and indigo glows (`.pz-wash--glow`, like the intro) instead of the coral gradient, where white text reached 2.9:1 -
+every text, chip and button is ≥ 4.5:1 now (the primary button white with deep coral `#c8314a` text, 5.3:1; the
+secondary ones translucent white; the quiet row white). Japanese gets a font stack with bold weights (Hiragino Sans,
+Noto Sans JP, Yu Gothic …) and 700/800 for the headline and the buttons. The whole step fits a phone down to 360x740 (2026-12-09, after
+Jan saw the Close button cut off and a picker without a picture): the title, then a column that takes the rest -
 
-- **Apps** (the shell advertises the `share` bridge component): one Share button - the native share sheet gets the
+- **Preview** of the chosen Story card: the very signed JPEG the buttons share, 9:16, rounded with a soft shadow, as
+  tall as the slide allows (about 380-435 px at 390x844, 295-350 px at 360x740 - Japanese the lowest), not a link. Its alt says what
+  the card says (`puzzled.share.preview` with `PuzzledCardRenderer::describe()`: the bold line and the numbers).
+  Round 7 (no grey flash): once the default card is fetched, the other offered styles' Story cards are fetched one
+  after another (`warmOthers()`: only on the share slide, only the owner's - nobody else gets URLs - sequential,
+  aborted on disconnect; each card fetched once, a pick and the buttons share it), so a switch is an instant
+  cross-fade (the fetched file shown as an object URL). A card not here yet when tapped: the shown card stays at full
+  opacity and only the tapped chip shows a small turning ring in its swatch (after 150 ms), then the cross-fade. The
+  first card's load shimmers only after 150 ms. The box has its size before the picture is there - no layout jump. Status messages ("Image copied") are a pill over it.
+- **Card style**: radio chips in one row, a swatch and a short label each (`puzzled.share.style.*`, "My puzzles" =
+  `covers_short`; the full name is the radio's accessible name); the row is exactly as wide as the buttons and
+  scrolls sideways inside that column when a translation needs more, never past it. Every control has a ≥ 44 px
+  tall hit area (round 7): a chip's label is 44 px with a slimmer pill drawn in it, the primary button 48 px, Copy
+  image / Copy link 44 px, Watch again / Close 44 px - the preview gives up the height (≥ 295 px at 360x740 in
+  Japanese). The "My puzzles" swatch is the card's dusky wine → plum.
+  From my puzzles checked when the card has a cover picture, else Light (`PuzzledCardUrls::offered()` /
+  `defaultStyle()`). Picking one makes its signed URL the one the preview, Share, Save, Copy image and the apps'
+  `share` bridge use, and fetches it at once.
+- **One primary button**, then **Copy image + Copy link** side by side (smaller, Copy image only where the browser
+  can write images), then **Watch again + Close** as a quiet text row (Close only on the web). The primary button:
+
+- **Apps** (the shell advertises the `share` bridge component): Share - the native share sheet gets the
   signed URL; if the bridge cannot be reached, the web buttons appear - never a dead tap. `puzzled_card` is in
   `NativePathConfiguration::DOWNLOAD_ROUTES`, so a card URL is never a WebView visit.
-- **Web with file sharing** (`navigator.canShare({files})`): one Share button; the image is fetched as soon as the
-  slide shows (Safari drops the tap's user activation across a slow fetch).
-- **Otherwise:** Save image (download link), Copy image (`ClipboardItem` with a Promise, a JPEG turned into PNG),
-  Copy link - the **site's address only** (the story's URL is personal).
+- **Web with file sharing** (`navigator.canShare({files})`): Share; the image is fetched as soon as the slide shows
+  (Safari drops the tap's user activation across a slow fetch).
+- **Otherwise:** Save image (download link). Copy image is a `ClipboardItem` with a Promise (a JPEG turned into
+  PNG); Copy link copies the **site's address only** (the story's URL is personal).
 
-## Emblems
+## Personality icons
 
-Seven personality emblems ship in `public/img/puzzled/emblems/<key>.{svg,png,webp}`, drawn by `tools/puzzled-art`
-(its README: build, style rules, QA): deterministic Python → SVG → `rsvg-convert` / `cwebp`, no AI, run on a developer
-machine only; `build.py --check` proves the committed bytes.
+The nine personalities show the **approved achievement-badge icons** of the same meaning (Jan 2026-12-09: the first,
+hand-drawn emblems read as generic icon-pack art, so the year in review speaks the badges' MSP style instead).
+`tools/puzzled-art/personality_icons.py` copies `tools/badge-art/icons/svg/<icon>-msp.svg` (MSP coral colourway) to
+`public/img/puzzled/personality/<key>.{svg,png,webp}` - SVG for the story, PNG 1024 for the share cards, WebP 512.
+The files are the icon only; the story and the cards draw it on a white disc.
+
+| key | name (en) | badge icon |
+|---|---|---|
+| perfectionist | The Polisher | muscle-memory (the loop arrow) |
+| weekender | The Weekend Puzzler | weekend-puzzler (the sofa) |
+| explorer | The Explorer | brand-explorer (the brand tag) |
+| event_regular | The Event Regular | competitor (the trophy) |
+| no_peeking | The No-Peeker | unboxed (the crossed-out eye) |
+| team_player | The Team Player | team-spirit (the group) |
+| zen | The Zen Puzzler | zen-puzzler (the lotus) |
+| steady | The Metronome | steady-hands (the calendar of ticks) |
+| marathoner | The Marathoner | marathoner (the mountain) |
 
 - **One geometry source:** `JigsawGeometry` is the only place piece shapes come from (the story via
-  `puzzled_piece_path()`, `puzzled_grid_lines()`, `puzzled_cell()`; the cards; the emblems through
-  `tools/puzzled-art/geometry.json`, exported from PHP and pinned by `JigsawGeometryExportTest`). `JigsawGeometryTest`
-  proves the shape (one centred tab or blank per inner side, flat border, shared edges). Never a piece by hand or AI.
-- **Shipped:** `weekender`, `explorer`, `event_regular`, `no_peeking`, `team_player`, `zen`, `steady`.
-- **Cut at the image gate:** `perfectionist`, `marathoner` - no file in `public/` (`build.py` refuses to write a cut
-  key). `puzzled_emblem(key)` is null for them: the story shows a plain accent disc with the name, the card the piece
-  emblem.
+  `puzzled_piece_path()`, `puzzled_grid_lines()`, `puzzled_cell()`; the cards). `JigsawGeometryTest` proves the shape
+  (one centred tab or blank per inner side, flat border, shared edges). Never a piece by hand or AI.
 
 ## The image quality gate
 
-An image ships only after passing it; one that does not is cut, never shipped "almost good". The seven emblems
-passed; the outcome of the cards' last round is recorded in `docs/TODO.md`.
+An image ships only after passing it; one that does not is cut, never shipped "almost good". The personality icons
+passed the badges' own gate (`tools/badge-art/qa.py`); the cards' outcome is recorded in `docs/TODO.md`.
 
-1. **Automatic checks:** emblems `tools/puzzled-art/qa.py` (centring, sizes, palette, outline, knobs, committed
-   bytes); cards `PuzzledCardRendererTest` (sizes and file limits, empty safe zones, every glyph in a font that has
+1. **Automatic checks:** cards `PuzzledCardRendererTest` (sizes and file limits, empty safe zones, every glyph in a font that has
    it, texts inside their boxes, contrast ≥ 4.5:1 - every tier and locale, long / private / CJK names, noisy covers).
 2. **Visual check** in a browser, in the real context (the slide on a phone, the card full size and as a thumbnail).
 3. **An independent reviewer** that did not make the image scores 1-5: **clear** (readable at first sight),
    **on-style** (the MSP illustration style), **geometry** (every piece exact), **clean** (no AI tells: melted shapes,
    extra knobs, garbled letters), **kind** (not offensive in any locale), **legible** (where there is text). Pass =
    every score ≥ 4; any score ≤ 2 is a hard fail.
-4. A few fix rounds, then the image is cut (an emblem → plain disc, a card variant → a simpler layout or none).
+4. A few fix rounds, then the image is cut (a card variant → a simpler layout or none).
 
 ## Entry points and the announcement modal
 
@@ -348,5 +438,4 @@ stale; a failing player is logged and skipped, the run then fails. **Not schedul
   `public_page_enabled*` columns exist.
 - The share variants Collectible card, Receipt and Colour poster.
 - Sound in the story.
-- An AI finishing pass on the emblems.
 - Slides for the stored but unshown facts (theme stickers, brands, first tries).

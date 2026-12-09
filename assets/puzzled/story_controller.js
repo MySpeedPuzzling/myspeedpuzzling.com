@@ -270,6 +270,11 @@ export default class extends Controller {
 
         const onControl = event.target instanceof Element && event.target.closest('button, a, input, textarea, select');
 
+        // A radio group (the share step's card styles) moves its choice with the arrow keys - not the story
+        if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && event.target instanceof Element && event.target.closest('input[type=radio], [role=radiogroup]')) {
+            return;
+        }
+
         if (event.key === 'ArrowRight') {
             event.preventDefault();
             this.next();
@@ -352,7 +357,9 @@ export default class extends Controller {
 
     countUp(element) {
         const to = Number(element.dataset.count);
-        const format = new Intl.NumberFormat(document.documentElement.lang || undefined);
+        const intl = new Intl.NumberFormat(document.documentElement.lang || undefined);
+        // The figure macro's grouping: a narrow or thin space (fr) becomes a no-break space, widened by the CSS
+        const format = { format: (value) => intl.format(value).replace(/[\u202F\u2009]/g, '\u00A0') };
 
         if (this.reduce || !Number.isFinite(to)) {
             return;

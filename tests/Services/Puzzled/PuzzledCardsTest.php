@@ -11,12 +11,13 @@ use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCards;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardSignature;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Value\PuzzledCardStyle;
 use SpeedPuzzling\Web\Value\PuzzledCardVariant;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * A card's version is everything it draws (a new name = a new URL, never the old bytes under it), its name follows
- * the owner's own privacy, and only a URL this server signed - for exactly that year, variant and language - opens.
+ * the owner's own privacy, and only a URL this server signed - for exactly that year, variant, style and language - opens.
  */
 final class PuzzledCardsTest extends KernelTestCase
 {
@@ -33,18 +34,22 @@ final class PuzzledCardsTest extends KernelTestCase
     {
         $cards = self::getContainer()->get(PuzzledCards::class);
         $facts = $this->facts(PlayerFixture::PLAYER_REGULAR);
-        $version = $cards->versionOf($facts, PuzzledCardVariant::Story, 'en');
+        $version = $cards->versionOf($facts, PuzzledCardVariant::Story, PuzzledCardStyle::Covers, 'en');
 
         self::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $version);
-        self::assertSame($version, $cards->versionOf($facts, PuzzledCardVariant::Story, 'en'));
-        self::assertNotSame($version, $cards->versionOf($facts, PuzzledCardVariant::Og, 'en'));
-        self::assertNotSame($version, $cards->versionOf($facts, PuzzledCardVariant::Story, 'cs'));
+        self::assertSame($version, $cards->versionOf($facts, PuzzledCardVariant::Story, PuzzledCardStyle::Covers, 'en'));
+        self::assertNotSame($version, $cards->versionOf($facts, PuzzledCardVariant::Og, PuzzledCardStyle::Covers, 'en'));
+        self::assertNotSame($version, $cards->versionOf($facts, PuzzledCardVariant::Story, PuzzledCardStyle::Covers, 'cs'));
+
+        // Every style is its own card
+        $versions = array_map(static fn (PuzzledCardStyle $style): string => $cards->versionOf($facts, PuzzledCardVariant::Story, $style, 'en'), PuzzledCardStyle::cases());
+        self::assertCount(count(PuzzledCardStyle::cases()), array_unique($versions));
 
         $renamed = new PuzzledCardFacts($facts->playerId, $facts->year, $facts->tier, 'Another Name', $facts->code, $facts->personality, $facts->solves, $facts->pieces, $facts->seconds, $facts->activeDays, $facts->covers, $facts->colours, $facts->communityPuzzlers, $facts->communitySolves, $facts->communityPieces);
-        self::assertNotSame($version, $cards->versionOf($renamed, PuzzledCardVariant::Story, 'en'));
+        self::assertNotSame($version, $cards->versionOf($renamed, PuzzledCardVariant::Story, PuzzledCardStyle::Covers, 'en'));
 
         $morePieces = new PuzzledCardFacts($facts->playerId, $facts->year, $facts->tier, $facts->name, $facts->code, $facts->personality, $facts->solves, $facts->pieces + 1, $facts->seconds, $facts->activeDays, $facts->covers, $facts->colours, $facts->communityPuzzlers, $facts->communitySolves, $facts->communityPieces);
-        self::assertNotSame($version, $cards->versionOf($morePieces, PuzzledCardVariant::Story, 'en'));
+        self::assertNotSame($version, $cards->versionOf($morePieces, PuzzledCardVariant::Story, PuzzledCardStyle::Covers, 'en'));
     }
 
     public function testTheFormatIsKnownBeforeDrawing(): void
@@ -61,24 +66,28 @@ final class PuzzledCardsTest extends KernelTestCase
     public function testOnlyAnUntouchedSignatureOpens(): void
     {
         $signature = new PuzzledCardSignature('a-kernel-secret');
-        $token = $signature->token(PlayerFixture::PLAYER_ADMIN, 2026, PuzzledCardVariant::Story, 'en', '0123456789abcdef');
+        $token = $signature->token(PlayerFixture::PLAYER_ADMIN, 2026, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'en', '0123456789abcdef');
 
         self::assertMatchesRegularExpression('/^' . PuzzledCardSignature::PATTERN . '$/', $token);
         self::assertSame(
             ['playerId' => PlayerFixture::PLAYER_ADMIN, 'cardVersion' => '0123456789abcdef'],
-            $signature->verify($token, 2026, PuzzledCardVariant::Story, 'en'),
+            $signature->verify($token, 2026, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'en'),
         );
 
-        self::assertNull($signature->verify($token, 2027, PuzzledCardVariant::Story, 'en'));
-        self::assertNull($signature->verify($token, 2026, PuzzledCardVariant::Og, 'en'));
-        self::assertNull($signature->verify($token, 2026, PuzzledCardVariant::Story, 'cs'));
-        self::assertNull((new PuzzledCardSignature('another-secret'))->verify($token, 2026, PuzzledCardVariant::Story, 'en'));
+        self::assertNull($signature->verify($token, 2027, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'en'));
+        self::assertNull($signature->verify($token, 2026, PuzzledCardVariant::Og, PuzzledCardStyle::Dark, 'en'));
+        self::assertNull($signature->verify($token, 2026, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'cs'));
+        // The style is signed: the Dark card's token opens no other style
+        foreach ([PuzzledCardStyle::Light, PuzzledCardStyle::Colour, PuzzledCardStyle::Covers] as $other) {
+            self::assertNull($signature->verify($token, 2026, PuzzledCardVariant::Story, $other, 'en'));
+        }
+        self::assertNull((new PuzzledCardSignature('another-secret'))->verify($token, 2026, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'en'));
 
         // Another owner or another card version under the same signature
         $otherOwner = str_replace(str_replace('-', '', PlayerFixture::PLAYER_ADMIN), str_replace('-', '', PlayerFixture::PLAYER_REGULAR), $token);
-        self::assertNull($signature->verify($otherOwner, 2026, PuzzledCardVariant::Story, 'en'));
-        self::assertNull($signature->verify(str_replace('0123456789abcdef', 'fedcba9876543210', $token), 2026, PuzzledCardVariant::Story, 'en'));
-        self::assertNull($signature->verify('nonsense', 2026, PuzzledCardVariant::Story, 'en'));
+        self::assertNull($signature->verify($otherOwner, 2026, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'en'));
+        self::assertNull($signature->verify(str_replace('0123456789abcdef', 'fedcba9876543210', $token), 2026, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'en'));
+        self::assertNull($signature->verify('nonsense', 2026, PuzzledCardVariant::Story, PuzzledCardStyle::Dark, 'en'));
     }
 
     private function facts(string $playerId): PuzzledCardFacts

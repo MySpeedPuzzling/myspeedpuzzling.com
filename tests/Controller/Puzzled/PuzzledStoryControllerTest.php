@@ -197,7 +197,7 @@ final class PuzzledStoryControllerTest extends WebTestCase
         $share = $crawler->filter('[data-testid="puzzled-share"]');
         self::assertCount(1, $share);
         // The viewer's own signed Story card - the apps' share bridge downloads it without cookies
-        self::assertMatchesRegularExpression('~^https?://[^/]+/en/puzzled/2026/card/story/[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{32}\.(png|jpg)$~', (string) $share->attr('data-puzzled-share-image-url-value'));
+        self::assertMatchesRegularExpression('~^https?://[^/]+/en/puzzled/2026/card/story/(light|dark|colour|covers)/[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{32}\.(png|jpg)$~', (string) $share->attr('data-puzzled-share-image-url-value'));
         self::assertCount(1, $crawler->filter('.pz-qr svg'));
         self::assertSame('share', self::slides($crawler)[count(self::slides($crawler)) - 1]);
         // No white flash: the background is there before any stylesheet

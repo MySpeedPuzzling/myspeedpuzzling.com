@@ -277,7 +277,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->bind('$puzzled2026', '%puzzled2026%')
         ->bind('$puzzled2026Announcement', '%puzzled2026Announcement%')
         // Puzzled 2026 share cards (PuzzledCardRenderer): the personality emblems, drawn from public/ like the web uses them
-        ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/emblems')
+        ->bind('$puzzledEmblemDirectory', '%kernel.project_dir%/public/img/puzzled/personality')
         ->bind('$resultReviewEmailsPerRun', '%result_review_emails_per_run%')
         ->bind('$resultReviewEmailsPerDay', '%result_review_emails_per_day%')
         ->bind('$resultReviewEmailSpacingSeconds', '%result_review_email_spacing_seconds%')

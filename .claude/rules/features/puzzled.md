@@ -113,9 +113,11 @@ the doc and this file when behaviour changes.
 - Payload keys: doc "Payload keys". `themes`, `brands`, `distinctPuzzles`, `firstTries` are stored but not shown
   (`brands` only as the explorer's reason, from `habitCounts`).
 - **The colour slide** (doc "The colour slide"): `colours.puzzles` = every distinct puzzle with a non-secret picture
-  `{puzzleId, hex?}` (mean colour of its analysis); `GetYearRecap` drops a puzzle or picture secret by now entirely;
-  no known chip → no slide. `PuzzledMosaicRenderer` packs the tiles into one `JigsawGeometry` piece (exact count, no
-  repeats), `MosaicOrder` sorts (hue across, light to dark down a column, ≤ 600 sampled evenly); chips show
+  `{puzzleId, hex?}` (dominant colour of its analysis); `GetYearRecap` drops a puzzle or picture secret by now
+  entirely; no known chip → no slide. `PuzzledMosaicRenderer`: a square grid on the body's edges clipped by one
+  `JigsawGeometry` piece (one cover per cell, never repeated; leftovers/slivers = shaded neighbour colour);
+  `MosaicOrder` sorts by dominant colour (hue across, light to dark down a column, ≤ 600 sampled evenly); covers via
+  `puzzled_mosaic.http_client` (16 at once), the dev proxy's "?" placeholder = no cover; chips show
   `RecapColourChip::SWATCHES`, never a covers' colour. **Bump `PuzzledMosaicRenderer::VERSION`** when its drawing
   changes.
 

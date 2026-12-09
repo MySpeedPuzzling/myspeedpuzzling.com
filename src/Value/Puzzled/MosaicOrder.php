@@ -7,11 +7,11 @@ namespace SpeedPuzzling\Web\Value\Puzzled;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledCardBackdrop;
 
 /**
- * The order of the colour slide's mosaic (docs/features/puzzled-2026.md "Colours"): a year's covers sorted by their
- * mean colour (mean()) so they read as a rainbow - the colourful ones by hue on the OKLCH circle (reds, oranges, yellows,
- * greens, teals, blues, purples, pinks; a brown is a dull orange and sits with them), then the greys from white to
- * black, then covers whose colour is not known. Pure and deterministic: the same covers give the same order. Applied when the mosaic is drawn, so the
- * order can be tuned without recomputing any recap.
+ * The order of the colour slide's mosaic (docs/features/puzzled-2026.md "The colour slide"): a year's covers sorted by
+ * their dominant colour (dominant()) so they read as a rainbow - the colourful ones by hue on the OKLCH circle (reds,
+ * oranges, a beige band, yellows, greens, teals, blues, purples, pinks; a brown is a dark orange and sits with them),
+ * then the greys from white to black, then covers whose colour is not known. Pure and deterministic: the same covers
+ * give the same order. Applied when the mosaic is drawn, so the order can be tuned without recomputing any recap.
  */
 final class MosaicOrder
 {
@@ -21,8 +21,20 @@ final class MosaicOrder
     /** Where the rainbow starts on the OKLCH hue circle: true reds sit at ≈ 20-40°, crimson and magenta at the end */
     private const float HUE_START = 10.0;
 
-    /** Below this chroma a mean colour is a grey (a mean is duller than the analyzer's palette colours, its line 0.035) */
+    /** Below this chroma a cover's colour is a grey (the analyzer's own line is 0.035) */
     private const float GREY_CHROMA = 0.04;
+
+    /** A colour from this chroma on counts as saturated when the dominant colour is picked */
+    private const float SATURATED_CHROMA = 0.05;
+
+    /** Chroma from which a colour counts fully (a duller one counts less, so a vivid accent beats a muddy mass) */
+    private const float VIVID_CHROMA = 0.12;
+
+    /** Below this share of saturated colour a cover is a grey: its mean */
+    private const float MIN_SATURATED_SHARE = 0.1;
+
+    /** The hue buckets of dominant() (30° each) */
+    private const int HUE_BUCKETS = 12;
 
     private const int GROUP_COLOUR = 0;
     private const int GROUP_GREY = 1;
@@ -92,9 +104,80 @@ final class MosaicOrder
     }
 
     /**
-     * The colour a cover is sorted by: its mean colour - what a small tile looks like from arm's length, so neighbours
-     * in the mosaic blend into a gradient (a busy picture's largest colour said little about how its tile looks).
+     * The colour a cover is sorted by: its dominant colour - the most prominent saturated hue, what the eye names the
+     * cover by ("the red one"), so the mosaic's columns read as clean bands (a busy picture's mean is a muddy brown).
+     * The saturated colours are put into 30° hue buckets, each colour weighing its share × how vivid it is; the best
+     * bucket (smoothed with its two neighbours, so a hue at a bucket's edge is not split) gives the mean of its colours
+     * (the neighbours' at a quarter). A cover with less than MIN_SATURATED_SHARE saturated colour is a grey - its mean.
      * From the `colors` analysis' palette (each colour by its share), or from a cover's pixels when not analysed.
+     *
+     * @param list<array{string, float}> $colours `#rrggbb` and its weight
+     */
+    public static function dominant(array $colours): null|string
+    {
+        $buckets = array_fill(0, self::HUE_BUCKETS, 0.0);
+        $members = array_fill(0, self::HUE_BUCKETS, []);
+        $total = 0.0;
+        $saturated = 0.0;
+
+        foreach ($colours as [$hex, $weight]) {
+            if ($weight <= 0 || preg_match('/^#[0-9a-f]{6}$/i', $hex) !== 1) {
+                continue;
+            }
+
+            $total += $weight;
+            [, $chroma, $hue] = self::oklch($hex);
+
+            if ($chroma < self::SATURATED_CHROMA) {
+                continue;
+            }
+
+            $saturated += $weight;
+            $bucket = max(0, min(self::HUE_BUCKETS - 1, (int) floor(fmod($hue + 360, 360) / (360 / self::HUE_BUCKETS))));
+            $buckets[$bucket] += $weight * min(1.0, $chroma / self::VIVID_CHROMA);
+            $members[$bucket][] = [$hex, $weight];
+        }
+
+        if ($total <= 0) {
+            return null;
+        }
+
+        if ($saturated / $total < self::MIN_SATURATED_SHARE) {
+            return self::mean($colours);
+        }
+
+        $best = 0;
+        $bestScore = -1.0;
+
+        foreach ($buckets as $bucket => $score) {
+            [$previous, $next] = self::neighbours($bucket);
+            $smoothed = $score + 0.5 * ($buckets[$previous] + $buckets[$next]);
+
+            if ($score > 0 && $smoothed > $bestScore) {
+                $best = $bucket;
+                $bestScore = $smoothed;
+            }
+        }
+
+        [$previous, $next] = self::neighbours($best);
+
+        return self::mean([
+            ...$members[$best],
+            ...array_map(static fn (array $member): array => [$member[0], $member[1] / 4], [...$members[$previous], ...$members[$next]]),
+        ]);
+    }
+
+    /**
+     * @param int<0, 11> $bucket
+     * @return array{int<0, 11>, int<0, 11>}
+     */
+    private static function neighbours(int $bucket): array
+    {
+        return [$bucket === 0 ? self::HUE_BUCKETS - 1 : $bucket - 1, $bucket === self::HUE_BUCKETS - 1 ? 0 : $bucket + 1];
+    }
+
+    /**
+     * The mean colour, weighted, in linear light - a grey cover's colour (dominant())
      *
      * @param list<array{string, float}> $colours `#rrggbb` and its weight
      */

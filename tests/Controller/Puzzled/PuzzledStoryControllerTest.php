@@ -185,10 +185,12 @@ final class PuzzledStoryControllerTest extends WebTestCase
         $playerId = YearRecapSeeding::player($this->database, 'storycovers');
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2026-01-10 10:00:00');
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2026-02-11 10:00:00');
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-03-12 10:00:00');
         YearRecapSeeding::colours($this->database, PuzzleFixture::PUZZLE_500_01, [['hex' => '#3366cc', 'share' => 0.5, 'family' => 'blue']], ['blue' => 0.5]);
         YearRecapSeeding::colours($this->database, PuzzleFixture::PUZZLE_500_02, [['hex' => '#d9a520', 'share' => 0.6, 'family' => 'yellow']], ['yellow' => 0.6]);
         $this->database->executeStatement("UPDATE puzzle SET image = 'puzzles/storycovers-blue.jpg' WHERE id = :id", ['id' => PuzzleFixture::PUZZLE_500_01]);
         $this->database->executeStatement('UPDATE puzzle SET image = :image WHERE id = :id', ['image' => 'puzzles/' . PuzzledMosaicHttpMock::MISSING . '.jpg', 'id' => PuzzleFixture::PUZZLE_500_02]);
+        $this->database->executeStatement('UPDATE puzzle SET image = :image WHERE id = :id', ['image' => 'puzzles/' . PuzzledMosaicHttpMock::PLACEHOLDER . '.jpg', 'id' => PuzzleFixture::PUZZLE_1000_01]);
 
         $url = (string) $this->adminPreviewOf('storycovers')->filter('[data-testid="puzzled-mosaic"] img')->attr('src');
         self::assertNotSame('', $url);
@@ -200,15 +202,16 @@ final class PuzzledStoryControllerTest extends WebTestCase
 
         $urls = PuzzledMosaicHttpMock::urls();
         sort($urls);
-        self::assertCount(2, $urls);
+        self::assertCount(3, $urls);
         self::assertStringEndsWith('/preset:puzzle_large/plain/puzzles/' . PuzzledMosaicHttpMock::MISSING . '.jpg', $urls[0]);
-        self::assertStringEndsWith('/preset:puzzle_large/plain/puzzles/storycovers-blue.jpg', $urls[1]);
+        self::assertStringEndsWith('/preset:puzzle_large/plain/puzzles/' . PuzzledMosaicHttpMock::PLACEHOLDER . '.jpg', $urls[1]);
+        self::assertStringEndsWith('/preset:puzzle_large/plain/puzzles/storycovers-blue.jpg', $urls[2]);
 
-        // Not kept with a cover missing: the next view fetches again
+        // Not kept with a cover missing (the 404 and the dev proxy's "?" picture): the next view fetches again
         PuzzledMosaicHttpMock::reset();
         $this->browser->request('GET', $url);
         self::assertResponseIsSuccessful();
-        self::assertCount(2, PuzzledMosaicHttpMock::urls());
+        self::assertCount(3, PuzzledMosaicHttpMock::urls());
     }
 
     /**

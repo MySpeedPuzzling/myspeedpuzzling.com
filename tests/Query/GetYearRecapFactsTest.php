@@ -324,8 +324,8 @@ final class GetYearRecapFactsTest extends KernelTestCase
 
         // Distinct puzzles in the order first solved; the hex is the palette's mean (by share, in linear light)
         self::assertSame([
-            ['puzzleId' => PuzzleFixture::PUZZLE_500_01, 'hex' => MosaicOrder::mean([['#f0f0f0', 0.5], ['#2255aa', 0.3], ['#aa2222', 0.2]])],
-            ['puzzleId' => PuzzleFixture::PUZZLE_500_02, 'hex' => MosaicOrder::mean([['#cc3311', 0.6], ['#111111', 0.4]])],
+            ['puzzleId' => PuzzleFixture::PUZZLE_500_01, 'hex' => MosaicOrder::dominant([['#f0f0f0', 0.5], ['#2255aa', 0.3], ['#aa2222', 0.2]])],
+            ['puzzleId' => PuzzleFixture::PUZZLE_500_02, 'hex' => MosaicOrder::dominant([['#cc3311', 0.6], ['#111111', 0.4]])],
             ['puzzleId' => PuzzleFixture::PUZZLE_1000_01],
         ], YearRecapSeeding::at($colours, 'puzzles'));
         self::assertStringNotContainsString(PuzzleFixture::PUZZLE_1000_02, (string) json_encode($colours));

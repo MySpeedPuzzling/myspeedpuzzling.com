@@ -47,6 +47,18 @@ final class MosaicOrderTest extends TestCase
         self::assertNull(MosaicOrder::mean([['#ff0000', 0.0]]));
     }
 
+    public function testTheDominantColourIsTheMostProminentSaturatedHue(): void
+    {
+        // A cover mostly white with a red third is a red one, not a pink-grey mean
+        self::assertSame('#cc2222', MosaicOrder::dominant([['#f4f4f4', 0.6], ['#cc2222', 0.3], ['#222222', 0.1]]));
+        // Two blues in one hue bucket are their mean, the small orange accent loses
+        $blue = MosaicOrder::dominant([['#2255cc', 0.4], ['#3366dd', 0.4], ['#ff8800', 0.2]]);
+        self::assertSame(MosaicOrder::mean([['#2255cc', 0.4], ['#3366dd', 0.4]]), $blue);
+        // Hardly any colour: a grey cover, its mean
+        self::assertSame(MosaicOrder::mean([['#f0f0f0', 0.95], ['#ff0000', 0.05]]), MosaicOrder::dominant([['#f0f0f0', 0.95], ['#ff0000', 0.05]]));
+        self::assertNull(MosaicOrder::dominant([]));
+    }
+
     public function testLightness(): void
     {
         self::assertGreaterThan(MosaicOrder::lightness('#333333'), MosaicOrder::lightness('#f2f2f2'));

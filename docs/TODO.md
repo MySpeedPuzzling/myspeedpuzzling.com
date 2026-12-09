@@ -52,8 +52,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The colour mosaic as a share image - a 5th style "Mosaic" on the share step (Story 1080×1920 with the year and the
   name around `PuzzledMosaicRenderer`'s piece; needs the style, its chip label in 6 locales, an og layout) - Jan's
   extension of 2026-12-09, left out of the slide's PR
-- [ ] The colour mosaic's first drawing of a busy year (600 covers) takes ~10 s on the dev machine - check it on lily;
-  if slow, draw it in the background when the recap is computed
+- [ ] The colour mosaic's first drawing of a busy year (600 covers) is ~3 s in dev (fetch 1.7 s cold + drawing 1.2 s) -
+  check it on lily; if slow, draw it in the background when the recap is computed (the slide's striped fallback until
+  then)
 - [ ] Personality names in cs/de/es/fr are generic masculine (like the site's badge names) - decide whether to use
   gender-neutral wording instead
 - [ ] A year without a solve has no story since 2026-12-09 (`PuzzledStoryAvailability`): the community tier

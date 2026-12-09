@@ -529,6 +529,15 @@ return static function (ContainerConfigurator $configurator): void {
             service('logger'),
         ]);
 
+    // The Puzzled colour mosaic fetches a year's covers (up to 600) from the internal image proxy at once: a client of its
+    // own, because the framework's keeps 6 connections per host (600 covers = 100 rounds); bounded per cover
+    $services->set('puzzled_mosaic.http_client', HttpClientInterface::class)
+        ->factory([HttpClient::class, 'create'])
+        ->args([['timeout' => 10, 'max_duration' => 20], \SpeedPuzzling\Web\Services\Puzzled\PuzzledMosaic::CONCURRENT]);
+
+    $services->set(\SpeedPuzzling\Web\Services\Puzzled\PuzzledMosaic::class)
+        ->arg('$httpClient', service('puzzled_mosaic.http_client'));
+
     $services->set('mailer.transport_factory.amazon', SesTransportFactory::class)
         ->args([service('event_dispatcher'), service('ses.http_client'), service('logger')])
         ->tag('mailer.transport_factory');

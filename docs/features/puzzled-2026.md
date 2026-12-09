@@ -102,7 +102,7 @@ fact without data is left out, never stored empty.
 | `biggest` | `{puzzleId, pieces}` |
 | `coPuzzlers` | up to 10 `{playerId, solves}` (raw ids; the read model shows 5) |
 | `events` | `{competitionId, date, precision, solves}` - editions and one-time events with a result |
-| `colours` | `{puzzles, families, chips}` - `puzzles`: every distinct puzzle of the year whose picture is not secret, in the order first solved, up to 1,200 (taken evenly), each `{puzzleId, hex?}` - `hex` = the mean colour of its `colors` analysis' palette, missing when not analysed; `families`: each family's share of the analysed solves; `chips`: the 3 families that are the largest real colour (not grey, black or white) of the most solves (since `RecapFacts::VERSION` 4; before it a `stripes` list per solve) |
+| `colours` | `{puzzles, families, chips}` - `puzzles`: every distinct puzzle of the year whose picture is not secret, in the order first solved, up to 1,200 (taken evenly), each `{puzzleId, hex?}` - `hex` = the dominant colour of its `colors` analysis' palette (`MosaicOrder::dominant()`), missing when not analysed; `families`: each family's share of the analysed solves; `chips`: the 3 families that are the largest real colour (not grey, black or white) of the most solves (since `RecapFacts::VERSION` 4; before it a `stripes` list per solve) |
 | `themes` | up to 6 `{tag, puzzles}` (`puzzle_tag`, never uncertain) |
 | `speed` | `{pieces, puzzleId, seconds, date, precision, previousBest, isNewBest}` |
 | `streak` | `{days, from, to}` - left out when the player opted out of streaks |
@@ -217,23 +217,33 @@ server, then the chips, then the caption "Every puzzle of your year, sorted by c
   `#a0643c`) with the family's share - never the covers' averaged colour (an "orange" looked beige). The slide's two
   background glows (`looks.colours`) are the first two chips' swatches. The stored chip `hex` is drawn nowhere (it is
   part of the share card's version hash only, so the cards' drawing is unchanged).
-- **The picture** (`PuzzledMosaicRenderer`, Imagick, a transparent WebP 1200 × 1200): the piece is
-  `JigsawGeometry::piece([1, 1, -1, -1])` (tabs top and right, like the prototype's `#pc`), as large as fits; the tiles
-  are a grid anchored at the body's corner whose tile width and height (proportions 0.85-1.15) are searched so the
-  cells at least 30 % inside the piece are **exactly the count** (a summed-area table of the piece's mask) - a few
-  puzzles are big tiles, hundreds small ones, no cover repeated; when no size hits it exactly, the cells least inside
-  stay empty. Tiles are cut along the piece's curve, thin dark gaps (`GROUND`) between them, rounded corners from 24 px.
-- **The order** (`MosaicOrder`): by each cover's mean colour (the analysis palette's mean in linear light, or the
-  cover's own pixels when not analysed) - colourful ones by OKLCH hue from red (`HUE_START` 10°) through orange,
-  yellow, green, teal, blue, purple to pink, then greys (chroma below `GREY_CHROMA` 0.04 - a busy cover's muddy mean
-  has no real hue) light to dark, then unknown. The column-by-column fill
-  (`assign()`): each column takes the next tiles of the hue order, the lightest on top - the rainbow runs left to right,
-  light to dark runs down. A year above `MosaicOrder::MAX_TILES` (600) is sampled evenly over that order.
+- **The picture** (`PuzzledMosaicRenderer`, Imagick, a transparent WebP 1200 × 1200; after Jan's reference - an
+  Instagram post of hundreds of cover thumbnails in one piece, 2026-12-09): a grid of square tiles clipped by the
+  smooth outline of `JigsawGeometry::piece([1, 1, -1, -1])` (tabs top and right, like the prototype's `#pc`), a faint
+  light edge along it. The grid's lines fall on the body's four straight edges (the body is a whole number of columns
+  and rows, cells within 15 % of square - up to 2:1 for 12 covers or fewer); `layout()` picks the columns × rows whose
+  cells at least 20 % inside the piece (`INSIDE`, a summed-area table of the piece's mask) hold every cover with the
+  least flat area left. The cells least inside that are left over and the slivers the outline cuts into are flat tiles
+  of their nearest neighbour's colour, leaning 35 % to the ground (`EDGE_SHADE`) - the piece's rim, never a hole. Square
+  corners, gaps of 6 % of a tile (1-3 px, `GROUND` showing through). A few puzzles are big tiles, hundreds small ones,
+  no cover ever repeated.
+- **The order** (`MosaicOrder`): by each cover's **dominant** colour (`dominant()`: the saturated colours in 30° hue
+  buckets weighted by share × vividness, the best bucket smoothed with its neighbours gives the mean of its colours; a
+  cover with under 10 % saturated colour is a grey, its mean) - from the stored `colors` analysis' palette, or from the
+  cover's own pixels (12 × 12) when not analysed. Colourful ones by OKLCH hue from red (`HUE_START` 10°) through
+  orange, the beige band, yellow, green, teal, blue, purple to pink, then greys (chroma below `GREY_CHROMA` 0.04) light
+  to dark, then unknown. The column-by-column fill (`assign()`): each column takes the next tiles of the hue order, the
+  lightest on top - the rainbow runs left to right, light to dark runs down. A year above `MosaicOrder::MAX_TILES`
+  (600) is sampled evenly over that order.
 - **Covers**: the internal image proxy's renditions (`puzzle_small`, `puzzle_medium` above 200 px tiles,
-  `puzzle_large` above 400), 24 at a time (`PuzzledMosaic`) - a year of 600 is a few seconds once; any colourspace
-  (a HEIC rendition's YCbCr, a print file's CMYK) is turned into sRGB; one that cannot be fetched or decoded is a tile
-  of its colour. Kept by `CardCache` (`cards/puzzled/<playerId>/<version>.webp`, 48 h) - but not a drawing with a
-  cover missing (the next view asks again); a chunk where every cover failed stops the fetching (the proxy is down).
+  `puzzle_large` above 400), all asked at once through a client of its own (`puzzled_mosaic.http_client`, 16
+  connections - the framework's keeps 6 per host) and read as they arrive; when the first 16 all failed the proxy is
+  down and the rest is cancelled. Not a cover (a tile of its colour): an error, a body that is no image or under 100
+  bytes, the dev proxy's "?" placeholder (`X-Cache-Status: PLACEHOLDER`; production's proxy answers 404). Any
+  colourspace (a HEIC rendition's YCbCr, a print file's CMYK) is turned into sRGB; a cover is its middle square, box
+  scaled. Measured in dev with 600 real covers: fetch 1.7 s cold / 0.1 s cached + drawing 1.1-1.2 s - drawn in the
+  request, kept by `CardCache` (`cards/puzzled/<playerId>/<version>.webp`, 48 h), but not a drawing with a cover
+  missing (the next view asks again).
 - **URL** `puzzled_mosaic` with the owner and the mosaic version (`PuzzledMosaic::versionOf()`: a hash of the
   renderer's version, `RecapFacts::VERSION` and the drawn tiles as resolved at read time). The controller asks
   `isMosaicServedTo()` first, rebuilds the tiles and compares the version: a puzzle or picture gone secret since makes

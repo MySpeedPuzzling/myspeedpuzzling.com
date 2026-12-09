@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Value\CardKind;
 use SpeedPuzzling\Web\Value\Puzzled\MosaicOrder;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * The colour slide's mosaic of a player's year (PuzzledMosaicRenderer), kept like the share cards (CardCache, kind
@@ -23,14 +24,20 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * renderer's version - so a URL's bytes never change.
  *
  * The covers are the internal image proxy's small renditions (the same thumbnails the site shows, usually cached),
- * fetched CONCURRENT at a time - a year of several hundred puzzles is a few seconds once, never hundreds of originals
- * from storage. One that cannot be fetched is a tile of its colour, never a failed mosaic.
+ * all asked at once and read as they arrive - the client (`puzzled_mosaic.http_client`) keeps CONCURRENT connections
+ * to the proxy - so a year of several hundred puzzles is a second or two, never hundreds of originals from storage.
+ * One that cannot be fetched - an error, not a picture, the dev proxy's "?" placeholder - is a tile of its colour,
+ * never a failed mosaic, and such a mosaic is not kept (the next view asks again).
  */
 readonly final class PuzzledMosaic
 {
     public const string EXTENSION = 'webp';
 
-    private const int CONCURRENT = 24;
+    /** Connections to the image proxy at once (the client's per-host limit) */
+    public const int CONCURRENT = 16;
+
+    /** A body smaller than this is no cover */
+    private const int MIN_BYTES = 100;
 
     public function __construct(
         private PuzzledMosaicRenderer $renderer,
@@ -85,7 +92,8 @@ readonly final class PuzzledMosaic
         }
 
         $tiles = self::tilesOf($colours);
-        $preset = self::presetFor($this->renderer->layout(count($tiles)));
+        $layout = $this->renderer->layout(count($tiles));
+        $preset = self::presetFor(max($layout['width'], $layout['height']));
         [$bytes, $failed] = $this->covers(array_map(static fn (RecapColourTile $tile): null|string => $tile->image, $tiles), $preset, $playerId);
 
         $image = $this->renderer->draw(array_map(
@@ -104,13 +112,9 @@ readonly final class PuzzledMosaic
 
     /**
      * The smallest rendition that is still sharp at the tile's size
-     *
-     * @param array{tileWidth: float, tileHeight: float, cells: list<array{x: float, y: float, column: int}>} $layout
      */
-    private static function presetFor(array $layout): string
+    private static function presetFor(float $side): string
     {
-        $side = max($layout['tileWidth'], $layout['tileHeight']);
-
         return match (true) {
             $side <= 200 => 'puzzle_small',
             $side <= 400 => 'puzzle_medium',
@@ -119,8 +123,9 @@ readonly final class PuzzledMosaic
     }
 
     /**
-     * The covers' bytes and how many could not be fetched. A chunk where every cover failed stops the rest (the proxy
-     * is down - one timeout, not one per chunk).
+     * The covers' bytes and how many could not be fetched. Every request is made first and the answers are read as
+     * they arrive (the client runs them CONCURRENT at a time); when the first CONCURRENT answers all failed, the proxy
+     * is down and the rest is cancelled (one timeout, not one per cover).
      *
      * @param list<null|string> $paths
      * @return array{list<null|string>, int}
@@ -128,43 +133,67 @@ readonly final class PuzzledMosaic
     private function covers(array $paths, string $preset, string $playerId): array
     {
         $covers = array_fill(0, count($paths), null);
+        $responses = [];
+
+        foreach ($paths as $index => $path) {
+            if ($path !== null) {
+                $responses[] = $this->httpClient->request('GET', sprintf('%s/preset:%s/plain/%s', rtrim($this->nginxProxyInternalUrl, '/'), $preset, ltrim($path, '/')), [
+                    'headers' => ['Accept' => 'image/webp,image/jpeg'],
+                    'user_data' => $index,
+                ]);
+            }
+        }
+
+        $answered = 0;
         $failed = 0;
+        $done = [];
 
-        foreach (array_chunk($paths, self::CONCURRENT, true) as $chunk) {
-            $responses = [];
+        try {
+            foreach ($this->httpClient->stream($responses, 20) as $response => $chunk) {
+                $index = $response->getInfo('user_data');
+                assert(is_int($index));
 
-            foreach ($chunk as $index => $path) {
-                if ($path === null) {
+                if (isset($done[$index])) {
                     continue;
                 }
 
-                $responses[$index] = $this->httpClient->request('GET', sprintf('%s/preset:%s/plain/%s', rtrim($this->nginxProxyInternalUrl, '/'), $preset, ltrim($path, '/')), [
-                    'headers' => ['Accept' => 'image/webp,image/jpeg'],
-                    'timeout' => 10,
-                    'max_duration' => 20,
-                ]);
-            }
+                $cover = null;
 
-            $chunkFailed = 0;
-
-            foreach ($responses as $index => $response) {
                 try {
-                    $covers[$index] = $response->getStatusCode() === 200 ? $response->getContent(false) : null;
+                    if ($chunk->isTimeout()) {
+                        $response->cancel();
+                    } elseif ($chunk->isFirst() && self::isCover($response) === false) {
+                        $response->cancel();
+                    } elseif ($chunk->isLast()) {
+                        $bytes = $response->getContent(false);
+                        $cover = strlen($bytes) >= self::MIN_BYTES ? $bytes : null;
+                    } else {
+                        continue;
+                    }
                 } catch (ExceptionInterface) {
-                    $covers[$index] = null;
+                    $response->cancel();
                 }
 
-                if ($covers[$index] === null) {
-                    $chunkFailed++;
+                $done[$index] = true;
+                $covers[$index] = $cover;
+                $answered++;
+
+                if ($cover === null) {
+                    $failed++;
+                }
+
+                if ($answered === self::CONCURRENT && $failed === $answered) {
+                    break;
                 }
             }
+        } finally {
+            foreach ($responses as $response) {
+                $index = $response->getInfo('user_data');
 
-            $failed += $chunkFailed;
-
-            if ($responses !== [] && $chunkFailed === count($responses)) {
-                $failed += count(array_filter(array_slice($paths, (int) array_key_last($chunk) + 1), static fn (null|string $path): bool => $path !== null));
-
-                break;
+                if (is_int($index) && !isset($done[$index])) {
+                    $response->cancel();
+                    $failed++;
+                }
             }
         }
 
@@ -174,5 +203,18 @@ readonly final class PuzzledMosaic
         }
 
         return [array_values($covers), $failed];
+    }
+
+    /**
+     * A picture, not an error page or the dev proxy's "?" placeholder for a missing source (production answers 404)
+     */
+    private static function isCover(ResponseInterface $response): bool
+    {
+        $headers = $response->getHeaders(false);
+        $type = $headers['content-type'][0] ?? '';
+
+        return $response->getStatusCode() === 200
+            && str_starts_with(strtolower($type), 'image/')
+            && strtoupper($headers['x-cache-status'][0] ?? '') !== 'PLACEHOLDER';
     }
 }

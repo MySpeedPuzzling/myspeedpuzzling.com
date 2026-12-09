@@ -12,12 +12,15 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * Test replacement for PuzzledMosaic's HTTP client (the internal image proxy's thumbnails): every cover asked for is a
- * small orange PNG, a path containing MISSING is a 404. Records the requested URLs. Static, like the other HTTP mocks -
+ * small orange PNG, a path containing MISSING is a 404, one containing PLACEHOLDER the dev proxy's "?" picture. Records the requested URLs. Static, like the other HTTP mocks -
  * the test browser reboots the kernel.
  */
 final class PuzzledMosaicHttpMock
 {
     public const string MISSING = 'missing-on-proxy';
+
+    /** The dev proxy's "?" picture for a missing source: a 200 JPEG with `X-Cache-Status: PLACEHOLDER` */
+    public const string PLACEHOLDER = 'placeholder-on-proxy';
 
     /** @var list<string> */
     private static array $urls = [];
@@ -29,6 +32,10 @@ final class PuzzledMosaicHttpMock
 
             if (str_contains($url, self::MISSING)) {
                 return new MockResponse('', ['http_code' => 404]);
+            }
+
+            if (str_contains($url, self::PLACEHOLDER)) {
+                return new MockResponse(self::png('#888888'), ['http_code' => 200, 'response_headers' => ['Content-Type' => 'image/jpeg', 'X-Cache-Status' => 'PLACEHOLDER']]);
             }
 
             return new MockResponse(self::png(), ['http_code' => 200, 'response_headers' => ['Content-Type' => 'image/png']]);

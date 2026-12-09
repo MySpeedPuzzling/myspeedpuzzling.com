@@ -371,7 +371,7 @@ SQL;
      * The year in colour, from the puzzles' `colors` analyses (a puzzle whose picture is still secret has none here):
      *
      * - `puzzles`: every distinct puzzle of the year whose picture is not secret, in the order first solved, with its
-     *   mean colour when analysed (`hex`; mainOf()) - the colour slide's mosaic (MosaicOrder sorts and samples it when
+     *   dominant colour when analysed (`hex`; mainOf()) - the colour slide's mosaic (MosaicOrder sorts and samples it when
      *   drawn; GetYearRecap leaves out what is secret by then); at most MOSAIC_STORED, taken evenly;
      * - `families`: each colour family's share of the analysed solves (a puzzle solved three times counts three times);
      * - `chips`: the three families that are the main colour (stripeOf(): the largest real colour, not grey, black or
@@ -480,7 +480,7 @@ SQL;
     }
 
     /**
-     * The colour a puzzle is sorted by in the mosaic: the mean of its palette (MosaicOrder::mean())
+     * The colour a puzzle is sorted by in the mosaic: the dominant colour of its palette (MosaicOrder::dominant())
      */
     private function mainOf(mixed $palette): null|string
     {
@@ -495,7 +495,7 @@ SQL;
             }
         }
 
-        return MosaicOrder::mean($colours);
+        return MosaicOrder::dominant($colours);
     }
 
     /**

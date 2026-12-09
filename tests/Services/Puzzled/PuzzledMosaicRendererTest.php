@@ -12,8 +12,8 @@ use SpeedPuzzling\Web\Services\Puzzled\JigsawGeometry;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledMosaicRenderer;
 
 /**
- * The colour mosaic (docs/features/puzzled-2026.md "Colours"): every cover a tile inside one big piece - the tile size
- * follows the count, so a cover is never repeated and the piece is full; the hue runs across, lightness down.
+ * The colour mosaic (docs/features/puzzled-2026.md "The colour slide"): a square grid clipped by one big piece - the
+ * cell size follows the count, so a cover is never repeated and the piece is full; the hue runs across, lightness down.
  */
 final class PuzzledMosaicRendererTest extends TestCase
 {
@@ -33,36 +33,43 @@ final class PuzzledMosaicRendererTest extends TestCase
         $layout = (new PuzzledMosaicRenderer(new JigsawGeometry()))->layout($count);
 
         self::assertCount($count, $layout['cells']);
-        self::assertGreaterThan(0, $layout['tileWidth']);
 
-        $positions = array_map(static fn (array $cell): string => round($cell['x'], 2) . ':' . round($cell['y'], 2), $layout['cells']);
+        $positions = array_map(static fn (array $cell): string => $cell['column'] . ':' . $cell['row'], [...$layout['cells'], ...$layout['edges']]);
         self::assertSame($positions, array_values(array_unique($positions)), 'two tiles in one cell');
 
         foreach ($layout['cells'] as $cell) {
-            self::assertGreaterThan(-$layout['tileWidth'], $cell['x']);
-            self::assertLessThan(PuzzledMosaicRenderer::SIZE, $cell['x']);
-            self::assertGreaterThan(-$layout['tileHeight'], $cell['y']);
-            self::assertLessThan(PuzzledMosaicRenderer::SIZE, $cell['y']);
+            self::assertGreaterThan(-$layout['width'], $layout['originX'] + $cell['column'] * $layout['width']);
+            self::assertLessThan(PuzzledMosaicRenderer::SIZE, $layout['originX'] + $cell['column'] * $layout['width']);
+            self::assertGreaterThan(-$layout['height'], $layout['originY'] + $cell['row'] * $layout['height']);
+            self::assertLessThan(PuzzledMosaicRenderer::SIZE, $layout['originY'] + $cell['row'] * $layout['height']);
         }
 
-        // Few covers are big tiles, many are small ones - never a tile smaller than a recognisable thumbnail
-        self::assertGreaterThanOrEqual(36, min($layout['tileWidth'], $layout['tileHeight']));
+        // (Nearly) square cells - a year of a few covers may have tall or wide ones - never smaller than a thumbnail
+        self::assertEqualsWithDelta(1.0, $layout['width'] / $layout['height'], $count <= 12 ? 1.0 : 0.2);
+        self::assertGreaterThanOrEqual(36, min($layout['width'], $layout['height']));
     }
 
     public function testFewerCoversAreBiggerTiles(): void
     {
         $renderer = new PuzzledMosaicRenderer(new JigsawGeometry());
 
-        self::assertGreaterThan($renderer->layout(100)['tileWidth'], $renderer->layout(20)['tileWidth']);
+        self::assertGreaterThan($renderer->layout(100)['width'], $renderer->layout(20)['width']);
+    }
+
+    public function testGapsAreThinAndFollowTheTile(): void
+    {
+        self::assertSame(1, PuzzledMosaicRenderer::gapOf(12.0));
+        self::assertSame(2, PuzzledMosaicRenderer::gapOf(36.0));
+        self::assertSame(3, PuzzledMosaicRenderer::gapOf(200.0));
     }
 
     public function testColumnsTakeTheHueOrderAndRunLightToDark(): void
     {
         $cells = [
-            ['x' => 0.0, 'y' => 0.0, 'column' => 0],
-            ['x' => 0.0, 'y' => 10.0, 'column' => 0],
-            ['x' => 10.0, 'y' => 0.0, 'column' => 1],
-            ['x' => 10.0, 'y' => 10.0, 'column' => 1],
+            ['column' => 0, 'row' => 0],
+            ['column' => 0, 'row' => 1],
+            ['column' => 1, 'row' => 0],
+            ['column' => 1, 'row' => 1],
         ];
         $tiles = [
             ['image' => null, 'hex' => '#550000'],
@@ -71,9 +78,9 @@ final class PuzzledMosaicRendererTest extends TestCase
             ['image' => null, 'hex' => '#8888ff'],
         ];
 
-        $assigned = array_map(static fn (array $pair): string => $pair[0]['column'] . '@' . $pair[0]['y'] . '=' . $pair[1]['hex'], PuzzledMosaicRenderer::assign($cells, $tiles));
+        $assigned = array_map(static fn (array $pair): string => $pair[0]['column'] . '@' . $pair[0]['row'] . '=' . $pair[1]['hex'], PuzzledMosaicRenderer::assign($cells, $tiles));
 
-        self::assertSame(['0@0=#ff8888', '0@10=#550000', '1@0=#8888ff', '1@10=#000055'], $assigned);
+        self::assertSame(['0@0=#ff8888', '0@1=#550000', '1@0=#8888ff', '1@1=#000055'], $assigned);
     }
 
     public function testItDrawsATransparentWebpWithAColourTileForAnUnreadableCover(): void
@@ -108,12 +115,12 @@ final class PuzzledMosaicRendererTest extends TestCase
         $cover->setImageFormat('jpeg');
 
         $renderer = new PuzzledMosaicRenderer(new JigsawGeometry());
-        $cell = $renderer->layout(1)['cells'][0];
         $layout = $renderer->layout(1);
+        $cell = $layout['cells'][0];
 
         $image = new Imagick();
         $image->readImageBlob($renderer->draw([['bytes' => $cover->getImageBlob(), 'hex' => null]]));
-        $pixel = $image->getImagePixelColor((int) ($cell['x'] + $layout['tileWidth'] / 2), (int) ($cell['y'] + $layout['tileHeight'] / 2));
+        $pixel = $image->getImagePixelColor((int) ($layout['originX'] + ($cell['column'] + 0.5) * $layout['width']), (int) ($layout['originY'] + ($cell['row'] + 0.5) * $layout['height']));
 
         self::assertGreaterThan(0.8, $pixel->getColorValue(Imagick::COLOR_RED));
         self::assertLessThan(0.3, $pixel->getColorValue(Imagick::COLOR_BLUE));

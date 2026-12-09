@@ -11,40 +11,59 @@ use ImagickPixel;
 use SpeedPuzzling\Web\Value\Puzzled\MosaicOrder;
 
 /**
- * The colour slide's picture (docs/features/puzzled-2026.md "Colours"): every puzzle of a player's year as a small
- * square-ish tile, sorted by colour (MosaicOrder - the hue flows left to right column by column, light to dark down
- * each column: assign()), packed into the
- * silhouette of ONE big jigsaw piece (JigsawGeometry::piece(), tabs top and right like the prototype's `#pc`), thin
- * dark gaps between the tiles. A transparent WebP, SIZE × SIZE.
+ * The colour slide's picture (docs/features/puzzled-2026.md "The colour slide"): every puzzle of a player's year as a
+ * small square tile, sorted by colour into a 2D gradient (MosaicOrder - the hue flows left to right column by column,
+ * light to dark down each column: assign()), the whole grid clipped by the smooth outline of ONE big jigsaw piece
+ * (JigsawGeometry::piece(), tabs top and right like the prototype's `#pc`) with a faint light edge, thin dark gaps
+ * between the tiles. A transparent WebP, SIZE × SIZE.
  *
- * The tile size follows the count, so the piece is always full and no cover is repeated: layout() finds the tile
- * width and height whose cells inside the piece are exactly the count (a cell is inside when at least INSIDE of it is);
- * when no size hits it, the few cells least inside are left empty. A cover that cannot be read is a tile of its colour.
+ * The tile size follows the count, so the piece is always full and no cover is repeated: layout() lays a grid of
+ * (nearly) square cells whose lines fall on the piece body's four straight edges (the body is a whole number of cells
+ * wide and tall) and picks the one with exactly as many cells at least INSIDE in the piece as there are covers, or the
+ * fewest more; the few left over (the least inside) and the slivers the outline only cuts into are flat tiles of their
+ * neighbour's colour. A cover that cannot be read is a tile of its colour.
  *
  * Pure: the tiles' bytes in, the image out - what to show (privacy, sampling) is decided before (PuzzledMosaic).
  */
 readonly final class PuzzledMosaicRenderer
 {
     /** Bump with every change of the drawing: the mosaic's URL carries it (PuzzledMosaic::versionOf()) */
-    public const int VERSION = 1;
+    public const int VERSION = 2;
 
     public const int SIZE = 1200;
 
-    /** Room around the piece, so its antialiased edge is never cut */
+    /** Room around the piece, so its antialiased edge and its outline are never cut */
     private const int MARGIN = 12;
 
-    /** The coverage grid's resolution (px of SIZE per mask px) */
+    /** The piece mask's resolution (px of SIZE per mask px) */
     private const int MASK_STEP = 3;
 
-    /** A cell is in the piece when at least this share of it is - the tiles at the edge are cut along the curve, so
-     * the silhouette is full (at a half, the tabs showed the ground between their few tiles) */
-    private const float INSIDE = 0.3;
+    /** A cell holds a cover when at least this share of it is inside the piece (the outline cuts the rest away) */
+    private const float INSIDE = 0.2;
 
-    /** Tile proportions tried, closest to square first */
-    private const array ASPECTS = [1.0, 0.96, 1.04, 0.92, 1.08, 0.88, 1.12, 0.85, 1.15];
+    /** How far from square a cell may be (rows vs columns of the body), so the count can be met closely - a year of
+     * a few covers may have tall or wide ones (2 covers = two halves, never 2 covers and 2 flat tiles) */
+    private const float ASPECT_SLACK = 0.15;
+
+    private const float FEW_ASPECT_SLACK = 0.5;
+
+    private const int FEW = 12;
+
+    /** The gap between tiles, as a share of the cell (Jan's reference: ~2 px at 1080 wide, never above ~6 % of a tile) */
+    private const float GAP_SHARE = 0.06;
+
+    private const int GAP_MAX = 3;
 
     /** The piece behind the tiles - what the gaps show */
     private const string GROUND = '#0d0f17';
+
+    /** The piece's faint light edge */
+    private const string OUTLINE = 'rgba(255, 255, 255, 0.32)';
+
+    private const float OUTLINE_WIDTH = 2.5;
+
+    /** How far a flat tile at the edge leans to the ground: it reads as the piece's rim, never as a missing picture */
+    private const float EDGE_SHADE = 0.35;
 
     /** A tile without a picture and without a known colour */
     private const string NO_COLOUR = '#3a3f55';
@@ -60,25 +79,21 @@ readonly final class PuzzledMosaicRenderer
     public function draw(array $tiles): string
     {
         $layout = $this->layout(count($tiles));
-        $tileWidth = $layout['tileWidth'];
-        $tileHeight = $layout['tileHeight'];
-        $gap = (int) max(1, min(8, round(min($tileWidth, $tileHeight) * 0.07)));
-        $innerWidth = max(1, (int) round($tileWidth) - $gap);
-        $innerHeight = max(1, (int) round($tileHeight) - $gap);
-        $radius = min($innerWidth, $innerHeight) >= 24 ? (int) round(min($innerWidth, $innerHeight) * 0.1) : 0;
+        $gap = self::gapOf(min($layout['width'], $layout['height']));
+        $nominal = max(1, (int) ceil(max($layout['width'], $layout['height'])) - $gap + 1);
 
         // Decode each cover into its tile at once (a few hundred small images, never a few hundred full ones)
         $prepared = [];
 
         foreach ($tiles as $tile) {
-            $image = $this->tileImage($tile['bytes'], $innerWidth, $innerHeight);
+            $image = $this->tileImage($tile['bytes'], $nominal);
             $hex = $tile['hex'] ?? ($image !== null ? self::colourOf($image) : null);
             $prepared[] = ['image' => $image, 'hex' => $hex];
         }
 
-        $prepared = MosaicOrder::sort($prepared, static fn (array $tile): null|string => $tile['hex']);
-
+        $assigned = self::assign($layout['cells'], MosaicOrder::sort($prepared, static fn (array $tile): null|string => $tile['hex']));
         $piece = $this->piecePoints();
+
         $canvas = new Imagick();
         $canvas->newImage(self::SIZE, self::SIZE, new ImagickPixel('transparent'));
         $canvas->setImageFormat('png');
@@ -91,23 +106,42 @@ readonly final class PuzzledMosaicRenderer
         $layer = new Imagick();
         $layer->newImage(self::SIZE, self::SIZE, new ImagickPixel('transparent'));
         $layer->setImageFormat('png');
-        $roundMask = $radius > 0 ? self::roundMask($innerWidth, $innerHeight, $radius) : null;
+        $flat = new ImagickDraw();
+        $hexByCell = [];
 
-        foreach (self::assign($layout['cells'], $prepared) as [$cell, $tile]) {
-            $image = $tile['image'] ?? self::filled($innerWidth, $innerHeight, $tile['hex'] ?? self::NO_COLOUR);
-            $image->setImageAlphaChannel(Imagick::ALPHACHANNEL_SET);
+        foreach ($assigned as [$cell, $tile]) {
+            [$x, $y, $width, $height] = self::rectangle($layout, $gap, $cell['column'], $cell['row']);
+            $hexByCell[$cell['column']][$cell['row']] = $tile['hex'] ?? self::NO_COLOUR;
 
-            if ($roundMask !== null) {
-                $image->compositeImage($roundMask, Imagick::COMPOSITE_DSTIN, 0, 0);
+            if ($tile['image'] === null) {
+                $flat->setFillColor(new ImagickPixel($tile['hex'] ?? self::NO_COLOUR));
+                $flat->rectangle($x, $y, $x + $width - 1, $y + $height - 1);
+
+                continue;
             }
 
-            $layer->compositeImage($image, Imagick::COMPOSITE_OVER, (int) round($cell['x'] + $gap / 2), (int) round($cell['y'] + $gap / 2));
+            $image = $tile['image'];
+
+            if ($image->getImageWidth() !== $width || $image->getImageHeight() !== $height) {
+                $image->cropImage($width, $height, intdiv(max(0, $image->getImageWidth() - $width), 2), intdiv(max(0, $image->getImageHeight() - $height), 2));
+                $image->setImagePage(0, 0, 0, 0);
+            }
+
+            $layer->compositeImage($image, Imagick::COMPOSITE_OVER, $x, $y);
             $image->clear();
         }
 
-        $roundMask?->clear();
+        // The cells left over and the slivers the outline cuts into: their nearest neighbour's colour, so the silhouette
+        // is whole
+        foreach ($layout['edges'] as $cell) {
+            [$x, $y, $width, $height] = self::rectangle($layout, $gap, $cell['column'], $cell['row']);
+            $flat->setFillColor(new ImagickPixel(self::shaded(self::neighbourOf($hexByCell, $cell['column'], $cell['row']))));
+            $flat->rectangle($x, $y, $x + $width - 1, $y + $height - 1);
+        }
 
-        // The piece's own edge: the tiles at its border are cut along the curve
+        $layer->drawImage($flat);
+
+        // The piece's own smooth edge cuts the grid
         $mask = new Imagick();
         $mask->newImage(self::SIZE, self::SIZE, new ImagickPixel('transparent'));
         $draw = new ImagickDraw();
@@ -120,6 +154,14 @@ readonly final class PuzzledMosaicRenderer
         $canvas->compositeImage($layer, Imagick::COMPOSITE_OVER, 0, 0);
         $layer->clear();
 
+        $outline = new ImagickDraw();
+        $outline->setFillOpacity(0);
+        $outline->setStrokeColor(new ImagickPixel(self::OUTLINE));
+        $outline->setStrokeWidth(self::OUTLINE_WIDTH);
+        $outline->setStrokeAntialias(true);
+        $outline->polygon($piece);
+        $canvas->drawImage($outline);
+
         $canvas->setImageFormat('webp');
         $canvas->setImageCompressionQuality(82);
         $canvas->setOption('webp:method', '4');
@@ -131,77 +173,89 @@ readonly final class PuzzledMosaicRenderer
     }
 
     /**
-     * The cells of $count tiles inside the piece (SIZE px), column by column from the left, each top to bottom
-     * (assign() fills them).
+     * The grid for $count tiles (SIZE px): cell width and height, the grid's anchor (the body's top left corner), the
+     * $count cells most inside the piece, column by column from the left, each top to bottom (assign() fills them), and
+     * the cells left over plus the slivers the outline only cuts into (`edges`).
      *
-     * @return array{tileWidth: float, tileHeight: float, cells: list<array{x: float, y: float, column: int}>}
+     * @return array{width: float, height: float, originX: float, originY: float, cells: list<array{column: int, row: int}>, edges: list<array{column: int, row: int}>}
      */
     public function layout(int $count): array
     {
+        [$side, $originX, $originY] = $this->pieceBox();
+        $layout = ['width' => $side, 'height' => $side, 'originX' => $originX, 'originY' => $originY, 'cells' => [], 'edges' => []];
+
         if ($count < 1) {
-            return ['tileWidth' => 0.0, 'tileHeight' => 0.0, 'cells' => []];
+            return $layout;
         }
 
         $coverage = $this->coverage();
-        [$originX, $originY] = $this->bodyOrigin();
+        $area = $coverage['sums'][$coverage['height']][$coverage['width']] * self::MASK_STEP ** 2;
         $best = null;
 
-        foreach (self::ASPECTS as $aspect) {
-            // The widest tile whose cells still hold every cover (more cells the smaller the tile)
-            $low = 2.0;
-            $high = (float) self::SIZE;
+        // The body columns × rows whose cells inside the piece hold every cover with the least flat area left (the
+        // cells least inside that give their place up, and the slivers along the curves)
+        for ($columns = 1; $columns <= 120; $columns++) {
+            $slack = $count <= self::FEW ? self::FEW_ASPECT_SLACK : self::ASPECT_SLACK;
+            $fewestRows = max(1, (int) ceil($columns * (1 - $slack)));
+            $mostRows = max($fewestRows, (int) floor($columns * (1 + $slack)));
 
-            for ($i = 0; $i < 40; $i++) {
-                $middle = ($low + $high) / 2;
+            for ($rows = $fewestRows; $rows <= $mostRows; $rows++) {
+                $estimate = $area / (($side / $columns) * ($side / $rows));
 
-                if (count($this->cells($coverage, $originX, $originY, $middle, $middle * $aspect)) >= $count) {
-                    $low = $middle;
-                } else {
-                    $high = $middle;
+                if ($estimate < $count * 0.7 || $estimate > $count * 1.5 + 8) {
+                    continue;
+                }
+
+                $grid = $this->grid($coverage, $originX, $originY, $side / $columns, $side / $rows);
+                $excess = count($grid['cells']) - $count;
+
+                if ($excess < 0) {
+                    continue;
+                }
+
+                $inside = array_column($grid['cells'], 'coverage');
+                sort($inside);
+                $flat = (array_sum(array_slice($inside, 0, $excess)) + $grid['sliverArea']) * ($side / $columns) * ($side / $rows);
+                $rank = [round($flat / 100), abs($columns - $rows)];
+
+                if ($best === null || $rank < $best['rank']) {
+                    $best = ['rank' => $rank, 'width' => $side / $columns, 'height' => $side / $rows, 'grid' => $grid];
                 }
             }
-
-            $cells = $this->cells($coverage, $originX, $originY, $low, $low * $aspect);
-            $excess = count($cells) - $count;
-
-            if ($best === null || $excess < $best['excess']) {
-                $best = ['excess' => $excess, 'width' => $low, 'height' => $low * $aspect, 'cells' => $cells];
-            }
-
-            if ($excess === 0) {
-                break;
-            }
         }
 
-        $cells = $best['cells'];
-
-        // Too many cells: the ones least inside the piece stay empty
-        if ($best['excess'] > 0) {
-            $byCoverage = $cells;
-            uasort($byCoverage, static fn (array $a, array $b): int => [$a['coverage'], $a['column'], $a['row']] <=> [$b['coverage'], $b['column'], $b['row']]);
-
-            foreach (array_slice(array_keys($byCoverage), 0, $best['excess']) as $key) {
-                unset($cells[$key]);
-            }
+        if ($best === null) {
+            return $layout;
         }
 
-        $cells = array_values($cells);
-        usort($cells, static fn (array $a, array $b): int => [$a['column'], $a['row']] <=> [$b['column'], $b['row']]);
+        // The cells least inside give their place up: flat tiles like the slivers
+        $cells = $best['grid']['cells'];
+        usort($cells, static fn (array $a, array $b): int => [$b['coverage'], $a['column'], $a['row']] <=> [$a['coverage'], $b['column'], $b['row']]);
+        $kept = array_slice($cells, 0, $count);
+        usort($kept, static fn (array $a, array $b): int => [$a['column'], $a['row']] <=> [$b['column'], $b['row']]);
+        $strip = static fn (array $cell): array => ['column' => $cell['column'], 'row' => $cell['row']];
 
         return [
-            'tileWidth' => $best['width'],
-            'tileHeight' => $best['height'],
-            'cells' => array_map(static fn (array $cell): array => ['x' => $cell['x'], 'y' => $cell['y'], 'column' => $cell['column']], $cells),
+            ...$layout,
+            'width' => $best['width'],
+            'height' => $best['height'],
+            'cells' => array_map($strip, $kept),
+            'edges' => array_map($strip, [...array_slice($cells, $count), ...$best['grid']['edges']]),
         ];
+    }
+
+    public static function gapOf(float $size): int
+    {
+        return (int) max(1, min(self::GAP_MAX, round($size * self::GAP_SHARE)));
     }
 
     /**
      * The colour-sorted tiles into the cells: column by column, left to right, each column the next tiles of the hue
      * order - and within a column the lightest on top, so the rainbow runs across and light to dark runs down
      *
-     * @param list<array{x: float, y: float, column: int}> $cells by column, then top to bottom
+     * @param list<array{column: int, row: int}> $cells by column, then top to bottom
      * @param list<array{image: null|Imagick, hex: null|string}> $tiles in colour order (MosaicOrder::sort())
-     * @return list<array{array{x: float, y: float, column: int}, array{image: null|Imagick, hex: null|string}}>
+     * @return list<array{array{column: int, row: int}, array{image: null|Imagick, hex: null|string}}>
      */
     public static function assign(array $cells, array $tiles): array
     {
@@ -228,14 +282,16 @@ readonly final class PuzzledMosaicRenderer
     }
 
     /**
-     * The cells of a grid anchored at the piece body's top left corner that are at least INSIDE in the piece
+     * The grid's cells at least INSIDE in the piece (with how much), and the slivers the piece only touches
      *
      * @param array{width: int, height: int, sums: list<list<int>>} $coverage
-     * @return list<array{x: float, y: float, column: int, row: int, coverage: float}>
+     * @return array{cells: list<array{column: int, row: int, coverage: float}>, edges: list<array{column: int, row: int}>, sliverArea: float}
      */
-    private function cells(array $coverage, float $originX, float $originY, float $width, float $height): array
+    private function grid(array $coverage, float $originX, float $originY, float $width, float $height): array
     {
         $cells = [];
+        $edges = [];
+        $sliverArea = 0.0;
         $firstColumn = (int) floor(-$originX / $width);
         $lastColumn = (int) ceil((self::SIZE - $originX) / $width);
         $firstRow = (int) floor(-$originY / $height);
@@ -243,17 +299,18 @@ readonly final class PuzzledMosaicRenderer
 
         for ($column = $firstColumn; $column < $lastColumn; $column++) {
             for ($row = $firstRow; $row < $lastRow; $row++) {
-                $x = $originX + $column * $width;
-                $y = $originY + $row * $height;
-                $inside = self::covered($coverage, $x, $y, $width, $height);
+                $inside = self::covered($coverage, $originX + $column * $width, $originY + $row * $height, $width, $height);
 
                 if ($inside >= self::INSIDE) {
-                    $cells[] = ['x' => $x, 'y' => $y, 'column' => $column, 'row' => $row, 'coverage' => $inside];
+                    $cells[] = ['column' => $column, 'row' => $row, 'coverage' => $inside];
+                } elseif ($inside > 0.01) {
+                    $edges[] = ['column' => $column, 'row' => $row];
+                    $sliverArea += $inside;
                 }
             }
         }
 
-        return $cells;
+        return ['cells' => $cells, 'edges' => $edges, 'sliverArea' => $sliverArea];
     }
 
     /**
@@ -267,16 +324,65 @@ readonly final class PuzzledMosaicRenderer
         $right = (int) max(0, min($coverage['width'], round(($x + $width) / self::MASK_STEP)));
         $top = (int) max(0, min($coverage['height'], round($y / self::MASK_STEP)));
         $bottom = (int) max(0, min($coverage['height'], round(($y + $height) / self::MASK_STEP)));
-        $area = (($x + $width) / self::MASK_STEP - $x / self::MASK_STEP) * (($y + $height) / self::MASK_STEP - $y / self::MASK_STEP);
+        $area = ($width / self::MASK_STEP) * ($height / self::MASK_STEP);
 
         if ($area <= 0 || $right <= $left || $bottom <= $top) {
             return 0.0;
         }
 
         $sums = $coverage['sums'];
-        $inside = $sums[$bottom][$right] - $sums[$top][$right] - $sums[$bottom][$left] + $sums[$top][$left];
 
-        return $inside / $area;
+        return ($sums[$bottom][$right] - $sums[$top][$right] - $sums[$bottom][$left] + $sums[$top][$left]) / $area;
+    }
+
+    /**
+     * A cell's tile in whole pixels: from the grid line + half the gap to the next grid line - the other half, so every
+     * gap is exactly $gap px (tiles differ by at most a pixel)
+     *
+     * @param array{width: float, height: float, originX: float, originY: float, cells: list<array{column: int, row: int}>, edges: list<array{column: int, row: int}>} $layout
+     * @return array{int, int, int, int} x, y, width, height
+     */
+    private static function rectangle(array $layout, int $gap, int $column, int $row): array
+    {
+        $before = intdiv($gap, 2);
+        $after = $gap - $before;
+        $left = (int) round($layout['originX'] + $column * $layout['width']) + $before;
+        $right = (int) round($layout['originX'] + ($column + 1) * $layout['width']) - $after;
+        $top = (int) round($layout['originY'] + $row * $layout['height']) + $before;
+        $bottom = (int) round($layout['originY'] + ($row + 1) * $layout['height']) - $after;
+
+        return [$left, $top, max(1, $right - $left), max(1, $bottom - $top)];
+    }
+
+    /**
+     * The colour of the nearest drawn tile: in the same column first (the light-to-dark run goes on), then the row
+     *
+     * @param array<int, array<int, string>> $hexByCell
+     */
+    private static function neighbourOf(array $hexByCell, int $column, int $row): string
+    {
+        for ($distance = 1; $distance < 64; $distance++) {
+            foreach ([[$column, $row - $distance], [$column, $row + $distance], [$column - $distance, $row], [$column + $distance, $row]] as [$c, $r]) {
+                if (isset($hexByCell[$c][$r])) {
+                    return $hexByCell[$c][$r];
+                }
+            }
+        }
+
+        return self::NO_COLOUR;
+    }
+
+    private static function shaded(string $hex): string
+    {
+        $mix = static fn (int $from, int $to): int => (int) round($from + (($to - $from) * self::EDGE_SHADE));
+        $colour = sscanf(ltrim($hex, '#'), '%02x%02x%02x');
+        $ground = sscanf(ltrim(self::GROUND, '#'), '%02x%02x%02x');
+
+        if (!is_array($colour) || !is_array($ground)) {
+            return $hex;
+        }
+
+        return sprintf('#%02x%02x%02x', $mix((int) $colour[0], (int) $ground[0]), $mix((int) $colour[1], (int) $ground[1]), $mix((int) $colour[2], (int) $ground[2]));
     }
 
     /**
@@ -346,16 +452,6 @@ readonly final class PuzzledMosaicRenderer
     }
 
     /**
-     * @return array{float, float}
-     */
-    private function bodyOrigin(): array
-    {
-        [, $offsetX, $offsetY] = $this->pieceBox();
-
-        return [$offsetX, $offsetY];
-    }
-
-    /**
      * The body's side and top left corner: the piece of side 100 measured, then scaled to fit SIZE - 2 × MARGIN
      *
      * @return array{float, float, float}
@@ -374,7 +470,7 @@ readonly final class PuzzledMosaicRenderer
         return [100 * $scale, $offsetX, $offsetY];
     }
 
-    private function tileImage(null|string $bytes, int $width, int $height): null|Imagick
+    private function tileImage(null|string $bytes, int $side): null|Imagick
     {
         if ($bytes === null || $bytes === '') {
             return null;
@@ -390,11 +486,20 @@ readonly final class PuzzledMosaicRenderer
                 $image->transformImageColorspace(Imagick::COLORSPACE_SRGB);
             }
 
-            $image->setImageBackgroundColor(new ImagickPixel(self::GROUND));
-            $image = $image->mergeImageLayers(Imagick::LAYERMETHOD_FLATTEN);
-            $image->cropThumbnailImage($width, $height);
+            // The middle square, then a plain box scale - half the time of cropThumbnailImage()'s filter, and a few
+            // hundred covers make up most of the drawing's time
+            $width = $image->getImageWidth();
+            $height = $image->getImageHeight();
+            $square = min($width, $height);
+            $image->cropImage($square, $square, intdiv($width - $square, 2), intdiv($height - $square, 2));
             $image->setImagePage(0, 0, 0, 0);
-            $image->setImageFormat('png');
+            $image->scaleImage($side, $side);
+
+            // A transparent cover sits on the ground's colour (flattening only then - it is the slow part)
+            if ($image->getImageAlphaChannel()) {
+                $image->setImageBackgroundColor(new ImagickPixel(self::GROUND));
+                $image = $image->mergeImageLayers(Imagick::LAYERMETHOD_FLATTEN);
+            }
 
             return $image;
         } catch (ImagickException) {
@@ -403,7 +508,7 @@ readonly final class PuzzledMosaicRenderer
     }
 
     /**
-     * The mean colour of a cover without a `colors` analysis, read off its tile
+     * The dominant colour of a cover without a `colors` analysis, read off its tile's pixels (MosaicOrder::dominant())
      */
     private static function colourOf(Imagick $image): null|string
     {
@@ -421,27 +526,6 @@ readonly final class PuzzledMosaicRenderer
             $pixels[] = [sprintf('#%02x%02x%02x', $channels[$i], $channels[$i + 1], $channels[$i + 2]), 1.0];
         }
 
-        return MosaicOrder::mean($pixels);
-    }
-
-    private static function filled(int $width, int $height, string $hex): Imagick
-    {
-        $image = new Imagick();
-        $image->newImage($width, $height, new ImagickPixel($hex));
-        $image->setImageFormat('png');
-
-        return $image;
-    }
-
-    private static function roundMask(int $width, int $height, int $radius): Imagick
-    {
-        $mask = new Imagick();
-        $mask->newImage($width, $height, new ImagickPixel('transparent'));
-        $draw = new ImagickDraw();
-        $draw->setFillColor(new ImagickPixel('white'));
-        $draw->roundRectangle(0, 0, $width - 1, $height - 1, $radius, $radius);
-        $mask->drawImage($draw);
-
-        return $mask;
+        return MosaicOrder::dominant($pixels);
     }
 }

@@ -578,6 +578,7 @@
                 {% if notification.reactionApplause == 0 %}
                     {{ 'notifications.reactions.want_only'|trans({'%count%': notification.reactionWant, '%puzzle%': puzzle_html})|raw }}
                 {% else %}
+                    {#- The applause only - the wants are not mentioned (Jan 2026-12-09) -#}
                     {% if named is not null %}
                         {% set name_html = '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: notification.reactionNamedPlayerId}) ~ '">' ~ named|e ~ '</a>' %}
                         {% if notification.reactionApplause == 1 %}
@@ -588,7 +589,6 @@
                     {% else %}
                         {{ 'notifications.reactions.applause_anonymous'|trans({'%count%': notification.reactionApplause, '%puzzle%': puzzle_html})|raw }}
                     {% endif %}
-                    {%- if notification.reactionWant > 0 %} · {{ 'notifications.reactions.and_want'|trans({'%count%': notification.reactionWant}) }}{% endif %}
                 {% endif %}
             </td>
 

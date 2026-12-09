@@ -128,6 +128,11 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
             $browser->request('POST', '/en/result/' . PuzzleSolvingTimeFixture::TIME_18 . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
             self::assertResponseIsSuccessful();
+            // And a want: the row names the applause only, never the wants (Jan 2026-12-09)
+            $connection->executeStatement(
+                "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at, puzzle_id) SELECT :id, t.id, :player, 'want', " . TestClock::SQL_NOW . ', t.puzzle_id FROM puzzle_solving_time t WHERE t.id = :time',
+                ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'time' => PuzzleSolvingTimeFixture::TIME_18],
+            );
 
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
             $browser->request('GET', '/en/notifications');
@@ -136,6 +141,8 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             self::assertStringContainsString('data-notification-kind="reactions"', $content, 'No reactions row - no canary.');
             $this->assertEscaped($content, 'the reactions bell row');
             self::assertStringContainsString('Puzzle ' . self::ESCAPED, $content, 'The reactions row does not name its puzzle - no canary.');
+            self::assertStringNotContainsString('want this puzzle', $content, 'The reactions row mentions the wants.');
+            self::assertStringNotContainsString('wants this puzzle', $content, 'The reactions row mentions the wants.');
 
             // "Faster than you": PLAYER_REGULAR's (payload-named) finish beats PLAYER_WITH_STRIPE's earlier best
             /** @var string $puzzle */

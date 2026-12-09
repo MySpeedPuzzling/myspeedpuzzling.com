@@ -264,8 +264,8 @@ final readonly class PushComposer
 
     /**
      * The bell row's words (notifications/_rows.html.twig), plain: "Anna and 3 others applauded your finish of London
-     * Postcard · 2 want this puzzle". The named applauder comes from the read model, which in the worker reveals nobody:
-     * never a private player, never one blocked either way.
+     * Postcard" - the applause only, the wants are not mentioned (Jan 2026-12-09). The named applauder comes from the
+     * read model, which in the worker reveals nobody: never a private player, never one blocked either way.
      */
     private function reactionsText(PlayerNotification $n): string
     {
@@ -276,17 +276,12 @@ final readonly class PushComposer
         }
 
         $named = $n->reactionNamedPlayerDisplayName();
-        $text = match (true) {
+
+        return match (true) {
             $named !== null && $n->reactionApplause === 1 => $this->trans('notifications.reactions.applause_named_alone', ['%name%' => $named, '%puzzle%' => $puzzle]),
             $named !== null => $this->trans('notifications.reactions.applause_named', ['%count%' => $n->reactionApplause - 1, '%name%' => $named, '%puzzle%' => $puzzle]),
             default => $this->trans('notifications.reactions.applause_anonymous', ['%count%' => $n->reactionApplause, '%puzzle%' => $puzzle]),
         };
-
-        if ($n->reactionWant > 0) {
-            $text .= ' · ' . $this->trans('notifications.reactions.and_want', ['%count%' => $n->reactionWant]);
-        }
-
-        return $text;
     }
 
     private function lendingText(NotificationType $type, PlayerNotification $n): string

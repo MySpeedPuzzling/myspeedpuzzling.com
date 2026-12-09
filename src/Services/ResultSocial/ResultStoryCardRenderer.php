@@ -31,12 +31,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 readonly final class ResultStoryCardRenderer
 {
     // Bump when the card is drawn differently - every kept card is drawn again
-    public const int VERSION = 2;
+    public const int VERSION = 3;
 
     public const int WIDTH = 1080;
     public const int HEIGHT = 1920;
     public const int SAFE_TOP = 250;
     public const int SAFE_BOTTOM = 340;
+    // The space between the pieces and the brand (the feed's meta items, at the card's scale)
+    private const int META_GAP = 44;
 
     private const int MARGIN = 72;
     private const string MASCOT = __DIR__ . '/../../../public/img/puzzlie-1.png';
@@ -79,8 +81,7 @@ readonly final class ResultStoryCardRenderer
             : $this->trans('share_card.relax', $locale);
         PuzzledCardFonts::annotate($card, $timeText, PuzzledCardFonts::BOLD, 168, '#ffffff', $left - 6, $layout['time']);
 
-        $meta = trim($this->trans('share_card.pieces', $locale, ['%count%' => number_format($facts->piecesCount, 0, '', ' ')]) . ($facts->brandName !== '' ? ' · ' . $facts->brandName : ''));
-        PuzzledCardFonts::annotate($card, PuzzledCardFonts::ellipsize($meta, PuzzledCardFonts::REGULAR, 38, $maxWidth), PuzzledCardFonts::REGULAR, 38, 'rgba(255,255,255,0.9)', $left, $layout['meta']);
+        $this->meta($card, $facts, $locale, $left, $layout['meta'], $maxWidth);
 
         foreach ($layout['nameLines'] as $index => $line) {
             PuzzledCardFonts::annotate($card, $line, PuzzledCardFonts::SEMIBOLD, 62, '#ffffff', $left, $layout['name'] + $index * 74);
@@ -94,8 +95,30 @@ readonly final class ResultStoryCardRenderer
     }
 
     /**
+     * The pieces, then the brand after a wide gap - never a " · " between them (Jan 2026-12-09, the feed's rule). The
+     * pieces always whole; a brand too long for the rest of the line ends in "…"
+     */
+    private function meta(Imagick $card, ResultStoryFacts $facts, string $locale, float $left, float $baseline, float $maxWidth): void
+    {
+        $color = 'rgba(255,255,255,0.9)';
+        $pieces = $this->trans('share_card.pieces', $locale, ['%count%' => number_format($facts->piecesCount, 0, '', ' ')]);
+        PuzzledCardFonts::annotate($card, $pieces, PuzzledCardFonts::REGULAR, 38, $color, $left, $baseline);
+
+        if ($facts->brandName === '') {
+            return;
+        }
+
+        $offset = PuzzledCardFonts::width($pieces, PuzzledCardFonts::REGULAR, 38) + self::META_GAP;
+        $brand = PuzzledCardFonts::ellipsize($facts->brandName, PuzzledCardFonts::REGULAR, 38, $maxWidth - $offset);
+
+        if ($brand !== '' && $brand !== '…') {
+            PuzzledCardFonts::annotate($card, $brand, PuzzledCardFonts::REGULAR, 38, $color, $left + $offset, $baseline);
+        }
+    }
+
+    /**
      * Where the text goes, from the bottom up: the footer inside Instagram's bottom bar, the player, the pills, the time,
-     * the puzzle's pieces · brand and its name (two lines at most). `textTop` = the top of the name's first line, with
+     * the puzzle's pieces and brand and its name (two lines at most). `textTop` = the top of the name's first line, with
      * room for its ascenders - nothing of the picture may reach below it.
      *
      * @return array{footer: int, player: int, pillsTop: int, time: int, meta: int, name: int, nameLines: list<string>, pills: list<array{string, string}>, textTop: int, blockBottom: int}

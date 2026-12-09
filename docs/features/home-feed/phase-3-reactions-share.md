@@ -1025,7 +1025,7 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   `SecretPuzzleRouteCanaryTest` entry (the routes take a time id, not a puzzle id - secret puzzles are covered by
   `ResultStoryCardControllerTest` and the reactable rule).
 
-### Privacy policy lines - draft for Jan (D-legal), not in `privacy_policy.content_v2` yet
+### Privacy policy lines - the PR's draft (D-legal); the live text is in "Follow-ups" below
 
 - **en**: Reactions. When you applaud a result or tap “Want it” on it, we store your reaction with that result and its
   date. Anyone who can see the result sees how many reactions it has; your name is shown in “who applauded” and in the
@@ -1113,3 +1113,20 @@ Built as planned, dark behind `FEED_REACTIONS`. Where the build differs from the
   profile's switches (`EditMessagingSettingsHandlerTest`, `ResultSocialGateTest`), the kill switch on list and badge,
   a withdrawn last reaction, pair members (`ResultReactionsTest`), a private pair member on the story card
   (`GetResultStoryFactsTest`).
+
+### Follow-ups after the merge (2026-12-09, straight to main)
+
+- **Privacy policy (D-legal, Jan approved):** section 23 of `privacy_policy.content_v2` (in force, `LEGAL_TEXTS_V2`)
+  has "Applause and sharing your results" in 6 locales, before "Checking results and rankings": what applause stores
+  (the result, the account, when), who sees it (the count for anyone who sees the result, the names for signed-in
+  viewers only by the privacy rules, never to a player who blocked you), the owner's notification and push with their
+  switches, withdrawal, the data download and deletion, the "faster" notification, the story image (made when shared,
+  own public results only, kept ≤ 48 h). **Applause only** - Jan decided after the feedback round that ♡ "Want it"
+  goes away (its code goes with the reactions redesign), so the policy never mentions it. "Last updated" 9 December
+  2026. Pinned by `ContactControllerTest::testThePrivacyPolicyInForceCarriesTheReactionLines`.
+- **Bell + push:** the applause sentence only - the wants are no longer mentioned (it was "… · 2 want this puzzle";
+  `notifications.reactions.and_want` removed). `PushComposerTest`, `HtmlEscapingCanaryTest`.
+- **Story card** (VERSION 3): the pieces and the brand with a 44 px gap, never a " · " (the feed's rule); the pieces
+  whole, a long brand ends in "…".
+- **The reactions row's layout** is left as it is: a design agent reworks the reaction icon and placement.
+

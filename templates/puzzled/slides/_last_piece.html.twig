@@ -11,7 +11,7 @@
 {%- set emblem = puzzled_emblem(personality) -%}
 <div class="pz-ask2">
     <p class="pz-k">{{ 'puzzled.story.last_piece.kicker'|trans }}</p>
-    <p class="pz-mid pz-mid--small">{{ 'puzzled.story.last_piece.title'|trans }}</p>
+    <p class="pz-mid pz-mid--small">{{ (voice ~ 'last_piece.title')|trans({'%player%': ownerName}) }}</p>
     <div class="pz-board" data-puzzled-last-piece-target="board">
         <svg viewBox="0 0 400 300" aria-hidden="true">
             <defs><linearGradient id="pz-board-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fe696a"/><stop offset="1" stop-color="#4e54c8"/></linearGradient></defs>
@@ -35,7 +35,7 @@
     </svg>
 </button>
 <div class="pz-personality" aria-live="polite" tabindex="-1" data-puzzled-last-piece-target="personality">
-    <p class="pz-k">{{ 'puzzled.story.last_piece.personality'|trans }}</p>
+    <p class="pz-k">{{ (voice ~ 'last_piece.personality')|trans({'%player%': ownerName}) }}</p>
     {%- if emblem is not null -%}
         <img class="pz-emblem" {{ eager ? 'src' : 'data-src' }}="{{ asset(emblem) }}" alt="" width="208" height="208">
     {%- else -%}
@@ -43,14 +43,15 @@
         <span class="pz-emblem pz-emblem--plain" aria-hidden="true"></span>
     {%- endif -%}
     <p class="pz-mid">{{ ('puzzled.personality.' ~ personality ~ '.name')|trans }}</p>
-    <p class="pz-t">{{ ('puzzled.personality.' ~ personality ~ '.line')|trans }}</p>
+    {#- The public page: the line the share card says (written for whoever sees it, never "you") -#}
+    <p class="pz-t">{{ (isPublicPage ? 'puzzled.card.line.' ~ personality : 'puzzled.personality.' ~ personality ~ '.line')|trans }}</p>
     {# Why this one: the player's own numbers behind the habit that won, then what a personality is #}
     {%- set reason = recap.personalityReason -%}
     <div class="pz-why">
         {%- if reason is not null -%}
-            <p class="pz-why-stat">{{ ('puzzled.personality.' ~ personality ~ '.reason')|trans({'%count%': reason.count, '%total%': reason.of, '%percent%': reason.percent}) }}</p>
+            <p class="pz-why-stat">{{ (isPublicPage ? 'puzzled.visitor.reason.' ~ personality : 'puzzled.personality.' ~ personality ~ '.reason')|trans({'%count%': reason.count, '%total%': reason.of, '%percent%': reason.percent}) }}</p>
         {%- endif -%}
-        <p class="pz-why-what">{{ 'puzzled.story.last_piece.what'|trans }}</p>
+        <p class="pz-why-what">{{ (voice ~ 'last_piece.what')|trans({'%player%': ownerName}) }}</p>
     </div>
     {%- if recap.personalityOneIn is not null -%}
         <p class="pz-s pz-one-in">{{ 'puzzled.story.last_piece.one_in'|trans({'%count%': recap.personalityOneIn}) }}</p>

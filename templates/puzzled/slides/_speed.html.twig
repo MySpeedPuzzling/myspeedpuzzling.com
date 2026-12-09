@@ -2,7 +2,7 @@
    usual size, "a new personal best" or "your best ever ... still waiting to be beaten". The stopwatch hand sweeps round
    and stops where the minutes are. #}
 {%- set speed = recap.speed -%}
-<p class="pz-k pz-pop">{{ 'puzzled.story.speed.kicker'|trans({'%pieces%': speed.pieces|format_number}) }}</p>
+<p class="pz-k pz-pop">{{ (voice ~ 'speed.kicker')|trans({'%pieces%': speed.pieces|format_number, '%player%': ownerName}) }}</p>
 <p class="pz-big pz-pop{{ speed.seconds >= 3600 ? ' pz-big--long' }}" style="--d:.1s">{{ speed.seconds|shortTime }}</p>
 <div class="pz-fill">
 <div class="pz-dial" aria-hidden="true">
@@ -17,10 +17,10 @@
 <p class="pz-t pz-pop" style="--d:2.2s">{{ speed.puzzle.brandName ? 'puzzled.story.puzzle_by'|trans({'%puzzle%': speed.puzzle.name, '%brand%': speed.puzzle.brandName}) : speed.puzzle.name }}</p>
 <p class="pz-s">
     {%- if speed.isNewBest and speed.previousBestSeconds is not null -%}
-        {{ 'puzzled.story.speed.new_best'|trans({'%before%': speed.previousBestSeconds|shortTime}) }}
+        {{ (voice ~ 'speed.new_best')|trans({'%before%': speed.previousBestSeconds|shortTime}) }}
     {%- elseif speed.isNewBest -%}
-        {{ 'puzzled.story.speed.first_best'|trans({'%pieces%': speed.pieces|format_number}) }}
+        {{ (voice ~ 'speed.first_best')|trans({'%pieces%': speed.pieces|format_number}) }}
     {%- elseif speed.previousBestSeconds is not null -%}
-        {{ 'puzzled.story.speed.waiting'|trans({'%best%': speed.previousBestSeconds|shortTime}) }}
+        {{ (voice ~ 'speed.waiting')|trans({'%best%': speed.previousBestSeconds|shortTime}) }}
     {%- endif -%}
 </p>

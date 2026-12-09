@@ -18881,6 +18881,59 @@ puzzled:
         share:
             kicker: "%player%さんの%year%年でした"
             title: "あなたの1年はどうでしたか？"
+    visitor:
+        intro:
+            kicker: "これが%player%さんの"
+        pieces:
+            question: "%player%さんが%year%年にはめたピースはいくつ？"
+            placed: "%player%さんがはめたピースは"
+            feedback:
+                right: "ぴったり！%player%さんがはめたピースは"
+                more: "もっと多い！%player%さんがはめたピースは"
+                less: "もう少し少なめ！%player%さんがはめたピースは"
+        hours:
+            days: "続けてやったとしたら、%days%と%hours%です。"
+            days_only: "続けてやったとしたら、%days%です。"
+        calendar:
+            kicker: "%player%さんの%year%年を月ごとに"
+            best_month: "いちばんパズルをしたのは%month%でした。"
+        colours:
+            kicker: "%player%さんの1年を色で"
+            caption: "今年のパズルを、色の順に並べました。"
+        first_last:
+            title: "%player%さんの今年最初のパズルと最後のパズル"
+            still_time: "最後の1つは、まだ変わるかもしれません。"
+        biggest:
+            kicker: "%player%さんのいちばん大きなパズル"
+        speed:
+            kicker: "%player%さんの%pieces%ピースの最速タイム"
+            new_best: "自己ベスト更新！それまでのベストは%before%でした。"
+            first_best: "%pieces%ピースで初めてのタイム、いきなり自己ベストです。"
+            waiting: "これまでの自己ベスト%best%は、まだ更新を待っています。"
+        together:
+            title: "今年、%player%さんは仲間とパズルを楽しみました"
+            most_often_one: "いちばんよく一緒だったのは%first%。"
+            most_often: "いちばんよく一緒だったのは%first%、続いて%others%。"
+        last_piece:
+            title: "はめると、%player%さんのパズルタイプがわかります"
+            personality: "%player%さんのパズルタイプ"
+            what: "%player%さんの1年から選びました。パズラーの中で、いちばん際立っていた習慣です。"
+        see_you:
+            text: "これから1年、%player%さんがパズルを記録するたびに、%next%年のストーリーにピースがひとつ加わります。"
+        single:
+            kicker: "%year%年に%player%さんが完成させたのは"
+        community:
+            kicker: "%player%さんと%puzzlers%人のパズラーで、合わせて"
+            percentile: "%player%さんは、そのうち約%percent%%の人より多くのパズルを完成させました。"
+        reason:
+            weekender: "パズルの%percent%%が土曜日か日曜日でした"
+            explorer: "%count%ブランドのパズルに挑戦"
+            event_regular: "%total%個のパズルのうち%count%個がイベントでした"
+            no_peeking: "%total%個のパズルのうち%count%個は、箱の絵を見ずに完成"
+            team_player: "%total%個のパズルのうち%count%個がペアかチームでした"
+            zen: "タイムを計らずに%count%個のパズル"
+            steady: "[0,11]12か月のうち%count%か月でパズル|[12,Inf[1年のすべての月でパズル"
+            marathoner: "%total%個のパズルのうち%count%個が1000ピース以上でした"
     story:
         status: "%total%枚中%current%枚目"
         roledescription: "ストーリー"
@@ -19000,10 +19053,6 @@ puzzled:
             replay: "もう一度見る"
             phone: "スマホで続きを見る"
     personality:
-        perfectionist:
-            name: "磨き上げ職人"
-            line: "同じパズルに戻ってきて、さらに磨きをかけます。"
-            reason: "%total%個のパズルのうち%count%個は、初挑戦ではありませんでした"
         weekender:
             name: "週末パズラー"
             line: "土曜日と日曜日はパズルの日。"
@@ -19050,7 +19099,6 @@ puzzled:
         days: "パズルをした日"
         puzzlers: "パズラー"
         reason:
-            perfectionist: "%total%個中%number%個が再挑戦"
             weekender: "パズルの%percent%%が週末"
             explorer: "%number%ブランドのパズルに挑戦"
             event_regular: "%total%個中%number%個がイベント"
@@ -19060,7 +19108,6 @@ puzzled:
             steady: "[0,11]12か月のうち%number%か月でパズル|[12,Inf[1年のすべての月でパズル"
             marathoner: "1000ピース以上は%total%個中%number%個"
         line:
-            perfectionist: "同じパズルに戻って、さらに磨きをかける"
             weekender: "土曜日と日曜日はパズルの日"
             explorer: "いろいろなブランドを次々に"
             event_regular: "パズラーが集まる場所に、いつも"

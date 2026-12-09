@@ -19183,6 +19183,59 @@ puzzled:
         share:
             kicker: "That was the %year% of %player%"
             title: "And what did your year look like?"
+    visitor:
+        intro:
+            kicker: "This was %player%'s"
+        pieces:
+            question: "How many puzzle pieces did %player% put together in %year%?"
+            placed: "%player% put together"
+            feedback:
+                right: "Spot on! %player% put together"
+                more: "Even more! %player% put together"
+                less: "A bit fewer! %player% put together"
+        hours:
+            days: "All in one go, that would be %days% and %hours%."
+            days_only: "All in one go, that would be %days%."
+        calendar:
+            kicker: "%player%'s %year%, month by month"
+            best_month: "%month% was the busiest month."
+        colours:
+            kicker: "%player%'s year in colour"
+            caption: "Every puzzle of the year, sorted by colour."
+        first_last:
+            title: "%player%'s first and last puzzle of the year"
+            still_time: "The year is not over yet - the last one may still change."
+        biggest:
+            kicker: "%player%'s biggest one"
+        speed:
+            kicker: "%player%'s fastest %pieces%-piece puzzle"
+            new_best: "A new personal best. The best before was %before%."
+            first_best: "The first %pieces%-piece time, and already a personal best."
+            waiting: "The best ever, %best%, is still waiting to be beaten."
+        together:
+            title: "%player% puzzled with friends this year"
+            most_often_one: "Most often with %first%."
+            most_often: "Most often with %first%, then %others%."
+        last_piece:
+            title: "Place it to find %player%'s puzzle personality"
+            personality: "%player%'s puzzle personality"
+            what: "Picked from %player%'s year: the habit that stood out most among puzzlers."
+        see_you:
+            text: "Every puzzle %player% adds over the next year puts another piece into the %next% story."
+        single:
+            kicker: "In %year%, %player% finished"
+        community:
+            kicker: "%player% and %puzzlers% puzzlers placed"
+            percentile: "%player% finished more puzzles than about %percent%% of them."
+        reason:
+            weekender: "%percent%% of the puzzles were on a Saturday or Sunday"
+            explorer: "Puzzles from %count% brand|Puzzles from %count% different brands"
+            event_regular: "%count% of %total% puzzles was at an event|%count% of %total% puzzles were at events"
+            no_peeking: "%count% of %total% puzzles was unboxed, without a peek at the picture|%count% of %total% puzzles were unboxed, without a peek at the picture"
+            team_player: "%count% of %total% puzzles was in a pair or team|%count% of %total% puzzles were in a pair or team"
+            zen: "%count% puzzle without a clock|%count% puzzles without a clock"
+            steady: "[0,11]Puzzles in %count% of the 12 months|[12,Inf[Puzzles in every month of the year"
+            marathoner: "%count% of %total% puzzles had 1000 pieces or more|%count% of %total% puzzles had 1000 pieces or more"
     story:
         status: "Slide %current% of %total%"
         roledescription: "story"
@@ -19302,10 +19355,6 @@ puzzled:
             replay: "Watch again"
             phone: "Continue on your phone"
     personality:
-        perfectionist:
-            name: "The Polisher"
-            line: "You come back to a puzzle to make it even smoother."
-            reason: "%count% of your %total% puzzles was a repeat, not a 1st try|%count% of your %total% puzzles were repeats, not a 1st try"
         weekender:
             name: "The Weekend Puzzler"
             line: "Saturdays and Sundays belong to puzzles."
@@ -19352,7 +19401,6 @@ puzzled:
         days: "puzzling day|puzzling days"
         puzzlers: "puzzler|puzzlers"
         reason:
-            perfectionist: "%number% of %total% puzzles done again, not a 1st try"
             weekender: "%percent%% of puzzles at the weekend"
             explorer: "Puzzles from %number% brand|Puzzles from %number% different brands"
             event_regular: "%number% of %total% puzzles at an event|%number% of %total% puzzles at events"
@@ -19362,7 +19410,6 @@ puzzled:
             steady: "[0,11]Puzzles in %number% of the 12 months|[12,Inf[Puzzles in every month of the year"
             marathoner: "%number% of %total% puzzles with 1000 pieces or more"
         line:
-            perfectionist: "Back to a puzzle to make it even smoother"
             weekender: "Saturdays and Sundays belong to puzzles"
             explorer: "Brand after brand, always a new one to try"
             event_regular: "Always there where puzzlers meet"

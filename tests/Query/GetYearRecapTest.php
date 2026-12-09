@@ -133,6 +133,33 @@ final class GetYearRecapTest extends KernelTestCase
         self::assertNull($recap->personalityReason);
     }
 
+    /**
+     * The Polisher (`perfectionist`) was dropped on 2026-12-09: a payload and a snapshot stored before still carry its
+     * habit, its count and how many it picked - read until they are recomputed (a card GET never computes, the
+     * community snapshot is used while its successor computes). Nothing of it counts: the same pick, reason and
+     * "1 in N" as without it, never a crash.
+     */
+    public function testAnOlderPayloadWithTheDroppedPolisherReadsSafely(): void
+    {
+        $before = $this->recap();
+        self::assertNotNull($before->personality);
+        self::assertNotNull($before->personalityOneIn);
+
+        $this->database->executeStatement(
+            "UPDATE player_year_recap SET payload = jsonb_set(jsonb_set(payload, '{habits,perfectionist}', '1'), '{habitCounts,perfectionist}', '{\"count\": 9, \"of\": 9}') WHERE player_id = :owner AND year = :year",
+            ['owner' => self::OWNER, 'year' => self::YEAR],
+        );
+        $this->database->executeStatement(
+            "UPDATE year_recap_community SET payload = jsonb_set(jsonb_set(payload, '{habits,perfectionist}', payload -> 'habits' -> 'weekender'), '{personalities,perfectionist}', '1000') WHERE year = :year",
+            ['year' => self::YEAR],
+        );
+
+        $after = $this->recap();
+        self::assertSame($before->personality, $after->personality);
+        self::assertEquals($before->personalityReason, $after->personalityReason);
+        self::assertSame($before->personalityOneIn, $after->personalityOneIn, 'The dropped personality\'s count is no part of "1 in N"');
+    }
+
     public function testABlockedCoPuzzlerIsAbsentAndAPrivateOneMasked(): void
     {
         $recap = $this->recap();

@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value;
 
 /**
- * The nine "Puzzled" personalities (docs/features/puzzled-2026.md): each praises one habit of the year, read
+ * The eight "Puzzled" personalities (docs/features/puzzled-2026.md): each praises one habit of the year, read
  * from YearRecapPersonResults::sqlHabits(). The case order is the fixed tie order - when two habits rank equally high,
  * the earlier case wins (PersonalityCalculator). Never reorder the cases; a new one goes at the end.
+ *
+ * "The Polisher" (`perfectionist`, the share of solves that were not a 1st try) was the first case until Jan dropped
+ * it on 2026-12-09: it rested on the "1st try" box, which many players never tick, so it mislabelled them. Removing it
+ * kept the others' order. Nothing hydrates a stored value into this enum (the pick is computed on read), and an older
+ * payload's `perfectionist` habit or count is simply never asked for (GetYearRecap).
  */
 enum PuzzledPersonality: string
 {
-    case Perfectionist = 'perfectionist';
     case Weekender = 'weekender';
     case Explorer = 'explorer';
     case EventRegular = 'event_regular';
@@ -28,7 +32,6 @@ enum PuzzledPersonality: string
     public function habit(): string
     {
         return match ($this) {
-            self::Perfectionist => 'share_of_repeat_solves',
             self::Weekender => 'share_on_weekends',
             self::Explorer => 'brands_per_root_of_solves',
             self::EventRegular => 'share_at_events',

@@ -18915,6 +18915,59 @@ puzzled:
         share:
             kicker: "Takový byl rok %year% hráče %player%"
             title: "A jaký byl tvůj rok?"
+    visitor:
+        intro:
+            kicker: "Tohle byl rok hráče %player%:"
+        pieces:
+            question: "Kolik dílků má %player% za rok %year% poskládaných?"
+            placed: "%player% má na kontě"
+            feedback:
+                right: "Přesně tak! %player% má na kontě"
+                more: "Ještě víc! %player% má na kontě"
+                less: "O kousek míň! %player% má na kontě"
+        hours:
+            days: "V kuse by to bylo %days% a %hours%."
+            days_only: "V kuse by to bylo %days%."
+        calendar:
+            kicker: "%player%: rok %year% měsíc po měsíci"
+            best_month: "Nejpilnější měsíc: %month%."
+        colours:
+            kicker: "Rok hráče %player% v barvách"
+            caption: "Všechna letošní puzzle, seřazená podle barev."
+        first_last:
+            title: "První a poslední puzzle roku hráče %player%"
+            still_time: "To poslední se ještě může změnit."
+        biggest:
+            kicker: "Největší puzzle hráče %player%"
+        speed:
+            kicker: "%player%: nejrychlejší puzzle s %pieces% dílky"
+            new_best: "Nový osobní rekord. Předtím to bylo %before%."
+            first_best: "První čas na %pieces% dílků a hned osobní rekord."
+            waiting: "Osobní rekord %best% pořád čeká na překonání."
+        together:
+            title: "%player% letos v dobré společnosti"
+            most_often_one: "Nejčastěji spolu u puzzlí: %first%."
+            most_often: "Nejčastěji spolu u puzzlí: %first%, pak %others%."
+        last_piece:
+            title: "Polož ho a poznej puzzle osobnost hráče %player%"
+            personality: "Puzzle osobnost hráče %player%"
+            what: "Vybráno z roku hráče %player%: zvyk, kterým mezi puzzlery nejvíc vyniká."
+        see_you:
+            text: "Každé puzzle, které %player% během příštího roku přidá, vloží další dílek do příběhu %next%."
+        single:
+            kicker: "V roce %year% má %player% na kontě"
+        community:
+            kicker: "%player% a %puzzlers% puzzler položili|%player% a %puzzlers% puzzleři položili|%player% a %puzzlers% puzzlerů položili"
+            percentile: "%player% má víc složených puzzlí než zhruba %percent% % z nich."
+        reason:
+            weekender: "%percent% % puzzlí bylo o sobotách a nedělích"
+            explorer: "Puzzle od %count% značky|Puzzle od %count% různých značek|Puzzle od %count% různých značek"
+            event_regular: "%count% z celkových %total% puzzlí bylo na akci|%count% z celkových %total% puzzlí byla na akcích|%count% z celkových %total% puzzlí bylo na akcích"
+            no_peeking: "%count% z celkových %total% puzzlí bylo naslepo, bez koukání na obrázek|%count% z celkových %total% puzzlí byla naslepo, bez koukání na obrázek|%count% z celkových %total% puzzlí bylo naslepo, bez koukání na obrázek"
+            team_player: "%count% z celkových %total% puzzlí bylo ve dvojici nebo v týmu|%count% z celkových %total% puzzlí byla ve dvojici nebo v týmu|%count% z celkových %total% puzzlí bylo ve dvojici nebo v týmu"
+            zen: "%count% puzzle bez stopek|%count% puzzle bez stopek|%count% puzzlí bez stopek"
+            steady: "[0,11]Puzzle v %count% z 12 měsíců|[12,Inf[Puzzle v každém měsíci roku"
+            marathoner: "%count% z celkových %total% puzzlí mělo 1000 dílků a víc|%count% z celkových %total% puzzlí měla 1000 dílků a víc|%count% z celkových %total% puzzlí mělo 1000 dílků a víc"
     story:
         status: "Snímek %current% z %total%"
         roledescription: "příběh"
@@ -19034,10 +19087,6 @@ puzzled:
             replay: "Přehrát znovu"
             phone: "Pokračuj v mobilu"
     personality:
-        perfectionist:
-            name: "Vylaďovač"
-            line: "K puzzle se vracíš, aby šlo ještě hladčeji."
-            reason: "%count% z tvých %total% puzzlí nebylo prvním pokusem|%count% z tvých %total% puzzlí nebyla prvním pokusem|%count% z tvých %total% puzzlí nebylo prvním pokusem"
         weekender:
             name: "Víkendový skládač"
             line: "Soboty a neděle patří puzzlím."
@@ -19084,7 +19133,6 @@ puzzled:
         days: "den se skládáním|dny se skládáním|dní se skládáním"
         puzzlers: "puzzler|puzzleři|puzzlerů"
         reason:
-            perfectionist: "%number% z mých %total% puzzlí nebylo prvním pokusem|%number% z mých %total% puzzlí nebyla prvním pokusem|%number% z mých %total% puzzlí nebylo prvním pokusem"
             weekender: "%percent% % mých puzzlí bylo o víkendu"
             explorer: "Puzzle od %number% značky|Puzzle od %number% různých značek|Puzzle od %number% různých značek"
             event_regular: "%number% z mých %total% puzzlí bylo na akci|%number% z mých %total% puzzlí byla na akcích|%number% z mých %total% puzzlí bylo na akcích"
@@ -19094,7 +19142,6 @@ puzzled:
             steady: "[0,11]Puzzle v %number% z 12 měsíců|[12,Inf[Puzzle v každém měsíci roku"
             marathoner: "%number% z mých %total% puzzlí mělo 1000 dílků a víc|%number% z mých %total% puzzlí měla 1000 dílků a víc|%number% z mých %total% puzzlí mělo 1000 dílků a víc"
         line:
-            perfectionist: "K puzzlím se vracím, aby šla ještě hladčeji"
             weekender: "Soboty a neděle patří puzzlím"
             explorer: "Jedna značka za druhou, pořád něco nového"
             event_regular: "Vždycky tam, kde se puzzleři potkávají"

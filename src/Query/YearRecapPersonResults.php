@@ -92,10 +92,9 @@ SQL;
     }
 
     /**
-     * The nine habit ratios of every person of `person_results` (a CTE of one of the forms above) with 5+
+     * The eight habit ratios of every person of `person_results` (a CTE of one of the forms above) with 5+
      * solves. Only solves count; one row per person: `person_id`, `solves` and one column per PuzzledPersonality value.
      *
-     * - perfectionist: share of solves that were not a first try;
      * - weekender: share of Saturday/Sunday solves among the solves that know their day (0 when none does);
      * - explorer: distinct brands per √solves;
      * - event_regular: share at an event (an edition, a one-time event or a series pick);
@@ -117,7 +116,6 @@ SQL;
 SELECT
     r.person_id,
     COUNT(*) AS solves,
-    ROUND(AVG({$hit['perfectionist']}), {$scale}) AS perfectionist,
     COALESCE(ROUND(AVG({$hit['weekender']}) FILTER (WHERE {$base['weekender']}), {$scale}), 0) AS weekender,
     ROUND(CAST({$hit['explorer']} AS NUMERIC) / SQRT(CAST(COUNT(*) AS NUMERIC)), {$scale}) AS explorer,
     ROUND(AVG({$hit['event_regular']}), {$scale}) AS event_regular,
@@ -194,7 +192,6 @@ SQL;
         $notRelay = IsRelayResult::notRelay('r');
 
         return [
-            'perfectionist' => 'CASE WHEN r.first_attempt THEN 0 ELSE 1 END',
             'weekender' => 'CASE WHEN EXTRACT(ISODOW FROM r.solved_on) >= 6 THEN 1 ELSE 0 END',
             'explorer' => 'COUNT(DISTINCT r.manufacturer_id)',
             'event_regular' => 'CASE WHEN r.competition_id IS NOT NULL OR r.competition_series_id IS NOT NULL THEN 1 ELSE 0 END',

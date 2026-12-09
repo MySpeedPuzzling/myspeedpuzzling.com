@@ -18,9 +18,16 @@
    puzzled_mosaic).
 
    The owner's name is theirs as they see it (a private owner's too: they opened the page after a warning, Jan
-   2026-12-09); the people in the slides follow the viewer (GetYearRecap). #}
+   2026-12-09); the people in the slides follow the viewer (GetYearRecap). On the public page the slides speak about
+   the owner by name (`voice` = `puzzled.visitor.`), never to "you". #}
 {%- set name = player_display_name(owner.playerName, owner.code) -%}
 {%- set isPublicPage = isPublicPage ?? false -%}
+{#- Whose voice the slides speak in: to the owner ("You puzzled with friends") in their own story and an admin's preview,
+    about the owner by name on the public page ("Claire puzzled with friends", Jan 2026-12-09) - `puzzled.visitor.*`
+    holds every text that says "you"/"your" to the owner in any language, with `%player%` = the owner's name
+    (escaped like every |trans output; never |raw). `ownerName` survives the slides' own loops over other names. -#}
+{%- set voice = isPublicPage ? 'puzzled.visitor.' : 'puzzled.story.' -%}
+{%- set ownerName = name -%}
 {#- The signed URLs of the owner's cards (the share step; the public page's og:image) - asked once per page -#}
 {%- set cardUrls = puzzled_card_urls(owner, recap, isAdminPreview, isPublicPage) -%}
 {#- The share slide ends on the Dark style's navy with its soft glows (.pz-wash--glow, like the intro): white texts,

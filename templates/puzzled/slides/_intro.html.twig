@@ -13,7 +13,7 @@
 </div>
 <p class="pz-k pz-pop">
     {%- if recap is not null and recap.solves > 0 -%}
-        {{ 'puzzled.story.intro.kicker'|trans({'%name%': name}) }}
+        {{ (isPublicPage ? 'puzzled.visitor.intro.kicker' : 'puzzled.story.intro.kicker')|trans({'%name%': ownerName, '%player%': ownerName}) }}
     {%- else -%}
         {{ 'puzzled.story.intro.kicker_community'|trans({'%name%': name}) }}
     {%- endif -%}

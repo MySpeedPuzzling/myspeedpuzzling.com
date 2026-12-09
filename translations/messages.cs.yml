@@ -11745,6 +11745,8 @@ insights:
         from: "Od"
         to: "do"
         stripped: "Některé filtry tohoto odkazu jsou pro členy. Vidíte bezplatnou část: poslední 3 nebo 6 měsíců a počet dílků."
+        older_than_free_window: "Všechny vaše výsledky jsou starší než toto období. Zdarma vidíte poslední 3 nebo 6 měsíců, členové si mohou vybrat jakákoli data."
+        older_than_free_window_link: "Zobrazit členství"
         results: "Výsledky"
         results_all: "Všechny výsledky"
         results_first: "První pokusy"

@@ -11994,6 +11994,8 @@ insights:
         from: "From"
         to: "to"
         stripped: "Some filters of this link are for members. You see the free part: the last 3 or 6 months and the piece count."
+        older_than_free_window: "Your results are all from before this period. Free insights cover the last 3 or 6 months; members can look at any dates."
+        older_than_free_window_link: "See membership"
         results: "Results"
         results_all: "All results"
         results_first: "First tries"

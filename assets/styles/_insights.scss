@@ -151,7 +151,8 @@ $ins-primary-ink: #d63c42;
         }
     }
 
-    &__stripped {
+    &__stripped,
+    &__older {
         margin: .5rem 0 0;
         font-size: .8125rem;
         color: $ins-ink-2;

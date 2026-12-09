@@ -11738,6 +11738,8 @@ insights:
         from: "開始"
         to: "終了"
         stripped: "このリンクのフィルターの一部はメンバー向けです。無料の部分（過去3か月または6か月とピース数）を表示しています。"
+        older_than_free_window: "すべての結果がこの期間より前のものです。無料版では過去3か月または6か月を表示します。メンバーは任意の期間を選べます。"
+        older_than_free_window_link: "メンバーシップを見る"
         results: "結果"
         results_all: "すべての結果"
         results_first: "初回"

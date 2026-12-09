@@ -11747,6 +11747,8 @@ insights:
         from: "Von"
         to: "bis"
         stripped: "Einige Filter dieses Links sind für Mitglieder. Du siehst den kostenlosen Teil: die letzten 3 oder 6 Monate und die Teilezahl."
+        older_than_free_window: "Alle deine Ergebnisse liegen vor diesem Zeitraum. Kostenlos siehst du die letzten 3 oder 6 Monate, Mitglieder können jeden Zeitraum wählen."
+        older_than_free_window_link: "Mitgliedschaft ansehen"
         results: "Ergebnisse"
         results_all: "Alle Ergebnisse"
         results_first: "Erste Versuche"

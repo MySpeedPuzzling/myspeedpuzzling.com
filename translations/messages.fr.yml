@@ -11742,6 +11742,8 @@ insights:
         from: "Du"
         to: "au"
         stripped: "Certains filtres de ce lien sont réservés aux membres. Vous voyez la partie gratuite : les 3 ou 6 derniers mois et le nombre de pièces."
+        older_than_free_window: "Tous vos résultats sont antérieurs à cette période. La version gratuite couvre les 3 ou 6 derniers mois ; les membres peuvent choisir n'importe quelles dates."
+        older_than_free_window_link: "Voir l'adhésion"
         results: "Résultats"
         results_all: "Tous les résultats"
         results_first: "Premiers essais"

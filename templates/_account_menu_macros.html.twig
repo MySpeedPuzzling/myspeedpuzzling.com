@@ -1,46 +1,36 @@
 {#
     One item of the signed-in player's own menu (_account_menu_items.html.twig), drawn for where it is shown:
 
-    - `dropdown` - the web header's avatar dropdown. These bytes are exactly the markup the partial had before it became
-      a list of items (2026-12-04), so the web's HTML did not change: `nested` (4 more spaces - the item sat inside an
-      {% if %} block), `spacer` (a whitespace-only line after the label), `rel` / `rel_first` (rel="nofollow" after or
-      before the href) and `testid` reproduce what each item had. Drop them only together with a change of the dropdown.
-    - `tiles` - the apps' menu sheet, "Your account": a compact tile, the short label `short` (a translation key) when
-      the item has one. Items of the group `learn` (pages to read) are left out there…
-    - `chips` - …and drawn as chips in the sheet's "Learn and take part" instead.
+    - `tiles` - the You pages (web and apps) and the older shells' More page: a compact tile (.native-menu-tile);
+    - `panel` - the desktop avatar panel (variant C, _account_menu_panel.html.twig): a row of icon and label.
 
-    Item: {href, icon, label (translated), active (bool), group ('account' default | 'learn'), short (key), short_label
-    (a short label that is no translation key - a brand name), testid, rel (bool), rel_first (bool), nested (bool),
-    spacer (bool), no_turbo (bool: `data-turbo="false"` in the dropdown - a standalone page with its own assets)}
+    Item: {href, icon, label (translated - the one label of the item), active (bool), testid, badge (translated text or
+    null - the web Membership's trial badge), nofollow (bool - the statistics: endless ?month=&year= periods), no_turbo
+    (bool - `data-turbo="false"`: a standalone page with its own assets)}. Every item carries `data-account-menu-item`
+    (AccountMenuParityTest).
 #}
 {% macro item(mode, i) -%}
-    {%- if mode == 'dropdown' -%}
-        {%- set pad = i.nested|default(false) ? '                                        ' : '                                    ' -%}
-<li>
-{{ pad }}    <a class="dropdown-item {{ i.active|default(false) ? 'active' }}"{{ i.rel_first|default(false) ? ' rel="nofollow"' }} href="{{ i.href }}"{{ i.rel|default(false) ? ' rel="nofollow"' }}{{ i.testid|default(null) ? (' data-testid="' ~ i.testid ~ '"')|raw }}{{ i.no_turbo|default(false) ? ' data-turbo="false"' }}>
-{{ pad }}        <i class="bi {{ i.icon }} me-1"></i> {{ i.label }}
-{{ i.spacer|default(false) ? pad ~ '       ' ~ '
-' }}{{ pad }}    </a>
-{{ pad }}</li>
-        {%- elseif mode == (i.group|default('account') == 'learn' ? 'chips' : 'tiles') -%}
-            {%- import _self as account_menu -%}
-            {%- set label = i.short_label|default(null) ?: (i.short|default(null) ? i.short|trans : i.label) -%}
-            {%- if mode == 'chips' -%}
-                {{- account_menu.chip(i.href, i.icon, label, {'data-account-menu-item': ''}) -}}
-            {%- else -%}
-                {{- account_menu.tile(i.href, i.icon, label, {'data-account-menu-item': ''}) -}}
-            {%- endif -%}
-        {%- endif -%}
+    {%- import _self as account_menu -%}
+    {%- set attributes = {'data-account-menu-item': ''}|merge(i.testid|default(null) ? {'data-testid': i.testid} : {})|merge(i.nofollow|default(false) ? {rel: 'nofollow'} : {})|merge(i.no_turbo|default(false) ? {'data-turbo': 'false'} : {}) -%}
+    {%- if mode == 'panel' -%}
+        <li><a class="account-panel-item{{ i.active|default(false) ? ' active' }}" href="{{ i.href }}"{% if i.active|default(false) %} aria-current="page"{% endif %}{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}><i class="bi {{ i.icon }}" aria-hidden="true"></i><span>{{ i.label }}</span>{% if i.badge|default(null) %}<span class="badge bg-success">{{ i.badge }}</span>{% endif %}</a></li>
+    {%- else -%}
+        {{- account_menu.tile(i.href, i.icon, i.label, attributes, i.badge|default(null)) -}}
+    {%- endif -%}
 {%- endmacro %}
 
-{# The divider between the dropdown's two groups - the menu sheet groups by its own headings #}
-{% macro divider(mode) -%}
-    {%- if mode == 'dropdown' -%}<li><hr class="dropdown-divider"></li>{%- endif -%}
+{# The last row of the Account group everywhere: sign out (the danger-styled row of the panel, the You pages' button) #}
+{% macro logout(mode) -%}
+    {%- if mode == 'panel' -%}
+        <li><a class="account-panel-item account-panel-logout" href="{{ path('logout') }}" data-account-menu-item data-testid="menu-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>{{ 'my_profile.logout'|trans }}</span></a></li>
+    {%- else -%}
+        <a class="native-menu-logout" href="{{ path('logout') }}" data-account-menu-item data-testid="native-you-sign-out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>{{ 'my_profile.logout'|trans }}</span></a>
+    {%- endif -%}
 {%- endmacro %}
 
-{# The apps' menu sheet (native/more.html.twig): a compact tile of a two-column grid - icon and a label of up to two lines #}
-{% macro tile(href, icon, label, attributes = {}) -%}
-    <li><a class="native-menu-tile" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}><i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}</span></a></li>
+{# A compact tile of a two-column grid - icon and a label of up to two lines (the menus of the apps and the web's ☰ and You page) #}
+{% macro tile(href, icon, label, attributes = {}, badge = null) -%}
+    <li><a class="native-menu-tile" href="{{ href }}"{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}><i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}</span>{% if badge %}<span class="badge bg-success native-menu-tile-badge">{{ badge }}</span>{% endif %}</a></li>
 {%- endmacro %}
 
 {# …and a chip: a page to read rather than a place to use #}

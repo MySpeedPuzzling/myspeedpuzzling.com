@@ -1,0 +1,16 @@
+{#
+    Send feedback - ONE link for the desktop bar and the phone top bar (`icon`: the speech bubble, Jan 2026-12-08) and the
+    help links of the ☰ menus (`text`), so they never drift (WebSiteHeaderTest). It keeps every behaviour of the old
+    topbar link: the current page as the feedback's context (`url`) unless the page opts out of analytics (a gallery's
+    secret link must not travel), the modal for a signed-in player, rel="nofollow" (an indexer hammered /feedback).
+    Variables: feedback_link_variant ('icon' | 'text'), feedback_link_testid (optional).
+#}
+{% set feedback_private_page = no_analytics|default(false) %}
+{% set feedback_attrs %} rel="nofollow" href="{{ path('feedback', feedback_private_page ? {} : {'url': app.request.uri}) }}"{% if is_web() and not feedback_private_page %} data-turbo="true"{% endif %}{% if logged_user.profile is not null %} data-turbo-frame="modal-frame"{% endif %}{% if feedback_link_testid ?? null %} data-testid="{{ feedback_link_testid }}"{% endif %}{% endset %}
+{% if (feedback_link_variant ?? 'text') == 'icon' %}
+    <a class="site-tool site-tool-feedback"{{ feedback_attrs }} title="{{ 'menu.feedback'|trans }}" aria-label="{{ 'menu.feedback'|trans }}">
+        <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+    </a>
+{% else %}
+    <a{{ feedback_attrs }}>{{ 'menu.feedback'|trans }}</a>
+{% endif %}

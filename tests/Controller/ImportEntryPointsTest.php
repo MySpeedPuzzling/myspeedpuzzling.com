@@ -34,7 +34,8 @@ final class ImportEntryPointsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('/en/my-data', $crawler->filter('[data-testid="menu-my-data"]')->attr('href'));
         self::assertSame(self::IMPORT, $crawler->filter('[data-testid="menu-import"]')->attr('href'));
-        self::assertStringContainsString('Import a spreadsheet', $crawler->filter('[data-testid="menu-import"]')->text());
+        // One label per item since phase 1b: the panel says the You page's tile word (AccountMenuParityTest)
+        self::assertSame('Import', trim($crawler->filter('[data-testid="account-panel"] [data-testid="menu-import"] span')->text()));
     }
 
     public function testGuestGetsNoMenuEntryButTheFooterLeadsToTheGuide(): void

@@ -72,6 +72,9 @@
 @import 'footer';
 @import 'comparison-entry';
 @import 'site-search';
+// The web's header, tab bar and ☰ dialog (phase 1b, docs/features/home-feed/phase-1b-navigation.md)
+@import 'site-header';
+@import 'web-tab-bar';
 // The puzzle database's search bar, filter sheet (Bootstrap offcanvas, only what it needs) and chips
 @import 'puzzle-search';
 // The puzzle database's starting view: "Popular" + the window switch, the row chip, the strips
@@ -258,10 +261,20 @@ body {
 // header itself, which is `position: sticky` and therefore occupies real space.
 // The fallback matches a plain header with no announcement strip.
 :root {
-    --header-height: 101px;
+    // Phase 1b: one value per layout of the web header (the phone top bar; the utility row + bar on a desktop) - the
+    // same values as the critical CSS of base.html.twig
+    --header-height: 56px;
+
+    @media (min-width: 768px) {
+        --header-height: 60px;
+    }
 
     @media (min-width: 992px) {
-        --header-height: 97px;
+        --header-height: 90px;
+    }
+
+    @media (min-width: 1200px) {
+        --header-height: 96px;
     }
 }
 
@@ -725,7 +738,9 @@ td.rank {
 
 // The bell's dropdown (templates/notifications/_dropdown.html.twig): the newest notifications, scrolling inside.
 // Opened by a click only - the theme opens navbar dropdowns on hover from lg up and hides `.show` there, and the click
-// is what loads it (notifications_dropdown_controller.js)
+// is what loads it (notifications_dropdown_controller.js). `.navbar` = the older shells' header
+// (native/_legacy_header.html.twig); the web header (_site_header.html.twig) is no `.navbar`, the theme's hover rule
+// never reaches it, and its bell opens with `data-bs-display="static"` (no Popper)
 .navbar .navbar-tool.dropdown {
     &:hover > .notifications-dropdown:not(.show) {
         display: none;
@@ -751,8 +766,9 @@ td.rank {
         font-size: .75rem;
     }
 
-    // Bootstrap places navbar dropdowns by CSS, not Popper: on a phone the bell is too far left for a right-aligned
-    // menu, so it spans the screen under the header
+    // Placed by CSS, never Popper (a `.navbar` dropdown, and the web header's `data-bs-display="static"` - Popper's
+    // inline transform would move this fixed panel off the screen's edge): on a phone the bell is too far left for a
+    // right-aligned menu, so it spans the screen under the header
     @include media-breakpoint-down(sm) {
         position: fixed !important;
         top: calc(var(--header-height, 97px) - .5rem) !important;
@@ -2191,7 +2207,9 @@ header.sticky-top {
 }
 
 @media (max-width: 380px) {
-    header .container {
+    // The older shells' header (native/_legacy_header.html.twig); the web header keeps the page's gutter - its phone
+    // bar (logo + five 44 px tools) fits 320 px with it, and the logo lines up with the content
+    header:not(.site-header) .container {
         padding: 0 5px !important;
     }
 
@@ -2272,7 +2290,8 @@ $live-dot-red: #e0262d;
 
     @media (max-width: 767px) {
         top: auto;
-        bottom: 15px;
+        // Above the web tab bar on phones (phase 1b, _web-tab-bar.scss - BottomAnchoredElementsTest)
+        bottom: calc(15px + var(--tab-bar-height, 0px));
         left: 50%;
         right: auto;
         transform: translateX(-50%);

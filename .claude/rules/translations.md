@@ -20,4 +20,9 @@ Words and texts the features fixed on purpose (the reason is in the feature's en
 - E-mail preheaders: key `<email>.preheader`, all 6 locales, under 90 characters (email.md, transactional e-mails).
 - Every plural text under `compete` / `online_rounds` renders for every count in every locale - `OnlinePluralMessagesTest` (events.md, online competitions).
 - Members-only features: `membership.benefits.items.*` change together with `templates/membership/_benefits.html.twig` (root CLAUDE.md).
+- **Home, never "Hub"** in every locale: `menu.hub` = `hub.title` = `native_app.titles.home` (URLs `/hub` stay) - navigation.md, `NavigationWordsTest::testNoHubLeft`.
+- **Spanish says "puzzle(s)", never "puzle(s)"** - also the apps' Spanish tab label (navigation.md, `NavigationWordsTest::testSpanishSaysPuzzles`).
+- **The web's place labels are the apps' tab words** `native_app.titles.*`: `menu.hub`, `menu.puzzles_overview`, `menu.puzzle_add`, `menu.community` - change both together (es Add = "Añadir"); navigation.md, `NavigationWordsTest::testTheWebsPlacesAreTheAppsTabWords`.
+- **German bar label "Events"** via `menu.events_short`; event pages and titles keep "Veranstaltungen" (navigation.md).
+- **The guides' "where" lines** (`onboarding.guide.*.where`, `import_guide.newcomer.where`) name items through placeholders (`%me%`, `%add%`, `%edit_profile%`, `%import%`…) that the templates fill with the items' own labels - never type a menu label into them, never "avatar menu" (`NavigationWordsTest::testTheGuidesSayWhereThingsAreNow`).
 - Texts read by the browser go through `browser_translation()` (raw message + the catalogue's locale) so `assets/translation_choice.js` picks plural forms like PHP (players.md, live activity feed).

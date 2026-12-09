@@ -223,6 +223,7 @@
     display: flex;
     gap: .5rem;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
     margin: -4px -1rem -4px 0;
     padding: 4px 1rem 4px 0;
@@ -451,6 +452,7 @@
     grid-auto-columns: minmax(15rem, 1fr);
     gap: .625rem;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
     scroll-snap-type: x mandatory;
     scroll-padding: 0 1rem;

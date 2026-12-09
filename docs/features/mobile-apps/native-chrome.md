@@ -297,6 +297,11 @@ last action, the search field in the toolbar, the title centred for `standard`).
 
 ## Menu sheet (Jan's pick 2026-12-04, Variant 1)
 
+> **Since phase 1b (2026-12):** the sheet starts with the main tiles (their "Explore" heading for screen readers only),
+> then Moderation, Admin, Learn (+ Getting started, How progress works), language, help; `/more` of older builds puts
+> the main tiles above the player card. Its parts (`templates/_site_menu/*`) also make the web's ☰ dialog; styles in
+> `_site-menu.scss` (`NativeMorePageTest`).
+
 Jan, 2026-12-04: "the nav is a disaster and needs rework; the links must be smaller, closer to each other, 2 columns,
 better layout; the profile nav (what is related to me)". Two variants were mocked up on real templates (draft PR #572,
 closed); Jan picked **Variant 1 - profile header in ☰**: the logo stays top left (top bar v5 unchanged), everything
@@ -396,6 +401,11 @@ mid-word; German "Kalender", since "Aktivitätskalender" did not fit a 360 dp ti
 Checked in all 6 locales on iOS and in de / ja on Android.
 
 ## You page (Jan's pick 2026-12-05, "Variant C")
+
+> **Since phase 1b (2026-12):** the page is `you.html.twig`, shared with the web's Me (route `you`); its items come in
+> four visible groups (Your puzzling · Your puzzles · Your data · Account) from `_account_menu_items.html.twig`, Push
+> notifications is an apps-only Account item, Getting started and How progress works moved to the ☰ Learn chips
+> (`docs/features/navigation-web.md`, `AccountMenuParityTest`).
 
 Jan, 2026-12-05, after mockups of three ways to take the player's own items out of the ☰ (a "You" sheet from a bar
 button on the profile, the tiles on the profile page, and this): **tapping the Profile tab opens a "You" page** - his

@@ -31,6 +31,13 @@ Disallow: /de/_components
 Disallow: /ja/_components
 
 Disallow: /muj-profil
+# The web You page (the phone tab bar's Me, phase 1b) - exact paths: /en/me must not take /en/methodology with it
+Disallow: /muj-prehled$
+Disallow: /en/me$
+Disallow: /de/ich$
+Disallow: /es/yo$
+Disallow: /fr/moi$
+Disallow: /ja/マイページ$
 Disallow: /pridat-cas
 Disallow: /pridat-puzzle
 Disallow: /puzzle-stopky

@@ -10,6 +10,8 @@
 
     <p class="mb-2">{{ ('onboarding.guide.' ~ key ~ '.text')|trans|raw }}</p>
     {% block actions %}{% endblock %}
-    <p class="guide-step-where"><i class="bi bi-geo-alt me-1"></i>{{ ('onboarding.guide.' ~ key ~ '.where')|trans|raw }}</p>
+    {# The items' own labels (the tab bar's, the shared account list's), so a renamed item renames the line; escaped by hand (|raw) #}
+    {% set where_labels = {'%add%': 'menu.puzzle_add'|trans|e, '%me%': 'native_app.titles.profile'|trans|e, '%edit_profile%': 'menu.edit_profile'|trans|e, '%library%': 'menu.puzzle_library'|trans|e, '%statistics%': 'menu.statistics'|trans|e, '%import%': 'native_app.menu.short.import'|trans|e} %}
+    <p class="guide-step-where"><i class="bi bi-geo-alt me-1"></i>{{ ('onboarding.guide.' ~ key ~ '.where')|trans(where_labels)|raw }}</p>
     {% block more %}{% endblock %}
 </section>

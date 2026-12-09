@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { scrollPageBy } from '../page_scroller.js';
 
 /**
  * "Continue with email" on /register (auth UX redesign §10): opens the email
@@ -63,7 +64,7 @@ export default class extends Controller {
         const distance = Math.min(overflow, Math.max(0, room));
 
         if (distance > 0) {
-            window.scrollBy({ top: distance, behavior: 'auto' });
+            scrollPageBy({ top: distance, behavior: 'auto' });
         }
     }
 }

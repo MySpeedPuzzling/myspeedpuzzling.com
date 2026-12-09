@@ -3,13 +3,13 @@
   "my_profile": "Mon profil"
   "puzzle_add": "Ajouter"
   "stopwatch": "Chronomètre"
-  "puzzles_overview": "Puzzle"
+  "puzzles_overview": "Puzzles"
   "ladder": "Classements"
   "players": "Joueurs"
   "faq": "FAQ"
   "sign_in": "Se connecter"
   "register": "S'inscrire"
-  "hub": "Centre"
+  "hub": "Accueil"
   "feedback": "Envoyer un commentaire"
   "support_us": "Nous soutenir"
   "terms_of_service": "Conditions d'utilisation"
@@ -32,6 +32,18 @@
   "for_organizers": "Pour organisateurs"
   "feature_requests": "Suggestions"
   "community": "Communauté"
+  "events_short": "Événements"
+  "messages": "Messages"
+  "menu": "Menu"
+  "main_navigation": "Navigation principale"
+"account_menu":
+  "groups":
+    "puzzling": "Votre activité"
+    "puzzles": "Vos puzzles"
+    "data": "Vos données"
+    "account": "Compte"
+"feedback_hint":
+  "moved": "« Envoyer un commentaire » est maintenant ici"
 "accessibility":
   "toggle_navigation": "Basculer la navigation"
   "barcode_scanner": "Scanner le code-barres"
@@ -219,7 +231,7 @@
     "sign_in": "Se connecter"
     "browse": "Parcourir %count% puzzles sans compte"
     "add_puzzle": "Ajouter un puzzle"
-    "hub": "Aller au Centre"
+    "hub": "Aller à l'accueil"
     "numbers_puzzles": "%puzzles% puzzles"
     "numbers_puzzlers": "%puzzlers% puzzleurs"
   "counters":
@@ -296,7 +308,6 @@
   "most_solved_puzzle": "Puzzle le plus assemblé"
   "most_active_puzzlers": "Puzzleurs les plus enthousiastes"
   "puzzle_solved_count": "Puzzles résolus"
-  "link_to_hub": "Vous cherchez le puzzle le plus résolu ou les joueurs les plus actifs ? Nous l'avons déplacé vers&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">le nouveau Centre</a> !"
 "filters":
   "button": "Filtres"
   "filter_by": "Filtrer par"
@@ -1647,10 +1658,10 @@ competition_referees:
   "competition_leave_success": "Vous avez quitté l'événement."
   "password_change_failed": "Nous sommes désolés, nous n'avons pas pu envoyer l'e-mail de changement de mot de passe pour le moment. Nous avons été notifiés, veuillez réessayer plus tard."
 "hub":
-  "title": "Centre"
+  "title": "Accueil"
   "meta":
-    "title": "Centre Speed Puzzling – Derniers résultats"
-    "description": "Centre du speed puzzling avec les derniers résultats, classements des joueurs et statistiques des puzzles. Voyez qui résout le plus rapidement et suivez les progrès de la communauté."
+    "title": "Accueil – Derniers résultats de speed puzzling"
+    "description": "Découvrez ce que les puzzlers du monde entier viennent de terminer."
   "welcome": "Bienvenue puzzleur !"
   "welcome_back": "Bon retour"
   "recent_activity": "Activité récente"
@@ -7713,12 +7724,12 @@ favorite_puzzlers:
     "title": "Premiers pas"
     "lead": "Ce que vous pouvez faire ici, en 2 minutes."
     "more": "En savoir plus"
-    "to_hub": "Aller à mon Centre"
+    "to_hub": "Aller à l'accueil"
     "register": "Créer un compte gratuit"
     "track":
       "title": "Enregistrez vos puzzles"
       "text": "C'est à cela que sert MySpeedPuzzling. Chaque puzzle enregistré construit votre historique."
-      "where": "Le bouton <strong>+</strong> en haut de chaque page."
+      "where": "<strong>+ %add%</strong> en haut de la page sur ordinateur, l'onglet <strong>%add%</strong> en bas sur téléphone et dans l'app."
       "button_finished": "J'ai terminé un puzzle"
       "button_stopwatch": "Je vais en commencer un"
       "more_relax": "Pas de temps mesuré ? Choisissez <strong>Relax</strong>. Inutile de vous souvenir de la date non plus."
@@ -7728,7 +7739,7 @@ favorite_puzzlers:
     "profile":
       "title": "Personnalisez votre profil"
       "text": "Ajoutez votre nom, une photo et votre pays, pour que les autres vous reconnaissent et que vous apparaissiez dans le classement de votre pays."
-      "where": "Menu de l'avatar → <strong>Modifier le profil</strong>."
+      "where": "<strong>%me%</strong> → <strong>%edit_profile%</strong> (sur ordinateur : votre photo en haut à droite)."
       "button": "Compléter mon profil"
       "more_title": "Que puis-je modifier d'autre ?"
       "more_basics": "<strong>À propos de vous</strong> : nom, photo, pays, ville, quelques mots, réseaux sociaux."
@@ -7740,7 +7751,7 @@ favorite_puzzlers:
     "library":
       "title": "Constituez votre bibliothèque de puzzles"
       "text": "Ajoutez les puzzles que vous avez chez vous à votre <strong>Collection</strong>. Beaucoup de choses s'appuient dessus : quoi faire ensuite, vendre, échanger et prêter."
-      "where": "Menu de l'avatar → <strong>Bibliothèque de puzzles</strong>. Ou <strong>Ajouter à ma collection</strong> sur la page de n'importe quel puzzle."
+      "where": "<strong>%me%</strong> → <strong>%library%</strong>. Ou <strong>Ajouter à ma collection</strong> sur la page de n'importe quel puzzle."
       "button_add": "Ajouter un puzzle que je possède"
       "button": "Parcourir les puzzles"
       "more_database": "La base contient des milliers de puzzles. Cherchez par nom, marque, nombre de pièces ou code-barres."
@@ -7750,19 +7761,19 @@ favorite_puzzlers:
     "statistics":
       "title": "Suivez vos progrès"
       "text": "Chaque puzzle enregistré alimente vos statistiques : totaux, graphiques, calendrier d'activité et votre série."
-      "where": "Menu de l'avatar → <strong>Statistiques</strong>."
+      "where": "<strong>%me%</strong> → <strong>%statistics%</strong>."
       "button": "Mes statistiques"
     "compare":
       "title": "Comparez-vous aux autres"
       "text": "Le <strong>Classement</strong> range les puzzleurs les plus rapides par nombre de pièces. La page de chaque puzzle affiche les temps de tout le monde, le vôtre compris."
-      "where": "Menu principal → <strong>Classement</strong>."
+      "where": "Menu principal → <strong>Classements</strong>."
       "button": "Ouvrir le classement"
       "more_first_attempt": "<strong>Premier essai</strong> : votre premier temps sur un puzzle. La deuxième fois est souvent plus rapide, les classements peuvent donc n'afficher que les premiers essais."
       "more_rating": "<strong>MSP Rating</strong> compare les puzzleurs entre des puzzles différents. <a href=\"%link%\">Comment il est calculé</a>."
     "favorites":
       "title": "Suivez d'autres puzzleurs"
-      "text": "Trouvez vos amis ou les meilleurs et ajoutez-les à vos <strong>Favoris</strong>. Leurs nouveaux temps apparaissent dans votre Centre."
-      "where": "Menu principal → <strong>Communauté</strong>. Les autres vous trouvent par votre nom ou votre code joueur (#…)."
+      "text": "Trouvez vos amis ou les meilleurs et ajoutez-les à vos <strong>Favoris</strong>. Leurs nouveaux temps apparaissent sur l'Accueil."
+      "where": "<strong>Communauté</strong>. Les autres vous trouvent par votre nom ou votre code joueur (#…)."
       "button": "Trouver des joueurs"
     "ready":
       "title": "Quand vous en voudrez plus"
@@ -14522,7 +14533,7 @@ import_guide:
         title: "Importez vos données d'ailleurs"
         hint: "Un tableur ou l'export d'une autre application - résultats, collection, liste de souhaits"
         text: "Vous tenez déjà vos temps ou votre collection dans un tableur ou une autre application ? Inutile de tout retaper. Apportez un fichier Excel ou CSV ou une feuille Google Sheets, vérifiez ce que nous avons compris et ajoutez-le à votre profil - rien n'est ajouté deux fois et vous pouvez annuler."
-        where: "Votre menu, en haut de chaque page : <strong>Importer un tableur</strong>."
+        where: "<strong>%me%</strong> → <strong>%import%</strong> (sur ordinateur : votre photo en haut à droite)."
     export_card:
         title: "Apporter des données"
         text: "Vous teniez vos résultats ou votre collection dans un tableur ? Importez un fichier Excel ou CSV ou une feuille Google Sheets - vous vérifiez tout avant que quoi que ce soit soit ajouté."
@@ -17463,6 +17474,7 @@ native_app:
         puzzle_library: "Bibliothèque"
         activity_calendar: "Calendrier d'activité"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        push_notifications: "Notifications push"
     gate:
         add:
             title: "Ajoutez vos temps"

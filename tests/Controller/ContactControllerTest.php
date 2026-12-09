@@ -202,7 +202,7 @@ final class ContactControllerTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-testid="edit-profile-legal-links"]'));
-        self::assertCount(0, $crawler->filter('#navbarCollapse [data-testid="legal-link-support"]'));
+        self::assertCount(0, $crawler->filter('header [data-testid="legal-link-support"]'));
     }
 
     #[DataProvider('appUserAgents')]

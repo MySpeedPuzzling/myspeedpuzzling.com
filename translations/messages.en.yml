@@ -4,13 +4,13 @@ menu:
     my_profile: "My profile"
     puzzle_add: "Add"
     stopwatch: "Stopwatch"
-    puzzles_overview: "Puzzle"
+    puzzles_overview: "Puzzles"
     ladder: "Leaderboards"
     players: "Players"
     faq: "FAQ"
     sign_in: "Sign in"
     register: "Register"
-    hub: "Hub"
+    hub: "Home"
     feedback: "Send feedback"
     support_us: "Support us"
     terms_of_service: "Terms of service"
@@ -32,6 +32,18 @@ menu:
     for_organizers: "For Organizers"
     feature_requests: "Feature Requests"
     community: "Community"
+    events_short: "Events"
+    messages: "Messages"
+    menu: "Menu"
+    main_navigation: "Main navigation"
+account_menu:
+    groups:
+        puzzling: "Your puzzling"
+        puzzles: "Your puzzles"
+        data: "Your data"
+        account: "Account"
+feedback_hint:
+    moved: "Send feedback moved here"
 
 accessibility:
     toggle_navigation: "Toggle navigation"
@@ -227,7 +239,7 @@ homepage:
         sign_in: "Sign in"
         browse: "Browse %count% puzzles without an account"
         add_puzzle: "Add a puzzle"
-        hub: "Go to your hub"
+        hub: "Go to Home"
         numbers_puzzles: "%puzzles% puzzles"
         numbers_puzzlers: "%puzzlers% puzzlers"
     counters:
@@ -305,7 +317,6 @@ ladder:
     most_solved_puzzle: "Most Assembled Puzzle"
     most_active_puzzlers: "Most Enthusiastic Puzzlers"
     puzzle_solved_count: "Puzzles Solved"
-    link_to_hub: "Looking for most solved puzzle or most active players? We moved it to&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">the new Hub</a>!"
 
 filters:
     button: "Filters"
@@ -2124,10 +2135,10 @@ flashes:
     password_change_failed: "We're sorry, we could not send the password change email right now. We've been notified, please try again later."
 
 hub:
-    title: "Hub"
+    title: "Home"
     meta:
-        title: "Speed Puzzling Hub – Latest Results"
-        description: "Speed puzzling hub with latest results, player rankings, and puzzle statistics. See who's solving fastest and track community progress."
+        title: "Home – Latest Speed Puzzling Results"
+        description: "Catch up on what puzzlers around the world just finished."
     welcome: "Welcome puzzler!"
     welcome_back: "Welcome back"
     recent_activity: "Recent activity"
@@ -8167,12 +8178,12 @@ onboarding:
         title: "Getting started"
         lead: "What you can do here, in 2 minutes."
         more: "More"
-        to_hub: "Go to my Hub"
+        to_hub: "Go to Home"
         register: "Create a free account"
         track:
             title: "Log your puzzles"
             text: "This is what MySpeedPuzzling is for. Every puzzle you log builds your history."
-            where: "The <strong>+</strong> button at the top of every page."
+            where: "<strong>+ %add%</strong> at the top of the page on a computer; the <strong>%add%</strong> tab at the bottom on a phone and in the app."
             button_finished: "I finished a puzzle"
             button_stopwatch: "I am about to start one"
             more_relax: "No time measured? Choose <strong>Relax</strong>. You do not need to remember the date either."
@@ -8182,7 +8193,7 @@ onboarding:
         profile:
             title: "Make it yours"
             text: "Add your name, photo and country, so others recognise you and you appear in your country's rankings."
-            where: "Avatar menu → <strong>Edit profile</strong>."
+            where: "<strong>%me%</strong> → <strong>%edit_profile%</strong> (on a computer: your picture at the top right)."
             button: "Finish my profile"
             more_title: "What else can I change?"
             more_basics: "<strong>About you</strong>: name, photo, country, city, a few words, social links."
@@ -8194,7 +8205,7 @@ onboarding:
         library:
             title: "Build your puzzle library"
             text: "Add the puzzles you have at home to your <strong>Collection</strong>. A lot here builds on it: what to solve next, selling, swapping and lending."
-            where: "Avatar menu → <strong>Puzzle library</strong>. Or <strong>Add to my collection</strong> on any puzzle's page."
+            where: "<strong>%me%</strong> → <strong>%library%</strong>. Or <strong>Add to my collection</strong> on any puzzle's page."
             button_add: "Add a puzzle I own"
             button: "Browse puzzles"
             more_database: "Thousands of puzzles are in the database. Search by name, brand, piece count or barcode."
@@ -8204,19 +8215,19 @@ onboarding:
         statistics:
             title: "Watch your progress"
             text: "Every puzzle you log feeds your statistics: totals, charts, an activity calendar and your streak."
-            where: "Avatar menu → <strong>Statistics</strong>."
+            where: "<strong>%me%</strong> → <strong>%statistics%</strong>."
             button: "My statistics"
         compare:
             title: "See how you compare"
             text: "The <strong>Leaderboard</strong> ranks the fastest puzzlers by piece count. Every puzzle's page shows everyone's times, yours included."
-            where: "Main menu → <strong>Leaderboard</strong>."
+            where: "Main menu → <strong>Leaderboards</strong>."
             button: "Open the Leaderboard"
             more_first_attempt: "<strong>First attempt</strong> is your first time on a puzzle. Solving it again is usually faster, so rankings can show first attempts only."
             more_rating: "<strong>MSP Rating</strong> compares puzzlers across different puzzles. <a href=\"%link%\">How it is calculated</a>."
         favorites:
             title: "Follow other puzzlers"
-            text: "Find friends or top solvers and add them to <strong>Favorites</strong>. Their new times show up in your Hub."
-            where: "Main menu → <strong>Community</strong>. Others find you by your name or your player code (#…)."
+            text: "Find friends or top solvers and add them to <strong>Favorites</strong>. Their new times show up on Home."
+            where: "<strong>Community</strong>. Others find you by your name or your player code (#…)."
             button: "Find players"
         ready:
             title: "When you are ready"
@@ -14774,7 +14785,7 @@ import_guide:
         title: "Import your data from elsewhere"
         hint: "A spreadsheet or another app's export - results, collection, wish list"
         text: "Already keep your times or your collection in a spreadsheet or another app? You do not have to type it again. Bring an Excel or CSV file or a Google sheet, check what we understood, and add it to your profile - nothing is added twice and you can undo it."
-        where: "Your menu at the top of every page: <strong>Import a spreadsheet</strong>."
+        where: "<strong>%me%</strong> → <strong>%import%</strong> (on a computer: your picture at the top right)."
     export_card:
         title: "Bring data in"
         text: "Kept your results or your collection in a spreadsheet? Import an Excel or CSV file or a Google sheet - you check everything before anything is added."
@@ -17721,6 +17732,7 @@ native_app:
         puzzle_library: "Puzzle library"
         activity_calendar: "Activity calendar"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        push_notifications: "Push notifications"
     gate:
         add:
             title: "Add your puzzle times"

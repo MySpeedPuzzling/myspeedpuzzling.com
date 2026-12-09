@@ -12,6 +12,8 @@
 #}
 
 {% set hide_comparison_launcher = true %}
+{# No site header: no tab bar either (phase 1b, WebTabBarTest) #}
+{% set hide_tab_bar = true %}
 {% set round_id = round.id.toString %}
 {% set event_url = event.routeName ? path(event.routeName, event.routeParameters) : null %}
 {% set page_title = 'online_rounds.watch.title'|trans ~ ' - ' ~ round.name ~ ' - ' ~ event.displayName %}

@@ -30,6 +30,7 @@ final class NativeMorePageTest extends WebTestCase
         'puzzle_add' => 'the Add tab',
         'players' => 'the Community tab',
         'my_profile' => 'the Profile tab (and the player row of the "You" page / the older shells\' More page)',
+        'you' => 'the web\'s You page (the phone tab bar\'s Me) - the apps\' Me tab is native_you',
         'register' => 'the sign-in buttons of the More page and the gates (with the apps\' return)',
         'notifications' => 'the bell button of the Home tab',
         'site_search' => 'the top bar\'s Search button (the native search screen, or the search bar of older shells)',
@@ -118,6 +119,40 @@ final class NativeMorePageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-testid="native-more-guest"]'));
     }
 
+    /**
+     * Phase 1b (Jan 2026-12-08): the site first - the main tiles open the ☰ sheet (their "Explore" heading for screen
+     * readers only), then Moderation, Admin, Learn (with Getting started and How progress works), the language, help;
+     * on /more of older builds the main tiles sit above the player card
+     */
+    public function testTheSheetAndTheMorePageStartWithTheMainTiles(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $sheet = $browser->request('GET', '/native/en/menu', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
+        self::assertResponseIsSuccessful();
+        $order = $this->order($sheet, ['native-more-explore', 'native-more-moderation', 'native-more-admin', 'native-more-learn', 'native-more-language', 'native-more-about']);
+        self::assertSame($order, array_values(array_filter($order, static fn (int $position): bool => $position >= 0)), 'every part is there');
+        $sorted = $order;
+        sort($sorted);
+        self::assertSame($sorted, $order, 'main tiles, Moderation, Admin, Learn, language, help - in this order');
+        $explore = $sheet->filter('[data-testid="native-more-explore"]')->getNode(0);
+        assert($explore instanceof \DOMElement);
+        $heading = $explore->previousElementSibling;
+        self::assertNotNull($heading);
+        self::assertSame('visually-hidden', $heading->getAttribute('class'), 'the Explore heading stays for screen readers only');
+        $learn = $this->linkedRoutes($sheet->filter('[data-testid="native-more-learn"]'));
+        self::assertContains('getting_started', $learn);
+        self::assertContains('progression_hub', $learn);
+
+        $more = $browser->request('GET', '/native/en/more', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state')]);
+        self::assertResponseIsSuccessful();
+        $order = $this->order($more, ['native-more-explore', 'native-more-player', 'native-more-account', 'native-more-moderation', 'native-more-learn']);
+        $sorted = $order;
+        sort($sorted);
+        self::assertSame($sorted, $order, '/more: the main tiles above the player card and the player\'s own list');
+    }
+
     public function testDeletionPrivacyAndTermsAreOneTapAway(): void
     {
         $browser = self::createClient();
@@ -167,6 +202,19 @@ final class NativeMorePageTest extends WebTestCase
     }
 
     /**
+     * The position of each part in the page's markup (-1 when missing)
+     *
+     * @param list<string> $testIds
+     * @return list<int>
+     */
+    private function order(Crawler $page, array $testIds): array
+    {
+        $html = (string) $page->html();
+
+        return array_map(static fn (string $testId): int => ($position = strpos($html, 'data-testid="' . $testId . '"')) === false ? -1 : $position, $testIds);
+    }
+
+    /**
      * @return list<string>
      */
     private function linkedRoutes(Crawler $crawler): array
@@ -193,22 +241,41 @@ final class NativeMorePageTest extends WebTestCase
     }
 
     /**
-     * The routes linked by the web header (menus, top bar with the key menu's list), the footer and the apps' old menu.
+     * The routes linked by the web header (phase 1b: the bar, the utility row with the key menu's list, the avatar panel's
+     * list, the tab bar, the ☰ dialog and its parts), the footer and the older shells' header and menu.
      *
      * @return list<string>
      */
     private function routesOfTheWebChrome(): array
     {
-        $base = (string) file_get_contents(self::ROOT . '/templates/base.html.twig');
-        $header = (string) preg_replace('~^.*?(<header class="sticky-top.*?</header>).*$~s', '$1', $base);
+        $templates = [
+            '_site_header.html.twig',
+            '_web_tab_bar.html.twig',
+            '_site_menu_dialog.html.twig',
+            '_site_menu/_main_tiles.html.twig',
+            '_site_menu/_learn_chips.html.twig',
+            '_site_menu/_help_links.html.twig',
+            '_feedback_link.html.twig',
+            '_account_menu_items.html.twig',
+            '_account_menu_macros.html.twig',
+            '_account_menu_panel.html.twig',
+            '_admin_menu_items.html.twig',
+            '_footer.html.twig',
+            'native/_legacy_header.html.twig',
+            'native/_legacy_account_dropdown.html.twig',
+            'native/_menu_items.html.twig',
+        ];
+        $sources = '';
 
-        $sources = $header
-            . file_get_contents(self::ROOT . '/templates/_admin_menu_items.html.twig')
-            . file_get_contents(self::ROOT . '/templates/_footer.html.twig')
-            . file_get_contents(self::ROOT . '/templates/native/_menu_items.html.twig');
+        foreach ($templates as $template) {
+            self::assertFileExists(self::ROOT . '/templates/' . $template, 'A part of the web chrome moved - point this test at it');
+            $sources .= file_get_contents(self::ROOT . '/templates/' . $template);
+        }
 
         preg_match_all("/path\\('([a-z0-9_]+)'/", $sources, $paths);
         preg_match_all("/route: '([a-z0-9_]+)'/", (string) file_get_contents(self::ROOT . '/templates/_legal_links.html.twig'), $legal);
+
+        self::assertContains('ladder', $paths[1], 'The web chrome links the leaderboards - a sign the sources above are still the chrome');
 
         return array_values(array_unique([...$paths[1], ...$legal[1]]));
     }

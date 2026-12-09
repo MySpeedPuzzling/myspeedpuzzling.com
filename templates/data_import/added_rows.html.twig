@@ -136,7 +136,7 @@
 
             {% if selecting %}
                     {# The bar: ONE Undo for every ticked row of this page - the step after it says what is removed #}
-                    <div class="bg-body border-top py-2 mt-3" style="position: sticky; bottom: 0; z-index: 20;" data-testid="import-added-bar">
+                    <div class="bg-body border-top py-2 mt-3" style="position: sticky; bottom: var(--tab-bar-height, 0px); z-index: 20;" data-testid="import-added-bar">
                         <button type="submit" class="btn btn-primary btn-lg w-100 text-wrap" style="min-height: 52px;" data-data-import-ticks-target="button" data-testid="import-added-undo-ticked">
                             <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i><span data-data-import-ticks-target="label">{{ 'data_import.after.list.undo_ticked_plain'|trans }}</span>
                         </button>

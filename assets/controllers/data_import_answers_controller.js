@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { scrollPageBy } from '../page_scroller.js';
 import * as Turbo from '@hotwired/turbo';
 
 /**
@@ -164,7 +165,6 @@ export default class extends Controller {
         window.clearTimeout(this.lookTimer);
         document.documentElement.style.scrollPaddingBottom = '';
         document.documentElement.style.removeProperty('--import-said-height');
-        document.body.style.paddingBottom = '';
     }
 
     submit(event) {
@@ -594,10 +594,10 @@ export default class extends Controller {
         const said = this.element.querySelector('#import-answer-said');
         const height = said === null || said.childElementCount === 0 ? 0 : Math.ceil(said.getBoundingClientRect().height);
 
-        document.documentElement.style.scrollPaddingBottom = height > 0 ? `${height + 8}px` : '';
-        // The line is fixed to the window: the page itself is that much longer, so its end (the footer's links) is
-        // never under the line - and a bar that sticks to the bottom of the screen (the grid's) stands on it
-        document.body.style.paddingBottom = height > 0 ? `${height}px` : '';
+        // Above the web tab bar (phones, _web-tab-bar.scss) the line stands on: the browser's own scrolling stops above
+        // both. The page's end keeps the line's room through `--import-said-height` - the stylesheet adds it to the
+        // body's padding (and to the tab bar's room there), and a bar that sticks to the bottom (the grid's) stands on it
+        document.documentElement.style.scrollPaddingBottom = height > 0 ? `calc(${height + 8}px + var(--tab-bar-height, 0px))` : '';
         document.documentElement.style.setProperty('--import-said-height', `${height}px`);
 
         return height;
@@ -607,7 +607,19 @@ export default class extends Controller {
         const header = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || HEADER_PX;
         const box = element.getBoundingClientRect();
 
-        return box.top >= header && box.bottom <= window.innerHeight - this.room();
+        return box.top >= header && box.bottom <= this.bottomLimit();
+    }
+
+    /**
+     * The top of what covers the bottom of the screen: the line that stays in view, which stands on the web tab bar on
+     * a phone (`bottom: var(--tab-bar-height)`), so the bar's visible part is taken off too.
+     */
+    bottomLimit() {
+        const bar = document.querySelector('.web-tab-bar');
+        // Not rendered (a desktop, the apps): nothing; slid away with Safari's toolbar: its top is below the screen
+        const covered = bar === null || bar.getClientRects().length === 0 ? 0 : Math.max(0, window.innerHeight - bar.getBoundingClientRect().top);
+
+        return window.innerHeight - covered - this.room();
     }
 
     /**
@@ -620,13 +632,13 @@ export default class extends Controller {
     reveal(element, toTop) {
         const header = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || HEADER_PX;
         const top = header + 20;
-        const bottom = window.innerHeight - this.room() - 8;
+        const bottom = this.bottomLimit() - 8;
         const box = element.getBoundingClientRect();
 
         if (box.top < top) {
-            window.scrollBy({ top: box.top - top, behavior: 'auto' });
+            scrollPageBy({ top: box.top - top, behavior: 'auto' });
         } else if (!toTop && box.bottom > bottom) {
-            window.scrollBy({ top: Math.min(box.bottom - bottom, box.top - top), behavior: 'auto' });
+            scrollPageBy({ top: Math.min(box.bottom - bottom, box.top - top), behavior: 'auto' });
         }
     }
 

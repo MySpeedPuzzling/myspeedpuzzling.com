@@ -78,11 +78,11 @@ final class ProgressionPagesTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/faq');
 
         self::assertResponseIsSuccessful();
-        $menu = $crawler->filter('.navbar-tool.dropdown .dropdown-menu');
+        $menu = $crawler->filter('[data-testid="account-panel"]');
         self::assertCount(1, $menu->filter('a[href="/en/player-achievements/' . PlayerFixture::PLAYER_WITH_STRIPE . '"]'));
         self::assertCount(1, $menu->filter('a[href="/en/my/xp-history"]'));
-        // The hub is top-level: the menu link carries the page it was opened on, for its back button
-        self::assertCount(1, $menu->filter('a[href="/en/how-progress-works?return=/en/faq"]'));
+        // How progress works is a page to read: the ☰ Learn chips since phase 1b (as in the apps' ☰)
+        self::assertCount(1, $crawler->filter('[data-testid="site-menu-learn"] a[href="/en/how-progress-works"]'));
     }
 
     public function testCatalogueForAGuestIsTheReferenceOfEveryTier(): void

@@ -9,7 +9,7 @@ Two rules held everything here:
 - **An entry point is a link.** Nothing is read for one: no page got a statement more. Where a link would be right
   only for some players (e.g. "Unlisted puzzles (3)"), the fact is not on the viewer's profile row, so the link is
   shown to everybody on a page that is the player's own (My data, Imports home) and nowhere else.
-  **The one exception, since the first tester asked "where does 'Keep just for me' go?" (2026-11):** the user menu
+  **The one exception, since the first tester asked "where does 'Keep just for me' go?" (2026-11):** the player's own list (Me / the avatar panel)
   shows "Unlisted puzzles" to a player who has some. The answer is remembered in the session
   (`ViewerUnlistedPuzzles`, the pattern of `ViewerResultFields`): a player without any pays one small statement per
   two minutes of use, never one per page, and no pinned page budget moved (`unlisted-puzzles.md` "Where it is
@@ -94,7 +94,7 @@ formally, like the import's screens.
 
 | Place | File | What | Leads to | Keys |
 |---|---|---|---|---|
-| User menu | `templates/base.html.twig` | "My data", "Import a spreadsheet" above "Export data" | `my_data`, `data_imports` | `my_data.title`, `data_import.home.import_button` |
+| The player's own list (desktop avatar panel, web You page = phone Me tab, the apps' You page) | `templates/_account_menu_items.html.twig` (one shared list since phase 1b, `docs/features/home-feed/phase-1b-navigation.md`) | group **Your data**: "My data", "Import", "Export data" | `my_data`, `data_imports` | `my_data.title`, `native_app.menu.short.import` |
 | Own profile's ⋯ menu (every page of the own profile: results, collections …) | `templates/player/_header_actions_menu.html.twig` | the same two, above "Export data" | `my_data`, `data_imports` | the same |
 | Footer, column Track | `templates/_footer.html.twig` | "Import a spreadsheet" | the guide (a guest can read it) | `data_import.home.import_button` |
 | FAQ | `templates/faq.html.twig` (`faq_items`, anchor `#import-spreadsheet`, in the FAQ's JSON-LD like every item) | "I keep my times or my collection in a spreadsheet. Can I bring it in?" | the guide | `faq.question_import_spreadsheet`, `faq.answer_import_spreadsheet` |
@@ -108,7 +108,7 @@ formally, like the import's screens.
 | Own empty wish list | `templates/wishlist/_empty_state.html.twig` (the owner's branch) | the same | the guide | the same |
 | Own library overview | `templates/puzzle_library.html.twig` | buttons "My data" (its Puzzles tab) and "Import a spreadsheet" beside "Export"; the line in the "no collections" state | `my_data?tab=puzzles`, `data_imports`, the guide | `my_data.title`, `data_import.home.import_button` |
 | My data | `templates/my_data/index.html.twig` | one line: "Unlisted puzzles" · "Import a spreadsheet", with the unlisted explanation folded under it | `unlisted_puzzles`, `data_imports` | `unlisted_puzzles.title`, `data_import.home.import_button` |
-| User menu, for a player with unlisted puzzles | `templates/base.html.twig` (`viewer_unlisted.hasAny`) | "Unlisted puzzles" above "Import a spreadsheet" | `unlisted_puzzles` | `unlisted_puzzles.title` |
+| The player's own list, for a player with unlisted puzzles | `templates/_account_menu_items.html.twig` (`viewer_unlisted.hasAny`) | "Unlisted puzzles" in the group **Your puzzles** | `unlisted_puzzles` | `unlisted_puzzles.title` |
 | An import's overview | `templates/data_import/detail.html.twig` → `unlisted_puzzles/_import_link.html.twig` | one line when the import will keep rows as unlisted, or the player has unlisted puzzles | `unlisted_puzzles` | `unlisted_puzzles.import_link` |
 | The guide, `#unlisted` | `templates/data_import/guide/index.html.twig` | where they are found later and what can be done there; the link only for a signed-in reader | `unlisted_puzzles` | `unlisted_puzzles.guide.later`, `unlisted_puzzles.link` |
 | Imports home | `templates/data_import/index.html.twig` | "How the import works" beside the intro; the first visit below | the guide | `import_guide.to_guide` |
@@ -133,9 +133,9 @@ page's statements are unchanged.
 ## Deliberately not linked, not built
 
 - **The Hub** beyond the Getting started card, and **no hint banner / announcement modal** for existing players: the
-  design asks for neither. Existing players find it in the user menu, the profile's ⋯ menu, the library and the footer.
+  design asks for neither. Existing players find it in their own list (Me / the avatar panel), the profile's ⋯ menu, the library and the footer.
 - **"Unlisted puzzles" on the collections overview / the profile for a player who has any**: not there - it is in
-  the user menu for a player who has some (above), and on My data and Imports home for everybody.
+  the player's own list (Your puzzles) for a player who has some (above), and on My data and Imports home for everybody.
 - **An empty state on the profile's results list**: the list has none (its tabs are disabled) and it is a Live
   component under a characterization test; a newcomer's profile shows the Getting started card with the line, and
   the statistics page without a result has it.

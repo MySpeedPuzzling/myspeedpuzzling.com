@@ -171,7 +171,7 @@ final class NativeChromeTest extends WebTestCase
         $web = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::WEB]);
         self::assertCount(1, $web->filter('header.sticky-top'), 'control: the web header');
         self::assertCount(0, $web->filter('[data-testid="native-nav-buttons"]'));
-        self::assertNull($web->filter('html')->attr('class'), 'the web has no app class');
+        self::assertStringNotContainsString('native-app', (string) $web->filter('html')->attr('class'), 'the web has no app class');
 
         $old = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::IOS_1_0_0]);
         self::assertCount(1, $old->filter('header.sticky-top'), 'an older shell keeps the slim header');
@@ -324,7 +324,7 @@ final class NativeChromeTest extends WebTestCase
 
         $before = $count();
         $web = $browser->request('GET', '/en/hub', server: ['HTTP_USER_AGENT' => self::WEB]);
-        self::assertSame((string) $before, trim($web->filter('#unread-badge-container .navbar-tool-label')->text()), 'the web header counts the same');
+        self::assertSame((string) $before, trim($web->filter('#unread-badge-box .navbar-tool-label')->text()), 'the web header counts the same');
 
         // CONVERSATION_PENDING: WITH_STRIPE's request to REGULAR
         $browser->request('POST', '/en/messages/' . ConversationFixture::CONVERSATION_PENDING . '/' . $answer, server: $app);
@@ -355,7 +355,14 @@ final class NativeChromeTest extends WebTestCase
         self::bootKernel();
         $html = self::getContainer()->get(Environment::class)->render('messaging/_unread_badge_stream.html.twig', ['count' => 3]);
 
-        self::assertStringContainsString('target="unread-badge-container"', $html, 'the web header as before');
+        self::assertStringContainsString('<turbo-stream action="replace" target="unread-badge-box">', $html, 'the web header: the count alone');
+        // Rendered in the sender's request or a worker: the web part carries no words and no link (they would be in the
+        // sender's language) - the recipient's page keeps its own
+        self::assertSame(1, preg_match('~<turbo-stream action="replace" target="unread-badge-box">.*?</turbo-stream>~s', $html, $box));
+        self::assertStringNotContainsString('aria-label', $box[0]);
+        self::assertStringNotContainsString('href', $box[0]);
+        self::assertStringContainsString('>3</span>', $box[0]);
+        self::assertStringContainsString('target="unread-badge-container"', $html, 'the older shells\' header as before');
         self::assertStringContainsString('<turbo-stream action="replace" target="native-nav-badge-messages">', $html);
         self::assertStringContainsString('<data hidden id="native-nav-badge-messages" value="3" data-native-nav-buttons-target="badge" data-for="messages"></data>', $html);
     }

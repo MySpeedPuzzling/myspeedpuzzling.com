@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The "You" page - one template for two places (docs/features/home-feed/phase-1b-navigation.md "The web You page"):
+    - the apps' Me tab root in shells with the native top bar (NativeYouController, route `native_you`, Jan's pick
+      2026-12-05, docs/features/mobile-apps/native-chrome.md "You page");
+    - the web's Me tab (YouController, route `you`): the phone tab bar's Me, reachable by URL on a desktop (whose entry is
+      the avatar panel).
+    The player card (opens the own public profile), then the player's own items in four visible groups - Your puzzling,
+    Your puzzles, Your data, Account (Jan 2026-12-08) - from the one shared list (_account_menu_items.html.twig, the
+    desktop panel draws the same - AccountMenuParityTest), Log out last. Getting started and How progress works are in
+    the ☰ Learn chips. In the apps no prices, no checkout (D5): Membership is the status page of a member or the store
+    paywall of a binary that sells (sells_membership()); the web may show the trial badge.
+#}
+
+{% import '_account_menu_macros.html.twig' as account_menu %}
+{% set hide_comparison_launcher = true %}
+{% set profile = logged_user.profile %}
+
+{# The tab's own name, like every tab root (native_app.titles.*) #}
+{% block title %}{{ 'native_app.titles.profile'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="native-menu native-menu-page{{ is_web() ? ' you-page' }}" data-controller="native-menu" data-testid="native-you">
+        <h1 class="visually-hidden">{{ 'native_app.titles.profile'|trans }}</h1>
+
+        {# The player: the whole row opens the own profile (straight to it - no my_profile redirect). `data-native-tab-retap`:
+           a re-tap of the Me tab on this page follows the row (shells since iOS/Android builds of F9, native-chrome.md
+           "You page"); older shells ignore it #}
+        <a href="{{ path('player_profile', {playerId: profile.playerId}) }}" class="native-menu-me" data-testid="native-you-player"{% if is_native_app() %} data-native-tab-retap{% endif %}>
+            {{ include('_player_avatar.html.twig', {
+                player_id: profile.playerId,
+                name: player_display_name(profile.playerName, profile.code),
+                avatar: profile.avatar,
+                country_code: null,
+            }) }}
+            <span class="native-menu-me-text">
+                <span class="native-menu-me-name">{{ player_display_name(profile.playerName, profile.code) }}</span>
+                {# A player without a name is shown as their #CODE already (PlayerDisplayName): the code once, only the badges below #}
+                {% set has_name = profile.playerName is not null and profile.playerName|trim != '' %}
+                {% if has_name or profile.activeMembership %}
+                    <span class="native-menu-me-meta">
+                        {% if has_name %}<span>#{{ profile.code|upper }}</span>{% endif %}
+                        {% if profile.activeMembership %}
+                            <span class="native-menu-me-member"><i class="ci-heart-filled" aria-hidden="true"></i>{{ 'player_header.member'|trans }}</span>
+                        {% endif %}
+                    </span>
+                {% endif %}
+            </span>
+            <i class="bi bi-chevron-right native-menu-me-go" aria-hidden="true"></i>
+        </a>
+
+        <div class="you-groups">
+            {% for group in ['puzzling', 'puzzles', 'data', 'account'] %}
+                <section class="you-group" aria-labelledby="you-group-{{ group }}">
+                    <h2 class="native-menu-heading" id="you-group-{{ group }}">{{ ('account_menu.groups.' ~ group)|trans }}</h2>
+                    <ul class="native-menu-tiles" data-testid="native-you-{{ group }}">
+                        {{ include('_account_menu_items.html.twig', {account_menu_mode: 'tiles', account_menu_group: group}) }}
+                    </ul>
+                </section>
+            {% endfor %}
+        </div>
+
+        {{ account_menu.logout('tiles') }}
+    </div>
+{% endblock %}

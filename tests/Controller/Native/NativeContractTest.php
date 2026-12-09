@@ -206,7 +206,7 @@ final class NativeContractTest extends WebTestCase
         $selector = 'a[data-native-tab-retap][href]';
         self::assertStringContainsString($selector, (string) file_get_contents(self::ROOT . '/ios/MySpeedPuzzling/AddFlow.swift'), 'iOS');
         self::assertStringContainsString($selector, (string) file_get_contents(self::ROOT . '/android/app/src/main/kotlin/com/myspeedpuzzling/app/AddFlow.kt'), 'Android');
-        self::assertStringContainsString('data-native-tab-retap', (string) file_get_contents(self::ROOT . '/templates/native/you.html.twig'));
+        self::assertStringContainsString('data-native-tab-retap', (string) file_get_contents(self::ROOT . '/templates/you.html.twig'));
     }
 
     /**
@@ -224,7 +224,7 @@ final class NativeContractTest extends WebTestCase
             }
         }
 
-        self::assertSame(['native/you.html.twig'], $carriers);
+        self::assertSame(['you.html.twig'], $carriers);
     }
 
     /**

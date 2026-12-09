@@ -437,7 +437,10 @@ final class GalleryAccessCanaryTest extends WebTestCase
                 $who = $viewer ?? 'guest';
                 self::assertResponseStatusCodeSame(404, "{$state}: {$url} ({$who})");
                 self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'), "{$state}: {$url}");
-                self::assertStringNotContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), "{$state}: {$url} names the owner");
+                // The owner's own name in their own header (the avatar panel's card, phase 1b) is no leak: the rest of the page must not name them
+                $content = (string) $browser->getResponse()->getContent();
+                $content = $viewer === self::OWNER ? (string) preg_replace('~<a class="account-panel-me".*?</a>~s', '', $content, 1) : $content;
+                self::assertStringNotContainsString(self::OWNER_NAME, $content, "{$state}: {$url} names the owner");
             }
         }
 

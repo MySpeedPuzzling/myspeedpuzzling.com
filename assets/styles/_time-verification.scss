@@ -6,6 +6,7 @@
 .tv-tabs {
   flex-wrap: nowrap;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   overflow-y: hidden;
   white-space: nowrap;
   scrollbar-width: thin;

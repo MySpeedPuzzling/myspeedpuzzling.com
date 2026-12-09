@@ -49,6 +49,7 @@
     @include media-breakpoint-down(md) {
         display: flex;
         overflow-x: auto;
+        overscroll-behavior-x: contain;
         margin-right: calc(-1 * var(--#{$prefix}gutter-x, .75rem));
         margin-left: calc(-1 * var(--#{$prefix}gutter-x, .75rem));
         padding: 0 var(--#{$prefix}gutter-x, .75rem);
@@ -73,6 +74,7 @@
     @include media-breakpoint-down(md) {
         flex-wrap: nowrap;
         overflow-x: auto;
+        overscroll-behavior-x: contain;
         // To the screen's edges, the first chip still lined up with the text
         margin-right: calc(-1 * var(--#{$prefix}gutter-x, .75rem));
         margin-left: calc(-1 * var(--#{$prefix}gutter-x, .75rem));

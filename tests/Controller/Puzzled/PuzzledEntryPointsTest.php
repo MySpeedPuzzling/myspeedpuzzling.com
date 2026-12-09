@@ -73,9 +73,10 @@ final class PuzzledEntryPointsTest extends WebTestCase
             TestingLogin::asPlayer($browser, $player);
         }
 
-        // Web: the avatar dropdown on any page, the Hub card, the own profile's banner
+        // Web: the avatar panel on any page, the Hub card, the own profile's banner
         $pages = [
-            'web menu' => [self::ORDINARY_PAGE, [], '.navbar-avatar-toggle + .dropdown-menu a.dropdown-item[data-testid="menu-puzzled"]'],
+            // Phase 1b: the avatar panel (the You page's list, "Your puzzling")
+            'web menu' => [self::ORDINARY_PAGE, [], '[data-testid="account-panel-puzzling"] a[data-testid="menu-puzzled"]'],
             'Hub card' => ['/en/hub', [], '[data-testid="puzzled-entry-hub"] a.puzzled-entry__title'],
             'Hub card in the app' => ['/en/hub', ['HTTP_USER_AGENT' => NativeChromeTest::android('button', 'auth-state', 'top-bar')], '[data-testid="puzzled-entry-hub"] a.puzzled-entry__title'],
         ];
@@ -83,7 +84,7 @@ final class PuzzledEntryPointsTest extends WebTestCase
         if ($player !== null) {
             $pages['own profile banner'] = ['/en/player-profile/' . $player, [], '[data-testid="puzzled-entry-profile"] a.puzzled-entry__title'];
             // The apps: the "You" page of a top-bar shell, the More page of an older one - tiles of the same list
-            $pages['the apps\' "You" page'] = ['/native/en/you', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')], '[data-testid="native-you-account"] a.native-menu-tile[href="' . self::STORY_URL . '"]'];
+            $pages['the apps\' "You" page'] = ['/native/en/you', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')], '[data-testid="native-you-puzzling"] a.native-menu-tile[href="' . self::STORY_URL . '"]'];
             $pages['an older shell\'s More page'] = ['/native/en/more', ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state')], 'a.native-menu-tile[href="' . self::STORY_URL . '"]'];
         }
 
@@ -162,7 +163,7 @@ final class PuzzledEntryPointsTest extends WebTestCase
 
         // The story stays where the ×'s label says: the account menu
         $crawler = $browser->request('GET', self::ORDINARY_PAGE);
-        self::assertCount(1, $crawler->filter('a.dropdown-item[data-testid="menu-puzzled"][href="' . self::STORY_URL . '"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="account-panel-puzzling"] a[data-testid="menu-puzzled"][href="' . self::STORY_URL . '"]'));
     }
 
     /**

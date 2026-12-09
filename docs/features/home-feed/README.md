@@ -9,12 +9,15 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
   **this file wins** (the decisions below were taken after the proposal was written, see "Where the proposal is
   overruled").
 - Phase 1 plan: [`phase-1-community.md`](phase-1-community.md).
+- Phase 1b plan (web navigation on the apps' places): [`phase-1b-navigation.md`](phase-1b-navigation.md); navigation
+  proposal Jan picked from (2026-12-08): https://claude.ai/artifact/82qAb8RbGz9P89Q8wsW9d9.
 
 ## Status
 
 | Phase | Scope | Plan | State |
 |-------|-------|------|-------|
 | 1 | Community: the state of the puzzling world | `phase-1-community.md` | decided, building (branch `home-feed-p1-community`) |
+| 1b | Web navigation on the apps' places: desktop top bar, phone tab bar, ☰ site menu, You page, Hub → Home | `phase-1b-navigation.md` | built, draft PR waiting for Jan's phone test (branch `web-nav-home-community`); as built: `../navigation-web.md` |
 | 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | plan decided 2026-12-09 (Decisions section), building (branch `home-feed-p2-feed`) |
 | 3 | Reactions (👏, ♡ Want it) + story-sized share card | - | not started |
 | 4 | Comments | - | not started |
@@ -164,6 +167,17 @@ Plan: [`phase-1-community.md`](phase-1-community.md). In short:
   countries, Country Cup).
 - `GlobalStatistics`, `MostActiveSoloPlayers` and `MostSolvedPuzzles` leave Home and are deleted with everything only
   they used.
+
+### Phase 1b - Web navigation on the apps' places
+
+Plan: [`phase-1b-navigation.md`](phase-1b-navigation.md). Jan's picks of 2026-12-08:
+- Desktop: one top bar `Home | Puzzles · Marketplace | Community · Leaderboards · Events`, + Add, Stopwatch, a Send
+  feedback icon, Messages, Notifications, avatar; the utility row stays; the avatar opens a two-column panel (variant C)
+  with exactly the You page's items and groups.
+- Phone and tablet web: the apps' bottom tab bar Home · Puzzles · Add · Community · Me, **no kill switch, no fallback**
+  ("risk and reward"); ☰ = the apps' site menu; Me = the You page (Your puzzling · Your puzzles · Your data · Account).
+- The apps: You page headings, ☰ main tiles first, "Hub" → "Home" everywhere, Spanish "Puzzles". Web chrome only
+  behind `is_web()`.
 
 ### Phase 2 - Feed v1 on a `feed_event` log
 

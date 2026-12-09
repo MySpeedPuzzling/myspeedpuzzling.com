@@ -9,7 +9,7 @@
   "faq": "Časté dotazy"
   "sign_in": "Přihlásit se"
   "register": "Registrovat se"
-  "hub": "Hub"
+  "hub": "Domů"
   "feedback": "Zpětná vazba"
   "support_us": "Podpořte nás"
   "terms_of_service": "Obchodní podmínky"
@@ -32,6 +32,18 @@
   "for_organizers": "Pro organizátory"
   "feature_requests": "Návrhy funkcí"
   "community": "Komunita"
+  "events_short": "Eventy"
+  "messages": "Zprávy"
+  "menu": "Menu"
+  "main_navigation": "Hlavní navigace"
+"account_menu":
+  "groups":
+    "puzzling": "Tvoje skládání"
+    "puzzles": "Tvoje puzzle"
+    "data": "Tvoje data"
+    "account": "Účet"
+"feedback_hint":
+  "moved": "Zpětná vazba se přesunula sem"
 "accessibility":
   "toggle_navigation": "Přepnout navigaci"
   "barcode_scanner": "Skenovat čárový kód"
@@ -221,7 +233,7 @@ live_refresh:
     "sign_in": "Přihlásit se"
     "browse": "Procházet %count% puzzle bez účtu"
     "add_puzzle": "Přidat puzzle"
-    "hub": "Přejít do Hubu"
+    "hub": "Přejít domů"
     "numbers_puzzles": "%puzzles% puzzle"
     "numbers_puzzlers": "%puzzlers% puzzlerů"
   "counters":
@@ -295,7 +307,6 @@ live_refresh:
   "most_solved_puzzle": "Nejskládanější puzzle"
   "most_active_puzzlers": "Nejzapálenější puzzleři"
   "puzzle_solved_count": "Složených puzzlí"
-  "link_to_hub": "Hledáte nejskládanější puzzle nebo nejaktivnější hráče? Přesunuli jsme je&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">do nového Hubu</a>!"
   "board":
     "msp_rating": "MSP Rating"
     "times": "Časy"
@@ -1658,10 +1669,10 @@ competition_referees:
   "competition_leave_success": "Odhlásili jste se z události."
   "password_change_failed": "Je nám líto, ale e-mail pro změnu hesla se nyní nepodařilo odeslat - přišla nám notifikace. Prosím zkuste to později."
 "hub":
-  "title": "Hub"
+  "title": "Domů"
   "meta":
-    "title": "Speed Puzzling Hub – Nejnovější výsledky"
-    "description": "Speed puzzling hub s nejnovějšími výsledky, žebříčky hráčů a statistikami puzzlí. Zjisti kdo skládá nejrychleji a sleduj pokrok komunity."
+    "title": "Domů – Nejnovější výsledky speed puzzlingu"
+    "description": "Podívej se, co puzzleři po celém světě právě dokončili."
   "welcome": "Vítej puzzlere!"
   "welcome_back": "Vítej zpět"
   "recent_activity": "Poslední aktivita"
@@ -7721,12 +7732,12 @@ onboarding:
         title: "Jak začít"
         lead: "Co tu můžete dělat, za 2 minuty."
         more: "Více"
-        to_hub: "Přejít na můj Hub"
+        to_hub: "Přejít domů"
         register: "Vytvořit účet zdarma"
         track:
             title: "Zapisujte svá puzzle"
             text: "K tomu MySpeedPuzzling slouží. Každé zapsané puzzle tvoří vaši historii."
-            where: "Tlačítko <strong>+</strong> nahoře na každé stránce."
+            where: "<strong>+ %add%</strong> nahoře na stránce na počítači, záložka <strong>%add%</strong> dole na telefonu a v aplikaci."
             button_finished: "Dokončil(a) jsem puzzle"
             button_stopwatch: "Právě začínám skládat"
             more_relax: "Neměřili jste čas? Zvolte <strong>Relax</strong>. Ani datum si nemusíte pamatovat."
@@ -7736,7 +7747,7 @@ onboarding:
         profile:
             title: "Udělejte si to po svém"
             text: "Přidejte jméno, fotku a zemi, aby vás ostatní poznali a objevili jste se v žebříčku své země."
-            where: "Menu u avataru → <strong>Upravit profil</strong>."
+            where: "<strong>%me%</strong> → <strong>%edit_profile%</strong> (na počítači: váš obrázek vpravo nahoře)."
             button: "Dokončit můj profil"
             more_title: "Co dalšího mohu změnit?"
             more_basics: "<strong>O vás</strong>: jméno, fotka, země, město, pár slov, sociální sítě."
@@ -7748,7 +7759,7 @@ onboarding:
         library:
             title: "Vytvořte si knihovnu puzzle"
             text: "Přidejte puzzle, která máte doma, do své <strong>Sbírky</strong>. Staví na ní spousta věcí: co skládat dál, prodej, výměna i půjčování."
-            where: "Menu u avataru → <strong>Puzzle knihovna</strong>. Nebo <strong>Přidat do mé sbírky</strong> na stránce kteréhokoli puzzle."
+            where: "<strong>%me%</strong> → <strong>%library%</strong>. Nebo <strong>Přidat do mé sbírky</strong> na stránce kteréhokoli puzzle."
             button_add: "Přidat puzzle, které mám"
             button: "Procházet puzzle"
             more_database: "V databázi jsou tisíce puzzle. Hledejte podle názvu, značky, počtu dílků nebo čárového kódu."
@@ -7758,19 +7769,19 @@ onboarding:
         statistics:
             title: "Sledujte svůj pokrok"
             text: "Každé zapsané puzzle se propíše do statistik: součty, grafy, kalendář aktivity a vaše série."
-            where: "Menu u avataru → <strong>Statistiky</strong>."
+            where: "<strong>%me%</strong> → <strong>%statistics%</strong>."
             button: "Moje statistiky"
         compare:
             title: "Porovnejte se s ostatními"
             text: "<strong>Žebříček</strong> řadí nejrychlejší puzzlery podle počtu dílků. Na stránce každého puzzle jsou časy všech, včetně vašeho."
-            where: "Hlavní menu → <strong>Žebříček</strong>."
+            where: "Hlavní menu → <strong>Žebříčky</strong>."
             button: "Otevřít žebříček"
             more_first_attempt: "<strong>První pokus</strong> je váš první čas na daném puzzle. Podruhé to jde obvykle rychleji, proto žebříčky umí ukázat jen první pokusy."
             more_rating: "<strong>MSP Rating</strong> porovnává puzzlery napříč různými puzzle. <a href=\"%link%\">Jak se počítá</a>."
         favorites:
             title: "Sledujte další puzzlery"
-            text: "Najděte přátele nebo nejlepší skladače a přidejte si je do <strong>Oblíbených</strong>. Jejich nové časy uvidíte ve svém Hubu."
-            "where": "Hlavní menu → <strong>Komunita</strong>. Ostatní vás najdou podle jména nebo kódu hráče (#…)."
+            text: "Najděte přátele nebo nejlepší skladače a přidejte si je do <strong>Oblíbených</strong>. Jejich nové časy uvidíte na stránce Domů."
+            where: "<strong>Komunita</strong>. Ostatní vás najdou podle jména nebo kódu hráče (#…)."
             button: "Najít hráče"
         ready:
             title: "Až budete chtít víc"
@@ -14525,7 +14536,7 @@ import_guide:
         title: "Importujte svá data odjinud"
         hint: "Tabulka nebo export z jiné aplikace - výsledky, sbírka, seznam přání"
         text: "Vedete si časy nebo sbírku v tabulce či jiné aplikaci? Nemusíte nic přepisovat. Přineste soubor Excel nebo CSV nebo Google tabulku, zkontrolujte, jak jsme jí porozuměli, a přidejte vše na svůj profil - nic se nepřidá dvakrát a dá se to vrátit zpět."
-        where: "Vaše nabídka nahoře na každé stránce: <strong>Importovat tabulku</strong>."
+        where: "<strong>%me%</strong> → <strong>%import%</strong> (na počítači: váš obrázek vpravo nahoře)."
     export_card:
         title: "Přenést data sem"
         text: "Vedete si výsledky nebo sbírku v tabulce? Importujte soubor Excel nebo CSV nebo Google tabulku - než se cokoli přidá, všechno si zkontrolujete."
@@ -17465,6 +17476,7 @@ native_app:
         puzzle_library: "Puzzle knihovna"
         activity_calendar: "Kalendář aktivity"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        push_notifications: "Push notifikace"
     gate:
         add:
             title: "Přidávej své časy"

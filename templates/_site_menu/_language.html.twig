@@ -1,0 +1,31 @@
+{#
+    The language: one row of six. The apps switch the menu page itself (native_menu / native_more, replaced in place);
+    the web switches the current page (the web switcher's routeParams*, base.html.twig). Variables: site_menu_target,
+    site_menu_testid, site_menu_page (the apps: the route of the menu page).
+#}
+{# On the web the menu's headings are no <h2> (role heading instead): the page's own headings stay its outline #}
+{% set heading_tag = (site_menu_target ?? 'app') == 'web' ? 'p' : 'h2' %}{% set heading_role = heading_tag == 'p' ? ' role="heading" aria-level="2"' : '' %}
+{% set heading_id = site_menu_testid ~ '-language-heading' %}
+<{{ heading_tag }} class="native-menu-heading" id="{{ heading_id }}"{{ heading_role|raw }}>{{ 'native_app.menu.language'|trans }}</{{ heading_tag }}>
+<div class="native-menu-languages" data-controller="locale-preference" data-testid="{{ site_menu_testid }}-language" role="group" aria-labelledby="{{ heading_id }}">
+    {% for locale, language in {en: ['us', 'English'], cs: ['cz', 'Čeština'], de: ['de', 'Deutsch'], fr: ['fr', 'Français'], es: ['es', 'Español'], ja: ['jp', '日本語']} %}
+        {% if site_menu_target == 'app' %}
+            {% set href = path(site_menu_page, {'_locale': locale}) %}
+        {% else %}
+            {% set href = currentRoute ? path(currentRoute, routeParams|merge({'_locale': locale})) : path('homepage', {'_locale': locale}) %}
+        {% endif %}
+        {% if site_menu_target == 'web' and app.request.locale == locale %}
+            {# The web: the current language is no link - a page never links itself (BrandPiecesPuzzlesControllerTest) #}
+            <span class="native-menu-language is-current" aria-current="true" aria-label="{{ language[1] }}" lang="{{ locale }}">
+                <span class="fi fi-{{ language[0] }}" aria-hidden="true"></span>{{ locale|upper }}
+            </span>
+        {% else %}
+        <a class="native-menu-language{{ app.request.locale == locale ? ' is-current' }}"
+           href="{{ href }}"{% if site_menu_target == 'app' %} data-turbo-action="replace"{% endif %}
+           {% if app.request.locale == locale %}aria-current="true"{% endif %} aria-label="{{ language[1] }}"
+           data-action="click->locale-preference#save" data-locale-preference-locale-param="{{ locale }}" lang="{{ locale }}">
+            <span class="fi fi-{{ language[0] }}" aria-hidden="true"></span>{{ locale|upper }}
+        </a>
+        {% endif %}
+    {% endfor %}
+</div>

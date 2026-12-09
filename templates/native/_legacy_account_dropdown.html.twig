@@ -1,0 +1,61 @@
+{#
+    The avatar dropdown of the apps' older shells (native/_legacy_header.html.twig) - a frozen copy of the web's
+    dropdown as it was before phase 1b (flat order, full labels), byte for byte (NativeWebChromeTest golden files).
+    The shared list is _account_menu_items.html.twig (groups, one label per item) - do not sync this copy with it.
+    Keep the control-flow lines and the call's column as they are: the dropdown's whitespace comes from them.
+#}
+{% import 'native/_legacy_account_menu_macros.html.twig' as account_menu %}
+{% set account_menu_mode = account_menu_mode ?? 'dropdown' %}
+                                    {% if is_web() %}
+                                    <li>
+                                        <a class="dropdown-item {% if currentRoute == 'player_profile' and routeParams.playerId == logged_user.profile.playerId %}active{% endif %}" href="{{ path('my_profile') }}">
+                                            <i class="bi bi-person me-1"></i> {{ 'menu.my_profile'|trans }}
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    {{ account_menu.item(account_menu_mode, {href: path('player_statistics', {'playerId': logged_user.profile.playerId}), icon: 'bi-bar-chart-line', label: 'menu.statistics'|trans, rel_first: true, active: currentRoute == 'player_statistics' and routeParams.playerId == logged_user.profile.playerId}) }}
+                                    {# Insights (docs/features/insights/page.md): the player's own, behind INSIGHTS_PUBLIC until the launch (admins always) #}
+                                    {% if insights_visible() %}
+                                        {{ account_menu.item(account_menu_mode, {href: path('insights'), icon: 'bi-lightbulb', label: 'menu.insights'|trans, testid: 'menu-insights', nested: true, spacer: true, active: currentRoute == 'insights'}) }}
+                                    {% endif %}
+                                    {% if puzzled_visible() %}{# Puzzled 2026, the year-in-review story (docs/features/feature_flags.md "PUZZLED_2026"): admins always, everybody once the flag is on #}{{ account_menu.item(account_menu_mode, {href: path('puzzled_story'), icon: 'bi-stars', label: 'puzzled.entry.menu'|trans({'%name%': 'Puzzled 2026'}), short_label: 'Puzzled 2026', testid: 'menu-puzzled', no_turbo: is_web()}) }}
+                                    {% endif %}{{ account_menu.item(account_menu_mode, {href: path('activity_calendar', {'playerId': logged_user.profile.playerId}), icon: 'bi-calendar-event', label: 'menu.activity_calendar'|trans, short: 'native_app.menu.short.activity_calendar', active: currentRoute == 'activity_calendar' and routeParams.playerId == logged_user.profile.playerId}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('player_favorite_puzzlers', {'playerId': logged_user.profile.playerId}), icon: 'bi-eye', label: 'menu.favorite_puzzlers'|trans, short: 'native_app.menu.short.favorite_puzzlers', active: currentRoute == 'player_favorite_puzzlers' and routeParams.playerId == logged_user.profile.playerId}) }}
+                                    {# Progression (docs/features/xp-levels/launch-2026-10.md): own achievements, own XP audit, the hub - behind the xp-system gate until launch #}
+                                    {% if xp_system_visible() %}
+                                    {% if not logged_user.profile.achievementsOptedOut %}
+                                        {{ account_menu.item(account_menu_mode, {href: path('player_achievements', {playerId: logged_user.profile.playerId}), icon: 'bi-award', label: 'badges.my_title'|trans, nested: true, spacer: true, active: currentRoute == 'player_achievements' and routeParams.playerId == logged_user.profile.playerId}) }}
+                                    {% endif %}
+                                    {% if not logged_user.profile.experienceSystemOptedOut %}
+                                        {{ account_menu.item(account_menu_mode, {href: path('xp_history'), icon: 'bi-receipt', label: 'xp.history.title'|trans, nested: true, spacer: true, active: currentRoute == 'xp_history'}) }}
+                                    {% endif %}
+                                    {{ account_menu.item(account_menu_mode, {href: currentRoute == 'progression_hub' or is_native_app() or no_analytics|default(false) ? path('progression_hub') : path('progression_hub', {return: app.request.requestUri}), icon: 'bi-question-circle', label: 'progression_hub.menu_label'|trans, rel: true, spacer: true, group: 'learn', active: currentRoute == 'progression_hub'}) }}
+                                    {% endif %}
+                                    {{ account_menu.item(account_menu_mode, {href: path('pairs_and_teams'), icon: 'bi-people', label: 'menu.pairs_and_teams'|trans, spacer: true, active: currentRoute == 'pairs_and_teams'}) }}
+
+                                    {{ account_menu.divider(account_menu_mode) }}
+
+                                    {{ account_menu.item(account_menu_mode, {href: path('puzzle_library', {'playerId': logged_user.profile.playerId}), icon: 'bi-collection', label: 'menu.puzzle_library'|trans, active: currentRoute == 'puzzle_library' and routeParams.playerId == logged_user.profile.playerId}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('my_galleries'), icon: 'bi-images', label: 'gallery.my.title'|trans, testid: 'menu-my-galleries', active: currentRoute in ['my_galleries', 'photo_wall']}) }}{{ account_menu.item(account_menu_mode, {href: path('puzzle_picker'), icon: 'bi-shuffle', label: 'puzzle_picker.menu_label'|trans, spacer: true, active: currentRoute == 'puzzle_picker'}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('my_data'), icon: 'bi-table', label: 'my_data.title'|trans, testid: 'menu-my-data', active: currentRoute == 'my_data'}) }}
+                                    {# Only for a player who has some - the answer is remembered in the session (ViewerUnlistedPuzzles) #}
+                                    {% if viewer_unlisted.hasAny %}
+                                        {{ account_menu.item(account_menu_mode, {href: path('unlisted_puzzles'), icon: 'bi-bookmark', label: 'unlisted_puzzles.title'|trans, testid: 'menu-unlisted-puzzles', nested: true, active: currentRoute == 'unlisted_puzzles'}) }}
+                                    {% endif %}
+                                    {{ account_menu.item(account_menu_mode, {href: path('data_imports'), icon: 'bi-file-earmark-spreadsheet', label: 'data_import.home.import_button'|trans, short: 'native_app.menu.short.import', testid: 'menu-import', active: currentRoute == 'data_imports'}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('export_puzzler_data', {'playerId': logged_user.profile.playerId}), icon: 'bi-download', label: 'menu.export_data'|trans, active: currentRoute == 'export_puzzler_data'}) }}
+                                    {% if is_web() %}
+                                    <li>
+                                        <a class="dropdown-item {% if currentRoute == 'affiliate_dashboard' %}active{% endif %}" href="{{ path('affiliate_dashboard') }}">
+                                            <i class="bi bi-megaphone me-1"></i> {{ 'menu.referral_program'|trans }}
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    {{ account_menu.item(account_menu_mode, {href: path('edit_profile'), icon: 'bi-pencil-square', label: 'menu.edit_profile'|trans, active: currentRoute == 'edit_profile'}) }}
+                                    {{ account_menu.item(account_menu_mode, {href: path('getting_started'), icon: 'bi-signpost-2', label: 'onboarding.guide.link'|trans, group: 'learn', active: currentRoute == 'getting_started'}) }}
+{% if account_menu_logout ?? true %}
+                                    <li>
+                                        <a class="dropdown-item text-danger" href="{{ path('logout') }}">
+                                            <i class="bi bi-box-arrow-right me-2"></i>{{ 'my_profile.logout'|trans }}
+                                        </a>
+                                    </li>{% endif %}

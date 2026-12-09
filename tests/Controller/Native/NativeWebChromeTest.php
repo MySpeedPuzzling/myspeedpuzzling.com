@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Tests\ConfiguresSocialLoginProviders;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\GoldenFile;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OauthProvider;
@@ -22,6 +23,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class NativeWebChromeTest extends WebTestCase
 {
     use ConfiguresSocialLoginProviders;
+    use GoldenFile;
 
     private const string WEB_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
@@ -73,15 +75,18 @@ final class NativeWebChromeTest extends WebTestCase
         $browser = self::createClient();
 
         $web = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);
-        self::assertCount(1, $web->filter('header .topbar'), 'control: the web topbar');
-        self::assertCount(2, $web->filter('header .navbar-brand'), 'control: the web logo');
-        self::assertCount(1, $web->filter('header a.navbar-tool[href="/register"]'), 'control: the web register icon');
-        self::assertCount(1, $web->filter('header a.navbar-tool[href="/en/puzzle-add"]'), 'control: the web add icon');
-        self::assertCount(1, $web->filter('header .navbar-nav a[href="/en/hub"]'), 'control: the web menu has the hub');
+        // control: the web's own header since phase 1b (_site_header.html.twig, WebSiteHeaderTest)
+        self::assertCount(1, $web->filter('header .topbar'), 'control: the web utility row');
+        self::assertCount(1, $web->filter('header .site-logo'), 'control: the web logo');
+        self::assertCount(1, $web->filter('header a[data-testid="header-register"][href="/register"]'), 'control: the web register button');
+        self::assertCount(1, $web->filter('header a[data-testid="header-add"][href="/en/puzzle-add"]'), 'control: the web add button');
+        self::assertCount(1, $web->filter('header [data-testid="site-places"] a[data-testid="place-home"]'), 'control: the web bar has Home');
+        self::assertCount(1, $web->filter('[data-testid="web-tab-bar"]'), 'control: the web tab bar');
         self::assertCount(0, $web->filter('[data-testid="native-menu-feedback"]'));
 
         $app = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $userAgent]);
         self::assertCount(1, $app->filter('header'));
+        self::assertCount(0, $app->filter('[data-testid="web-tab-bar"], [data-testid="site-header"], [data-testid="site-menu"]'), 'never the web\'s tab bar, header or ☰ in an app');
         self::assertCount(0, $app->filter('header .topbar'), 'feedback and language moved into the menu');
         self::assertCount(0, $app->filter('header .navbar-brand'), 'the Home tab is the way home');
         self::assertCount(0, $app->filter('header a.navbar-tool[href="/register"], header a.navbar-tool[href="/en/my-profile"]'), 'the Profile tab signs in');
@@ -170,6 +175,39 @@ final class NativeWebChromeTest extends WebTestCase
         $app = $browser->request('GET', '/en/edit-profile', server: ['HTTP_USER_AGENT' => $userAgent]);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $app->filter('a[href^="/account/social/"]'));
+    }
+
+    /**
+     * Shells without the native bar buttons (`button`) keep the header they always had, byte for byte (phase 1b,
+     * docs/features/home-feed/phase-1b-navigation.md: "App items in the collapse (older builds): unchanged") - the web's
+     * new header never reaches them. Recorded from the header before phase 1b.
+     *
+     * @return iterable<string, array{string, string, string|null}>
+     */
+    public static function legacyShells(): iterable
+    {
+        foreach (NativeAppPurchaseCanaryTest::APP_USER_AGENTS as $app => $userAgent) {
+            yield "{$app} guest" => [strtolower($app) . '-guest', $userAgent, null];
+            yield "{$app} player" => [strtolower($app) . '-player', $userAgent, PlayerFixture::PLAYER_REGULAR];
+            yield "{$app} admin" => [strtolower($app) . '-admin', $userAgent, PlayerFixture::PLAYER_ADMIN];
+        }
+    }
+
+    #[DataProvider('legacyShells')]
+    public function testTheHeaderOfOlderShellsStaysAsItWas(string $golden, string $userAgent, null|string $player): void
+    {
+        $browser = self::createClient();
+
+        if ($player !== null) {
+            TestingLogin::asPlayer($browser, $player);
+        }
+
+        $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $userAgent]);
+        self::assertResponseIsSuccessful();
+        $html = (string) $browser->getResponse()->getContent();
+        self::assertSame(1, preg_match('~<header class="sticky-top.*?</header>~s', $html, $header), 'The older shells keep their header');
+
+        self::assertMatchesGoldenFile(__DIR__ . "/golden/legacy-header-{$golden}.html", $header[0], "The legacy header ({$golden})");
     }
 
     private function title(KernelBrowser $browser): string

@@ -254,7 +254,8 @@
 
 .gallery-select-bar {
     position: sticky;
-    bottom: 0;
+    // Above the web tab bar on phones (phase 1b, _web-tab-bar.scss - BottomAnchoredElementsTest)
+    bottom: var(--tab-bar-height, 0px);
     z-index: 5;
     display: flex;
     align-items: center;
@@ -272,6 +273,7 @@
     display: flex;
     gap: .75rem;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     padding-bottom: .25rem;
     -webkit-overflow-scrolling: touch;

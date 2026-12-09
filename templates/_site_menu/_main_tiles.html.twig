@@ -1,0 +1,30 @@
+{#
+    The site menu's main tiles - the places beyond the five tabs. One list for the apps' ☰ sheet / More page
+    (native/more.html.twig) and the web's ☰ dialog (_site_menu_dialog.html.twig). Its "Explore" heading is for screen
+    readers only: the tiles open the menu (Jan 2026-12-08). Variables: site_menu_testid (the container's test id prefix).
+#}
+{# On the web the menu's headings are no <h2> (role heading instead): the page's own headings stay its outline #}
+{% set heading_tag = (site_menu_target ?? 'app') == 'web' ? 'p' : 'h2' %}{% set heading_role = heading_tag == 'p' ? ' role="heading" aria-level="2"' : '' %}
+{% import '_account_menu_macros.html.twig' as menu %}
+<{{ heading_tag }} class="visually-hidden"{{ heading_role|raw }}>{{ 'native_chrome.more.explore'|trans }}</{{ heading_tag }}>
+<ul class="native-menu-tiles" data-testid="{{ site_menu_testid }}-explore">
+    {{ menu.tile(path('events'), 'bi-calendar3', 'menu.events'|trans) }}
+    {{ menu.tile(path('ladder'), 'bi-trophy', 'menu.ladder'|trans) }}
+    {{ menu.tile(path('marketplace'), 'bi-shop', 'marketplace.title'|trans) }}
+    {{ menu.tile(path('stopwatch'), 'bi-stopwatch', 'menu.stopwatch'|trans, {rel: 'nofollow'}) }}
+    {{ menu.tile(path('multiscan'), 'bi-upc-scan', 'multiscan.title'|trans) }}
+    {{ menu.tile(path('comparison'), 'bi-bar-chart-steps', 'comparison.title'|trans) }}
+    {{ menu.tile(path('partner_finder'), 'bi-person-plus', 'partner_finder.gate.footer_link'|trans) }}
+    {{ menu.tile(path('recent_activity'), 'bi-clock-history', 'native_app.menu.short.latest_times'|trans) }}
+    {# A signed-in player has What next? among their own items (Your puzzles) #}
+    {% if logged_user.profile is null %}
+        {{ menu.tile(path('puzzle_picker'), 'bi-shuffle', 'puzzle_picker.menu_label'|trans) }}
+    {% endif %}
+    {% if xp_system_visible() %}
+        {{ menu.tile(path('badges_overview'), 'bi-award', 'native_app.menu.rows.all_achievements'|trans) }}
+    {% endif %}
+    {{ menu.tile(path('artists'), 'bi-palette', 'native_app.menu.short.artists'|trans) }}
+    {{ menu.tile(path('puzzle_brands'), 'bi-tags', 'native_app.menu.short.brands'|trans) }}
+    {{ menu.tile(path('puzzles_needing_improvement'), 'bi-wrench', 'native_app.menu.short.improve_puzzles'|trans) }}
+    {{ menu.tile(path('wjpc_hub'), 'bi-globe', 'native_app.menu.short.wjpc'|trans) }}
+</ul>

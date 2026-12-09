@@ -18,6 +18,7 @@ $karma-tint: #e3f4f1;
     display: flex;
     gap: .375rem;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     padding-bottom: .125rem;
 
     .btn {

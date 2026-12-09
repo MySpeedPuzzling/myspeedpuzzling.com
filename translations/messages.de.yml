@@ -3,13 +3,13 @@
   "my_profile": "Mein Profil"
   "puzzle_add": "Hinzufügen"
   "stopwatch": "Stoppuhr"
-  "puzzles_overview": "Puzzle"
+  "puzzles_overview": "Puzzles"
   "ladder": "Bestenlisten"
   "players": "Spieler"
   "faq": "FAQ"
   "sign_in": "Anmelden"
   "register": "Registrieren"
-  "hub": "Hub"
+  "hub": "Start"
   "feedback": "Feedback senden"
   "support_us": "Unterstütze uns"
   "terms_of_service": "Nutzungsbedingungen"
@@ -32,6 +32,18 @@
   "for_organizers": "Für Veranstalter"
   "feature_requests": "Feature-Vorschläge"
   "community": "Community"
+  "events_short": "Events"
+  "messages": "Nachrichten"
+  "menu": "Menü"
+  "main_navigation": "Hauptnavigation"
+"account_menu":
+  "groups":
+    "puzzling": "Dein Puzzeln"
+    "puzzles": "Deine Puzzles"
+    "data": "Deine Daten"
+    "account": "Konto"
+"feedback_hint":
+  "moved": "„Feedback senden“ ist jetzt hier"
 "accessibility":
   "toggle_navigation": "Navigation umschalten"
   "barcode_scanner": "Barcode scannen"
@@ -200,7 +212,7 @@
     "sign_in": "Anmelden"
     "browse": "%count% Puzzles ohne Konto ansehen"
     "add_puzzle": "Puzzle hinzufügen"
-    "hub": "Zum Hub"
+    "hub": "Zum Start"
     "numbers_puzzles": "%puzzles% Puzzles"
     "numbers_puzzlers": "%puzzlers% Puzzler"
   "counters":
@@ -274,7 +286,6 @@
   "most_solved_puzzle": "Meist zusammengesetztes Puzzle"
   "most_active_puzzlers": "Enthusiastischste Puzzler"
   "puzzle_solved_count": "Gelöste Puzzles"
-  "link_to_hub": "Suchen Sie nach dem meist gelösten Puzzle oder den aktivsten Spielern? Wir haben es zum&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">neuen Hub</a> verschoben!"
   "board":
     "msp_rating": "MSP Rating"
     "times": "Zeiten"
@@ -1614,10 +1625,10 @@ competition_referees:
   "competition_leave_success": "Sie haben die Veranstaltung verlassen."
   "password_change_failed": "Es tut uns leid, wir konnten die E-Mail zur Passwortänderung gerade nicht senden. Wir wurden benachrichtigt, bitte versuchen Sie es später erneut."
 "hub":
-  "title": "Hub"
+  "title": "Start"
   "meta":
-    "title": "Speed Puzzling Hub – Neueste Ergebnisse"
-    "description": "Speed Puzzling Hub mit neuesten Ergebnissen, Spieler-Rankings und Puzzle-Statistiken. Sehen Sie, wer am schnellsten löst und verfolgen Sie den Community-Fortschritt."
+    "title": "Start – Neueste Speed-Puzzling-Ergebnisse"
+    "description": "Sehen Sie, was Puzzler auf der ganzen Welt gerade fertiggestellt haben."
   "welcome": "Willkommen Puzzler!"
   "welcome_back": "Willkommen zurück"
   "recent_activity": "Neueste Aktivität"
@@ -7646,12 +7657,12 @@ onboarding:
         title: "Erste Schritte"
         lead: "Was Sie hier tun können, in 2 Minuten."
         more: "Mehr"
-        to_hub: "Zu meinem Hub"
+        to_hub: "Zum Start"
         register: "Kostenloses Konto erstellen"
         track:
             title: "Tragen Sie Ihre Puzzles ein"
             text: "Dafür ist MySpeedPuzzling da. Jedes eingetragene Puzzle baut Ihre Historie auf."
-            where: "Die <strong>+</strong>-Schaltfläche oben auf jeder Seite."
+            where: "<strong>+ %add%</strong> oben auf der Seite am Computer, der Tab <strong>%add%</strong> unten am Handy und in der App."
             button_finished: "Ich habe ein Puzzle beendet"
             button_stopwatch: "Ich fange gleich eines an"
             more_relax: "Keine Zeit gemessen? Wählen Sie <strong>Relax</strong>. Auch das Datum müssen Sie nicht mehr wissen."
@@ -7661,7 +7672,7 @@ onboarding:
         profile:
             title: "Machen Sie es zu Ihrem"
             text: "Fügen Sie Name, Foto und Land hinzu, damit andere Sie erkennen und Sie in der Rangliste Ihres Landes erscheinen."
-            where: "Avatar-Menü → <strong>Profil bearbeiten</strong>."
+            where: "<strong>%me%</strong> → <strong>%edit_profile%</strong> (am Computer: Ihr Bild oben rechts)."
             button: "Mein Profil vervollständigen"
             more_title: "Was kann ich noch ändern?"
             more_basics: "<strong>Über Sie</strong>: Name, Foto, Land, Stadt, ein paar Worte, soziale Netzwerke."
@@ -7673,7 +7684,7 @@ onboarding:
         library:
             title: "Bauen Sie Ihre Puzzlebibliothek auf"
             text: "Fügen Sie die Puzzles, die Sie zu Hause haben, Ihrer <strong>Sammlung</strong> hinzu. Vieles baut darauf auf: was als Nächstes kommt, Verkaufen, Tauschen und Verleihen."
-            where: "Avatar-Menü → <strong>Puzzlebibliothek</strong>. Oder <strong>Zu meiner Sammlung hinzufügen</strong> auf der Seite jedes Puzzles."
+            where: "<strong>%me%</strong> → <strong>%library%</strong>. Oder <strong>Zu meiner Sammlung hinzufügen</strong> auf der Seite jedes Puzzles."
             button_add: "Ein Puzzle hinzufügen, das ich besitze"
             button: "Puzzles durchstöbern"
             more_database: "In der Datenbank sind Tausende Puzzles. Suchen Sie nach Name, Marke, Teilezahl oder Barcode."
@@ -7683,19 +7694,19 @@ onboarding:
         statistics:
             title: "Verfolgen Sie Ihren Fortschritt"
             text: "Jedes eingetragene Puzzle fließt in Ihre Statistiken ein: Summen, Diagramme, Aktivitätskalender und Ihre Serie."
-            where: "Avatar-Menü → <strong>Statistiken</strong>."
+            where: "<strong>%me%</strong> → <strong>%statistics%</strong>."
             button: "Meine Statistiken"
         compare:
             title: "Vergleichen Sie sich mit anderen"
             text: "Die <strong>Bestenliste</strong> ordnet die schnellsten Puzzler nach Teilezahl. Auf der Seite jedes Puzzles stehen die Zeiten aller, auch Ihre."
-            where: "Hauptmenü → <strong>Bestenliste</strong>."
+            where: "Hauptmenü → <strong>Bestenlisten</strong>."
             button: "Bestenliste öffnen"
             more_first_attempt: "<strong>Erster Versuch</strong> ist Ihre erste Zeit für ein Puzzle. Beim zweiten Mal geht es meist schneller, deshalb können Ranglisten nur erste Versuche zeigen."
             more_rating: "<strong>MSP Rating</strong> vergleicht Puzzler über verschiedene Puzzles hinweg. <a href=\"%link%\">So wird es berechnet</a>."
         favorites:
             title: "Folgen Sie anderen Puzzlern"
-            text: "Finden Sie Freunde oder Top-Puzzler und fügen Sie sie zu den <strong>Favoriten</strong> hinzu. Ihre neuen Zeiten erscheinen in Ihrem Hub."
-            "where": "Hauptmenü → <strong>Community</strong>. Andere finden Sie über Ihren Namen oder Ihren Spielercode (#…)."
+            text: "Finden Sie Freunde oder Top-Puzzler und fügen Sie sie zu den <strong>Favoriten</strong> hinzu. Ihre neuen Zeiten erscheinen auf Start."
+            where: "<strong>Community</strong>. Andere finden Sie über Ihren Namen oder Ihren Spielercode (#…)."
             button: "Spieler finden"
         ready:
             title: "Wenn Sie so weit sind"
@@ -14527,7 +14538,7 @@ import_guide:
         title: "Daten von woanders importieren"
         hint: "Eine Tabelle oder der Export einer anderen App - Ergebnisse, Sammlung, Wunschliste"
         text: "Du führst deine Zeiten oder deine Sammlung schon in einer Tabelle oder einer anderen App? Du musst nichts noch einmal eintippen. Bring eine Excel- oder CSV-Datei oder eine Google-Tabelle, prüfe, was wir verstanden haben, und füge es deinem Profil hinzu - nichts wird doppelt hinzugefügt, und du kannst es rückgängig machen."
-        where: "Dein Menü oben auf jeder Seite: <strong>Tabelle importieren</strong>."
+        where: "<strong>%me%</strong> → <strong>%import%</strong> (am Computer: dein Bild oben rechts)."
     export_card:
         title: "Daten mitbringen"
         text: "Du führst deine Ergebnisse oder deine Sammlung in einer Tabelle? Importiere eine Excel- oder CSV-Datei oder eine Google-Tabelle - du prüfst alles, bevor etwas hinzugefügt wird."
@@ -17467,6 +17478,7 @@ native_app:
         puzzle_library: "Puzzlebibliothek"
         activity_calendar: "Aktivitätskalender"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        push_notifications: "Mitteilungen"
     gate:
         add:
             title: "Trag deine Puzzlezeiten ein"

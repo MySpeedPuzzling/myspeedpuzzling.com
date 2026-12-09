@@ -133,8 +133,10 @@ final class ImportAnswersScriptTest extends TestCase
 
         // The next card's button stood at 650-694 of 700 px, the line is 90 px: the page keeps room for the line
         // and scrolls by what brings the button above it (694 - (700 - 90 - 8)), no more
-        // (the line is fixed to the window: the page itself is that much longer, and a sticky bar stands on the line)
-        self::assertSame(['scrolledBy' => [92], 'padding' => '98px', 'room' => '90px', 'said' => '90px', 'focused' => 'two button Yes, this is it'], self::at($room, 'under'));
+        // (the line is fixed to the window: the page itself is that much longer - `--import-said-height`, which the
+        // stylesheet adds to the body's padding and to the web tab bar's room on a phone - and a sticky bar stands on
+        // the line; the browser's own scrolling stops above the line and the tab bar)
+        self::assertSame(['scrolledBy' => [92], 'padding' => 'calc(98px + var(--tab-bar-height, 0px))', 'room' => '', 'said' => '90px', 'focused' => 'two button Yes, this is it'], self::at($room, 'under'));
         // "Close": the room is given back and focus returns to that button - not to the page
         self::assertSame(['focused' => 'two button Yes, this is it', 'padding' => '', 'room' => ''], self::at($room, 'closed'));
         // A button that is in view already: nothing moves

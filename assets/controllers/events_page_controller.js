@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { onPageScroll, pageScrollY, scrollPageTo } from '../page_scroller.js';
 import { readEventsIndex, scopeMatches, createQueryMatcher, fillArchiveLine, dateLocale, formatDate, formatDayRange, formatDays, archiveLinesOf, matchingOrganizers, hitInScope } from '../events_index.js';
 import { guessCountry } from '../country_guess.js';
 import { foldSearchText } from '../search_fold.js';
@@ -1069,7 +1070,7 @@ export default class extends Controller {
             return;
         }
 
-        this.lastScrollY = window.scrollY;
+        this.lastScrollY = pageScrollY();
         this.phone = window.matchMedia(PHONE_QUERY);
         this.measureToolbar();
 
@@ -1090,12 +1091,12 @@ export default class extends Controller {
         };
         this.onToolbarFocus = () => this.toolbarAway(false);
 
-        window.addEventListener('scroll', this.onScroll, { passive: true });
+        this.offScroll = onPageScroll(this.onScroll);
         this.toolbarTarget.addEventListener('focusin', this.onToolbarFocus);
     }
 
     stopToolbar() {
-        window.removeEventListener('scroll', this.onScroll);
+        this.offScroll?.();
         this.toolbarTarget?.removeEventListener('focusin', this.onToolbarFocus);
         this.toolbarObserver?.disconnect();
         cancelAnimationFrame(this.scrollFrame);
@@ -1106,7 +1107,7 @@ export default class extends Controller {
 
     followScroll() {
         const toolbar = this.toolbarTarget;
-        const y = window.scrollY;
+        const y = pageScrollY();
         const headerHeight = this.headerHeight();
 
         toolbar.classList.toggle('is-stuck', y > 0 && toolbar.getBoundingClientRect().top <= headerHeight + 1);
@@ -1163,7 +1164,7 @@ export default class extends Controller {
         const barHeight = headerHeight ?? this.headerHeight();
         let docked = null;
 
-        if (window.scrollY > 0) {
+        if (pageScrollY() > 0) {
             for (const header of this.element.querySelectorAll('.ev-month-header')) {
                 if (header.offsetParent === null) {
                     continue;
@@ -1217,10 +1218,10 @@ export default class extends Controller {
         }
 
         const toolbarHeight = this.hasToolbarTarget ? this.toolbarTarget.getBoundingClientRect().height : 0;
-        const top = body.getBoundingClientRect().top + window.scrollY - this.headerHeight() - toolbarHeight - 8;
+        const top = body.getBoundingClientRect().top + pageScrollY() - this.headerHeight() - toolbarHeight - 8;
 
-        if (window.scrollY > top) {
-            window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+        if (pageScrollY() > top) {
+            scrollPageTo({ top: Math.max(0, top), behavior: 'auto' });
         }
     }
 

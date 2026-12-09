@@ -39,7 +39,7 @@ final class NativeYouController extends AbstractController
             return $this->redirectToRoute('native_sign_in_gate', ['_locale' => $_locale, 'tab' => 'profile']);
         }
 
-        $response = $this->render('native/you.html.twig');
+        $response = $this->render('you.html.twig');
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         return $response;

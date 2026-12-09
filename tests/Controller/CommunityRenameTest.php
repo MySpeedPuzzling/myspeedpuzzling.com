@@ -41,7 +41,8 @@ final class CommunityRenameTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame($community, trim($crawler->filter('h1')->text()));
-        self::assertSame($community, trim($crawler->filter('.navbar-nav a[href="' . $path . '"] small')->text()));
+        self::assertSame($community, trim($crawler->filter('[data-testid="site-places"] a[href="' . $path . '"] span')->text()));
+        self::assertSame($community, trim($crawler->filter('[data-testid="web-tab-bar"] a[href="' . $path . '"] .web-tab-label')->text()));
         self::assertSame($community, trim($crawler->filter('footer a[href="' . $path . '"]')->text()));
     }
 }

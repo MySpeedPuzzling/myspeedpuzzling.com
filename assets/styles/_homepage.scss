@@ -454,6 +454,7 @@ main:has(.home-closing) ~ .site-footer {
         // Room above and below for the cards' shadow, which the sideways scroller would clip
         padding: .25rem calc(.5 * var(--#{$prefix}gutter-x, 1.5rem)) 1.5rem;
         overflow-x: auto;
+        overscroll-behavior-x: contain;
         scroll-snap-type: x mandatory;
         scroll-padding-inline: calc(.5 * var(--#{$prefix}gutter-x, 1.5rem));
         scrollbar-width: none;

@@ -1,0 +1,57 @@
+{# The page's scroll position on Back, phone web (docs/features/home-feed/phase-1b-navigation.md "Inner scroller").
+   The page scrolls inside #page-scroller there, and a browser only ever restores the document's own scroll - so the
+   position of every history entry is kept in sessionStorage (`msp-page-scroll`, [[key, y], …], page_scroller_controller.js
+   writes it) under a key of that entry (`history.state.mspScrollKey`). This script runs right after the scroller has
+   closed, before the first paint (the stylesheets are render-blocking, so the scroller is laid out), and sets it where
+   it was:
+   - Back/Forward through Turbo is a full load in app.js; app.js leaves the entry's key in `msp-page-scroll-next`
+     with the address (the load wipes history.state) - used once, only for that address;
+   - a Back/Forward or a reload the browser did itself keeps history.state: its key.
+   A Turbo forward visit never runs it (data-turbo-eval="false"): a new page starts at the top. What grows in later
+   (pictures, live components) is followed by the controller until the visitor scrolls. ES5, fails open. #}
+<script data-turbo-eval="false">
+(function () {
+    var restore = {key: null, y: 0};
+    window.mspPageScroll = restore;
+    try {
+        var storage = window.sessionStorage;
+        var next = JSON.parse(storage.getItem('msp-page-scroll-next') || 'null');
+        storage.removeItem('msp-page-scroll-next');
+        if (next && next.url === window.location.href && typeof next.key === 'string') {
+            restore.key = next.key;
+        } else {
+            var entries = window.performance && window.performance.getEntriesByType ? window.performance.getEntriesByType('navigation') : [];
+            var type = entries.length > 0 ? entries[0].type : '';
+            var state = window.history.state;
+            if ((type === 'back_forward' || type === 'reload') && state && typeof state.mspScrollKey === 'string') {
+                restore.key = state.mspScrollKey;
+            }
+        }
+        var scroller = document.getElementById('page-scroller');
+        var boxed = scroller && window.getComputedStyle(scroller).overflowY === 'auto';
+        // `navtap` (?navtap=1): the document rests at 1 px (page_scroller_controller.js) - before the first paint
+        if (boxed && document.documentElement.classList.contains('navtap') && window.scrollY !== 1) {
+            window.scrollTo({top: 1, left: 0, behavior: 'instant'});
+        }
+        if (restore.key === null) {
+            return;
+        }
+        var saved = JSON.parse(storage.getItem('msp-page-scroll') || '[]');
+        for (var i = 0; i < saved.length; i++) {
+            if (saved[i][0] === restore.key) {
+                restore.y = saved[i][1];
+            }
+        }
+        if (restore.y > 0 && boxed) {
+            // Instant: the scroller glides like the document (scroll-behavior: smooth) - a restored page must not
+            if (typeof scroller.scrollTo === 'function') {
+                scroller.scrollTo({top: restore.y, left: 0, behavior: 'instant'});
+            } else {
+                scroller.scrollTop = restore.y;
+            }
+        }
+    } catch (e) {
+        // No storage (a private window, blocked site data): the page starts at the top
+    }
+})();
+</script>

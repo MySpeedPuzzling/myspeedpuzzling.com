@@ -1,5 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
+import { scrollPageBy } from '../page_scroller.js';
 import * as Turbo from '@hotwired/turbo';
 
 /**
@@ -112,7 +113,7 @@ export default class extends Controller {
                 const top = target.getBoundingClientRect().top;
 
                 if (top < header + 20) {
-                    window.scrollBy({ top: top - header - 20, behavior: 'auto' });
+                    scrollPageBy({ top: top - header - 20, behavior: 'auto' });
                 }
 
                 target.focus({ preventScroll: true });
@@ -138,11 +139,12 @@ export default class extends Controller {
                 return;
             }
 
-            const limit = window.innerHeight - Math.ceil(bar.getBoundingClientRect().height) - 8;
+            // The bar's own top: it stands above the web tab bar on a phone
+            const limit = Math.floor(bar.getBoundingClientRect().top) - 8;
             const bottom = question.getBoundingClientRect().bottom;
 
             if (bottom > limit) {
-                window.scrollBy({ top: bottom - limit, behavior: 'auto' });
+                scrollPageBy({ top: bottom - limit, behavior: 'auto' });
             }
 
             button.focus({ preventScroll: true });

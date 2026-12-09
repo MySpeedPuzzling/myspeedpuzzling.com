@@ -9,7 +9,7 @@
   "faq": "よくある質問"
   "sign_in": "サインイン"
   "register": "登録"
-  "hub": "ハブ"
+  "hub": "ホーム"
   "feedback": "フィードバック送信"
   "support_us": "サポート"
   "terms_of_service": "利用規約"
@@ -32,6 +32,18 @@
   "for_organizers": "主催者向け"
   "feature_requests": "機能リクエスト"
   "community": "コミュニティ"
+  "events_short": "イベント"
+  "messages": "メッセージ"
+  "menu": "メニュー"
+  "main_navigation": "メインナビゲーション"
+"account_menu":
+  "groups":
+    "puzzling": "パズル活動"
+    "puzzles": "マイパズル"
+    "data": "マイデータ"
+    "account": "アカウント"
+"feedback_hint":
+  "moved": "フィードバック送信はここに移動しました"
 "accessibility":
   "toggle_navigation": "ナビゲーション切替"
   "barcode_scanner": "バーコードスキャン"
@@ -202,7 +214,7 @@
     "sign_in": "サインイン"
     "browse": "アカウントなしで%count%件のパズルを見る"
     "add_puzzle": "パズルを追加"
-    "hub": "ハブへ"
+    "hub": "ホームへ"
     "numbers_puzzles": "パズル%puzzles%件"
     "numbers_puzzlers": "パズラー%puzzlers%人"
   "counters":
@@ -276,7 +288,6 @@
   "most_solved_puzzle": "最多組立パズル"
   "most_active_puzzlers": "最も熱心なパズラー"
   "puzzle_solved_count": "解いたパズル数"
-  "link_to_hub": "最多解決パズルや最もアクティブなプレイヤーをお探しですか？<a class=\"text-decoration-underline\" href=\"%link%\">新しいハブ</a>に移動しました！"
   "board":
     "msp_rating": "MSP Rating"
     "times": "タイム"
@@ -1942,10 +1953,10 @@ competition_referees:
   "competition_leave_success": "イベントから退出しました。"
   "password_change_failed": "申し訳ございませんが、現在パスワード変更メールを送信できませんでした。通知済みですので、後でもう一度お試しください。"
 "hub":
-  "title": "ハブ"
+  "title": "ホーム"
   "meta":
-    "title": "スピードパズリングハブ – 最新結果"
-    "description": "最新結果、プレイヤーランキング、パズル統計を含むスピードパズリングハブ。最速解決者を確認し、コミュニティの進捗を追跡しましょう。"
+    "title": "ホーム – 最新のスピードパズル結果"
+    "description": "世界中のパズラーが完成させたばかりのパズルをチェックしましょう。"
   "welcome": "ようこそパズラー！"
   "welcome_back": "おかえりなさい"
   "recent_activity": "最近のアクティビティ"
@@ -7636,12 +7647,12 @@ favorite_puzzlers:
     "title": "はじめに"
     "lead": "ここでできることを、2分で。"
     "more": "もっと見る"
-    "to_hub": "ハブへ移動"
+    "to_hub": "ホームへ"
     "register": "無料アカウントを作成"
     "track":
       "title": "パズルを記録する"
       "text": "MySpeedPuzzlingの中心となる機能です。記録したパズルがあなたの履歴になります。"
-      "where": "各ページ上部の<strong>＋</strong>ボタン。"
+      "where": "パソコンではページ上部の<strong>＋ %add%</strong>、スマホとアプリでは下の<strong>%add%</strong>タブ。"
       "button_finished": "パズルを完成させた"
       "button_stopwatch": "これから始める"
       "more_relax": "タイムを計っていませんか？<strong>リラックス</strong>を選んでください。日付を覚えていなくても大丈夫です。"
@@ -7651,7 +7662,7 @@ favorite_puzzlers:
     "profile":
       "title": "プロフィールを整える"
       "text": "名前、写真、国を追加すると、ほかの人があなたを見つけやすくなり、国別ランキングにも表示されます。"
-      "where": "アバターメニュー → <strong>プロフィール編集</strong>"
+      "where": "<strong>%me%</strong> → <strong>%edit_profile%</strong>（パソコンでは右上の自分の画像）"
       "button": "プロフィールを完成させる"
       "more_title": "ほかに何を変更できますか？"
       "more_basics": "<strong>基本情報</strong>：名前、写真、国、都市、自己紹介、SNS。"
@@ -7663,7 +7674,7 @@ favorite_puzzlers:
     "library":
       "title": "パズルライブラリを作る"
       "text": "家にあるパズルを<strong>コレクション</strong>に追加しましょう。次に解くパズル選び、販売、交換、貸し借りなど、多くの機能がこれをもとに動きます。"
-      "where": "アバターメニュー → <strong>パズルライブラリ</strong>。または各パズルのページの<strong>マイコレクションに追加</strong>。"
+      "where": "<strong>%me%</strong> → <strong>%library%</strong>。または各パズルのページの<strong>マイコレクションに追加</strong>。"
       "button_add": "持っているパズルを追加"
       "button": "パズルを探す"
       "more_database": "データベースには数千のパズルがあります。名前、ブランド、ピース数、バーコードで検索できます。"
@@ -7673,7 +7684,7 @@ favorite_puzzlers:
     "statistics":
       "title": "上達を確認する"
       "text": "記録したパズルはすべて統計に反映されます：合計、グラフ、アクティビティカレンダー、連続記録。"
-      "where": "アバターメニュー → <strong>統計</strong>"
+      "where": "<strong>%me%</strong> → <strong>%statistics%</strong>"
       "button": "自分の統計"
     "compare":
       "title": "ほかの人と比べる"
@@ -7684,8 +7695,8 @@ favorite_puzzlers:
       "more_rating": "<strong>MSP Rating</strong>は、異なるパズル間でプレイヤーを比較します。<a href=\"%link%\">計算方法</a>"
     "favorites":
       "title": "ほかのプレイヤーをフォローする"
-      "text": "友だちやトッププレイヤーを探して<strong>お気に入り</strong>に追加しましょう。新しいタイムがハブに表示されます。"
-      "where": "メインメニュー → <strong>コミュニティ</strong>。ほかの人は名前またはプレイヤーコード（#…）であなたを探せます。"
+      "text": "友だちやトッププレイヤーを探して<strong>お気に入り</strong>に追加しましょう。新しいタイムがホームに表示されます。"
+      "where": "<strong>コミュニティ</strong>。ほかの人は名前またはプレイヤーコード（#…）であなたを探せます。"
       "button": "プレイヤーを探す"
     "ready":
       "title": "慣れてきたら"
@@ -14518,7 +14529,7 @@ import_guide:
         title: "ほかの場所からデータをインポート"
         hint: "スプレッドシートやほかのアプリのエクスポート - 記録・コレクション・ほしい物リスト"
         text: "タイムやコレクションをすでにスプレッドシートやほかのアプリで管理していますか？入力し直す必要はありません。Excel / CSV ファイルや Google スプレッドシートを用意し、読み取った内容を確認してプロフィールに追加します。二重に追加されることはなく、あとで元に戻せます。"
-        where: "各ページ上部のメニュー：<strong>スプレッドシートをインポート</strong>。"
+        where: "<strong>%me%</strong> → <strong>%import%</strong>（パソコンでは右上の自分の画像）"
     export_card:
         title: "データをインポート"
         text: "記録やコレクションをスプレッドシートで管理していましたか？Excel / CSV ファイルや Google スプレッドシートをインポートできます。追加の前に、すべて確認できます。"
@@ -17431,6 +17442,7 @@ native_app:
         puzzle_library: "パズルライブラリ"
         activity_calendar: "カレンダー"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        push_notifications: "プッシュ通知"
     gate:
         add:
             title: "パズルのタイムを記録しよう"

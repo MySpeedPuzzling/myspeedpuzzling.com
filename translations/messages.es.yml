@@ -1,15 +1,15 @@
 "menu":
   "insights": "Análisis"
   "my_profile": "Mi perfil"
-  "puzzle_add": "Agregar"
+  "puzzle_add": "Añadir"
   "stopwatch": "Cronómetro"
-  "puzzles_overview": "Puzzle"
+  "puzzles_overview": "Puzzles"
   "ladder": "Clasificaciones"
   "players": "Jugadores"
   "faq": "Preguntas frecuentes"
   "sign_in": "Iniciar sesión"
   "register": "Registrarse"
-  "hub": "Centro"
+  "hub": "Inicio"
   "feedback": "Enviar comentarios"
   "support_us": "Apóyanos"
   "terms_of_service": "Términos de servicio"
@@ -32,6 +32,18 @@
   "for_organizers": "Para organizadores"
   "feature_requests": "Sugerencias"
   "community": "Comunidad"
+  "events_short": "Eventos"
+  "messages": "Mensajes"
+  "menu": "Menú"
+  "main_navigation": "Navegación principal"
+"account_menu":
+  "groups":
+    "puzzling": "Tu actividad"
+    "puzzles": "Tus puzzles"
+    "data": "Tus datos"
+    "account": "Cuenta"
+"feedback_hint":
+  "moved": "«Enviar comentarios» ahora está aquí"
 "accessibility":
   "toggle_navigation": "Alternar navegación"
   "barcode_scanner": "Escanear código de barras"
@@ -63,7 +75,7 @@
   "brand_puzzles": "Puzzles %brand%"
   "pieces_puzzles": "Puzzles de %pieces% piezas"
   "wjpc_edition": "WJPC %year%"
-  "puzzle_add": "Agregar puzzle"
+  "puzzle_add": "Añadir puzzle"
   "puzzle_tracker_app": "Aplicación Puzzle Tracker"
   "guides": "Guías de speed puzzling"
   "wjpc": "Campeonato Mundial de Puzzles"
@@ -202,7 +214,7 @@
     "sign_in": "Iniciar sesión"
     "browse": "Ver %count% puzzles sin cuenta"
     "add_puzzle": "Añadir un puzzle"
-    "hub": "Ir al Centro"
+    "hub": "Ir a Inicio"
     "numbers_puzzles": "%puzzles% puzzles"
     "numbers_puzzlers": "%puzzlers% puzzleros"
   "counters":
@@ -276,7 +288,6 @@
   "most_solved_puzzle": "Rompecabezas Más Armado"
   "most_active_puzzlers": "Puzzleros Más Entusiastas"
   "puzzle_solved_count": "Rompecabezas Resueltos"
-  "link_to_hub": "¿Buscas el rompecabezas más resuelto o los jugadores más activos? ¡Lo movimos al&nbsp;<a class=\"text-decoration-underline\" href=\"%link%\">nuevo Centro</a>!"
   "board":
     "msp_rating": "MSP Rating"
     "times": "Tiempos"
@@ -423,8 +434,8 @@
     "finished": "Rompecabezas completado"
 "puzzle_add":
   "meta":
-    "title": "Agregar puzzle"
-  "title": "Agregar..."
+    "title": "Añadir puzzle"
+  "title": "Añadir..."
   "chosen_puzzle": "Rompecabezas seleccionado:"
   "choose_puzzle": "Elegir un puzzle"
   "puzzle_needed": "Debes seleccionar un puzzle de la lista o añadir uno nuevo"
@@ -1617,10 +1628,10 @@ competition_referees:
   "competition_leave_success": "Has abandonado el evento."
   "password_change_failed": "Lo sentimos, no hemos podido enviar el correo para cambiar la contraseña en este momento. Hemos sido notificados, por favor intenta de nuevo más tarde."
 "hub":
-  "title": "Hub"
+  "title": "Inicio"
   "meta":
-    "title": "Hub Speed Puzzling – Últimos resultados"
-    "description": "Hub speed puzzling con últimos resultados, rankings jugadores y estadísticas puzzle. Ve quién resuelve más rápido y rastrea progreso comunidad."
+    "title": "Inicio – Últimos resultados de speed puzzling"
+    "description": "Ponte al día con lo que los puzzlers de todo el mundo acaban de terminar."
   "welcome": "¡Bienvenido puzzlero!"
   "seo_suffix": "- Comunidad Speed Puzzling"
   "welcome_back": "Bienvenido de vuelta"
@@ -1640,7 +1651,7 @@ competition_referees:
   "relax_count": "%count% relax"
   "relax_only": "Solo relax · sin tiempo"
   "plus_relax": "+ %count% relax (sin tiempo)"
-  "time_spent_relax_note": "%count% puzle en modo relax no tiene tiempo, así que no está en este total.|%count% puzles en modo relax no tienen tiempo, así que no están en este total."
+  "time_spent_relax_note": "%count% puzzle en modo relax no tiene tiempo, así que no está en este total.|%count% puzzles en modo relax no tienen tiempo, así que no están en este total."
   "change_in_settings": "Cambiar en ajustes"
   "no_results": "Sabemos que amas resolver rompecabezas — básicamente eres un susurrador de rompecabezas. Pero para el período de tiempo seleccionado… nada. Cero. Zilch. Nada.<br> \nO no resolviste ninguno, o te olvidaste de añadirlos a la plataforma (lo cual es aún más desconcertante, honestamente).<br>\n¡Es hora de tomar un rompecabezas y arreglar este giro trágico de la trama! Tus estadísticas están llorando en la esquina — ve a mostrarles algo de amor.\n"
 "dates":
@@ -3210,10 +3221,10 @@ badges:
     <ul>
         <li>tu cuenta: la dirección de correo de inicio de sesión, la contraseña, los métodos de inicio de sesión conectados (Google, Microsoft, Apple, Facebook) y el registro de seguridad de inicios de sesión,</li>
         <li>tu perfil de jugador con todos sus datos,</li>
-        <li>tus tiempos individuales, colecciones, lista de deseos, puzles ofrecidos para venta o intercambio, logros, cronómetros y notificaciones,</li>
+        <li>tus tiempos individuales, colecciones, lista de deseos, puzzles ofrecidos para venta o intercambio, logros, cronómetros y notificaciones,</li>
         <li>tu membresía (una suscripción activa comprada en la web se cancela; una suscripción comprada en la app la cobra la tienda, así que cancélala allí antes de eliminar tu cuenta) y tu suscripción al boletín.</li>
     </ul>
-    <p>Algunas cosas las compartes con otros jugadores, así que se conservan para ellos, pero ya no están vinculadas a ninguna cuenta y solo muestran, como texto sin enlace, el nombre que usabas: los tiempos en pareja y en equipo resueltos junto con otros jugadores registrados, las conversaciones y las transacciones del mercado, incluidas las valoraciones, y las sugerencias con sus comentarios. Los puzles que añadiste al catálogo permanecen en él, sin ningún vínculo contigo. En nuestro registro de correos enviados, tu dirección se sustituye por un hash irreversible.</p>
+    <p>Algunas cosas las compartes con otros jugadores, así que se conservan para ellos, pero ya no están vinculadas a ninguna cuenta y solo muestran, como texto sin enlace, el nombre que usabas: los tiempos en pareja y en equipo resueltos junto con otros jugadores registrados, las conversaciones y las transacciones del mercado, incluidas las valoraciones, y las sugerencias con sus comentarios. Los puzzles que añadiste al catálogo permanecen en él, sin ningún vínculo contigo. En nuestro registro de correos enviados, tu dirección se sustituye por un hash irreversible.</p>
     <h2>3. Qué conservamos</h2>
     <p>Además, se conservan estos registros, sin vínculo con tu cuenta:</p>
     <ul>
@@ -3592,7 +3603,7 @@ badges:
   "settings_alert":
     "cta": "Completar configuración"
     "missing_currency": "Configurar moneda"
-    "missing_shipping_countries": "Agregar países de envío"
+    "missing_shipping_countries": "Añadir países de envío"
     "subtitle": "Si deseas publicar ofertas en el Marketplace, por favor completa estos pasos primero."
     "title": "¡Ya casi!"
 "puzzler_offers":
@@ -6983,8 +6994,8 @@ account_deletion:
         summary_title: "Todo esto desaparecerá con la cuenta:"
         summary_solving_times: "tiempos registrados"
         summary_pieces: "piezas montadas"
-        summary_time: "dedicado a los puzles"
-        summary_collections: "puzles en colecciones"
+        summary_time: "dedicado a los puzzles"
+        summary_collections: "puzzles en colecciones"
         switch_title: "Este enlace elimina otra cuenta"
         switch_intro: "Has iniciado sesión como %current%. Este enlace elimina de forma permanente la cuenta %target% (%player%), no la cuenta con la que has iniciado sesión."
         switch_continue: "Continuar para eliminar %target%"
@@ -7007,7 +7018,7 @@ account_deletion:
         headline: "Tu cuenta ha sido eliminada"
         done: "Ya está: tu cuenta y todos tus datos han desaparecido para siempre."
         farewell: "Nos da pena que te vayas, y gracias por el tiempo que has pasado en MySpeedPuzzling. Esperamos que lo hayas disfrutado."
-        come_back: "Si algún día vuelves a tener ganas de registrar tus tiempos, siempre serás bienvenido: solo tienes que crear una cuenta nueva. ¡Feliz puzle!"
+        come_back: "Si algún día vuelves a tener ganas de registrar tus tiempos, siempre serás bienvenido: solo tienes que crear una cuenta nueva. ¡Feliz puzzle!"
         to_homepage: "Volver a la página de inicio"
         other_headline: "La cuenta se ha eliminado"
         other_done: "La cuenta %target% (%player%) y todos sus datos se han eliminado para siempre."
@@ -7647,12 +7658,12 @@ favorite_puzzlers:
     "title": "Primeros pasos"
     "lead": "Lo que puedes hacer aquí, en 2 minutos."
     "more": "Más"
-    "to_hub": "Ir a mi Centro"
+    "to_hub": "Ir a Inicio"
     "register": "Crear una cuenta gratis"
     "track":
       "title": "Registra tus puzzles"
       "text": "Para esto sirve MySpeedPuzzling. Cada puzzle que registras construye tu historial."
-      "where": "El botón <strong>+</strong> en la parte superior de cada página."
+      "where": "<strong>+ %add%</strong> arriba en la página en el ordenador; la pestaña <strong>%add%</strong> abajo en el móvil y en la app."
       "button_finished": "He terminado un puzzle"
       "button_stopwatch": "Voy a empezar uno"
       "more_relax": "¿No mediste el tiempo? Elige <strong>Relax</strong>. Tampoco hace falta recordar la fecha."
@@ -7662,7 +7673,7 @@ favorite_puzzlers:
     "profile":
       "title": "Hazlo tuyo"
       "text": "Añade tu nombre, foto y país para que los demás te reconozcan y aparezcas en la clasificación de tu país."
-      "where": "Menú del avatar → <strong>Editar perfil</strong>."
+      "where": "<strong>%me%</strong> → <strong>%edit_profile%</strong> (en el ordenador: tu foto arriba a la derecha)."
       "button": "Completar mi perfil"
       "more_title": "¿Qué más puedo cambiar?"
       "more_basics": "<strong>Sobre ti</strong>: nombre, foto, país, ciudad, unas palabras, redes sociales."
@@ -7674,7 +7685,7 @@ favorite_puzzlers:
     "library":
       "title": "Crea tu biblioteca de puzzles"
       "text": "Añade los puzzles que tienes en casa a tu <strong>Colección</strong>. Muchas cosas se apoyan en ella: qué resolver después, vender, intercambiar y prestar."
-      "where": "Menú del avatar → <strong>Biblioteca de puzzles</strong>. O <strong>Añadir a mi colección</strong> en la página de cualquier puzzle."
+      "where": "<strong>%me%</strong> → <strong>%library%</strong>. O <strong>Añadir a mi colección</strong> en la página de cualquier puzzle."
       "button_add": "Añadir un puzzle que tengo"
       "button": "Explorar puzzles"
       "more_database": "Hay miles de puzzles en la base de datos. Busca por nombre, marca, número de piezas o código de barras."
@@ -7684,19 +7695,19 @@ favorite_puzzlers:
     "statistics":
       "title": "Sigue tu progreso"
       "text": "Cada puzzle que registras alimenta tus estadísticas: totales, gráficos, calendario de actividad y tu racha."
-      "where": "Menú del avatar → <strong>Estadísticas</strong>."
+      "where": "<strong>%me%</strong> → <strong>%statistics%</strong>."
       "button": "Mis estadísticas"
     "compare":
       "title": "Compárate con otros"
       "text": "La <strong>Clasificación</strong> ordena a los puzzleros más rápidos por número de piezas. La página de cada puzzle muestra los tiempos de todos, también el tuyo."
-      "where": "Menú principal → <strong>Clasificación</strong>."
+      "where": "Menú principal → <strong>Clasificaciones</strong>."
       "button": "Abrir la clasificación"
       "more_first_attempt": "<strong>Primer intento</strong> es tu primer tiempo en un puzzle. La segunda vez suele ser más rápida, por eso las clasificaciones pueden mostrar solo primeros intentos."
       "more_rating": "<strong>MSP Rating</strong> compara a los puzzleros entre puzzles distintos. <a href=\"%link%\">Cómo se calcula</a>."
     "favorites":
       "title": "Sigue a otros puzzleros"
-      "text": "Busca a tus amigos o a los mejores y añádelos a <strong>Favoritos</strong>. Sus nuevos tiempos aparecerán en tu Centro."
-      "where": "Menú principal → <strong>Comunidad</strong>. Los demás te encuentran por tu nombre o tu código de jugador (#…)."
+      "text": "Busca a tus amigos o a los mejores y añádelos a <strong>Favoritos</strong>. Sus nuevos tiempos aparecerán en Inicio."
+      "where": "<strong>Comunidad</strong>. Los demás te encuentran por tu nombre o tu código de jugador (#…)."
       "button": "Buscar jugadores"
     "ready":
       "title": "Cuando quieras más"
@@ -8897,8 +8908,8 @@ participants_sheet_core:
     does_ime: "Con un método de entrada japonés u otro activado, empieza a editar primero con Intro o F2."
     mac: "En un Mac, usa Cmd en lugar de Ctrl."
   puzzles_popover:
-    title: "Registro por puzle"
-    none: "Sin registro por puzle"
+    title: "Registro por puzzle"
+    none: "Sin registro por puzzle"
     edit_on_desk: "Editar en la mesa de resultados"
     own_time: "propio %time%"
 
@@ -11578,7 +11589,7 @@ player_timezone:
         dismiss: "Ocultar"
 event_duplicate:
     button: "Duplicar"
-    help: "Crea una copia como borrador: datos, rondas y contenido de la página, sin participantes, puzles ni resultados."
+    help: "Crea una copia como borrador: datos, rondas y contenido de la página, sin participantes, puzzles ni resultados."
     flash: "Se ha creado una copia como borrador: cambia sus fechas y el lugar y luego publícala."
     flash_dated: "Se ha creado una copia para el %date% como borrador: revisa el lugar y los datos y luego publícala."
     title: "Duplicar evento"
@@ -11597,11 +11608,11 @@ event_duplicate:
     # spws-wizard.md package D: what each round keeps; puzzle labels and own Unboxed marks go with the puzzles
     kept: "Cada ronda conserva sus ajustes: límite de tiempo, «Sin caja» para toda la ronda, nombres de mesas; y también se copian las clasificaciones, pantallas y divisiones."
     puzzle_marks:
-        notice: "Las etiquetas de los puzles y los puzles sin caja marcados uno a uno van con los puzles: vuelve a ponerlos en las páginas de puzles de las rondas de la copia:"
+        notice: "Las etiquetas de los puzzles y los puzzles sin caja marcados uno a uno van con los puzzles: vuelve a ponerlos en las páginas de puzzles de las rondas de la copia:"
         round: "%round%: %marks%"
-        labels: "{1}1 etiqueta de puzle|[0,Inf[%count% etiquetas de puzle"
-        unboxed: "{1}1 puzle sin caja|[0,Inf[%count% puzles sin caja"
-        flash: "Las etiquetas de puzle y los puzles sin caja no se copian: vuelve a ponerlos cuando las rondas de la copia tengan sus puzles: %rounds%."
+        labels: "{1}1 etiqueta de puzzle|[0,Inf[%count% etiquetas de puzzle"
+        unboxed: "{1}1 puzzle sin caja|[0,Inf[%count% puzzles sin caja"
+        flash: "Las etiquetas de puzzle y los puzzles sin caja no se copian: vuelve a ponerlos cuando las rondas de la copia tengan sus puzzles: %rounds%."
 puzzle_tags:
     trait:
         large_uniform_areas: "Grandes zonas de un solo color"
@@ -12944,7 +12955,7 @@ sandbox_gate:
     point_mail: "Los correos son reales, así que los enlaces de inicio de sesión llegan; su asunto empieza por [Sandbox]."
     enter: "Entrar al sandbox"
     real_site: "No, gracias, llévame al MySpeedPuzzling real"
-    image_alt: "Piezas de puzle jugando en un arenero junto a un cartel de zona de pruebas"
+    image_alt: "Piezas de puzzle jugando en un arenero junto a un cartel de zona de pruebas"
 player_country:
     placeholder: "Elige tu país"
     suggested: "Creemos que eres de: %country%. Si no, cámbialo: se guarda cuando guardes tu perfil."
@@ -14527,7 +14538,7 @@ import_guide:
         title: "Importa tus datos desde otro sitio"
         hint: "Una hoja de cálculo o la exportación de otra app: resultados, colección, lista de deseos"
         text: "¿Ya llevas tus tiempos o tu colección en una hoja de cálculo o en otra app? No hace falta escribirlo otra vez. Trae un archivo de Excel o CSV o una hoja de Google, revisa lo que hemos entendido y añádelo a tu perfil: nada se añade dos veces y puedes deshacerlo."
-        where: "Tu menú, arriba en cada página: <strong>Importar una hoja de cálculo</strong>."
+        where: "<strong>%me%</strong> → <strong>%import%</strong> (en el ordenador: tu foto arriba a la derecha)."
     export_card:
         title: "Traer datos"
         text: "¿Llevabas tus resultados o tu colección en una hoja de cálculo? Importa un archivo de Excel o CSV o una hoja de Google: lo revisas todo antes de que se añada nada."
@@ -15467,16 +15478,16 @@ competitor_page:
             not_finished: "El puzzle no estaba terminado."
             wrong_entry: "Era para otro participante u otra mesa."
             other: "Pregunta al árbitro por qué."
-        puzzles_question: "¿Qué puzle terminaste?"
-        puzzles_question_k: "Toca los %count% puzles que terminaste, en el orden en que los terminaste"
+        puzzles_question: "¿Qué puzzle terminaste?"
+        puzzles_question_k: "Toca los %count% puzzles que terminaste, en el orden en que los terminaste"
         puzzles_optional: "También puedes decírselo al árbitro más tarde."
-        puzzles_shown: "Puzles: %labels%"
-        puzzles_change: "Cambiar puzles"
-        puzzles_tell: "Decir al árbitro qué puzle"
+        puzzles_shown: "Puzzles: %labels%"
+        puzzles_change: "Cambiar puzzles"
+        puzzles_tell: "Decir al árbitro qué puzzle"
         puzzles_save: "Guardar"
         puzzles_cancel: "Cancelar"
-        puzzles_saving: "Puzles: %labels% - enviando…"
-        puzzles_not_sent: "Tu tiempo se envió; la elección de puzle no: %reason%"
+        puzzles_saving: "Puzzles: %labels% - enviando…"
+        puzzles_not_sent: "Tu tiempo se envió; la elección de puzzle no: %reason%"
         sign_in: "Inicia sesión para proponer tu tiempo"
         sign_in_help: "Con la sesión iniciada con el perfil vinculado a este participante, puedes tocar un botón al terminar y un árbitro confirma tu tiempo."
     print:
@@ -16003,12 +16014,12 @@ time_proposal:
         result_recorded: "Un árbitro ya ha registrado tu resultado."
         already_proposed: "Ya hay un tiempo esperando al árbitro."
         proposal_not_found: "Esta propuesta de tiempo no existe."
-        puzzles_changed: "Los puzles de esta ronda cambiaron: elige de nuevo."
-        puzzles_not_used: "Esta ronda no tiene elección de puzle."
-        unknown_round_puzzle: "Uno de los puzles elegidos ya no está en esta ronda: elige de nuevo."
-        puzzle_listed_twice: "Se eligió el mismo puzle dos veces: elige de nuevo."
-        too_many_puzzles: "Se eligieron más puzles de los que se resuelven en esta ronda: elige de nuevo."
-        invalid_puzzles: "No se pudo leer la elección de puzles: elige de nuevo."
+        puzzles_changed: "Los puzzles de esta ronda cambiaron: elige de nuevo."
+        puzzles_not_used: "Esta ronda no tiene elección de puzzle."
+        unknown_round_puzzle: "Uno de los puzzles elegidos ya no está en esta ronda: elige de nuevo."
+        puzzle_listed_twice: "Se eligió el mismo puzzle dos veces: elige de nuevo."
+        too_many_puzzles: "Se eligieron más puzzles de los que se resuelven en esta ronda: elige de nuevo."
+        invalid_puzzles: "No se pudo leer la elección de puzzles: elige de nuevo."
 competition_standing:
     rule_count_best_at_end: "Cuentan las mejores %count% de %rounds% rondas: las más lentas se descartan cuando están todas las rondas"
     rule_count_best_every_week: "Cuentan las mejores %count% de %rounds% rondas: las más lentas se descartan ronda a ronda"
@@ -17218,12 +17229,12 @@ artists:
         some_not_saved: "El puzzle se ha guardado sin estos artistas: %artists%."
         not_saved: "El puzzle se ha guardado sin sus artistas: no se pudieron añadir."
     footer:
-        artists: "Artistas de puzles"
+        artists: "Artistas de puzzles"
         for_artists: "Para artistas"
     directory:
         meta:
-            title: "Artistas de puzles de la A a la Z – quién creó las imágenes"
-            description: "Los artistas detrás de las imágenes de los puzles, de la A a la Z. Encuentra todos los puzles de tu artista favorito, con tiempos reales de speed puzzlers."
+            title: "Artistas de puzzles de la A a la Z – quién creó las imágenes"
+            description: "Los artistas detrás de las imágenes de los puzzles, de la A a la Z. Encuentra todos los puzzles de tu artista favorito, con tiempos reales de speed puzzlers."
         breadcrumb: "Artistas"
         title: "Artistas de puzzles"
         intro: "Quién creó las imágenes de nuestros puzzles."
@@ -17232,69 +17243,69 @@ artists:
         search_button: "Buscar"
         no_match: "Ningún artista coincide con «%query%»."
         show_all: "Ver todos los artistas"
-        empty: "Todavía no hay artistas: un artista aparece aquí en cuanto un puzle lo menciona."
+        empty: "Todavía no hay artistas: un artista aparece aquí en cuanto un puzzle lo menciona."
         letters: "Artistas por inicial"
-        all_link: "Todos los artistas de puzles A–Z"
-        for_artists_link: "¿Eres artista de puzles? Sobre las páginas de artista"
+        all_link: "Todos los artistas de puzzles A–Z"
+        for_artists_link: "¿Eres artista de puzzles? Sobre las páginas de artista"
     detail:
         on_msp: "En MySpeedPuzzling:"
         edit_page: "Editar página"
         this_is_me: "Soy yo"
         claim_pending: "Tu solicitud de esta página está pendiente de aprobación."
         meta:
-            title: "%name% – puzles del artista"
-            description: "Puzles con imágenes de %name%: explóralos todos con tiempos reales de speed puzzlers, los más resueltos primero."
-            paged_description: "Puzles con imágenes de %name%, los más resueltos primero: página %page% de %pages%."
-        paged_title: "Puzles de %name% – Página %page%"
-        kicker: "Artista de puzles"
+            title: "%name% – puzzles del artista"
+            description: "Puzzles con imágenes de %name%: explóralos todos con tiempos reales de speed puzzlers, los más resueltos primero."
+            paged_description: "Puzzles con imágenes de %name%, los más resueltos primero: página %page% de %pages%."
+        paged_title: "Puzzles de %name% – Página %page%"
+        kicker: "Artista de puzzles"
         links_label: "Enlaces de %name%"
         stats:
-            puzzles: "Puzles"
+            puzzles: "Puzzles"
             solves: "Resoluciones registradas"
             brands: "Marcas"
         brands_title: "Publicado por"
-        all_puzzles: "Puzles con imágenes de %name%"
+        all_puzzles: "Puzzles con imágenes de %name%"
         pieces_label: "Filtrar por número de piezas"
-        no_puzzles: "Todavía ningún puzle de nuestra base de datos menciona a este artista."
-        no_puzzles_pieces: "Ningún puzle con este número de piezas."
-        show_all: "Ver todos los puzles"
+        no_puzzles: "Todavía ningún puzzle de nuestra base de datos menciona a este artista."
+        no_puzzles_pieces: "Ningún puzzle con este número de piezas."
+        show_all: "Ver todos los puzzles"
         about_pages: "¿Es tu página? Sobre las páginas de artista"
     for_artists:
         meta:
-            title: "Para artistas de puzles – tu página en MySpeedPuzzling"
-            description: "Cada artista mencionado en un puzle tiene una página gratuita en MySpeedPuzzling: todos sus puzles, con tiempos reales de speed puzzlers de todo el mundo."
+            title: "Para artistas de puzzles – tu página en MySpeedPuzzling"
+            description: "Cada artista mencionado en un puzzle tiene una página gratuita en MySpeedPuzzling: todos sus puzzles, con tiempos reales de speed puzzlers de todo el mundo."
         hero:
-            title: "Todos tus puzles en una sola página"
-            lead: "Cada artista mencionado en un puzle de MySpeedPuzzling tiene una página pública gratuita: todos los puzles con su imagen, de todas las marcas, y cuántas veces y con qué rapidez los resolvieron los speed puzzlers."
+            title: "Todos tus puzzles en una sola página"
+            lead: "Cada artista mencionado en un puzzle de MySpeedPuzzling tiene una página pública gratuita: todos los puzzles con su imagen, de todas las marcas, y cuántas veces y con qué rapidez los resolvieron los speed puzzlers."
             cta_browse: "Ver los artistas"
             cta_yours: "¿Alguna de las páginas es tuya?"
             trust_free: "Gratis para todos"
-            trust_linked: "Enlazada desde cada página de puzle"
+            trust_linked: "Enlazada desde cada página de puzzle"
         page:
             title: "Qué muestra una página de artista"
             puzzles:
-                title: "Cada puzle con tu imagen"
-                description: "Todos los puzles que te mencionan, de todas las marcas, con un filtro por número de piezas."
+                title: "Cada puzzle con tu imagen"
+                description: "Todos los puzzles que te mencionan, de todas las marcas, con un filtro por número de piezas."
             times:
                 title: "Tiempos reales"
-                description: "Cuántas veces se resolvió cada puzle y cuánto tiempo llevó, según los resultados de speed puzzlers de todo el mundo."
+                description: "Cuántas veces se resolvió cada puzzle y cuánto tiempo llevó, según los resultados de speed puzzlers de todo el mundo."
             profile:
                 title: "Sobre ti"
                 description: "Una foto, una breve biografía, tu país y hasta cinco enlaces: tu web, Instagram o tu tienda."
         how:
-            title: "Cómo llegan los artistas a los puzles"
+            title: "Cómo llegan los artistas a los puzzles"
             step1:
                 title: "Los jugadores los añaden"
-                description: "Quien añade un puzle nuevo a la base de datos puede escribir el nombre del artista justo debajo del código de marca."
+                description: "Quien añade un puzzle nuevo a la base de datos puede escribir el nombre del artista justo debajo del código de marca."
             step2:
                 title: "Cualquiera puede sugerirlo"
-                description: "Un artista que falta o es incorrecto se corrige con «Sugerir un cambio» en la página del puzle."
+                description: "Un artista que falta o es incorrecto se corrige con «Sugerir un cambio» en la página del puzzle."
             step3:
                 title: "Los moderadores revisan"
                 description: "Los moderadores revisan cada sugerencia, corrigen nombres mal escritos y unen los duplicados en una sola página; los enlaces antiguos siguen funcionando."
         yours:
             title: "¿Alguna de las páginas es tuya?"
-            description: "Busca tu página y pulsa en ella «Soy yo», o solicita una página si todavía ningún puzle te menciona. En cuanto nuestro equipo la apruebe, podrás añadir tu foto, una breve biografía, tu país y enlaces a tu web o tu tienda."
+            description: "Busca tu página y pulsa en ella «Soy yo», o solicita una página si todavía ningún puzzle te menciona. En cuanto nuestro equipo la apruebe, podrás añadir tu foto, una breve biografía, tu país y enlaces a tu web o tu tienda."
             find: "Buscar tu página"
             request: "Solicitar tu página de artista"
             questions: "¿Tienes preguntas sobre tu página? Escríbenos:"
@@ -17334,12 +17345,12 @@ artists:
             not_admin: "Solo un administrador decide las solicitudes."
     request:
         title: "Solicitar tu página de artista"
-        intro: "¿Todavía ningún puzle de nuestra base de datos te menciona? Solicita tu página ya: estará lista para tus puzles en cuanto se añadan."
-        already_there: "¿Tu nombre ya aparece en algún puzle? Entonces tu página ya existe:"
+        intro: "¿Todavía ningún puzzle de nuestra base de datos te menciona? Solicita tu página ya: estará lista para tus puzzles en cuanto se añadan."
+        already_there: "¿Tu nombre ya aparece en algún puzzle? Entonces tu página ya existe:"
         find_link: "búscala en la lista de artistas y pulsa «Soy yo»."
         form:
             name: "Nombre del artista"
-            name_help: "Tal como aparece impreso en tus puzles."
+            name_help: "Tal como aparece impreso en tus puzzles."
             submit: "Enviar la solicitud"
         flash:
             sent: "Gracias: tu solicitud está esperando a nuestro equipo. Recibirás un correo con la decisión."
@@ -17446,7 +17457,7 @@ native_app:
     # Short native titles of the tab roots - the same words as the apps' tab bar (android strings.xml, ios Localizable)
     titles:
         home: "Inicio"
-        puzzles: "Puzles"
+        puzzles: "Puzzles"
         add: "Añadir"
         community: "Comunidad"
         profile: "Yo"
@@ -17470,6 +17481,7 @@ native_app:
         puzzle_library: "Biblioteca de puzzles"
         activity_calendar: "Calendario"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        push_notifications: "Notificaciones push"
     gate:
         add:
             title: "Añade tus tiempos"
@@ -17502,7 +17514,7 @@ native_app:
         short:
             activity_calendar: "Calendario de actividad"
             favorite_puzzlers: "Puzzleros favoritos"
-            artists: "Artistas de puzles"
+            artists: "Artistas de puzzles"
             latest_times: "Últimos tiempos"
             brands: "Marcas"
             improve_puzzles: "Mejorar puzzles"
@@ -17644,11 +17656,11 @@ league:
                 explain: "Gana el tiempo total más bajo"
             average_time:
                 name: "Tiempo medio"
-                help: "Cada semana cuenta el tiempo del equipo en su mejor puzle de esa semana, como en el tiempo total. La tabla muestra la media de las semanas que cuentan; gana la media más baja."
+                help: "Cada semana cuenta el tiempo del equipo en su mejor puzzle de esa semana, como en el tiempo total. La tabla muestra la media de las semanas que cuentan; gana la media más baja."
                 explain: "Gana el tiempo medio más bajo"
             points_field_size:
                 name: "Puntos por puesto"
-                help: "Cada semana un equipo recibe un punto por cada equipo al que ganó, más uno: con 8 equipos, el primer puesto recibe 8 puntos y el último 1. Los equipos se comparan en el mismo puzle cuando cada equipo de la semana tiene su puzle anotado. Una semana perdida vale 0 puntos. Gana la suma más alta."
+                help: "Cada semana un equipo recibe un punto por cada equipo al que ganó, más uno: con 8 equipos, el primer puesto recibe 8 puntos y el último 1. Los equipos se comparan en el mismo puzzle cuando cada equipo de la semana tiene su puzzle anotado. Una semana perdida vale 0 puntos. Gana la suma más alta."
                 explain: "Puntos por cada puesto: más equipos, más puntos; gana la suma más alta"
                 explain_participation: "Puntos por cada puesto, más %points% por cada semana jugada; gana la suma más alta"
                 params:
@@ -17663,11 +17675,11 @@ league:
                     participationPoints: "Puntos por cada semana jugada"
             percent_of_best:
                 name: "% del mejor tiempo"
-                help: "Cada semana se compara el tiempo de un equipo con el equipo más rápido de la semana en el mismo puzle: el más rápido obtiene 100 %, un equipo el doble de lento 50 %. Un puzle sin terminar o una semana perdida vale 0 %. La tabla muestra la media; gana la más alta."
+                help: "Cada semana se compara el tiempo de un equipo con el equipo más rápido de la semana en el mismo puzzle: el más rápido obtiene 100 %, un equipo el doble de lento 50 %. Un puzzle sin terminar o una semana perdida vale 0 %. La tabla muestra la media; gana la más alta."
                 explain: "Porcentaje del mejor tiempo de la semana; gana la media más alta"
             percent_of_median:
                 name: "% del tiempo intermedio"
-                help: "Cada semana se compara el tiempo intermedio de la semana (la mitad de los equipos fue más rápida, la otra mitad más lenta) con el del equipo: más rápido que el intermedio es más del 100 %. Un puzle sin terminar o una semana perdida vale 0 %. La tabla muestra la media; gana la más alta."
+                help: "Cada semana se compara el tiempo intermedio de la semana (la mitad de los equipos fue más rápida, la otra mitad más lenta) con el del equipo: más rápido que el intermedio es más del 100 %. Un puzzle sin terminar o una semana perdida vale 0 %. La tabla muestra la media; gana la más alta."
                 explain: "Porcentaje del tiempo intermedio de la semana; gana la media más alta"
         count:
             best_n:
@@ -17702,7 +17714,7 @@ league:
                     extraSeconds: "Tiempo extra (segundos)"
             time_limit:
                 name: "Límite de tiempo"
-                help: "Una semana que un equipo se perdió cuenta como un puzle sin empezar: el límite de tiempo de la semana más la penalización por cada pieza. Una semana sin límite de tiempo no cuenta nada."
+                help: "Una semana que un equipo se perdió cuenta como un puzzle sin empezar: el límite de tiempo de la semana más la penalización por cada pieza. Una semana sin límite de tiempo no cuenta nada."
                 explain: "Una semana perdida cuenta como el límite de tiempo más la penalización por cada pieza"
             fixed_penalty:
                 name: "Tiempo fijo"
@@ -17740,7 +17752,7 @@ league:
         tie_breaks:
             best_week:
                 name: "Mejor semana"
-                help: "Equipos con la misma suma: va primero el que tiene la mejor semana. Si el puzle cambia cada semana, se comparan tal cual los tiempos de puzles distintos."
+                help: "Equipos con la misma suma: va primero el que tiene la mejor semana. Si el puzzle cambia cada semana, se comparan tal cual los tiempos de puzzles distintos."
                 explain: "Misma suma: va primero la mejor semana"
             most_week_wins:
                 name: "Más semanas ganadas"
@@ -17753,19 +17765,19 @@ league:
         awards:
             vs_expected:
                 name: "Más rápido de lo habitual"
-                help: "Compara el tiempo de cada equipo con el tiempo habitual de ese puzle según los resultados propios de los jugadores, cuando hay suficientes. Muestra los equipos que más mejoraron el tiempo habitual."
-                explain: "Los %top% equipos que más mejoraron el tiempo habitual de sus puzles"
+                help: "Compara el tiempo de cada equipo con el tiempo habitual de ese puzzle según los resultados propios de los jugadores, cuando hay suficientes. Muestra los equipos que más mejoraron el tiempo habitual."
+                explain: "Los %top% equipos que más mejoraron el tiempo habitual de sus puzzles"
                 params:
                     top: "Equipos mostrados"
             most_improved:
                 name: "Mayor progreso"
-                help: "Compara la velocidad de cada equipo en piezas por minuto en su primera y su última semana terminada (necesita dos). Muestra los equipos que más progresaron. Si el puzle cambia cada semana, las dos semanas pueden ser de puzles distintos."
+                help: "Compara la velocidad de cada equipo en piezas por minuto en su primera y su última semana terminada (necesita dos). Muestra los equipos que más progresaron. Si el puzzle cambia cada semana, las dos semanas pueden ser de puzzles distintos."
                 explain: "Los %top% equipos que más mejoraron sus piezas por minuto"
                 params:
                     top: "Equipos mostrados"
             best_single_week:
                 name: "Noche más rápida"
-                help: "El tiempo terminado más rápido de una sola semana de la temporada, uno por equipo. Si el puzle cambia cada semana, se comparan tal cual los tiempos de puzles distintos."
+                help: "El tiempo terminado más rápido de una sola semana de la temporada, uno por equipo. Si el puzzle cambia cada semana, se comparan tal cual los tiempos de puzzles distintos."
                 explain: "Las %top% semanas más rápidas de la temporada"
                 params:
                     top: "Equipos mostrados"

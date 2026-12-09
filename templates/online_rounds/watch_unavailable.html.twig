@@ -1,5 +1,8 @@
 {% extends 'base.html.twig' %}
 
+{# No site header: no tab bar either (phase 1b, WebTabBarTest) #}
+{% set hide_tab_bar = true %}
+
 {#
     The watch page of a round without live video (OnlineWatchController): no media server configured, or the round's
     video is off - a page saying so (200), with the way back to the event. Under ?obs=1 an empty transparent page: an

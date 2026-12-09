@@ -385,6 +385,7 @@ $progression-card-shadow: 0 1px 2px rgba(43, 52, 69, .06), 0 4px 14px rgba(43, 5
     margin: 0 -.875rem;
     padding: .125rem .875rem;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     list-style: none;
     scroll-snap-type: x proximity;
     scrollbar-width: none;

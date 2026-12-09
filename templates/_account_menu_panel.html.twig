@@ -1,0 +1,45 @@
+{#
+    The desktop avatar panel - variant C (Jan 2026-12-08, docs/features/home-feed/phase-1b-navigation.md "Web, desktop"):
+    a header card (the player, opens the public profile), then two columns - Your puzzling | Your puzzles + Your data -
+    and Account as a full group below, Log out its last row. EXACTLY the items, groups, labels and order of the You page:
+    both draw the one list (_account_menu_items.html.twig, AccountMenuParityTest). No query: the loaded profile and the
+    session-cached viewer_unlisted.
+#}
+{% import '_account_menu_macros.html.twig' as account_menu %}
+{% set me = logged_user.profile %}
+<div class="dropdown-menu dropdown-menu-end account-panel" data-testid="account-panel">
+    <a class="account-panel-me" href="{{ path('my_profile') }}" data-testid="account-panel-me">
+        {{ include('_player_avatar.html.twig', {
+            player_id: me.playerId,
+            name: player_display_name(me.playerName, me.code),
+            avatar: me.avatar,
+            country_code: null,
+        }) }}
+        <span class="account-panel-me-text">
+            <span class="account-panel-me-name">{{ player_display_name(me.playerName, me.code) }}</span>
+            <span class="account-panel-me-meta">
+                {% if me.playerName is not null and me.playerName|trim != '' %}<span>#{{ me.code|upper }}</span>{% endif %}
+                {% if me.activeMembership %}
+                    <span class="native-menu-me-member"><i class="ci-heart-filled" aria-hidden="true"></i>{{ 'player_header.member'|trans }}</span>
+                {% endif %}
+                <span class="account-panel-me-link">{{ 'menu.my_profile'|trans }}</span>
+            </span>
+        </span>
+    </a>
+    {# Two columns, then Account across the panel #}
+    {% for column in [['puzzling'], ['puzzles', 'data'], ['account']] %}
+        {% if loop.first %}<div class="account-panel-columns">{% endif %}
+        <div class="account-panel-column{{ loop.last ? ' account-panel-column-wide' }}">
+            {% for group in column %}
+                <section class="account-panel-group" aria-labelledby="account-panel-{{ group }}">
+                    <p class="account-panel-heading" id="account-panel-{{ group }}" role="heading" aria-level="2">{{ ('account_menu.groups.' ~ group)|trans }}</p>
+                    <ul class="account-panel-items" data-testid="account-panel-{{ group }}">
+                        {{ include('_account_menu_items.html.twig', {account_menu_mode: 'panel', account_menu_group: group}) }}
+                        {% if group == 'account' %}{{ account_menu.logout('panel') }}{% endif %}
+                    </ul>
+                </section>
+            {% endfor %}
+        </div>
+        {% if loop.index == 2 %}</div>{% endif %}
+    {% endfor %}
+</div>

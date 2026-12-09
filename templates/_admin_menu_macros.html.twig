@@ -7,7 +7,9 @@
       line. `dropdown_icon` draws the icon in the dropdown too (only the guide has one there).
     - `moderation` / `admin` - the apps' menu sheet (native/more.html.twig): a compact tile with the icon, the web's
       label and the same count badge (not the web's "experimental" - a tile has no room), only the items of that group
-      (default `moderation`; the admin tools are `admin`).
+      (default `moderation`; the admin tools are `admin`). `site-moderation` / `site-admin` draw the same tiles in the
+      web's ☰ dialog (_site_menu_dialog.html.twig): their count badges' test ids start with `site-menu-`, because the
+      utility row's key menu holds the same items on the same page (no duplicated test id - WebSiteHeaderTest).
 
     Item: {href, icon, label, active (bool), group ('moderation' default | 'admin'), queue (the badge's test id suffix -
     with `count`), count (int|null), experimental (bool), dropdown_icon (bool)}
@@ -19,9 +21,9 @@
                                             {% if i.dropdown_icon|default(false) %}<i class="bi {{ i.icon }} me-1" aria-hidden="true"></i> {% endif %}{{ i.label }}{{ i.experimental|default(false) ? ' <span class="badge bg-secondary ms-1">experimental</span>'|raw : '' }}
 {% if i.queue is defined %}                                            {% if i.count is not null %}<span class="badge {{ i.count > 0 ? 'bg-warning text-dark' : 'bg-success' }} ms-1" data-testid="queue-count-{{ i.queue }}">{{ i.count }}</span>{% endif %}{% endif %}                                        </a>
                                     </li>
-    {%- elseif mode == i.group|default('moderation') -%}
+    {%- elseif mode|replace({'site-': ''}) == i.group|default('moderation') -%}
         <li><a class="native-menu-tile" href="{{ i.href }}" data-admin-menu-item><i class="bi {{ i.icon }}" aria-hidden="true"></i><span>{{ i.label }}</span>
-            {%- if i.queue is defined and i.count is not null %}<span class="badge {{ i.count > 0 ? 'bg-warning text-dark' : 'bg-success' }} native-menu-tile-badge" data-testid="queue-count-{{ i.queue }}">{{ i.count }}</span>{% endif -%}
+            {%- if i.queue is defined and i.count is not null %}<span class="badge {{ i.count > 0 ? 'bg-warning text-dark' : 'bg-success' }} native-menu-tile-badge" data-testid="{{ mode starts with 'site-' ? 'site-menu-' }}queue-count-{{ i.queue }}">{{ i.count }}</span>{% endif -%}
         </a></li>
     {%- endif -%}
 {%- endmacro %}

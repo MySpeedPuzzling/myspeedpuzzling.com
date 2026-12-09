@@ -99,6 +99,7 @@ $shelf-press: scale(.97);
         margin-right: -.75rem;
         padding-right: .75rem;
         overflow-x: auto;
+        overscroll-behavior-x: contain;
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
 

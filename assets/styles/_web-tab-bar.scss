@@ -1,0 +1,533 @@
+// The web tab bar (_web_tab_bar.html.twig, docs/features/home-feed/phase-1b-navigation.md "Web, phone and tablet"):
+// the apps' Home · Puzzles · Add · Community · Me below 992 px. ONE mechanism for its state: the server puts
+// `has-web-tab-bar` on <html>, web_tab_bar_controller.js only toggles `keyboard-closed` there, and everything is
+// derived here - the bar's room `--tab-bar-height` (0 while a keyboard hides it), the lift of every bottom bar
+// (BottomAnchoredElementsTest). Always on screen, except under the keyboard - and, in the "hide" mode Jan is comparing,
+// slid away with the header while the page scrolls down (below).
+//
+// The page scrolls in its own box on phone web, never the document (#page-scroller, base.html.twig; Jan 2026-12-09
+// after LinkedIn's mobile web): a document that never scrolls keeps iOS Safari's toolbar where it is, so neither the
+// bar nor the header moves with it, and the first tap after a scroll is not swallowed by Safari. The scroller is as
+// tall as the screen: the sticky header stays inside it (every `top: var(--header-height)` and `scroll-margin-top` of
+// the site keeps its meaning) and the bar stays over its end, outside it (a `bottom:
+// var(--tab-bar-height)` keeps its meaning, the scroller pads its end by the bar). Code reads the page's scroll through
+// assets/page_scroller.js. Since the iOS 26 research the bar is `position: absolute` in the body there, not fixed (below).
+
+$tab-bar-height: 3.5rem; // 56 px: the apps' bar, every slot ≥ 44 px tall (Material's 48 dp met)
+$tab-bar-compact: 2.5rem; // landscape phones: icon and label side by side, like iOS
+// The room under the bar for the home indicator (iOS 26 Safari's "Top" tab layout has nothing below the page; an
+// installed web app neither). It is back since the document stopped scrolling (Jan 2026-12-09): Safari's toolbar no
+// longer folds, so env(safe-area-inset-bottom) stays the same per layout - before, it changed during the fold and the
+// bar grew while it moved, which read as jumping (alza.cz has no room for the same reason). The chat page does not
+// scroll its document either.
+$tab-bar-safe-area: var(--tab-bar-safe-area, 0px);
+// What covers the bottom of the layout viewport without the browser saying so in a unit - iOS 26 Safari's floating
+// "Compact" tab pill: the visual viewport ends above it (web_tab_bar_controller.js measures it on resize, never on
+// scroll; 0 everywhere else). The bar stands on it, everything lifted by --tab-bar-height clears it too
+$tab-bar-gap: var(--viewport-bottom-gap, 0px);
+
+html.has-web-tab-bar:not(.navmode-page) {
+    --tab-bar-safe-area: env(safe-area-inset-bottom, 0px);
+}
+
+// "page" mode (Jan's comparison): the document scrolls, Safari's toolbar folds - one height in a browser tab (the room
+// would change with the fold, the bar would grow while it moves); an installed web app has no toolbar and keeps it
+@media (display-mode: standalone), (display-mode: fullscreen) {
+    html.has-web-tab-bar {
+        --tab-bar-safe-area: env(safe-area-inset-bottom, 0px);
+    }
+}
+
+$tab-selected-glyph: #e5484d; // the apps' selected glyph and the Add tile
+$tab-selected-label: #c22b2f; // the apps' selected label (6.0:1 on white)
+$tab-idle: #4b566b; // 7.4:1 on white
+$tab-motion: .25s cubic-bezier(.2, .8, .2, 1);
+$chrome-motion: .22s cubic-bezier(.2, .8, .2, 1); // the bars away and back in "hide" mode: compositor-only
+
+// Only while a text field has the keyboard (touch screens only - a mouse focus in a narrow window keeps the bar; a
+// <select> never opens one, and a focus without a keyboard gets `keyboard-closed` from the controller). Otherwise the
+// bar is always on screen (Jan 2026-12-09: hiding it with Safari's toolbar jumped and lost the bar)
+@mixin tab-bar-hidden {
+    @media (pointer: coarse) {
+        html.has-web-tab-bar:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="hidden"], [type="color"]), textarea, [contenteditable="true"]):focus):not(.keyboard-closed) {
+            @content;
+        }
+    }
+}
+
+// The data import's line that stays in view (#import-answer-said, data_import_answers_controller.js): the end of the
+// page keeps its room - under the tab bar's room on a phone (below)
+body {
+    padding-bottom: var(--import-said-height, 0px);
+}
+
+html {
+    --tab-bar-height: 0px;
+    // Focus moved into view, #anchor jumps and scrollIntoView stop above the bar (WCAG 2.4.11)
+    scroll-padding-bottom: var(--tab-bar-height);
+}
+
+html.site-menu-open {
+    overflow: hidden;
+}
+
+// Sideways strips keep a sideways swipe to themselves (`overscroll-behavior-x: contain` next to every `overflow-x: auto`
+// of the site's styles - WebKit 240861: a swipe starting on a sideways strip could still fold Safari's toolbar; only
+// the x axis - a y `contain` there could keep a vertical swipe from reaching the page's scroller). Bootstrap's own:
+.table-responsive {
+    overscroll-behavior-x: contain;
+}
+
+// The page's scroller: a plain part of the page (no box of its own) wherever the document scrolls - a desktop, a tablet
+// ≥ 992, the apps never get it, nor a page without the bar; the chat page sizes itself (_conversation-page.scss)
+.page-scroller {
+    display: contents;
+}
+
+.web-tab-bar {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    html.has-web-tab-bar {
+        --tab-bar-height: calc(#{$tab-bar-height} + #{$tab-bar-safe-area} + #{$tab-bar-gap});
+
+        // "page" mode, the chat aside: the end of the document is never under the bar (overridden below while the page
+        // scrolls in its box)
+        body:not(.conversation-page) {
+            padding-bottom: calc(#{$tab-bar-height} + #{$tab-bar-safe-area} + #{$tab-bar-gap} + var(--import-said-height, 0px));
+        }
+
+        // The document never scrolls: the body is the screen, the page scrolls in #page-scroller. On screens only - a
+        // printed page is narrower than 992 px too, and must not be cut to the first sheet. Not in "page" mode (Jan's
+        // comparison: the document scrolls as before, _web_nav_mode.html.twig)
+        @media screen {
+            &:not(.navmode-page) {
+                // Nothing in the document can scroll it, not even a vertical swipe that starts on a sideways strip
+                // (WebKit 240861 folds Safari's toolbar then if there is any document scroll at all)
+                &:not(:has(> body.conversation-page)) {
+                    height: 100%;
+                    overflow: hidden;
+                }
+
+                // `navtap` (?navtap=1): the status-bar tap scrolls only the document - so the document is one pixel
+                // taller than the screen and kept at 1 (page_scroller_controller.js); a tap on the clock scrolls it to
+                // 0, which scrolls the page's box to the top. The pixel above is the body's margin (the reboot takes any
+                // top padding off the body below lg)
+                &.navtap:not(:has(> body.conversation-page)) {
+                    height: auto;
+                    overflow: auto;
+
+                    > body {
+                        margin-top: 1px;
+                    }
+
+                    // Only the tap on the clock may move the document: never a drag on the bar (outside the box)...
+                    .web-tab-bar {
+                        touch-action: none;
+                    }
+
+                    // ...nor an overlay chaining its scroll out
+                    &:is(.site-menu-open, .ev-sheet-open),
+                    &:has(> body:is(.modal-open, .global-search-shown)) {
+                        overflow: hidden;
+                    }
+                }
+
+                body:not(.conversation-page) {
+                    height: 100vh;
+                    height: 100dvh;
+                    min-height: 0;
+                    position: relative;
+                    overflow: hidden;
+                    padding-bottom: 0;
+
+                    > .page-scroller {
+                        // The containing block of what is absolutely placed in the page (no positioned parent): it
+                        // scrolls with the page and never stretches the document (which would scroll again). Never a
+                        // transform, filter, contain or will-change here - that would capture every fixed element
+                        position: relative;
+                        display: flex;
+                        flex: 1 1 auto;
+                        flex-direction: column;
+                        height: 100%;
+                        min-height: 0;
+                        overflow-x: hidden;
+                        overflow-y: auto;
+                        // The end of the page never pulls the document or reloads it in Chrome (our own pull-to-refresh
+                        // does that: pwa_lifecycle_controller.js)
+                        overscroll-behavior-y: contain;
+                        // The end of the page is never under the bar (a static room: the bar is always shown at the end)
+                        padding-bottom: calc(#{$tab-bar-height} + #{$tab-bar-safe-area} + #{$tab-bar-gap} + var(--import-said-height, 0px));
+                        // Focus moved into view, #anchor jumps and scrollIntoView stop above the bar too (WCAG 2.4.11)
+                        scroll-padding-bottom: var(--tab-bar-height);
+
+                        // As the document's (app.scss): #anchor jumps glide; code that must jump says `behavior: 'instant'`
+                        @media (prefers-reduced-motion: no-preference) {
+                            scroll-behavior: smooth;
+                        }
+                    }
+
+                    // The bar over the scroller's end, placed in the body (the screen, which never scrolls): not
+                    // `position: fixed` - iOS 26.0 drew bottom-fixed bars halfway up the screen with Reduce Motion +
+                    // Prefer Cross-Fade Transitions. Not a flex item either: its real height (border, a wrapped label,
+                    // landscape) never has to match a margin, and taking it away (hide mode) moves nothing
+                    > .web-tab-bar {
+                        position: absolute;
+                    }
+                }
+
+                // An open overlay holds the page still (the document's own locks hold a document that does not scroll
+                // here) - more specific than the scroller's own rule above
+                &:is(.site-menu-open, .ev-sheet-open) body:not(.conversation-page) > .page-scroller,
+                body:not(.conversation-page):is(.modal-open, .global-search-shown) > .page-scroller {
+                    overflow-y: hidden;
+                }
+            }
+        }
+
+        // A dropdown that opens downward near the bottom (a row's "…" menu) sits above the bar, below the modals
+        .dropdown-menu {
+            z-index: 1035;
+        }
+    }
+
+    @include tab-bar-hidden {
+        --tab-bar-height: 0px;
+
+        .web-tab-bar {
+            transform: translateY(100%);
+            visibility: hidden;
+            transition: transform $tab-motion, visibility 0s linear .25s;
+        }
+    }
+
+    .web-tab-bar {
+        position: fixed;
+        right: 0;
+        bottom: $tab-bar-gap;
+        left: 0;
+        z-index: 1030;
+        display: block;
+        padding: 0 env(safe-area-inset-right, 0px) #{$tab-bar-safe-area} env(safe-area-inset-left, 0px);
+        border-top: 1px solid rgba($gray-900, .08);
+        background: $white;
+        transition: transform $tab-motion, visibility 0s linear 0s;
+    }
+
+    // "hide" / "home" (_web_nav_mode.html.twig, page_scroller_controller.js toggles `nav-chrome-away`): scrolling down
+    // slides the header up and the bar down - a transform only, so the scroller keeps its size and nothing below moves;
+    // the content shows through where they were. Back on a short scroll up, near the top and at the end of the page
+    html:is(.navmode-hide, .navmode-home).has-web-tab-bar body:not(.conversation-page) > .page-scroller > .site-header {
+        transition: transform $chrome-motion;
+    }
+
+    html.nav-chrome-away.has-web-tab-bar {
+        body:not(.conversation-page) > .page-scroller > .site-header {
+            transform: translateY(calc(-100% - .5rem));
+        }
+
+        .web-tab-bar {
+            transform: translateY(calc(100% + #{$tab-bar-gap} + 1px));
+        }
+    }
+
+    // …and once it is out of sight, out of the page: iOS 26 Safari tints its toolbar from a wide element at the
+    // bottom even when it is moved away or transparent - only `display: none` stops that (the controller adds
+    // `nav-chrome-gone` after the slide and takes it off before the slide back). It is out of the flow: nothing moves
+    html.nav-chrome-gone.has-web-tab-bar body:not(.conversation-page) > .web-tab-bar {
+        display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html:is(.navmode-hide, .navmode-home).has-web-tab-bar {
+            body:not(.conversation-page) > .page-scroller > .site-header,
+            .web-tab-bar {
+                transition: none;
+            }
+        }
+    }
+}
+
+.web-tab-bar-items {
+    display: flex;
+    max-width: 600px; // tablets: five places centred, never stretched across 900 px
+    height: $tab-bar-height;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+
+    > li {
+        display: flex;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+.web-tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .1875rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: .25rem .125rem;
+    color: $tab-idle;
+    font-size: .6875rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.1;
+    text-align: center;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:hover {
+        color: $gray-900;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $tab-selected-label;
+        outline-offset: -3px;
+        border-radius: .75rem;
+    }
+
+    &.active {
+        color: $tab-selected-label;
+    }
+}
+
+// The glyphs in pixels: a larger text size grows the labels (they may wrap), never the five slots past the screen
+.web-tab-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    max-width: 100%;
+    height: 28px;
+    border-radius: 50rem;
+    font-size: 24px;
+    line-height: 1;
+    transition: background-color .15s ease-out;
+
+    .tab-icon,
+    .tab-icon svg {
+        display: block;
+        width: 24px;
+        height: 24px;
+    }
+}
+
+// The selected place: the apps' glyph colour on a soft coral lozenge
+.web-tab.active .web-tab-icon {
+    background: rgba($tab-selected-glyph, .12);
+    color: $tab-selected-glyph;
+}
+
+// Add: the apps' coral tile (white on $primary #fe696a is below 3:1 - the tile is #e5484d)
+.web-tab-add-tile {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 30px;
+    border-radius: 10px;
+    background: $tab-selected-glyph;
+    color: $white;
+    font-size: 18px;
+
+    .tab-icon {
+        width: 18px;
+        height: 18px;
+    }
+}
+
+.web-tab-add.active .web-tab-icon {
+    background: none;
+}
+
+// Me: the player's picture, a coral ring when Me is the place
+.web-tab-me {
+    display: inline-flex;
+    border-radius: 50%;
+
+    > .lb-avatar {
+        width: 26px;
+        height: 26px;
+        margin: 0;
+
+        .lb-avatar-img {
+            width: 100%;
+            height: 100%;
+            font-size: .75rem;
+        }
+
+        .lb-flag {
+            display: none;
+        }
+    }
+
+    &.is-active {
+        box-shadow: 0 0 0 2px $white, 0 0 0 4px $tab-selected-glyph;
+    }
+}
+
+.web-tab:has(.web-tab-me) .web-tab-icon {
+    background: none;
+}
+
+.web-tab-label {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+// Text zoom (Safari aA, Chrome zoom) narrows the viewport: below 300 px the bar shows icons only, the labels stay for
+// screen readers - never clipped
+@media (max-width: 299.98px) {
+    .web-tab-label {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+    }
+}
+
+// Landscape phones and short screens: a compact bar, icon with the label beside it (iOS)
+@media (max-width: 991.98px) and (orientation: landscape) and (max-height: 500px) {
+    html.has-web-tab-bar {
+        --tab-bar-height: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area} + #{$tab-bar-gap});
+
+        body:not(.conversation-page),
+        &:not(.navmode-page) body:not(.conversation-page) > .page-scroller {
+            padding-bottom: calc(#{$tab-bar-compact} + #{$tab-bar-safe-area} + #{$tab-bar-gap} + var(--import-said-height, 0px));
+        }
+    }
+
+    .web-tab-bar-items {
+        height: $tab-bar-compact;
+    }
+
+    .web-tab {
+        flex-direction: row;
+        gap: .375rem;
+        font-size: .75rem;
+    }
+
+    .web-tab-icon {
+        width: auto;
+        height: auto;
+        padding: .125rem .375rem;
+    }
+
+    .web-tab-add-tile {
+        width: 2.25rem;
+        height: 1.5rem;
+    }
+}
+
+// ≥ 992 px: no tab bar, no room for it
+@media (min-width: 992px) {
+    html {
+        --tab-bar-height: 0px;
+    }
+}
+
+// The ☰ dialog (_site_menu_dialog.html.twig): the apps' ☰ sheet on the web - full height on phones, a right panel on
+// tablets; the backdrop covers the tab bar (the top layer of showModal())
+.site-menu-dialog {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: $white;
+    color: $gray-800;
+    overscroll-behavior: contain;
+
+    &:not([open]) {
+        display: none;
+    }
+
+    &[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &::backdrop {
+        background: rgba($gray-900, .4);
+    }
+
+    @include media-breakpoint-up(sm) {
+        right: 0;
+        left: auto;
+        width: 26.25rem;
+        box-shadow: -.5rem 0 2rem rgba($gray-900, .15);
+    }
+}
+
+.site-menu-dialog-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.5rem;
+    padding: env(safe-area-inset-top, 0px) 1rem 0;
+    border-bottom: 1px solid $border-color;
+
+    .btn-close {
+        width: 1.25rem;
+        height: 1.25rem;
+        padding: .75rem;
+    }
+}
+
+.site-menu-dialog-title {
+    margin: 0;
+    color: $gray-900;
+    font-size: 1.0625rem;
+    font-weight: $font-weight-semibold;
+}
+
+.site-menu-body {
+    flex: 1;
+    width: 100%;
+    overflow-y: auto;
+    padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+
+    // ≥ 44 px to the thumb on the web too (the apps' chips are 36 to the eye with a taller hit area); three classes beat
+    // the menu's `:is(html.native-app, html) .native-menu-chip`
+    &.native-menu .native-menu-chip {
+        min-height: 2.75rem;
+    }
+}
+
+// The web You page: a centred grid - capped like the tab bar on tablets, four columns of groups on a desktop. The menu
+// rules are `:is(html.native-app, html) .native-menu…` (0,2,1): these need three classes to win
+.native-menu.native-menu-page.you-page {
+    @include media-breakpoint-up(sm) {
+        max-width: 600px;
+    }
+
+    @include media-breakpoint-up(lg) {
+        max-width: 60rem;
+
+        .you-groups {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0 1rem;
+        }
+
+        .you-groups .you-group .native-menu-tiles {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}

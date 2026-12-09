@@ -19,6 +19,8 @@
 #}
 
 {% set hide_comparison_launcher = true %}
+{# No site header: no tab bar either (phase 1b, WebTabBarTest) #}
+{% set hide_tab_bar = true %}
 {% set connect_data = connect|merge({
     csrfToken: connect.status != 'anonymous' ? csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Compete\\CompetePageController::CONNECT_CSRF_TOKEN_ID')) : null,
 }) %}

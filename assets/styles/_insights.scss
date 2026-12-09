@@ -66,6 +66,7 @@ $ins-primary-ink: #d63c42;
     gap: .5rem;
     margin-top: .875rem;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
 
     // From md up the chips wrap; on a phone they are one line that scrolls inside itself

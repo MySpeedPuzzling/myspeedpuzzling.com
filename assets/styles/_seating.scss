@@ -125,9 +125,10 @@
 }
 
 .seating-toast-region {
+    // The seating page has the site header: above the web tab bar on phones (phase 1b, BottomAnchoredElementsTest)
     position: fixed;
     left: 50%;
-    bottom: 1rem;
+    bottom: calc(1rem + var(--tab-bar-height, 0px));
     transform: translateX(-50%);
     z-index: 1080;
     width: max-content;

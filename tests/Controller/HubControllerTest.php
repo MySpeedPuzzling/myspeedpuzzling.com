@@ -166,7 +166,8 @@ final class HubControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/en/ladder');
 
-        self::assertCount(1, $crawler->filter('.navbar-nav a[href="/en/hub"]'));
+        // A guest's Home is the homepage; the hub is a signed-in player's Home (phase 1b: the bar says "Home")
+        self::assertCount(1, $crawler->filter('[data-testid="site-places"] a[data-testid="place-home"][href="/"]'));
     }
 
     /**

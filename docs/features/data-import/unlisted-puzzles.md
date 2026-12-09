@@ -155,7 +155,7 @@ and the notification - and since then also
   line when this import will keep rows as unlisted (`add.unlisted > 0`) or the player has unlisted puzzles;
 - **the public guide** (`#unlisted`): where they are found later and what can be done there - the words for
   everybody, the link only for a signed-in reader (a guest gets 404 on the page);
-- **the user menu**, only for a player who has at least one (`viewer_unlisted.hasAny`).
+- **the player's own list** (`_account_menu_items.html.twig`, group Your puzzles - the desktop avatar panel and the You pages), only for a player who has at least one (`viewer_unlisted.hasAny`).
 
 The menu is on every page and nearly nobody has unlisted puzzles, so `ViewerUnlistedPuzzles` remembers the answer
 in the player's session, like `ViewerResultFields`: "none" for 2 minutes, "some" for 10 - one small statement

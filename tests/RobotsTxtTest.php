@@ -126,6 +126,19 @@ final class RobotsTxtTest extends KernelTestCase
         }
     }
 
+    /**
+     * The web You page (phase 1b, YouController): personal, noindex - and its short paths are anchored, so /en/me does
+     * not take /en/methodology or /en/membership-free pages along
+     */
+    public function testTheYouPageIsDisallowedAndItsPathsTakeNothingElse(): void
+    {
+        foreach ($this->pathInEveryLocale('you', []) as $locale => $path) {
+            self::assertFalse($this->isAllowed($path), sprintf('robots.txt must disallow %s (%s)', rawurldecode($path), $locale));
+        }
+
+        self::assertTrue($this->isAllowed($this->router()->generate('methodology', ['_locale' => 'en'])), '/en/me must not disallow /en/methodology');
+    }
+
     public function testSignInIsDisallowed(): void
     {
         $router = $this->router();

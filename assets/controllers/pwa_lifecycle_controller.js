@@ -1,9 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
+import { pageScroller, pageScrollY } from '../page_scroller.js';
 import { canStartPull, PullGesture } from '../pull_to_refresh.js';
 
 const STALE_THRESHOLD_MS = 15 * 60 * 1000; // 15 minutes
 const PULL_THRESHOLD = 70; // px to trigger refresh
 const PULL_RESISTANCE = 2.8; // damping factor — increases resistance as you pull further
+// The phone web's box: Safari's own pull asks for about 100 px of finger travel - so does ours (the installed app's
+// damping above asks for ~255 px before the threshold: too far for the page's everyday reload)
+const BOX_PULL_RESISTANCE = 1.3;
+const BOX_PULL_RAMP = 600;
 const INDICATOR_SIZE = 36; // px — diameter of the circular indicator
 // Layers with their own scrolling over the page: while one is open, a finger moving down scrolls it, never the page
 // (`.offcanvas-lg`: the puzzle database's filter sheet below lg - components/PuzzleSearch.html.twig)
@@ -18,17 +23,20 @@ export default class extends Controller {
         // The native apps (docs/features/mobile-apps/native-chrome.md): the same stale reload as an installed PWA, as a
         // Turbo replace visit (the shell shows it in place), never the web pull-to-refresh - the shells have their own
         this._isNativeApp = window.isNativeApp === true;
-        // The apps only: any form the player touched on this page (typed, picked a photo, ticked a box) blocks the reload
+        // Any form the player touched on this page (typed, picked a photo, ticked a box) blocks the apps' stale reload and
+        // the phone web's pull-to-refresh (the add-result form: like the apps' data-native-prevent-pull-to-refresh)
         this._formTouched = false;
         this._onFormTouched = (event) => {
             if (event.target instanceof Element && event.target.closest('form')) {
                 this._formTouched = true;
             }
         };
-        if (this._isNativeApp) {
-            document.addEventListener('input', this._onFormTouched, true);
-            document.addEventListener('change', this._onFormTouched, true);
-        }
+        document.addEventListener('input', this._onFormTouched, true);
+        document.addEventListener('change', this._onFormTouched, true);
+        // The phone web scrolls the page in its own box (page_scroller.js), so Safari's and Chrome's own pull-to-refresh
+        // are gone there (the document never scrolls): the installed app's pull-to-refresh below gives it back
+        // Only where the page scrolls in its box when the page starts - never in "page" mode, on the chat or a desktop
+        this._pullOnPhoneWeb = !this._isNativeApp && !this._isPwa && pageScroller() !== null;
 
         this._lastHiddenAt = null;
         this._onVisibilityChange = this._handleVisibilityChange.bind(this);
@@ -37,7 +45,7 @@ export default class extends Controller {
         document.addEventListener('visibilitychange', this._onVisibilityChange);
         window.addEventListener('pageshow', this._onPageShow);
 
-        if (this._isPwa) {
+        if (this._isPwa || this._pullOnPhoneWeb) {
             this._initPullToRefresh();
         }
     }
@@ -48,9 +56,24 @@ export default class extends Controller {
         document.removeEventListener('visibilitychange', this._onVisibilityChange);
         window.removeEventListener('pageshow', this._onPageShow);
 
-        if (this._isPwa) {
+        if (this._isPwa || this._pullOnPhoneWeb) {
             this._destroyPullToRefresh();
         }
+    }
+
+    // May a pull start now? The installed app: always (its own rules in canStartPull). The phone web: only while the
+    // page scrolls in its box (not "page" mode, not the chat, not a desktop-wide window), never on a page whose form was
+    // touched or is being typed in, never under a clock or with the ☰ open (a <dialog>: canStartPull's overlays too)
+    _pullAllowedHere() {
+        if (this._isPwa) {
+            return true;
+        }
+
+        return pageScroller() !== null
+            && !this._formTouched
+            && !this._hasActiveFormInput()
+            && document.querySelector(CLOCK_SELECTOR) === null
+            && !document.documentElement.classList.contains('site-menu-open');
     }
 
     _handleVisibilityChange() {
@@ -200,6 +223,10 @@ export default class extends Controller {
             }
             .pwa-ptr-indicator.is-refreshing .pwa-ptr-arrow { display: none; }
             .pwa-ptr-indicator.is-refreshing .pwa-ptr-spinner { display: block; }
+            @media (prefers-reduced-motion: reduce) {
+                .pwa-ptr-indicator.is-settling, .pwa-ptr-indicator.is-refreshing, .pwa-ptr-arrow { transition: none; }
+                .pwa-ptr-spinner circle { animation-duration: 2.4s; }
+            }
         `;
         document.head.appendChild(style);
     }
@@ -237,8 +264,8 @@ export default class extends Controller {
             return;
         }
 
-        this._gesture.start(touch.clientX, touch.clientY, canStartPull(event.target, {
-            scrollY: window.scrollY,
+        this._gesture.start(touch.clientX, touch.clientY, this._pullAllowedHere() && canStartPull(event.target, {
+            scrollY: pageScrollY(),
             overlayOpen: this._overlayOpen(),
             styleOf: (element) => window.getComputedStyle(element),
         }), event.touches.length);
@@ -260,7 +287,7 @@ export default class extends Controller {
         const touch = event.touches[0];
         const wasPulling = this._gesture.pulling;
 
-        if (!touch || !this._gesture.move(touch.clientX, touch.clientY, { scrollY: window.scrollY, cancelable: event.cancelable })) {
+        if (!touch || !this._gesture.move(touch.clientX, touch.clientY, { scrollY: pageScrollY(), cancelable: event.cancelable })) {
             if (wasPulling) {
                 this._resetIndicator();
             }
@@ -274,12 +301,17 @@ export default class extends Controller {
             this._thresholdReached = false;
             this._indicator.classList.remove('is-settling', 'is-refreshing');
             this._indicator.classList.add('is-pulling');
+            // Below the header that stays on screen (the phone web's box), at the top of the screen otherwise
+            const header = pageScroller() !== null ? document.querySelector('.site-header') : null;
+            this._indicator.style.top = `${header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0}px`;
         }
 
         const delta = this._gesture.distance;
 
         // Progressive resistance — gets harder the further you pull
-        this._pullDistance = delta / (PULL_RESISTANCE + (delta / 300));
+        this._pullDistance = this._isPwa
+            ? delta / (PULL_RESISTANCE + (delta / 300))
+            : delta / (BOX_PULL_RESISTANCE + (delta / BOX_PULL_RAMP));
 
         const progress = Math.min(this._pullDistance / PULL_THRESHOLD, 1);
 
@@ -325,7 +357,14 @@ export default class extends Controller {
             this._indicator.classList.add('is-refreshing');
             this._indicator.style.transform = `translateY(${INDICATOR_SIZE * 0.6}px) scale(1)`;
             this._indicator.style.opacity = '1';
-            window.location.reload();
+
+            // The phone web's box: a Turbo replace visit (the page comes back at the top, nothing blinks); the
+            // installed app as always
+            if (!this._isPwa && window.Turbo) {
+                window.Turbo.visit(window.location.href, { action: 'replace' });
+            } else {
+                window.location.reload();
+            }
         } else {
             this._resetIndicator();
         }

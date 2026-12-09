@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { pageScrollY, scrollPageTo } from '../page_scroller.js';
 import { visit } from '@hotwired/turbo';
 
 export default class extends Controller {
@@ -6,7 +7,7 @@ export default class extends Controller {
 
     update() {
         // Save the current scroll position
-        const scrollPosition = window.scrollY;
+        const scrollPosition = pageScrollY();
 
         const url = this.checkboxTarget.dataset.toggleFilterUrl;
 
@@ -15,7 +16,7 @@ export default class extends Controller {
         document.addEventListener(
             'turbo:load',
             () => {
-                window.scrollTo(0, scrollPosition);
+                scrollPageTo(scrollPosition);
             },
             { once: true } // Ensure the event listener is only triggered once
         );

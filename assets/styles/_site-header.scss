@@ -1,0 +1,652 @@
+// The web's header since phase 1b (_site_header.html.twig, docs/features/home-feed/phase-1b-navigation.md): one header
+// for every width. ≥ 992: the utility row + one bar of places and tools (variant 1); < 992: a slim top bar (variant A,
+// the tab bar does the rest). Active place = the apps' coral, hover = a quiet grey pill that never reads as active.
+// The skeleton (sizes, what shows at which width) is in the critical CSS of base.html.twig too - keep them in step.
+
+$site-active: #c22b2f; // the apps' selected label colour (6.0:1 on white)
+$site-ink: $gray-800;
+
+.site-header {
+    background: rgba($white, .92);
+    box-shadow: 0 .125rem .25rem rgba(0, 0, 0, .075);
+}
+
+.site-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+// The utility row: desktop only (phones: Membership → Me → Account, the rest → ☰)
+.site-utility {
+    display: none;
+    padding: .25rem 0;
+
+    @include media-breakpoint-up(lg) {
+        display: flex;
+    }
+
+    .site-container {
+        width: 100%;
+    }
+}
+
+.site-bar-inner {
+    gap: .25rem;
+    min-height: 3.5rem;
+
+    @include media-breakpoint-up(lg) {
+        gap: .75rem;
+        min-height: 3.5rem;
+    }
+}
+
+.site-logo {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+
+    img {
+        width: 2.75rem;
+        height: auto;
+    }
+
+    @media (min-width: 1200px) {
+        img {
+            width: 2.75rem;
+        }
+    }
+}
+
+// The places
+.site-places {
+    display: none;
+
+    @include media-breakpoint-up(lg) {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        gap: .125rem;
+        min-width: 0;
+    }
+}
+
+.site-place {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .3125rem;
+    // 44 px to the thumb: an iPad in landscape gets this bar
+    min-height: 44px;
+    padding: .4375rem .625rem;
+    border-radius: .5rem;
+    color: $site-ink;
+    font-size: .9375rem;
+    font-weight: $font-weight-medium;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color .15s ease-out;
+
+    .tab-icon,
+    .bi {
+        display: none;
+        font-size: 1.125rem;
+    }
+
+    // The root font grows to 18 px at 1200: the places stay at about 15 px there
+    @media (min-width: 1200px) {
+        padding-inline: .375rem;
+        font-size: .8125rem;
+    }
+
+    @include media-breakpoint-up(xxl) {
+        gap: .25rem;
+
+        .tab-icon,
+        .bi {
+            display: inline-block;
+            font-size: 1rem;
+        }
+
+        // Phosphor's glyphs leave more room inside their box than Lucide's and Bootstrap's: a size up to look alike
+        svg.tab-icon {
+            font-size: 1.25rem;
+        }
+    }
+
+    &:hover {
+        background: $gray-100;
+        color: $gray-900;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $site-active;
+        outline-offset: 1px;
+    }
+
+    &.active {
+        color: $site-active;
+
+        &::after {
+            position: absolute;
+            right: .375rem;
+            bottom: .0625rem;
+            left: .375rem;
+            height: 2px;
+            border-radius: 1px;
+            background: $site-active;
+            content: "";
+        }
+    }
+}
+
+.site-places-divider {
+    flex: none;
+    width: 1px;
+    height: 1.25rem;
+    margin: 0 .125rem;
+    background: $border-color;
+}
+
+// The tools
+.site-tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0;
+    margin-left: auto;
+
+    .navbar-tool-icon-box {
+        width: 2.75rem;
+        height: 2.75rem;
+        line-height: 2.5rem;
+    }
+
+    .navbar-tool-icon {
+        line-height: 2.75rem;
+    }
+
+    .navbar-tool-label {
+        top: 1.5rem;
+    }
+}
+
+.site-tool {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: $site-ink;
+    font-size: 1.25rem;
+    text-decoration: none;
+    transition: background-color .15s ease-out;
+
+    &:hover {
+        background: $gray-100;
+        color: $gray-900;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $site-active;
+        outline-offset: 1px;
+    }
+
+    &.active {
+        color: $site-active;
+    }
+}
+
+.site-tools .navbar-tool:focus-visible {
+    outline: 2px solid $site-active;
+    outline-offset: 1px;
+    border-radius: 50%;
+}
+
+.site-tool-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+// Search: an icon button; ≥ 1400 a field (with the "/" shortcut)
+.site-search-field-label,
+.site-search-field-key {
+    display: none;
+}
+
+@include media-breakpoint-up(xxl) {
+    .site-tool-search {
+        justify-content: flex-start;
+        gap: .375rem;
+        width: 7rem;
+        height: 2.5rem;
+        // The other tools have room inside their round boxes; the bordered field needs it outside (+ Add next to it)
+        margin-right: .5rem;
+        padding: 0 .5rem 0 .875rem;
+        border: 1px solid $border-color;
+        border-radius: 50rem;
+        background: $white;
+        font-size: 1rem;
+
+        &:hover {
+            border-color: $gray-400;
+            background: $white;
+        }
+    }
+
+    .site-search-field-label {
+        display: inline;
+        flex: 1;
+        color: $gray-700;
+        font-size: .8125rem;
+    }
+
+    .site-search-field-key {
+        display: inline-block;
+        padding: .0625rem .4375rem;
+        border: 1px solid $border-color;
+        border-radius: .3125rem;
+        background: $gray-100;
+        color: $gray-700;
+        font-size: .75rem;
+        box-shadow: none;
+    }
+}
+
+// + Add (desktop): the coral button; the phones have the Add tab
+.site-add {
+    display: none;
+    align-items: center;
+    gap: .25rem;
+    white-space: nowrap;
+
+    @include media-breakpoint-up(lg) {
+        display: inline-flex;
+    }
+
+    @media (min-width: 1200px) {
+        padding-inline: .625rem;
+        font-size: .8125rem;
+    }
+
+    .ci-add {
+        font-size: .875rem;
+    }
+}
+
+// Desktop-only tools: the stopwatch (phones: ☰), the avatar (phones: the Me tab), Register (≥ 1200)
+.site-tool-stopwatch,
+.site-avatar,
+.site-register {
+    display: none !important;
+}
+
+@include media-breakpoint-up(lg) {
+    .site-tool-stopwatch {
+        display: inline-flex !important;
+    }
+
+    .site-avatar {
+        display: inline-flex !important;
+    }
+}
+
+@media (min-width: 1200px) {
+    .site-register {
+        display: inline-flex !important;
+    }
+}
+
+.site-sign-in,
+.site-register {
+    white-space: nowrap;
+}
+
+.site-sign-in {
+    margin-inline: .25rem;
+}
+
+@include media-breakpoint-up(lg) {
+    .site-sign-in {
+        padding-inline: .625rem;
+        font-size: .8125rem;
+    }
+
+    .site-register {
+        padding-inline: .375rem;
+        font-size: .8125rem;
+    }
+}
+
+// From 1200 the root font is 18 px: icon buttons 45 px wide (still ≥ 44), so the bar fits every locale at 1400+
+@media (min-width: 1200px) {
+    .site-tool:not(.site-tool-search),
+    .site-tools .navbar-tool-icon-box {
+        width: 2.5rem;
+    }
+}
+
+.site-avatar-toggle {
+    display: inline-flex;
+    align-items: center;
+    color: $site-ink;
+
+    &::after {
+        margin-left: .125rem;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $site-active;
+        outline-offset: 1px;
+        border-radius: 50%;
+    }
+}
+
+// ☰ (phones and tablets): opens the site menu
+.site-menu-toggle {
+    flex-direction: column;
+    gap: .25rem;
+    border-radius: .5rem;
+
+    .toggler-bar {
+        display: block;
+        width: 1.25rem;
+        height: 2px;
+        border-radius: 2px;
+        background: $site-ink;
+    }
+
+    @include media-breakpoint-up(lg) {
+        display: none;
+    }
+}
+
+// "Send feedback moved here" - absolutely positioned, so it never shifts the bar
+.feedback-hint {
+    position: absolute;
+    top: calc(100% + .5rem);
+    right: -.5rem;
+    // Over the page, under an open dropdown (the avatar panel, the bell - 1000 in the header's stacking context)
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    width: max-content;
+    max-width: min(15rem, calc(100vw - 2rem));
+    padding: .5rem .5rem .5rem .75rem;
+    border-radius: .625rem;
+    background: $gray-900;
+    color: $white;
+    font-size: .8125rem;
+    line-height: 1.3;
+    box-shadow: 0 .5rem 1.5rem rgba($gray-900, .25);
+
+    &[hidden] {
+        display: none;
+    }
+
+    &::before {
+        position: absolute;
+        top: -.375rem;
+        right: 1.5rem;
+        border-right: .375rem solid transparent;
+        border-bottom: .375rem solid $gray-900;
+        border-left: .375rem solid transparent;
+        content: "";
+    }
+
+    .btn-close {
+        flex: none;
+        width: .625rem;
+        height: .625rem;
+        padding: .375rem;
+    }
+}
+
+// The avatar panel - variant C: a 540 px two-column panel, the same items as the You page
+.account-panel {
+    width: 33.75rem;
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - var(--header-height, 97px) - 1rem);
+    overflow-y: auto;
+    padding: .75rem;
+    border: 1px solid rgba($gray-900, .08);
+    border-radius: 1rem;
+    box-shadow: 0 .75rem 2rem rgba($gray-900, .16);
+}
+
+.account-panel-me {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .625rem .75rem;
+    border-radius: .75rem;
+    background: $gray-100;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+        background: $gray-200;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $site-active;
+        outline-offset: 2px;
+    }
+
+    > .lb-avatar {
+        width: 2.75rem;
+        height: 2.75rem;
+        margin: 0;
+    }
+}
+
+.account-panel-me-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.account-panel-me-name {
+    overflow: hidden;
+    color: $gray-900;
+    font-weight: $font-weight-semibold;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-panel-me-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    color: $gray-700;
+    font-size: .8125rem;
+}
+
+.account-panel-me-link {
+    color: $site-active;
+    font-weight: $font-weight-medium;
+}
+
+.account-panel-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 .75rem;
+}
+
+.account-panel-heading {
+    margin: .875rem .5rem .25rem;
+    color: $gray-900;
+    font-size: .8125rem;
+    font-weight: $font-weight-semibold;
+}
+
+.account-panel-items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+// Account: a group like the others, its items in two columns across the panel
+.account-panel-column-wide .account-panel-items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 .75rem;
+}
+
+.account-panel-item {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 2.25rem;
+    padding: .3125rem .5rem;
+    border-radius: .5rem;
+    color: $site-ink;
+    font-size: .875rem;
+    line-height: 1.25;
+    text-decoration: none;
+
+    > .bi {
+        flex: none;
+        color: $primary;
+        font-size: 1rem;
+    }
+
+    > .badge {
+        margin-left: auto;
+    }
+
+    &:hover {
+        background: $gray-100;
+        color: $gray-900;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $site-active;
+        outline-offset: -2px;
+    }
+
+    &.active {
+        color: $site-active;
+        font-weight: $font-weight-medium;
+    }
+}
+
+.account-panel-logout {
+    color: shade-color($danger, 20%);
+
+    > .bi {
+        color: shade-color($danger, 20%);
+    }
+
+    &:hover {
+        background: tint-color($danger, 92%);
+        color: shade-color($danger, 30%);
+    }
+}
+
+// 992-1199: the whole width, a smaller logo, tighter places - what makes the bar fit in every locale. Last in the
+// file: these override the rules above at the same specificity
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .site-container {
+        max-width: none;
+    }
+
+    .site-logo img {
+        width: 2rem;
+    }
+
+    .site-bar-inner {
+        gap: .5rem;
+    }
+
+    .site-place {
+        padding-inline: .375rem;
+        font-size: .8125rem;
+    }
+
+    .site-places-divider {
+        margin: 0 .125rem;
+    }
+
+    .site-add {
+        padding-inline: .5rem;
+        font-size: .8125rem;
+    }
+
+    .site-avatar-toggle::after {
+        display: none;
+    }
+}
+
+// Phones and tablets: the hint hangs from the top bar's right edge (under the icon it would leave a 320 px screen);
+// its arrow points at the speech bubble icon (feedback_hint_controller.js measures `--hint-arrow-right`)
+@media (max-width: 991.98px) {
+    .site-bar-inner {
+        position: relative;
+    }
+
+    .site-tool-wrap[data-controller="feedback-hint"] {
+        position: static;
+    }
+
+    .feedback-hint {
+        top: calc(100% + .25rem);
+        right: .75rem;
+
+        &::before {
+            right: var(--hint-arrow-right, 1.5rem);
+        }
+    }
+}
+
+// The phone top bar in pixels: a larger text size (Android's font scale, a 200 % root) grows the icons inside their
+// 44 px boxes, never the bar past the screen; Sign in may wrap to two lines
+@media (max-width: 991.98px) {
+    .site-tool,
+    .site-tools .navbar-tool-icon-box {
+        width: 44px;
+        height: 44px;
+        line-height: 40px;
+    }
+
+    .site-tool,
+    .site-tools .navbar-tool-icon {
+        font-size: 20px;
+        line-height: 44px;
+    }
+
+    .site-tools .navbar-tool-label {
+        top: 24px;
+        width: 20px;
+        height: 20px;
+        font-size: 12px;
+        line-height: 20px;
+    }
+
+    .site-logo img {
+        width: 44px;
+    }
+
+    .site-sign-in {
+        max-width: 112px;
+        line-height: 1.1;
+        white-space: normal;
+    }
+}
+
+// Text zoom (Safari aA, Chrome zoom) below 300 px of CSS width: the feedback icon leaves the top bar (it is in ☰'s
+// help links), so logo, search, Messages, Notifications and ☰ keep their 44 px
+@media (max-width: 299.98px) {
+    .site-tool-wrap:has(> .site-tool-feedback) {
+        display: none;
+    }
+}

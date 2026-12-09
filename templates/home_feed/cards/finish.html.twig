@@ -14,17 +14,22 @@
 {% set step = card.reason in ['own', 'followed'] ? null : (milestone ? 'milestones' : (record_type ? 'records' : 'finishes_from')) %}
 <article class="hf-card hf-row-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ card.reason == 'followed' ? ' is-followed' }}{{ milestone ? ' is-milestone' }}"
          id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
-    <span class="hf-row-thumb hf-above diff-corner-host">
-        <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
-            {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio, hiDpiFilter: 'puzzle_medium') -}}
-        </a>
-        {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
+    <span class="hf-row-thumb hf-above">
+        <span class="diff-corner-host">
+            <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+                {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio, hiDpiFilter: 'puzzle_medium') -}}
+            </a>
+            {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
+        </span>
+        {#- Solved by several people: a quiet word under the picture (it fits 64 px in all 6 locales), never "Solo" - the
+            names line shows each of them, so no "Pair" / "Team" there (Jan, 2026-12-09) -#}
+        {%- if row.isGroup %}<span class="hf-solvers">{{ (row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans }}</span>{% endif -%}
     </span>
     <header class="hf-card-head" id="{{ card.domId }}-head">
         <div class="hf-people">
             {% if row.members is not empty %}
-                {% for member in row.members|slice(0, 3) %}{{ include('home_feed/_person.html.twig', {member: member, size: 'sm'}) }}{% endfor %}
-                {% if row.members|length > 3 %}<span class="hf-more-people">+{{ row.members|length - 3 }}</span>{% endif %}
+                {# Every member, wrapping (names are never hidden - Jan, 2026-12-09) #}
+                {% for member in row.members %}{{ include('home_feed/_person.html.twig', {member: member, size: 'sm'}) }}{% endfor %}
             {% elseif row.actor is not null %}
                 {{ include('home_feed/_person.html.twig', {member: row.actor}) }}
                 {#- A new puzzler's first result: a short "New" tag after the name, not a long fact line -#}
@@ -32,7 +37,6 @@
             {% endif %}
             {# Why the card is here: the list puts own and followed cards first within an hour, so it says so #}
             {% set context = [] %}
-            {% if row.isGroup %}{% set context = context|merge([(row.members|length > 2 ? 'home_feed.context.team' : 'home_feed.context.pair')|trans]) %}{% endif %}
             {% if card.reason == 'own' or (viewer_id is not null and row.involves(viewer_id)) %}
                 {% set context = context|merge(['home_feed.context.you'|trans]) %}
             {% endif %}

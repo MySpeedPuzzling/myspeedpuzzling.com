@@ -1842,9 +1842,22 @@ $hf-chips-fade: 28px;
 }
 
 // The difficulty corner sits on the picture's corner; the row card's thumbnail keeps its grid cell
-.hf-row-card > .hf-row-thumb.diff-corner-host {
+.hf-row-card > .hf-row-thumb.diff-corner-host,
+.hf-row-card > .hf-row-thumb > .diff-corner-host {
     display: block;
     width: 64px;
+}
+
+// "Pair" / "Team" under a multi-person result's picture: small, muted, centred on the 64 px column
+.hf-solvers {
+    display: block;
+    width: 64px;
+    margin-top: .25rem;
+    color: $gray-600;
+    font-size: .75rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
 }
 
 // Small phones (< 460 px, web and the apps): the posts go edge to edge like the old Recent activity table - no card
@@ -1906,5 +1919,55 @@ $hf-chips-fade: 28px;
 @media (max-width: 459.98px) {
     .hf-list > .hf-card.is-followed {
         box-shadow: inset 3px 0 0 rgba($primary, .55);
+    }
+}
+
+// The name line: "2 min ⋯" sits at the top right and the people flow around it - the first line leaves its room (a
+// float the width of "12 min ⋯"), every next line has the card's full width, so a pair or a team wraps between people
+// and a long name stays whole (Jan, 2026-12-09: names always visible). A person is one unit (avatar, tier, star, name)
+// that moves to the next line whole; only a name wider than the whole line wraps inside itself
+.hf-card-head {
+    position: relative;
+    display: block;
+
+    > .hf-head-end {
+        position: absolute;
+        top: 0;
+        right: 0;
+        margin: -.75rem -.625rem 0 0;
+    }
+
+    > .hf-people {
+        display: block;
+        line-height: 1.75rem;
+
+        &::before {
+            content: "";
+            float: right;
+            width: 6.5rem;
+            height: 1.5rem;
+        }
+
+        > .hf-person,
+        > .hf-context,
+        > .hf-new-tag,
+        > .hf-event-icon {
+            vertical-align: middle;
+            margin-right: .5rem;
+        }
+
+        > .hf-person {
+            display: inline-flex;
+        }
+
+        > .hf-context,
+        > .hf-new-tag {
+            display: inline-block;
+            line-height: 1.2;
+        }
+
+        > .hf-round-title {
+            display: inline;
+        }
     }
 }

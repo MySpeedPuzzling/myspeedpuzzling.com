@@ -1457,6 +1457,13 @@ along the screen's edge on the small phones' rows. Picked over a faint primary t
 highlighted state and lowers the pills' contrast) and the name in primary ink (c - reads as a link and is lost on a
 pair line). "You" keeps its word.
 
+**Follow-ups 2026-12-09, round 12 (pairs and teams).** No "Pair" / "Team" in the name line any more: every member is
+on the post (avatar, tier, star, name - all of them, no "+N"), and a quiet "Pair" / "Team" sits under the 64 px
+picture, never "Solo". The longest word of the six locales ("Dvojice") measures 41-46 px at 320-1280 px (the label is
+.75 rem, the root grows to 112.5 % on desktop) - it fits 64 px everywhere, so the label stays. The name line flows
+around "12 min ⋯" (pinned top-right, a float keeps its room on the first line only): people wrap between them onto
+the card's full width, a person moves to the next line whole, a name wraps inside only when it alone is wider.
+
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes
   with the system cards);

@@ -3,7 +3,7 @@
 {#
     The organiser's league pages (plan v2 ORG, docs/features/leagues/README.md): crumbs, the league's name and the tabs.
     Organiser-only - never indexed. Variables: league_id, league_name, page_title, active (overview|settings|divisions|
-    weeks|teams|null).
+    weeks|puzzles|teams|null).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -28,6 +28,7 @@
                 {key: 'settings', route: 'league_settings', label: 'league_manage.tabs.settings'},
                 {key: 'divisions', route: 'league_divisions_groups', label: 'league_manage.tabs.divisions'},
                 {key: 'weeks', route: 'league_weeks', label: 'league_manage.tabs.weeks'},
+                {key: 'puzzles', route: 'league_puzzles', label: 'league_manage.tabs.puzzles'},
                 {key: 'teams', route: 'league_teams', label: 'league_manage.tabs.teams'},
             ] %}
                 <li class="nav-item">

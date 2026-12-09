@@ -17707,6 +17707,7 @@ league:
                 explain: "毎週参加したチーム"
 
 league_manage:
+    enter_times: "タイムを入力"
     title: "リーグの管理"
     week_label: "第%n%週"
     menu:
@@ -17716,6 +17717,7 @@ league_manage:
         title: "リーグ"
         help: "毎週同じチームが参加していますか？このイベントの夜をリーグに追加すると、結果が1つの表に集計されます。"
     tabs:
+        puzzles: "パズル"
         overview: "概要"
         settings: "設定"
         divisions: "ディビジョンと陣営"
@@ -17779,6 +17781,9 @@ league_manage:
         slug_taken: "このアドレスは別のリーグが使っています。"
         invalid_characters: "場所に縦線や改行は使えません。"
     overview:
+        nights: "夜"
+        edit_puzzles: "今シーズンのパズル"
+        puzzles_not_assigned: "{1}共有の夜のパズル1つがまだどのディビジョンにも入っていません。|[0,Inf[共有の夜のパズル%count%個がまだどのディビジョンにも入っていません。"
         warnings: "確認が必要"
         unlinked: "%count%件の結果がまだリーグに入っていません。"
         no_weeks: "リーグにはまだ週がありません。夜を週に振り分けると表が表示されます。"
@@ -17946,6 +17951,30 @@ league_manage:
         has_nights: "このイベントの夜があります"
         none: "まだリーグがありません。"
         new: "新しいリーグ"
+    puzzles:
+        intro: "公開ページの各ディビジョンのタブには、そのチームが今シーズン取り組むパズルが表示されます。1つのディビジョンだけの夜のパズルはそのディビジョンのものです。複数のディビジョンが共有する夜のパズルは、そのディビジョンのチームがタイムを記録した時点でそのディビジョンに入ります。「表示」または「非表示」を選ぶと自分で決められます。"
+        puzzle: "パズル"
+        shown: "表示"
+        not_shown: "非表示"
+        automatic_option: "自動"
+        automatic:
+            shown: "現在表示"
+            not_shown: "現在非表示"
+            not_assigned: "未割り当て"
+        automatic_help: "「自動」は夜と結果に従い、タイムが入るたびに自動で変わります。"
+        not_assigned: "未割り当て"
+        not_assigned_help: "{1}共有の夜のパズル1つにまだタイムがないため、どのディビジョンにも表示されません。所属するディビジョンを選んでください。最初のタイムで自動的に割り当てられます。|[0,Inf[共有の夜のパズル%count%個にまだタイムがないため、どのディビジョンにも表示されません。所属するディビジョンを選んでください。それぞれ最初のタイムで自動的に割り当てられます。"
+        no_divisions: "このリーグは表が1つなので、夜のすべてのパズルが表示されます。"
+        empty: "リーグの夜にはまだパズルがありません。イベントの夜にパズルを追加すると、ここに表示されます。"
+        choice_label: "%division%の%puzzle%"
+        top_times:
+            solo: "各パズルの下に最速プレイヤー3名を表示"
+            duo: "各パズルの下に最速ペア3組を表示"
+            team: "各パズルの下に最速チーム3つを表示"
+        top_times_help: "公開済みの夜の完成タイムのみが対象です。"
+        save: "保存"
+        saved: "パズルを保存しました。"
+        refused: "その間にリーグの夜またはディビジョンが変更されました。現在保存されている内容です。もう一度選んでください。"
 
 league_public:
     title: "リーグの順位表"
@@ -18023,6 +18052,12 @@ league_public:
     embed:
         not_found: "このリーグは表示できません。"
         results_by: "MySpeedPuzzlingによる結果"
+    puzzles:
+        title: "今シーズンのパズル"
+        fastest:
+            solo: "最速プレイヤー"
+            duo: "最速ペア"
+            team: "最速チーム"
 
 league_link:
     title: "チームとプレイヤー"

@@ -1,0 +1,107 @@
+{% extends 'league_manage/_layout.html.twig' %}
+
+{#
+    A league's "Puzzles this season" (ManageLeaguePuzzlesController, league-division-puzzles): which puzzles each
+    division shows on the public page. One row per puzzle of the league's nights (organiser view - LeagueView::$puzzles),
+    one select per division: Automatic / Shown / Not shown, under an Automatic one a muted line with what
+    LeagueDivisionPuzzles decides now (shown via CSS :has only while the select is on Automatic);
+    and whether the fastest teams show under each puzzle. Variables: league (LeagueView), posted ("division id|puzzle id"
+    => auto|shown|not_shown after a refused save), show_top_times (bool), error (null|string).
+#}
+
+{% set league_id = league.leagueId %}
+{% set league_name = league.name %}
+{% set page_title = 'league_manage.tabs.puzzles'|trans %}
+{% set active = 'puzzles' %}
+
+{% block league_content %}
+    {% set noun = league.category.value %}
+    {% set has_divisions = league.divisions is not empty %}
+
+    <p class="text-muted" style="max-width: 48rem;">{{ 'league_manage.puzzles.intro'|trans }}</p>
+
+    {% if error %}
+        <div class="alert alert-danger" data-league-puzzles-error>{{ error }}</div>
+    {% endif %}
+
+    {% if league.puzzles.notAssigned is not empty and has_divisions %}
+        <div class="alert alert-warning small" data-league-puzzles-not-assigned>
+            {{ 'league_manage.puzzles.not_assigned_help'|trans({'%count%': league.puzzles.notAssigned|length}) }}
+        </div>
+    {% endif %}
+
+    <form method="post" action="{{ path('league_puzzles', {leagueId: league_id}) }}" data-league-puzzles-form>
+        <input type="hidden" name="_token" value="{{ csrf_token('league-puzzles-' ~ league_id) }}">
+
+        {% if league.puzzles.puzzles is empty %}
+            <div class="card mb-3" data-league-puzzles-empty>
+                <div class="card-body">
+                    <p class="mb-2">{{ 'league_manage.puzzles.empty'|trans }}</p>
+                    <a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-sm btn-outline-primary">{{ 'league_manage.overview.edit_weeks'|trans }}</a>
+                </div>
+            </div>
+        {% else %}
+            {% if not has_divisions %}
+                <p class="small text-muted" data-league-puzzles-one-table>{{ 'league_manage.puzzles.no_divisions'|trans }}</p>
+            {% endif %}
+            {# From md a grid: the puzzle, then a column per division under a header row; on phones each puzzle a block with
+               a line per division "<name> [select]". One set of fields either way (one form, no duplicate names). #}
+            <div class="mb-3" style="--lg-pz-divisions: {{ max(1, league.divisions|length) }};" data-league-puzzles-table>
+                {% if has_divisions %}
+                    <div class="lg-pz-head" aria-hidden="true">
+                        <div>{{ 'league_manage.puzzles.puzzle'|trans }}</div>
+                        {% for division in league.divisions %}
+                            <div class="text-break">{{ division.name }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                {% for puzzle_id, puzzle in league.puzzles.puzzles %}
+                    {% set not_assigned = puzzle_id in league.puzzles.notAssigned %}
+                    <div class="lg-pz-row" data-league-puzzle-row="{{ puzzle_id }}">
+                        <div class="d-flex gap-2 align-items-center" style="min-width: 0;">
+                            {% if puzzle.image %}
+                                <img class="rounded-1 flex-shrink-0" src="{{ puzzle.image|thumbnail('puzzle_small') }}" alt="" width="44" height="44" loading="lazy" style="object-fit: contain;">
+                            {% else %}
+                                <span class="d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-1 bg-light text-muted" style="width: 44px; height: 44px;" aria-hidden="true">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }}</span>
+                            {% endif %}
+                            <span style="min-width: 0;">
+                                <span class="d-block fw-semibold text-break">{{ puzzle.name }}</span>
+                                {# Pieces · brand, as every puzzle line of the site (_pieces_brand.html.twig) #}
+                                <span class="d-block small text-muted">{{ 'pieces_count'|trans({'%count%': puzzle.piecesCount})|raw }}{% if puzzle.manufacturerName %} · {{ puzzle.manufacturerName }}{% endif %}</span>
+                                {% if not_assigned and has_divisions %}
+                                    <span class="badge text-bg-warning mt-1" data-league-puzzle-not-assigned>{{ 'league_manage.puzzles.not_assigned'|trans }}</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        {% for division in league.divisions %}
+                            {% set decision = league.puzzles.decisions[division.id][puzzle_id] ?? null %}
+                            {% set selected = posted[division.id ~ '|' ~ puzzle_id] ?? (decision is null or decision.choice is null ? 'auto' : (decision.choice ? 'shown' : 'not_shown')) %}
+                            {% set automatic = decision is null ? 'not_shown' : (decision.notAssigned ? 'not_assigned' : (decision.automatic is not null ? 'shown' : 'not_shown')) %}
+                            {% set field_id = 'lg-pz-' ~ division.id ~ '-' ~ puzzle_id %}
+                            <div class="lg-pz-cell">
+                                <label class="lg-pz-division" for="{{ field_id }}">{{ division.name }}</label>
+                                <div class="lg-pz-control">
+                                    <select class="form-select form-select-sm lg-pz-choice" id="{{ field_id }}" name="choices[{{ division.id }}][{{ puzzle_id }}]" aria-label="{{ 'league_manage.puzzles.choice_label'|trans({'%puzzle%': puzzle.name, '%division%': division.name}) }}" data-league-puzzle-choice="{{ division.id }}" data-league-puzzle-automatic="{{ automatic }}">
+                                        <option value="auto"{{ selected == 'auto' ? ' selected' }}>{{ 'league_manage.puzzles.automatic_option'|trans }}</option>
+                                        <option value="shown"{{ selected == 'shown' ? ' selected' }}>{{ 'league_manage.puzzles.shown'|trans }}</option>
+                                        <option value="not_shown"{{ selected == 'not_shown' ? ' selected' }}>{{ 'league_manage.puzzles.not_shown'|trans }}</option>
+                                    </select>
+                                    <div class="lg-pz-hint" data-league-puzzle-automatic-now>{{ ('league_manage.puzzles.automatic.' ~ automatic)|trans }}</div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+            <p class="small text-muted" style="max-width: 48rem;">{{ 'league_manage.puzzles.automatic_help'|trans }}</p>
+        {% endif %}
+
+        <div class="form-check form-switch mb-3">
+            <input type="checkbox" class="form-check-input" role="switch" id="league-puzzles-top-times" name="show_top_times" value="1"{{ show_top_times ? ' checked' }} data-league-puzzles-top-times>
+            <label class="form-check-label" for="league-puzzles-top-times">{{ ('league_manage.puzzles.top_times.' ~ noun)|trans }}</label>
+            <div class="form-text">{{ 'league_manage.puzzles.top_times_help'|trans }}</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" data-league-puzzles-save>{{ 'league_manage.puzzles.save'|trans }}</button>
+    </form>
+{% endblock %}

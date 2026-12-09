@@ -129,6 +129,12 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   `CompetitionParticipantGoing`, `IsCompetitionPubliclyVisible`, `HiddenPlayers` (a blocked person dropped, not the
   team), private masked via `OfficialEntrantsView::entrant()` (stricter than the event list: organiser's name only);
   guest view = raw setting, no blocklist. Canaries: "Fresh Starters" + `LeagueFixture::addRosterPerson()`.
+- **Puzzles this season (2026-12):** per division a block in the table part (`league/_puzzles.html.twig`, page +
+  fragment only, `with_puzzles`) - resolver `LeagueDivisionPuzzles`: a night of one division, then results of a
+  division sharing the night, the organiser's `league_division_puzzle` choice wins, else "not assigned yet". Hidden
+  round puzzles are left out by the event pages' rule for everybody (organiser tab + internal API too). Top 3 teams
+  per puzzle (finished, best per team, rank then skip hidden teams, `league.puzzle_top_times`); data = columns of
+  `GetLeagueStructure` (no statement more). README "Puzzles per division".
 - **No-viewer exemption:** the JSON and embed are the guest view for everybody (no blocklist/allow list) - documented in
   `BlocklistCanaryTest`; the page and fragment apply them.
 - **Guards:** `LeaguePublicPagesTest`, `LeaguePagesQueryBudgetTest` (guest cold 4, warm 1), canaries in
@@ -147,6 +153,9 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   Linked automatically, weeks played, partner not linked yet. **People are named only from events the viewer may
   `COMPETITION_EDIT`** - `maskLinks()` on the pages, `LeagueTeamRefusals::names()` in refusals and flashes (others
   counted, `league_link.errors.others_elsewhere`). Make-ups move only to an earlier week (`NOT_AN_EARLIER_WEEK`).
+- Tab "Puzzles" (`league_puzzles`, `SetLeagueDivisionPuzzles`: pairs listed change, null = automatic); overview warning
+  `puzzles_not_assigned` + "Nights" card; "Enter times" (`live_results`) next to a night only when the viewer may
+  `COMPETITION_EDIT` its event (overview + weeks page).
 - A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).
 
 ## Roster import (ROSTER) - as built

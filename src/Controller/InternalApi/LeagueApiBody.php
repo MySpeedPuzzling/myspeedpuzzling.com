@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\InternalApi;
 use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\InternalApiInvalidInput;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionPuzzleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueEntrantFromEntry;
 use SpeedPuzzling\Web\Value\League\LeagueEntrantUpsert;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
@@ -261,6 +262,32 @@ final class LeagueApiBody
         self::throwIfInvalid($input, $prefix);
 
         return $round;
+    }
+
+    /**
+     * "Puzzles this season" choices: `[{"divisionId", "puzzleId", "shown": true|false|null}]` - null (or left out) = back
+     * to automatic.
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return list<LeagueDivisionPuzzleChoice>
+     *
+     * @throws InternalApiInvalidInput
+     */
+    public static function divisionPuzzleChoices(array $body): array
+    {
+        $choices = [];
+
+        foreach (self::objects($body, 'choices', required: false) as $index => $item) {
+            $input = self::item($item, ['divisionId', 'puzzleId', 'shown']);
+            $divisionId = $input->id('divisionId', required: true);
+            $puzzleId = $input->id('puzzleId', required: true);
+            $shown = $input->bool('shown');
+            self::throwIfInvalid($input, sprintf('choices[%d]', $index));
+            $choices[] = new LeagueDivisionPuzzleChoice((string) $divisionId, (string) $puzzleId, $shown);
+        }
+
+        return $choices;
     }
 
     /**

@@ -1430,6 +1430,51 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * "Puzzles this season" (league-division-puzzles): a team with a member the viewer blocked is not among the fastest
+     * teams under a puzzle for them; guests (cached) and others see it. Relaxed's nights get a puzzle so Tea & Tiles has
+     * times on it.
+     */
+    public function testATeamWithABlockedMemberIsNotAmongTheFastestTeams(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts) SELECT DISTINCT ON (round_id) gen_uuid_v7(), round_id, :puzzle, false FROM league_week_round WHERE league_division_id = :division',
+            ['puzzle' => PuzzleFixture::PUZZLE_500_01, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        );
+        $fastest = static fn (Crawler $crawler): array => $crawler->filter('[data-league-table]')->eq(1)->filter('[data-league-puzzle-top-team]')->each(static fn (Crawler $team): string => trim($team->text()));
+        $rows = static fn (Crawler $crawler): array => $crawler->filter('[data-league-table]')->eq(1)->filter('[data-league-puzzle-top-row]')->each(static fn (Crawler $row): string => $row->attr('data-league-puzzle-top-place') . ' ' . trim($row->filter('[data-league-puzzle-top-team]')->text()));
+        $guestRows = [];
+
+        foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+            foreach ([null, PlayerFixture::PLAYER_REGULAR, null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+                $browser->restart();
+                if ($viewer !== null) {
+                    TestingLogin::asPlayer($browser, $viewer);
+                }
+
+                $crawler = $browser->request('GET', $url);
+                self::assertResponseIsSuccessful();
+                $teams = $fastest($crawler);
+
+                if ($viewer === null) {
+                    $guestRows = $rows($crawler);
+                }
+
+                if ($viewer === PlayerFixture::PLAYER_REGULAR) {
+                    self::assertNotContains('Tea & Tiles', $teams, 'The blocker is shown the team of a player they blocked among the fastest: ' . $url);
+                    self::assertNotSame([], $teams, 'No canary: the other teams have no fastest time - ' . $url);
+                    // Ranked first, then left out: the others keep the league's places
+                    self::assertSame([], array_diff($rows($crawler), $guestRows), 'The places were renumbered for the blocker: ' . $url);
+                } else {
+                    self::assertContains('Tea & Tiles', $teams, 'No canary (or the blocker\'s view reached others): ' . $url);
+                }
+            }
+        }
+    }
+
+    /**
      * A team's people from day one (leagues UI2): its own participants of the league's events, as the event page lists
      * them - a player the viewer blocked is not named (the team stays: it has played nothing), others see them.
      * LeagueFixture: PLAYER_REGULAR blocks PLAYER_PRIVATE.

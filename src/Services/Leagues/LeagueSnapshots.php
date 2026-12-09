@@ -31,7 +31,7 @@ readonly final class LeagueSnapshots
 {
     public const int SNAPSHOT_LIFETIME = PublicStandingSnapshots::SNAPSHOT_LIFETIME;
     private const int GENERATION_LIFETIME = 86400;
-    private const string VERSION = 'v1';
+    private const string VERSION = 'v2';
 
     public function __construct(
         private CacheInterface $competitionStandingsCache,

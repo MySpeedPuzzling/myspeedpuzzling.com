@@ -17997,6 +17997,7 @@ league:
                 explain: "Teams that played every week"
 
 league_manage:
+    enter_times: "Enter times"
     title: "Manage league"
     week_label: "Week %n%"
     menu:
@@ -18006,6 +18007,7 @@ league_manage:
         title: "League"
         help: "Do the same teams come back every week? Add this event's nights to a league and their results add up to one table."
     tabs:
+        puzzles: "Puzzles"
         overview: "Overview"
         settings: "Settings"
         divisions: "Divisions and sides"
@@ -18069,6 +18071,9 @@ league_manage:
         slug_taken: "Another league has this address already."
         invalid_characters: "A place cannot contain a vertical bar or line breaks."
     overview:
+        nights: "Nights"
+        edit_puzzles: "Puzzles this season"
+        puzzles_not_assigned: "{1}A puzzle of a shared night is not in any division yet.|[0,Inf[%count% puzzles of shared nights are not in any division yet."
         warnings: "Needs a look"
         unlinked: "1 result is not in the league yet.|%count% results are not in the league yet."
         no_weeks: "The league has no weeks yet. Put your nights into weeks to see the table."
@@ -18236,6 +18241,30 @@ league_manage:
         has_nights: "has nights of this event"
         none: "You have no league yet."
         new: "New league"
+    puzzles:
+        intro: "Each division's tab on the public page shows the puzzles its teams work on this season. A puzzle of a night of one division is that division's. A puzzle of a night shared by several divisions goes to a division as soon as one of its teams has a time on it. Choose “Shown” or “Not shown” to decide yourself."
+        puzzle: "Puzzle"
+        shown: "Shown"
+        not_shown: "Not shown"
+        automatic_option: "Automatic"
+        automatic:
+            shown: "Shown now"
+            not_shown: "Not shown now"
+            not_assigned: "Not assigned yet"
+        automatic_help: "“Automatic” follows your nights and results - it changes by itself as times come in."
+        not_assigned: "Not assigned yet"
+        not_assigned_help: "{1}One puzzle of a shared night has no time yet, so no division shows it. Pick the division it belongs to - or it is assigned with its first time.|[0,Inf[%count% puzzles of shared nights have no time yet, so no division shows them. Pick the division they belong to - or each is assigned with its first time."
+        no_divisions: "The league has one table, so every puzzle of its nights is shown."
+        empty: "No night of the league has a puzzle yet. Add the puzzles to the nights of your events and they appear here."
+        choice_label: "%puzzle% in %division%"
+        top_times:
+            solo: "Show the 3 fastest players under each puzzle"
+            duo: "Show the 3 fastest pairs under each puzzle"
+            team: "Show the 3 fastest teams under each puzzle"
+        top_times_help: "Only finished times of published nights count."
+        save: "Save"
+        saved: "Puzzles saved."
+        refused: "The league's nights or divisions changed in the meantime. This is what is saved now - make your choice again."
 
 league_public:
     title: "League table"
@@ -18313,6 +18342,12 @@ league_public:
     embed:
         not_found: "This league is not available."
         results_by: "Results by MySpeedPuzzling"
+    puzzles:
+        title: "Puzzles this season"
+        fastest:
+            solo: "Fastest players"
+            duo: "Fastest pairs"
+            team: "Fastest teams"
 
 league_link:
     title: "Teams and players"

@@ -62,7 +62,9 @@
     <div class="row g-4">
         <div class="col-lg-8">
             {# Warnings (organiser only) #}
-            {% if league.result.warnings is not empty or published_empty is not empty or unplaced is not empty %}
+            {# "Puzzles this season": a shared night's puzzle no division shows yet (league-division-puzzles) #}
+            {% set puzzles_not_assigned = league.divisions is not empty ? league.puzzles.notAssigned|length : 0 %}
+            {% if league.result.warnings is not empty or published_empty is not empty or unplaced is not empty or puzzles_not_assigned > 0 %}
                 <div class="alert alert-warning" data-league-warnings>
                     <h2 class="h6">{{ 'league_manage.overview.warnings'|trans }}</h2>
                     <ul class="mb-0 ps-3">
@@ -84,6 +86,12 @@
                                 <a href="{{ path('league_weeks', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_weeks'|trans }}</a>
                             </li>
                         {% endfor %}
+                        {% if puzzles_not_assigned > 0 %}
+                            <li data-league-warning="puzzles_not_assigned">
+                                {{ 'league_manage.overview.puzzles_not_assigned'|trans({'%count%': puzzles_not_assigned}) }}
+                                <a href="{{ path('league_puzzles', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_puzzles'|trans }}</a>
+                            </li>
+                        {% endif %}
                         {% for item in published_empty %}
                             <li data-league-warning="published_empty" data-league-published-empty="{{ item.round.roundId }}">
                                 {{ 'league_manage.overview.published_empty'|trans({'%round%': round_labels[item.round.roundId] ?? '', '%week%': week_labels[item.week.id] ?? ''}) }}
@@ -242,11 +250,57 @@
                     <ul class="list-unstyled small mb-0">
                         <li class="mb-1"><a href="{{ path('league_weeks', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_weeks'|trans }}</a></li>
                         <li class="mb-1"><a href="{{ path('league_divisions_groups', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_divisions'|trans }}</a></li>
+                        <li class="mb-1"><a href="{{ path('league_puzzles', {leagueId: league_id}) }}" data-league-puzzles-link>{{ 'league_manage.overview.edit_puzzles'|trans }}</a></li>
                         <li class="mb-1"><a href="{{ path('league_teams', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_teams'|trans }}</a></li>
                         <li><a href="{{ path('league_settings', {leagueId: league_id}) }}">{{ 'league_manage.overview.edit_rules'|trans }}</a></li>
                     </ul>
                 </div>
             </div>
+
+            {# The nights per week - one line per night (a night serving two divisions is one row of the week per division in
+               the view), the divisions it serves unless its name already says them, and a way to its results entry when
+               the viewer may edit its event (the round's organiser links). The event's name only when nights of several
+               events are in the league. #}
+            {% set night_weeks = league.weeks|filter(w => w.rounds is not empty) %}
+            {% if night_weeks is not empty %}
+                {% set night_events = {} %}
+                {% for week in night_weeks %}{% for round in week.rounds %}{% set night_events = night_events|merge({(round.competitionId): true}) %}{% endfor %}{% endfor %}
+                <div class="card mt-3" data-league-nights>
+                    <div class="card-body py-2">
+                        <h2 class="h6 mb-2">{{ 'league_manage.overview.nights'|trans }}</h2>
+                        {% for week in night_weeks %}
+                            {% set nights = {} %}
+                            {% for round in week.rounds %}
+                                {% set known = nights[round.roundId] ?? null %}
+                                {% set nights = nights|merge({(round.roundId): {round: known ? known.round : round, divisions: (known ? known.divisions : [])|merge(round.divisionIds)}}) %}
+                            {% endfor %}
+                            <div class="d-flex gap-2 small{{ not loop.first ? ' border-top pt-1 mt-1' }}">
+                                <div class="fw-semibold flex-shrink-0" style="width: 5.5rem;">{{ week_labels[week.id] }}</div>
+                                <ul class="list-unstyled mb-0 flex-grow-1" style="min-width: 0;">
+                                    {% for night in nights %}
+                                        {% set round = night.round %}
+                                        {% set label = night_events|length > 1 ? round.competitionName ~ ' – ' ~ round.roundName : round.roundName %}
+                                        {% set shown_divisions = [] %}
+                                        {% for division_id in night.divisions %}
+                                            {% set name = division_names[division_id] ?? null %}
+                                            {% if name and name not in shown_divisions and name|lower not in label|lower %}
+                                                {% set shown_divisions = shown_divisions|merge([name]) %}
+                                            {% endif %}
+                                        {% endfor %}
+                                        {# One line per night: the label is cut with an ellipsis (full text on hover), "Enter times" stays on the line #}
+                                        <li class="d-flex align-items-baseline gap-2" data-league-night="{{ round.roundId }}">
+                                            <span class="text-truncate flex-grow-1" style="min-width: 0;" title="{{ label }}{{ shown_divisions is not empty ? ' · ' ~ shown_divisions|join(', ') }}">{{ label }}{% if shown_divisions is not empty %} <span class="text-muted">· {{ shown_divisions|join(', ') }}</span>{% endif %}</span>
+                                            {% if round.readAsOrganiser %}
+                                                <a class="flex-shrink-0 text-nowrap" href="{{ path('live_results', {roundId: round.roundId}) }}" data-turbo="false" data-league-enter-times="{{ round.roundId }}">{{ 'league_manage.enter_times'|trans }}</a>
+                                            {% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
         </div>
     </div>
 {% endblock %}

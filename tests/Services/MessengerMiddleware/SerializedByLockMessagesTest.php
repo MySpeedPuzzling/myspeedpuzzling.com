@@ -159,6 +159,7 @@ use SpeedPuzzling\Web\Message\MoveLeagueHome;
 use SpeedPuzzling\Web\Message\PublishLeague;
 use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
 use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
+use SpeedPuzzling\Web\Message\SetLeagueDivisionPuzzles;
 use SpeedPuzzling\Web\Message\SetLeagueDivisions;
 use SpeedPuzzling\Web\Message\SetLeagueGroups;
 use SpeedPuzzling\Web\Message\SetLeagueWeeks;
@@ -447,6 +448,7 @@ final class SerializedByLockMessagesTest extends TestCase
             new DeleteLeague($leagueId),
             new SetLeagueDivisions($leagueId, []),
             new SetLeagueGroups($leagueId, []),
+            new SetLeagueDivisionPuzzles($leagueId, []),
             new SetLeagueWeeks($leagueId, [], 'version', null),
             new AddRoundsToLeague($leagueId, [], null),
             new AddLeagueEntrant(Uuid::uuid7(), $leagueId, 'Team'),

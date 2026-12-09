@@ -48,7 +48,7 @@ Words people read: team, player, week, night, league, division, side - never "ri
 - Everything the organiser has not decided yet is a **setting** (`LeagueRules`), never a model choice.
 
 Defaults of the open questions: no admin approval (public = published + home publicly visible); the slug is unique over
-the whole site; the public page does not name the weekly puzzles; a side table per division; no feature flag; removing a
+the whole site; the table's cells do not name their puzzle (the division's "Puzzles this season" block does - below); a side table per division; no feature flag; removing a
 team with a ticket leaves a tombstone (a re-import does not bring it back; restore is one click), one without a ticket is
 deleted (results stay on the events); rounds of events outside the home are taken when the acting player edits that
 event (labelled on the organiser page).
@@ -75,7 +75,8 @@ outside the home stays in its week; the organiser page labels it (`round_outside
 
 **Homes:** `DeleteOrganizationHandler` refuses an organization with a league (`OrganizationNotEmpty::$leagueCount`),
 `DeleteCompetitionSeriesHandler` refuses a series with one (`CompetitionSeriesHasLeagues`, 409) before touching
-anything. No new foreign key to `competition` or `puzzle`.
+anything. No new foreign key to `competition`; the one to `puzzle` is `league_division_puzzle.puzzle_id` (the
+organiser's choices below, `ON DELETE CASCADE` - a merged puzzle's choice goes, the division decides it automatically again).
 
 ## Rules (`LeagueRules`, `league.rules` jsonb, `v: 1`)
 
@@ -306,7 +307,8 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
 - **Public** (`templates/league/`): `/{_locale}/leagues/{slug}` (localized prefixes), the table fragment, the JSON
   `/api/leagues/{id}` and the embed `/embed/league/{id}/{_locale}` (`?theme=dark`); live through Mercure
   (`/leagues/{id}` + the member events' standings topics, `assets/standing_live.js`); links from event, series and
-  organization pages; the sitemap lists a league once a week counts publicly. The page (design "Scoreboard", 2026-12):
+  organization pages; the sitemap lists a league once a week counts publicly. Each division shows "Puzzles this
+  season" (above). The page (design "Scoreboard", 2026-12):
   crumb, title + category, clamped description, season facts box (dates, weekday + time when shared, places, teams in
   divisions, home - public nights only), CSS-only division tabs, progress line ("X of N weeks counted. Next night …"),
   rule chips, a notice for a week played but not published yet, the grid from day one (every team a row, set-aside
@@ -316,6 +318,39 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
 - **API**: internal API `/internal-api/leagues/*` (create, edit, home, divisions, sides, weeks, rounds, teams, links,
   entry links, roster upload + confirm, standings, rules list - `docs/features/internal-api.md`) and public API v1
   `GET /api/v1/leagues` + `/api/v1/leagues/{id}` (the token's player is the viewer, like the rest of v1).
+
+## Puzzles per division (2026-12)
+
+Each division's tab shows "Puzzles this season" - the puzzles its teams work on - with the 3 fastest teams per puzzle
+(the organiser's hand-made "top 3 by puzzle" tab, built in). Nothing in an event says which puzzle is whose when one
+night is shared by several divisions (a "pick 1 of 10" rotation), so the league decides it:
+
+- **Resolver** `Services\Leagues\LeagueDivisionPuzzles::resolve()` (pure, static, `LeagueDivisionPuzzlesTest`), per
+  division over the league's nights (regular + make-up): (1) a puzzle of a night mapped to this division only = shown
+  (`night`); (2) a puzzle of a night this division shares with others = shown once a team of this division has a cell on it
+  (`results`; a time from a division not sharing the night never moves it - publicly
+  only the cells the public view has: published nights of public events); (3) the organiser's Shown / Not shown wins
+  (`choice`); a choice for a puzzle no night holds any more is ignored; (4) a shared-night puzzle nobody decided - shown
+  nowhere, no time on it, no organiser choice in any division - = "not assigned yet" (organiser page + an overview
+  warning; publicly in no division); one kept out on purpose gets no badge and no warning.
+  Order: first night, then the round's puzzle order (`position NULLS LAST, name`). A league without divisions shows every puzzle.
+- **Hidden puzzles** are never revealed: the round puzzle rule of the event pages (`RoundPuzzleReveal::sqlHidden()` /
+  `sqlImageHidden()` + `hide_mode` + the puzzle's `hide_until` / `hide_image_until`, parity with `RoundPuzzlesVisibleNow`
+  in `LeaguePuzzlesPagesTest` for every reveal mode, `SecretPuzzleRoutesTest`) - hidden = left out (a puzzle any of
+  its rounds hides); picture kept = name without picture or link. Organisers included: the "Puzzles" tab, the overview
+  warning and the internal API leave a secret out too until its reveal (an early reveal would be a disaster).
+- **Fastest teams** (`LeagueDivisionPuzzles::topTimes()`): finished cells only, the round score the league counts
+  (`StandingRoundScore::$scoreSeconds`), one row per team (its best), ties share a place, the earlier night first, at
+  most 3; every team ranks, then one the viewer may not see (blocklist) is left out and the next moves up keeping its
+  place (like the table and the sides' best teams); team names only (never people). `league.puzzle_top_times`
+  (default true, not in `rules`) switches them off.
+- **Storage**: `league_division_puzzle` (league, division, puzzle - all `ON DELETE CASCADE`, `shown`, unique (division,
+  puzzle)); a row = an explicit choice, no row = automatic. Write `SetLeagueDivisionPuzzles` (under `LeagueLock`; the
+  pairs listed change, `shown: null` = back to automatic; `unknown` / `duplicate` refusals before any change).
+- **Read**: the round puzzles, the choices and the flag are columns of `GetLeagueStructure` (no statement more);
+  `LeagueView::$puzzles` (`LeagueSeasonPuzzles`). Surfaces: the public page + fragment (`league/_puzzles.html.twig`
+  inside the live-swapped table part, `with_puzzles`), the organiser tab "Puzzles" (`league_puzzles`), internal API
+  `GET|PUT …/leagues/{id}/puzzles`. Not in the embed, the JSON or API v1 yet (`docs/TODO.md`).
 
 ## Fixtures
 

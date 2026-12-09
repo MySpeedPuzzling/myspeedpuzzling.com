@@ -146,6 +146,10 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertStringContainsString('Renamed Tiles', (string) $browser->getResponse()->getContent());
     }
 
+    /**
+     * The cells never name their puzzle (J15) - the JSON and the embed name no puzzle at all; the page and the fragment
+     * name the season's puzzles only in "Puzzles this season" (league-division-puzzles, LeaguePuzzlesPagesTest).
+     */
     public function testNoPuzzleIsNamedOnAnyPublicSurface(): void
     {
         $browser = self::createClient();
@@ -165,6 +169,12 @@ final class LeaguePublicPagesTest extends WebTestCase
             $browser->request('GET', $url);
             self::assertResponseIsSuccessful();
             $content = (string) $browser->getResponse()->getContent();
+
+            if (in_array($url, [self::PAGE, self::FRAGMENT], true)) {
+                self::assertStringContainsString('data-league-puzzles', $content, $url . ' shows the puzzles of the season');
+                // The block holds no <div> of its own - everything outside it still names no puzzle
+                $content = (string) preg_replace('~<div class="lg-puzzles" data-league-puzzles>.*?</div>~s', '', $content);
+            }
 
             foreach ([...$puzzleNames, ...$puzzleIds] as $needle) {
                 self::assertStringNotContainsString($needle, $content, $url . ' names a puzzle of a cell');

@@ -28,6 +28,9 @@ use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use Symfony\Component\Mercure\Update;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -278,6 +281,60 @@ final class SecretPuzzleRoutesTest extends WebTestCase
 
         $container->get(ClockInterface::class)->sleep(1);
         $assertSecret(true, 'at the start');
+    }
+
+    /**
+     * "Puzzles this season" of a league (league-division-puzzles): a night of the league holding a secret - the public
+     * page and its fragment never carry it before the reveal, for anybody, and the league's puzzles page neither (its
+     * organisers and the event's maintainers included - the public rule for every surface showing a round's puzzles).
+     */
+    public function testALeaguesPuzzlesNeverCarryTheSecretBeforeTheReveal(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lgs_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-secret'));
+        $puzzleId = $this->secretPuzzle();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'INSERT INTO league_week_round (id, week_id, round_id, league_division_id, make_up) VALUES (:id, :week, :round, :division, false)',
+            ['id' => Uuid::uuid7()->toString(), 'week' => LeagueFixture::week(1), 'round' => CompetitionApiFixture::ROUND_FUTURE, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
+        );
+        self::getContainer()->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
+        $public = ['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS];
+        $manage = '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS . '/puzzles';
+
+        $assertSecret = function (bool $revealed, string $when) use ($browser, $public, $manage, $puzzleId): void {
+            foreach ([[null, 'a guest', false], [PlayerFixture::PLAYER_WITH_FAVORITES, 'a maintainer of the event', false], [PlayerFixture::PLAYER_WITH_STRIPE, 'the league\'s organiser', true], [PlayerFixture::PLAYER_ADMIN, 'an admin', true]] as [$playerId, $who, $editsLeague]) {
+                $browser->restart();
+                if ($playerId !== null) {
+                    TestingLogin::asPlayer($browser, $playerId);
+                }
+
+                foreach ($editsLeague ? [...$public, $manage] : $public as $url) {
+                    $browser->request('GET', $url);
+                    self::assertResponseIsSuccessful("{$who} {$url}");
+                    $content = html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5);
+                    self::assertStringContainsString('API Visible', $content, "No canary: the league shows the night's puzzles nowhere - {$who} {$url}");
+
+                    if ($revealed) {
+                        self::assertStringContainsString(self::SECRET_NAME, $content, "{$when}: {$who} {$url}");
+                        continue;
+                    }
+
+                    foreach ([self::SECRET_NAME, $puzzleId, self::SECRET_EAN] as $secret) {
+                        self::assertStringNotContainsString($secret, $content, "{$when}: {$who} {$url}");
+                    }
+                }
+            }
+        };
+
+        $assertSecret(false, 'manual reveal not made');
+
+        // Revealed a minute ago (the round puzzle and the puzzle's site-wide hide)
+        $connection->executeStatement("UPDATE competition_round_puzzle SET reveal_mode = 'scheduled', reveal_at = " . TestClock::SQL_NOW . " - INTERVAL '1 minute' WHERE puzzle_id = :puzzle", ['puzzle' => $puzzleId]);
+        $connection->executeStatement('UPDATE puzzle SET hide_until = NULL, hide_image_until = NULL WHERE id = :puzzle', ['puzzle' => $puzzleId]);
+        self::getContainer()->get(LeagueLiveUpdates::class)->changed(LeagueFixture::LEAGUE_PAIRS);
+        $assertSecret(true, 'after the reveal');
     }
 
     /**

@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Results\HomeFeed\FeedPlan;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPlanContext;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedPlannedCard;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedViewerSets;
-use SpeedPuzzling\Web\Services\HomeFeed\FeedAssembler;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedPlanner;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedScore;
 use SpeedPuzzling\Web\Value\FeedEventKind;
@@ -58,9 +57,7 @@ final class FeedPlannerTest extends TestCase
         $pages = 0;
 
         do {
-            // The first page takes about a screen and a half, the next ones 25 cards (HomeFeedReader)
-            $budget = $edge === null ? FeedAssembler::FIRST_PAGE_CARDS : FeedAssembler::CARDS_PER_PAGE;
-            $page = $plan->page($edge, $budget);
+            $page = $plan->page($edge, 25);
             $pages++;
 
             foreach ($page['cards'] as $card) {
@@ -79,7 +76,7 @@ final class FeedPlannerTest extends TestCase
 
             if ($page['more']) {
                 $pageRows = array_sum(array_map(static fn (FeedPlannedCard $card): int => count($card->rowIds), $page['cards']));
-                self::assertTrue(count($page['cards']) >= $budget || $pageRows >= FeedPlan::MAX_ROWS_PER_PAGE, 'A page ended before its budget');
+                self::assertTrue(count($page['cards']) >= 25 || $pageRows >= FeedPlan::MAX_ROWS_PER_PAGE, 'A page ended before its budget');
                 self::assertNotNull($page['bottom']);
                 self::assertSame(0, $page['bottom']->getTimestamp() % FeedPlanner::BLOCK_SECONDS, 'A page ends at a 2-hour block edge');
             }

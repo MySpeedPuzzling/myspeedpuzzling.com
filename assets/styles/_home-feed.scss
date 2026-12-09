@@ -1124,18 +1124,6 @@ $hf-chips-bar-height: 68px;
     }
 }
 
-// A group's rows still on their way (_group_body.html.twig): rows of the real ones' height, quiet, no animation
-.hf-compact-pending .hf-compact {
-    min-height: 49px;
-}
-
-.hf-compact-placeholder-thumb {
-    flex: none;
-    width: 40px;
-    height: 40px;
-    border-radius: $border-radius-sm;
-}
-
 .hf-compact-main {
     display: flex;
     flex: 1 1 auto;

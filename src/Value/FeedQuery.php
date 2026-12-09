@@ -14,7 +14,6 @@ readonly final class FeedQuery
 {
     /**
      * @param list<string> $followedIds the viewer's favorite players (from the profile, no query)
-     * @param list<string> $ids
      */
     public function __construct(
         public null|string $viewerId,
@@ -37,9 +36,6 @@ readonly final class FeedQuery
         // Rows written up to this feed_event id (a page mark, uuid7): every page of one reading plans the same rows, and
         // a row written later is only ever in "↑ N new" (docs/features/home-feed/ranking.md)
         public null|string $upToId = null,
-        // Only these feed_event ids (a group card's rows, opened later - hub_feed_group): a filter on top of every
-        // other condition, never a way around one
-        public array $ids = [],
     ) {
     }
 }

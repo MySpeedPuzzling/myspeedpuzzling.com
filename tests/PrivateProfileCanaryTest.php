@@ -2332,7 +2332,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::assertStringNotContainsString('First reply', $bell);
             self::assertSame(0, self::getContainer()->get(GetNotifications::class)->countUnreadForPlayer($member));
 
-            $connection->executeStatement('UPDATE notification SET read_at = NOW() WHERE player_id = :p', ['p' => $member]);
+            $connection->executeStatement('UPDATE notification SET read_at = ' . TestClock::SQL_NOW . ' WHERE player_id = :p', ['p' => $member]);
             TestingLogin::asPlayer($browser, self::FRIEND);
             $browser->request('POST', '/en/result/' . $hersTime . '/comments', ['_token' => 'csrf-token', 'text' => 'A private reply', 'parent' => $strangers], server: $stream);
             self::assertResponseIsSuccessful();

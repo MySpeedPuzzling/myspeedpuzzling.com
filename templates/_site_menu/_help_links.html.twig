@@ -1,0 +1,18 @@
+{#
+    Help and legal - the store reviewers' pages (support, privacy, terms, data deletion, delete account) and Send
+    feedback (_feedback_link.html.twig: the current page as its context, the modal for a signed-in player).
+    Variables: site_menu_testid.
+#}
+<nav class="native-menu-links" aria-label="{{ 'native_chrome.more.about'|trans }}" data-testid="{{ site_menu_testid }}-about">
+    <a href="{{ path('contact') }}">{{ 'support.menu_label'|trans }}</a>
+    {{ include('_feedback_link.html.twig', {feedback_link_variant: 'text'}) }}
+    <a href="{{ path('privacy_policy') }}">{{ 'menu.privacy_policy'|trans }}</a>
+    <a href="{{ path('terms_of_service') }}">{{ 'menu.terms_of_service'|trans }}</a>
+    <a href="{{ path('data_deletion') }}">{{ 'menu.data_deletion'|trans }}</a>
+    {% if logged_user.profile is not null %}
+        {# Two taps from any tab (Apple 5.1.1(v)) #}
+        <a href="{{ path('edit_profile') }}#danger-zone" data-testid="{{ site_menu_testid }}-delete-account">{{ 'native_chrome.more.delete_account'|trans }}</a>
+    {% endif %}
+    <a href="https://www.instagram.com/myspeedpuzzling/"><i class="bi bi-instagram" aria-hidden="true"></i>Instagram</a>
+    <a href="https://github.com/MySpeedPuzzling/myspeedpuzzling.com"><i class="bi bi-github" aria-hidden="true"></i>GitHub</a>
+</nav>

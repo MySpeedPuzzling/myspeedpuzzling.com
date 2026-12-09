@@ -1,0 +1,21 @@
+{#
+    One item of the older shells' frozen avatar dropdown (native/_legacy_account_dropdown.html.twig): these bytes are
+    the markup the web dropdown had before phase 1b - `nested`, `spacer`, `rel` / `rel_first` and `testid` reproduce what
+    each item had (NativeWebChromeTest golden files). Only the `dropdown` mode is used.
+#}
+{% macro item(mode, i) -%}
+    {%- if mode == 'dropdown' -%}
+        {%- set pad = i.nested|default(false) ? '                                        ' : '                                    ' -%}
+<li>
+{{ pad }}    <a class="dropdown-item {{ i.active|default(false) ? 'active' }}"{{ i.rel_first|default(false) ? ' rel="nofollow"' }} href="{{ i.href }}"{{ i.rel|default(false) ? ' rel="nofollow"' }}{{ i.testid|default(null) ? (' data-testid="' ~ i.testid ~ '"')|raw }}{{ i.no_turbo|default(false) ? ' data-turbo="false"' }}>
+{{ pad }}        <i class="bi {{ i.icon }} me-1"></i> {{ i.label }}
+{{ i.spacer|default(false) ? pad ~ '       ' ~ '
+' }}{{ pad }}    </a>
+{{ pad }}</li>
+        {%- endif -%}
+{%- endmacro %}
+
+{# The divider between the dropdown's two groups - the menu sheet groups by its own headings #}
+{% macro divider(mode) -%}
+    {%- if mode == 'dropdown' -%}<li><hr class="dropdown-divider"></li>{%- endif -%}
+{%- endmacro %}

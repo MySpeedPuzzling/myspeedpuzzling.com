@@ -1,0 +1,19 @@
+{#
+    The web key menu's list for the same people, as tiles: "Moderation" (the moderators' queues and guide) and, for
+    admins, "Admin" - the same list (_admin_menu_items.html.twig, NativeAdminMenuParityTest) with the same permission
+    checks and the counts of the including template's `queue_counts` (one GetAdminQueueCounts statement). Variables:
+    site_menu_target ('app' | 'web' - the web's test ids get a prefix: the key menu holds the same items), site_menu_testid.
+#}
+{% if is_granted('PUZZLE_MODERATION_ACCESS') %}
+    {% set mode_prefix = site_menu_target == 'web' ? 'site-' : '' %}
+    <h2 class="native-menu-heading">{{ 'native_chrome.more.moderation'|trans }}</h2>
+    <ul class="native-menu-tiles" data-testid="{{ site_menu_testid }}-moderation">
+        {{ include('_admin_menu_items.html.twig', {admin_menu_mode: mode_prefix ~ 'moderation'}) }}
+    </ul>
+    {% if is_granted('ADMIN_ACCESS') %}
+        <h2 class="native-menu-heading">{{ 'native_chrome.more.admin'|trans }}</h2>
+        <ul class="native-menu-tiles" data-testid="{{ site_menu_testid }}-admin">
+            {{ include('_admin_menu_items.html.twig', {admin_menu_mode: mode_prefix ~ 'admin'}) }}
+        </ul>
+    {% endif %}
+{% endif %}

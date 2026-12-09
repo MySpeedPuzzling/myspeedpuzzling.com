@@ -1,0 +1,22 @@
+{#
+    Pages to read, not places to use: chips. Getting started and How progress works are here for everybody since phase
+    1b (they left the player's own list, Jan 2026-12-08). Variables: site_menu_testid.
+#}
+{% import '_account_menu_macros.html.twig' as menu %}
+<h2 class="native-menu-heading">{{ 'native_app.menu.learn'|trans }}</h2>
+<ul class="native-menu-chips" data-testid="{{ site_menu_testid }}-learn">
+    {{ menu.chip(path('getting_started'), 'bi-signpost-2', 'onboarding.guide.link'|trans) }}
+    {% if xp_system_visible() %}
+        {{ menu.chip(path('progression_hub'), 'bi-question-circle', 'progression_hub.menu_label'|trans) }}
+    {% endif %}
+    {% if logged_user.profile is null %}
+        {{ menu.chip(path('import_guide'), 'bi-file-earmark-spreadsheet', 'native_app.menu.short.import'|trans) }}
+    {% endif %}
+    {{ menu.chip(path('guides'), 'bi-journal-text', 'native_app.menu.short.guides'|trans) }}
+    {{ menu.chip(path('faq'), 'bi-patch-question', 'menu.faq'|trans) }}
+    {{ menu.chip(path('methodology'), 'bi-calculator', 'native_app.menu.rows.methodology'|trans) }}
+    {{ menu.chip(path('feature_requests'), 'bi-lightbulb', 'native_app.menu.rows.feature_requests'|trans) }}
+    {{ menu.chip(path('for_organizers'), 'bi-calendar-plus', 'native_app.menu.rows.for_organizers'|trans) }}
+    {{ menu.chip(path('for_artists'), 'bi-brush', 'native_app.menu.rows.for_artists'|trans) }}
+    {{ menu.chip(path('for_developers'), 'bi-code-slash', 'native_app.menu.rows.for_developers'|trans) }}
+</ul>

@@ -75,15 +75,18 @@ final class NativeWebChromeTest extends WebTestCase
         $browser = self::createClient();
 
         $web = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::WEB_USER_AGENT]);
-        self::assertCount(1, $web->filter('header .topbar'), 'control: the web topbar');
-        self::assertCount(2, $web->filter('header .navbar-brand'), 'control: the web logo');
-        self::assertCount(1, $web->filter('header a.navbar-tool[href="/register"]'), 'control: the web register icon');
-        self::assertCount(1, $web->filter('header a.navbar-tool[href="/en/puzzle-add"]'), 'control: the web add icon');
-        self::assertCount(1, $web->filter('header .navbar-nav a[href="/en/hub"]'), 'control: the web menu has the hub');
+        // control: the web's own header since phase 1b (_site_header.html.twig, WebSiteHeaderTest)
+        self::assertCount(1, $web->filter('header .topbar'), 'control: the web utility row');
+        self::assertCount(1, $web->filter('header .site-logo'), 'control: the web logo');
+        self::assertCount(1, $web->filter('header a[data-testid="header-register"][href="/register"]'), 'control: the web register button');
+        self::assertCount(1, $web->filter('header a[data-testid="header-add"][href="/en/puzzle-add"]'), 'control: the web add button');
+        self::assertCount(1, $web->filter('header [data-testid="site-places"] a[data-testid="place-home"]'), 'control: the web bar has Home');
+        self::assertCount(1, $web->filter('[data-testid="web-tab-bar"]'), 'control: the web tab bar');
         self::assertCount(0, $web->filter('[data-testid="native-menu-feedback"]'));
 
         $app = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => $userAgent]);
         self::assertCount(1, $app->filter('header'));
+        self::assertCount(0, $app->filter('[data-testid="web-tab-bar"], [data-testid="site-header"], [data-testid="site-menu"]'), 'never the web\'s tab bar, header or ☰ in an app');
         self::assertCount(0, $app->filter('header .topbar'), 'feedback and language moved into the menu');
         self::assertCount(0, $app->filter('header .navbar-brand'), 'the Home tab is the way home');
         self::assertCount(0, $app->filter('header a.navbar-tool[href="/register"], header a.navbar-tool[href="/en/my-profile"]'), 'the Profile tab signs in');
@@ -191,7 +194,7 @@ final class NativeWebChromeTest extends WebTestCase
     }
 
     #[DataProvider('legacyShells')]
-    public function testTheHeaderOfOlderShellsStaysAsItWas(string $golden, string $userAgent, string|null $player): void
+    public function testTheHeaderOfOlderShellsStaysAsItWas(string $golden, string $userAgent, null|string $player): void
     {
         $browser = self::createClient();
 

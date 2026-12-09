@@ -7,14 +7,19 @@
     read as chips, the language as one row, help and legal as small links, Log out last.
 
     Since 2026-12-05 (Jan's "Variant C") the ☰ sheet of a top-bar shell leaves the player's own things - the player row,
-    "Your account", their two chips and Log out - to the Profile tab's "You" page (native/you.html.twig): the sheet is
-    about the site, the Profile tab about the player. /more (older builds, whose Profile tab is the profile) keeps all.
+    "Your account" and Log out - to the Profile tab's "You" page (you.html.twig): the sheet is about the site, the Profile
+    tab about the player. /more (older builds, whose Profile tab is the profile) keeps all.
+
+    Since phase 1b (Jan 2026-12-08, docs/features/home-feed/phase-1b-navigation.md): the main tiles first (their
+    "Explore" heading for screen readers only), then Moderation and Admin, Learn (with Getting started and How progress
+    works), the language, help; on /more the main tiles sit above the player card ("the site first, then you"). The
+    parts are shared with the web's ☰ dialog (templates/_site_menu/*).
 
     Everything the web header's menus, the moderators' top bar and the footer hold is here or listed in
-    NativeMorePageTest with the reason it is not. "Your account" and two of the chips come from the web avatar dropdown's
-    own list (_account_menu_items.html.twig - NativeAccountMenuParityTest). No prices, no checkout (D5): membership is
+    NativeMorePageTest with the reason it is not. "Your account" is the player's own list (_account_menu_items.html.twig
+    - AccountMenuParityTest). No prices, no checkout (D5): membership is
     the status page for a member, and for everyone a binary that sells in the app (sells_membership()) leads to the
-    store paywall. Delete account, privacy and terms stay one tap away (Apple 5.1.1). Styles: _native-app.scss.
+    store paywall. Delete account, privacy and terms stay one tap away (Apple 5.1.1). Styles: _site-menu.scss.
 #}
 
 {% import '_account_menu_macros.html.twig' as menu %}
@@ -28,6 +33,7 @@
     {% set is_sheet = app.request.attributes.get('_route') == 'native_menu' %}
     {# The ☰ sheet of a shell whose Profile tab starts on the "You" page (NativeTabController::startsOnTheYouPage) #}
     {% set slim = is_sheet and native_bridge_component('top-bar') %}
+    {% set site_menu = {site_menu_target: 'app', site_menu_testid: 'native-more', site_menu_page: is_sheet ? 'native_menu' : 'native_more'} %}
     <div class="native-menu{{ slim and profile is not null ? ' native-menu-slim' }}" data-controller="native-menu" data-testid="native-more">
         {# The sheet has no bar title and starts with the player; the pushed More page of a top-bar shell names itself #}
         <h1 class="{{ is_sheet or not native_bridge_component('top-bar') ? 'visually-hidden' : 'h3 mb-3' }}">{{ 'native_chrome.more.title'|trans }}</h1>
@@ -42,9 +48,16 @@
                     <a href="{{ path('register', native_return) }}" class="btn btn-outline-primary">{{ 'native_app.welcome.create_account'|trans }}</a>
                 </div>
             </section>
-        {% elseif not slim %}
-            {# The player: the whole row opens the own profile #}
-            <a href="{{ path('my_profile') }}" class="native-menu-me" data-testid="native-more-player">
+        {% endif %}
+
+        {# The site first: the main tiles #}
+        <div class="native-menu-main">
+            {{ include('_site_menu/_main_tiles.html.twig', site_menu) }}
+        </div>
+
+        {% if profile is not null and not slim %}
+            {# …then the player (/more of older builds): the whole row opens the own profile #}
+            <a href="{{ path('my_profile') }}" class="native-menu-me native-menu-me-after-main" data-testid="native-more-player">
                 {{ include('_player_avatar.html.twig', {
                     player_id: profile.playerId,
                     name: player_display_name(profile.playerName, profile.code),
@@ -67,113 +80,31 @@
                 <i class="bi bi-chevron-right native-menu-me-go" aria-hidden="true"></i>
             </a>
 
+            {# The player's own list in the order of the You page (one list without the group headings: an older build's page) #}
             <h2 class="native-menu-heading">{{ 'native_chrome.more.account'|trans }}</h2>
             <ul class="native-menu-tiles" data-testid="native-more-account">
-                {{ include('_account_menu_items.html.twig', {account_menu_mode: 'tiles', account_menu_logout: false}) }}
-                {# App-only: the membership status page (D5: never a purchase on a binary that doesn't sell), the store
-                   paywall when the app sells (sells_membership()) #}
-                {% if profile.activeMembership or sells_membership() %}
-                    {{ menu.tile(path('membership'), 'bi-person-check', 'menu.membership'|trans) }}
-                {% endif %}
+                {% for group in ['puzzling', 'puzzles', 'data', 'account'] %}
+                    {{ include('_account_menu_items.html.twig', {account_menu_mode: 'tiles', account_menu_group: group}) }}
+                {% endfor %}
             </ul>
         {% endif %}
 
-        {# The web's key menu, for the same people: "Moderation" (the moderators' queues and guide) and, for admins, "Admin"
-           (every admin tool) - the same list (_admin_menu_items.html.twig, NativeAdminMenuParityTest) with the same
-           permission checks and queue counts (one GetAdminQueueCounts statement) #}
         {% if is_granted('PUZZLE_MODERATION_ACCESS') %}
+            {# The backlog of every queue - one statement (GetAdminQueueCounts) #}
             {% set queue_counts = admin_queue_counts(is_granted('ADMIN_ACCESS')) %}
-            <h2 class="native-menu-heading">{{ 'native_chrome.more.moderation'|trans }}</h2>
-            <ul class="native-menu-tiles" data-testid="native-more-moderation">
-                {{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'moderation'}) }}
-            </ul>
-            {% if is_granted('ADMIN_ACCESS') %}
-                <h2 class="native-menu-heading">{{ 'native_chrome.more.admin'|trans }}</h2>
-                <ul class="native-menu-tiles" data-testid="native-more-admin">
-                    {{ include('_admin_menu_items.html.twig', {admin_menu_mode: 'admin'}) }}
-                </ul>
-            {% endif %}
+            {{ include('_site_menu/_moderation.html.twig', site_menu) }}
         {% endif %}
 
-        <h2 class="native-menu-heading">{{ 'native_chrome.more.explore'|trans }}</h2>
-        <ul class="native-menu-tiles" data-testid="native-more-explore">
-            {{ menu.tile(path('events'), 'bi-calendar3', 'menu.events'|trans) }}
-            {{ menu.tile(path('ladder'), 'bi-trophy', 'menu.ladder'|trans) }}
-            {{ menu.tile(path('marketplace'), 'bi-shop', 'marketplace.title'|trans) }}
-            {{ menu.tile(path('stopwatch'), 'bi-stopwatch', 'menu.stopwatch'|trans) }}
-            {{ menu.tile(path('multiscan'), 'bi-upc-scan', 'multiscan.title'|trans) }}
-            {{ menu.tile(path('comparison'), 'bi-bar-chart-steps', 'comparison.title'|trans) }}
-            {{ menu.tile(path('partner_finder'), 'bi-person-plus', 'partner_finder.gate.footer_link'|trans) }}
-            {{ menu.tile(path('recent_activity'), 'bi-clock-history', 'native_app.menu.short.latest_times'|trans) }}
-            {# A signed-in player has What next? in "Your account" #}
-            {% if profile is null %}
-                {{ menu.tile(path('puzzle_picker'), 'bi-shuffle', 'puzzle_picker.menu_label'|trans) }}
-            {% endif %}
-            {% if xp_system_visible() %}
-                {{ menu.tile(path('badges_overview'), 'bi-award', 'native_app.menu.rows.all_achievements'|trans) }}
-            {% endif %}
-            {{ menu.tile(path('artists'), 'bi-palette', 'native_app.menu.short.artists'|trans) }}
-            {{ menu.tile(path('puzzle_brands'), 'bi-tags', 'native_app.menu.short.brands'|trans) }}
-            {{ menu.tile(path('puzzles_needing_improvement'), 'bi-wrench', 'native_app.menu.short.improve_puzzles'|trans) }}
-            {{ menu.tile(path('wjpc_hub'), 'bi-globe', 'native_app.menu.short.wjpc'|trans) }}
-        </ul>
+        {{ include('_site_menu/_learn_chips.html.twig', site_menu) }}
 
-        {# Pages to read, not places to use: chips #}
-        <h2 class="native-menu-heading">{{ 'native_app.menu.learn'|trans }}</h2>
-        <ul class="native-menu-chips" data-testid="native-more-learn">
-            {% if profile is not null %}
-                {# How progress works and Getting started: the web avatar dropdown's own items (group `learn`) - on the
-                   "You" page in a slim sheet #}
-                {% if not slim %}
-                    {{ include('_account_menu_items.html.twig', {account_menu_mode: 'chips', account_menu_logout: false}) }}
-                {% endif %}
-            {% else %}
-                {{ menu.chip(path('getting_started'), 'bi-signpost-2', 'onboarding.guide.link'|trans) }}
-                {% if xp_system_visible() %}
-                    {{ menu.chip(path('progression_hub'), 'bi-question-circle', 'progression_hub.menu_label'|trans) }}
-                {% endif %}
-                {{ menu.chip(path('import_guide'), 'bi-file-earmark-spreadsheet', 'native_app.menu.short.import'|trans) }}
-            {% endif %}
-            {{ menu.chip(path('guides'), 'bi-journal-text', 'native_app.menu.short.guides'|trans) }}
-            {{ menu.chip(path('faq'), 'bi-patch-question', 'menu.faq'|trans) }}
-            {{ menu.chip(path('methodology'), 'bi-calculator', 'native_app.menu.rows.methodology'|trans) }}
-            {{ menu.chip(path('feature_requests'), 'bi-lightbulb', 'native_app.menu.rows.feature_requests'|trans) }}
-            {{ menu.chip(path('for_organizers'), 'bi-calendar-plus', 'native_app.menu.rows.for_organizers'|trans) }}
-            {{ menu.chip(path('for_artists'), 'bi-brush', 'native_app.menu.rows.for_artists'|trans) }}
-            {{ menu.chip(path('for_developers'), 'bi-code-slash', 'native_app.menu.rows.for_developers'|trans) }}
-        </ul>
+        {{ include('_site_menu/_language.html.twig', site_menu) }}
 
-        <h2 class="native-menu-heading" id="native-menu-language">{{ 'native_app.menu.language'|trans }}</h2>
-        <div class="native-menu-languages" data-controller="locale-preference" data-testid="native-more-language" role="group" aria-labelledby="native-menu-language">
-            {% for locale, language in {en: ['us', 'English'], cs: ['cz', 'Čeština'], de: ['de', 'Deutsch'], fr: ['fr', 'Français'], es: ['es', 'Español'], ja: ['jp', '日本語']} %}
-                <a class="native-menu-language{{ app.request.locale == locale ? ' is-current' }}"
-                   href="{{ path(is_sheet ? 'native_menu' : 'native_more', {'_locale': locale}) }}" data-turbo-action="replace"
-                   {% if app.request.locale == locale %}aria-current="true"{% endif %} aria-label="{{ language[1] }}"
-                   data-action="click->locale-preference#save" data-locale-preference-locale-param="{{ locale }}" lang="{{ locale }}">
-                    <span class="fi fi-{{ language[0] }}" aria-hidden="true"></span>{{ locale|upper }}
-                </a>
-            {% endfor %}
-        </div>
-
-        {# Help and legal - the store reviewers' pages (support, privacy, terms, data deletion, delete account) #}
-        <nav class="native-menu-links" aria-label="{{ 'native_chrome.more.about'|trans }}" data-testid="native-more-about">
-            <a href="{{ path('contact') }}">{{ 'support.menu_label'|trans }}</a>
-            <a href="{{ path('feedback', {'url': app.request.uri}) }}"{% if profile is not null %} data-turbo-frame="modal-frame"{% endif %}>{{ 'menu.feedback'|trans }}</a>
-            <a href="{{ path('privacy_policy') }}">{{ 'menu.privacy_policy'|trans }}</a>
-            <a href="{{ path('terms_of_service') }}">{{ 'menu.terms_of_service'|trans }}</a>
-            <a href="{{ path('data_deletion') }}">{{ 'menu.data_deletion'|trans }}</a>
-            {% if profile is not null %}
-                {# Two taps from any tab (Apple 5.1.1(v)) #}
-                <a href="{{ path('edit_profile') }}#danger-zone" data-testid="native-more-delete-account">{{ 'native_chrome.more.delete_account'|trans }}</a>
-            {% endif %}
-            <a href="https://www.instagram.com/myspeedpuzzling/"><i class="bi bi-instagram" aria-hidden="true"></i>Instagram</a>
-            <a href="https://github.com/MySpeedPuzzling/myspeedpuzzling.com"><i class="bi bi-github" aria-hidden="true"></i>GitHub</a>
-        </nav>
+        {{ include('_site_menu/_help_links.html.twig', site_menu) }}
 
         {# A slim sheet's player signs out on the "You" page #}
         {% if profile is not null and not slim %}
-            <a class="native-menu-logout" href="{{ path('logout') }}" data-testid="native-more-sign-out">
-                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>{{ 'my_profile.logout'|trans }}
+            <a class="native-menu-logout" href="{{ path('logout') }}" data-account-menu-item data-testid="native-more-sign-out">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>{{ 'my_profile.logout'|trans }}</span>
             </a>
         {% endif %}
 

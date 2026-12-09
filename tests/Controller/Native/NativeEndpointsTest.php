@@ -285,7 +285,9 @@ final class NativeEndpointsTest extends WebTestCase
         // A re-tap of the Me tab here follows that row (F9) - the only re-tap link of the page
         self::assertSame([$ownProfile], $crawler->filter('a[data-native-tab-retap]')->each(static fn ($link): null|string => $link->attr('href')));
         self::assertCount(1, $crawler->filter('[data-testid="native-you-sign-out"]'));
-        self::assertGreaterThan(5, $crawler->filter('[data-testid="native-you-account"] a')->count());
+        self::assertGreaterThan(5, $crawler->filter('[data-testid="native-you-puzzling"] a')->count());
+        // Four visible groups (Jan 2026-12-08): Your puzzling · Your puzzles · Your data · Account
+        self::assertSame(['Your puzzling', 'Your puzzles', 'Your data', 'Account'], $crawler->filter('.you-group > h2')->each(static fn ($h): string => trim($h->text())));
         // A tab root: the logo on the left of the top bar
         self::assertCount(1, $crawler->filter('[data-testid="native-nav-buttons"] [data-id="home"][data-style="logo"]'));
 
@@ -300,7 +302,7 @@ final class NativeEndpointsTest extends WebTestCase
     /**
      * The player card names the player once (Jan's F15): a named player gets "#CODE · Member" under the name, a player
      * without a name is shown as their #CODE (PlayerDisplayName) and the line below holds only the badges - none at all
-     * for a non-member. "Your account" stays as a heading for screen readers.
+     * for a non-member. Under it, the four groups with visible headings (phase 1b).
      */
     public function testTheYouPageNamesThePlayerOnce(): void
     {
@@ -311,7 +313,7 @@ final class NativeEndpointsTest extends WebTestCase
         $crawler = $browser->request('GET', '/native/en/you', server: $topBar);
         self::assertSame('Sarah Williams', trim($crawler->filter('.native-menu-me-name')->text()));
         self::assertSame(['#PLAYER4', 'Member'], $crawler->filter('.native-menu-me-meta > span')->each(static fn ($span): string => trim($span->text())));
-        self::assertSame('Your account', trim($crawler->filter('h2.visually-hidden')->text()));
+        self::assertSame('Your puzzling', trim($crawler->filter('.you-group > h2')->first()->text()));
 
         $browser->getContainer()->get(Connection::class)->executeStatement(
             'UPDATE player SET name = NULL WHERE id IN (:stripe, :regular)',

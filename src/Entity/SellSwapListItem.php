@@ -15,13 +15,16 @@ use Doctrine\ORM\Mapping\UniqueConstraint;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Events\PuzzleListedForSale;
 use SpeedPuzzling\Web\Value\ListingType;
 use SpeedPuzzling\Web\Value\PuzzleCondition;
 
 #[Entity]
 #[UniqueConstraint(columns: ['player_id', 'puzzle_id'])]
-class SellSwapListItem
+class SellSwapListItem implements EntityWithEvents
 {
+    use HasEvents;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -63,6 +66,10 @@ class SellSwapListItem
         #[Column(type: UuidType::NAME, nullable: true)]
         public null|UuidInterface $reservedForPlayerId = null,
     ) {
+        // Home's feed: a wishlist match or a Market card (docs/features/home-feed/phase-2-feed.md)
+        if ($this->publishedOnMarketplace) {
+            $this->recordThat(new PuzzleListedForSale($this->id));
+        }
     }
 
     public function changeListingType(ListingType $listingType): void
@@ -87,6 +94,10 @@ class SellSwapListItem
 
     public function changePublishedOnMarketplace(bool $publishedOnMarketplace): void
     {
+        if ($publishedOnMarketplace && $this->publishedOnMarketplace === false) {
+            $this->recordThat(new PuzzleListedForSale($this->id));
+        }
+
         $this->publishedOnMarketplace = $publishedOnMarketplace;
     }
 

@@ -13,6 +13,9 @@ use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
 use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
 use SpeedPuzzling\Web\Message\DeletePageSectionImages;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
+use SpeedPuzzling\Web\Message\BackfillFeedEvents;
+use SpeedPuzzling\Web\Message\RecordResultInFeed;
+use SpeedPuzzling\Web\Message\RefreshResultInFeed;
 use SpeedPuzzling\Web\Message\CheckOnlineFinishPhoto;
 use SpeedPuzzling\Web\Message\EnableSavingPaymentMethodOnSubscription;
 use SpeedPuzzling\Web\Message\CompensateXpForDeletedSolve;
@@ -183,6 +186,13 @@ return App::config([
                 PushFollowedPlayerTime::class => 'async',
                 DeliverPush::class => 'async',
                 SendPlayerContentDigest::class => 'content_digest_emails',
+                // Home's feed log (docs/features/home-feed/phase-2-feed.md "Write path"): queued by the sync
+                // PuzzleSolved / PuzzleSolvingTimeModified handlers - the facts are never worked out in the request that
+                // saved the result. The backfill's days go to `imports`, so 30 days of history never delay a sign-in
+                // e-mail on `async`
+                RecordResultInFeed::class => 'async',
+                RefreshResultInFeed::class => 'async',
+                BackfillFeedEvents::class => 'imports',
                 // Reading an uploaded spreadsheet into the import's tables: downloads and parses the file outside a
                 // transaction (HandledOutsideTransaction), writes through small messages of its own - not routed:
                 // handled at once, each in its transaction (docs/features/data-import/reading.md)

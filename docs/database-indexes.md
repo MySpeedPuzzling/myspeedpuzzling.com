@@ -56,6 +56,9 @@ to drop.
 | `custom_borrow_item_asker_open` | `borrow_request_item (asker_id, puzzle_id) WHERE status IN ('waiting', 'yes')` | the asker's open asks of the puzzles on their wishlist page (`GetBorrowRequests::openOfAsker()`, "Asked Anna · waiting" / "Anna: yes"); closed asks stay as history and never enter the index. Not measured (new table) | `Version20261026154954` |
 | `custom_time_proposal_pending_solo` | `UNIQUE competition_time_proposal (participant_round_id) WHERE status = 'pending'` | not a speed index - the backstop of one pending time proposal per solo round entry (competition toolkit P1, `docs/features/competitions-management/toolkit/B-qr-competitor-page.md` §5.2); `ProposeRoundTimeHandler` checks it under the event's participants lock and answers `already_proposed`, the index stops anything that goes around the lock. Not measured (new table) | `Version20261117044411` |
 | `custom_time_proposal_pending_team` | `UNIQUE competition_time_proposal (team_id) WHERE status = 'pending'` | the same for a pair/team entry | `Version20261117044411` |
+| `custom_feed_event_participants` | `feed_event USING GIN (participant_ids)` | Home's feed (docs/features/home-feed/phase-2-feed.md): the Following chip and "Hide %name% from my feed" - `participant_ids ?| ARRAY[...]` over the actor and the registered pair/team members, without a jsonb scan of the results. Not measured on production yet (new table; the plan checks it on a synthetic 150k-row log) | `Version20261209012738` |
+| `custom_feed_event_competition` | `feed_event (competition_id, occurred_at) WHERE competition_id IS NOT NULL` | the feed's Events chip: finishes at events and round results, newest first | `Version20261209012738` |
+| `custom_feed_event_big` | `feed_event (occurred_at) WHERE weight >= 2` | the feed's earlier-day highlights (records, PBs, milestones) | `Version20261209012738` |
 
 Trigram indexes only help patterns with at least 3 characters; 1–2 character searches still scan.
 

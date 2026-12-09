@@ -380,8 +380,8 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
   as an `env(...)` parameter - **no `.env` line**), bound as `$puzzled2026Announcement` →
   `Puzzled2026AnnouncementRule` (`src/Services/AnnouncementModals/`): eligible only when the switch is on **and**
   `PuzzledFeature::isVisibleTo()` lets the viewer in (the flag `PUZZLED_2026` above; an admin always). Independent of
-  the flag on purpose: the story can go live without the modal. It does not check whether the player has 2026
-  results - a player without any gets the modal too (the story then tells the community's year)
+  the flag on purpose: the story can go live without the modal. A player without a solve in 2026 has no story, so no
+  modal either (`PuzzledStoryAvailability::isStoryFor()`, since #696)
 - **Default:** off. While off nothing is claimed - no player uses up the impression
 - **Gated files:**
   - `src/Value/AnnouncementModal.php` - case `Puzzled2026` (`puzzled_2026`), before the free trial offer (the window is a

@@ -273,40 +273,30 @@ $hf-chips-bar-height: 68px;
     min-width: 0;
 }
 
-// The scroller's edges: a 28 px fade to the bar's white over the chip cut by the edge, on the right while more chips
-// wait there and on the left once the row is scrolled - a cut chip under a fade says "there is more"
+// The scroller's edges fade while there is more to scroll to - on the right while more chips wait there, on the left once
+// the row is scrolled. A mask on the scroller itself (not an overlay): it fades everything in the scroller's box, the
+// chips' borders and the room around them included - an overlay sized to the wrapper left their rounded tops and
+// bottoms crisp above and below it (Jan, 2026-12-09). The mask stays with the box while the chips scroll under it
+$hf-chips-fade: 28px;
+
 .hf-chips-fades {
-    position: relative;
     display: flex;
     flex: 1 1 auto;
     min-width: 0;
 
-    &::before,
-    &::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        z-index: 1;
-        width: 28px;
-        pointer-events: none;
-        opacity: 0;
-        transition: opacity .15s;
+    &.can-right .hf-chips-scroll {
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - #{$hf-chips-fade}), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - #{$hf-chips-fade}), transparent);
     }
 
-    &::before {
-        left: 0;
-        background: linear-gradient(to right, $white, rgba($white, 0));
+    &.can-left .hf-chips-scroll {
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 $hf-chips-fade);
+        mask-image: linear-gradient(to right, transparent, #000 $hf-chips-fade);
     }
 
-    &::after {
-        right: 0;
-        background: linear-gradient(to left, $white, rgba($white, 0));
-    }
-
-    &.can-left::before,
-    &.can-right::after {
-        opacity: 1;
+    &.can-left.can-right .hf-chips-scroll {
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 $hf-chips-fade, #000 calc(100% - #{$hf-chips-fade}), transparent);
+        mask-image: linear-gradient(to right, transparent, #000 $hf-chips-fade, #000 calc(100% - #{$hf-chips-fade}), transparent);
     }
 }
 

@@ -306,6 +306,8 @@ $hf-card-radius: .875rem;
     z-index: 1015;
     height: 0;
     display: flex;
+    // The button keeps its own height (a 0-height row would stretch it to nothing)
+    align-items: flex-start;
     justify-content: center;
 }
 

@@ -23,6 +23,8 @@ readonly final class PuzzledCardFacts
      * @param list<null|string> $covers storage paths of the puzzles' pictures in card order; null = a puzzle without a
      *        picture to show (none, or still secret) - drawn as a colour tile
      * @param list<string> $colours `#rrggbb` of the year's colour chips, for the tiles (empty: the brand palette)
+     * @param null|RecapPersonalityReason $personalityReason why the personality: the owner's own count of the habit
+     *        that won (full tier only; null = no count above 0, the card says the personality's line instead)
      */
     public function __construct(
         public string $playerId,
@@ -40,6 +42,7 @@ readonly final class PuzzledCardFacts
         public null|int $communityPuzzlers,
         public null|int $communitySolves,
         public null|int $communityPieces,
+        public null|RecapPersonalityReason $personalityReason = null,
     ) {
     }
 
@@ -69,6 +72,7 @@ readonly final class PuzzledCardFacts
             communityPuzzlers: $recap->community?->puzzlers,
             communitySolves: $recap->community?->solves,
             communityPieces: $recap->community?->pieces,
+            personalityReason: $recap->tier === PuzzledTier::Full && $recap->personality !== null ? $recap->personalityReason : null,
         );
     }
 

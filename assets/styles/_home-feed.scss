@@ -19,9 +19,11 @@ $hf-card-radius: .875rem;
     overflow-x: clip;
 }
 
+// The Puzzled card's wrapper: its blobs are clipped by the card itself (overflow: hidden) and Home's `.hf-page` clips
+// sideways. No `contain: paint` here - it cut the card's shadow at the wrapper's edge (the hard white band under the
+// card on Jan's iPhone); `isolation` keeps its animated layers to themselves
 .hf-entry-contained {
-    contain: paint;
-    border-radius: $border-radius-lg;
+    isolation: isolate;
 }
 
 .hf-layout {
@@ -199,27 +201,65 @@ $hf-card-radius: .875rem;
 // changes at 768 px)
 $hf-chips-bar-height: 68px;
 
+
+// At rest the bar sits in its slot in the flow (the cards above it - the Puzzled card, Getting started - are never under
+// it); `is-stuck` (home_feed_controller.js, an IntersectionObserver like the compact bar's) fixes it under the header
+// once the slot reaches the header. Fixed, its chips line up with the feed column (the same left edge as in the slot)
 @include media-breakpoint-down(lg) {
     .hf-layout-web .hf-chips-slot {
+        position: relative;
         height: $hf-chips-bar-height;
     }
 
     .hf-layout-web .hf-chips-bar {
+        position: static;
+        display: flex;
+        align-items: center;
+        height: $hf-chips-bar-height;
+        padding: 1px 1rem 0;
+    }
+
+    .hf-layout-web .hf-chips-slot.is-stuck .hf-chips-bar {
         position: fixed;
         top: calc(var(--header-height, 97px) - 1px);
         right: 0;
         left: 0;
-        display: flex;
-        align-items: center;
-        height: $hf-chips-bar-height;
         margin: 0;
-        padding: 1px 1rem 0;
+        padding-inline: 1rem;
+
+        @include media-breakpoint-up(sm) {
+            padding-inline: calc((100% - 508px) / 2);
+        }
+
+        @include media-breakpoint-up(md) {
+            padding-inline: calc((100% - 640px) / 2);
+        }
     }
 
-    // "↑ N new" floats under the fixed bar
+    // "↑ N new" floats under the bar
     .hf-layout-web .hf-pill-region {
         top: calc(var(--header-height, 97px) + #{$hf-chips-bar-height});
     }
+}
+
+// The apps (and the web from 992 px, where the row is hidden): no slot box - the sticky bar's room to stick is the whole
+// feed, not a wrapper of its own height (a sticky box cannot leave its parent: inside the slot it scrolled away with it)
+.hf-layout-app .hf-chips-slot {
+    display: contents;
+
+    .hf-chips-sentinel {
+        display: none;
+    }
+}
+
+// The slot's top edge: the line the observer watches
+.hf-chips-sentinel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
 }
 
 .hf-layout-app .hf-list {
@@ -231,6 +271,43 @@ $hf-chips-bar-height: 68px;
     align-items: center;
     gap: .5rem;
     min-width: 0;
+}
+
+// The scroller's edges: a 28 px fade to the bar's white over the chip cut by the edge, on the right while more chips
+// wait there and on the left once the row is scrolled - a cut chip under a fade says "there is more"
+.hf-chips-fades {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        z-index: 1;
+        width: 28px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity .15s;
+    }
+
+    &::before {
+        left: 0;
+        background: linear-gradient(to right, $white, rgba($white, 0));
+    }
+
+    &::after {
+        right: 0;
+        background: linear-gradient(to left, $white, rgba($white, 0));
+    }
+
+    &.can-left::before,
+    &.can-right::after {
+        opacity: 1;
+    }
 }
 
 // Sideways only (Jan's iPhone: the pills could be dragged up, down and diagonally): the row's box holds the chips' 44/48

@@ -71,7 +71,7 @@
             {% endif %}
 
             {% if logged_user.profile is not null and puzzled_visible() %}
-                {# Its animated blobs reach past the card; `contain: paint` keeps them inside it on every engine #}
+                {# In the flow above the chips slot: the phone-web bar is fixed only once the slot reaches the header #}
                 <div class="mt-3 hf-entry-contained">{{ include('puzzled/_entry_card.html.twig', {placement: 'hub'}) }}</div>
             {% endif %}
 
@@ -88,9 +88,11 @@
                  data-relative-time-locale-value="{{ app.request.locale }}"
                  data-relative-time-server-now-value="{{ now()|date('U') }}"
             >
-                {# The slot keeps the bar's room in the flow: on phone web the bar itself is fixed under the header (the
-                   puzzle page's compact bar approach) #}
+                {# The slot keeps the bar's room in the flow. On phone web the bar sits in it at rest and is fixed under the
+                   header once the slot reaches it (`is-stuck`, home_feed_controller.js - the puzzle page's compact bar
+                   approach), so the cards above it are never under the bar #}
                 <div class="hf-chips-slot">
+                    <span class="hf-chips-sentinel" aria-hidden="true"></span>
                     <div class="hf-chips-bar">
                         {{ include('home_feed/_chips.html.twig', {vertical: false}) }}
                     </div>

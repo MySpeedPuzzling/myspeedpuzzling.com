@@ -26,7 +26,7 @@ const TOAST_MS = 10000;
 const NEW_HIGHLIGHT_MS = 1600;
 
 export default class extends Controller {
-    static targets = ['list', 'next', 'pill', 'pillText', 'nothingNew'];
+    static targets = ['list', 'next', 'pill', 'pillText', 'nothingNew', 'chipsFades'];
 
     static values = {
         pageUrl: String,
@@ -91,9 +91,15 @@ export default class extends Controller {
         document.addEventListener('msp:shown-again', this.onRefreshed);
 
         this.timer = window.setInterval(() => this.poll(), POLL_MS);
+
+        this.watchChipsSlot();
+        this.watchChipsEdges();
     }
 
     disconnect() {
+        this.slotObserver?.disconnect();
+        window.removeEventListener('resize', this.onSlotResize);
+        this.chipsResize?.disconnect();
         this.sendSeen();
         window.clearTimeout(this.seenTimer);
         this.observer.disconnect();
@@ -314,6 +320,57 @@ export default class extends Controller {
                 list.classList.remove('is-dimmed');
                 list.setAttribute('aria-busy', 'false');
             }
+        }
+    }
+
+    // --- The phone web's chips bar (the puzzle page's compact bar, compact_bar_controller.js) -------------------------
+
+    // In the page's flow at rest - the cards above it (the Puzzled card, Getting started) stay visible - and fixed under
+    // the header once its slot reaches the header; the slot keeps the room, so nothing moves at the switch. The bar
+    // only changes `position`, by a class: no script sets its top or a transform while scrolling (Jan, 2026-12-09)
+    watchChipsSlot() {
+        const slot = this.element.querySelector('.hf-chips-slot');
+
+        if (!this.webValue || slot === null || typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+
+        const observe = () => {
+            this.slotObserver?.disconnect();
+            const header = this.headerHeight();
+            this.slotObserver = new IntersectionObserver(([entry]) => {
+                slot.classList.toggle('is-stuck', entry.isIntersecting === false && entry.boundingClientRect.top < header + 1);
+            }, { rootMargin: `-${header}px 0px 0px 0px`, threshold: [1] });
+            this.slotObserver.observe(slot.querySelector('.hf-chips-sentinel') ?? slot);
+        };
+
+        observe();
+        // The header changes height (menu, fonts, rotation) - the line the slot crosses moves with it
+        this.onSlotResize = () => observe();
+        window.addEventListener('resize', this.onSlotResize, { passive: true });
+    }
+
+    // The row's fades: on the right while more chips wait there, on the left once it is scrolled - a passive scroll
+    // listener only toggles two classes (no layout change)
+    watchChipsEdges() {
+        if (!this.hasChipsFadesTarget) {
+            return;
+        }
+
+        const fades = this.chipsFadesTarget;
+        const row = fades.querySelector('.hf-chips-scroll');
+        const update = () => {
+            const max = row.scrollWidth - row.clientWidth;
+            fades.classList.toggle('can-left', row.scrollLeft > 2);
+            fades.classList.toggle('can-right', max - row.scrollLeft > 2);
+        };
+
+        update();
+        row.addEventListener('scroll', update, { passive: true });
+
+        if (typeof ResizeObserver !== 'undefined') {
+            this.chipsResize = new ResizeObserver(update);
+            this.chipsResize.observe(row);
         }
     }
 

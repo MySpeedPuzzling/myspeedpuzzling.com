@@ -1375,6 +1375,20 @@ fresh data showed at once; the feed had "too much whitespace everywhere".
   1200w with `sizes` (a full-width photo on a 3x phone needs ~1080 px; the 400 px preset alone was blurry). No new
   preset. 40/48 px thumbnails stay `puzzle_small` (≤ 144 device px).
 
+**Follow-ups 2026-12-09, round 5 (the Puzzled card under the chips bar).**
+- **Cause:** 78d489f00 fixed the phone-web chips bar under the header from the first paint, while its slot sits below the
+  entry cards (the Puzzled card, Getting started). At rest the fixed bar covered the card above its slot (43 px of it at
+  390 px) and the slot's reserved 68 px stood empty under the card (the first card 133 px below the bar). In the apps the
+  new slot wrapper was the sticky bar's parent, so the bar scrolled away with it.
+- **Fix:** the puzzle page's compact-bar approach in full - the bar sits in its slot in the flow at rest and only turns
+  `position: fixed` (`is-stuck`, an IntersectionObserver in `home_feed_controller.js`, the compact bar's rule) once the
+  slot reaches the header; the slot keeps its room, so nothing moves at the switch, and the fixed bar keeps the feed
+  column's left edge. The apps' slot is `display: contents` (the bar sticks over the whole feed again). The Puzzled
+  wrapper lost `contain: paint` (it cut the card's shadow into a hard white band). Measured: card under the bar 43 → 0
+  px, bar to the first card 133 → 4 px, bar top − header bottom −1 px in every stuck frame, nothing paints over it.
+- **Chip row fades:** a 28 px fade to white on the right while more chips wait there and on the left once scrolled
+  (`can-left` / `can-right`, a passive scroll listener); the chip cut by the edge sits under the fade - no auto-scroll.
+
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes
   with the system cards);

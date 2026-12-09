@@ -13,6 +13,9 @@
     {chip: 'events', icon: 'bi-calendar-event'},
 ] %}
 <div class="hf-chips{{ vertical ? ' hf-chips-vertical' : '' }}{{ is_android() ? ' hf-chips-android' : '' }}">
+    {# The row's edges fade while there is more to scroll to (`can-left` / `can-right`, home_feed_controller.js): the
+       chips beyond the edge are not obvious otherwise (Jan, 2026-12-09) #}
+    {% if not vertical %}<div class="hf-chips-fades" data-home-feed-target="chipsFades">{% endif %}
     <div class="hf-chips-scroll" role="tablist" aria-label="{{ 'home_feed.chips.label'|trans }}"{% if vertical %} aria-orientation="vertical"{% endif %}>
         {% for item in chips %}
             {% set selected = feed_chip.value == item.chip %}
@@ -30,6 +33,7 @@
             </a>
         {% endfor %}
     </div>
+    {% if not vertical %}</div>{% endif %}
 
     {# ⚙ Customize feed: hidden for guests (D14). Apps: a native modal (path configuration); web: the site modal #}
     {% if logged_user.profile is not null %}

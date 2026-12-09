@@ -67,9 +67,49 @@ final class NotifyFasterThanYouHandlerTest extends KernelTestCase
             ['p' => PlayerFixture::PLAYER_REGULAR],
         ));
 
-        // A redelivery, or a second finish on the same puzzle within a day: one per puzzle per 24 hours
+        // A redelivery: nothing new
         $this->notify($finish, $puzzle);
         self::assertSame(1, $this->fasterRows(PlayerFixture::PLAYER_REGULAR));
+    }
+
+    public function testASecondFinisherOnTheSamePuzzleWithinADayNotifiesNobodyTwice(): void
+    {
+        [$puzzle] = $this->puzzles(1);
+        $this->best(PlayerFixture::PLAYER_REGULAR, $puzzle, 3000);
+        $this->notify($this->finish($puzzle), $puzzle);
+        self::assertSame(1, $this->fasterRows(PlayerFixture::PLAYER_REGULAR));
+
+        // Another player, faster still: PLAYER_REGULAR is overtaken again by the rule alone...
+        $second = self::insertFeedTime(self::getContainer(), PlayerFixture::PLAYER_ADMIN, $puzzle, 2400, 20);
+        self::backfillHomeFeed(self::getContainer());
+        $receivers = array_map(static fn (OvertakenPlayer $p): string => $p->playerId, self::getContainer()->get(GetOvertakenPlayers::class)->receiversOf($second));
+        self::assertContains(PlayerFixture::PLAYER_REGULAR, $receivers, 'The second finish does not overtake the receiver - no test.');
+
+        // ...but at most one per puzzle per 24 hours
+        $this->handle(new NotifyFasterThanYou($second, 2400, $puzzle));
+        self::assertSame(1, $this->fasterRows(PlayerFixture::PLAYER_REGULAR));
+    }
+
+    public function testAtTheLimitAFollowerOfTheFinisherComesBeforeANearerBest(): void
+    {
+        [$puzzle] = $this->puzzles(1);
+        // The nearer best, not following the finisher
+        $this->best(PlayerFixture::PLAYER_REGULAR, $puzzle, 2600);
+        // A slower best, following the finisher
+        $this->best(PlayerFixture::PLAYER_WITH_STRIPE, $puzzle, 3200);
+        $this->database()->executeStatement(
+            'UPDATE player SET favorite_players = :favorites WHERE id = :id',
+            ['favorites' => json_encode([self::FINISHER], JSON_THROW_ON_ERROR), 'id' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+        $finish = $this->finish($puzzle);
+
+        $all = self::getContainer()->get(GetOvertakenPlayers::class)->byFinish($finish, 10, true);
+        self::assertCount(2, $all, 'Both are not receivers - no test.');
+
+        $one = self::getContainer()->get(GetOvertakenPlayers::class)->byFinish($finish, 1, true);
+        self::assertCount(1, $one);
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $one[0]->playerId);
+        self::assertTrue($one[0]->followsFinisher);
     }
 
     /**

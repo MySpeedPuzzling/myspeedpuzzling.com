@@ -47,12 +47,28 @@ class ResultReaction
         #[Immutable]
         public ReactionKind $kind,
         #[Column(type: Types::DATETIME_IMMUTABLE)]
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public DateTimeImmutable $createdAt,
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public null|Puzzle $puzzle = null,
     ) {
+    }
+
+    /**
+     * A `want` left behind when the result was moved to another puzzle counts for nobody (counts compare it with the
+     * result's current puzzle), yet it holds the (result, player, kind) slot: wanting the result's puzzle now re-points
+     * it at that puzzle as a new want - a delete + insert would hit the unique constraint (Doctrine inserts first).
+     */
+    public function wantedAgain(Puzzle $puzzle, DateTimeImmutable $at): void
+    {
+        $this->puzzle = $puzzle;
+        $this->createdAt = $at;
+    }
+
+    public function wantsPuzzle(string $puzzleId): bool
+    {
+        return $this->puzzle !== null && $this->puzzle->id->toString() === strtolower($puzzleId);
     }
 }

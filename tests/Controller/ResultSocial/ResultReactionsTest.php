@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\ResultSocial;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
@@ -355,6 +356,58 @@ final class ResultReactionsTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
         $this->browser->request('GET', '/en/result/' . self::TIME . '/share');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * The bell row stays, but it is left out of the list AND the badge once every reaction was withdrawn - a later
+     * reaction reuses it (one row per receiver and result, ever)
+     */
+    public function testTheBellRowIsLeftOutOnceEveryReactionWasWithdrawn(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->react(self::TIME, 'applause', true);
+
+        TestingLogin::asPlayer($this->browser, self::OWNER);
+        $this->browser->request('GET', '/en/notifications');
+        self::assertStringContainsString('data-notification-kind="reactions"', (string) $this->browser->getResponse()->getContent(), 'No reactions row - no test.');
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE notification SET read_at = NULL WHERE player_id = :owner AND type = 'ResultReactions'", ['owner' => self::OWNER]);
+        $badge = $this->unreadBadge();
+        self::assertGreaterThanOrEqual(1, $badge);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->react(self::TIME, 'applause', false);
+
+        TestingLogin::asPlayer($this->browser, self::OWNER);
+        self::assertSame($badge - 1, $this->unreadBadge(), 'The badge still counts the row the list leaves out.');
+        $this->browser->request('GET', '/en/notifications');
+        self::assertStringNotContainsString('data-notification-kind="reactions"', (string) $this->browser->getResponse()->getContent());
+        self::assertSame(1, $this->notifications(self::OWNER, 'ResultReactions'));
+    }
+
+    /**
+     * A pair/team result: no applause from its own members, and every registered member is told about somebody else's
+     */
+    public function testPairMembersNeverApplaudTheirOwnResultAndAllAreNotified(): void
+    {
+        $pairTime = PuzzleSolvingTimeFixture::TIME_12;
+        self::getContainer()->get('limiter.reaction_notify_per_reactor')->create(strtolower(PlayerFixture::PLAYER_ADMIN) . '|' . $pairTime)->reset();
+
+        // PLAYER_PRIVATE is the member who did not track it
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
+        $this->react($pairTime, 'applause', true);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(0, $this->reactions($pairTime, 'applause'));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->react($pairTime, 'applause', true);
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->notifications(PlayerFixture::PLAYER_REGULAR, 'ResultReactions'));
+        self::assertSame(1, $this->notifications(PlayerFixture::PLAYER_PRIVATE, 'ResultReactions'));
+    }
+
+    private function unreadBadge(): int
+    {
+        return self::getContainer()->get(GetNotifications::class)->countUnreadForPlayer(self::OWNER);
     }
 
     private function react(string $timeId, string $kind, bool $on): void

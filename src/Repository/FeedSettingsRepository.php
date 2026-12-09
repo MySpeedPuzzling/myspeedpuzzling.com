@@ -18,12 +18,6 @@ readonly final class FeedSettingsRepository
     }
 
     /**
-     * The player's row, created on the first change. Two first writes can come at once (the seen beacon on leaving Home
-     * and a Customize autosave or a card action): a persisted new entity would make both INSERT the same primary key
-     * and one answer 500. So the first one creates the row with ON CONFLICT DO NOTHING - the other waits for it and
-     * does nothing - and both load it. Native SQL because Doctrine has no upsert; it runs once per player.
-     */
-    /**
      * The player's row if they ever changed something - null = every default. Never creates one (the notification
      * writers only read).
      */
@@ -32,6 +26,12 @@ readonly final class FeedSettingsRepository
         return $this->entityManager->find(FeedSettings::class, $playerId);
     }
 
+    /**
+     * The player's row, created on the first change. Two first writes can come at once (the seen beacon on leaving Home
+     * and a Customize autosave or a card action): a persisted new entity would make both INSERT the same primary key
+     * and one answer 500. So the first one creates the row with ON CONFLICT DO NOTHING - the other waits for it and
+     * does nothing - and both load it. Native SQL because Doctrine has no upsert; it runs once per player.
+     */
     public function forPlayer(Player $player): FeedSettings
     {
         $settings = $this->entityManager->find(FeedSettings::class, $player->id);

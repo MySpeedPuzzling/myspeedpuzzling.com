@@ -110,7 +110,17 @@ readonly final class SetResultReactionHandler
             removeOnCollectionAdd: $message->removeOnCollectionAdd ?? true,
         ));
 
-        if ($message->withWantReaction === false || $existing !== null) {
+        if ($message->withWantReaction === false) {
+            return;
+        }
+
+        if ($existing !== null) {
+            // A want of the puzzle the result showed before it was moved: it counts for nobody - make it this puzzle's
+            if ($existing->wantsPuzzle($result->puzzleId) === false) {
+                $existing->wantedAgain($puzzle, $this->clock->now());
+                $this->reactionNotifications->reacted($result, $message->playerId);
+            }
+
             return;
         }
 

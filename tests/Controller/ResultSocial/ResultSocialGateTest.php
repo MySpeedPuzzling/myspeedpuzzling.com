@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\ResultSocial;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Query\GetNotifications;
 use SpeedPuzzling\Web\Services\ResultSocial\ResultStorySignature;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Routing\RouterInterface;
@@ -178,5 +182,62 @@ final class ResultSocialGateTest extends WebTestCase
 
         $browser->request('GET', '/en/result/' . self::OTHERS_TIME . '/story/ffffffffffffffffffffffffffffffff.jpg');
         self::assertResponseStatusCodeSame(404, 'a signature the server did not issue');
+    }
+
+    /**
+     * The kill switch (docs/features/feature_flags.md FEED_REACTIONS): switched off, the reactions bell rows already
+     * written leave a non-admin's list AND badge at once - an admin keeps them
+     */
+    public function testKillSwitchEmptiesTheBellRowsOfNonAdminsListAndBadgeAlike(): void
+    {
+        $owner = PlayerFixture::PLAYER_WITH_FAVORITES;
+
+        foreach ([true, false] as $flag) {
+            $this->overrideFeatureFlagEnv('FEED_REACTIONS', $flag);
+            self::ensureKernelShutdown();
+            $browser = self::createClient();
+            $connection = self::getContainer()->get(Connection::class);
+            $connection->executeStatement('DELETE FROM notification WHERE player_id IN (:owner, :admin)', ['owner' => $owner, 'admin' => PlayerFixture::PLAYER_ADMIN]);
+            $connection->executeStatement(
+                'INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at) VALUES (:id, :time, :player, \'applause\', ' . TestClock::SQL_NOW . ')
+                ON CONFLICT DO NOTHING',
+                ['id' => Uuid::uuid7()->toString(), 'time' => self::OTHERS_TIME, 'player' => PlayerFixture::PLAYER_REGULAR],
+            );
+
+            foreach ([$owner, PlayerFixture::PLAYER_ADMIN] as $reader) {
+                $connection->executeStatement(
+                    "INSERT INTO notification (id, type, notified_at, player_id, target_solving_time_id) VALUES (:id, 'ResultReactions', " . TestClock::SQL_NOW . ', :player, :time)',
+                    ['id' => Uuid::uuid7()->toString(), 'player' => $reader, 'time' => self::OTHERS_TIME],
+                );
+            }
+
+            foreach ([$owner => $flag, PlayerFixture::PLAYER_ADMIN => true] as $reader => $shown) {
+                // The badge first: opening the list marks it read
+                self::assertSame($shown ? 1 : 0, self::getContainer()->get(GetNotifications::class)->countUnreadForPlayer($reader), ($flag ? 'flag on' : 'flag off') . ': badge of ' . $reader);
+                TestingLogin::asPlayer($browser, $reader);
+                $browser->request('GET', '/en/notifications');
+                self::assertResponseIsSuccessful();
+                $listed = str_contains((string) $browser->getResponse()->getContent(), 'data-notification-kind="reactions"');
+                self::assertSame($shown, $listed, ($flag ? 'flag on' : 'flag off') . ': list of ' . $reader);
+            }
+        }
+    }
+
+    /**
+     * Edit profile's "In MySpeedPuzzling" switches exist only while reactions are visible to the player
+     */
+    public function testEditProfileSwitchesFollowTheFlag(): void
+    {
+        foreach ([false, true] as $flag) {
+            $this->overrideFeatureFlagEnv('FEED_REACTIONS', $flag);
+            self::ensureKernelShutdown();
+            $browser = self::createClient();
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+            $crawler = $browser->request('GET', '/en/edit-profile');
+
+            self::assertResponseIsSuccessful();
+            self::assertCount($flag ? 1 : 0, $crawler->filter('#in-app-notifications'), $flag ? 'flag on' : 'flag off');
+        }
     }
 }

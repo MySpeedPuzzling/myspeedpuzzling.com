@@ -30,12 +30,15 @@ readonly final class GetNotifications
     /**
      * The bell on every page, counted up to BADGE_CAP only: 1,028 players hold more than 100 unread notifications and
      * one 18k - counting them all took up to 31 ms on every page they open, the first 100 take 0.08 ms (production,
-     * 2026-10-26). custom_notification_unread (player_id WHERE read_at IS NULL) answers it with an index-only scan -
-     * `SELECT 1`, not the id: the id is not in that index.
+     * 2026-10-26). custom_notification_unread (player_id WHERE read_at IS NULL) finds the rows - `SELECT 1`, not the id.
+     * Since phase 3 of the home feed the count reads each unread row's `type` too (socialRowsShown(): the badge leaves
+     * out what the list leaves out), so it is no longer index-only: at most BADGE_CAP heap reads, not measured on
+     * production yet (docs/TODO.md).
      */
     public function countUnreadForPlayer(string $playerId): int
     {
         $notHidden = $this->notHidden();
+        $socialShown = $this->socialRowsShown();
         $cap = self::BADGE_CAP;
 
         $query = <<<SQL
@@ -45,6 +48,7 @@ SELECT COUNT(*) FROM (
     WHERE player_id = :playerId
         AND read_at IS NULL
         {$notHidden}
+        {$socialShown}
     LIMIT {$cap}
 ) unread
 SQL;
@@ -62,6 +66,7 @@ SQL;
     public function getOldestUnreadNotifiedAtForPlayer(string $playerId): null|\DateTimeImmutable
     {
         $notHidden = $this->notHidden();
+        $socialShown = $this->socialRowsShown();
 
         $query = <<<SQL
 SELECT MIN(notified_at)
@@ -69,6 +74,7 @@ FROM notification
 WHERE player_id = :playerId
     AND read_at IS NULL
     {$notHidden}
+    {$socialShown}
 SQL;
 
         $result = $this->database
@@ -119,6 +125,7 @@ SQL;
         $reactorIsPrivate = $this->privateProfileAccess->sqlIsPrivate('np');
 
         $notHidden = $this->notHidden();
+        $socialShown = $this->socialRowsShown();
         $onlyOne = $notificationId !== null ? 'AND notification.id = :notificationId' : '';
 
         // The page is picked from the reader's notifications alone, then only its rows are joined: a branch never reads
@@ -131,11 +138,7 @@ WITH page AS MATERIALIZED (
     WHERE notification.player_id = :playerId
         {$onlyOne}
         {$notHidden}
-        -- Reactions and "faster than you" only while FEED_REACTIONS is on for the reader (ReactionsFeature::isOnFor():
-        -- the flag, or the reader is an admin) - the kill switch empties them from the list at once
-        AND (notification.type NOT IN ('ResultReactions', 'FasterThanYou') OR CAST(:reactionsOn AS BOOLEAN) OR EXISTS (
-            SELECT 1 FROM player reader WHERE reader.id = notification.player_id AND reader.is_admin
-        ))
+        {$socialShown}
     ORDER BY notification.notified_at DESC, notification.id DESC
     LIMIT :limit
     OFFSET :offset
@@ -315,30 +318,6 @@ SELECT * FROM (
     ) named ON true
     WHERE notification.target_solving_time_id IS NOT NULL
         {$solvingTimeNotHidden}
-        -- ResultReactions: left out once every reaction was withdrawn
-        AND (notification.type <> 'ResultReactions' OR EXISTS (
-            SELECT 1 FROM result_reaction rr
-            WHERE rr.solving_time_id = puzzle_solving_time.id
-                AND (rr.kind = 'applause' OR (rr.kind = 'want' AND rr.puzzle_id = puzzle_solving_time.puzzle_id))
-        ))
-        -- FasterThanYou: shown only while it is still true - the finisher public by their own setting, the time not
-        -- needing verification and still faster than the reader's best among the times logged before the finish
-        AND (notification.type <> 'FasterThanYou' OR (
-            player.is_private = false
-            AND puzzle_solving_time.suspicious = false
-            AND puzzle_solving_time.seconds_to_solve IS NOT NULL
-            AND puzzle_solving_time.seconds_to_solve < (
-                SELECT MIN(before.seconds_to_solve)
-                FROM puzzle_solving_time before
-                WHERE before.player_id = notification.player_id
-                    AND before.puzzle_id = puzzle_solving_time.puzzle_id
-                    AND before.puzzling_type = 'solo'
-                    AND before.seconds_to_solve IS NOT NULL
-                    AND before.suspicious = false
-                    AND before.pieces_placed IS NULL
-                    AND before.tracked_at < puzzle_solving_time.tracked_at
-            )
-        ))
     GROUP BY notification.id, notification.player_id, notification.notified_at, notification.read_at, notification.type, notification.actor_player_id, puzzle_solving_time.id, puzzle.id, manufacturer.id, player.id, named.id, named.name, named.code, named.avatar
 
     UNION ALL
@@ -2468,7 +2447,6 @@ SQL;
             'limit' => $limit,
             'offset' => $offset,
             'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            'reactionsOn' => $this->reactionsFeature->isOn() ? 'true' : 'false',
         ];
 
         if ($notificationId !== null) {
@@ -2482,6 +2460,59 @@ SQL;
         return array_map(static function (array $row): PlayerNotification {
             return PlayerNotification::fromDatabaseRow($row);
         }, $data);
+    }
+
+    /**
+     * Which ResultReactions and FasterThanYou rows exist for the reader right now - the page, the badge and the
+     * dropdown pick with the same rule, so the bell never counts a row the list leaves out and "Show more" never loses
+     * a page to a row dropped after the LIMIT (docs/features/home-feed/phase-3-reactions-share.md "The bell rows"):
+     * - FEED_REACTIONS on for the reader (ReactionsFeature::isOnFor(): the flag, or the reader is an admin) - the kill
+     *   switch empties them from the list and the badge at once;
+     * - ResultReactions: some reaction is still there (👏, or a ♡ on the result's current puzzle) - left out once
+     *   every reaction was withdrawn; the row itself stays, a later reaction reuses it (one row per result, ever);
+     * - FasterThanYou: still true - the finisher public by their OWN setting and not opted out of rankings (the feed
+     *   card's rule, GetBeatYourTime), the time not needing verification and still faster than the reader's best among
+     *   the times logged before the finish.
+     * Other types skip the subqueries.
+     */
+    private function socialRowsShown(): string
+    {
+        $flagOn = $this->reactionsFeature->isOn() ? 'TRUE' : 'FALSE';
+        $finisherPublic = PrivateProfileAccess::sqlPublicByOwnSetting('finisher');
+
+        return <<<SQL
+ AND (notification.type NOT IN ('ResultReactions', 'FasterThanYou') OR (
+        ({$flagOn} OR EXISTS (SELECT 1 FROM player reader WHERE reader.id = notification.player_id AND reader.is_admin))
+        AND (notification.type <> 'ResultReactions' OR EXISTS (
+            SELECT 1
+            FROM puzzle_solving_time rpst
+                INNER JOIN result_reaction rr ON rr.solving_time_id = rpst.id
+            WHERE rpst.id = notification.target_solving_time_id
+                AND (rr.kind = 'applause' OR (rr.kind = 'want' AND rr.puzzle_id = rpst.puzzle_id))
+        ))
+        AND (notification.type <> 'FasterThanYou' OR EXISTS (
+            SELECT 1
+            FROM puzzle_solving_time fpst
+                INNER JOIN player finisher ON finisher.id = COALESCE(notification.actor_player_id, fpst.player_id)
+            WHERE fpst.id = notification.target_solving_time_id
+                AND {$finisherPublic}
+                AND finisher.ranking_opted_out = false
+                AND fpst.suspicious = false
+                AND fpst.seconds_to_solve IS NOT NULL
+                AND fpst.seconds_to_solve < (
+                    SELECT MIN(before.seconds_to_solve)
+                    FROM puzzle_solving_time before
+                    WHERE before.player_id = notification.player_id
+                        AND before.puzzle_id = fpst.puzzle_id
+                        AND before.puzzling_type = 'solo'
+                        AND before.seconds_to_solve IS NOT NULL
+                        AND before.suspicious = false
+                        AND before.pieces_placed IS NULL
+                        AND before.tracked_at < fpst.tracked_at
+                )
+        ))
+    ))
+SQL;
     }
 
     /**

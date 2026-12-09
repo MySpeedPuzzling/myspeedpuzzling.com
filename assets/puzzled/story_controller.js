@@ -270,6 +270,11 @@ export default class extends Controller {
 
         const onControl = event.target instanceof Element && event.target.closest('button, a, input, textarea, select');
 
+        // A radio group (the share step's card styles) moves its choice with the arrow keys - not the story
+        if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && event.target instanceof Element && event.target.closest('input[type=radio], [role=radiogroup]')) {
+            return;
+        }
+
         if (event.key === 'ArrowRight') {
             event.preventDefault();
             this.next();

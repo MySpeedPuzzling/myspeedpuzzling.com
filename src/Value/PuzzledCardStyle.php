@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Value;
 /**
  * The four looks a player picks for their "Puzzled" share card on the share step (PuzzledCardRenderer draws them in
  * one layout): Light ("Aurora on white"), Dark ("Navy glow"), Colour ("Coral to rose") and Covers ("From my puzzles":
- * the card's own covers blurred into the background - the default; a card without a single cover picture is drawn as
+ * a soft colour mesh of the card's own covers' colours (PuzzledCardBackdrop) - the default; a card without a single cover picture is drawn as
  * Light, and the share step does not offer it).
  */
 enum PuzzledCardStyle: string

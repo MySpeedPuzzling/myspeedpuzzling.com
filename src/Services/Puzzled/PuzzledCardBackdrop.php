@@ -286,7 +286,11 @@ final class PuzzledCardBackdrop
 
             return $low;
         };
-        $luminance = static fn (float $l): float => self::relativeLuminance(self::linearFromOklab([$l, $fitChroma($l) * $cos, $fitChroma($l) * $sin]));
+        $luminance = static function (float $l) use ($fitChroma, $cos, $sin): float {
+            $c = $fitChroma($l);
+
+            return self::relativeLuminance(self::linearFromOklab([$l, $c * $cos, $c * $sin]));
+        };
 
         if ($luminance($lightness) > self::MESH_MAX_LUMINANCE) {
             [$low, $high] = [0.2, $lightness];

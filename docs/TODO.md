@@ -15,8 +15,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] First real reports from 1338 / the TestFlight build: Android frames deobfuscated (R8 mapping uploaded), iOS frames
   symbolicated (dSYMs uploaded by the TestFlight 1302 run), release + environment right, `user` = installation id only, `user.geo` null
 - [ ] Not verified yet: Android ANR end to end, iOS watchdog / out-of-memory terminations (need real devices)
-- [ ] iOS: App Store Connect warns "Upload Symbols Failed … no dSYM for Sentry.framework" (TestFlight 1302): our app's
-  and widget's dSYMs reach Sentry, the SDK's own frames may stay unsymbolicated - link Sentry statically or add its dSYM
+- [x] iOS: App Store Connect warned "Upload Symbols Failed … no dSYM for Sentry.framework" (TestFlight 1302) - fixed
+  by the `Sentry-Dynamic` product, which ships its dSYM (crash-reporting.md "As built", iOS)
 
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 

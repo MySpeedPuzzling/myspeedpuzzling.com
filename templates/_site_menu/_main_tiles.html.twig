@@ -3,8 +3,10 @@
     (native/more.html.twig) and the web's ☰ dialog (_site_menu_dialog.html.twig). Its "Explore" heading is for screen
     readers only: the tiles open the menu (Jan 2026-12-08). Variables: site_menu_testid (the container's test id prefix).
 #}
+{# On the web the menu's headings are no <h2> (role heading instead): the page's own headings stay its outline #}
+{% set heading_tag = (site_menu_target ?? 'app') == 'web' ? 'p' : 'h2' %}{% set heading_role = heading_tag == 'p' ? ' role="heading" aria-level="2"' : '' %}
 {% import '_account_menu_macros.html.twig' as menu %}
-<h2 class="visually-hidden">{{ 'native_chrome.more.explore'|trans }}</h2>
+<{{ heading_tag }} class="visually-hidden"{{ heading_role|raw }}>{{ 'native_chrome.more.explore'|trans }}</{{ heading_tag }}>
 <ul class="native-menu-tiles" data-testid="{{ site_menu_testid }}-explore">
     {{ menu.tile(path('events'), 'bi-calendar3', 'menu.events'|trans) }}
     {{ menu.tile(path('ladder'), 'bi-trophy', 'menu.ladder'|trans) }}

@@ -32,7 +32,7 @@
         <div class="account-panel-column{{ loop.last ? ' account-panel-column-wide' }}">
             {% for group in column %}
                 <section class="account-panel-group" aria-labelledby="account-panel-{{ group }}">
-                    <h2 class="account-panel-heading" id="account-panel-{{ group }}">{{ ('account_menu.groups.' ~ group)|trans }}</h2>
+                    <p class="account-panel-heading" id="account-panel-{{ group }}" role="heading" aria-level="2">{{ ('account_menu.groups.' ~ group)|trans }}</p>
                     <ul class="account-panel-items" data-testid="account-panel-{{ group }}">
                         {{ include('_account_menu_items.html.twig', {account_menu_mode: 'panel', account_menu_group: group}) }}
                         {% if group == 'account' %}{{ account_menu.logout('panel') }}{% endif %}

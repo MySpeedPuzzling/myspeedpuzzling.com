@@ -9,7 +9,7 @@
 {% set site_menu = {site_menu_target: 'web', site_menu_testid: 'site-menu'} %}
 <dialog class="site-menu-dialog" id="site-menu-dialog" aria-labelledby="site-menu-dialog-title" data-site-menu-target="dialog" data-action="click->site-menu#backdropClick close->site-menu#closed cancel->site-menu#closed" data-testid="site-menu">
     <div class="site-menu-dialog-bar">
-        <h2 class="site-menu-dialog-title" id="site-menu-dialog-title">{{ 'menu.menu'|trans }}</h2>
+        <p class="site-menu-dialog-title" id="site-menu-dialog-title" role="heading" aria-level="2">{{ 'menu.menu'|trans }}</p>
         <button type="button" class="btn-close" aria-label="{{ 'forms.close'|trans }}" data-action="site-menu#close" data-testid="site-menu-close"></button>
     </div>
     <div class="native-menu site-menu-body" data-controller="native-menu" data-action="click->site-menu#linkClick">

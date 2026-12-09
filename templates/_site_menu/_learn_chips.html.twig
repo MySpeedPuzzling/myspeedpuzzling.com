@@ -2,8 +2,10 @@
     Pages to read, not places to use: chips. Getting started and How progress works are here for everybody since phase
     1b (they left the player's own list, Jan 2026-12-08). Variables: site_menu_testid.
 #}
+{# On the web the menu's headings are no <h2> (role heading instead): the page's own headings stay its outline #}
+{% set heading_tag = (site_menu_target ?? 'app') == 'web' ? 'p' : 'h2' %}{% set heading_role = heading_tag == 'p' ? ' role="heading" aria-level="2"' : '' %}
 {% import '_account_menu_macros.html.twig' as menu %}
-<h2 class="native-menu-heading">{{ 'native_app.menu.learn'|trans }}</h2>
+<{{ heading_tag }} class="native-menu-heading"{{ heading_role|raw }}>{{ 'native_app.menu.learn'|trans }}</{{ heading_tag }}>
 <ul class="native-menu-chips" data-testid="{{ site_menu_testid }}-learn">
     {{ menu.chip(path('getting_started'), 'bi-signpost-2', 'onboarding.guide.link'|trans) }}
     {% if xp_system_visible() %}

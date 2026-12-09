@@ -167,13 +167,19 @@ final class ModeratorAccessTest extends WebTestCase
 
         $crawler = $browser->request('GET', '/admin/puzzle-change-requests');
 
-        self::assertCount(1, $crawler->filter('a[href="/admin/puzzle-merge-requests"]'));
-        self::assertCount(1, $crawler->filter('a[href="/admin/puzzle-approvals"]'));
-        self::assertCount(1, $crawler->filter('a[href="/admin/time-verification"]'));
-        self::assertCount(0, $crawler->filter('a[href="/admin/box-text-mismatches"]'));
-        self::assertCount(1, $crawler->filter('a[href="/admin/artists"]'));
-        self::assertCount(0, $crawler->filter('a[href="/admin/moderators"]'));
-        self::assertCount(0, $crawler->filter('a[href="/admin/vouchers"]'));
+        // The key menu of the utility row and the ☰ dialog (phase 1b) hold the same list: each shows exactly the queues
+        foreach (['[data-testid="site-utility"]', '[data-testid="site-menu"]'] as $menu) {
+            $links = $crawler->filter($menu);
+            self::assertCount(1, $links->filter('a[href="/admin/puzzle-merge-requests"]'), $menu);
+            self::assertCount(1, $links->filter('a[href="/admin/puzzle-approvals"]'), $menu);
+            self::assertCount(1, $links->filter('a[href="/admin/time-verification"]'), $menu);
+            self::assertCount(0, $links->filter('a[href="/admin/box-text-mismatches"]'), $menu);
+            self::assertCount(1, $links->filter('a[href="/admin/artists"]'), $menu);
+            self::assertCount(0, $links->filter('a[href="/admin/moderators"]'), $menu);
+            self::assertCount(0, $links->filter('a[href="/admin/vouchers"]'), $menu);
+        }
+
+        self::assertCount(0, $crawler->filter('a[href="/admin/moderators"], a[href="/admin/vouchers"], a[href="/admin/box-text-mismatches"]'), 'anywhere on the page');
     }
 
     public function testAdminInvitesAModeratorWhoAcceptsAndIsRevokedLater(): void

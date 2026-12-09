@@ -17442,6 +17442,7 @@ native_app:
         puzzle_library: "パズルライブラリ"
         activity_calendar: "カレンダー"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        push_notifications: "プッシュ通知"
     gate:
         add:
             title: "パズルのタイムを記録しよう"

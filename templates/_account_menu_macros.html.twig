@@ -5,11 +5,13 @@
     - `panel` - the desktop avatar panel (variant C, _account_menu_panel.html.twig): a row of icon and label.
 
     Item: {href, icon, label (translated - the one label of the item), active (bool), testid, badge (translated text or
-    null - the web Membership's trial badge), no_turbo (bool - `data-turbo="false"`: a standalone page with its own assets)}. Every item carries `data-account-menu-item` (AccountMenuParityTest).
+    null - the web Membership's trial badge), nofollow (bool - the statistics: endless ?month=&year= periods), no_turbo
+    (bool - `data-turbo="false"`: a standalone page with its own assets)}. Every item carries `data-account-menu-item`
+    (AccountMenuParityTest).
 #}
 {% macro item(mode, i) -%}
     {%- import _self as account_menu -%}
-    {%- set attributes = {'data-account-menu-item': ''}|merge(i.testid|default(null) ? {'data-testid': i.testid} : {})|merge(i.no_turbo|default(false) ? {'data-turbo': 'false'} : {}) -%}
+    {%- set attributes = {'data-account-menu-item': ''}|merge(i.testid|default(null) ? {'data-testid': i.testid} : {})|merge(i.nofollow|default(false) ? {rel: 'nofollow'} : {})|merge(i.no_turbo|default(false) ? {'data-turbo': 'false'} : {}) -%}
     {%- if mode == 'panel' -%}
         <li><a class="account-panel-item{{ i.active|default(false) ? ' active' }}" href="{{ i.href }}"{% if i.active|default(false) %} aria-current="page"{% endif %}{% for name, value in attributes %} {{ name }}{% if value is not same as('') %}="{{ value }}"{% endif %}{% endfor %}><i class="bi {{ i.icon }}" aria-hidden="true"></i><span>{{ i.label }}</span>{% if i.badge|default(null) %}<span class="badge bg-success">{{ i.badge }}</span>{% endif %}</a></li>
     {%- else -%}

@@ -1,6 +1,8 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ 'native_app.push.settings.title'|trans }}{% endblock %}
+{# The apps' bar holds 22 columns: German "Push-Benachrichtigungen" does not fit (NativeTitlesTest) #}
+{% block native_title %}{{ 'native_app.titles.push_notifications'|trans }}{% endblock %}
 
 {% block content %}
     <h1>{{ 'native_app.push.settings.title'|trans }}</h1>

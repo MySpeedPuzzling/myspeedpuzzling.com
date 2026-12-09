@@ -17732,6 +17732,7 @@ native_app:
         puzzle_library: "Puzzle library"
         activity_calendar: "Activity calendar"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        push_notifications: "Push notifications"
     gate:
         add:
             title: "Add your puzzle times"

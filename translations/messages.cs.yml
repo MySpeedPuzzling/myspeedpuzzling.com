@@ -17476,6 +17476,7 @@ native_app:
         puzzle_library: "Puzzle knihovna"
         activity_calendar: "Kalendář aktivity"
     # The guest root of the Add and Profile tabs (NativeSignInGateController)
+        push_notifications: "Push notifikace"
     gate:
         add:
             title: "Přidávej své časy"

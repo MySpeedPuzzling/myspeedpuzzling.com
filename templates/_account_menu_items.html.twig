@@ -23,7 +23,7 @@
 {% set me = logged_user.profile %}
 {% set own = (routeParams.playerId ?? null) == me.playerId %}
 {% if g == 'puzzling' %}
-    {{ account_menu.item(m, {href: path('player_statistics', {playerId: me.playerId}), icon: 'bi-bar-chart-line', label: 'menu.statistics'|trans, active: currentRoute == 'player_statistics' and own}) }}
+    {{ account_menu.item(m, {href: path('player_statistics', {playerId: me.playerId}), icon: 'bi-bar-chart-line', label: 'menu.statistics'|trans, nofollow: true, active: currentRoute == 'player_statistics' and own}) }}
     {# Insights (docs/features/insights/page.md): the player's own, behind INSIGHTS_PUBLIC until the launch (admins always) #}
     {% if insights_visible() %}
         {{ account_menu.item(m, {href: path('insights'), icon: 'bi-lightbulb', label: 'menu.insights'|trans, testid: 'menu-insights', active: currentRoute == 'insights'}) }}

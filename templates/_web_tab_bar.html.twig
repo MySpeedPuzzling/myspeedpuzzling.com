@@ -4,7 +4,7 @@
     NavigationWordsTest). Web only (base.html.twig: is_web(); the apps never get a second bar - WebTabBarTest), never on
     a page that sets `hide_tab_bar` (the running stopwatch, sign-in pages) or empties `block header` (full-screen tools).
     Rendered on every page and hidden ≥ 992 px by CSS. Where it hides and comes back (with iOS Safari's toolbar, while a
-    text field has the keyboard) is web_tab_bar_controller.js + _web-tab-bar.scss; it only toggles classes on <html>.
+    text field has the keyboard) is web_tab_bar_controller.js + _web-tab-bar.scss; it only toggles classes on the root element.
     A guest's Add and Me lead to sign-in and come back (`return`); both are rel="nofollow" (sign-in pages).
 #}
 {% set signed_in = logged_user.profile is not null %}

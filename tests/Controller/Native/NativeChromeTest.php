@@ -171,7 +171,7 @@ final class NativeChromeTest extends WebTestCase
         $web = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::WEB]);
         self::assertCount(1, $web->filter('header.sticky-top'), 'control: the web header');
         self::assertCount(0, $web->filter('[data-testid="native-nav-buttons"]'));
-        self::assertNull($web->filter('html')->attr('class'), 'the web has no app class');
+        self::assertStringNotContainsString('native-app', (string) $web->filter('html')->attr('class'), 'the web has no app class');
 
         $old = $browser->request('GET', '/en/faq', server: ['HTTP_USER_AGENT' => self::IOS_1_0_0]);
         self::assertCount(1, $old->filter('header.sticky-top'), 'an older shell keeps the slim header');

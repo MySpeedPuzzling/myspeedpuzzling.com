@@ -131,10 +131,6 @@ $rc-target: 44px;
     }
 }
 
-.rc-head > .lb-avatar + .rc-name {
-    margin-left: .125rem;
-}
-
 .rc-name {
     font-weight: 600;
     color: $gray-900;
@@ -294,4 +290,14 @@ $rc-target: 44px;
     color: $gray-700;
     font-size: .8125rem;
     text-decoration: none;
+}
+
+// The bell row's quote of the newest comment: two lines at most, never widening the table cell
+.notification-comment-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+    font-style: italic;
 }

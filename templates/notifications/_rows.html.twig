@@ -627,7 +627,7 @@
                     {{ (prefix ~ 'anonymous')|trans({'%count%': comment_count, '%puzzle%': puzzle_html})|raw }}
                 {% endif %}
                 {% if notification.commentText is not null %}
-                    <span class="d-block text-truncate notification-comment-text">{{ notification.commentText }}</span>
+                    <span class="notification-comment-text">{{ notification.commentText }}</span>
                 {% endif %}
             </td>
 

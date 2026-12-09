@@ -30,6 +30,7 @@
                    flex column itself - otherwise .modal-dialog-scrollable cannot constrain the body and
                    a long filter list is simply cut off instead of scrolling. #}
             <form method="get" action="{{ path('puzzle_picker') }}" data-turbo-frame="_top" class="d-flex flex-column overflow-hidden">
+                {% if picker_link_seed is defined %}<input type="hidden" name="seed" value="{{ picker_link_seed.seed }}">{% endif %}
                 <div class="modal-header">
                     <h5 class="modal-title" id="puzzlePickerFiltersLabel"><i class="bi bi-sliders me-1"></i>{{ 'puzzle_picker.filters.title'|trans }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.close'|trans }}"></button>

@@ -166,6 +166,11 @@ rendered (Twig + Turbo Drive); the only JS is the filter sheet, chips and a tiny
   "Puzzle detail" `?return=` link land on the very same filters **and** puzzle. The bare URL never
   gets a seed (it is the intro / the canonical landing), guests keep the server-side seed (cacheable
   demo).
+  **The signed-in page's own links carry the seed already** (2026-12-09): presets, filter chips, "Pick from all
+  puzzles" and the filter form (hidden `seed` field) take the page's `next_seed` (`picker_link_seed`, set in
+  `index.html.twig`), so they land without the redirect - in the apps Hotwire follows a redirected visit with a second
+  visit to the final URL, the page rendered twice and the second render cut the drumroll off (its sessionStorage mark
+  was already set). The redirect stays for a seedless URL typed or shared from elsewhere.
 - **Empty states**: "Your collection is empty → [Add puzzles] · [Pick from all puzzles]";
   "Nothing matches → remove a chip" (chips are the loosening UI); guests → login with `?return=`.
 - **No remembered filters** (shipped in PR 3, removed 2026-08-19 on Jan's call): the URL is the

@@ -15,7 +15,7 @@
                rel="nofollow"
                data-preset="{{ preset.value }}"
                {% if is_active %}aria-current="true"{% endif %}
-               href="{{ path('puzzle_picker', preset.queryParams) }}">
+               href="{{ path('puzzle_picker', preset.queryParams|merge(picker_link_seed|default({}))) }}">
                 <i class="bi {{ preset.icon }} me-1"></i>{{ label }}
             </a>
         {% elseif criteria.insightsAllowed %}

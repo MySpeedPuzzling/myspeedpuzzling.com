@@ -10,7 +10,7 @@
     {% for filter in active_filters %}
         <a class="badge rounded-pill bg-secondary text-dark fw-normal text-decoration-none py-2 px-3"
            rel="nofollow"
-           href="{{ path('puzzle_picker', filter.queryParametersWithoutThis) }}"
+           href="{{ path('puzzle_picker', filter.queryParametersWithoutThis|merge(picker_link_seed|default({}))) }}"
            title="{{ 'puzzle_picker.chips.remove'|trans }}">
             {% if filter.type == 'brand' %}
                 {{ brand_names[filter.value] ?? filter.translationKey|trans }}

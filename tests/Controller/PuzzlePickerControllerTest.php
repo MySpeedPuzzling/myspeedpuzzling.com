@@ -617,6 +617,33 @@ final class PuzzlePickerControllerTest extends WebTestCase
         }
     }
 
+    public function testSignedInLinksThatStartADrawCarryAFreshSeedSoTheyNeverRedirect(): void
+    {
+        // In the apps a redirected visit renders the page twice and the second render cut the drumroll off (tester
+        // report 2026-12-09): presets, chips and the filter form carry the page's next seed, so they land directly
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+
+        $crawler = $browser->request('GET', '/en/what-to-solve-next?pieces[]=500&solved=never&seed=abcd1234');
+        $this->assertResponseIsSuccessful();
+
+        $links = $crawler->filter('a.puzzle-picker-preset, .puzzle-picker-filter-bar a[title="Remove this filter"]');
+        self::assertGreaterThan(5, $links->count());
+        $links->each(static function (Crawler $link): void {
+            $href = (string) $link->attr('href');
+            self::assertMatchesRegularExpression('/[?&]seed=[a-z0-9]{8}(&|$)/', $href);
+            self::assertStringNotContainsString('seed=abcd1234', $href, 'A new draw, not the current one again');
+        });
+
+        $seedField = $crawler->filter('#puzzlePickerFilters form input[type="hidden"][name="seed"]');
+        self::assertCount(1, $seedField);
+        self::assertMatchesRegularExpression('/^[a-z0-9]{8}$/', (string) $seedField->attr('value'));
+        self::assertNotSame('abcd1234', $seedField->attr('value'));
+
+        $browser->request('GET', (string) $crawler->filter('a.puzzle-picker-preset[data-preset="dust_off"]')->attr('href'));
+        $this->assertResponseIsSuccessful();
+    }
+
     public function testGuestsNeverGetASessionFromThePicker(): void
     {
         $browser = self::createClient();

@@ -8,15 +8,16 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
   https://claude.ai/artifact/VeHj5ddMbZZmbNs61JK3kp. The parts that matter are summarized here; when the two differ,
   **this file wins** (the decisions below were taken after the proposal was written, see "Where the proposal is
   overruled").
-- Phase 1 plan: [`phase-1-community.md`](phase-1-community.md).
+- Phase 1 plan: [`phase-1-community.md`](phase-1-community.md). Phase 2: [`phase-2-feed.md`](phase-2-feed.md). Phase 3:
+  [`phase-3-reactions-share.md`](phase-3-reactions-share.md).
 
 ## Status
 
 | Phase | Scope | Plan | State |
 |-------|-------|------|-------|
-| 1 | Community: the state of the puzzling world | `phase-1-community.md` | decided, building (branch `home-feed-p1-community`) |
-| 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | plan decided 2026-12-09 (Decisions section), building (branch `home-feed-p2-feed`) |
-| 3 | Reactions (👏, ♡ Want it) + story-sized share card | - | not started |
+| 1 | Community: the state of the puzzling world | `phase-1-community.md` | shipped 2026-12-09 (#680); fixes since straight to main |
+| 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | merged 2026-12-09 (#691), dark behind `HOME_FEED`; follow-ups (compact cards, "Nothing new") on main |
+| 3 | Reactions (👏, ♡ Want it), story-sized share card, "faster than you" notification | `phase-3-reactions-share.md` | plan written 2026-12-09, open questions to decide (branch `home-feed-p3-reactions`); its own flag `FEED_REACTIONS` |
 | 4 | Comments | - | not started |
 | 5 | Puzzle Q&A (questions routed to solvers, tips) | - | not started |
 | later | Community posts (the community blog), Challenges | - | deferred |
@@ -210,6 +211,16 @@ differ**. **v1 built 2026-12-09, dark behind `HOME_FEED`** (draft PR; what is le
   page.
 
 ### Phase 3 - Reactions + share card
+
+Plan: [`phase-3-reactions-share.md`](phase-3-reactions-share.md) (2026-12-09). It **wins over this summary where they
+differ**. Changes against this summary:
+- **Its own switch, `FEED_REACTIONS`** (Jan 2026-12-09: "keep different switch for the feed itself and for the
+  reactions"), independent of `HOME_FEED`: admins always, `1` = everybody. Reactions on the result detail and the new
+  notifications work with the feed off.
+- One notification type for both reactions (one row per result while unread); nobody is named for ♡ (wishlists are
+  private by default) - count only.
+- Record cards and new-puzzler cards are not in this run's brief: proposed to move to a later feed step with the smart
+  ranking (the plan's open question 1).
 
 - Two reactions on results: **👏** (well done) and **♡ Want it** (puts the puzzle on the wishlist and tells the owner
   how many want it). Bundled notifications ("Anna and 13 others…") and push.

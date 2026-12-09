@@ -10,7 +10,8 @@ import { Controller } from '@hotwired/stimulus';
  * - a waiting slide (`data-wait`: the guess, the last piece) stops the timer until its own controller reports
  *   `puzzled:resolved`. Next on it (tap, swipe, →, the arrow) never skips its payoff: the first Next asks the slide to
  *   resolve itself (`puzzled:resolve` - the guess shows the true number, the last piece snaps in and reveals the
- *   personality), only the next one moves on. A resolved slide stays resolved when you come back;
+ *   personality), only the next one moves on. A resolved slide stays resolved when you come back - only Watch again
+ *   plays it again (`puzzled:reset`);
  * - pause: the Pause/Play button (and Space) pauses until Play, across slides; a hold pauses only while held and its
  *   release never resumes a story paused with the button; a hidden tab pauses and resumes the same way;
  * - focus never stays inside a slide that turns inert: it moves to the new slide;
@@ -78,7 +79,19 @@ export default class extends Controller {
         this.show(this.current - 1);
     }
 
+    // Watch again: the games are played again too (Jan 2026-12-09: the guess remembered the answer) - every waiting
+    // slide forgets that it was resolved and its own controller puts it back as the server drew it (`puzzled:reset`)
     replay() {
+        this.slideTargets.forEach((slide) => {
+            if (!slide.hasAttribute('data-wait')) {
+                return;
+            }
+
+            delete slide.dataset.resolved;
+            delete slide.dataset.resolving;
+            slide.dispatchEvent(new CustomEvent('puzzled:reset'));
+        });
+
         this.show(0);
     }
 

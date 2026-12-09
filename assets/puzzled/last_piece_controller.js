@@ -23,6 +23,35 @@ export default class extends Controller {
         this.drag = null;
         this.justDragged = false;
         this.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.timers = [];
+        this.holeFill = this.hasHoleTarget ? this.holeTarget.getAttribute('fill') : null;
+    }
+
+    disconnect() {
+        this.timers.forEach((timer) => clearTimeout(timer));
+    }
+
+    // Watch again (`puzzled:reset` from the story): the piece back beside the board, the hole open, ready to place again
+    reset() {
+        this.timers.forEach((timer) => clearTimeout(timer));
+        this.timers = [];
+        this.solved = false;
+        this.drag = null;
+        delete this.element.dataset.resolving;
+        this.element.classList.remove('pz-solved');
+        this.element.querySelectorAll('.pz-conf').forEach((piece) => piece.remove());
+
+        const piece = this.pieceTarget;
+        piece.classList.remove('pz-snap', 'pz-drag');
+        piece.style.transform = '';
+
+        if (this.hasHoleTarget) {
+            if (this.holeFill === null) {
+                this.holeTarget.removeAttribute('fill');
+            } else {
+                this.holeTarget.setAttribute('fill', this.holeFill);
+            }
+        }
     }
 
     holeBox() {
@@ -147,14 +176,14 @@ export default class extends Controller {
         piece.classList.add('pz-snap');
         piece.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
 
-        setTimeout(() => {
+        this.timers.push(setTimeout(() => {
             if (this.hasHoleTarget) {
                 this.holeTarget.setAttribute('fill', 'none');
             }
 
             this.burst(hole.cx - slideRect.left, hole.cy - slideRect.top);
 
-            setTimeout(() => {
+            this.timers.push(setTimeout(() => {
                 const focusWasOnPiece = document.activeElement === piece;
                 slide.classList.add('pz-solved');
 
@@ -163,8 +192,8 @@ export default class extends Controller {
                 }
 
                 slide.dispatchEvent(new CustomEvent('puzzled:resolved', { bubbles: true }));
-            }, this.reduce ? 0 : 500);
-        }, this.reduce ? 0 : 330);
+            }, this.reduce ? 0 : 500));
+        }, this.reduce ? 0 : 330));
     }
 
     burst(x, y) {

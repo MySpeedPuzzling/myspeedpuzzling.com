@@ -14,6 +14,11 @@ paths:
   - "src/Controller/YouController.php"
   - "src/Value/FeedbackMovedHint.php"
   - "assets/controllers/web_tab_bar_controller.js"
+  - "assets/controllers/page_scroller_controller.js"
+  - "assets/page_scroller.js"
+  - "assets/nav_debug.js"
+  - "templates/_page_scroller_restore.html.twig"
+  - "templates/_web_nav_mode.html.twig"
   - "assets/controllers/site_menu_controller.js"
   - "assets/controllers/feedback_hint_controller.js"
   - "assets/styles/_site-header.scss"
@@ -49,8 +54,20 @@ disliked the October sidebar rework; item order and naming are tuned by Jan late
   the server sets `has-web-tab-bar`, `web_tab_bar_controller.js` keeps it in step over Turbo visits and toggles
   `keyboard-closed`; `_web-tab-bar.scss` derives `--tab-bar-height` (0 only while a text field has focus on a touch
   screen and the visual viewport shows a keyboard - never for a `<select>`, never for an autofocus without a keyboard).
-  **Always on screen otherwise, every browser** (Jan 2026-12-09 on real phones: hiding it with Safari's folded toolbar
-  jumped and lost the bar after a few scrolls - never bring a scroll-hide back). **One height in a browser tab**: no home-indicator padding (it changes with Safari's toolbar - the bar would grow while it moves; alza.cz does the same), only in an installed web app (`display-mode: standalone`).
+  **Always on screen otherwise, every browser** (Jan 2026-12-09 on real phones: hiding it together with Safari's folded
+  toolbar jumped and lost the bar after a few scrolls - **never tie the bar to Safari's toolbar again**). The home-indicator
+  room `env(safe-area-inset-bottom)` is back (constant: the document never scrolls) + `--viewport-bottom-gap` (iOS 26's
+  Compact pill, measured on resize only); `?navdebug=1` = readout of what the browser reports (`nav_debug.js`, removable).
+- **Phone web scrolls in `#page-scroller`, never the document** (LinkedIn's mobile web, Jan 2026-12-09; phase-1b doc
+  "As built" → "Inner scroller"): < 992, `is_web()`, every page with the bar except the chat (`display: contents`
+  everywhere else - desktop, apps, `hide_tab_bar`). The header is sticky inside it, the bar fixed outside it; it is
+  `position: relative` and must never get a transform/filter/contain/will-change. **Read and move the page's scroll only
+  through `assets/page_scroller.js`** (`scrollRoot()`, `pageScrollY()`, `scrollPageTo/By()`, `onPageScroll()`) -
+  `window.scrollY`/`scrollTo` do nothing there; `scrollIntoView` and root-less IntersectionObservers just work.
+  A new overlay that locks the page also locks the scroller (`_web-tab-bar.scss`). Back restores the position per
+  history entry (`history.state.mspScrollKey`, sessionStorage, inline `_page_scroller_restore.html.twig`; app.js
+  hands the key to its Back reload). Re-tap of the lit tab = to the top. Modes until Jan picks (then delete the loser):
+  `?navmode=always` (default) / `hide` / `home` (`_web_nav_mode.html.twig`, `nav-chrome-away`).
 - **Anything fixed/sticky at the bottom must use `var(--tab-bar-height`** or be allowlisted with a reason
   (`BottomAnchoredElementsTest`, SCSS + inline styles). Modal sheets cover the bar instead.
 - **No bar** on pages with `{% set hide_tab_bar = true %}` (running stopwatch and **every page that

@@ -25,6 +25,7 @@ Rule summary for sessions: `.claude/rules/features/navigation.md`. The October 2
 |---|---|
 | Header | `templates/_site_header.html.twig`, `assets/styles/_site-header.scss`, `templates/_feedback_link.html.twig`, `assets/controllers/feedback_hint_controller.js`, `src/Value/FeedbackMovedHint.php` |
 | Tab bar | `templates/_web_tab_bar.html.twig`, `templates/_tab_icon.html.twig` (Phosphor, MIT - `assets/icons/phosphor/`), `assets/styles/_web-tab-bar.scss`, `assets/controllers/web_tab_bar_controller.js` |
+| Page scroller (phone web) | `templates/base.html.twig` (`#page-scroller`), `templates/_page_scroller_restore.html.twig`, `templates/_web_nav_mode.html.twig`, `assets/page_scroller.js`, `assets/controllers/page_scroller_controller.js`, `assets/nav_debug.js` (`?navdebug=1`, removable) |
 | ☰ | `templates/_site_menu_dialog.html.twig`, `templates/_site_menu/*` (shared with `native/more.html.twig`), `assets/controllers/site_menu_controller.js`, `assets/styles/_site-menu.scss` |
 | Account list | `templates/_account_menu_items.html.twig`, `_account_menu_macros.html.twig`, `_account_menu_panel.html.twig`, `templates/you.html.twig`, `src/Controller/YouController.php` |
 | Active place | `src/Services/Navigation/NavigationPlace.php`, `src/Twig/NavigationTwigExtension.php` (`nav_place()`, `feedback_moved_hint()`) |
@@ -32,17 +33,29 @@ Rule summary for sessions: `.claude/rules/features/navigation.md`. The October 2
 ## How the tab bar behaves
 
 - State only as classes on `<html>`: `has-web-tab-bar` (server; kept in step over Turbo visits by the controller),
-  `tab-bar-hidden`, `keyboard-closed`. CSS derives `--tab-bar-height` - 0 while hidden, and on touch screens while a text
-  field has focus (the keyboard) unless `keyboard-closed`.
-- iPhone-class WebKit (`-webkit-touch-callout`, < 744 px, not standalone): visible only while Safari's toolbar is
-  expanded (the smaller remembered viewport height), with a scroll-direction fallback (12 px down hides, 48 px up +
-  250 ms shows). The measured signal wins everywhere, also at the top of a new page whose toolbar is still folded; only
-  without a signal the bar shows near the top and at the end of a page, and a new page keeps the last state. A rotation
-  starts the measuring again. Android, iPad, pointer devices, PWA: permanent.
+  `keyboard-closed`; in "hide" mode `nav-chrome-away`. CSS derives `--tab-bar-height` - 0 on touch screens while a
+  text field has focus (the keyboard) unless `keyboard-closed`. The one style written by JS: `--viewport-bottom-gap`
+  (below).
+- **Always on screen** in every browser, except under the keyboard (Jan 2026-12-09: hiding it with Safari's folding
+  toolbar jumped and lost the bar - never tie it to Safari's toolbar again).
+- **The phone web's page scrolls in its own box** (`#page-scroller`, < 992 px, every page with the bar except the chat):
+  the document never scrolls, so Safari's address bar and toolbar never fold, the bars never move with them, and no tap
+  is swallowed (LinkedIn's mobile web). The header stays sticky inside the scroller, the bar `position: fixed` outside
+  it. Code reads the page's scroll through `assets/page_scroller.js` (`scrollRoot()`, `pageScrollY()`,
+  `scrollPageTo/By()`, `onPageScroll()`), never `window.scrollY`. Back lands where you were (a key per history entry,
+  sessionStorage, restored before the first paint); a re-tap of the lit tab glides to the top; `#top` links and open
+  flatpickr calendars follow the scroller. Design, audit and measurements: `home-feed/phase-1b-navigation.md` "As built"
+  → "Inner scroller".
+- **Two modes until Jan picks** (`?navmode=hide|home|always`, localStorage): always (default) / the header and the bar
+  slide away on a scroll down and back on a scroll up (every page / only Home).
+- **Room at the bottom**: `env(safe-area-inset-bottom)` (constant now that Safari's toolbar never folds - iOS 26's Top
+  layout) + `--viewport-bottom-gap` (iOS 26's Compact pill, measured on resize from the visual viewport). `?navdebug=1`
+  shows what the browser reports.
 - Lifted above it (`var(--tab-bar-height)`): comparison launcher, collection selection bar, multiscan action bar,
   toasts (< 768), gallery select bar, membership sticky CTA, chat page height, data-import bars. Modal sheets cover it.
   `BottomAnchoredElementsTest` keeps the list complete.
-- Not on: the running stopwatch, the sign-in pages, and every page that empties `block header` (`hide_tab_bar`).
+- Not on: the running stopwatch and every page that empties `block header` (`hide_tab_bar`) - they keep the document
+  scroll. The sign-in pages keep the bar (Me lit).
 
 ## Deviations from the plan, decided in the build
 

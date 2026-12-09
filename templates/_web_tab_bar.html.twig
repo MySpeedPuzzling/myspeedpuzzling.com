@@ -3,8 +3,9 @@
     Home · Puzzles · Add · Community · Me with the apps' glyphs and words (native_app.titles.*, the shells' own labels -
     NavigationWordsTest). Web only (base.html.twig: is_web(); the apps never get a second bar - WebTabBarTest), never on
     a page that sets `hide_tab_bar` (the running stopwatch) or empties `block header` (full-screen tools).
-    Rendered on every page and hidden ≥ 992 px by CSS. Where it hides and comes back (with iOS Safari's toolbar, while a
-    text field has the keyboard) is web_tab_bar_controller.js + _web-tab-bar.scss; it only toggles classes on the root element.
+    Rendered by base.html.twig after the page's scroller (#page-scroller - the phone web's page scrolls in it, the bar
+    stays fixed outside it) and hidden ≥ 992 px by CSS. When it steps aside (a text field with the keyboard; in "hide"
+    mode a scroll down) is web_tab_bar_controller.js, page_scroller_controller.js + _web-tab-bar.scss.
     A guest's Add and Me lead to sign-in and come back (`return`); both are rel="nofollow" (sign-in pages).
 #}
 {% set signed_in = logged_user.profile is not null %}

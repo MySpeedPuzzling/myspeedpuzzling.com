@@ -21,7 +21,18 @@ adds two routes (the web You page) - nothing to order around a deploy.
 > **Changed 2026-12-09 after Jan's test on real phones:** the bar is always on screen in every browser. Hiding it
 > together with Safari's folded toolbar (the `tab-bar-hidden` class, the viewport measuring and the scroll-direction
 > fallback described below) jumped and, after a few scrolls, lost the bar, so it was removed. The bar only steps aside
-> while a keyboard is open. The sections below keep the original reasoning for the record.
+> while a keyboard is open. **Never tie the bar to Safari's toolbar again.** The sections below keep the original
+> reasoning for the record.
+>
+> **Changed again 2026-12-09 - the inner scroller (LinkedIn's mobile web, Jan's pick after comparing sites on his
+> iPhone):** a fixed bar on a normally scrolling page still moved with Safari's folding toolbar, and the first tap after
+> a scroll was swallowed by Safari. On phone web (< 992 px, `is_web()`, every page with the bar except the chat) the
+> **document no longer scrolls**: `body` is the screen, the page scrolls inside `#page-scroller`, so Safari's toolbar
+> never folds and the bars sit still above it. Back lands where you were (per history entry), a re-tap of the active
+> tab glides to the top, the bar pads for the home indicator again. Two behaviours for Jan to compare, one switch:
+> **always** (default - header and bar always on screen) and **hide** (they slide away on a scroll down, LinkedIn's
+> Home; `home` = only on Home) - the loser is deleted once Jan picks. Lost by design, as on LinkedIn: Safari's
+> pull-to-refresh and the status-bar tap-to-top. Details: "As built" → "Inner scroller".
 
 ## Goal
 
@@ -627,26 +638,34 @@ back to English). Words fixed on purpose (`.claude/rules/translations.md`) are r
 Jan tests from the worktree's preview over the LAN before merge (`-p 0.0.0.0:18092:8000`, plain http, scratch DB with
 fixtures - started for the test session and stopped right after). Devices: iPhone (Safari), Android (Chrome), an iPad.
 1. **First tap never swallowed**: scroll down, scroll up a little, tap Puzzles at once - in each Safari tab layout
-   (Settings > Safari > Tabs: **Compact, Bottom, Top**). **Merge gate.**
-2. **Turbo visit with the toolbar folded**: scroll down a long page, tap a link in the content, then tap a tab at once
-   on the new page.
-3. The bar slides away with Safari's folding toolbar and comes back with it; no grey band, no flicker.
-4. **Add-result form**: tap the time field → keyboard, the bar is gone (iOS and Android); close the keyboard (Android:
-   with Back too) → the bar is back; submit works; nothing covers the submit button.
-5. Bottom sheets and selection bars (library selection, multiscan, comparison launcher, toasts, chat composer) sit
+   (Settings > Apps > Safari > Tabs: **Compact, Bottom, Top**). Safari's address bar and toolbar never fold while the
+   page scrolls (inner scroller). **Merge gate.**
+2. **Each tab layout with `?navdebug=1`**: a screenshot of the readout per layout (Compact, Bottom, Top) - in Compact
+   the bar stands above the floating pill, never under it; in Top the home indicator sits below the labels, not on them.
+3. **Back lands where you were**: scroll a long list (Puzzles, Community), open an item, go Back (button and swipe) -
+   the list is where you left it with no jump to the top and back; a link forward starts at the top.
+4. **Add-result form**: tap the time field → keyboard, the bar is gone (iOS and Android); type, pick a brand and a
+   puzzle (the pickers open under their field and scroll with it), pick a date; close the keyboard (Android: with Back
+   too) → the bar is back and the header is not cut off at the top; submit works, errors show; nothing covers the
+   submit button.
+5. **The two modes**: open `…/?navmode=hide` - scrolling down slides the header and the bar away, a short scroll up
+   brings both back, as does the top and the end of a page; `?navmode=home` does it only on Home; `?navmode=always`
+   (the default) keeps both on screen. Pick one (the other is deleted).
+6. **Re-tap**: on a long page, tap the lit tab - the page glides to the top; tap it again at the top - the tab's page
+   loads.
+7. Bottom sheets and selection bars (library selection, multiscan, comparison launcher, toasts, chat composer) sit
    above the bar; modal sheets (filters, player card) cover it.
-6. A "…" dropdown near the bottom of a list opens above the bar.
-7. ☰ opens and closes (✕, backdrop, Android Back - one press, never two); language switch keeps the page.
-8. **Android Chrome with the bottom address bar** (Settings > Address bar > Bottom) and **Samsung Internet**: the bar
-   stays permanent and takes the first tap (no tap only unfolds the browser's toolbar); a failure goes to Jan.
-9. **Landscape** on the phone: the compact bar, nothing under the notch.
-10. **Text zoom 150 %** (Safari aA / Chrome zoom): labels whole or icons only, nothing clipped.
-11. **iPad** portrait (phone layout, the bar permanent) and landscape (the desktop bar).
-12. **VoiceOver / TalkBack** quick pass: every place is reachable through the top bar and ☰ even while the bar is
-    hidden by a scroll.
-13. The apps (store builds): no second tab bar anywhere; the You page shows four headings and Push notifications in
+8. A "…" dropdown near the bottom of a list opens above the bar.
+9. ☰ opens and closes (✕, backdrop, Android Back - one press, never two); language switch keeps the page.
+10. **Android Chrome with the bottom address bar** (Settings > Address bar > Bottom) and **Samsung Internet**: the bar
+    stays permanent and takes the first tap (no tap only unfolds the browser's toolbar); a failure goes to Jan.
+11. **Landscape** on the phone: the compact bar, nothing under the notch.
+12. **Text zoom 150 %** (Safari aA / Chrome zoom): labels whole or icons only, nothing clipped.
+13. **iPad** portrait (phone layout, the bar permanent) and landscape (the desktop bar).
+14. **VoiceOver / TalkBack** quick pass: every place is reachable through the top bar and ☰ (also in "hide" mode).
+15. The apps (store builds): no second tab bar anywhere; the You page shows four headings and Push notifications in
     Account; ☰ starts with the main tiles.
-14. Installed to the home screen (PWA): the bar stays put - **after the deploy** (http on the LAN has no service worker
+16. Installed to the home screen (PWA): the bar stays put - **after the deploy** (http on the LAN has no service worker
     and no standalone mode), listed in `docs/TODO.md`.
 
 ## Rollout, success and revert criteria
@@ -794,3 +813,93 @@ feedback icon leaves the top bar), landscape 844×390 (the compact bar), a 200 %
 are in pixels; the FAQ's long e-mail address overflows the page itself - not the navigation), the notifications dropdown
 open at 320 px; the avatar panel fits a 1280×768 and a 992×768 screen. **Japanese at 992 px on a real Windows machine
 is still for Jan to check.**
+
+### Inner scroller (2026-12-09, Jan's pick after LinkedIn's mobile web)
+
+**Why.** Jan compared sites on his iPhone and loved LinkedIn's: Safari's address bar and toolbar never fold there,
+because the page scrolls inside its own box, not the document. With a static Safari toolbar the site's own bars sit
+still above it, and no tap is swallowed by Safari "bringing the toolbar back". On LinkedIn's Home the header and the
+tab bar slide away while scrolling down (smooth, since Safari's toolbar does not animate at the same time); on the other
+tabs the bar simply stays.
+
+**Layout** (phone web only: `is_web()`, < 992 px, a page with the bar - not the chat, which sizes itself; desktop,
+tablets ≥ 992, the apps and the `hide_tab_bar` pages keep the document scroll, the wrapper is `display: contents`
+there):
+- `base.html.twig` opens `<div id="page-scroller" class="page-scroller" data-controller="page-scroller">` before the
+  sandbox banner and closes it after the footer; the skip link stays first in `<body>`. Then the restore script
+  (`_page_scroller_restore.html.twig`), then the tab bar (moved out of `_site_header.html.twig`). The apps' output is
+  byte-identical (`NativeWebChromeTest` unchanged); the web goldens of the round results were rewritten.
+- `body` = the screen (`100dvh`, `overflow: hidden`); the scroller fills it (`overflow-y: auto`, `overscroll-behavior-y:
+  contain`, `position: relative` - the containing block of whatever is absolutely placed in the page, which otherwise
+  stretched the document to 3051 px and would not scroll with the page), pads its end by the bar.
+- **Deviation from the brief** ("header / scroller / bar as a flex column"): the scroller is as tall as the screen, the
+  header stays `sticky` *inside* it and the bar stays `position: fixed` *outside* it, over its end. A scroller that
+  starts below the header would offset every `top: var(--header-height)` / `scroll-margin-top` of the site (about 40
+  rules plus the JS of the data import, the events page and the compact bar) twice, and in "hide" mode a header or a
+  bar that slides away from a flex column leaves a blank strip; here the content shows through where they were. A
+  fixed bar over a document that never scrolls does not move.
+- Locks: `body.modal-open`, `body.global-search-shown`, `html.site-menu-open`, `html.ev-sheet-open` hold the scroller
+  (`overflow-y: hidden`, which keeps its position). `scroll-behavior: smooth` like the document (app.scss).
+- Measured in headless Chrome (iPhone/Android user agents, touch): document `scrollHeight` = viewport height at 320 and
+  390 px on Home, Puzzles, Community, FAQ, sign-in, events, hub, You, the add form, messages; nothing sideways; the bar
+  at the bottom, the header at the top; at 1280 and with the iOS / Android app user agents no scroller, the document
+  scrolls; the stopwatch (`hide_tab_bar`) scrolls the document.
+
+**Scroll code** goes through `assets/page_scroller.js`: `scrollRoot()` (the wrapper while it scrolls, else
+`document.scrollingElement`, looked up per call - a Turbo visit replaces it), `pageScrollY()`, `scrollPageTo/By()`,
+`onPageScroll()` (a capture listener on window, filtered to the page's own scroll). Switched: `events_page_controller`
+(scroll position ×5, its listener, scrollTo), `comparison_table_controller` (listener), `toggle_filter_controller`,
+`tabs_controller` (also `offsetTop` → rect + scroll), `auth_disclosure_controller`, `round_seating_controller` ×2,
+`data_import_answers_controller` ×2, `data_import_times_frame_controller` ×2, `pwa_lifecycle_controller` (pull to
+refresh of the installed app). Left alone on purpose: `scrollIntoView` everywhere and IntersectionObservers without a
+root (both work through the scroller), the `capture: true` window listeners (`data_import_settle`,
+`event_manage_menu`, `players_card` - they hear the scroller), `chat_viewport_controller` (undoes Safari's pan of the
+document on the chat page, which has no scroller), `puzzle_load_more_controller`'s restore (apps only), the
+`native_*` modules (apps), `live_results` / displays / participants sheet / analytics studio (own layouts, no bar).
+Also: `#top` links ("Back to top" of the puzzle list - the document's top to a browser) scroll the scroller; an open
+flatpickr calendar (appended to `<body>`) is placed again while the page scrolls (it stayed behind its field - measured
+419 → 339 with the field 372 → 292). TomSelect dropdowns and Bootstrap/Popper menus sit in the page and follow.
+
+**Back lands where you were.** A browser restores only the document's scroll. Each history entry gets a key in
+`history.state.mspScrollKey` (merged into Turbo's state on connect and again on `turbo:load` - Turbo rewrites its state
+on start and after a redirect); the controller writes the scroller's position under it to sessionStorage
+(`msp-page-scroll`, the last 50 entries) while scrolling (150 ms), on `turbo:before-visit`, `turbo:before-render`,
+`pagehide` and when the tab is hidden. app.js turns a Turbo Back/Forward into a full load, which wipes history.state:
+`rememberBackTarget()` leaves the target entry's key and address in `msp-page-scroll-next` first. The inline script
+right after the scroller (stylesheets are render-blocking, so the scroller is laid out) reads that key - or, after a
+Back/Forward or a reload the browser did itself, the key still in `history.state` - and sets the position before the
+first paint. Pictures and live components that grow in later are followed (ResizeObserver) until the position is
+reached, the visitor touches the page, or 4 s pass. A Turbo forward visit starts at the top (a new body, the script
+carries `data-turbo-eval="false"`); a bfcache restore keeps everything by itself. Measured: Puzzles at 1800 → a puzzle
+→ Back = 1800; reload at 900 = 900; Puzzles 900 → Community (top) 400 → Back = 900 → Forward = 400.
+
+**Two modes, one switch** (until Jan picks; then the loser and the switch go): `?navmode=hide|home|always` on any
+address stores the choice in localStorage `msp-navmode` (`always` forgets it); `_web_nav_mode.html.twig` puts
+`navmode-hide` / `navmode-home` on `<html>` before the first paint.
+- **always** (default): header and bar always on screen.
+- **hide**: on every page with the scroller, a scroll down of 16 px slides the header up and the bar down (`transform`
+  only, 0.22 s, compositor; the scroller keeps its size, so nothing below moves), a scroll up of 40 px brings them back;
+  always shown near the top, at the end, on focus inside them, after every visit; no motion under reduced motion. Not
+  changed while hidden: `--tab-bar-height` (bars lifted above the tab bar keep their place, a gap below them) and the
+  `top: var(--header-height)` of sticky sub-bars (they keep the header's room) - fine on Home, which has neither.
+- **home**: the same, only on Home (`hub`, `homepage`; `data-page-scroller-home-value`) - LinkedIn's split.
+
+**Re-tap** (the apps' F11): a tap on the lit tab with the page scrolled glides it to the top (a jump under reduced
+motion); at the top the tab's link is followed as before.
+
+**iOS 26 Safari's tab layouts** (Settings > Apps > Safari > Tabs - Compact pill, Bottom, Top): the document never
+scrolls, so `env(safe-area-inset-bottom)` stays the same per layout and the bar pads for the home indicator again
+(Top). What covers the layout viewport's bottom without a CSS unit saying so - the Compact pill, if the visual viewport
+ends above it - is measured by `web_tab_bar_controller.js` on resize (never on scroll, never while a field may have
+the keyboard, never zoomed, never more than 160 px) as `--viewport-bottom-gap`; the bar stands on it and
+`--tab-bar-height` includes it. Which values Safari 26 really reports per layout is not known from here: **`?navdebug=1`**
+shows a readout (innerHeight, visual viewport height/offsetTop/scale, safe areas, 100dvh/svh/lvh/vh in px, scrollHeight,
+the gap, `--tab-bar-height`, the bar's box; kept for the tab, `?navdebug=0` ends it; `assets/nav_debug.js`, its own
+chunk) for Jan's screenshots in each layout.
+
+**Lost by design, as on LinkedIn:** Safari's pull-to-refresh (the document never scrolls; `overscroll-behavior` keeps
+Chrome's off too) and the tap on the status bar to go to the top (Jan: LinkedIn does nothing there either - the re-tap
+of the lit tab gives it back). The installed web app keeps its own pull-to-refresh (`pwa_lifecycle_controller`).
+
+**Not verifiable headless:** Safari's toolbar itself, iOS's keyboard pan (the controller takes a pan left after the
+keyboard closes back to 0 - checklist item 4), the Compact pill's numbers (item 2).

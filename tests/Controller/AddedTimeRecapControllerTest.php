@@ -24,6 +24,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class AddedTimeRecapControllerTest extends WebTestCase
 {
     private const string IOS_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; build/1200; Hotwire Native iOS; Turbo Native iOS; bridge-components: [button top-bar]';
+    private const string ANDROID_USER_AGENT = 'MySpeedPuzzling Android; Hotwire Native Android; Turbo Native Android; bridge-components: [button overlay]; Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36';
 
     public function testAnonymousUserIsRedirectedToLogin(): void
     {
@@ -145,7 +146,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             new TimePredictionResult(6250, 6000, 6500, 1.0),
             3,
             'past',
-            'A slower one this time',
+            'Past your window this time',
             '9 min over 1h 48min.',
         ];
         // Stored by a model before the calibrated windows (v2): no "1 in 2" claim
@@ -273,7 +274,7 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertSame('Your window back then', $crawler->filter('[data-testid="recap-prediction-headline"]')->text());
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString('Just past', $content);
-        self::assertStringNotContainsString('A slower one', $content);
+        self::assertStringNotContainsString('Past your window this time', $content);
         self::assertStringNotContainsString('ahead of your window', $content);
     }
 
@@ -306,6 +307,10 @@ final class AddedTimeRecapControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('details[data-testid="recap-prediction-why"]'));
         $link = $crawler->filter('[data-testid="recap-prediction-why-link"]');
         self::assertSame('/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42 . '/prediction', $link->attr('href'));
+
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42, server: ['HTTP_USER_AGENT' => self::ANDROID_USER_AGENT]);
+        self::assertCount(0, $crawler->filter('details[data-testid="recap-prediction-why"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="recap-prediction-why-link"]'));
 
         $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_42 . '/prediction', server: ['HTTP_USER_AGENT' => self::IOS_USER_AGENT]);
         $this->assertResponseIsSuccessful();

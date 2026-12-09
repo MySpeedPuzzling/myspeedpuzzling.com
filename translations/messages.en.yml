@@ -19741,7 +19741,7 @@ recap_prediction:
         inside: "Right on your pace"
         ahead: "%margin% ahead of your window"
         past: "Just past your window"
-        past_far: "A slower one this time"
+        past_far: "Past your window this time"
         back_then: "Your window back then"
     detail:
         inside: "%time% landed in your %range% window."

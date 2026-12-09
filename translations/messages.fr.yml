@@ -19481,7 +19481,7 @@ recap_prediction:
         inside: "Pile à votre rythme"
         ahead: "%margin% d’avance sur votre fourchette"
         past: "Juste au-delà de votre fourchette"
-        past_far: "Un essai plus lent cette fois"
+        past_far: "Au-delà de votre fourchette cette fois"
         back_then: "Votre fourchette à l’époque"
     detail:
         inside: "%time% tombe dans votre fourchette de %range%."

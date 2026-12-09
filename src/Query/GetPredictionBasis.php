@@ -66,9 +66,11 @@ readonly final class GetPredictionBasis
      */
     public function lastSolveDate(string $playerId, string $puzzleId, string $timeId, int $seconds): null|DateTimeImmutable
     {
+        $countsAsSolve = CountsAsSolve::condition('earlier');
+
         /** @var false|array{seconds_to_solve: int|string, solved_at: string} $row */
         $row = $this->database->fetchAssociative(
-            <<<'SQL'
+            <<<SQL
             SELECT earlier.seconds_to_solve, COALESCE(earlier.finished_at, earlier.tracked_at) AS solved_at
             FROM puzzle_solving_time earlier
             JOIN puzzle_solving_time this_time ON this_time.id = :timeId
@@ -77,6 +79,7 @@ readonly final class GetPredictionBasis
                 AND earlier.id != this_time.id
                 AND earlier.puzzling_type = 'solo'
                 AND earlier.seconds_to_solve IS NOT NULL
+                AND {$countsAsSolve}
                 AND earlier.suspicious = false
                 AND earlier.unboxed = false
                 AND (COALESCE(earlier.finished_at, earlier.tracked_at), earlier.tracked_at)

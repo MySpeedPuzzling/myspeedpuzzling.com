@@ -112,11 +112,11 @@ final class RecapPredictionCardBuilderTest extends TestCase
 
     public function testAnUncalibratedWindowMakesNoHalfClaim(): void
     {
-        $card = $this->card(new TimePredictionResult(2040, 1860, 2160, 1.0, calibratedWindow: false), 2000);
+        $basis = new PredictionBasis(2, DifficultySource::Solves, 9, PaceSource::Own, 1.2);
+        $labels = static fn (RecapPredictionCard $card): array => array_map(static fn ($fact): string => $fact->labelKey, $card->facts);
 
-        foreach ($card->facts as $fact) {
-            self::assertStringNotContainsString('half', $fact->labelKey);
-        }
+        self::assertSame(['recap_prediction.fact.harder'], $labels($this->card(new TimePredictionResult(2040, 1860, 2160, 1.2, calibratedWindow: false), 2000, basis: $basis)));
+        self::assertSame(['recap_prediction.fact.harder', 'recap_prediction.fact.half'], $labels($this->card(new TimePredictionResult(2040, 1860, 2160, 1.2), 2000, basis: $basis)));
     }
 
     private function card(TimePredictionResult $prediction, int $time, bool $backDated = false, null|PredictionBasis $basis = null): RecapPredictionCard

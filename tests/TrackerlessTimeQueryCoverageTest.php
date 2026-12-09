@@ -136,6 +136,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetPlayerStatistics.php' => self::OWN,
         'Query/GetPlayerStatsSnapshot.php' => self::OWN,
         'Query/GetPlayerSuspiciousTimes.php' => self::OWN,
+        'Query/GetPredictionBasis.php' => 'The recap card: what the shown prediction of one time rested on (its stored prediction + side row - a time without a tracker is never predicted) and the player\'s own last solo time before it (`player_id = :playerId`).',
         'Query/GetPredictionCalibration.php' => self::PREDICTIONS,
         'Query/GetPredictionPairRows.php' => self::PREDICTIONS,
         'Query/GetProgressionDrift.php' => self::PER_PLAYER,

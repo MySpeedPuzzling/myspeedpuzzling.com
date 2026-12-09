@@ -19488,7 +19488,7 @@ recap_prediction:
         inside: "Justo a tu ritmo"
         ahead: "%margin% por delante de tu rango"
         past: "Justo por encima de tu rango"
-        past_far: "Esta vez fue más lento"
+        past_far: "Esta vez por encima de tu rango"
         back_then: "Tu rango de entonces"
     detail:
         inside: "%time% cayó dentro de tu rango de %range%."

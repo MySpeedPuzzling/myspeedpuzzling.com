@@ -19485,7 +19485,7 @@ recap_prediction:
         inside: "Genau in deinem Tempo"
         ahead: "%margin% vor deinem Bereich"
         past: "Knapp über deinem Bereich"
-        past_far: "Diesmal ein langsamerer Lauf"
+        past_far: "Diesmal über deinem Bereich"
         back_then: "Dein Bereich von damals"
     detail:
         inside: "%time% liegt in deinem Bereich %range%."

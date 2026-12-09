@@ -19449,7 +19449,7 @@ recap_prediction:
         inside: "ぴったりあなたのペース"
         ahead: "見込み範囲より%margin%速い"
         past: "見込み範囲をほんの少し超えました"
-        past_far: "今回はゆっくりめでした"
+        past_far: "今回は見込み範囲を超えました"
         back_then: "当時の見込み範囲"
     detail:
         inside: "%time%は見込み範囲 %range% に入りました。"

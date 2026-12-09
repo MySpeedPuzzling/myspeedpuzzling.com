@@ -58,6 +58,8 @@ final class CommunityFactsTest extends WebTestCase
     {
         $browser = $this->browserWithNumbers();
         $this->setPeriod('world', 'month', ['puzzles' => 1000, 'countries' => 60]);
+        // Small previous values: a difference, not a percent
+        $this->setPeriod('cz', 'month', ['pieces' => 60_000, 'prev_puzzles' => 20, 'prev_pieces' => 12_000, 'prev_seconds' => 36_000, 'prev_puzzlers' => 12]);
         $this->setPeriod('cz', 'month', ['puzzles' => 76, 'puzzlers' => 40, 'country_rank' => 4]);
 
         $crawler = $browser->request('GET', '/en/puzzlers?scope=cz');
@@ -67,6 +69,9 @@ final class CommunityFactsTest extends WebTestCase
         self::assertSame('#4', trim($month->filter('#fact-month-rank .community-fact-value')->text()));
         self::assertCount(0, $crawler->filter('#community-facts-all_time .community-fact-delta'), 'All time compares with nothing');
         self::assertSame('of 60 countries', trim($month->filter('#fact-month-rank .community-fact-caption')->text()));
+        self::assertSame('56', trim($month->filter('#fact-month-puzzles .community-fact-delta')->text()));
+        self::assertSame('48K', trim($month->filter('#fact-month-pieces .community-fact-delta')->text()));
+        self::assertStringEndsWith(', up 56 on the 30 days before', trim($month->filter('#fact-month-puzzles .visually-hidden')->text()));
         self::assertSame('7.6%', trim($month->filter('#fact-month-share .community-fact-value')->text()));
         self::assertCount(0, $month->filter('#fact-month-countries'), 'countries puzzling is the world\'s');
 

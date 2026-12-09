@@ -473,8 +473,10 @@ Display: rating &times; 1000 (e.g., 0.85 &rarr; 850)</code></pre>
                     <p class="mb-1 fw-medium"><i class="bi bi-calculator me-1"></i> {{ 'puzzle_intelligence.methodology.prediction_statistical_title'|trans }}</p>
                     <p class="mb-1 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_desc'|trans }}</p>
                     <div class="bg-white rounded p-2 text-center mt-2 mb-2">
-                        <code class="fs-sm">predicted_time = player_baseline &times; puzzle_difficulty</code>
+                        <code class="fs-sm">predicted_time = your_pace &times; puzzle_difficulty &times; your_taste &times; context</code>
                     </div>
+                    {# Our own HTML only (strong, br) - no value goes into it #}
+                    <p class="mb-2 text-muted">{{ 'puzzle_intelligence.methodology.prediction_statistical_parts'|trans|raw }}</p>
                     <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_baseline'|trans }} <strong>55 min</strong></p>
                     <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_difficulty'|trans }} <strong>1.15</strong> ({{ 'puzzle_intelligence.difficulty.tiers.challenging'|trans }})</p>
                     <p class="mb-1">{{ 'puzzle_intelligence.methodology.prediction_statistical_example_predicted'|trans }} 55 &times; 1.15 = <strong>~63 min</strong></p>

@@ -922,8 +922,9 @@ Candidates for work of their own - none is part of the import. What each is and 
   `PREDICTION_CANDIDATE_ROWS` then too (the candidate's rows are always written while it is shown)
 - [ ] Decide whether the time verification moves onto the candidate (a `SuspiciousTimeClassifier::VERSION` bump and a
   dry run of its own - today it keeps the statistical model's expectations on purpose, suspicious-time-review.md)
-- [ ] Insights texts that describe the statistical model (methodology page, `puzzle_intelligence.methodology.*`) -
-  check them against the candidate before INSIGHTS_PUBLIC
+- [x] Insights texts that describe the statistical model (methodology page, `puzzle_intelligence.methodology.*`) -
+  rewritten for v7 (pace × difficulty × taste × context, the picture prior, the window's parts) with the estimate and
+  expected texts (2026-12-09, insights-launch-prep)
 
 ## Finished-puzzle photos as a second view (`docs/features/insights/finished-photos.md`, 2026-10-27)
 

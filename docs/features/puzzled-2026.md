@@ -257,7 +257,7 @@ server, then the chips, then the caption "Every puzzle of your year, sorted by c
 
 - **The guess** (`pieces`, `guess_controller.js`): three "about" answers (two significant digits) - the truth and two
   of its halves/doubles, which ones depending on the number (`StoryPlan::guess()`; none when they would not be three
-  different numbers). The answer says "Spot on!", "Even more than that!" or "A little less than that!" - never a fail.
+  different numbers). The badge "Take a guess!" and the line "Pick one, then see the real number:" right above the answers make it read as a game at first sight (Jan 2026-12-09: the old "Quick guess" kicker and the small "Tap an answer" under the answers did not); every answer names its unit ("About 26,000 pieces"). The answer says "Spot on!", "Even more!" or "A bit fewer!" - never a fail.
 - **The last piece** (`last_piece_controller.js`): a cover on a 4 × 3 board with one hole; drag the piece in, tap it or
   press Enter/Space (it is a button) - it snaps, pieces burst out, the personality is revealed (emblem, name, one
   line, the "why" card - the player's own number + what a personality is - and "about 1 in N puzzlers got this one

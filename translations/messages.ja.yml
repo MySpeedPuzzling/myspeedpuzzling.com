@@ -18874,10 +18874,10 @@ puzzled:
             kicker_community: "%name%さん、これがみんなの"
             start: "タップしてスタート"
         pieces:
-            quiz: "クイズ"
+            quiz: "当ててみて！"
             question: "%year%年にはめたピースはいくつ？"
-            about: "約%pieces%"
-            tap: "答えをタップしてください"
+            about: "約%pieces%ピース"
+            tap: "1つ選ぶと本当の数がわかります："
             feedback:
                 right: "ぴったり！はめたピースは"
                 more: "もっと多い！はめたピースは"

@@ -18910,10 +18910,10 @@ puzzled:
             kicker_community: "%name%, das war unser"
             start: "Tippe zum Starten"
         pieces:
-            quiz: "Kleines Ratespiel"
-            question: "Wie viele Teile hast du %year% gelegt?"
-            about: "Etwa %pieces%"
-            tap: "Tippe auf eine Antwort"
+            quiz: "Rate mal!"
+            question: "Wie viele Puzzleteile hast du %year% gelegt?"
+            about: "Etwa %pieces% Teile"
+            tap: "Wähle eine Antwort, dann siehst du die echte Zahl:"
             feedback:
                 right: "Genau! Gelegt hast du"
                 more: "Sogar noch mehr! Gelegt hast du"

@@ -18906,10 +18906,10 @@ puzzled:
             kicker_community: "%name%, c’était notre"
             start: "Touchez pour commencer"
         pieces:
-            quiz: "Petit jeu"
-            question: "Combien de pièces avez-vous posées en %year% ?"
-            about: "Environ %pieces%"
-            tap: "Touchez une réponse"
+            quiz: "À vous de deviner !"
+            question: "Combien de pièces de puzzle avez-vous posées en %year% ?"
+            about: "Environ %pieces% pièces"
+            tap: "Choisissez une réponse pour voir le vrai chiffre :"
             feedback:
                 right: "Dans le mille ! Vous avez posé"
                 more: "Encore plus ! Vous avez posé"

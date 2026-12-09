@@ -110,7 +110,7 @@
                         <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                         <span class="hf-nothing-new-text">{{ 'home_feed.since.nothing_new'|trans }}</span>
                         {% if feed_seen_until is not null %}
-                            <span class="hf-nothing-new-when">{{ 'home_feed.since.last_visit'|trans({'%time%': feed_seen_until|format_datetime(pattern: feed_seen_until|date('Y-m-d', home_feed_zone()) == 'now'|date('Y-m-d', home_feed_zone()) ? 'HH:mm' : 'd MMM HH:mm', timezone: home_feed_zone(), locale: app.request.locale)}) }}</span>
+                            <span class="hf-nothing-new-when">{{ 'home_feed.since.last_visit'|trans({'%time%': feed_seen_until|format_datetime(pattern: feed_seen_until|date('Y-m-d', home_feed_zone()) == now()|date('Y-m-d', home_feed_zone()) ? 'HH:mm' : 'd MMM HH:mm', timezone: home_feed_zone(), locale: app.request.locale)}) }}</span>
                         {% endif %}
                     </div>
                 {% endif %}

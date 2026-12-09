@@ -13,7 +13,7 @@
                     <a class="btn btn-primary btn-sm" href="{{ path('puzzle_add') }}?mode=collection">
                         {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}{{ 'puzzle_picker.empty.add_puzzles'|trans }}
                     </a>
-                    <a class="btn btn-outline-primary btn-sm" rel="nofollow" href="{{ path('puzzle_picker', {source: 'any'}) }}">
+                    <a class="btn btn-outline-primary btn-sm" rel="nofollow" href="{{ path('puzzle_picker', {source: 'any'}|merge(picker_link_seed|default({}))) }}">
                         <i class="bi bi-globe2 me-1"></i>{{ 'puzzle_picker.empty.pick_from_all'|trans }}
                     </a>
                 </div>

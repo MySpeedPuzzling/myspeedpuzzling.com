@@ -18,6 +18,11 @@
     <div class="puzzle-picker">
         <h1 class="mb-3">{{ 'puzzle_picker.title'|trans }}</h1>
 
+        {# Links that start a new draw carry a fresh seed: without one a signed-in draw is redirected to its seeded URL
+           first, and in the apps that redirect renders the page twice - the second render cut the drumroll off
+           (tester report 2026-12-09, docs/features/puzzle-picker/README.md). Guests keep seedless links (landing). #}
+        {% set picker_link_seed = {seed: next_seed} %}
+
         {{ include('puzzle_picker/_presets.html.twig') }}
 
         {{ include('puzzle_picker/_filter_bar.html.twig') }}

@@ -313,6 +313,30 @@ harmless - nothing reads it.
 - **Default:** on. Kill switch: `0` - every guest reads the statement live
 - **Remove when:** never planned - a switch for load testing and tests, like `TIMES_BOARD_GUEST_CACHE`
 
+## Comments on results (`FEED_COMMENTS`)
+
+- **Feature:** comments on results (the thread on the result detail - read, write, reply, edit, delete, report, block,
+  admin remove), the feed card's 💬 entry, "Your comments", the `ResultComments` / `ResultCommentReplies` notifications
+  and their pushes (category `comments`), their switches in Edit profile and on the push page, the "Hide comments"
+  opt-out switch, the `result_comment` report type (docs/features/home-feed/phase-4-comments.md)
+- **Flag:** env var `FEED_COMMENTS` → parameter `feedComments` (`config/services.php`, default `0` as an `env(...)`
+  parameter - **no `.env` line**), bound as `$feedComments` → `CommentsFeature` (`src/Services/ResultSocial/`):
+  `isVisible()` (the session: `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()` (a receiver without a
+  session), `isOn()` (SQL). The player's opt-out sits on top in `CommentsVisibility` (`forViewer()`, `forReceiver()`,
+  `sqlOwnersAccept()`); Twig `comments_shown()` (flag + not opted out) and `comments_visible()` (the flag alone - the
+  switch and "Your comments")
+- **Independent of `FEED_REACTIONS`:** either can be on alone. The applause opt-out ("Hide applause",
+  `ReactionsVisibility`) ships with `FEED_REACTIONS`, not with this flag
+- **Default:** off. Every `result_comments_*` route answers **404** to everybody but an admin (`ResultCommentsGateTest`
+  reads the routes from the router); no thread, no feed entry, no new notification, no new setting - a hidden push
+  category keeps its stored value when the page is saved
+- **Not gated:** nothing writes on its own - comments come only from people who see the composer (admins while dark)
+- **Switch on (Jan):** after trying it as admin on production (web, iOS, Android), after the privacy policy lines are
+  approved and live, and not while an iOS App Review runs (mobile-apps/README.md submission day). Kill switch: `0`
+  (rows stay; list and badge drop the two types at once through `GetNotifications::socialRowsShown()`)
+- **Remove when:** a few weeks after on for everybody, together with `FEED_REACTIONS` if both are on; then the flags go
+  and only `CommentsVisibility` / `ReactionsVisibility` (the opt-outs) stay
+
 ## Reactions, the story share card and "faster than you" notifications (`FEED_REACTIONS`)
 
 - **Feature:** applause on results (♡ Want it was removed 2026-12-09), the post's footer (applause, comments entry,

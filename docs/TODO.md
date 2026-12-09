@@ -44,6 +44,21 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Me → Settings row "Customize feed" (after the navigation phase #688)
 - [ ] The "new achievement released" card; the M3 bottom sheet for Customize on Android if the walk asks for it
 
+## Home feed phase 4: comments, opt-outs of comments and of applause (`docs/features/home-feed/phase-4-comments.md`, 2026-12-09)
+
+- [ ] Jan: the questions in PR #716 (D-optout-reach, Hidden Puzzler masking, moderators, retention, privacy lines)
+- [ ] Privacy policy lines for comments (D-legal, drafted in the phase doc, 6 locales) - live before `FEED_COMMENTS=1`
+- [ ] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily (with the deploy)
+- [ ] Device walk of the in-flow composer in the apps' web modal (D-prototype: iOS simulator / Android emulator or
+  Jan's phones) - not run in the build
+- [ ] Build step 0 before the switch-on: production `EXPLAIN`s of the summaries statement (25 ids), the thread of a
+  200-comment result, `socialRowsShown()` with the heaviest reader, the badge count
+- [ ] Not built in v1 (phase doc "As built"): the phones' ⋯ action sheet with Android Back (a dropdown everywhere),
+  scroll-before-show, "Show N more replies" (all replies render), unsent drafts in `sessionStorage`, the guest summaries
+  cache, compact counts over 999, the moderation dashboard's 30-day comment list of a reported player, the "Caption"
+  relabel (D-caption) and the `private_profile_help` change
+- [ ] Switch on (Jan): `FEED_COMMENTS=1` on the sandbox first, production after the iOS 1.0 review
+
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)
 
 - [x] Privacy policy lines for reactions (Jan, D-legal): in `privacy_policy.content_v2`, 6 locales, applause only
@@ -80,7 +95,7 @@ that would otherwise be forgotten. Newest section on top.
   `StoryShareScriptTest` - not written in the build
 - [ ] After a week on: reaction and notification numbers, the "faster" fan-out against step 0, push opt-outs, how many
   turned the `faster` push on
-- [ ] Revisit with phase 4's "allow comments": reactions off on one's own results (D-optout)
+- [x] Revisit with phase 4's "allow comments": reactions off on one's own results (D-optout) - built as "Hide applause" (phase-4-comments.md)
 
 ## Puzzled 2026 (`docs/features/puzzled-2026.md`, 2026-12-08)
 

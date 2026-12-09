@@ -18,7 +18,7 @@ gets its own plan file next to this one (`phase-<n>-<name>.md`) before it is bui
 | 1 | Community: the state of the puzzling world | `phase-1-community.md` | shipped 2026-12-09 (#680); fixes since straight to main |
 | 2 | Feed v1 on a `feed_event` log | `phase-2-feed.md` | merged 2026-12-09 (#691), on for everybody the same day (`HOME_FEED` removed); follow-ups (compact cards, "Nothing new") on main |
 | 3 | Reactions (👏, ♡ Want it), story-sized share card, "faster than you" notification | `phase-3-reactions-share.md` | merged 2026-12-09 (#706), dark behind its own flag `FEED_REACTIONS` (on in the sandbox only); privacy policy lines live (applause only); ♡ Want it being removed with the reactions redesign |
-| 4 | Comments on results + per-player opt-out of comments and of applause | `phase-4-comments.md` | planned 2026-12-09 (worktree `home-feed-p4`, branch `home-feed-p4-comments`), own flag `FEED_COMMENTS`; open questions wait for review / Jan |
+| 4 | Comments on results + per-player opt-out of comments and of applause | `phase-4-comments.md` | built 2026-12-09, draft PR #716 (branch `home-feed-p4-comments`), own flag `FEED_COMMENTS` (dark); questions for Jan in the PR |
 | 5 | Puzzle Q&A (questions routed to solvers, tips) | - | not started |
 | later | Community posts (the community blog), Challenges | - | deferred |
 | later | Community follow-ups (proposal items Phase 1 leaves out): Records this period, Fastest this month (incl. "fastest, people you follow"), rotation of facts (a first view that changes daily), most-finished brand, first tries and personal bests per period, a country's fastest 500 | - | not started |

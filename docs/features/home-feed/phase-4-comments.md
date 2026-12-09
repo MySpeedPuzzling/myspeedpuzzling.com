@@ -4,7 +4,7 @@ Part of the Home feed + Community project ([README](README.md), proposal https:/
 Part 3 "I'm leaving Instagram for this" + "Likes and comments, as a later phase"). Worktree
 `.claude/worktrees/home-feed-p4`, branch `home-feed-p4-comments`, test databases `sp_hf4_test*`, preview on port 18100.
 
-Status: **plan, 2026-12-09, reviewed (business, design, platforms) and decided - see [Decisions](#decisions).** Written
+Status: **built 2026-12-09 (draft PR #716, dark behind `FEED_COMMENTS`) - see [As built](#as-built-2026-12-09); plan reviewed and decided - see [Decisions](#decisions).** Written
 from Jan's decisions (README, phase 3 Decisions, memory `project_home_feed_and_community`, his message of 2026-12-09:
 "start building next phase (comments) … allow opt-out for both comments and the thumbs up/likes (different option) in
 the user profile settings - would completely hide for the user including the notifications") and the code on `main` at
@@ -1036,3 +1036,108 @@ safest reversible default and asked in the PR; everything else is decided. The p
 | D-cost (nit) | Bell badge and guest cost | Badge arm = cheap `EXISTS` over `(solving_time_id, created_at)`; guest counts cached 30 s per page of ids | Every signed-in page pays the badge; guest counts are the same for every guest |
 | D-seo (nit) | SEO | No impact, stated in the doc (noindex detail and routes, no text for crawlers, nofollow sign-in, no JSON-LD, no links) | So later phases keep it |
 | D-deploy (nit) | Blue-green order | Migration first; `SET LOCAL lock_timeout = '5s'` around the `player` columns | The project's practice (`Version20261205083109`) |
+
+## As built (2026-12-09)
+
+Draft PR #716, dark behind `FEED_COMMENTS` (admins only); the applause opt-out reaches wherever `FEED_REACTIONS` is on.
+
+**Built as planned:** the data (`result_comment`, the two `player` opt-out columns under `lock_timeout`, the two
+`feed_settings` switches; migration `Version20261209184242` from `doctrine:migrations:diff` against the scratch DB
+`sp_hf4_test_migdiff`); the decision points (`CommentsFeature`, `CommentsVisibility`, `ReactionsVisibility`, the
+shared `OwnersOptOut` SQL) asked by every applause and comments surface in the call-site table; the gate
+(`GetReactableResult` + `ReactableResult::commentable / commentsAccepted / reactionsAccepted / closedForVerification`);
+the write path (add / reply one level / edit 15 min / soft delete by author or owner / admin remove / daily prune) with
+the rate limits; `ResultCommentRules` (thread rules 2-4, the shadow rule) used by the thread, the summaries, the reply's
+parent check, report / block and both bell arms; the thread on the result detail (after the attempt list; other
+attempts get "💬 N"), the feed card's 💬 entry (its own partial and SCSS block), the composer in-flow with the stream
+answer re-rendering the whole thread and every count of the result on the page; the two notification types with their
+bell rows, the push (`comments` category, 10-min per result / 20 a day limits, old results too), the switches in Edit
+profile and the push page; Report (`result_comment`) and "Block this player" by comment id; the moderation dashboard's
+Remove; "Your comments" (`/my-comments`, linked from Features options once the player wrote one); the data download's
+`comments` section; translations in all six locales; the gate, end-to-end, opt-out, budget and canary tests.
+
+**Deviations (smaller v1, each reversible):**
+- **No "Caption" relabel (D-caption) and no `private_profile_help` change.** The add / edit result forms label the
+  owner's own text "Additional info" (`forms.comment`), not "Comment", so the two never share a word in the forms; the
+  one ungated, web-visible change of the plan is left for Jan (PR question) - the add-result form is untouched.
+- **The heading is "Comments N"**, not "Comments on the finish of 12 Dec (N)": the stream answer re-renders the block
+  without the attempt list; the thread sits under the attempts of the opened result.
+- **Every reply renders** (no "Show N more replies" frame): replies are one level and the thread is read whole (up to
+  1,000 rows) in one statement; "Show earlier comments" (newest 20 top-level, a frame above) is built.
+- **The ⋯ menu is a Bootstrap dropdown everywhere** (Popper `strategy: fixed`, so the modal body never clips it) - no
+  web action sheet for phones / the apps, so Android Back closes the modal, not the menu first.
+- **Arriving at the thread** (`?focus=comments`, `?comment=<id>`) scrolls when the block connects (`scrollIntoView`,
+  no smooth scroll, the 1.5 s tint under no reduced motion) - not "before the modal is shown".
+- **No unsent draft in `sessionStorage`, no compact "1.2k" counts, no guest summaries cache** (guests run the summaries
+  statement - within the ≤ 4 budget), no moderation list of a reported player's last 30 days of comments.
+- **Reply rows don't name the result's owner** ("… replied to your comment on a finish of %puzzle%") - no possessive
+  in six grammars and nothing to mask.
+- **A muted player** sees the composer; the POST answers 403 with "You can't comment right now." (the mute lives on
+  `player`, not on the profile row every page reads).
+
+**D-prototype (not run):** no simulator or emulator in this build. The in-flow composer is built (not the pushed-page
+fallback); the gate goes to Jan's phone walk - nothing is recorded as passed. Risks: unchanged.
+
+**Measured:** `ResultCommentsQueryBudgetTest` - Home guest ≤ 4, signed in ≤ 12 (11 + the summaries), a feed page with
+comments and the viewer's applause opted out ≤ 9, the result detail modal guest ≤ 3 and signed in ≤ 8 (summaries +
+thread), the comment POST ≤ 24 incl. transaction control, counts ≤ 4, the thread page ≤ 7. With `FEED_COMMENTS` off
+every existing budget test passes unchanged. Production `EXPLAIN`s (step 0) are not done - `docs/TODO.md`.
+
+### Privacy policy lines (drafted, NOT added - Jan approves)
+
+- **en** - see [Privacy policy lines](#privacy-policy-lines-d-legal---drafted-not-added-jan-approves) above.
+- **cs** - Komentáře. Když okomentuješ výsledek, uložíme tvůj komentář k tomuto výsledku spolu s tvým účtem a časem,
+  případně i čas úpravy. Komentáře k výsledku si může přečíst každý přihlášený, kdo daný výsledek vidí; tvé jméno se u
+  komentáře zobrazí, jen pokud máš veřejný profil nebo jsi jim dovolil(a) tě vidět - jinak se zobrazí jako „Utajený
+  Puzzler". Majitel výsledku může komentáře u svého výsledku mazat a my můžeme odstranit komentáře, které porušují
+  pravidla. Majitel výsledku a lidé, kterým odpovídáš, dostanou upozornění, které si mohou vypnout; upozornění může
+  ukázat začátek komentáře. Komentář můžeš 15 minut upravovat a kdykoli smazat; smazaný komentář ostatní hned přestanou
+  vidět a jeho text si ponecháme 30 dní jen kvůli řešení nahlášeného zneužití, pak ho vymažeme. Tvé komentáře jsou
+  součástí exportu tvých dat a se smazáním účtu se smažou hned. Komentáře i potlesk můžeš v nastavení úplně skrýt: pak
+  žádné neuvidíš, nedostaneš o nich upozornění a nikdo nebude moct komentovat tvé výsledky ani jim tleskat - ani
+  výsledky, které sdílíš s ostatními; co už ostatní dali, zůstane jim vidět; nic se nemaže.
+- **de** - Kommentare. Wenn du ein Ergebnis kommentierst, speichern wir deinen Kommentar mit diesem Ergebnis, deinem
+  Konto und der Uhrzeit, sowie die Zeit einer Bearbeitung. Jede angemeldete Person, die das Ergebnis sehen kann, kann
+  seine Kommentare lesen; dein Name erscheint bei deinem Kommentar nur, wenn dein Profil öffentlich ist oder du ihr
+  erlaubt hast, dich zu sehen - sonst als „Versteckter Puzzler". Die Person, der das Ergebnis gehört, kann Kommentare zu
+  ihrem Ergebnis löschen, und wir können Kommentare entfernen, die gegen die Regeln verstoßen. Wem das Ergebnis gehört
+  und wem du antwortest, bekommt eine Benachrichtigung, die man ausschalten kann; sie kann den Anfang des Kommentars
+  zeigen. Du kannst einen Kommentar 15 Minuten lang bearbeiten und jederzeit löschen; andere sehen einen gelöschten
+  Kommentar sofort nicht mehr, und wir bewahren seinen Text 30 Tage auf, nur um Meldungen über Missbrauch bearbeiten zu
+  können, dann löschen wir ihn. Deine Kommentare sind Teil deines Datenexports und werden mit deinem Konto sofort
+  gelöscht. Du kannst Kommentare und Applaus in deinen Einstellungen ganz ausblenden: dann siehst du keine, bekommst
+  keine Benachrichtigungen dazu, und niemand kann deine Ergebnisse kommentieren oder ihnen applaudieren - auch nicht
+  Ergebnisse, die du mit anderen teilst; was andere schon gegeben haben, bleibt für sie sichtbar; nichts wird gelöscht.
+- **es** - Comentarios. Cuando comentas un resultado, guardamos tu comentario con ese resultado, tu cuenta y la hora, y
+  la hora de cualquier edición. Cualquier persona con sesión iniciada que pueda ver el resultado puede leer sus
+  comentarios; tu nombre aparece con tu comentario solo si tu perfil es público o le has permitido verte - si no,
+  aparece como «Puzzlero Oculto». La persona dueña del resultado puede eliminar comentarios en su resultado, y nosotros
+  podemos quitar comentarios que incumplan las normas. La persona dueña del resultado y a quienes respondes reciben un
+  aviso que se puede desactivar; el aviso puede mostrar el inicio del comentario. Puedes editar un comentario durante 15
+  minutos y eliminarlo cuando quieras; los demás dejan de ver un comentario eliminado al instante y guardamos su texto
+  30 días solo para poder atender denuncias de abuso, después lo borramos. Tus comentarios forman parte de la descarga
+  de tus datos y se eliminan con tu cuenta al momento. Puedes ocultar por completo los comentarios y los aplausos en tus
+  ajustes: no verás ninguno, no recibirás avisos y nadie podrá comentar ni aplaudir tus resultados - tampoco los que
+  compartes con otros; lo que otros ya dieron sigue visible para ellos; no se borra nada.
+- **fr** - Commentaires. Quand tu commentes un résultat, nous enregistrons ton commentaire avec ce résultat, ton compte
+  et l'heure, ainsi que l'heure d'une éventuelle modification. Toute personne connectée qui peut voir le résultat peut
+  lire ses commentaires ; ton nom n'apparaît avec ton commentaire que si ton profil est public ou si tu lui as permis de
+  te voir - sinon il apparaît comme « Puzzleur masqué ». La personne à qui appartient le résultat peut supprimer les
+  commentaires sur son résultat, et nous pouvons retirer les commentaires qui enfreignent les règles. La personne à qui
+  appartient le résultat et celles à qui tu réponds reçoivent une notification, désactivable ; elle peut montrer le
+  début du commentaire. Tu peux modifier un commentaire pendant 15 minutes et le supprimer à tout moment ; les autres ne
+  voient plus un commentaire supprimé immédiatement, et nous gardons son texte 30 jours uniquement pour traiter les
+  signalements d'abus, puis nous l'effaçons. Tes commentaires font partie du téléchargement de tes données et sont
+  supprimés avec ton compte immédiatement. Tu peux masquer complètement les commentaires et les applaudissements dans tes
+  réglages : tu n'en vois plus, tu n'en es pas averti, et personne ne peut commenter ni applaudir tes résultats - y
+  compris ceux que tu partages avec d'autres ; ce que les autres ont déjà donné reste visible pour eux ; rien n'est
+  supprimé.
+- **ja** - コメント。結果にコメントすると、そのコメントを結果・アカウント・日時、編集した場合はその日時とともに保存します。
+  結果を見ることができるログイン中の人は誰でもコメントを読めます。あなたの名前がコメントに表示されるのは、プロフィールが公開
+  されているか、その人に閲覧を許可している場合だけで、それ以外は「秘密のパズラー」と表示されます。結果の持ち主は自分の結果へ
+  のコメントを削除でき、ルールに反するコメントは私たちが削除することがあります。結果の持ち主とあなたが返信した相手には通知が
+  届き（オフにできます）、通知にはコメントの冒頭が表示されることがあります。コメントは15分間編集でき、いつでも削除できます。
+  削除したコメントは他の人からすぐに見えなくなり、悪用の報告に対応するためだけに本文を30日間保管した後、消去します。あなたの
+  コメントはデータのダウンロードに含まれ、アカウントを削除するとすぐに削除されます。設定でコメントと拍手を完全に非表示にでき
+  ます。その場合、何も表示されず通知も届かず、誰もあなたの結果（他の人と共有している結果も含む）にコメントや拍手ができなく
+  なります。すでに他の人がしたものはその人たちには表示されたままで、何も削除されません。

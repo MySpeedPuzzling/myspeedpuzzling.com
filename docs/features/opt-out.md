@@ -123,5 +123,29 @@ karma opt-outs.
   (`XpLaunchRevealRule`), and the catalogue / detail pages show no personal line or medal (`BadgesOverviewController`,
   `AchievementDetailController`, `AchievementInfoController`) - they stay browsable as the public catalogue
 - **API** - `GET /api/v1/players/{id}` returns `badges: []`; `/me` still lists the caller's own
+
+### Comments Opt-Out (`comments_opted_out`) and Applause Opt-Out (`reactions_opted_out`)
+
+"Hide comments" and "Hide applause" (docs/features/home-feed/phase-4-comments.md "The opt-out rules", Jan 2026-12-09:
+"would completely hide for the user including the notifications"). Two separate switches in Features options, each
+shown with its flag (`FEED_COMMENTS` / `FEED_REACTIONS`) - also while opted out, it is where one switches back.
+
+- **Unlike the other opt-outs these touch other players:** the player's own results (also pairs/teams they are a
+  registered member of) take **no new** comments / applause from anybody - the POST answers the not-found answer, the
+  composer / toggle is not offered, a quiet "Comments are turned off" line shows on the result detail
+- **The player sees nothing of it:** no thread, no 💬 entry, no reactions row, no "who applauded", no counts endpoint
+  answer, no bell row (existing rows leave list and badge at once - `GetNotifications::socialRowsShown()`), no push, the
+  notification switches and push category of that feature hidden (stored values kept)
+- **What others gave before stays visible to others** (narrow reading of D-optout-reach, for Jan): the thread read-only,
+  the applause count as text without the toggle. The wider reading (hide it from everybody) is one predicate:
+  `CommentsVisibility::sqlOwnersAccept()` / `ReactionsVisibility::sqlOwnersAccept()`
+- **The player's own earlier words on other results stay** (part of other people's conversations); "Your comments"
+  (`result_comments_mine`) and the author's own Delete work whatever the switch says
+- **Reversible:** nothing is deleted; switching back marks that type's unread rows read (one bulk update in
+  `NotificationRepository::markTypesReadForPlayer()`), so no old blip on the badge
+- **Not affected by "Hide applause":** "Someone was faster than you" (its own switch) and the story Share
+- **Decision points:** `CommentsVisibility` / `ReactionsVisibility` (`src/Services/ResultSocial/`) - the viewer's flags
+  ride on `PlayerProfile` (no statement); owners' flags are read inside `GetReactableResult` / the counts statements
+- **Form** - `FeaturesOptionsFormType::commentsOptedOut` / `reactionsOptedOut`; `EditFeaturesOptions` null = keep
 - **Form** - `FeaturesOptionsFormType::achievementsOptedOut`, shown together with the XP switch (achievements launch with
   XP); `EditFeaturesOptions::$achievementsOptedOut` null = keep the stored value

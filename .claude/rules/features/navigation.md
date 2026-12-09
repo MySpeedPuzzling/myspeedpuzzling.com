@@ -50,7 +50,7 @@ disliked the October sidebar rework; item order and naming are tuned by Jan late
   `keyboard-closed`; `_web-tab-bar.scss` derives `--tab-bar-height` (0 only while a text field has focus on a touch
   screen and the visual viewport shows a keyboard - never for a `<select>`, never for an autofocus without a keyboard).
   **Always on screen otherwise, every browser** (Jan 2026-12-09 on real phones: hiding it with Safari's folded toolbar
-  jumped and lost the bar after a few scrolls - never bring a scroll-hide back).
+  jumped and lost the bar after a few scrolls - never bring a scroll-hide back). **One height in a browser tab**: no home-indicator padding (it changes with Safari's toolbar - the bar would grow while it moves; alza.cz does the same), only in an installed web app (`display-mode: standalone`).
 - **Anything fixed/sticky at the bottom must use `var(--tab-bar-height`** or be allowlisted with a reason
   (`BottomAnchoredElementsTest`, SCSS + inline styles). Modal sheets cover the bar instead.
 - **No bar** on pages with `{% set hide_tab_bar = true %}` (running stopwatch and **every page that

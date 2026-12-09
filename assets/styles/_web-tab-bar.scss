@@ -6,7 +6,17 @@
 
 $tab-bar-height: 3.5rem; // 56 px: the apps' bar, every slot ≥ 44 px tall (Material's 48 dp met)
 $tab-bar-compact: 2.5rem; // landscape phones: icon and label side by side, like iOS
-$tab-bar-safe-area: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px));
+// The room under the bar for the home indicator: none in a browser tab, so the bar keeps ONE height while Safari's
+// toolbar folds and unfolds (Jan 2026-12-09, after alza.cz on a real iPhone: the bar only moves with the toolbar, it
+// never also grows by the ~34 pt gap - growing while moving read as jumping; the indicator draws over the bar's white,
+// as on alza). An installed web app has no browser toolbar, so nothing changes there and it keeps the gap.
+$tab-bar-safe-area: var(--tab-bar-safe-area, 0px);
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+    html {
+        --tab-bar-safe-area: env(safe-area-inset-bottom, 0px);
+    }
+}
 $tab-selected-glyph: #e5484d; // the apps' selected glyph and the Add tile
 $tab-selected-label: #c22b2f; // the apps' selected label (6.0:1 on white)
 $tab-idle: #4b566b; // 7.4:1 on white

@@ -610,22 +610,15 @@ export default class extends Controller {
     }
 
     /**
-     * The top of what covers the bottom of the screen: the line that stays in view - fixed just above the web tab bar
-     * on a phone (its top is there also while it is empty) - or else the tab bar itself.
+     * The top of what covers the bottom of the screen: the line that stays in view, which stands on the web tab bar on
+     * a phone (`bottom: var(--tab-bar-height)`), so the bar's visible part is taken off too.
      */
     bottomLimit() {
-        this.room();
-        const said = this.element.querySelector('#import-answer-said');
-
-        if (said !== null) {
-            return said.getBoundingClientRect().top;
-        }
-
         const bar = document.querySelector('.web-tab-bar');
-        // Not rendered (a desktop, the apps): nothing covers the bottom; slid away: its top is below the screen
+        // Not rendered (a desktop, the apps): nothing; slid away with Safari's toolbar: its top is below the screen
         const covered = bar === null || bar.getClientRects().length === 0 ? 0 : Math.max(0, window.innerHeight - bar.getBoundingClientRect().top);
 
-        return window.innerHeight - covered;
+        return window.innerHeight - covered - this.room();
     }
 
     /**

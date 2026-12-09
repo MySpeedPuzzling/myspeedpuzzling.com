@@ -766,16 +766,15 @@ td.rank {
         font-size: .75rem;
     }
 
-    // Placed by CSS, not Popper (a `.navbar` dropdown, and the web header's `data-bs-display="static"`): on a phone the
-    // bell is too far left for a right-aligned menu, so it spans the screen under the header. No transform either - a
-    // Popper position left on it would move the fixed panel off the screen's edge
+    // Placed by CSS, never Popper (a `.navbar` dropdown, and the web header's `data-bs-display="static"` - Popper's
+    // inline transform would move this fixed panel off the screen's edge): on a phone the bell is too far left for a
+    // right-aligned menu, so it spans the screen under the header
     @include media-breakpoint-down(sm) {
         position: fixed !important;
         top: calc(var(--header-height, 97px) - .5rem) !important;
         right: .75rem !important;
         left: .75rem !important;
         width: auto;
-        transform: none !important;
     }
 
     .notifications-dropdown-body {

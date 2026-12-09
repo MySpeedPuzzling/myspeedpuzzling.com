@@ -347,6 +347,7 @@ final class ImageEstimateGate implements ResetInterface
         $open = [];
 
         foreach ($record->groups as $group) {
+            /** @var array<string, mixed> $candidate */
             $candidate = is_array($group['candidate'] ?? null) ? $group['candidate'] : [];
             $calibration = is_array($candidate['calibration'] ?? null) ? $candidate['calibration'] : [];
 

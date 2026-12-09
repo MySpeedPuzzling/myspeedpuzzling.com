@@ -494,7 +494,9 @@ Goal: every number the page shows, computed and tested, within the performance b
      `myspeedpuzzling:backfill-solving-time-predictions --recompute-image --recompute-reconstructed` (detached:
      `--recompute-image` remakes the image / blend rows; v7's k = 0 picture-only rows are rewritten **only** by
      `--recompute-reconstructed` - every reconstruction from before the candidate's fit, shown ones included, so it runs
-     longer than the ~1 h of `--recompute-image` alone) → `myspeedpuzzling:evaluate-image-estimates`. This
+     longer than `--recompute-image` alone - ~1 h for the shown v7 fill, `prediction-history.md` "Production run for the
+     shown v7"; after a slot of the 4×-daily backfill cron, never two backfill runs at once) →
+     `myspeedpuzzling:evaluate-image-estimates`. This
      stores the first **gate v3** record: while v7 is shown (`PREDICTION_SHOWN_MODEL=v7`) a picture-only first try
      opens for a size group × image kind only when the picture model's ranking passes **and** v7's own k = 0
      picture-only numbers pass gate v2's honesty and skill rules (`image-estimate-gates.md` "Gate v3"). Until that

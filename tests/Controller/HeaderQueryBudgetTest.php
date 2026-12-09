@@ -27,7 +27,9 @@ final class HeaderQueryBudgetTest extends WebTestCase
     {
         yield 'guest' => [null, 1];
         yield 'player' => [PlayerFixture::PLAYER_REGULAR, 14];
-        yield 'admin' => [PlayerFixture::PLAYER_ADMIN, 12];
+        // + main's Puzzled 2026 solve check for the menu row (#696: admins only while dark, memoized per request -
+        // the panel and the ☰ share it)
+        yield 'admin' => [PlayerFixture::PLAYER_ADMIN, 13];
     }
 
     #[DataProvider('viewers')]

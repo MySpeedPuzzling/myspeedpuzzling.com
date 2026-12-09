@@ -163,7 +163,7 @@ final class PuzzledEntryPointsTest extends WebTestCase
 
         // The story stays where the ×'s label says: the account menu
         $crawler = $browser->request('GET', self::ORDINARY_PAGE);
-        self::assertCount(1, $crawler->filter('a.dropdown-item[data-testid="menu-puzzled"][href="' . self::STORY_URL . '"]'));
+        self::assertCount(1, $crawler->filter('[data-testid="account-panel-puzzling"] a[data-testid="menu-puzzled"][href="' . self::STORY_URL . '"]'));
     }
 
     /**

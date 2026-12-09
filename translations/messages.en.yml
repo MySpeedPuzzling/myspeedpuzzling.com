@@ -19285,7 +19285,7 @@ puzzled:
         single: "One puzzle, and it counts"
         community: "Part of a year of puzzling"
         community_numbers: "Our community in %year%"
-        about: "~%figure%"
+        about: "≈%figure%"
         puzzles: "puzzle|puzzles"
         pieces: "piece|pieces"
         hours: "hour on the clock|hours on the clock"

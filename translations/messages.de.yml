@@ -19020,7 +19020,7 @@ puzzled:
         single: "Ein Puzzle – und das zählt"
         community: "Teil eines Puzzlejahres"
         community_numbers: "Unsere Community %year%"
-        about: "~%figure%"
+        about: "≈%figure%"
         puzzles: "Puzzle|Puzzles"
         pieces: "Teil|Teile"
         hours: "Stunde gestoppt|Stunden gestoppt"

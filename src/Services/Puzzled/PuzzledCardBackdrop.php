@@ -40,6 +40,10 @@ final class PuzzledCardBackdrop
     public const float MESH_MAX_LUMINANCE = 0.12;
     /** At most this many colours of the covers make the mesh */
     private const int MESH_COLOURS = 6;
+    // The mesh's hues stay within this many degrees (OKLCH) of the strongest one
+    private const float FAMILY = 60.0;
+    // OKLCH hue where yellow ends and yellow-green begins (held dark: olive)
+    private const float YELLOW_GREEN = 108.0;
 
     private const int SCALE = 4;
 
@@ -188,25 +192,33 @@ final class PuzzledCardBackdrop
 
     /**
      * From my puzzles: the palette's colours as large overlapping glows (Gaussian) on a ground of the darkest of them,
-     * a weighted mix in linear light - so no point is ever lighter than the lightest colour
+     * mixed in OKLCH - lightness and chroma averaged, the hue the glows' weighted circular mean - so where two glows
+     * meet the colour turns from one hue to the other at full chroma, never through grey or brown (an sRGB or OKLab mix
+     * of two hues dulls in between); no point lighter than white ink allows (MESH_MAX_LUMINANCE)
      *
      * @param list<Imagick> $pictures
      */
     private static function mesh(PuzzledCardVariant $variant, array $pictures): Imagick
     {
-        $width = intdiv($variant->width(), self::SCALE);
-        $height = intdiv($variant->height(), self::SCALE);
+        // Half the other fields' resolution: the glows are wide, and each pixel's OKLCH fit is costly
+        $width = intdiv($variant->width(), self::SCALE * 2);
+        $height = intdiv($variant->height(), self::SCALE * 2);
         $story = $variant === PuzzledCardVariant::Story;
-        $palette = array_map(static fn (array $rgb): array => array_map(self::linearChannel(...), $rgb), self::palette($pictures));
+        $palette = array_map(static function (array $srgb): array {
+            [$l, $a, $b] = self::oklab($srgb);
+
+            return [$l, sqrt($a * $a + $b * $b), atan2($b, $a)];
+        }, self::palette($pictures));
         $darkest = $palette[0];
 
         foreach ($palette as $colour) {
-            if (self::relativeLuminance($colour) < self::relativeLuminance($darkest)) {
+            if ($colour[0] < $darkest[0]) {
                 $darkest = $colour;
             }
         }
 
-        $ground = array_map(static fn (float $channel): float => $channel * 0.55, $darkest);
+        // The ground: the darkest colour deeper still, counting a little everywhere so the far corners settle into it
+        $ground = [$darkest[0] * 0.8, $darkest[1], $darkest[2]];
         // Where each colour glows (0..1 of the card), the most frequent first and largest
         $places = $story
             ? [[0.12, 0.1], [0.92, 0.42], [0.1, 0.72], [0.85, 0.98], [0.75, 0.08], [0.3, 0.4]]
@@ -223,17 +235,22 @@ final class PuzzledCardBackdrop
 
         for ($y = 0; $y < $height; $y++) {
             for ($x = 0; $x < $width; $x++) {
-                // The ground counts a little everywhere, so the far corners settle into it
                 $weights = 0.18;
-                $colour = [$ground[0] * 0.18, $ground[1] * 0.18, $ground[2] * 0.18];
+                $lightness = $ground[0] * 0.18;
+                $chroma = $ground[1] * 0.18;
+                $hueA = cos($ground[2]) * $ground[1] * 0.18;
+                $hueB = sin($ground[2]) * $ground[1] * 0.18;
 
                 foreach ($blobs as [$cx, $cy, $s, $glow]) {
                     $w = exp(-(($x + 0.5 - $cx) ** 2 + ($y + 0.5 - $cy) ** 2) / (2 * $s * $s));
                     $weights += $w;
-                    $colour = [$colour[0] + $glow[0] * $w, $colour[1] + $glow[1] * $w, $colour[2] + $glow[2] * $w];
+                    $lightness += $glow[0] * $w;
+                    $chroma += $glow[1] * $w;
+                    $hueA += cos($glow[2]) * $glow[1] * $w;
+                    $hueB += sin($glow[2]) * $glow[1] * $w;
                 }
 
-                array_push($pixels, self::srgbChannel($colour[0] / $weights), self::srgbChannel($colour[1] / $weights), self::srgbChannel($colour[2] / $weights));
+                array_push($pixels, ...self::fromOklch($lightness / $weights, $chroma / $weights, atan2($hueB, $hueA)));
             }
         }
 
@@ -241,11 +258,60 @@ final class PuzzledCardBackdrop
     }
 
     /**
+     * An OKLCH colour as sRGB 0..1: the chroma scaled down as far as sRGB needs, the lightness lowered as far as white
+     * ink needs (MESH_MAX_LUMINANCE) - both found by bisection, so neighbouring pixels get neighbouring answers (a
+     * stepwise search draws contour lines)
+     *
+     * @return array{float, float, float}
+     */
+    private static function fromOklch(float $lightness, float $chroma, float $hue): array
+    {
+        [$cos, $sin] = [cos($hue), sin($hue)];
+        $inGamut = static function (float $l, float $c) use ($cos, $sin): bool {
+            $linear = self::linearFromOklab([$l, $c * $cos, $c * $sin]);
+
+            return min($linear) >= -0.0005 && max($linear) <= 1.0005;
+        };
+        $fitChroma = static function (float $l) use ($chroma, $inGamut): float {
+            if ($inGamut($l, $chroma)) {
+                return $chroma;
+            }
+
+            [$low, $high] = [0.0, $chroma];
+
+            for ($step = 0; $step < 14; $step++) {
+                $mid = ($low + $high) / 2;
+                [$low, $high] = $inGamut($l, $mid) ? [$mid, $high] : [$low, $mid];
+            }
+
+            return $low;
+        };
+        $luminance = static fn (float $l): float => self::relativeLuminance(self::linearFromOklab([$l, $fitChroma($l) * $cos, $fitChroma($l) * $sin]));
+
+        if ($luminance($lightness) > self::MESH_MAX_LUMINANCE) {
+            [$low, $high] = [0.2, $lightness];
+
+            for ($step = 0; $step < 14; $step++) {
+                $mid = ($low + $high) / 2;
+                [$low, $high] = $luminance($mid) > self::MESH_MAX_LUMINANCE ? [$low, $mid] : [$mid, $high];
+            }
+
+            $lightness = $low;
+        }
+
+        $c = $fitChroma($lightness);
+        $linear = self::linearFromOklab([$lightness, $c * $cos, $c * $sin]);
+
+        return [self::srgbChannel($linear[0]), self::srgbChannel($linear[1]), self::srgbChannel($linear[2])];
+    }
+
+    /**
      * The covers' vivid colours, 2 to MESH_COLOURS, the most present first - sRGB 0..1, each as dark as white ink needs
      * (MESH_MAX_LUMINANCE) with its chroma kept. From a hue histogram in OKLab over all the covers, weighted by chroma
-     * (greys, near-whites and near-blacks left out); yellows and oranges count less when other hues are there and turn
-     * coral-red, yellow-greens turn emerald (held dark as they are they go olive, khaki and rust). Dull covers still give a few colours: their hue's neighbours, or the brand's
-     * indigos when there is no hue at all.
+     * (greys, near-whites and near-blacks left out). ONE hue family: the strongest hue and the others within FAMILY° of
+     * it - complementary hues mixed make mud. Never the olive / khaki / brown band: yellows and oranges count less and
+     * turn coral-red, yellow-greens turn emerald. A single hue gets an analogous neighbour (away from that band); dull
+     * covers still give colours: the faint cast of their greys, or the brand's indigo when there is no hue at all.
      *
      * @param list<Imagick> $pictures
      * @return list<array{float, float, float}>
@@ -302,40 +368,38 @@ final class PuzzledCardBackdrop
             $a = array_sum(array_column($group, 2)) / $weight;
             $b = array_sum(array_column($group, 3)) / $weight;
             $hue = fmod(rad2deg(atan2($b, $a)) + 360, 360);
-            $earthy = $hue >= 50 && $hue < 115;
-            // Yellow-greens held dark go olive: towards emerald
-            $hue = $hue >= 115 && $hue < 150 ? 150 + ($hue - 115) * 0.3 : $hue;
-            $candidates[] = [$weight * ($earthy ? 0.35 : 1.0), $hue, sqrt($a * $a + $b * $b), $earthy];
+            // Never a hue of the olive / khaki / brown band (held dark, 50-150° is mud): yellows and oranges turn
+            // coral-red, yellow-greens emerald
+            $earthy = $hue >= 50 && $hue < self::YELLOW_GREEN;
+            $hue = $hue >= self::YELLOW_GREEN && $hue < 150 ? 155 + ($hue - self::YELLOW_GREEN) * 0.3 : $hue;
+            $candidates[] = [$weight * ($earthy ? 0.6 : 1.0), self::reddened($earthy ? self::warmer($hue) : $hue), sqrt($a * $a + $b * $b), $earthy];
         }
 
         usort($candidates, static fn (array $x, array $y): int => [$y[0], $x[1]] <=> [$x[0], $y[1]]);
         $chosen = [];
 
-        foreach ($candidates as [$weight, $hue, $chroma, $earthy]) {
-            if (count($chosen) >= self::MESH_COLOURS || $weight < 0.04 * $total) {
+        // ONE hue family: the strongest hue and those within FAMILY° of it (red with green, orange with blue mix to
+        // mud wherever they meet)
+        $family = null;
+
+        foreach ($candidates as [$weight, $hue, $chroma]) {
+            if (count($chosen) >= self::MESH_COLOURS || ($weight < 0.04 * $total && $chosen !== [])) {
                 break;
             }
 
-            $hue = $earthy ? self::warmer($hue) : $hue;
+            $family ??= $hue;
+
+            if (self::apart($hue, $family) > self::FAMILY) {
+                continue;
+            }
 
             foreach ($chosen as [$taken]) {
-                $apart = abs(fmod($hue - $taken + 540, 360) - 180);
-
-                if ($apart < 35) {
+                if (self::apart($hue, $taken) < 25) {
                     continue 2;
                 }
             }
 
             $chosen[] = [$hue, $chroma];
-        }
-
-        // An earthy hue only joins when nothing else is there
-        if ($chosen === []) {
-            foreach ($candidates as [, $hue, $chroma]) {
-                $chosen[] = [self::warmer($hue), $chroma];
-
-                break;
-            }
         }
 
         if ($chosen === []) {
@@ -346,20 +410,58 @@ final class PuzzledCardBackdrop
             $chosen[] = [$hue, 0.09];
         }
 
-        // A single hue: its neighbours too, a pleasant mesh of two or three (a warm one leans towards red and plum,
-        // never back to olive)
+        // A single hue: an analogous neighbour too, on the side away from the mud band (a coral leans towards crimson,
+        // an emerald towards teal)
         if (count($chosen) === 1) {
             [$hue, $chroma] = $chosen[0];
-            $warm = $hue >= 20 && $hue < 60;
-            $chosen[] = [fmod($hue + ($warm ? 325 : 35), 360), $chroma * 0.85];
-            $chosen[] = [fmod($hue + ($warm ? 295 : 325), 360), $chroma * 0.85];
+            $up = fmod($hue + 35, 360);
+            $down = fmod($hue + 325, 360);
+            $chosen[] = [self::muddy($up) ? $down : $up, $chroma * 0.85];
         }
 
-        return array_map(static fn (array $colour): array => self::darkEnough($colour[0], max(0.08, $colour[1] * 1.15)), $chosen);
+        // Chroma at least 0.12: a dark colour duller than that reads grey-brown
+        return array_map(static fn (array $colour): array => self::darkEnough($colour[0], max(0.12, $colour[1] * 1.15)), $chosen);
     }
 
     /**
-     * A yellow or orange hue (50-115°) turned into the deep coral-reds (24-36°), which stay warm held dark (a dark
+     * OKLCH of an sRGB colour: lightness, chroma, hue in degrees (0..360)
+     *
+     * @param array{float, float, float} $srgb 0..1
+     * @return array{float, float, float}
+     */
+    public static function oklch(array $srgb): array
+    {
+        [$l, $a, $b] = self::oklab($srgb);
+
+        return [$l, sqrt($a * $a + $b * $b), fmod(rad2deg(atan2($b, $a)) + 360, 360)];
+    }
+
+    /**
+     * Degrees between two hues (0..180)
+     */
+    public static function apart(float $hue, float $other): float
+    {
+        return abs(fmod($hue - $other + 540, 360) - 180);
+    }
+
+    /**
+     * Reds and orange-reds (18-50°) held dark are brick and rust: towards crimson (12-20°)
+     */
+    private static function reddened(float $hue): float
+    {
+        return $hue >= 18 && $hue < 50 ? 12 + ($hue - 18) * 0.25 : $hue;
+    }
+
+    /**
+     * A hue that held dark is olive, khaki or brown
+     */
+    private static function muddy(float $hue): bool
+    {
+        return $hue >= 50 && $hue < 150;
+    }
+
+    /**
+     * A yellow or orange hue (50-108°) turned into the deep coral-reds (24-36°), which stay warm held dark (a dark
      * yellow is olive, a dark orange rust)
      */
     private static function warmer(float $hue): float

@@ -133,8 +133,10 @@ the doc and this file when behaviour changes.
   drawn as light). Variants `PuzzledCardVariant`: Story 1080×1920 (Instagram's bars - top 250 px, bottom 340 px,
   `SAFE_TOP`/`SAFE_BOTTOM` - hold only background, JPEG ≤ `STORY_MAX_BYTES`) and og 1200×630 JPEG ≤ `OG_MAX_BYTES` (no page links it yet). Contrast ≥
   4.5:1 except large bold white text (Bold+, ≥ 32 px) on the Colour style's light top (≥ 3:1, `COLOUR_CONTRAST`);
-  From my puzzles is a mesh of the covers' colours, each dark enough for white (`PuzzledCardBackdrop::palette()`);
-  og texts ≥ 30 px (`OG_MIN_TEXT`), texts never leave their box
+  From my puzzles is a mesh of ONE hue family of the covers' colours (within 60°, never the olive/brown band), each
+  dark enough for white, mixed in OKLCH (`PuzzledCardBackdrop::palette()` / `mesh()`); Light's year is `TEXT_CORAL`
+  (3.5:1); grids span the column (`storyGrid()` / `gridCells()`, pieces up to 1.25:1); og texts ≥ 30 px
+  (`OG_MIN_TEXT`), kickers and personality names one line on the og; figures "≈N"; texts never leave their box
   (`PuzzledCardRendererTest`). The puzzle icon is `PUZZLE_ICON`, pinned to `templates/_puzzle_icon.html.twig`.
 - **Bump `PuzzledCardRenderer::VERSION`** when the drawing changes - the card version (`PuzzledCards::versionOf()`, a
   hash of everything drawn incl. the emblem file) changes the URL; a URL's bytes never change.

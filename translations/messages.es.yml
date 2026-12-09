@@ -19023,7 +19023,7 @@ puzzled:
         single: "Un puzzle, y cuenta"
         community: "Parte de un año de puzzles"
         community_numbers: "Nuestra comunidad en %year%"
-        about: "~%figure%"
+        about: "≈%figure%"
         puzzles: "puzzle|puzzles"
         pieces: "pieza|piezas"
         hours: "hora cronometrada|horas cronometradas"

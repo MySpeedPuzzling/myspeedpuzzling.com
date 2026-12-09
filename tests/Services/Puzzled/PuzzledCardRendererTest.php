@@ -392,8 +392,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
     }
 
     /**
-     * The share step's preview alt: the card's bold line and its numbers as plain text - no "~" a screen reader would
-     * read out as "tilde"
+     * The share step's preview alt: the card's bold line and its numbers as plain text - without the card's "≈"
      */
     public function testTheCardDescribesItselfAsText(): void
     {
@@ -404,7 +403,7 @@ final class PuzzledCardRendererTest extends KernelTestCase
         self::assertSame('1,234 puzzles, 1,246,345 pieces, 1,234 hours on the clock', $full['numbers']);
 
         $community = $renderer->describe(self::facts(PuzzledTier::Community), 'ja');
-        self::assertStringNotContainsString('~', $community['numbers']);
+        self::assertStringNotContainsString('≈', $full['numbers']);
         self::assertStringContainsString('6,789', $community['numbers']);
         self::assertStringContainsString('、', $community['numbers']);
     }
@@ -451,11 +450,38 @@ final class PuzzledCardRendererTest extends KernelTestCase
 
         // The full year at the Story's width: 4 × 2 (8 of 9)
         self::assertSame([4, 2], PuzzledCardRenderer::storyGrid(9, 908.0, 441.0));
+
+        // Fewer covers span the column too (a 2 × 2 of 4 or 5 filled half of it): one row of 4 or 5, 3 × 2 for 6
+        self::assertSame([4, 1], PuzzledCardRenderer::storyGrid(4, 908.0, 480.0));
+        self::assertSame([5, 1], PuzzledCardRenderer::storyGrid(5, 908.0, 480.0));
+        self::assertSame([3, 2], PuzzledCardRenderer::storyGrid(6, 908.0, 480.0));
+
+        foreach ([[4, 1, 908.0, 480.0], [5, 1, 908.0, 480.0], [3, 2, 908.0, 420.0], [2, 2, 470.0, 534.0]] as [$cols, $rows, $width, $height]) {
+            [$cellWidth, $cellHeight] = PuzzledCardRenderer::gridCells($cols, $rows, $width, $height);
+            self::assertGreaterThanOrEqual(0.79, $cellWidth / $cellHeight, "{$cols}×{$rows} too tall a piece");
+            self::assertLessThanOrEqual(1.26, $cellWidth / $cellHeight, "{$cols}×{$rows} too flat a piece");
+            self::assertLessThanOrEqual($width, $cols * $cellWidth);
+            self::assertLessThanOrEqual($height, $rows * $cellHeight);
+        }
+
+        // 3 × 2 in a flat band: the pieces a little wider than tall rather than a grid narrower than the column
+        [$cellWidth] = PuzzledCardRenderer::gridCells(3, 2, 908.0, 420.0);
+        self::assertGreaterThan(0.85 * 908, 3 * $cellWidth);
+    }
+
+    /**
+     * Light's coral text (the year in the title) reaches 3.4:1 on white; the brand coral (2.8:1) stays an accent
+     */
+    public function testLightsCoralTextIsDeepEnough(): void
+    {
+        self::assertGreaterThanOrEqual(3.4, PuzzledCardRenderer::contrast(PuzzledCardRenderer::rgb(PuzzledCardRenderer::TEXT_CORAL), [255, 255, 255]));
+        self::assertSame(PuzzledCardRenderer::TEXT_CORAL, PuzzledCardRenderer::palette(PuzzledCardStyle::Light)['year']);
     }
 
     /**
      * From my puzzles is a mesh of the covers' own colours: two to six of them, every one dark enough for white ink,
-     * the same covers always the same colours - for colourful, very light, very dark, grey and single dull covers
+     * one hue family, the same covers always the same colours - for colourful, very light, very dark, grey and single
+     * dull covers
      */
     public function testFromMyPuzzlesIsAMeshOfTheCoversColours(): void
     {
@@ -483,8 +509,17 @@ final class PuzzledCardRendererTest extends KernelTestCase
             array_map(static fn (Imagick $picture): bool => $picture->clear(), $pictures);
         }
 
-        // The colourful set keeps its hues apart (the sandy orange joins the red: held dark they are one)
-        self::assertGreaterThanOrEqual(4, count(PuzzledCardBackdrop::palette(array_map(self::flat(...), $sets['colourful']))));
+        // ONE hue family, never through mud: a red, a teal, an orange, a blue and a violet give the strongest hue and its
+        // neighbours within 60° - none of them olive, khaki or brown (50-150° held dark)
+        foreach (['colourful', 'yellow only'] as $name) {
+            $hues = array_map(static fn (array $rgb): float => PuzzledCardBackdrop::oklch($rgb)[2], PuzzledCardBackdrop::palette(array_map(self::flat(...), $sets[$name])));
+            self::assertGreaterThanOrEqual(2, count($hues));
+
+            foreach ($hues as $hue) {
+                self::assertLessThanOrEqual(60.5, PuzzledCardBackdrop::apart($hue, $hues[0]), "{$name}: {$hue}° is not of the family of {$hues[0]}°");
+                self::assertFalse($hue >= 50 && $hue < 150, "{$name}: {$hue}° is mud held dark");
+            }
+        }
     }
 
     public function testLinesBreakLikePeopleWrite(): void
@@ -585,6 +620,35 @@ final class PuzzledCardRendererTest extends KernelTestCase
                 preg_replace('/\s+/u', '', implode('', $lines)),
                 "{$card}: \"{$expected}\" lost letters",
             );
+        }
+
+        // The og's text column is wide enough: one line, never under OG_MIN_TEXT ("Wochenend- / Puzzler" was a mid-phrase
+        // break)
+        [$ogSize, $ogLines] = $layout['og'];
+        self::assertCount(1, $ogLines, "og: \"{$expected}\" breaks into " . implode(' / ', $ogLines));
+        self::assertGreaterThanOrEqual(PuzzledCardRenderer::OG_MIN_TEXT, $ogSize);
+    }
+
+    /**
+     * The og's kickers ("My puzzle personality", "Our community in 2026") are one line in every locale, at
+     * OG_MIN_TEXT px or more
+     */
+    public function testTheOgKickersAreOneLine(): void
+    {
+        $renderer = $this->renderer();
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+
+        foreach (self::LOCALES as $locale) {
+            foreach ([PuzzledTier::Full, PuzzledTier::Community] as $tier) {
+                $kicker = $tier === PuzzledTier::Full
+                    ? $translator->trans('puzzled.card.personality', locale: $locale)
+                    : $translator->trans('puzzled.card.community_numbers', ['%year%' => 2026], locale: $locale);
+                $image = $renderer->draw(self::facts($tier), PuzzledCardVariant::Og, PuzzledCardStyle::Light, $locale, []);
+                $drawn = array_values(array_filter($image->texts, static fn (PuzzledCardText $text): bool => $text->text === PuzzledCardFonts::normalize($kicker)));
+
+                self::assertCount(1, $drawn, "{$locale} {$tier->value}: \"{$kicker}\" is not one line");
+                self::assertGreaterThanOrEqual(PuzzledCardRenderer::OG_MIN_TEXT, $drawn[0]->size);
+            }
         }
     }
 

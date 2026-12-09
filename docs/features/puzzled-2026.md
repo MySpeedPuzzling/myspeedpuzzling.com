@@ -217,8 +217,8 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
 **Four styles** (`PuzzledCardStyle`, the player picks one on the share slide; redesign of 2026-12-09, Jan's board
 `puzzled-lab/redesign/round3.html`), backgrounds drawn by `PuzzledCardBackdrop`:
 
-- **Light** "Aurora on white": white, a soft coral and a lavender glow behind the covers, navy ink, the year in coral
-  (the brand, a logotype), quieter text `#5d6679` (the board's `#6b7488` is 4.3:1 on the coral glow), a white numbers
+- **Light** "Aurora on white": white, a soft coral and a lavender glow behind the covers, navy ink, the year in a
+  deeper text coral `#ec5357` (`TEXT_CORAL`, 3.5:1 on white - the brand's `#fe696a` is 2.8:1 and stays in accents), quieter text `#5d6679` (the board's `#6b7488` is 4.3:1 on the coral glow), a white numbers
   panel with a soft shadow.
 - **Dark** "Navy glow": `#232a3b`, a coral glow top right (its bright core in the Story's top safe zone, behind no
   text) and an indigo glow bottom left - true radial glows (Gaussian falloff, no edge), mixed in linear light so the
@@ -229,13 +229,18 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   kicker and site.
 - **From my puzzles** (the default): a soft mesh gradient of the covers' own colours, not a picture
   (`PuzzledCardBackdrop::palette()` + `mesh()`): a hue histogram in OKLab over all the covers, weighted by chroma
-  (greys, near-whites, near-blacks left out), 2-6 hues at least 35° apart. Each is held as light as white ink allows
-  at 6:1 (`MESH_MAX_LUMINANCE` 0.12, so the frosted panel's figures keep 4.5:1 too) with its chroma kept. Yellows and
-  oranges count less and turn coral-red, yellow-greens turn emerald (held dark they go olive, khaki and rust); dull
-  covers get their hue's neighbours, no hue at all the brand's indigos. The colours glow as large overlapping
-  Gaussian blobs on a ground of the darkest of them, mixed in linear light (no point lighter than its lightest
-  colour), with a light grain. Deterministic: the same covers give the same colours. Needs a cover picture: without one that can be
-  read it is drawn as Light (`PuzzledCardImage::$style` says what was drawn) and the share slide does not offer it.
+  (greys, near-whites, near-blacks left out). **One hue family** (round 4, after red-into-green mud): the strongest hue
+  and the others within 60° of it (`FAMILY`), at least 25° apart, up to 6; one hue alone gets an analogous neighbour.
+  **Never the olive / khaki / brown band** (OKLCH 50-150° held dark): yellows and oranges count less and turn red (reds
+  and orange-reds 18-50° lean to crimson 12-20°: held dark they are brick and rust), yellow-greens turn emerald. Each
+  colour is held as light as white ink allows at 6:1 (`MESH_MAX_LUMINANCE` 0.12, so the frosted panel's figures keep
+  4.5:1 too), chroma at least 0.12 (duller reads grey-brown); dull covers get the faint cast of their greys, no hue at
+  all the brand's indigo. The colours glow as large overlapping Gaussian blobs on a ground of the darkest of them,
+  **mixed in OKLCH** - lightness and chroma averaged, the hue a weighted circular mean - so two glows meet through their
+  hues at full chroma, never through grey or brown; each pixel's chroma and lightness fitted by bisection (no contour
+  lines), a light grain on top. Deterministic: the same covers give the same colours. Needs a cover picture: without one
+  that can be read it is drawn as Light (`PuzzledCardImage::$style` says what was drawn) and the share slide does not
+  offer it.
 
 `PuzzledCardVariant`: **Story** 1080 × 1920 and **og** 1200 × 630, both JPEG.
 
@@ -244,19 +249,24 @@ the same bytes for whoever asks. `PuzzledCards` versions and keeps them; `Puzzle
   "Puzzled 2026", the covers, the identity row (a white disc with the personality icon from
   `public/img/puzzled/personality/`, or the site's puzzle icon in coral, next to a kicker and a bold line), the three
   numbers on a panel with the site and code under it. The covers take what the other blocks leave at the smallest gap
-  (60 px; the grid whose pieces fill that box best, at most one cover left out: `storyGrid()`), the gaps are equal and
-  at most 90 px. A 4:3 mosaic at full width (908 × 681) does not fit next to the other blocks: 8+ covers are 4 × 2
-  at full width (≈ 880 × 441). A grid narrower than the column lines up with the texts on the left; the single piece
+  (60 px; the grid whose pieces cover most of that box AND span most of its width, at most one cover left out:
+  `storyGrid()`; a piece may be up to 1.25 × wider than tall or taller than wide, `gridCells()`), the gaps are equal
+  and at most 90 px. So 2-5 covers are one row across the column (4 × 1, 5 × 1 - a 2 × 2 filled half of it), 6-7
+  are 3 × 2, 8+ are 4 × 2 at full width (≈ 908 × 441), no covers a 3 × 2 of tints. A grid narrower than the column lines up with the texts on the left; the single piece
   and the podium are centred. The name's last line and the title keep ≥ 20 px apart; the bold line ends 24 px inside
   the column, the panel's figures start 40 px inside it. Under `STORY_MAX_BYTES`.
-- **og:** under `OG_MAX_BYTES`: the covers on the left half as the Story shows them (one big piece, else the grid that
-  fills the 504 px box best, two or three in a row) and never scaled up past their source; name (two lines before it
-  shrinks), "Puzzled 2026", the identity row and the site on the right - no text under 30 px (`OG_MIN_TEXT`). Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
+- **og:** under `OG_MAX_BYTES`: the covers in a 470 × 534 box on the left (44 % of the width with its margin) as
+  the Story shows them (one big piece, else the grid that fills that box best, two or three in a row) and never
+  scaled up past their source; on the right a 580 px column: the name (two lines before it shrinks, never under
+  34 px - large text on every style), "Puzzled 2026", the identity row (a 96 px disc; the kicker and a personality's
+  name one line in every locale, `OG_ONE_LINE_MIN` 34 px, a tier's line two) and the site - no text under 30 px
+  (`OG_MIN_TEXT`). Drawn and served by its signed URL, but no page links it yet (it was meant for the public page).
 - **The covers are a real jigsaw** (`jigsawMosaic()`, `JigsawGeometry` outlines); a place without a cover is a tint.
 - **Tiers:** full - covers, the personality icon with "My puzzle personality" and its name, puzzles / pieces /
   hours; short - covers, the puzzle icon, a kind line; single - the one cover as one big piece, "One puzzle, and it
   counts"; community - "Puzzles of the year" over the three podium covers (the middle one raised), "Our community in
-  2026", the community's totals, nothing of the player but name and code. Hours "~N"; under an hour minutes; none at
+  2026", the community's totals, nothing of the player but name and code. Hours "≈N" ("~" read as a minus at thumbnail
+  size; Japanese without a marker); under an hour minutes; none at
   all: puzzling days. A personality **without an icon file** gets the puzzle icon.
 - **Names** follow the owner's own privacy, never the viewer's: a private profile's card carries `#CODE`. Texts shrink
   to fit, a name is then shortened at a word boundary. No co-puzzler, event or anybody else's time is on a card.

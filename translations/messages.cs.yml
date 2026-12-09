@@ -19018,7 +19018,7 @@ puzzled:
         single: "Jedno puzzle, a to se počítá"
         community: "Součást roku plného puzzlí"
         community_numbers: "Naše komunita v roce %year%"
-        about: "~%figure%"
+        about: "≈%figure%"
         puzzles: "puzzle|puzzle|puzzlí"
         pieces: "dílek|dílky|dílků"
         hours: "hodina na stopkách|hodiny na stopkách|hodin na stopkách"

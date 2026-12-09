@@ -968,8 +968,12 @@ $hf-card-radius: .875rem;
     }
 }
 
+// Gives way last, and with "…" - never cut mid-letter beside a wide "Relax" pill on a 320 px phone
 .hf-compact-pieces {
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .hf-compact-time {

@@ -466,7 +466,7 @@ final class MultiscanTrayTest extends WebTestCase
 
         $tray->call('restore', ['state' => (string) json_encode([
             'rows' => [
-                ['ean' => PuzzleFixture::EAN_PUZZLE_6000, 'puzzleId' => PuzzleFixture::PUZZLE_9000], // not its puzzle: ignored
+                ['ean' => PuzzleFixture::EAN_PUZZLE_6000, 'puzzleId' => PuzzleFixture::PUZZLE_9000], // not its puzzle, but one the player may see: kept (linked through "Not this one?")
                 ['ean' => PuzzleFixture::EAN_SHARED_4000_5000, 'puzzleId' => PuzzleFixture::PUZZLE_5000], // picked among two: kept
                 ['ean' => PuzzleFixture::EAN_UNKNOWN, 'puzzleId' => null],
                 ['ean' => 'not-a-code', 'puzzleId' => null],
@@ -476,7 +476,8 @@ final class MultiscanTrayTest extends WebTestCase
 
         $rows = self::rows($tray);
         self::assertCount(3, $rows);
-        self::assertSame(['resolved', PuzzleFixture::PUZZLE_6000], [$rows[0]['state'], $rows[0]['puzzleId']]);
+        self::assertSame(['resolved', PuzzleFixture::PUZZLE_9000], [$rows[0]['state'], $rows[0]['puzzleId']]);
+        self::assertSame([], $rows[0]['candidateIds']);
         self::assertSame(['resolved', PuzzleFixture::PUZZLE_5000], [$rows[1]['state'], $rows[1]['puzzleId']]);
         self::assertSame('unknown', $rows[2]['state']);
         self::assertSame('add_to_wishlist', self::component($tray)->action);
@@ -505,6 +506,203 @@ final class MultiscanTrayTest extends WebTestCase
         self::assertSame([PuzzleFixture::PUZZLE_5000, PuzzleFixture::PUZZLE_4000], array_column($rows, 'puzzleId'));
         self::assertSame(['resolved', 'resolved'], array_column($rows, 'state'));
         self::assertCount(2, array_unique(array_column($rows, 'key')));
+    }
+
+    public function testRestoreNeverBringsASecretPuzzleIntoTheTray(): void
+    {
+        $client = self::createClient();
+        $tray = $this->tray($client);
+
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "UPDATE puzzle SET approved = false, hide_until = " . TestClock::SQL_NOW . " + INTERVAL '30 days' WHERE id = :id",
+            ['id' => PuzzleFixture::PUZZLE_9000],
+        );
+
+        $tray->call('restore', ['state' => (string) json_encode([
+            'rows' => [['ean' => PuzzleFixture::EAN_PUZZLE_6000, 'puzzleId' => PuzzleFixture::PUZZLE_9000]],
+        ])]);
+
+        // The id came from the browser: the code's own puzzle instead
+        self::assertSame([PuzzleFixture::PUZZLE_6000], array_column(self::rows($tray), 'puzzleId'));
+    }
+
+    public function testNotThisOneLinksAnotherPuzzleAndProposesTheSharedCode(): void
+    {
+        $client = self::createClient();
+        $tray = $this->tray($client);
+
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        $key = self::rows($tray)[0]['key'];
+
+        $tray->call('reopen', ['row' => $key]);
+        $html = $tray->render()->toString();
+        self::assertStringContainsString('Find the right puzzle', $html);
+        self::assertStringContainsString('data-multiscan-sheet-open="1"', $html);
+        self::assertSame([PuzzleFixture::PUZZLE_6000], self::component($tray)->rejectedIds);
+
+        // Cancel keeps the match
+        $tray->call('closeResolve');
+        self::assertSame(['resolved', PuzzleFixture::PUZZLE_6000], [self::rows($tray)[0]['state'], self::rows($tray)[0]['puzzleId']]);
+
+        $tray->call('reopen', ['row' => $key]);
+        $tray->set('resolveQuery', 'Puzzle 18');
+        $html = $tray->render()->toString();
+        self::assertStringNotContainsString('data-live-puzzle-id-param="' . PuzzleFixture::PUZZLE_6000 . '"', $html, 'the puzzle ruled out is never offered');
+
+        // The ruled-out puzzle cannot be linked; another one is used at once, its code only proposed
+        $tray->call('link', ['puzzleId' => PuzzleFixture::PUZZLE_6000]);
+        self::assertSame(PuzzleFixture::PUZZLE_6000, self::rows($tray)[0]['puzzleId']);
+
+        $tray->call('link', ['puzzleId' => PuzzleFixture::PUZZLE_9000]);
+        $html = $tray->render()->toString();
+
+        self::assertStringContainsString('data-multiscan-notice="linked"', $html);
+        self::assertSame([['key' => $key, 'ean' => PuzzleFixture::EAN_PUZZLE_6000, 'puzzleId' => PuzzleFixture::PUZZLE_9000, 'state' => 'resolved', 'candidateIds' => []]], self::rows($tray));
+        self::assertStringContainsString('data-multiscan-sheet-open="0"', $html);
+
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        self::assertNull($database->fetchOne('SELECT ean FROM puzzle WHERE id = :id', ['id' => PuzzleFixture::PUZZLE_9000]), 'a shared code waits for a moderator');
+        self::assertSame(
+            [['status' => 'pending', 'proposed_ean' => PuzzleFixture::EAN_PUZZLE_6000]],
+            $database->fetchAllAssociative('SELECT status, proposed_ean FROM puzzle_change_request WHERE puzzle_id = :id', ['id' => PuzzleFixture::PUZZLE_9000]),
+        );
+    }
+
+    public function testNotThisOneAddsANewPuzzleSharingTheCode(): void
+    {
+        $client = self::createClient();
+        $tray = $this->tray($client);
+
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        $tray->call('reopen', ['row' => self::rows($tray)[0]['key']]);
+
+        // What was searched for is the new puzzle's name
+        $tray->set('resolveQuery', 'Mountain lake at dawn');
+        $tray->call('toggleQuickAdd');
+        self::assertSame('Mountain lake at dawn', self::component($tray)->newName);
+
+        $tray->set('newPiecesCount', '1000');
+        $tray->set('newBrand', ManufacturerFixture::MANUFACTURER_RAVENSBURGER);
+        $tray->call('createPuzzle', files: ['photo' => self::boxPhoto()]);
+        $html = $tray->render()->toString();
+
+        self::assertStringContainsString('data-multiscan-notice="created"', $html);
+        $newId = self::rows($tray)[0]['puzzleId'];
+        self::assertNotSame(PuzzleFixture::PUZZLE_6000, $newId);
+
+        /** @var Connection $database */
+        $database = self::getContainer()->get(Connection::class);
+        self::assertSame(PuzzleFixture::EAN_PUZZLE_6000, $database->fetchOne('SELECT ean FROM puzzle WHERE id = :id', ['id' => $newId]));
+
+        // The next scan of the code asks which of the two it is
+        $other = $this->tray($client, PlayerFixture::PLAYER_ADMIN);
+        $other->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        self::assertSame('ambiguous', self::rows($other)[0]['state']);
+    }
+
+    public function testNoneOfTheseOnASharedCodeFindsAThirdPuzzle(): void
+    {
+        $client = self::createClient();
+        $tray = $this->tray($client, PlayerFixture::PLAYER_ADMIN);
+
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_SHARED_4000_5000]);
+        $html = $tray->render()->toString();
+        self::assertStringContainsString('data-testid="multiscan-none-of-these"', $html);
+
+        $tray->call('noneOfThese', ['row' => self::rows($tray)[0]['key']]);
+        self::assertEqualsCanonicalizing([PuzzleFixture::PUZZLE_4000, PuzzleFixture::PUZZLE_5000], self::component($tray)->rejectedIds);
+
+        $tray->call('link', ['puzzleId' => PuzzleFixture::PUZZLE_9000]);
+        self::assertSame(['resolved', PuzzleFixture::PUZZLE_9000, []], [self::rows($tray)[0]['state'], self::rows($tray)[0]['puzzleId'], self::rows($tray)[0]['candidateIds']]);
+    }
+
+    public function testAFullTrayDropsTheOldestRowAnApplyTookAndNeverAnOpenOne(): void
+    {
+        $client = self::createClient();
+        $rows = [['key' => 'done-1', 'ean' => PuzzleFixture::EAN_PUZZLE_2000, 'puzzleId' => PuzzleFixture::PUZZLE_2000, 'state' => 'resolved', 'candidateIds' => []]];
+
+        for ($i = 1; $i < MultiscanTray::MAX_ROWS; $i++) {
+            $rows[] = ['key' => 'open-' . $i, 'ean' => sprintf('2000000%06d', $i), 'puzzleId' => null, 'state' => 'unknown', 'candidateIds' => []];
+        }
+
+        // Nothing applied: full
+        $tray = $this->tray($client, data: ['rows' => $rows]);
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        self::assertStringContainsString('data-multiscan-notice="full"', $tray->render()->toString());
+        self::assertCount(MultiscanTray::MAX_ROWS, self::rows($tray));
+
+        // The applied row makes room
+        $tray = $this->tray($client, data: ['rows' => $rows, 'doneKeys' => ['done-1']]);
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        $keptRows = self::rows($tray);
+
+        self::assertCount(MultiscanTray::MAX_ROWS, $keptRows);
+        self::assertNotContains('done-1', array_column($keptRows, 'key'));
+        self::assertSame(PuzzleFixture::PUZZLE_6000, $keptRows[MultiscanTray::MAX_ROWS - 1]['puzzleId']);
+        self::assertSame([], self::component($tray)->doneKeys);
+    }
+
+    public function testApplyMarksRowsDoneClearDoneKeepsTheRestAndClearAllAsksFirst(): void
+    {
+        $client = self::createClient();
+        $tray = $this->tray($client);
+
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_6000]);
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_PUZZLE_300]); // already in the library: done too
+        $tray->call('closeResolve');
+        $tray->call('scan', ['ean' => PuzzleFixture::EAN_UNKNOWN]);
+        $tray->call('closeResolve');
+        $tray->set('action', 'add_to_library');
+        $tray->call('apply');
+
+        self::assertCount(2, self::component($tray)->doneKeys);
+        self::assertStringContainsString('Clear done (2)', $tray->render()->toString());
+
+        $tray->call('clearDone');
+        self::assertSame(['unknown'], array_column(self::rows($tray), 'state'), 'what still waits stays');
+
+        // One tap only asks
+        $tray->call('askClear');
+        $html = $tray->render()->toString();
+        self::assertStringContainsString('data-testid="multiscan-clear-confirm"', $html);
+        self::assertCount(1, self::rows($tray));
+
+        $tray->call('cancelClear');
+        self::assertStringNotContainsString('data-testid="multiscan-clear-confirm"', $tray->render()->toString());
+
+        $tray->call('askClear');
+        $tray->call('clear');
+        self::assertSame([], self::rows($tray));
+    }
+
+    public function testRestoreBringsBackDoneRowsAndAnOpenNotThisOneSheet(): void
+    {
+        $client = self::createClient();
+        $tray = $this->tray($client);
+
+        $tray->call('restore', ['state' => (string) json_encode([
+            'rows' => [
+                ['ean' => PuzzleFixture::EAN_PUZZLE_300, 'puzzleId' => PuzzleFixture::PUZZLE_300, 'done' => true],
+                ['ean' => PuzzleFixture::EAN_PUZZLE_6000, 'puzzleId' => PuzzleFixture::PUZZLE_6000, 'done' => false],
+            ],
+            'sheet' => [
+                'ean' => PuzzleFixture::EAN_PUZZLE_6000,
+                'quickAddOpen' => true,
+                'name' => 'Typed before the camera',
+                'rejected' => [PuzzleFixture::PUZZLE_6000, PuzzleFixture::PUZZLE_9000], // not a puzzle of the code: dropped
+                'rowPuzzleId' => PuzzleFixture::PUZZLE_6000,
+            ],
+        ])]);
+
+        $component = self::component($tray);
+        $rows = self::rows($tray);
+        self::assertSame([$rows[0]['key']], $component->doneKeys);
+        self::assertSame($rows[1]['key'], $component->resolvingRow);
+        self::assertSame([PuzzleFixture::PUZZLE_6000], $component->rejectedIds);
+        self::assertSame('Typed before the camera', $component->newName);
     }
 
     private static function component(TestLiveComponent $tray): MultiscanTray

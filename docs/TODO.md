@@ -1369,7 +1369,9 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       F115).
 - [ ] Never refuse a new puzzle whose EAN is already in the database (multiscan quick-add, add form, collection mode):
       show the existing puzzle(s) and ask 'Is it one of these?', and create the new puzzle with the same EAN once the
-      player confirms it is a different one. Promised to Lior (MSP #282, follow-up F124).
+      player confirms it is a different one. Promised to Lior (MSP #282, follow-up F124). **Multiscan done 2026-12-09**
+      ("Not this one?" / "None of these", `docs/features/multiscan/README.md` §6) - the add form and collection mode
+      still refuse.
 - [x] Saving the add/edit time form with photos survives slow and dropping mobile connections (background photo upload
       with progress and retry; the photo-upload hardening PR, docs/features/photo-uploads/). Promised to Gal (MSP #300,
       follow-up F129).
@@ -2285,6 +2287,12 @@ Shipped 2026-09-22. Design and plan: [`features/multiscan/README.md`](features/m
 - [ ] More actions: mark solved without a time (shared date), list for swap/free, remove from library
 - [ ] "Undo last batch" for lend/return
 - [ ] Watch the numbers after a few weeks: not-found rate, links created (`puzzle_change_request` rows with `proposed_ean` only), quick-adds
+- [ ] Recognise the box from a photo (2026-12-09 inventory feedback: small brands without barcodes, names in an
+      alphabet the player cannot read - she used Google Lens): in the resolve sheet "Take a photo of the box" → read
+      its text (name, brand, pieces) and translate the name, then search the catalogue with it and prefill quick-add.
+      The image pipeline's `box_text` analysis (`tools/puzzle-vision`, `/admin/box-text-mismatches`) already reads box
+      text offline; a live path needs an on-device or hosted OCR + translation within a request, and a visual match
+      against catalogue images (the pipeline's fingerprints) would cover boxes with no text worth reading
 
 ## Getting started / newcomer onboarding
 

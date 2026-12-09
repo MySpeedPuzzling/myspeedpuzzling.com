@@ -7756,6 +7756,8 @@ multiscan:
     tray:
         title: "Gescannt"
         clear: "Alle entfernen"
+        clear_done: "Erledigte entfernen (%count%)"
+        clear_confirm: "Alle %count% Scans aus der Liste entfernen? In deiner Bibliothek ändert sich nichts."
         empty: "Halte die Kamera auf den Barcode einer Schachtel."
         empty_hint: "Jede Schachtel landet hier. Wenn der Stapel durch ist, wähle unten, was mit allen passieren soll."
         unresolved: "Noch nicht zugeordnet (%count%)"
@@ -7781,7 +7783,8 @@ multiscan:
         not_in_any_collection: "in keiner deiner Sammlungen"
         pick_source: "wähle, aus welcher Sammlung es kommt"
     row:
-        change: "Anderen Treffer wählen"
+        not_this: "Nicht dieses?"
+        none_of_these: "Keines davon – das richtige Puzzle suchen"
         remove: "Entfernen"
         ambiguous: "%count% Puzzles teilen sich den Code %ean% - welches ist es?"
         unknown: "Unbekanntes Puzzle"
@@ -7906,6 +7909,12 @@ multiscan:
         full_form: "Vollständiges Formular öffnen"
         create_help: "Ein Foto der Schachtel ist nötig, damit alle das Puzzle erkennen. Es ist sofort nutzbar und wird später von unseren Moderatoren geprüft."
         skip: "Vorerst überspringen"
+        # "Not this puzzle?" - the code is in the catalogue, the box is another puzzle
+        wrong:
+            title: "Das richtige Puzzle finden"
+            intro: "In unserem Katalog gehört dieser Barcode zu %names%. Ist deine Schachtel ein anderes Puzzle, such es unten oder füge es hinzu – dann teilen sich beide den Barcode."
+            link_help: "Dein Puzzle wird sofort verwendet. Ein Moderator prüft den gemeinsamen Barcode, bevor er bei diesem Puzzle gespeichert wird."
+            create_help: "Das neue Puzzle bekommt denselben Barcode – mehrere Puzzles können sich einen teilen."
         error:
             fill_all: "Name, Teilezahl und Marke werden benötigt."
             invalid_ean: "Dieser Barcode wurde nicht richtig gelesen. Entferne die Zeile und scanne die Schachtel noch einmal, ruhiger und etwas weiter weg."

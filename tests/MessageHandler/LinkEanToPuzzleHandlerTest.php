@@ -113,6 +113,22 @@ final class LinkEanToPuzzleHandlerTest extends KernelTestCase
         self::assertNull($this->puzzles->get(PuzzleFixture::PUZZLE_9000)->ean);
     }
 
+    public function testACodeAnotherPuzzleCarriesIsProposedWhenThePlayerSaysTheBoxIsADifferentPuzzle(): void
+    {
+        // "Not this puzzle?" in multiscan: PUZZLE_2000 carries the code, the box in hand is PUZZLE_9000
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_PUZZLE_2000, alsoOnOtherPuzzles: true));
+        $this->messageBus->dispatch(new LinkEanToPuzzle(PuzzleFixture::PUZZLE_9000, PlayerFixture::PLAYER_WITH_STRIPE, PuzzleFixture::EAN_PUZZLE_2000, alsoOnOtherPuzzles: true));
+
+        self::assertNull($this->puzzles->get(PuzzleFixture::PUZZLE_9000)->ean, 'a shared code is never written at once');
+
+        $rows = $this->database->fetchAllAssociative(
+            'SELECT status, proposed_ean FROM puzzle_change_request WHERE puzzle_id = :id',
+            ['id' => PuzzleFixture::PUZZLE_9000],
+        );
+
+        self::assertSame([['status' => 'pending', 'proposed_ean' => PuzzleFixture::EAN_PUZZLE_2000]], $rows, 'a retry must not queue a second proposal');
+    }
+
     public function testInvalidCodeIsRefused(): void
     {
         try {

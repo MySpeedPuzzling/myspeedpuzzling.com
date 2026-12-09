@@ -31,7 +31,10 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *  - puzzle has no code yet      → written immediately, plus an already-approved change request as the audit row
  *  - puzzle has a different code → nothing written, a pending change request proposes the union for a moderator
  *  - puzzle already carries it   → no-op
- *  - another puzzle carries it   → refused (hidden puzzles included; the user gets a generic message)
+ *  - another puzzle carries it   → refused (hidden puzzles included; the user gets a generic message) - unless the player
+ *                                  said the box is a different puzzle (`alsoOnOtherPuzzles`): then a pending change
+ *                                  request proposes the shared code, never written at once (a wrong pick would send
+ *                                  everybody's scans of that box to a chooser)
  */
 #[AsMessageHandler]
 readonly final class LinkEanToPuzzleHandler
@@ -73,21 +76,34 @@ readonly final class LinkEanToPuzzleHandler
             return;
         }
 
+        $now = $this->clock->now();
+        $currentEans = $puzzle->eans();
+        $scanned = EanList::fromStored($ean->normalized());
+
         if ($owners !== []) {
+            $visibleOwner = false;
+
             foreach ($owners as $ownerId) {
                 if ($this->secretPuzzleAccess->isHiddenFromPlayer($ownerId, $message->playerId, alsoWhileImageHidden: true) === false) {
-                    throw new EanAlreadyAssigned();
+                    $visibleOwner = true;
                 }
             }
 
             // Only puzzles a competition keeps secret from this player carry the code: "already assigned" would tell
             // that a secret box has it - answered like any other failure
-            throw new PuzzleNotFound();
-        }
+            if ($visibleOwner === false) {
+                throw new PuzzleNotFound();
+            }
 
-        $now = $this->clock->now();
-        $currentEans = $puzzle->eans();
-        $scanned = EanList::fromStored($ean->normalized());
+            if ($message->alsoOnOtherPuzzles === false) {
+                throw new EanAlreadyAssigned();
+            }
+
+            // A code the player says two different puzzles share: a moderator decides, nothing is written now
+            $this->proposeEan($puzzle, $player, $now, (string) $currentEans->union($scanned)->toStored());
+
+            return;
+        }
 
         if ($currentEans->isEmpty()) {
             // The audit keeps what was stored - a placeholder like "-" too
@@ -104,8 +120,11 @@ readonly final class LinkEanToPuzzleHandler
             return;
         }
 
-        $proposedEan = (string) $currentEans->union($scanned)->toStored();
+        $this->proposeEan($puzzle, $player, $now, (string) $currentEans->union($scanned)->toStored());
+    }
 
+    private function proposeEan(Puzzle $puzzle, Player $player, DateTimeImmutable $now, string $proposedEan): void
+    {
         if ($this->puzzleChangeRequestRepository->findPendingEanProposal($puzzle, $proposedEan) !== null) {
             return;
         }

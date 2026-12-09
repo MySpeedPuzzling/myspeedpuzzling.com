@@ -91,8 +91,14 @@ would commit immediately, and lending sends a notification that cannot be unsent
   What goes ahead is still **all-or-nothing** in one transaction.
 - **After apply**: every row stays in the pile with its chip refreshed ("In your library", "Lent to
   Anna") - the everyday sequence is *add to library, then lend them* - a recap card says "6 puzzles
-  lent to Anna" with the list, camera keeps running. "Clear all" empties the pile. No navigation,
-  no reload.
+  lent to Anna" with the list, camera keeps running. No navigation, no reload.
+- **Done rows make room** (2026-12-09, a player's inventory feedback: the 50-row limit made her clear the tray by hand):
+  the rows an Apply took - applied or already there - are *done* (LiveProp `doneKeys`, kept in the browser's copy too).
+  They stay for the next action, but a scan into a full tray drops the oldest done row instead of saying "full"
+  (never an unresolved row or one not applied yet, never the row the sheet works on), and "Clear done (N)" in the
+  tray's header removes them. A row whose puzzle changes is no longer done. **"Clear all"** is a small trash icon
+  that asks first ("Clear all N scans from the list? Nothing in your library changes." Cancel / Clear all) - one tap
+  never empties a pile.
 - **One "Scan" entry point** (2026-12-03, Jan): every page has the same "Scan" button and passes the page only as
   context - the collection page `?context=<collection id or system marker>`, the wishlist `?hint=wishlist`, the
   lend/borrow page `?hint=return`; library, solved, unsolved and sell/swap pass nothing. The collection page lost its
@@ -203,9 +209,36 @@ Paths, in order:
   `AddPuzzle` gets it and `ManufacturerResolver` makes it the existing brand of that name (case and spacing
   ignored) before it would create a new one (`docs/features/brand-duplicates.md`). Only the selected brand
   (the one the EAN prefix detected) is rendered, `MultiscanTray::selectedBrand()`.
+- **The search carries into the new puzzle** (2026-12-09): "Add as a new puzzle" after a search starts with the
+  name searched for (only while the name is empty) - nobody types it twice.
 - **Skip for now** — the row moves to a separate **Unresolved** section under the actionable list,
   with its own count, tappable later. The main list therefore always equals "what the batch will
   touch", and the box is not lost. Unresolved rows survive an apply.
+
+### "Not this one?" - the code is known, the box is another puzzle (2026-12-09)
+
+A player's inventory feedback: when the code is in the catalogue on one puzzle, the tray took it for that puzzle, and
+when the box was a different puzzle (brands reuse codes, one code is wrong in the catalogue) she had to delete the
+scan, search the site and add the puzzle by hand. Now:
+
+- Every resolved row has a small **"Not this one?"** link (it replaced the icon-only "Pick a different match", which
+  did nothing for a code of one puzzle). A code several puzzles share and that offers more goes back to its chooser as
+  before; otherwise the **resolve sheet opens for that row** ("Find the right puzzle", naming the puzzle(s) the
+  catalogue gives the code), with the ruled-out puzzles never offered (LiveProps `resolvingRow` + `rejectedIds`; the
+  brand guess and the brand filter of the search are off - the code says nothing about the box in hand). **Cancel
+  keeps the row as it was** - nothing changes until a puzzle is picked or added.
+- A chooser of a shared code has **"None of these - find the right puzzle"**: the same sheet with every puzzle of the
+  code ruled out.
+- **Link**: the row uses the picked puzzle at once; `LinkEanToPuzzle(alsoOnOtherPuzzles: true)` saves a **pending**
+  change request proposing the code (union with the puzzle's own codes) - never written at once, since a wrong pick
+  would send everybody's scans of that box to a chooser. Without the flag (every other caller) another puzzle carrying
+  the code still refuses the link; only secret puzzles carrying it still get the generic failure.
+- **Add as a new puzzle**: created carrying the same code (it lands unapproved, so moderators see it); the next scan
+  of the code asks which of the two it is. A hidden puzzle carrying the code still refuses, generically.
+- Such a row keeps no candidates (the code's puzzles are not this box). The browser's copy remembers the pick, and
+  `restore` takes back a pick that is none of its code's puzzles **only when the player may see that puzzle**
+  (`SecretPuzzleAccess`) - the id comes from the browser. An open "Not this one?" sheet comes back too (`rejected`
+  limited to the code's puzzles, the row found by its puzzle).
 
 **Linking policy** (a wrong link poisons future scans for everyone):
 
@@ -215,6 +248,7 @@ Paths, in order:
 | different | the batch uses the chosen puzzle right away; the code is **not** written | `PuzzleChangeRequest` **pending** with `proposedEan = "<existing>, <new>"` (comma list, the merge convention) |
 | already contains it | no-op | — |
 | belongs to a hidden puzzle | refused, generic message | — |
+| belongs to another visible puzzle | refused ("already assigned") - unless the player said the box is a different puzzle ("Not this one?"): the row uses the pick, the code is **not** written | `PuzzleChangeRequest` **pending** with the union |
 
 ## 7. Component design
 
@@ -267,9 +301,11 @@ Requiring a camera step inside a scanning session must never cost the scanned pi
   `data-loading` never re-enables after a failed request).
 - **A retry never creates a second puzzle**: `quickAddId` (LiveProp) is fixed when the resolve sheet opens and
   becomes the new puzzle's id; `createPuzzle` finds an existing puzzle with that id and just uses it.
-- **Tray persistence**: after every render the controller mirrors the rows, action, collection and a half-filled
-  quick-add (not the photo) to `sessionStorage` (`multiscan-tray:<playerId>`, 24 h); on page load an empty tray
-  calls the `restore` LiveAction. `restore` trusts only the codes - every code is looked up again like a fresh
+- **Tray persistence**: after every render the controller mirrors the rows (code, pick, done), action, collection and
+  a half-filled quick-add or "Not this one?" sheet (not the photo) to **`localStorage`** (`multiscan-tray:<playerId>`,
+  24 h); on page load an empty tray calls the `restore` LiveAction. `sessionStorage` until 2026-12-09: a player lost
+  her pile going to the search page and back - a tab, another app screen or a page the phone dropped started without
+  it. A tray kept there by an older page is read once and moved. `restore` trusts only the codes - every code is looked up again like a fresh
   scan, a remembered pick is kept only when it is still one of that code's candidates. On phones, opening the
   camera can make the browser drop the page; this brings everything back ("N scanned puzzles are back").
 

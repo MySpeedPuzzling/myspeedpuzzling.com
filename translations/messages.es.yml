@@ -7757,6 +7757,8 @@ multiscan:
     tray:
         title: "Escaneados"
         clear: "Vaciar todo"
+        clear_done: "Quitar los hechos (%count%)"
+        clear_confirm: "¿Quitar de la lista los %count% escaneos? En tu biblioteca no cambia nada."
         empty: "Apunta la cámara al código de barras de una caja."
         empty_hint: "Cada caja aparece aquí. Cuando termines con el montón, elige abajo qué hacer con todas."
         unresolved: "Sin identificar todavía (%count%)"
@@ -7782,7 +7784,8 @@ multiscan:
         not_in_any_collection: "no está en ninguna de tus colecciones"
         pick_source: "elige de qué colección sale"
     row:
-        change: "Elegir otra coincidencia"
+        not_this: "¿No es este?"
+        none_of_these: "Ninguno de estos: buscar el puzzle correcto"
         remove: "Quitar"
         ambiguous: "%count% puzzles comparten el código %ean% - ¿cuál es?"
         unknown: "Puzzle desconocido"
@@ -7907,6 +7910,12 @@ multiscan:
         full_form: "Abrir el formulario completo"
         create_help: "Hace falta una foto de la caja para que todos reconozcan el puzzle. Se puede usar de inmediato y nuestros moderadores lo revisarán más tarde."
         skip: "Omitir por ahora"
+        # "Not this puzzle?" - the code is in the catalogue, the box is another puzzle
+        wrong:
+            title: "Encuentra el puzzle correcto"
+            intro: "En nuestro catálogo este código de barras pertenece a %names%. Si tu caja es otro puzzle, búscalo abajo o añádelo: ambos compartirán el código."
+            link_help: "Tu puzzle se usa enseguida. Un moderador revisa el código compartido antes de guardarlo en ese puzzle."
+            create_help: "El nuevo puzzle recibe el mismo código de barras: varios puzzles pueden compartir uno."
         error:
             fill_all: "Se necesitan nombre, piezas y marca."
             invalid_ean: "Este código de barras no se leyó bien. Quita la fila y escanea la caja de nuevo, con más calma y un poco más lejos."

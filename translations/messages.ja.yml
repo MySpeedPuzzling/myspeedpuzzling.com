@@ -7746,6 +7746,8 @@ multiscan:
     tray:
         title: "スキャン済み"
         clear: "すべてクリア"
+        clear_done: "完了分をクリア (%count%)"
+        clear_confirm: "スキャンした %count% 件をリストからすべて消しますか？ライブラリは変わりません。"
         empty: "箱のバーコードにカメラを向けてください。"
         empty_hint: "スキャンした箱はすべてここに並びます。山を読み終えたら、下で全部に対して何をするか選んでください。"
         unresolved: "未特定 (%count%)"
@@ -7771,7 +7773,8 @@ multiscan:
         not_in_any_collection: "どのコレクションにも入っていません"
         pick_source: "どのコレクションから移すか選んでください"
     row:
-        change: "別の候補を選ぶ"
+        not_this: "これではない？"
+        none_of_these: "どれでもない – 正しいパズルを探す"
         remove: "削除"
         ambiguous: "コード%ean%に%count%個のパズルが該当します - どれですか？"
         unknown: "不明なパズル"
@@ -7896,6 +7899,12 @@ multiscan:
         full_form: "完全なフォームを開く"
         create_help: "誰でもパズルが分かるよう、箱の写真が必要です。パズルはすぐに使用でき、後ほどモデレーターが確認します。"
         skip: "今はスキップ"
+        # "Not this puzzle?" - the code is in the catalogue, the box is another puzzle
+        wrong:
+            title: "正しいパズルを探す"
+            intro: "カタログではこのバーコードは %names% のものです。手元の箱が別のパズルなら、下で探すか追加してください。両方が同じバーコードを共有します。"
+            link_help: "選んだパズルはすぐに使われます。共有バーコードはモデレーターが確認してからそのパズルに保存されます。"
+            create_help: "新しいパズルにも同じバーコードが付きます。複数のパズルが1つのバーコードを共有できます。"
         error:
             fill_all: "名前、ピース数、ブランドが必要です。"
             invalid_ean: "このバーコードは正しく読み取れませんでした。行を削除し、少し離して手を安定させて箱をもう一度スキャンしてください。"

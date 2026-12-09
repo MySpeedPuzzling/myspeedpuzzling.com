@@ -13,8 +13,8 @@ import { probePhoto } from '../photo_readability.js';
  *  - after each render the tray's outcome (found / duplicate / unknown …) drives
  *    feedback on the scanner and a mini-toast; the resolve sheet pauses the camera
  *  - unknown rows are rechecked when the tab comes back (the full add form opens in a new tab)
- *  - the tray is mirrored to sessionStorage and restored after a reload - on phones opening the
- *    camera for a box photo can make the browser drop the page
+ *  - the tray is mirrored to localStorage (per player, 24 h) and restored on a page with an empty tray - on phones
+ *    opening the camera for a box photo can make the browser drop the page, and players go to the search and back
  *  - quick-add photos are kept here (shrunk, one per code), never only in the file input: a failed
  *    upload or a re-render must not make anybody retake the photo
  *  - with an upload URL, a quick-add photo uploads in the background as soon as it is taken (assets/photo_upload.js,
@@ -759,7 +759,18 @@ export default class extends Controller {
 
     // ------------------------------------------------------------------ tray persistence
 
+    // localStorage, not sessionStorage (2026-12-09, a player lost her pile going to the search and back): it outlives
+    // the tab, another tab or app screen, and a page the phone dropped while the camera had it
     storage() {
+        try {
+            return this.hasStorageKeyValue && this.storageKeyValue !== '' ? window.localStorage : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    // A tray kept by the earlier sessionStorage mirror (pages open across the deploy) - read once, then moved
+    legacyStorage() {
         try {
             return this.hasStorageKeyValue && this.storageKeyValue !== '' ? window.sessionStorage : null;
         } catch (error) {
@@ -774,7 +785,9 @@ export default class extends Controller {
         }
 
         try {
-            const rows = (this.component.getData('rows') || []).map((row) => ({ ean: row.ean, puzzleId: row.puzzleId }));
+            const doneKeys = this.component.getData('doneKeys') || [];
+            const allRows = this.component.getData('rows') || [];
+            const rows = allRows.map((row) => ({ ean: row.ean, puzzleId: row.puzzleId, done: doneKeys.includes(row.key) }));
 
             if (rows.length === 0) {
                 storage.removeItem(this.storageKeyValue);
@@ -783,6 +796,8 @@ export default class extends Controller {
 
             const tray = this.trayTarget;
             const sheetEan = tray.getAttribute('data-multiscan-sheet-ean') || '';
+            const sheetRowKey = this.component.getData('resolvingRow');
+            const sheetRow = sheetRowKey ? allRows.find((row) => row.key === sheetRowKey) : null;
 
             storage.setItem(this.storageKeyValue, JSON.stringify({
                 savedAt: Date.now(),
@@ -798,6 +813,9 @@ export default class extends Controller {
                     pieces: this.component.getData('newPiecesCount'),
                     brand: this.component.getData('newBrand'),
                     brandName: this.component.getData('newBrandName'),
+                    // "Not this puzzle?": the puzzles ruled out and the row it was opened for
+                    rejected: this.component.getData('rejectedIds') || [],
+                    rowPuzzleId: sheetRow ? sheetRow.puzzleId : null,
                 },
             }));
         } catch (error) {
@@ -812,7 +830,12 @@ export default class extends Controller {
         }
 
         try {
-            const raw = storage.getItem(this.storageKeyValue);
+            let raw = storage.getItem(this.storageKeyValue);
+            const legacy = this.legacyStorage();
+            if (!raw && legacy) {
+                raw = legacy.getItem(this.storageKeyValue);
+                legacy.removeItem(this.storageKeyValue);
+            }
             if (!raw) {
                 return;
             }

@@ -698,3 +698,6 @@ Where the build differs from the plan above, and why:
   day). The old "%month% so far" / "%month% final" texts stay as the tabs' accessible names. Days left come from the
   month the numbers were computed in (`CountryCup::getDaysLeft()`), so just after midnight on the 1st the line never
   counts down the new month over the old month's numbers. On a phone the two switches stack.
+- **Contrast on grey**: the country tiles' label and trend text were tuned for white; on the grey tiles the label is
+  `$gray-700` and the trend colours darker (`#16714b` / `#9a4622`, ≥ 4.9:1 on the tile and its hover). The
+  directory's person cards (white on white) carry the card shadow too.

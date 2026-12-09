@@ -2,8 +2,9 @@
 
 // Small grey text: #6b7488 keeps 4.6:1 on white at 12 px, where $gray-600 does not reach AA
 $players-countries-muted: #6b7488;
-$players-countries-up: #1f8a5c;
-$players-countries-down: #b4532a;
+// The trend colours keep 4.5:1 on the grey tiles and their hover
+$players-countries-up: #16714b;
+$players-countries-down: #9a4622;
 
 // Client-side tabs (players_tabs_controller.js), shared by the tiles and the Country Cup - the scope switch's look,
 // one size smaller
@@ -146,12 +147,13 @@ $players-countries-down: #b4532a;
 }
 
 .players-tile-label {
-    color: $players-countries-muted;
+    // The tiles are grey: the muted grey would fall under 4.5:1 there
+    color: $gray-700;
     font-size: .75rem;
 }
 
 .players-tile-trend {
-    color: $players-countries-muted;
+    color: $gray-700;
     font-size: .75rem;
     font-weight: 500;
 

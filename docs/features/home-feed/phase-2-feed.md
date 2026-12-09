@@ -1442,6 +1442,13 @@ cover moved to the top-left (the corner is the difficulty's).
   jump). The rows' feed_event ids in the URL (`FeedRowIds`) are read again through every condition of the All chip.
   Members' difficulty corners and skill tiers come with the rows (`home_feed_tiers([card])`).
 
+**Follow-ups 2026-12-09, round 10 (edge to edge on small phones).** Below 460 px (phone web and the apps) the posts are
+rows, not cards: no border, radius, shadow or side margin, a full-width hairline between them, the content 1 rem from
+the screen edge (the safe area in landscape); "Nothing new" is a full-width tinted band. From 460 px the cards stay.
+Measured at 375 px: the text column 241 → 267 px (+26), posts in the first 844 px 5 → 6. The hairline was picked over
+an 8 px grey gap band: the band costs one post a screen (5 at 375 px) and adds a second colour, while the rich posts
+already separate by their pictures and name lines - the old Recent activity table was hairline rows too.
+
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes
   with the system cards);

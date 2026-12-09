@@ -1846,3 +1846,46 @@ $hf-chips-fade: 28px;
     display: block;
     width: 64px;
 }
+
+// Small phones (< 460 px, web and the apps): the posts go edge to edge like the old Recent activity table - no card
+// border, radius, shadow or side margin; a full-width hairline between them; the content keeps 1 rem from the screen
+// edge (and the safe area in landscape). 26 px more width for a post at 375 px (Jan, 2026-12-09). From 460 px the
+// cards stay cards, with the site's card shadow
+@media (max-width: 459.98px) {
+    .hf-list {
+        gap: 0;
+        margin-inline: -1rem;
+        border-top: 1px solid $border-color;
+
+        > .hf-card {
+            padding: .75rem max(1rem, env(safe-area-inset-right)) .75rem max(1rem, env(safe-area-inset-left));
+            border: 0;
+            border-bottom: 1px solid $border-color;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        // Markers and the earlier days' headers keep the same edge
+        > .hf-marker,
+        > .hf-day,
+        > .hf-next {
+            padding-inline: 1rem;
+            border-bottom: 1px solid $border-color;
+        }
+
+        // A photo strip runs to the screen's edges too
+        .hf-photos {
+            margin-inline: -1rem;
+            padding-inline: 1rem;
+        }
+    }
+
+    // "Nothing new since your last visit": a full-width tinted band, not a floating box
+    .hf-nothing-new {
+        margin-inline: -1rem;
+        margin-bottom: 0;
+        padding-inline: 1rem;
+        border-width: 1px 0;
+        border-radius: 0;
+    }
+}

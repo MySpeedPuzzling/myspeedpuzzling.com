@@ -56,22 +56,30 @@ final class EditResultCommentController extends AbstractController
 
         $comment = $this->resultCommentRepository->get($commentId);
 
-        if ($comment->isWrittenBy($viewer->playerId) === false || $comment->isEditableAt($this->clock->now()) === false) {
+        if ($comment->isWrittenBy($viewer->playerId) === false || $comment->isDeleted()) {
+            throw new ResultCommentNotEditable();
+        }
+
+        // Cancel: the comment's text back in its frame - also once the window has passed while the form was open
+        if ($request->isMethod('GET') && $request->query->getBoolean('cancel')) {
+            return $this->fragment('result_comments/_body.html.twig', [
+                'comment_id' => $comment->id->toString(),
+                'content' => $comment->content,
+            ]);
+        }
+
+        if ($comment->isEditableAt($this->clock->now()) === false) {
             throw new ResultCommentNotEditable();
         }
 
         $timeId = $comment->solvingTime->id->toString();
 
         if ($request->isMethod('GET')) {
-            $response = $this->render('result_comments/_edit_form.html.twig', [
+            return $this->fragment('result_comments/_edit_form.html.twig', [
                 'comment_id' => $comment->id->toString(),
                 'content' => $comment->content,
                 'time_id' => $timeId,
             ]);
-            $response->headers->set('Cache-Control', 'private, no-store');
-            $response->headers->set('X-Robots-Tag', 'noindex');
-
-            return $response;
         }
 
         $typed = $request->request->getString('text');
@@ -81,15 +89,50 @@ final class EditResultCommentController extends AbstractController
         }
 
         if (ResultCommentText::tryFrom($typed) === null) {
-            return $this->answer->respond($request, $timeId, null, ResultCommentText::isTooLong($typed) ? 'result_comments.too_long' : 'result_comments.empty');
+            return $this->refused($request, $comment->id->toString(), $timeId, $typed, ResultCommentText::isTooLong($typed) ? 'result_comments.too_long' : 'result_comments.empty', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         if ($this->commentEditPerPlayerLimiter->create(strtolower($viewer->playerId))->consume()->isAccepted() === false) {
-            return $this->answer->respond($request, $timeId, null, 'result_comments.too_many', '', Response::HTTP_TOO_MANY_REQUESTS);
+            return $this->refused($request, $comment->id->toString(), $timeId, $typed, 'result_comments.too_many', Response::HTTP_TOO_MANY_REQUESTS);
         }
 
         $this->messageBus->dispatch(new EditResultComment($comment->id->toString(), $viewer->playerId, $typed));
 
         return $this->answer->respond($request, $timeId, 'result_comments.saved');
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    private function fragment(string $template, array $parameters): Response
+    {
+        $response = $this->render($template, $parameters);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('X-Robots-Tag', 'noindex');
+
+        return $response;
+    }
+
+    /**
+     * A refused edit stays in its edit form, with the typed text and the message right under the field - never the
+     * whole thread re-rendered (that would put the stored text back and the message under the new-comment composer)
+     */
+    private function refused(Request $request, string $commentId, string $timeId, string $typed, string $error, int $status): Response
+    {
+        if (str_contains((string) $request->headers->get('Accept'), 'text/vnd.turbo-stream.html') === false) {
+            return $this->answer->respond($request, $timeId, null, $error, '', $status);
+        }
+
+        $response = $this->render('result_comments/_edit_refused.stream.html.twig', [
+            'comment_id' => $commentId,
+            'time_id' => $timeId,
+            'content' => $typed,
+            'error' => $error,
+        ], new Response(status: $status));
+        $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html; charset=UTF-8');
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('X-Robots-Tag', 'noindex');
+
+        return $response;
     }
 }

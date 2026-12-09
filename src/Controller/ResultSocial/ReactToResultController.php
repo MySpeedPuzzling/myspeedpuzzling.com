@@ -56,11 +56,12 @@ final class ReactToResultController extends AbstractController
         $kind = ReactionKind::tryFrom($request->request->getString('kind'));
         $result = $this->getReactableResult->forViewer([$timeId], $viewer->playerId)[strtolower($timeId)] ?? null;
 
-        if ($kind === null || $result === null || $result->canBeReactedToBy($viewer->playerId) === false) {
+        $on = $request->request->getString('on') === '1';
+
+        if ($kind === null || $result === null || $result->canBeReactedToBy($viewer->playerId, $on) === false) {
             throw $this->createNotFoundException();
         }
 
-        $on = $request->request->getString('on') === '1';
         $toast = null;
         $toastType = 'success';
 

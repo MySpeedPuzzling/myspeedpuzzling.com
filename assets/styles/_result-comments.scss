@@ -4,6 +4,9 @@
 // (_result-social.scss .post-comments, result_social/_comments_entry.html.twig).
 
 $rc-target: 44px;
+// The avatar column: the 22 px avatar with its margins (_leaderboard .lb-avatar-sm: 3 + 22 + 5) + the head's gap. The
+// name, the text, Reply, the edit form and the replies all start here
+$rc-indent: 36px;
 
 // The thread on the result detail
 .rc-thread {
@@ -61,18 +64,36 @@ $rc-target: 44px;
 
 .rc-head {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: .25rem .375rem;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: .375rem;
     min-width: 0;
     font-size: .8125rem;
     line-height: 1.3;
 }
 
-.rc-author {
+.rc-avatar {
     display: inline-flex;
+    flex: none;
+    width: $rc-indent - 6px;
+
+    > .lb-avatar {
+        margin-right: 0;
+    }
+}
+
+// Name, time, "edited": wrap inside this column only - never under the avatar, never pushing ⋯ to a line of its own
+.rc-meta {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
     align-items: center;
-    gap: .375rem;
+    gap: 0 .375rem;
+    min-width: 0;
+    min-height: 22px;
+}
+
+.rc-author {
     min-width: 0;
     color: $gray-900;
     text-decoration: none;
@@ -91,9 +112,11 @@ $rc-target: 44px;
 .rc-time,
 .rc-edited {
     color: $gray-700;
+    white-space: nowrap;
 }
 
 .rc-menu {
+    flex: none;
     margin-left: auto;
 }
 
@@ -119,7 +142,7 @@ $rc-target: 44px;
 
 .rc-text {
     margin: .125rem 0 0;
-    padding-left: 1.75rem;
+    padding-left: $rc-indent;
     font-size: .875rem;
     color: $gray-900;
     white-space: normal;
@@ -130,7 +153,8 @@ $rc-target: 44px;
     display: inline-flex;
     align-items: center;
     min-height: $rc-target;
-    margin: -11px 0 -11px 1.25rem;
+    // The word on the text's edge: the indent minus its own padding
+    margin: -11px 0 -11px ($rc-indent - 8px);
     padding: 0 .5rem;
     border: 0;
     background: transparent;
@@ -144,13 +168,13 @@ $rc-target: 44px;
     }
 }
 
-// One level: replies indented by the avatar width + the gap (~36 px) - ≥ 230 px of text at 320 px
+// One level: replies start under the parent's name (the avatar column) - ≥ 210 px of text at 320 px
 .rc-replies {
     display: flex;
     flex-direction: column;
     gap: .625rem;
     margin-top: .5rem;
-    padding-left: 1.75rem;
+    padding-left: $rc-indent;
 }
 
 .rc-tombstone > .rc-muted {
@@ -190,10 +214,30 @@ $rc-target: 44px;
     font-variant-numeric: tabular-nums;
 }
 
-.rc-post {
+.rc-post,
+.rc-edit .btn {
+    position: relative;
     min-height: 36px;
     padding-left: 1rem;
     padding-right: 1rem;
+
+    // Compact to the eye, a full target to the finger: 44 pt (48 dp in the Android app, .is-android below)
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -4px -2px;
+    }
+}
+
+.is-android .rc-post::after,
+.is-android .rc-edit .btn::after {
+    inset: -6px -2px;
+}
+
+// Editing in place: the field where the text was (the avatar column stays free)
+.rc-composer.rc-edit {
+    margin-top: .25rem;
+    padding-left: $rc-indent;
 }
 
 .rc-replying {

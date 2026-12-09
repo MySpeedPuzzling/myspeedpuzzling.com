@@ -64,9 +64,16 @@ readonly final class ReactableResult
         return array_values(array_unique(array_map('strtolower', $ids)));
     }
 
-    public function canBeReactedToBy(null|string $playerId): bool
+    /**
+     * $on = false (taking one's applause back) is allowed while an owner has hidden applause: the opt-out stops NEW
+     * applause only (D-optout-reach), never a player removing their own
+     */
+    public function canBeReactedToBy(null|string $playerId, bool $on = true): bool
     {
-        return $this->reactable && $this->reactionsAccepted && $playerId !== null && $this->isOwnedBy($playerId) === false;
+        return $this->reactable
+            && ($on === false || $this->reactionsAccepted)
+            && $playerId !== null
+            && $this->isOwnedBy($playerId) === false;
     }
 
     /**

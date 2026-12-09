@@ -123,6 +123,8 @@ karma opt-outs.
   (`XpLaunchRevealRule`), and the catalogue / detail pages show no personal line or medal (`BadgesOverviewController`,
   `AchievementDetailController`, `AchievementInfoController`) - they stay browsable as the public catalogue
 - **API** - `GET /api/v1/players/{id}` returns `badges: []`; `/me` still lists the caller's own
+- **Form** - `FeaturesOptionsFormType::achievementsOptedOut`, shown together with the XP switch (achievements launch with
+  XP); `EditFeaturesOptions::$achievementsOptedOut` null = keep the stored value
 
 ### Comments Opt-Out (`comments_opted_out`) and Applause Opt-Out (`reactions_opted_out`)
 
@@ -137,7 +139,8 @@ shown with its flag (`FEED_COMMENTS` / `FEED_REACTIONS`) - also while opted out,
   answer, no bell row (existing rows leave list and badge at once - `GetNotifications::socialRowsShown()`), no push, the
   notification switches and push category of that feature hidden (stored values kept)
 - **What others gave before stays visible to others** (narrow reading of D-optout-reach, for Jan): the thread read-only,
-  the applause count as text without the toggle. The wider reading (hide it from everybody) is one predicate:
+  the applause count as text without the toggle - except for a player who applauded before: they keep the toggle and can
+  take their applause back (never a new one, `ReactableResult::canBeReactedToBy($player, on: false)`). The wider reading (hide it from everybody) is one predicate:
   `CommentsVisibility::sqlOwnersAccept()` / `ReactionsVisibility::sqlOwnersAccept()`
 - **The player's own earlier words on other results stay** (part of other people's conversations); "Your comments"
   (`result_comments_mine`) and the author's own Delete work whatever the switch says
@@ -147,5 +150,3 @@ shown with its flag (`FEED_COMMENTS` / `FEED_REACTIONS`) - also while opted out,
 - **Decision points:** `CommentsVisibility` / `ReactionsVisibility` (`src/Services/ResultSocial/`) - the viewer's flags
   ride on `PlayerProfile` (no statement); owners' flags are read inside `GetReactableResult` / the counts statements
 - **Form** - `FeaturesOptionsFormType::commentsOptedOut` / `reactionsOptedOut`; `EditFeaturesOptions` null = keep
-- **Form** - `FeaturesOptionsFormType::achievementsOptedOut`, shown together with the XP switch (achievements launch with
-  XP); `EditFeaturesOptions::$achievementsOptedOut` null = keep the stored value

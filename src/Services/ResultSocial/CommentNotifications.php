@@ -14,7 +14,9 @@ use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\ResultSocial\ReactableResult;
 use SpeedPuzzling\Web\Value\NotificationType;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Services\PrivateProfileAccess;
 
 /**
  * The bell rows of comments (docs/features/home-feed/phase-4-comments.md "Notifications"): ONE row per (receiver,
@@ -25,8 +27,8 @@ use Doctrine\DBAL\Connection;
  * - ResultComments: every registered owner but the commenter, with comments shown to them (flag, not opted out),
  *   "Comments on my results" on, no block either way with the commenter.
  * - ResultCommentReplies (a reply only): the parent's author and everybody who replied under it before, minus the
- *   replier and minus the owners who got the ResultComments row for this comment, with "Replies to my comments" on and
- *   the same checks.
+ *   replier and minus the owners who got the ResultComments row for this comment, who may still open the result
+ *   (PrivateProfileAccess::sqlResultOpenTo), with "Replies to my comments" on and the same checks.
  */
 readonly final class CommentNotifications
 {
@@ -81,7 +83,10 @@ SQL, [
         ])->fetchFirstColumn();
 
         $replyReceivers = $this->receivers(
-            array_values(array_diff(array_map('strtolower', $participants), [$authorId], $ownerReceivers)),
+            $this->whoMayOpen(
+                $comment->solvingTime->id->toString(),
+                array_values(array_diff(array_map('strtolower', $participants), [$authorId], $ownerReceivers)),
+            ),
             $authorId,
             static fn (null|bool $commentsOn, null|bool $repliesOn): bool => $repliesOn ?? true,
         );
@@ -115,6 +120,39 @@ SQL, [
 
             return $switchOn($settings?->notifyComments, $settings?->notifyCommentReplies);
         }));
+    }
+
+    /**
+     * Earlier participants who may still open the result (the result detail's rule for that player, no session): a
+     * tracker who went private, or took them off the allow list, or a block since, ends their replies - the bell row
+     * and the push quote the reply and name the puzzle
+     *
+     * @param list<string> $candidates
+     * @return list<string>
+     */
+    private function whoMayOpen(string $timeId, array $candidates): array
+    {
+        if ($candidates === []) {
+            return [];
+        }
+
+        $openTo = PrivateProfileAccess::sqlResultOpenTo('pst', 'reader.id');
+
+        /** @var list<string> $open */
+        $open = $this->database->executeQuery(<<<SQL
+SELECT reader.id::text
+FROM player reader
+    INNER JOIN puzzle_solving_time pst ON pst.id = :timeId
+WHERE reader.id IN (:candidates)
+    AND {$openTo}
+SQL, [
+            'timeId' => $timeId,
+            'candidates' => $candidates,
+        ], [
+            'candidates' => ArrayParameterType::STRING,
+        ])->fetchFirstColumn();
+
+        return array_values(array_intersect($candidates, array_map('strtolower', $open)));
     }
 
     private function notify(string $receiverId, NotificationType $type, ResultComment $comment, \DateTimeImmutable $now): void

@@ -3270,7 +3270,7 @@ competition_referees:
     "photo": "Dites-nous ce qui ne va pas avec cette photo - nous verrons de quelle photo du résultat il s'agit."
     "gallery": "Dites-nous ce qui ne va pas dans cette galerie : son titre ou sa description. Pour signaler une de ses photos, utilisez « Signaler la photo » dans la visionneuse."
     "event_photo": "Dites-nous ce qui ne va pas avec cette photo d'un événement."
-    result_comment: "Dis-nous ce qui ne va pas avec ce commentaire."
+    result_comment: "Dites-nous ce qui ne va pas avec ce commentaire."
   "form":
     "reason": "Pourquoi le signalez-vous ?"
     "details": "Autre chose à nous dire ? (facultatif)"
@@ -19537,13 +19537,13 @@ result_comments:
     empty: "Tu n'as encore écrit aucun commentaire."
     on_result: "Sur un résultat de %puzzle% (%date%)"
     unavailable: "Sur un résultat que tu ne peux plus voir"
-    reply: "Réponse"
+    reply: "Ta réponse"
     deleted: "Supprimé - gardé 30 jours pour la modération, puis effacé."
     open: "Ouvrir"
     more: "Voir plus"
 comments_opt_out:
   label: "Masquer les commentaires"
-  help: "Tu ne verras de commentaires nulle part et tu n'en seras pas averti, et personne ne pourra commenter tes résultats ni y répondre - y compris les résultats que tu partages avec d'autres. Ce qui a déjà été écrit reste. Rien n'est supprimé - tu peux le réactiver à tout moment. Les notifications sur les commentaires sont dans Messages et notifications."
+  help: "Les commentaires disparaissent pour vous et personne ne peut commenter vos résultats. Rien n'est supprimé."
 reactions_opt_out:
   label: "Masquer les applaudissements"
-  help: "Tu ne verras d'applaudissements nulle part et tu n'en seras pas averti, et personne ne pourra applaudir tes résultats - y compris ceux que tu partages avec d'autres. Ce qui a déjà été donné reste. Rien n'est supprimé - tu peux le réactiver à tout moment. Les notifications sur les applaudissements sont dans Messages et notifications."
+  help: "Les applaudissements disparaissent pour vous et personne ne peut applaudir vos résultats. Rien n'est supprimé."

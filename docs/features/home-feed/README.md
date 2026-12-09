@@ -240,8 +240,9 @@ Changes against this summary:
   → Features options. Off = the feature does not exist for that player (no UI, no bell, no push) and their own results
   take none from others; nothing is deleted. Replaces the "allow comments" setting below and phase 3's D-optout.
 - **Recommended, open (phase-4 Q14, Q2, Q19)**: the blocked side's comment on the blocker's result is accepted and
-  shown to its author only (the blocked side must never be able to tell); private players' results take no comments;
-  an opted-out player's own results take none from others.
+  shown to its author only (the blocked side must never be able to tell); a private player's results take comments
+  only from the people who may open them (their owners and the allow list - D-private-results, a departure from the
+  brief, open for Jan); an opted-out player's own results take none from others.
 
 - Threads (one level deep) on the result detail page (the home of the thread - readable from a notification, a profile
   or a shared link), the latest comment and counts on the feed card.

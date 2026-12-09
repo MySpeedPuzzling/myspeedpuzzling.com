@@ -135,7 +135,7 @@
         {{ include('result_social/_post_footer.html.twig', {
             time_id: row.timeId,
             counts: rx_row,
-            mode: viewer_id is null ? 'guest' : (rx_own or (rx_row is not null and not rx_row.ownersAccept) ? 'own' : 'react'),
+            mode: viewer_id is null ? 'guest' : (rx_own or (rx_row is not null and not rx_row.ownersAccept and not rx_row.applauded) ? 'own' : 'react'),
             inline: false,
             label: rx_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': rx_names|join(', ')}) : null,
             return_url: app.request.attributes.get('_route') in ['hub_feed_page', 'hub_feed_new_items'] ? path('hub') : app.request.requestUri,

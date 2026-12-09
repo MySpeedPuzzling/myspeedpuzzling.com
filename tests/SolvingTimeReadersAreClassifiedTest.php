@@ -123,6 +123,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetMyDataResultContext.php' => self::NEUTRAL,
         'Query/GetMyDataResults.php' => self::HISTORY,
         'Query/GetNotifications.php' => self::HISTORY,
+        'Services/ResultSocial/CommentNotifications.php' => 'whoMayOpen(): whether a reply receiver may still open one result (its owners, its privacy, blocks) - the comment\'s result was already decided commentable by the caller; no time figure, no ranking.',
         'Query/GetExportableComments.php' => self::HISTORY,
         'Query/GetExportableReactions.php' => self::HISTORY,
         'Query/GetOvertakenPlayers.php' => 'The overtake rule: timed solo results only on both sides (`pieces_placed IS NULL`, seconds set) - an unfinished result never notifies nor is overtaken.',

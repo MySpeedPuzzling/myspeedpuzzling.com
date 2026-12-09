@@ -16,7 +16,7 @@
 {%- set tid = time_id|lower -%}
 {%- set viewer = logged_user.profile -%}
 {%- set error = error|default(null) -%}
-<section class="rc-thread" id="comments-{{ tid }}" aria-labelledby="rc-h-{{ tid }}"
+<section class="rc-thread{{ is_android() ? ' is-android' }}" id="comments-{{ tid }}" aria-labelledby="rc-h-{{ tid }}"
          data-controller="result-comments"
          data-result-comments-focus-value="{{ focus|default('') }}"
          data-result-comments-time-value="{{ tid }}"
@@ -49,7 +49,14 @@
         <div class="visually-hidden" role="status" id="rc-status-{{ tid }}">{{ status|default(null) is not null ? status|trans }}</div>
 
         {% if can_write %}
-            {{ include('result_comments/_composer.html.twig', {time_id: tid, error: error, text: text|default(''), parent_id: parent_id|default(null)}) }}
+            {#- A refused reply keeps its parent: the chip names that comment's author (Hidden Puzzler when masked) -#}
+            {% set parent_name = null %}
+            {% if parent_id|default(null) is not null %}
+                {% for comment in thread.comments|filter(c => c.id == parent_id and c.isLive) %}
+                    {% set parent_name = comment.authorMasked ? 'secret_puzzler_name'|trans : comment.authorDisplayName %}
+                {% endfor %}
+            {% endif %}
+            {{ include('result_comments/_composer.html.twig', {time_id: tid, error: error, text: text|default(''), parent_id: parent_name is not null ? parent_id : null, parent_name: parent_name}) }}
         {% elseif not summary.accepts %}
             {# An owner hid comments (D-turned-off): what was written stays, nothing new - nothing at all would look like a bug #}
             <p class="rc-muted rc-closed mb-0">{{ 'result_comments.turned_off'|trans }}</p>

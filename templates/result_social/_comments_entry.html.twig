@@ -4,7 +4,9 @@
     the viewer is shown (hidden at 0, its slot reserved). On a feed post it opens the result detail at its thread; on the
     result detail it jumps to the thread below the attempts (the opened attempt) or opens another attempt's detail.
     Nothing else renders a comment entry in a footer. Carries the time id and a count only - never a player id
-    (HomeFeedCanaryTest). The count's class rc-entry-n-<time id> is what a comment POST's stream answer updates.
+    (HomeFeedCanaryTest). The count's class rc-entry-n-<time id> is what a comment POST's stream answer updates, and
+    what result_comments_refresh_controller.js refreshes in place when the page is shown again from a cache (the apps'
+    Back, a restoration visit, the bfcache).
 
     Inputs:
       - time_id (string)
@@ -17,6 +19,7 @@
     {%- set n = count|default(0) -%}
     <a class="post-action post-comments" href="{{ url }}" rel="nofollow"{% if in_modal|default(false) and not (url starts with '#') %} data-turbo-frame="modal-frame"{% endif %}
        data-rc-time="{{ tid }}"
+       {%- if count|default(null) is not null %} data-controller="result-comments-refresh" data-result-comments-refresh-url-value="{{ path('result_comments_counts') }}"{% endif %}
        aria-label="{{ n > 0 ? 'result_comments.entry_label'|trans({'%count%': n}) : 'reactions.comments'|trans }}" title="{{ 'reactions.comments'|trans }}">
         {{- include('_comment_icon.html.twig') -}}
         <span class="post-count rc-entry-n-{{ tid }}">{{ n > 0 ? n|format_number }}</span>

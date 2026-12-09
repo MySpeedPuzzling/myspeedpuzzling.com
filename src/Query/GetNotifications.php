@@ -293,39 +293,18 @@ SELECT * FROM (
         puzzle_solving_time.tracked_at AS result_tracked_at,
         puzzle_solving_time.id AS result_time_id,
         -- ResultComments / ResultCommentReplies (docs/features/home-feed/phase-4-comments.md "Notifications"): read
-        -- now with the thread's rules for the reader - how many other people wrote, the newest one the reader may name
-        -- (never private to them, never blocked either way - the worker reveals nobody), the newest text and its id
+        -- now with the thread's rules for the reader - how many other people wrote, and the newest comment WITH its own
+        -- author (newest_comment below): named only when that author is not private to the reader (never blocked
+        -- either way - the worker reveals nobody), so a quote never sits under somebody else's name
         CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
             SELECT COUNT(DISTINCT c.player_id) FROM result_comment c WHERE {$commentsForReader}
         ) END AS comment_count,
-        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
-            SELECT cp.id FROM result_comment c INNER JOIN player cp ON cp.id = c.player_id
-            WHERE {$commentsForReader} AND {$commenterIsPrivate} = false
-            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
-        ) END AS comment_named_player_id,
-        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
-            SELECT cp.name FROM result_comment c INNER JOIN player cp ON cp.id = c.player_id
-            WHERE {$commentsForReader} AND {$commenterIsPrivate} = false
-            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
-        ) END AS comment_named_player_name,
-        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
-            SELECT cp.code FROM result_comment c INNER JOIN player cp ON cp.id = c.player_id
-            WHERE {$commentsForReader} AND {$commenterIsPrivate} = false
-            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
-        ) END AS comment_named_player_code,
-        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
-            SELECT cp.avatar FROM result_comment c INNER JOIN player cp ON cp.id = c.player_id
-            WHERE {$commentsForReader} AND {$commenterIsPrivate} = false
-            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
-        ) END AS comment_named_player_avatar,
-        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
-            SELECT c.content FROM result_comment c WHERE {$commentsForReader}
-            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
-        ) END AS comment_text,
-        CASE WHEN notification.type IN ('ResultComments', 'ResultCommentReplies') THEN (
-            SELECT c.id FROM result_comment c WHERE {$commentsForReader}
-            ORDER BY c.created_at DESC, c.id DESC LIMIT 1
-        ) END AS comment_newest_id
+        newest_comment.named_id AS comment_named_player_id,
+        newest_comment.named_name AS comment_named_player_name,
+        newest_comment.named_code AS comment_named_player_code,
+        newest_comment.named_avatar AS comment_named_player_avatar,
+        newest_comment.content AS comment_text,
+        newest_comment.id AS comment_newest_id
     FROM page notification
     LEFT JOIN puzzle_solving_time ON notification.target_solving_time_id = puzzle_solving_time.id
     INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
@@ -351,9 +330,24 @@ SELECT * FROM (
         ORDER BY rr.created_at DESC, rr.id DESC
         LIMIT 1
     ) named ON true
+    LEFT JOIN LATERAL (
+        SELECT
+            c.id,
+            c.content,
+            CASE WHEN {$commenterIsPrivate} THEN NULL ELSE cp.id END AS named_id,
+            CASE WHEN {$commenterIsPrivate} THEN NULL ELSE cp.name END AS named_name,
+            CASE WHEN {$commenterIsPrivate} THEN NULL ELSE cp.code END AS named_code,
+            CASE WHEN {$commenterIsPrivate} THEN NULL ELSE cp.avatar END AS named_avatar
+        FROM result_comment c
+            INNER JOIN player cp ON cp.id = c.player_id
+        WHERE notification.type IN ('ResultComments', 'ResultCommentReplies')
+            AND {$commentsForReader}
+        ORDER BY c.created_at DESC, c.id DESC
+        LIMIT 1
+    ) newest_comment ON true
     WHERE notification.target_solving_time_id IS NOT NULL
         {$solvingTimeNotHidden}
-    GROUP BY notification.id, notification.player_id, notification.notified_at, notification.read_at, notification.type, notification.actor_player_id, puzzle_solving_time.id, puzzle.id, manufacturer.id, player.id, named.id, named.name, named.code, named.avatar
+    GROUP BY notification.id, notification.player_id, notification.notified_at, notification.read_at, notification.type, notification.actor_player_id, puzzle_solving_time.id, puzzle.id, manufacturer.id, player.id, named.id, named.name, named.code, named.avatar, newest_comment.id, newest_comment.content, newest_comment.named_id, newest_comment.named_name, newest_comment.named_code, newest_comment.named_avatar
 
     UNION ALL
 
@@ -2612,6 +2606,9 @@ SQL;
         $commentsFlagOn = $this->commentsFeature->isOn() ? 'TRUE' : 'FALSE';
         $finisherPublic = PrivateProfileAccess::sqlPublicByOwnSetting('finisher');
         $commentsForReader = self::commentsForReader('sc', 'spst');
+        // A reply row stays only while its reader may still open the result (a tracker gone private, an allow list
+        // changed, a block since) - the row quotes the reply and names the puzzle
+        $resultOpenToReader = PrivateProfileAccess::sqlResultOpenTo('spst', 'notification.player_id');
 
         return <<<SQL
  AND (notification.type NOT IN ('ResultReactions', 'FasterThanYou') OR (
@@ -2663,6 +2660,7 @@ SQL;
             WHERE spst.id = notification.target_solving_time_id
                 AND spst.suspicious = false
                 AND spst.pieces_placed IS NULL
+                AND {$resultOpenToReader}
                 AND {$commentsForReader}
         )
     ))

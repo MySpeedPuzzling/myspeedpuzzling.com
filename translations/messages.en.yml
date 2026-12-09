@@ -19797,13 +19797,13 @@ result_comments:
         empty: "You haven't written any comments yet."
         on_result: "On a finish of %puzzle% (%date%)"
         unavailable: "On a result you can no longer see"
-        reply: "Reply"
+        reply: "Your reply"
         deleted: "Deleted - kept for the moderators for 30 days, then erased."
         open: "Open"
         more: "Show more"
 comments_opt_out:
     label: "Hide comments"
-    help: "You won't see comments anywhere or be told about them, and nobody can comment on your results or reply there - also on results you share with others. What was written before stays. Nothing is deleted - switch it back any time. Notifications about comments are under Messaging & notifications."
+    help: "Comments disappear for you, and nobody can comment on your results. Nothing is deleted."
 reactions_opt_out:
     label: "Hide applause"
-    help: "You won't see applause anywhere or be told about it, and nobody can applaud your results - also results you share with others. What was given before stays. Nothing is deleted - switch it back any time. Notifications about applause are under Messaging & notifications."
+    help: "Applause disappears for you, and nobody can applaud your results. Nothing is deleted."

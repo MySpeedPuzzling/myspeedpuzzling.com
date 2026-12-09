@@ -22,6 +22,7 @@ export default class extends Controller {
         if (this.hasFieldTarget) {
             this.grow();
             this.update();
+            this.restoreReplying();
         }
 
         if (this.focusValue !== '') {
@@ -50,6 +51,32 @@ export default class extends Controller {
     input() {
         this.grow();
         this.update();
+    }
+
+    // The in-place edit form's field: grows like the composer's
+    growEdit(event) {
+        this.grow(event.currentTarget);
+    }
+
+    // A refused reply comes back with its parent kept: the chip names the comment's author again (from its Reply button)
+    restoreReplying() {
+        if (!this.hasParentTarget || this.parentTarget.value === '' || !this.hasReplyingNameTarget || this.replyingNameTarget.textContent.trim() !== '') {
+            return;
+        }
+
+        const button = this.element.querySelector(`.rc-reply[data-parent="${CSS.escape(this.parentTarget.value)}"]`);
+
+        if (button === null) {
+            // The comment is gone: a plain comment instead of a reply to nothing
+            this.parentTarget.value = '';
+            this.replyingTarget.classList.add('d-none');
+
+            return;
+        }
+
+        const template = this.replyingNameTarget.dataset.template || '__NAME__';
+        this.replyingNameTarget.textContent = template.replace('__NAME__', button.dataset.name || '');
+        this.replyingTarget.classList.remove('d-none');
     }
 
     keydown(event) {
@@ -101,8 +128,7 @@ export default class extends Controller {
         }
     }
 
-    grow() {
-        const field = this.fieldTarget;
+    grow(field = this.fieldTarget) {
         const style = getComputedStyle(field);
         const lineHeight = parseFloat(style.lineHeight) || 20;
         const extra = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);

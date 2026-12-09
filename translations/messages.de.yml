@@ -19541,13 +19541,13 @@ result_comments:
     empty: "Du hast noch keine Kommentare geschrieben."
     on_result: "Zu einem Ergebnis bei %puzzle% (%date%)"
     unavailable: "Zu einem Ergebnis, das du nicht mehr sehen kannst"
-    reply: "Antwort"
+    reply: "Deine Antwort"
     deleted: "Gelöscht - 30 Tage lang für die Moderation aufbewahrt, dann entfernt."
     open: "Öffnen"
     more: "Mehr anzeigen"
 comments_opt_out:
   label: "Kommentare ausblenden"
-  help: "Du siehst nirgends Kommentare und wirst nicht über sie benachrichtigt, und niemand kann deine Ergebnisse kommentieren oder dort antworten - auch nicht Ergebnisse, die du mit anderen teilst. Was schon geschrieben wurde, bleibt. Nichts wird gelöscht - du kannst es jederzeit wieder einschalten. Benachrichtigungen zu Kommentaren findest du unter Nachrichten und Benachrichtigungen."
+  help: "Kommentare verschwinden für dich, und niemand kann deine Ergebnisse kommentieren. Nichts wird gelöscht."
 reactions_opt_out:
   label: "Applaus ausblenden"
-  help: "Du siehst nirgends Applaus und wirst nicht darüber benachrichtigt, und niemand kann deinen Ergebnissen applaudieren - auch nicht Ergebnissen, die du mit anderen teilst. Was schon gegeben wurde, bleibt. Nichts wird gelöscht - du kannst es jederzeit wieder einschalten. Benachrichtigungen zu Applaus findest du unter Nachrichten und Benachrichtigungen."
+  help: "Applaus verschwindet für dich, und niemand kann deinen Ergebnissen applaudieren. Nichts wird gelöscht."

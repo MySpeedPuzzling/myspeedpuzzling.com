@@ -19544,13 +19544,13 @@ result_comments:
     empty: "Todavía no has escrito ningún comentario."
     on_result: "En un resultado de %puzzle% (%date%)"
     unavailable: "En un resultado que ya no puedes ver"
-    reply: "Respuesta"
+    reply: "Tu respuesta"
     deleted: "Eliminado - se guarda 30 días para la moderación y luego se borra."
     open: "Abrir"
     more: "Ver más"
 comments_opt_out:
   label: "Ocultar comentarios"
-  help: "No verás comentarios en ningún sitio ni se te avisará de ellos, y nadie podrá comentar tus resultados ni responder allí - tampoco en resultados que compartes con otros. Lo que ya se escribió se queda. No se borra nada - puedes volver a activarlo cuando quieras. Los avisos de comentarios están en Mensajes y notificaciones."
+  help: "Los comentarios desaparecen para ti y nadie podrá comentar tus resultados. No se borra nada."
 reactions_opt_out:
   label: "Ocultar aplausos"
-  help: "No verás aplausos en ningún sitio ni se te avisará de ellos, y nadie podrá aplaudir tus resultados - tampoco los que compartes con otros. Lo que ya se dio se queda. No se borra nada - puedes volver a activarlo cuando quieras. Los avisos de aplausos están en Mensajes y notificaciones."
+  help: "Los aplausos desaparecen para ti y nadie podrá aplaudir tus resultados. No se borra nada."

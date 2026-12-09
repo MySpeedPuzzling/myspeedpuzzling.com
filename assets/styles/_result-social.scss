@@ -16,9 +16,12 @@ $post-hang-android: 14px;
     // Above the card's stretched link on every platform: a near miss never opens the result detail behind it
     z-index: 2;
     display: flex;
+    // When the actions and the stamp don't fit on one line (320 px, two-digit counts, Android's 48 dp targets, the
+    // owner's Edit), the stamp moves to its own line on the right - never on top of an action
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: .5rem;
+    gap: .25rem .5rem;
     min-height: 20px;
     margin-top: .25rem;
     font-size: .8125rem;
@@ -32,12 +35,29 @@ $post-hang-android: 14px;
 
 .post-actions {
     display: flex;
+    flex: none;
     align-items: center;
-    // 8 px between one item's target and the next (Jan's measured spacing); the first icon on the text's edge
+    // 8 px between one item's target and the next (Jan's measured spacing)
     gap: 8px;
-    min-width: 0;
-    // The hands sit at the right end of their target (_reactions: .rx-clap), so the first icon lines up with the text
+}
+
+// The first item's icon on the text's edge, whichever item comes first: the hands sit at the right end of their 44 px
+// target (_reactions: .rx-clap), the comments bubble after its own padding, an icon action in the middle of its target
+.post-actions > .rx-row:first-child {
     margin-left: -20px;
+}
+
+.post-actions > .post-comments:first-child {
+    margin-left: -.625rem;
+}
+
+.post-actions > .post-action:not(.post-comments):first-child,
+.post-actions > .post-share-menu:first-child {
+    margin-left: -12px;
+}
+
+.post-stamp {
+    margin-left: auto;
 }
 
 .post-stamp {
@@ -84,6 +104,8 @@ $post-hang-android: 14px;
 
 // The comments entry carries its count inside its own target (one tap = the thread)
 .post-comments {
+    // The bubble always .625rem into its target (with or without a count), so a first-in-row bubble lines up with the text
+    justify-content: flex-start;
     gap: .3125rem;
     padding: 0 .625rem;
 }
@@ -275,8 +297,13 @@ a.rx-count-link {
         margin-bottom: -$post-hang-android;
     }
 
-    .post-actions {
+    .post-actions > .rx-row:first-child {
         margin-left: -24px;
+    }
+
+    .post-actions > .post-action:not(.post-comments):first-child,
+    .post-actions > .post-share-menu:first-child {
+        margin-left: -14px;
     }
 }
 

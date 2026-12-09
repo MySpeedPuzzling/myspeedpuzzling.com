@@ -54,10 +54,13 @@ final class ResultCommentsThreadController extends AbstractController
         $frame = (string) $request->headers->get('Turbo-Frame');
         $before = $request->query->getString('before');
 
-        if (str_starts_with($frame, self::EARLIER_FRAME_PREFIX) && $before !== '') {
+        if ($before !== '' && $this->isEarlierFrame($frame, $page['result']->timeId)) {
+            // The answer must carry the frame that asked: the first "Show earlier" asks with `rc-earlier-<time>`,
+            // every later one with the nested `rc-earlier-<time>-<first comment id>` of the previous answer.
             $response = $this->render('result_comments/_earlier.html.twig', [
                 'thread' => $this->getResultComments->thread($page['result']->timeId, $viewer->playerId, $before),
                 'page' => $page,
+                'frame_id' => $frame,
             ]);
         } else {
             $response = $this->render('result_comments/thread.html.twig', [
@@ -70,5 +73,16 @@ final class ResultCommentsThreadController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex');
 
         return $response;
+    }
+
+    private function isEarlierFrame(string $frame, string $timeId): bool
+    {
+        $own = self::EARLIER_FRAME_PREFIX . $timeId;
+
+        if ($frame === $own) {
+            return true;
+        }
+
+        return preg_match('/^' . preg_quote($own, '/') . '-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $frame) === 1;
     }
 }

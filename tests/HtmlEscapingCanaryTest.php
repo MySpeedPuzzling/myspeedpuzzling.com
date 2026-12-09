@@ -102,10 +102,6 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
-     * The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md): a puzzle's name on its
-     * row (next to "N pieces", a raw translation) and its Trending tile, an event's name and place on its card
-     */
-    /**
      * Comments (docs/features/home-feed/phase-4-comments.md "Text"): the comment's text in the thread, the bell row
      * (printed with raw - escaped by hand) and "Your comments"; the commenter's name and the puzzle's in the bell row
      */
@@ -146,6 +142,10 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * The puzzle database's starting view (docs/features/puzzle-overview/popular-puzzles.md): a puzzle's name on its
+     * row (next to "N pieces", a raw translation) and its Trending tile, an event's name and place on its card
+     */
     /**
      * The two bell rows of phase 3 (docs/features/home-feed/phase-3-reactions-share.md): "Anna applauded your finish of
      * …" names the applauder and the puzzle, "Anna was faster than you on …" the finisher and the puzzle

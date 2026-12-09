@@ -132,6 +132,11 @@ favourites are never touched — that would be a tell — they are filtered on r
   `/en/blocked-users` remains as the standalone list linked from messaging. *Unblock* posts the block's own id
   (`/en/unblock-user/{blockId}`), never the blocked player's; a private player masked for the blocker (blocked from a
   gallery or an anonymous event photo) is listed as "Hidden Puzzler" with no code (galleries.md "As built (E3)").
+- **Comments on results** (docs/features/home-feed/phase-4-comments.md, 2026-12-09): "Block this player" in a comment's
+  ⋯ menu (`block_by_content`, type `result_comment`, by the comment's id - a masked author too) blocks its author. A
+  block either way hides each other's comments and stops commenting on each other's results; the **shadow rule**: a
+  comment by somebody any registered owner of the result blocks is accepted and shown to its author only, and
+  notifies nobody - the blocked side must not be able to tell.
 - Copy promises only what a self-service block does (*you* stop seeing *them*), and points people
   who need the other direction to support.
 

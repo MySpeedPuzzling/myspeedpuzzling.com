@@ -3,7 +3,8 @@
     the last element of the thread, never position: fixed. Return is a new line; Ctrl/Cmd+Enter posts on desktop. Reply
     sets the "Replying to …" chip (UI only - never part of the text, D-at-name). Turbo submits it with the stream Accept:
     the answer re-renders the thread (the comment appears, the field is cleared); without JS a 303 back.
-    Inputs: time_id, error (null|string), text (string), parent_id (null|string)
+    Inputs: time_id, error (null|string), text (string), parent_id (null|string), parent_name (null|string: the chip's
+    name after a refused reply - the reply's top-level comment's author)
 #}
 {%- set tid = time_id|lower -%}
 {%- set error = error|default(null) -%}
@@ -13,7 +14,9 @@
     <input type="hidden" name="return" value="{{ path('puzzle_result_detail', {timeId: tid}) }}">
     <input type="hidden" name="parent" value="{{ parent_id|default('') }}" data-result-comments-target="parent">
     <div class="rc-replying{{ parent_id|default(null) is null ? ' d-none' }}" data-result-comments-target="replying">
-        <span data-result-comments-target="replyingName" data-template="{{ 'result_comments.replying_to'|trans({'%name%': '__NAME__'}) }}"></span>
+        <span data-result-comments-target="replyingName" data-template="{{ 'result_comments.replying_to'|trans({'%name%': '__NAME__'}) }}">
+            {{- parent_name|default(null) is not null ? 'result_comments.replying_to'|trans({'%name%': parent_name}) -}}
+        </span>
         <button type="button" class="rc-replying-cancel" data-action="result-comments#cancelReply" aria-label="{{ 'result_comments.cancel_reply'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </div>
     {% if logged_user.profile and logged_user.profile.isPrivateProfile %}

@@ -113,6 +113,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetMyDataResultContext.php' => 'Reads how one result was added and its label, by the id of a result MyDataResultEditor::rowOf() proved to be the signed-in player\'s own (tracked by them or as a registered member) - nothing of its tracker is read.',
         'Query/GetMyDataResults.php' => self::OWN,
         'Query/GetNotifications.php' => self::PER_PLAYER,
+        'Services/ResultSocial/CommentNotifications.php' => 'whoMayOpen(): whether a reply receiver may still open one result (its owners, its privacy, blocks) - the comment\'s result was already decided commentable by the caller; no time figure, no ranking.',
         'Query/GetExportableComments.php' => self::PER_PLAYER,
         'Query/GetExportableReactions.php' => self::PER_PLAYER,
         'Query/GetResultReactions.php' => 'Counts reactions on results the caller already decided about (a tracker-less result gets no reactions row - GetReactableResult).',

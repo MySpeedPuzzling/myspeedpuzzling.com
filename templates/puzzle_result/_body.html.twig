@@ -161,7 +161,7 @@
                     {{ include('result_social/_post_footer.html.twig', {
                         time_id: attempt.timeId,
                         counts: rx_shown ? rx : null,
-                        mode: viewer_id is null ? 'guest' : (rx_own or (rx_shown and not rx.ownersAccept) ? 'own' : 'react'),
+                        mode: viewer_id is null ? 'guest' : (rx_own or (rx_shown and not rx.ownersAccept and not rx.applauded) ? 'own' : 'react'),
                         inline: true,
                         label: attempt_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': attempt_names|join(', ')}) : null,
                         comments_url: rc_url,
@@ -248,7 +248,9 @@
     {% set rc_focus = (comment_summaries|default({}))[result.focusTimeId|lower]|default(null) %}
     {% if rc_focus is not null and rc_focus.threadShown %}
         {% set focus_attempt = result.attempts|filter(a => a.timeId == result.focusTimeId)|first %}
-        {% set rc_owner = viewer_id is not null and focus_attempt and focus_attempt.isEditableBy(viewer_id) %}
+        {#- The result's owners as every stream answer reads them (ReactableResult::isOwnedBy: the tracker or a registered
+            member) - never isEditableBy(), which is false for an imported event result -#}
+        {% set rc_owner = viewer_id is not null and focus_attempt and (focus_attempt.trackedByPlayerId == viewer_id or viewer_id in focus_attempt.memberPlayerIds) %}
         {{ include('result_comments/_thread.html.twig', {
             time_id: result.focusTimeId,
             summary: rc_focus,

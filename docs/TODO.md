@@ -46,7 +46,8 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Home feed phase 4: comments, opt-outs of comments and of applause (`docs/features/home-feed/phase-4-comments.md`, 2026-12-09)
 
-- [ ] Jan: the questions in PR #716 (D-optout-reach, Hidden Puzzler masking, moderators, retention, privacy lines)
+- [ ] Jan: the questions in PR #716 (D-optout-reach, Hidden Puzzler masking, D-private-results - the allow list may comment on a
+  private player's result, the brief said nobody may -, moderators, retention, privacy lines)
 - [ ] Privacy policy lines for comments (D-legal, drafted in the phase doc, 6 locales) - live before `FEED_COMMENTS=1`
 - [ ] lily crontab: `myspeedpuzzling:prune-deleted-comments` daily (with the deploy)
 - [ ] Device walk of the in-flow composer in the apps' web modal (D-prototype: iOS simulator / Android emulator or
@@ -57,9 +58,8 @@ that would otherwise be forgotten. Newest section on top.
   scroll-before-show, "Show N more replies" (all replies render), unsent drafts in `sessionStorage`, the guest summaries
   cache, compact counts over 999, the moderation dashboard's 30-day comment list of a reported player, the "Caption"
   relabel (D-caption) and the `private_profile_help` change
-- [ ] Docs: `notifications.md`, `content-reports.md`, `player-blocklist.md` (the shadow rule), `data-export.md`,
-  `mobile-apps/push-notifications.md` (category `comments`), the mobile-apps UGC [1.2] checklist (comments: report,
-  block, owner delete, admin remove) - before the switch-on
+- [ ] Docs: the mobile-apps UGC [1.2] checklist (comments: report, block, owner delete, admin remove) - before the
+  switch-on (notifications, content reports, blocklist, export and push docs updated in the PR)
 - [ ] Switch on (Jan): `FEED_COMMENTS=1` on the sandbox first, production after the iOS 1.0 review
 
 ## Home feed phase 3: reactions, story card, "faster than you" (`docs/features/home-feed/phase-3-reactions-share.md`, 2026-12-09)

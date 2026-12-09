@@ -40,7 +40,7 @@ readonly final class SetResultReactionHandler
     {
         $result = $this->getReactableResult->forViewer([$message->solvingTimeId], $message->playerId)[strtolower($message->solvingTimeId)] ?? null;
 
-        if ($result === null || $result->canBeReactedToBy($message->playerId) === false) {
+        if ($result === null || $result->canBeReactedToBy($message->playerId, $message->on) === false) {
             throw new ResultNotReactable();
         }
 

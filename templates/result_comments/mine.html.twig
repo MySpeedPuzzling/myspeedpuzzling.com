@@ -21,12 +21,13 @@
                     <li class="rc-mine-item card card-body shadow-sm mb-2" id="my-comment-{{ comment.id }}">
                         <p class="fs-sm text-muted mb-1">
                             {%- if comment.puzzleName is not null -%}
-                                {{ 'result_comments.mine.on_result'|trans({'%puzzle%': comment.puzzleName, '%date%': comment.resultAt|format_date('medium')}) }}
+                                {#- The date never breaks inside itself (a no-break space between its parts) -#}
+                                {{ 'result_comments.mine.on_result'|trans({'%puzzle%': comment.puzzleName, '%date%': comment.resultAt|format_date('medium')|replace({' ': ' '})}) }}
                             {%- else -%}
                                 {{ 'result_comments.mine.unavailable'|trans }}
                             {%- endif -%}
                             <br><time datetime="{{ comment.createdAt|date('c') }}">{{ comment.createdAt|ago }}</time>
-                            {%- if comment.isReply %} <span>{{ 'result_comments.mine.reply'|trans }}</span>{% endif -%}
+                            {%- if comment.isReply %} <span class="badge text-bg-light border fw-normal">{{ 'result_comments.mine.reply'|trans }}</span>{% endif -%}
                             {%- if comment.editedAt is not null %} <span>{{ 'result_comments.edited'|trans }}</span>{% endif -%}
                         </p>
                         <p class="mb-2 text-break">{{ comment.content|nl2br }}</p>

@@ -195,7 +195,11 @@ adb shell am start -n com.myspeedpuzzling.app/com.myspeedpuzzling.app.MainActivi
   letters-only secret into a path.
 
 ### iOS
-Built 2026-12-09 (#708 PR). Sentry SDK **9.36.1** (`sentry-cocoa`, SwiftPM product `Sentry`, static; `ios/project.yml`).
+Built 2026-12-09 (#708 PR). Sentry SDK **9.36.1** (`sentry-cocoa`, SwiftPM product `Sentry-Dynamic`; `ios/project.yml`). Dynamic since 2026-12-10: the static
+`Sentry` product left a 33 KB stub of the framework in `Frameworks/` (Xcode keeps it for the SDK's privacy manifest)
+with no dSYM, so App Store Connect warned "Upload Symbols Failed" on TestFlight 1302. The dynamic xcframework ships
+its dSYM (`DebugSymbolsPath`): the archive carries `Sentry.framework.dSYM` (UUID = the embedded binary), App Store
+Connect gets it and the TestFlight job's sentry-cli step uploads it with ours, so the SDK's own frames symbolicate too.
 
 **Files** (`ios/MySpeedPuzzling/`):
 - `CrashReporting.swift` - `start()` is the first line of `AppDelegate.didFinishLaunching`. Starts only with a DSN
@@ -242,7 +246,9 @@ Built 2026-12-09 (#708 PR). Sentry SDK **9.36.1** (`sentry-cocoa`, SwiftPM produ
   request finished), failed (`visitableDidFailRequest`, `error` kind + `status`); `tab` selected / started over;
   `sheet` opened / closed (a sheet's root screen); `bridge` (FrameGuard's `OwnPageOnlyHandler`, the one place every
   bridge message passes); `webview`; `watchdog`. The SDK adds app lifecycle, connectivity and memory warnings.
-- `PrivacyInfo.xcprivacy` - Crash Data (not linked, not tracking, app functionality) + the SDK's required-reason APIs
+- `PrivacyInfo.xcprivacy` - Crash Data, Performance Data (app hangs) and Other Diagnostic Data (not linked, not
+  tracking, app functionality - the same three as the SDK's manifest; App Store Connect already says Yes to all three)
+  + the SDK's required-reason APIs
   (system boot time 35F9.1, file timestamp C617.1; UserDefaults was already there). The SDK's own manifest also ships
   in `Frameworks/Sentry.framework`.
 - Tests: `DiagnosticsScrubberTests`, `StuckScreenTests`, `CrashReportingTests` (event scrubbing with Sentry's own types).

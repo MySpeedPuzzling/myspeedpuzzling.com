@@ -288,35 +288,43 @@ card at most an hour after its owner went private), not turned private for a sig
 - **Otherwise:** Save image (download link), Copy image (`ClipboardItem` with a Promise, a JPEG turned into PNG),
   Copy link - the **site's address only** (the story's URL is personal).
 
-## Emblems
+## Personality icons
 
-Seven personality emblems ship in `public/img/puzzled/emblems/<key>.{svg,png,webp}`, drawn by `tools/puzzled-art`
-(its README: build, style rules, QA): deterministic Python → SVG → `rsvg-convert` / `cwebp`, no AI, run on a developer
-machine only; `build.py --check` proves the committed bytes.
+The nine personalities show the **approved achievement-badge icons** of the same meaning (Jan 2026-12-09: the first,
+hand-drawn emblems read as generic icon-pack art, so the year in review speaks the badges' MSP style instead).
+`tools/puzzled-art/personality_icons.py` copies `tools/badge-art/icons/svg/<icon>-msp.svg` (MSP coral colourway) to
+`public/img/puzzled/personality/<key>.{svg,png,webp}` - SVG for the story, PNG 1024 for the share cards, WebP 512.
+The files are the icon only; the story and the cards draw it on a white disc.
+
+| key | name (en) | badge icon |
+|---|---|---|
+| perfectionist | The Polisher | muscle-memory (the loop arrow) |
+| weekender | The Weekend Puzzler | weekend-puzzler (the sofa) |
+| explorer | The Explorer | brand-explorer (the brand tag) |
+| event_regular | The Event Regular | competitor (the trophy) |
+| no_peeking | The No-Peeker | unboxed (the crossed-out eye) |
+| team_player | The Team Player | team-spirit (the group) |
+| zen | The Zen Puzzler | zen-puzzler (the lotus) |
+| steady | The Metronome | steady-hands (the calendar of ticks) |
+| marathoner | The Marathoner | marathoner (the mountain) |
 
 - **One geometry source:** `JigsawGeometry` is the only place piece shapes come from (the story via
-  `puzzled_piece_path()`, `puzzled_grid_lines()`, `puzzled_cell()`; the cards; the emblems through
-  `tools/puzzled-art/geometry.json`, exported from PHP and pinned by `JigsawGeometryExportTest`). `JigsawGeometryTest`
-  proves the shape (one centred tab or blank per inner side, flat border, shared edges). Never a piece by hand or AI.
-- **Shipped:** `weekender`, `explorer`, `event_regular`, `no_peeking`, `team_player`, `zen`, `steady`.
-- **Cut at the image gate:** `perfectionist`, `marathoner` - no file in `public/` (`build.py` refuses to write a cut
-  key). `puzzled_emblem(key)` is null for them: the story shows a plain accent disc with the name, the card the piece
-  emblem.
+  `puzzled_piece_path()`, `puzzled_grid_lines()`, `puzzled_cell()`; the cards). `JigsawGeometryTest` proves the shape
+  (one centred tab or blank per inner side, flat border, shared edges). Never a piece by hand or AI.
 
 ## The image quality gate
 
-An image ships only after passing it; one that does not is cut, never shipped "almost good". The seven emblems
-passed; the outcome of the cards' last round is recorded in `docs/TODO.md`.
+An image ships only after passing it; one that does not is cut, never shipped "almost good". The personality icons
+passed the badges' own gate (`tools/badge-art/qa.py`); the cards' outcome is recorded in `docs/TODO.md`.
 
-1. **Automatic checks:** emblems `tools/puzzled-art/qa.py` (centring, sizes, palette, outline, knobs, committed
-   bytes); cards `PuzzledCardRendererTest` (sizes and file limits, empty safe zones, every glyph in a font that has
+1. **Automatic checks:** cards `PuzzledCardRendererTest` (sizes and file limits, empty safe zones, every glyph in a font that has
    it, texts inside their boxes, contrast ≥ 4.5:1 - every tier and locale, long / private / CJK names, noisy covers).
 2. **Visual check** in a browser, in the real context (the slide on a phone, the card full size and as a thumbnail).
 3. **An independent reviewer** that did not make the image scores 1-5: **clear** (readable at first sight),
    **on-style** (the MSP illustration style), **geometry** (every piece exact), **clean** (no AI tells: melted shapes,
    extra knobs, garbled letters), **kind** (not offensive in any locale), **legible** (where there is text). Pass =
    every score ≥ 4; any score ≤ 2 is a hard fail.
-4. A few fix rounds, then the image is cut (an emblem → plain disc, a card variant → a simpler layout or none).
+4. A few fix rounds, then the image is cut (a card variant → a simpler layout or none).
 
 ## Entry points and the announcement modal
 
@@ -369,5 +377,4 @@ stale; a failing player is logged and skipped, the run then fails. **Not schedul
   `public_page_enabled*` columns exist.
 - The share variants Collectible card, Receipt and Colour poster.
 - Sound in the story.
-- An AI finishing pass on the emblems.
 - Slides for the stored but unshown facts (theme stickers, brands, first tries).

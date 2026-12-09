@@ -19,7 +19,7 @@ paths:
 
 Loaded automatically when you read or edit files of this area. Design of record (as built):
 `docs/features/puzzled-2026.md`; flags: `docs/features/feature_flags.md` "PUZZLED_2026" + "PUZZLED_2026_ANNOUNCEMENT";
-loose ends and cuts: `docs/TODO.md` "Puzzled 2026". The emblem tool `tools/puzzled-art/` has its own README. Update
+loose ends and cuts: `docs/TODO.md` "Puzzled 2026". The icon copy script is `tools/puzzled-art/personality_icons.py`. Update
 the doc and this file when behaviour changes.
 
 ## Rules that must hold
@@ -49,7 +49,7 @@ the doc and this file when behaviour changes.
   facts on every request: an outdated version is a 404 even when the file is still kept (a player who went private
   never keeps their name on an old card). Cache: `public, max-age=3600` only with the flag on, never immutable;
   `private, no-store` while dark.
-- **Emblems come only from `tools/puzzled-art`** (deterministic SVG from `JigsawGeometry` via `geometry.json`, no AI)
+- **Personality icons come only from `tools/badge-art`** (copied by `tools/puzzled-art/personality_icons.py`, no AI)
   and ship only after the **image quality gate** (doc "The image quality gate": automatic checks + an independent
   blind reviewer, every score ≥ 4). An image that fails is cut, never shipped "almost good". Piece shapes come only
   from `JigsawGeometry` - never drawn by hand or by a model.
@@ -146,11 +146,14 @@ the doc and this file when behaviour changes.
 
 ## Emblems
 
-- Shipped: weekender, explorer, event_regular, no_peeking, team_player, zen, steady
-  (`public/img/puzzled/emblems/<key>.{svg,png,webp}`). **Cut: perfectionist, marathoner** - no files;
-  `puzzled_emblem()` returns null → the story shows a plain accent disc with the name, the card the piece emblem.
+- **The personality icons are the approved achievement-badge icons** (Jan 2026-12-09, after rejecting hand-drawn
+  emblems as generic icon-pack art): `tools/puzzled-art/personality_icons.py` copies `tools/badge-art/icons/svg/<icon>-msp.svg`
+  to `public/img/puzzled/personality/<key>.{svg,png,webp}` (PNG 1024, icon only - the story and the cards draw the
+  white disc). All nine: perfectionist = muscle-memory loop, weekender = sofa, explorer = brand tag, event_regular =
+  trophy, no_peeking = crossed-out eye, team_player = group, zen = lotus, steady = calendar of ticks, marathoner =
+  mountain. A new personality picks or adds a badge-art icon of the same meaning - never a one-off drawing.
 - `JigsawGeometry` is the only piece source (`puzzled_piece_path()`, `puzzled_grid_lines()`, `puzzled_cell()`, the
-  cards, `tools/puzzled-art/geometry.json` - pinned by `JigsawGeometryExportTest`; shape by `JigsawGeometryTest`).
+  cards; shape by `JigsawGeometryTest`).
 
 ## Console
 

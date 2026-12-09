@@ -2405,6 +2405,7 @@ competition_referees:
     "not_found": "Ce code de bon n'existe pas. Veuillez le vérifier et réessayer."
     "already_used": "Ce bon a déjà été utilisé sur un autre compte."
     "expired": "Ce bon a expiré."
+    "revoked": "Ce bon n'est plus valable car son paiement a été remboursé."
     "usage_limit_reached": "Ce bon a atteint sa limite d'utilisation."
     "lifetime_member": "Vous avez déjà une adhésion à vie, ce bon ne vous apporterait donc rien. Offrez-le à un autre puzzleur !"
   "claimed":
@@ -19476,3 +19477,79 @@ share_card:
 og:
     result_title: "%name% : %time% sur %puzzle%"
     result_title_relax: "%name% a terminé %puzzle%"
+gift_voucher:
+    meta:
+        title: "Offrez l'adhésion MySpeedPuzzling"
+        description: "Un bon cadeau de 3, 6, 9 ou 12 mois d'adhésion MySpeedPuzzling : livré instantanément, imprimable en 4 couleurs, valable 3 ans."
+    hero:
+        eyebrow: "Bon cadeau"
+        title: "Le cadeau idéal pour un puzzleur"
+        lead: "Offrez des mois d'adhésion MySpeedPuzzling : toutes les statistiques, analyses et outils qui donnent du sens à chaque puzzle."
+    points:
+        instant: "Vous recevez les bons tout de suite, par e-mail et sur votre page d'adhésion."
+        colours: "Chaque bon existe en 4 couleurs : imprimez celle qui lui plaira ou envoyez-le en image."
+        validity: "Valable %years% ans : à utiliser quand bon lui semble."
+        status: "Votre page d'adhésion indique quand un bon a été utilisé."
+    choose: "Choisissez le cadeau"
+    months: "%count% mois|%count% mois"
+    per_month: "%price% par mois"
+    try_it: "Pour découvrir l'adhésion"
+    quantity: "Bons"
+    quantity_hint: "Un par puzzleur"
+    buy_button: "Acheter un bon cadeau"
+    sign_in_to_buy: "Connectez-vous pour acheter un bon"
+    sign_in_why: "Vos bons vous attendront sur votre page d'adhésion."
+    payment_note: "Paiement unique via Stripe, taxes comprises. Aucun abonnement."
+    download: "Image :"
+    buy_another: "Acheter un autre bon cadeau"
+    colour:
+        pink: "Rose"
+        purple: "Violet"
+        navy: "Bleu marine"
+        teal: "Turquoise"
+    status:
+        available: "Pas encore utilisé · valable jusqu'au %date%"
+        redeemed: "Utilisé le %date%"
+        expired: "Expiré"
+        revoked: "Annulé (remboursé)"
+    strip:
+        title: "Vous cherchez le cadeau idéal pour un puzzleur ?"
+        text: "Offrez-lui l'adhésion MySpeedPuzzling."
+        hide: "Masquer"
+    purchased:
+        title: "Les bons cadeaux que vous avez achetés"
+        note: "Nous indiquons seulement quand un bon a été utilisé, jamais par qui."
+    purchased_page:
+        title: "Vos bons cadeaux sont prêts"
+        lead: "Merci ! Voici votre bon. Nous vous l'avons aussi envoyé par e-mail.|Merci ! Voici vos %count% bons. Nous vous les avons aussi envoyés par e-mail."
+        how_to_redeem: "L'heureux puzzleur scanne le QR code du bon ou saisit le code sur myspeedpuzzling.com, dans Adhésion → Utiliser un bon."
+        to_membership: "Voir vos bons sur la page d'adhésion"
+    processing:
+        title: "Merci pour votre achat !"
+        text: "Votre paiement est encore en cours de traitement. Nous vous enverrons les bons par e-mail dès qu'il arrivera ; ils apparaîtront aussi sur votre page d'adhésion."
+    gone:
+        title: "Ce bon n'est plus disponible"
+        redeemed: "Ce bon a déjà été utilisé. Bonne adhésion !"
+        expired: "Ce bon a expiré."
+        revoked: "Ce bon a été annulé car son paiement a été remboursé."
+    flash:
+        try_again: "Un problème est survenu avec votre choix. Veuillez choisir le bon à nouveau."
+    faq:
+        gift:
+            question: "Puis-je offrir l'adhésion ?"
+            answer: "Oui ! Achetez un bon cadeau de 3, 6, 9 ou 12 mois. Vous le recevez tout de suite pour l'imprimer ou l'envoyer, et il est valable 3 ans."
+        redeem:
+            question: "Comment le destinataire utilise-t-il le bon ?"
+            answer: "Il scanne le QR code du bon, ou se connecte sur myspeedpuzzling.com et saisit le code dans Adhésion → Utiliser un bon. Un compte gratuit suffit."
+        member:
+            question: "Et s'il est déjà membre ?"
+            answer: "Aucun problème : les mois s'ajoutent après son adhésion actuelle. Un abonnement en cours n'est simplement pas facturé pendant ces mois."
+        validity:
+            question: "Combien de temps le bon est-il valable ?"
+            answer: "%years% ans à compter de l'achat. Une fois utilisé, les mois commencent aussitôt (ou après son adhésion actuelle)."
+        delivery:
+            question: "Quand vais-je recevoir le bon ?"
+            answer: "Juste après le paiement, par e-mail et sur votre page d'adhésion, en 4 couleurs au choix. Les virements bancaires comme SEPA peuvent prendre quelques jours."
+        refund:
+            question: "Puis-je être remboursé ?"
+            answer: "Un bon pas encore utilisé peut être remboursé : il suffit de nous écrire. Le bon cesse alors de fonctionner."

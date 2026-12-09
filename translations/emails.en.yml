@@ -669,3 +669,21 @@ lifetime_store_billing:
     content_google_play: |
         <p>Your voucher made you a lifetime member of MySpeedPuzzling. Thank you for being part of the community!</p>
         <p>Your membership was billed by Google Play, which keeps charging you until you cancel it there – we cannot stop it for you. Please cancel it in your <a href="%manageUrl%">Google Play subscriptions</a>; your lifetime membership is not affected.</p>
+gift_vouchers_purchased:
+    subject: "Your MySpeedPuzzling gift voucher|Your %count% MySpeedPuzzling gift vouchers"
+    preheader: "Thank you! Your gift voucher is ready to print or send.|Thank you! Your gift vouchers are ready to print or send."
+    title: "Your gift voucher is ready!|Your gift vouchers are ready!"
+    intro: "Thank you for giving MySpeedPuzzling membership! Here is your voucher for %monthsText% of membership.|Thank you for giving MySpeedPuzzling membership! Here are your %count% vouchers, each for %monthsText% of membership."
+    colours: "Every voucher comes in 4 colours - open the one you like, then print it or send it as a picture."
+    voucher: "Gift voucher · %monthsText% of membership"
+    colour:
+        pink: "Pink"
+        purple: "Purple"
+        navy: "Navy"
+        teal: "Teal"
+    how_to_redeem: |
+        <p>The recipient scans the QR code on the voucher, or signs in at <a href="%claimUrl%">myspeedpuzzling.com</a> and enters the code. If they are already a member, the months are added after their current membership.</p>
+        <p>The voucher can be redeemed until <b>%validUntil%</b>.</p>
+    status: "On your membership page you can see your vouchers at any time and whether they have been redeemed."
+    button: "My gift vouchers"
+    thanks: "Thank you for supporting MySpeedPuzzling - and for sharing the joy of puzzling!"

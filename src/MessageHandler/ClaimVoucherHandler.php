@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerAlreadyHasLifetimeMembership;
 use SpeedPuzzling\Web\Exceptions\VoucherAlreadyUsed;
 use SpeedPuzzling\Web\Exceptions\VoucherExpired;
 use SpeedPuzzling\Web\Exceptions\VoucherNotFound;
+use SpeedPuzzling\Web\Exceptions\VoucherRevoked;
 use SpeedPuzzling\Web\Exceptions\VoucherUsageLimitReached;
 use SpeedPuzzling\Web\Message\ClaimVoucher;
 use SpeedPuzzling\Web\Message\NotifyStoreSubscriberAboutLifetime;
@@ -58,6 +59,7 @@ readonly final class ClaimVoucherHandler
      * @throws VoucherNotFound
      * @throws VoucherAlreadyUsed
      * @throws VoucherExpired
+     * @throws VoucherRevoked
      * @throws VoucherUsageLimitReached
      * @throws PlayerAlreadyClaimedVoucher
      * @throws PlayerAlreadyHasLifetimeMembership
@@ -76,6 +78,10 @@ readonly final class ClaimVoucherHandler
             // and "expired" or "already used" would wrongly suggest the benefit was lost
             if ($this->hasPlayerClaimed($voucher, $player)) {
                 throw new PlayerAlreadyClaimedVoucher();
+            }
+
+            if ($voucher->isRevoked()) {
+                throw new VoucherRevoked();
             }
 
             if ($voucher->isExpired($now)) {

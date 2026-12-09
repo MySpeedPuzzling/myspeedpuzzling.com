@@ -2330,6 +2330,7 @@ badges:
     "not_found": "Dieser Gutscheincode existiert nicht. Bitte prüfen Sie ihn und versuchen Sie es erneut."
     "already_used": "Dieser Gutschein wurde bereits auf einem anderen Konto eingelöst."
     "expired": "Dieser Gutschein ist abgelaufen."
+    "revoked": "Dieser Gutschein gilt nicht mehr, weil die Zahlung erstattet wurde."
     "usage_limit_reached": "Dieser Gutschein hat sein Nutzungslimit erreicht."
     "lifetime_member": "Sie haben bereits eine lebenslange Mitgliedschaft, daher würde Ihnen dieser Gutschein nichts bringen. Geben Sie ihn an einen anderen Puzzler weiter!"
   "claimed":
@@ -19480,3 +19481,79 @@ share_card:
 og:
     result_title: "%name%: %time% bei %puzzle%"
     result_title_relax: "%name% hat %puzzle% gelegt"
+gift_voucher:
+    meta:
+        title: "MySpeedPuzzling-Mitgliedschaft verschenken"
+        description: "Ein Geschenkgutschein für 3, 6, 9 oder 12 Monate MySpeedPuzzling-Mitgliedschaft - sofort da, in 4 Farben druckbar, 3 Jahre gültig."
+    hero:
+        eyebrow: "Geschenkgutschein"
+        title: "Das perfekte Geschenk für Puzzler"
+        lead: "Verschenken Sie Monate MySpeedPuzzling-Mitgliedschaft - alle Statistiken, Einblicke und Werkzeuge, die jedes Puzzle zählen lassen."
+    points:
+        instant: "Sie erhalten die Gutscheine sofort, per E-Mail und auf Ihrer Mitgliedschaftsseite."
+        colours: "Jeden Gutschein gibt es in 4 Farben - drucken Sie die passende aus oder senden Sie ihn als Bild."
+        validity: "%years% Jahre gültig - eingelöst wird, wann immer es passt."
+        status: "Auf Ihrer Mitgliedschaftsseite sehen Sie, wann ein Gutschein eingelöst wurde."
+    choose: "Geschenk wählen"
+    months: "%count% Monat|%count% Monate"
+    per_month: "%price% pro Monat"
+    try_it: "Zum Kennenlernen"
+    quantity: "Gutscheine"
+    quantity_hint: "Einer für jeden Puzzler"
+    buy_button: "Geschenkgutschein kaufen"
+    sign_in_to_buy: "Anmelden und Gutschein kaufen"
+    sign_in_why: "Ihre Gutscheine warten auf Ihrer Mitgliedschaftsseite auf Sie."
+    payment_note: "Einmalzahlung über Stripe, inklusive Steuern. Kein Abo."
+    download: "Bild:"
+    buy_another: "Noch einen Geschenkgutschein kaufen"
+    colour:
+        pink: "Rosa"
+        purple: "Lila"
+        navy: "Marineblau"
+        teal: "Türkis"
+    status:
+        available: "Noch nicht eingelöst · gültig bis %date%"
+        redeemed: "Eingelöst am %date%"
+        expired: "Abgelaufen"
+        revoked: "Storniert (erstattet)"
+    strip:
+        title: "Suchen Sie das perfekte Geschenk für einen Puzzler?"
+        text: "Schenken Sie eine MySpeedPuzzling-Mitgliedschaft."
+        hide: "Ausblenden"
+    purchased:
+        title: "Ihre gekauften Geschenkgutscheine"
+        note: "Wir zeigen nur, wann ein Gutschein eingelöst wurde - nie, von wem."
+    purchased_page:
+        title: "Ihre Geschenkgutscheine sind bereit"
+        lead: "Vielen Dank! Hier ist Ihr Gutschein. Wir haben ihn Ihnen auch per E-Mail geschickt.|Vielen Dank! Hier sind Ihre %count% Gutscheine. Wir haben sie Ihnen auch per E-Mail geschickt."
+        how_to_redeem: "Die beschenkte Person scannt den QR-Code auf dem Gutschein oder gibt den Code auf myspeedpuzzling.com unter Mitgliedschaft → Gutschein einlösen ein."
+        to_membership: "Gutscheine auf der Mitgliedschaftsseite ansehen"
+    processing:
+        title: "Vielen Dank für Ihren Kauf!"
+        text: "Ihre Zahlung wird noch bearbeitet. Sobald sie eingeht, senden wir Ihnen die Gutscheine per E-Mail - sie erscheinen auch auf Ihrer Mitgliedschaftsseite."
+    gone:
+        title: "Dieser Gutschein ist nicht mehr verfügbar"
+        redeemed: "Dieser Gutschein wurde bereits eingelöst. Viel Freude mit der Mitgliedschaft!"
+        expired: "Dieser Gutschein ist abgelaufen."
+        revoked: "Dieser Gutschein wurde storniert, weil die Zahlung erstattet wurde."
+    flash:
+        try_again: "Bei Ihrer Auswahl ist etwas schiefgegangen. Bitte wählen Sie den Gutschein erneut."
+    faq:
+        gift:
+            question: "Kann ich die Mitgliedschaft verschenken?"
+            answer: "Ja! Kaufen Sie einen Geschenkgutschein für 3, 6, 9 oder 12 Monate. Sie erhalten ihn sofort zum Drucken oder Versenden, und er ist 3 Jahre gültig."
+        redeem:
+            question: "Wie löst die beschenkte Person den Gutschein ein?"
+            answer: "Sie scannt den QR-Code auf dem Gutschein oder meldet sich auf myspeedpuzzling.com an und gibt den Code unter Mitgliedschaft → Gutschein einlösen ein. Ein kostenloses Konto genügt."
+        member:
+            question: "Und wenn sie schon Mitglied ist?"
+            answer: "Kein Problem - die Monate kommen nach der bestehenden Mitgliedschaft dazu. Ein laufendes Abo wird für diese Monate einfach nicht berechnet."
+        validity:
+            question: "Wie lange ist der Gutschein gültig?"
+            answer: "%years% Jahre ab Kauf. Nach dem Einlösen beginnen die Monate sofort (oder nach der laufenden Mitgliedschaft)."
+        delivery:
+            question: "Wann erhalte ich den Gutschein?"
+            answer: "Direkt nach der Zahlung, per E-Mail und auf Ihrer Mitgliedschaftsseite, in 4 Farben zur Auswahl. Banküberweisungen wie SEPA können einige Tage dauern."
+        refund:
+            question: "Kann ich mein Geld zurückbekommen?"
+            answer: "Ein noch nicht eingelöster Gutschein kann erstattet werden - schreiben Sie uns einfach. Der Gutschein ist danach ungültig."

@@ -2413,6 +2413,7 @@ recap_progress:
     "not_found": "Tento kód voucheru neexistuje. Zkontrolujte ho prosím a zkuste to znovu."
     "already_used": "Tento voucher už byl uplatněn na jiném účtu."
     "expired": "Platnost tohoto voucheru vypršela."
+    "revoked": "Tento voucher už neplatí, protože platba za něj byla vrácena."
     "usage_limit_reached": "Tento voucher už dosáhl maximálního počtu použití."
     "lifetime_member": "Už máte doživotní členství, takže by vám tento voucher nic nepřidal. Darujte ho jinému puzzlerovi!"
   "claimed":
@@ -19478,3 +19479,79 @@ share_card:
 og:
     result_title: "%name%: %time% na %puzzle%"
     result_title_relax: "%name% složil(a) %puzzle%"
+gift_voucher:
+    meta:
+        title: "Darujte členství MySpeedPuzzling"
+        description: "Dárkový poukaz na 3, 6, 9 nebo 12 měsíců členství MySpeedPuzzling - ihned k dispozici, k vytištění ve 4 barvách, platný 3 roky."
+    hero:
+        eyebrow: "Dárkový poukaz"
+        title: "Dokonalý dárek pro puzzlaře"
+        lead: "Darujte měsíce členství MySpeedPuzzling - všechny statistiky, přehledy a nástroje, díky kterým má každé puzzle smysl."
+    points:
+        instant: "Poukazy dostanete hned - e-mailem i na stránce svého členství."
+        colours: "Každý poukaz je ve 4 barvách - vytiskněte tu, která se bude líbit, nebo ho pošlete jako obrázek."
+        validity: "Platí %years% roky - uplatnit ho lze kdykoli."
+        status: "Na stránce členství uvidíte, kdy byl poukaz uplatněn."
+    choose: "Vyberte dárek"
+    months: "%count% měsíc|%count% měsíce|%count% měsíců"
+    per_month: "%price% měsíčně"
+    try_it: "Ochutnávka členství"
+    quantity: "Počet poukazů"
+    quantity_hint: "Jeden pro každého puzzlaře"
+    buy_button: "Koupit dárkový poukaz"
+    sign_in_to_buy: "Přihlaste se a kupte poukaz"
+    sign_in_why: "Vaše poukazy na vás počkají na stránce členství."
+    payment_note: "Jednorázová platba přes Stripe, včetně daně. Žádné předplatné."
+    download: "Obrázek:"
+    buy_another: "Koupit další dárkový poukaz"
+    colour:
+        pink: "Růžová"
+        purple: "Fialová"
+        navy: "Tmavě modrá"
+        teal: "Tyrkysová"
+    status:
+        available: "Zatím neuplatněn · platí do %date%"
+        redeemed: "Uplatněn %date%"
+        expired: "Platnost vypršela"
+        revoked: "Zrušen (vráceny peníze)"
+    strip:
+        title: "Hledáte dokonalý dárek pro puzzlaře?"
+        text: "Darujte mu členství MySpeedPuzzling."
+        hide: "Skrýt"
+    purchased:
+        title: "Dárkové poukazy, které jste koupili"
+        note: "Ukazujeme jen to, kdy byl poukaz uplatněn - nikdy kým."
+    purchased_page:
+        title: "Vaše dárkové poukazy jsou připravené"
+        lead: "Děkujeme! Tady je váš poukaz. Poslali jsme vám ho i e-mailem.|Děkujeme! Tady jsou vaše %count% poukazy. Poslali jsme vám je i e-mailem.|Děkujeme! Tady je vašich %count% poukazů. Poslali jsme vám je i e-mailem."
+        how_to_redeem: "Obdarovaný naskenuje QR kód na poukazu, nebo zadá kód na myspeedpuzzling.com v sekci Členství → Uplatnit voucher."
+        to_membership: "Zobrazit poukazy na stránce členství"
+    processing:
+        title: "Děkujeme za nákup!"
+        text: "Platba se ještě zpracovává. Jakmile dorazí, pošleme vám poukazy e-mailem - objeví se i na stránce vašeho členství."
+    gone:
+        title: "Tento poukaz už není k dispozici"
+        redeemed: "Tento poukaz už byl uplatněn. Ať si členství užije!"
+        expired: "Platnost tohoto poukazu vypršela."
+        revoked: "Tento poukaz byl zrušen, protože platba za něj byla vrácena."
+    flash:
+        try_again: "S vaším výběrem se něco pokazilo. Vyberte prosím poukaz znovu."
+    faq:
+        gift:
+            question: "Můžu členství darovat?"
+            answer: "Ano! Kupte dárkový poukaz na 3, 6, 9 nebo 12 měsíců. Dostanete ho hned k vytištění nebo poslání a platí 3 roky."
+        redeem:
+            question: "Jak obdarovaný poukaz použije?"
+            answer: "Naskenuje QR kód na poukazu, nebo se přihlásí na myspeedpuzzling.com a zadá kód v sekci Členství → Uplatnit voucher. Stačí mu účet zdarma."
+        member:
+            question: "Co když už členem je?"
+            answer: "Žádný problém - měsíce se přidají za jeho stávající členství. Běžící předplatné se za ty měsíce prostě nestrhne."
+        validity:
+            question: "Jak dlouho poukaz platí?"
+            answer: "%years% roky od nákupu. Po uplatnění měsíce začnou hned (nebo po stávajícím členství)."
+        delivery:
+            question: "Kdy poukaz dostanu?"
+            answer: "Hned po zaplacení - e-mailem i na stránce členství, ve 4 barvách na výběr. Bankovní převody jako SEPA mohou trvat několik dní."
+        refund:
+            question: "Můžu dostat peníze zpět?"
+            answer: "Neuplatněný poukaz vám rádi vrátíme - stačí nám napsat. Poukaz pak přestane platit."

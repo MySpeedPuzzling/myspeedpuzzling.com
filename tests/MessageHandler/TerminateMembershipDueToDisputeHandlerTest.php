@@ -19,6 +19,8 @@ use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
 use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
+use SpeedPuzzling\Web\Message\RevokeGiftVouchersOfPayment;
+use SpeedPuzzling\Web\Tests\TestDouble\MessageBusSpy;
 use Stripe\Charge;
 use Stripe\Dispute;
 use Stripe\Invoice;
@@ -34,6 +36,13 @@ use Symfony\Component\Lock\Store\InMemoryStore;
 
 final class TerminateMembershipDueToDisputeHandlerTest extends TestCase
 {
+    private MessageBusSpy $messageBus;
+
+    protected function setUp(): void
+    {
+        $this->messageBus = new MessageBusSpy();
+    }
+
     private const string DISPUTE_ID = 'du_1U2sMZ';
     private const string CHARGE_ID = 'py_3TyRsM';
     private const string INVOICE_ID = 'in_1TyRs8';
@@ -174,6 +183,34 @@ final class TerminateMembershipDueToDisputeHandlerTest extends TestCase
         $handler(new TerminateMembershipDueToDispute(self::DISPUTE_ID));
     }
 
+    public function testLostDisputeOfAOneOffPaymentRevokesItsGiftVouchers(): void
+    {
+        $subscriptionService = $this->createMock(SubscriptionService::class);
+        $subscriptionService->expects(self::never())->method('cancel');
+
+        $dispute = Dispute::constructFrom([
+            'id' => self::DISPUTE_ID,
+            'status' => Dispute::STATUS_LOST,
+            'reason' => Dispute::REASON_FRAUDULENT,
+            'charge' => self::CHARGE_ID,
+            'payment_intent' => 'pi_gift_voucher',
+        ]);
+
+        $handler = $this->createHandler(
+            dispute: $dispute,
+            membershipRepository: $this->createStub(MembershipRepository::class),
+            subscriptionService: $subscriptionService,
+            charge: Charge::constructFrom(['id' => self::CHARGE_ID, 'invoice' => null]),
+        );
+
+        $handler(new TerminateMembershipDueToDispute(self::DISPUTE_ID));
+
+        self::assertEquals(
+            [new RevokeGiftVouchersOfPayment(paymentIntentId: 'pi_gift_voucher', wholePayment: true, reason: 'dispute')],
+            $this->messageBus->dispatched,
+        );
+    }
+
     /**
      * The player may have re-subscribed, leaving the disputed charge on a subscription no membership
      * points at anymore. That subscription still bills the mandate that just bounced, so it has to go.
@@ -297,6 +334,7 @@ final class TerminateMembershipDueToDisputeHandlerTest extends TestCase
             lockFactory: new LockFactory(new InMemoryStore()),
             logger: new NullLogger(),
             billingWriter: new MembershipBillingWriter($this->createStub(StoreSubscriptionRepository::class), $membershipRepository, new StoreBillingSettings(true), new NullLogger()),
+            messageBus: $this->messageBus,
         );
     }
 }

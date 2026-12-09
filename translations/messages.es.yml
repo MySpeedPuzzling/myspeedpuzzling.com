@@ -2340,6 +2340,7 @@ badges:
     "not_found": "Este código de cupón no existe. Revísalo e inténtalo de nuevo."
     "already_used": "Este cupón ya se ha usado en otra cuenta."
     "expired": "Este cupón ha caducado."
+    "revoked": "Este cupón ya no es válido porque su pago fue reembolsado."
     "usage_limit_reached": "Este cupón ha alcanzado su límite de usos."
     "lifetime_member": "Ya tienes una membresía de por vida, así que este cupón no te aportaría nada. ¡Pásaselo a otro puzzler!"
   "claimed":
@@ -19483,3 +19484,79 @@ share_card:
 og:
     result_title: "%name%: %time% en %puzzle%"
     result_title_relax: "%name% terminó %puzzle%"
+gift_voucher:
+    meta:
+        title: "Regala la membresía de MySpeedPuzzling"
+        description: "Un cupón regalo de 3, 6, 9 o 12 meses de membresía de MySpeedPuzzling: al instante, imprimible en 4 colores y válido durante 3 años."
+    hero:
+        eyebrow: "Cupón regalo"
+        title: "El regalo perfecto para un puzzlero"
+        lead: "Regala meses de membresía de MySpeedPuzzling: todas las estadísticas, análisis y herramientas que hacen que cada puzzle cuente."
+    points:
+        instant: "Recibes los cupones al momento, por correo y en tu página de membresía."
+        colours: "Cada cupón viene en 4 colores: imprime el que más le guste o envíalo como imagen."
+        validity: "Válido durante %years% años: lo canjea cuando quiera."
+        status: "En tu página de membresía verás cuándo se ha canjeado un cupón."
+    choose: "Elige el regalo"
+    months: "%count% mes|%count% meses"
+    per_month: "%price% al mes"
+    try_it: "Para probar la membresía"
+    quantity: "Cupones"
+    quantity_hint: "Uno para cada puzzlero"
+    buy_button: "Comprar un cupón regalo"
+    sign_in_to_buy: "Inicia sesión para comprar un cupón"
+    sign_in_why: "Tus cupones te esperarán en tu página de membresía."
+    payment_note: "Pago único con Stripe, impuestos incluidos. Sin suscripción."
+    download: "Imagen:"
+    buy_another: "Comprar otro cupón regalo"
+    colour:
+        pink: "Rosa"
+        purple: "Morado"
+        navy: "Azul marino"
+        teal: "Turquesa"
+    status:
+        available: "Aún sin canjear · válido hasta el %date%"
+        redeemed: "Canjeado el %date%"
+        expired: "Caducado"
+        revoked: "Cancelado (reembolsado)"
+    strip:
+        title: "¿Buscas el regalo perfecto para un puzzlero?"
+        text: "Regálale la membresía de MySpeedPuzzling."
+        hide: "Ocultar"
+    purchased:
+        title: "Cupones regalo que has comprado"
+        note: "Solo mostramos cuándo se canjeó un cupón, nunca quién lo hizo."
+    purchased_page:
+        title: "Tus cupones regalo están listos"
+        lead: "¡Gracias! Aquí tienes tu cupón. También te lo hemos enviado por correo.|¡Gracias! Aquí tienes tus %count% cupones. También te los hemos enviado por correo."
+        how_to_redeem: "La persona afortunada escanea el código QR del cupón o introduce el código en myspeedpuzzling.com en Membresía → Canjear cupón."
+        to_membership: "Ver tus cupones en la página de membresía"
+    processing:
+        title: "¡Gracias por tu compra!"
+        text: "Tu pago todavía se está procesando. Te enviaremos los cupones por correo en cuanto llegue; también aparecerán en tu página de membresía."
+    gone:
+        title: "Este cupón ya no está disponible"
+        redeemed: "Este cupón ya se ha canjeado. ¡Que disfrute de su membresía!"
+        expired: "Este cupón ha caducado."
+        revoked: "Este cupón se canceló porque su pago fue reembolsado."
+    flash:
+        try_again: "Algo salió mal con tu elección. Vuelve a elegir el cupón, por favor."
+    faq:
+        gift:
+            question: "¿Puedo regalar la membresía?"
+            answer: "¡Sí! Compra un cupón regalo de 3, 6, 9 o 12 meses. Lo recibes al momento para imprimirlo o enviarlo, y es válido durante 3 años."
+        redeem:
+            question: "¿Cómo usa el cupón quien lo recibe?"
+            answer: "Escanea el código QR del cupón, o inicia sesión en myspeedpuzzling.com e introduce el código en Membresía → Canjear cupón. Basta con una cuenta gratuita."
+        member:
+            question: "¿Y si ya es miembro?"
+            answer: "No pasa nada: los meses se añaden después de la membresía que ya tiene. A una suscripción activa simplemente no se le cobran esos meses."
+        validity:
+            question: "¿Cuánto tiempo es válido el cupón?"
+            answer: "%years% años desde la compra. Una vez canjeado, los meses empiezan enseguida (o después de su membresía actual)."
+        delivery:
+            question: "¿Cuándo recibo el cupón?"
+            answer: "Justo después del pago, por correo y en tu página de membresía, en 4 colores a elegir. Las transferencias bancarias como SEPA pueden tardar unos días."
+        refund:
+            question: "¿Me pueden devolver el dinero?"
+            answer: "Un cupón que aún no se ha canjeado se puede reembolsar: solo escríbenos. Después el cupón deja de funcionar."

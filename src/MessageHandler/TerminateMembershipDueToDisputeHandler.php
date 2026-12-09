@@ -12,6 +12,10 @@ use SpeedPuzzling\Web\Repository\MembershipRepository;
 use SpeedPuzzling\Web\Services\StoreBilling\MembershipBillingWriter;
 use Stripe\Charge;
 use Stripe\Dispute;
+use Stripe\PaymentIntent;
+use SpeedPuzzling\Web\Message\RevokeGiftVouchersOfPayment;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 use Stripe\Subscription;
@@ -39,6 +43,7 @@ readonly final class TerminateMembershipDueToDisputeHandler
         private LockFactory $lockFactory,
         private LoggerInterface $logger,
         private MembershipBillingWriter $billingWriter,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -60,6 +65,11 @@ readonly final class TerminateMembershipDueToDisputeHandler
         $subscriptionId = $this->resolveSubscriptionId($dispute);
 
         if ($subscriptionId === null) {
+            // A one-off payment: gift vouchers (docs/features/gift-vouchers.md "Refunds and disputes") lose their unused codes
+            if ($this->revokeGiftVouchers($dispute)) {
+                return;
+            }
+
             $this->logger->warning('Lost Stripe dispute could not be traced to a subscription', [
                 'stripe_dispute_id' => $message->stripeDisputeId,
             ]);
@@ -126,6 +136,24 @@ readonly final class TerminateMembershipDueToDisputeHandler
             'player_id' => $membership->player->id->toString(),
             'dispute_reason' => $dispute->reason,
         ]);
+    }
+
+    private function revokeGiftVouchers(Dispute $dispute): bool
+    {
+        $paymentIntent = $dispute->payment_intent;
+        $paymentIntentId = $paymentIntent instanceof PaymentIntent ? $paymentIntent->id : $paymentIntent;
+
+        if (!is_string($paymentIntentId)) {
+            return false;
+        }
+
+        $result = $this->messageBus->dispatch(new RevokeGiftVouchersOfPayment(
+            paymentIntentId: $paymentIntentId,
+            wholePayment: true,
+            reason: 'dispute',
+        ))->last(HandledStamp::class)?->getResult();
+
+        return $result === true;
     }
 
     /**

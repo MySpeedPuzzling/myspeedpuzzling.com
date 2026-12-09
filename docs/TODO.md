@@ -4,6 +4,13 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Gift vouchers (`docs/features/gift-vouchers.md`, 2026-12-09)
+
+- [ ] Sandbox: run `myspeedpuzzling:stripe:sync-gift-voucher-prices`, add the 4 events to the sandbox webhook, buy (card + SEPA), refund, dispute
+- [ ] Production (Jan's OK for each): prices command, webhook `enabled_events` (+4, re-send the 7 existing), one real purchase + refund
+- [ ] Admin: a "Bought" filter + the purchase amount on `/admin/vouchers` (bought vouchers carry the note "Gift purchase …" meanwhile)
+- [ ] Maybe: gift strip again for Mother's/Father's day (`GiftVoucherSeason`)
+
 ## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
 - [ ] New Android build with `RouteWhenReady` (#707) to the closed test; after a few days check Play vitals that the
   "setGraph() before getGraph()" crash is gone on builds with it

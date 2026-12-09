@@ -84,12 +84,15 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         'start_free_trial' => [['POST', []]],
         'free_trial_started' => [['GET', []]],
         'affiliate_dashboard' => [['GET', []], ['POST', []]],
+        'gift_membership' => [['GET', []]],
+        'buy_gift_voucher' => [['POST', []]],
+        'gift_voucher_purchased' => [['GET', ['sessionId' => 'cs_test_canary']]],
     ];
 
     /**
      * Requests that would reach Stripe for a signed-in web visitor - their web control runs as a guest only.
      */
-    private const array STRIPE_ON_THE_WEB = ['buy_membership', 'stripe_checkout_success', 'membership_switch_plan', 'membership_keep_plan'];
+    private const array STRIPE_ON_THE_WEB = ['buy_membership', 'stripe_checkout_success', 'membership_switch_plan', 'membership_keep_plan', 'buy_gift_voucher', 'gift_voucher_purchased'];
 
     /**
      * A controller using any of these (its `use` statements) sells, unlocks or rewards membership.
@@ -114,6 +117,7 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         'SpeedPuzzling\\Web\\Controller\\PlayerProfileController' => 'shows the referral supporters section on the web only (testAProfileShowsNoReferral…)',
         'SpeedPuzzling\\Web\\Controller\\StripeWebhookController' => 'called by Stripe, server to server - never by an app',
         'SpeedPuzzling\\Web\\Controller\\VoucherImageController' => 'the picture of a voucher for e-mails and sharing - redeems nothing',
+        'SpeedPuzzling\\Web\\Controller\\GiftVoucherImageController' => 'the signed picture of a bought gift voucher, linked from the buyer\'s e-mail - redeems nothing',
     ];
 
     /**
@@ -133,6 +137,10 @@ final class NativeAppPurchaseCanaryTest extends WebTestCase
         'claim_voucher.html.twig' => 'rendered by a #[NotInNativeApp] controller',
         'affiliate_dashboard.html.twig' => 'rendered by a #[NotInNativeApp] controller',
         'free_trial_started.html.twig' => 'rendered by a #[NotInNativeApp] controller',
+        'gift_membership.html.twig' => 'rendered by a #[NotInNativeApp] controller',
+        'gift_voucher_purchased.html.twig' => 'rendered by a #[NotInNativeApp] controller',
+        'gift_voucher/_purchased.html.twig' => 'included by membership.html.twig only, behind is_web()',
+        'gift_voucher/_strip.html.twig' => 'included by membership.html.twig only, behind is_web()',
         'modals/announcements/_free_trial_offer.html.twig' => 'ResolveAnnouncementModal never picks a modal in the apps',
     ];
 

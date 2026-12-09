@@ -660,3 +660,21 @@ lifetime_store_billing:
     content_google_play: |
         <p>Dein Gutschein hat dich zum lebenslangen Mitglied von MySpeedPuzzling gemacht. Danke, dass du Teil der Community bist!</p>
         <p>Deine Mitgliedschaft wurde über Google Play abgerechnet, und das läuft weiter, bis du sie dort kündigst – wir können das nicht für dich beenden. Bitte kündige sie in deinen <a href="%manageUrl%">Google Play-Abos</a>; deine lebenslange Mitgliedschaft bleibt davon unberührt.</p>
+gift_vouchers_purchased:
+    subject: "Ihr MySpeedPuzzling-Geschenkgutschein|Ihre %count% MySpeedPuzzling-Geschenkgutscheine"
+    preheader: "Vielen Dank! Ihr Geschenkgutschein ist bereit zum Drucken oder Versenden.|Vielen Dank! Ihre Geschenkgutscheine sind bereit zum Drucken oder Versenden."
+    title: "Ihr Geschenkgutschein ist bereit!|Ihre Geschenkgutscheine sind bereit!"
+    intro: "Danke, dass Sie eine MySpeedPuzzling-Mitgliedschaft verschenken! Hier ist Ihr Gutschein für %monthsText% Mitgliedschaft.|Danke, dass Sie eine MySpeedPuzzling-Mitgliedschaft verschenken! Hier sind Ihre %count% Gutscheine, jeder für %monthsText% Mitgliedschaft."
+    colours: "Jeden Gutschein gibt es in 4 Farben - öffnen Sie die gewünschte und drucken Sie sie aus oder senden Sie sie als Bild."
+    voucher: "Geschenkgutschein · %monthsText% Mitgliedschaft"
+    colour:
+        pink: "Rosa"
+        purple: "Lila"
+        navy: "Marineblau"
+        teal: "Türkis"
+    how_to_redeem: |
+        <p>Die beschenkte Person scannt den QR-Code auf dem Gutschein oder meldet sich auf <a href="%claimUrl%">myspeedpuzzling.com</a> an und gibt den Code ein. Ist sie schon Mitglied, kommen die Monate nach der laufenden Mitgliedschaft dazu.</p>
+        <p>Der Gutschein kann bis <b>%validUntil%</b> eingelöst werden.</p>
+    status: "Auf Ihrer Mitgliedschaftsseite sehen Sie jederzeit Ihre Gutscheine und ob sie eingelöst wurden."
+    button: "Meine Geschenkgutscheine"
+    thanks: "Danke, dass Sie MySpeedPuzzling unterstützen - und die Freude am Puzzeln teilen!"

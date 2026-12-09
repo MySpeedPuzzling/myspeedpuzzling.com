@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'gift_voucher.gone.title'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+    <div class="py-5 text-center">
+        <i class="ci-gift display-4 text-muted" aria-hidden="true"></i>
+        <h1 class="h3 mt-3">{{ 'gift_voucher.gone.title'|trans }}</h1>
+        <p class="text-muted" data-testid="gift-voucher-gone">{{ ('gift_voucher.gone.' ~ reason)|trans }}</p>
+    </div>
+{% endblock %}

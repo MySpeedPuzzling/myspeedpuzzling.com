@@ -26,7 +26,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * The read-side rules on every surface of Home's feed (docs/features/home-feed/phase-2-feed.md "Read-side rules and
- * canary tests"; the BlocklistCanaryTest / PrivateProfileCanaryTest pattern for pages that need the flag and a log):
+ * canary tests"; the BlocklistCanaryTest / PrivateProfileCanaryTest pattern for pages that need a log):
  * - a blocked player is nowhere for the blocker - Home, every chip's page, the new-items fragment, an earlier day -
  *   while a bystander who follows them sees them (else the page proves nothing); the same with the block the other way;
  * - "Someone was faster than you": blocked, private, muted players and players faster before never make a card;
@@ -52,19 +52,6 @@ final class HomeFeedCanaryTest extends WebTestCase
     private const string FRIEND = PlayerFixture::PLAYER_WITH_FAVORITES;
     private const string STRANGER = PlayerFixture::PLAYER_REGULAR;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->overrideFeatureFlagEnv('HOME_FEED', true);
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
-
     /**
      * @return iterable<string, array{string}>
      */
@@ -86,6 +73,14 @@ final class HomeFeedCanaryTest extends WebTestCase
         // a busy card's rows name nobody (its head does), so they prove nothing here
         yield 'Group rows (N more)' => ['/en/hub/feed/group?type=more&frame=feed-more-018d0000-0000-7000-8000-000000000001-rows&rows={all-rows}'];
         yield 'Group rows (puzzle)' => ['/en/hub/feed/group?type=puzzle_group&frame=feed-group-018d0000-0000-7000-8000-000000000001-rows&rows={all-rows}'];
+    }
+
+    protected function tearDown(): void
+    {
+        // Phase 3's FEED_REACTIONS case switches its own flag
+        $this->restoreFeatureFlagEnv();
+
+        parent::tearDown();
     }
 
     #[DataProvider('provideSurfaces')]

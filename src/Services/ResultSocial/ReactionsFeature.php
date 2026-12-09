@@ -10,7 +10,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 /**
  * Who gets reactions on results (👏, ♡ Want it), the story share card and the two notifications they bring (flag
  * FEED_REACTIONS, docs/features/feature_flags.md, docs/features/home-feed/phase-3-reactions-share.md "The two switches") -
- * a switch of its own, independent of the feed's HOME_FEED (Jan 2026-12-09). The single decision point: every
+ * a switch of its own (Jan 2026-12-09). The single decision point: every
  * `result_social_*` route (404 otherwise), the Twig function `reactions_visible()`, the notification writers and the
  * story card image ask here. Holds no state (worker mode safe).
  */

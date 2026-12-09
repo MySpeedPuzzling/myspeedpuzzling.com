@@ -68,7 +68,7 @@ final class BlocklistCanaryTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
         );
 
-        // The bystander is an admin: Home is the feed for them (HOME_FEED, admins first) - its log needs rows
+        // Home is the feed - its log needs rows
         if ($url === '/en/hub') {
             self::seedHomeFeed(self::getContainer(), [self::BLOCKED]);
         }

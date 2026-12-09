@@ -20,7 +20,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Home's feed with the flag on (docs/features/home-feed/phase-2-feed.md): the first page per chip and platform, the
+ * Home's feed (docs/features/home-feed/phase-2-feed.md): the first page per chip and platform, the
  * next page, Customize feed's autosave (204 / 422), "Show fewer like this" moving one visible setting, "Hide %name%",
  * the beat card's dismiss and stop, the seen beacon (forward only), one caught-up marker across the pages, a guest's
  * 30-second row cache with its read mark - and the statement budget of Home.
@@ -33,12 +33,6 @@ final class HomeFeedActionsTest extends WebTestCase
 
     private const string VIEWER = PlayerFixture::PLAYER_REGULAR;
     private const string IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Hotwire Native iOS; MySpeedPuzzling iOS/1.0.0; build/1300; bridge-components: [button tab-links share haptic search overlay link-menu]';
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->overrideFeatureFlagEnv('HOME_FEED', true);
-    }
 
     protected function tearDown(): void
     {

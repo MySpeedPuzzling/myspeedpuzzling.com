@@ -1628,10 +1628,6 @@ competition_referees:
   "welcome": "¡Bienvenido puzzlero!"
   "seo_suffix": "- Comunidad Speed Puzzling"
   "welcome_back": "Bienvenido de vuelta"
-  "recent_activity": "Actividad reciente"
-  "recent_favorites_activity": "Favoritos"
-  "no_favorites": "No tienes jugadores favoritos. Añade algunos y sigue su actividad aquí."
-  "not_logged": "No has iniciado sesión - para usar el potencial completo de lo que esta plataforma te ofrece, inicia sesión."
 "statistics":
   "puzzle_solved": "Rompecabezas resueltos"
   "total_pieces": "Total de piezas"

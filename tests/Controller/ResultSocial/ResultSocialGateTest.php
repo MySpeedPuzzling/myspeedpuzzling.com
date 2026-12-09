@@ -19,9 +19,8 @@ use Symfony\Component\Routing\RouterInterface;
 
 /**
  * Reactions, the story card and their notifications have their OWN switch (FEED_REACTIONS, Jan 2026-12-09: "keep
- * different switch for the feed itself and for the reactions"), independent of HOME_FEED. With it off every
- * `result_social_*` route 404s to a guest and a player - an admin gets them; every combination of the two flags works
- * on its own. The story card image is decided by its OWNER, never the session (the apps download it without cookies).
+ * different switch for the feed itself and for the reactions"; the feed is always on since 2026-12-09). With it off
+ * every `result_social_*` route 404s to a guest and a player - an admin gets them. The story card image is decided by its OWNER, never the session (the apps download it without cookies).
  * Every route is read from the router, so a new one fails here until it is listed.
  */
 final class ResultSocialGateTest extends WebTestCase
@@ -92,7 +91,6 @@ final class ResultSocialGateTest extends WebTestCase
     {
         [$method, $path] = self::routes()[$route];
         $this->overrideFeatureFlagEnv('FEED_REACTIONS', false);
-        $this->overrideFeatureFlagEnv('HOME_FEED', true);
         $browser = self::createClient();
 
         $browser->request($method, $path);
@@ -117,23 +115,20 @@ final class ResultSocialGateTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{bool, bool}>
+     * @return iterable<string, array{bool}>
      */
     public static function provideFlagCombinations(): iterable
     {
-        yield 'both off' => [false, false];
-        yield 'feed on, reactions off' => [true, false];
-        yield 'feed off, reactions on' => [false, true];
-        yield 'both on' => [true, true];
+        yield 'reactions off' => [false];
+        yield 'reactions on' => [true];
     }
 
     /**
-     * The result detail carries the reactions row exactly while FEED_REACTIONS is on - whatever HOME_FEED says
+     * The result detail carries the reactions row exactly while FEED_REACTIONS is on
      */
     #[DataProvider('provideFlagCombinations')]
-    public function testResultDetailFollowsReactionsFlagOnly(bool $homeFeed, bool $reactions): void
+    public function testResultDetailFollowsReactionsFlagOnly(bool $reactions): void
     {
-        $this->overrideFeatureFlagEnv('HOME_FEED', $homeFeed);
         $this->overrideFeatureFlagEnv('FEED_REACTIONS', $reactions);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
@@ -145,9 +140,8 @@ final class ResultSocialGateTest extends WebTestCase
     }
 
     #[DataProvider('provideFlagCombinations')]
-    public function testCountsEndpointFollowsReactionsFlagOnly(bool $homeFeed, bool $reactions): void
+    public function testCountsEndpointFollowsReactionsFlagOnly(bool $reactions): void
     {
-        $this->overrideFeatureFlagEnv('HOME_FEED', $homeFeed);
         $this->overrideFeatureFlagEnv('FEED_REACTIONS', $reactions);
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);

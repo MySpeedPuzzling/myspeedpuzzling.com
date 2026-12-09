@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
 use SpeedPuzzling\Web\Tests\LeaderboardSeeding;
 use SpeedPuzzling\Web\Tests\PopularPuzzlesSeeding;
 use SpeedPuzzling\Web\Tests\SpotlightSeeding;
@@ -24,6 +25,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
  */
 final class RefreshedPageRowIdsTest extends WebTestCase
 {
+    use HomeFeedSeeding;
     use InteractsWithLiveComponents;
     use LeaderboardSeeding;
     use PopularPuzzlesSeeding;
@@ -31,13 +33,22 @@ final class RefreshedPageRowIdsTest extends WebTestCase
 
     private const string IOS_CURRENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MySpeedPuzzling iOS/1.0.0; build/1191; Hotwire Native iOS; Turbo Native iOS; bridge-components: [auth-state button top-bar nav-badges share haptic system-browser]';
 
-    public function testTheHubsListsKeyTheirRows(): void
+    /**
+     * Home is the catch-up feed (docs/features/home-feed/phase-2-feed.md): its list is the apps' held block - never
+     * morphed, new cards come only through "↑ N new" - and every card carries its own id, unique on the page.
+     */
+    public function testTheHubsFeedKeysItsCards(): void
     {
         $browser = $this->signedIn();
+        self::seedHomeFeed(self::getContainer(), [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN]);
         $page = $this->page($browser, '/en/hub');
 
-        $this->assertRowLinksHaveIds($page);
-        $this->assertUniqueIds($page, 'hub');
+        $crawler = new Crawler($page);
+        self::assertCount(1, $crawler->filter('#home-feed[data-live-ignore]'));
+        $ids = $crawler->filter('#home-feed .hf-card')->each(static fn (Crawler $card): string => (string) $card->attr('id'));
+        self::assertNotSame([], $ids);
+        self::assertNotContains('', $ids, 'a feed card without an id');
+        self::assertSame($ids, array_values(array_unique($ids)), 'feed card ids used twice');
     }
 
     public function testTheProfilesResultsKeyTheirRows(): void

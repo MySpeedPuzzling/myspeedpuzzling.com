@@ -9,7 +9,6 @@ use SpeedPuzzling\Web\Message\SnapshotFeedStats;
 use SpeedPuzzling\Web\MessageHandler\SnapshotFeedStatsHandler;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryFeedStatsCounter;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -22,18 +21,15 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class HomeFeedStatsTest extends WebTestCase
 {
     use HomeFeedSeeding;
-    use OverridesFeatureFlagEnv;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->overrideFeatureFlagEnv('HOME_FEED', true);
         InMemoryFeedStatsCounter::clear();
     }
 
     protected function tearDown(): void
     {
-        $this->restoreFeatureFlagEnv();
         InMemoryFeedStatsCounter::clear();
 
         parent::tearDown();

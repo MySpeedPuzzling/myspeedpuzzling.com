@@ -45,7 +45,6 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use SpeedPuzzling\Web\Repository\FeedSettingsRepository;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\ResultSocial\ReactionsFeature;
 use SpeedPuzzling\Web\Value\FeedCardKind;
 
@@ -71,7 +70,6 @@ final class EditProfileController extends AbstractController
         readonly private GetOlderPrivateResultPhotos $getOlderPrivateResultPhotos,
         readonly private GetGallery $getGallery,
         readonly private ReactionsFeature $reactionsFeature,
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private FeedSettingsRepository $feedSettingsRepository,
     ) {
     }
@@ -192,7 +190,6 @@ final class EditProfileController extends AbstractController
         $messagingSettingsForm = $this->createForm(MessagingSettingsFormType::class, $messagingSettingsFormData, [
             'show_content_digest' => $xpSurfacesVisible,
             'show_reactions' => $reactionsVisible,
-            'home_feed_visible' => $reactionsVisible && $this->homeFeedFeature->isVisible(),
         ]);
         $messagingSettingsForm->handleRequest($request);
 

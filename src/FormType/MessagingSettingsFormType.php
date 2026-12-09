@@ -108,7 +108,7 @@ final class MessagingSettingsFormType extends AbstractType
             ]);
             $builder->add('notifyFaster', CheckboxType::class, [
                 'label' => 'edit_profile.notify_faster',
-                'help' => $options['home_feed_visible'] === true ? 'edit_profile.notify_faster_feed_help' : null,
+                'help' => 'edit_profile.notify_faster_feed_help',
                 'required' => false,
             ]);
         }
@@ -130,11 +130,9 @@ final class MessagingSettingsFormType extends AbstractType
             'data_class' => MessagingSettingsFormData::class,
             'show_content_digest' => false,
             'show_reactions' => false,
-            'home_feed_visible' => false,
         ]);
 
         $resolver->setAllowedTypes('show_content_digest', 'bool');
         $resolver->setAllowedTypes('show_reactions', 'bool');
-        $resolver->setAllowedTypes('home_feed_visible', 'bool');
     }
 }

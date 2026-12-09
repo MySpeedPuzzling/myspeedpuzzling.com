@@ -24,7 +24,6 @@ paths:
   - "src/**/*FeedHidden*"
   - "src/Controller/HubController.php"
   - "templates/home_feed/**"
-  - "templates/hub.html.twig"
   - "assets/**/home_feed*"
   - "assets/styles/_home-feed.scss"
   - "docs/features/home-feed/**"
@@ -49,9 +48,11 @@ Loaded when you touch the feed's code, templates, assets or docs. Design of reco
 chip's ranking `docs/features/home-feed/ranking.md`; master plan `docs/features/home-feed/README.md`. Update them when
 behaviour changes.
 
-- **Ships dark** behind `HOME_FEED` (`HomeFeedFeature::isVisible()` = admins, or the flag on; feature_flags.md). Off:
-  `hub` renders today's `hub.html.twig` statement for statement; every `hub_feed_*` route 404s (`HomeFeedGateTest` reads
-  them from the router - a new route fails until listed). The writers, backfill and prune run whatever the flag says.
+- **Always on since 2026-12-09** (the `HOME_FEED` flag is removed - feature_flags.md "Retired"): `hub` always renders
+  `home_feed/feed.html.twig`; the old Recent activity Home is gone, the Recent activity page stays (D15). Every
+  `hub_feed_*` route keeps only its own rules - guests get the reads and the seen beacon, Customize sends them to sign
+  in, personal actions 404 (`HomeFeedGateTest` reads the routes from the router - a new one fails until listed with
+  its guest rule).
 - **The log** `feed_event` (append-only, `FeedEvent`): `kind` (`FeedEventKind`), `dedupe_key` unique (`finish:<time>`,
   `listing:<id>`, `round:<id>`), `occurred_at` (finish = `tracked_at`), actor (FK cascade), `participant_ids` jsonb
   (actor + registered pair/team members, GIN `custom_feed_event_participants` - filter with one
@@ -133,8 +134,8 @@ behaviour changes.
 Design of record `docs/features/home-feed/phase-3-reactions-share.md` (rules, Decisions, "As built").
 
 - **Own switch `FEED_REACTIONS`** (`ReactionsFeature`: `isVisible()` session = admins or the flag; `isOnFor(isAdmin)`
-  for a receiver / card owner without a session; Twig `reactions_visible()`), independent of `HOME_FEED`: the result
-  detail's row works with the feed off. Every `result_social_*` route 404s while hidden (`ResultSocialGateTest` reads
+  for a receiver / card owner without a session; Twig `reactions_visible()`) - the only switch left, the feed itself
+  is always on. Every `result_social_*` route 404s while hidden (`ResultSocialGateTest` reads
   them from the router). Stateless CSRF id `result_social`.
 - **Reactions live on the result** (`result_reaction`: time, player, kind `applause|want` (`ReactionKind`), `puzzle_id`
   for want - rewritten by a puzzle merge). One per player/result/kind; no reacting to one's own result (any member),

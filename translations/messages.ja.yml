@@ -1961,10 +1961,6 @@ competition_referees:
     "description": "最新結果、プレイヤーランキング、パズル統計を含むスピードパズリングハブ。最速解決者を確認し、コミュニティの進捗を追跡しましょう。"
   "welcome": "ようこそパズラー！"
   "welcome_back": "おかえりなさい"
-  "recent_activity": "最近のアクティビティ"
-  "recent_favorites_activity": "お気に入り"
-  "no_favorites": "お気に入りプレイヤーがいません。追加して、ここで彼らのアクティビティをフォローしましょう。"
-  "not_logged": "ログインしていません - このプラットフォームが提供するすべての可能性を活用するには、ログインしてください。"
   "seo_suffix": "- スピードパズリングコミュニティ"
 "statistics":
   "puzzle_solved": "解いたパズル"

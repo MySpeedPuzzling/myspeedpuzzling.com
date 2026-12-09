@@ -148,7 +148,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Galleries | `.claude/rules/features/galleries.md` | sharing a player's photos (photo wall, albums, chosen people, `/g/` links), an event's Official and Community photos, `GalleryAccess`, the preview card |
 | Insights | `.claude/rules/features/insights.md` | difficulty/skill batch, predictions, MSP rating, Puzzle Picker, difficulty on lists |
 | Puzzled 2026 | `.claude/rules/features/puzzled.md` | year-in-review story: `PuzzledFeature` gate (dark), recap facts + freeze, personality, story slides, signed share cards, emblems + image gate |
-| Home feed | `.claude/rules/features/home-feed.md` | Home as the catch-up feed behind `HOME_FEED`: the `feed_event` log and its writers, read-time privacy, the hour budget, chips, Customize feed, per-platform behaviour |
+| Home feed | `.claude/rules/features/home-feed.md` | Home as the catch-up feed (for everybody since 2026-12-09): the `feed_event` log and its writers, read-time privacy, the hour budget, chips, Customize feed, per-platform behaviour |
 | Players | `.claude/rules/features/players.md` | player header, Players page, compare, blocklist, private allow list, time zone, onboarding, notifications, activity feed, hints, modals, karma, XP, footer |
 | Marketplace | `.claude/rules/features/marketplace.md` | sell/swap, events marketplace, listing requests, wishlist + borrowing, bulk selection, data export |
 | Accounts | `.claude/rules/features/account.md` | auth hardening, sign-in UX, sessions, remember me, return URLs, account deletion, Stripe, membership page, free trial, referrals |

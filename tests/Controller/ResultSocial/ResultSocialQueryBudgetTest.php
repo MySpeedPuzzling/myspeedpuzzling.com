@@ -29,7 +29,6 @@ final class ResultSocialQueryBudgetTest extends WebTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->overrideFeatureFlagEnv('HOME_FEED', true);
         $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
     }
 

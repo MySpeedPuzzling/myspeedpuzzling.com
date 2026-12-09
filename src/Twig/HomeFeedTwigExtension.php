@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Twig;
 
 use SpeedPuzzling\Web\Services\HomeFeed\FeedTimeWords;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedRail;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedTiers;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
@@ -14,12 +13,11 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * `home_feed_visible()` for the few template branches that link into Home's feed (docs/features/home-feed/phase-2-feed.md)
+ * The Twig functions of Home's feed (docs/features/home-feed/phase-2-feed.md)
  */
 final class HomeFeedTwigExtension extends AbstractExtension
 {
     public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private HomeFeedRail $homeFeedRail,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private FeedTimeWords $feedTimeWords,
@@ -33,7 +31,6 @@ final class HomeFeedTwigExtension extends AbstractExtension
     public function getFunctions(): array
     {
         return [
-            new TwigFunction('home_feed_visible', $this->homeFeedFeature->isVisible(...)),
             // The desktop right rail's numbers (cached 5 min, the same for everybody)
             new TwigFunction('home_feed_rail_today', $this->homeFeedRail->today(...)),
             // The viewer's days and hours (D9): their time zone, else their country's, else UTC

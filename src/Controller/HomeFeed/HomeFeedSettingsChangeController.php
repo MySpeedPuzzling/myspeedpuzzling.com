@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Controller\HomeFeed;
 
 use SpeedPuzzling\Web\Exceptions\InvalidFeedSetting;
 use SpeedPuzzling\Web\Message\ChangeFeedSetting;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,7 +23,6 @@ final class HomeFeedSettingsChangeController extends AbstractController
     public const string CSRF_TOKEN_ID = 'home_feed';
 
     public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
     ) {
@@ -35,7 +33,7 @@ final class HomeFeedSettingsChangeController extends AbstractController
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null || $this->homeFeedFeature->isVisible() === false) {
+        if ($viewer === null) {
             throw $this->createNotFoundException();
         }
 

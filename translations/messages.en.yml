@@ -2134,10 +2134,6 @@ hub:
         description: "Speed puzzling hub with latest results, player rankings, and puzzle statistics. See who's solving fastest and track community progress."
     welcome: "Welcome puzzler!"
     welcome_back: "Welcome back"
-    recent_activity: "Recent activity"
-    recent_favorites_activity: "Favorites"
-    no_favorites: "You have no favorite players. Add some and follow their activity here."
-    not_logged: "You are nog logged in - to use full potential of what this platform offers to you, log in."
     seo_suffix: "- Speed Puzzling Community"
 
 statistics:

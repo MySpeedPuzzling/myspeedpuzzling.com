@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\HomeFeed;
 
 use SpeedPuzzling\Web\Message\MarkFeedSeen;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FeedCursor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,7 +20,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class HomeFeedSeenController extends AbstractController
 {
     public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private MessageBusInterface $messageBus,
     ) {
@@ -30,10 +28,6 @@ final class HomeFeedSeenController extends AbstractController
     #[Route(path: '/{_locale}/hub/feed/seen', name: 'hub_feed_seen', methods: ['POST'])]
     public function __invoke(Request $request): Response
     {
-        if ($this->homeFeedFeature->isVisible() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
         $cursor = FeedCursor::tryFromString($request->request->getString('top'));
 

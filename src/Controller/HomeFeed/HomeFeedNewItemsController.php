@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\HomeFeed;
 
 use SpeedPuzzling\Web\Services\HomeFeed\FeedSettingsProvider;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FeedChip;
@@ -23,7 +22,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class HomeFeedNewItemsController extends AbstractController
 {
     public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private HomeFeedReader $reader,
         readonly private FeedSettingsProvider $settingsProvider,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -33,10 +31,6 @@ final class HomeFeedNewItemsController extends AbstractController
     #[Route(path: '/{_locale}/hub/feed/new', name: 'hub_feed_new_items', methods: ['GET'])]
     public function __invoke(Request $request): Response
     {
-        if ($this->homeFeedFeature->isVisible() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $after = FeedCursor::tryFromString($request->query->get('after'));
 
         if ($after === null) {

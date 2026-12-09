@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\HomeFeed;
 
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedView;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FeedChip;
@@ -21,7 +20,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class HomeFeedPageController extends AbstractController
 {
     public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private HomeFeedView $homeFeedView,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
@@ -30,10 +28,6 @@ final class HomeFeedPageController extends AbstractController
     #[Route(path: '/{_locale}/hub/feed', name: 'hub_feed_page', methods: ['GET'])]
     public function __invoke(Request $request): Response
     {
-        if ($this->homeFeedFeature->isVisible() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
         $page = $this->homeFeedView->nextPage($request, $viewer);
 

@@ -1,6 +1,6 @@
 # Home feed ranking: "Balanced"
 
-The All chip of Home's feed (`HOME_FEED`, still dark: admins only) picks and orders its cards with a score, and keeps
+The All chip of Home's feed (on for everybody since 2026-12-09) picks and orders its cards with a score, and keeps
 the order tied to time. Jan chose variant **B · Balanced** on 2026-12-09 from the proposal "A smarter Home feed that
 stays in time order" (measurements on 30 days of production, a replay of 5-8 December through three variants, the
 cost of every statement). Following, Photos, Records, Market and Events stay in plain time order: a chip is a filter,

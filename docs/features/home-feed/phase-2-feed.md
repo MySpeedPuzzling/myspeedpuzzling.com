@@ -4,7 +4,7 @@ Part of the Home feed + Community project ([README](README.md), proposal https:/
 Part 1). Worktree `.claude/worktrees/home-feed-p2`, branch `home-feed-p2-feed`, test databases `sp_hf2_test*`, preview
 on port 18094.
 
-Status: **v1 built, 2026-12-09, dark behind `HOME_FEED` (draft PR, waits for Jan's OK).** The plan and its
+Status: **v1 built 2026-12-09 and on for everybody the same day; the `HOME_FEED` flag was removed on 2026-12-09.** The plan and its
 [Decisions](#decisions) are below; what was built, what deviates and what is left is in [As built](#as-built). Four
 calls are listed for Jan ([For Jan](#for-jan)).
 
@@ -39,6 +39,7 @@ Done when:
    puzzles, copy photos and members-only achievements. Each new surface is in its canary test, and the statement budget
    is pinned.
 5. It ships dark behind `HOME_FEED`, with admins seeing it first. With the flag off, Home is byte-for-byte today's Home.
+   *(Done: on for everybody since 2026-12-09, the flag and the old Home removed the same day - [As built](#as-built).)*
 
 Out of scope (README phases 3-5 and later):
 - reactions (👏, ♡ Want it), the share card, comments, puzzle Q&A, community posts and challenges;
@@ -49,7 +50,7 @@ Out of scope (README phases 3-5 and later):
 
 The global Recent activity page (`recent_activity`) and the web homepage stay as they are.
 
-SEO: `hub.html.twig` is already `noindex, follow`, and every new endpoint is `noindex`. `?chip=` gets no canonical
+SEO: Home (`hub`) is already `noindex, follow`, and every new endpoint is `noindex`. `?chip=` gets no canonical
 variant: the canonical stays `hub`.
 
 Dark mode does not apply. The apps are light only (native-chrome.md, iOS `UIUserInterfaceStyle = Light`, Android
@@ -747,23 +748,13 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
 - **Settings**: read once per request (`GetFeedSettings`, memoized in a `ResetInterface` service for FrankenPHP worker
   mode).
 
-## Feature flag (`HOME_FEED`, docs/features/feature_flags.md)
+## Feature flag (`HOME_FEED`) - removed 2026-12-09
 
-- **Wiring.** The env var `HOME_FEED` → parameter `homeFeed` (`config/services.php`, default `0` as an `env(...)`
-  parameter; **no `.env` line**, the `PUZZLED_2026` precedent) → `Services\HomeFeed\HomeFeedFeature::isVisibleTo(?PlayerProfile)`.
-  It returns true for `ADMIN_ACCESS` (admins only, not moderators; D16), or when the flag is on (guests included). It is
-  the single decision point. The Twig function `home_feed_visible()` serves the few template branches, including the
-  Me → Settings row.
-- **Off.** `hub` renders today's `hub.html.twig` with the two `RecentActivity` tabs, byte-identical (a golden test).
-  Every `hub_feed_*` route answers 404 to non-admins.
-- **Not gated.** The writers, the backfill, the system-cards cron and the prune run whatever the flag says, so the log
-  is full the day the flag goes on.
-- **Tests.** `HomeFeedGateTest` reads every `hub_feed_*` route from the router and asks each as a guest, a player and an
-  admin, with the flag off and on (`overrideFeatureFlagEnv('HOME_FEED', …)`). A new route fails it until it is listed.
-- **Switch on.** Jan, after looking at it on production as admin.
-- **Remove when.** A few weeks after it is on for everybody. Then these go: the flag, `RecentActivity` on Home, the old
-  Home template and the `hub.recent_*` keys. The component stays for the Recent activity page, which **stays as it is**
-  (D15), and for the profile. This section moves to "Retired".
+The feed shipped dark behind `HOME_FEED` (admins first, every `hub_feed_*` route a 404 for everybody else) and went on
+for everybody on 2026-12-09. Jan the same day: "you can remove the switch since it is online for everyone already
+now". The flag, `HomeFeedFeature`, the Twig function `home_feed_visible()`, the old Home (`hub.html.twig` with the two
+`RecentActivity` tabs) and its `hub.recent_*` / `hub.no_favorites` / `hub.not_logged` keys are gone; the component
+stays for the Recent activity page (D15) and the profile. docs/features/feature_flags.md "Retired: `HOME_FEED`".
 
 ## Code: add, change
 
@@ -778,7 +769,7 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
   `PruneFeedEvents`, `ChangeFeedSetting`, `ResetFeedSettings`, `ShowFewerFeedCards`, `UndoShowFewerFeedCards`,
   `HideFeedPlayer`, `ShowFeedPlayer`, `DismissBeatenTime`, `StopShowingBeatenTimes`, `MarkFeedSeen`.
 - **`src/MessageHandler/`:** the handlers in the write-path table + one per settings message.
-- **`src/Services/HomeFeed/`:** `HomeFeedFeature`, `FeedFactsCalculator`, `FeedAssembler`, `FeedSettingsProvider`
+- **`src/Services/HomeFeed/`:** `FeedFactsCalculator`, `FeedAssembler`, `FeedSettingsProvider`
   (memoized, `ResetInterface`), `FeedEveryoneLayerCache`.
 - **`src/Query/`:**
   - `GetHomeFeedRows`, `GetHomeFeedPersonalRows`, `GetBeatYourTime`, `GetHomeFeedDayPhotos`,
@@ -794,7 +785,7 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
   `src/Form/FeedSettingsFormType.php`.
 - **`src/ConsoleCommands/`:** `FeedBackfillConsoleCommand`, `FeedRefreshSystemCardsConsoleCommand`,
   `FeedPruneConsoleCommand`.
-- **Twig extension:** `src/Twig/HomeFeedTwigExtension.php` (`home_feed_visible()`).
+- **Twig extension:** `src/Twig/HomeFeedTwigExtension.php` (the `home_feed_*` helpers).
 - **`templates/home_feed/`:**
   - pages and parts: `feed.html.twig` (Home with the feed), `_chips.html.twig`, `_since.html.twig`, `_cards.html.twig`
     (dispatch by card class);
@@ -816,8 +807,8 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
 
 ### Change
 
-- **`src/Controller/HubController.php`:** branch on `HomeFeedFeature`. The feed path adds `GetHomeFeedRows`,
-  `FeedAssembler` and settings. The old path is untouched.
+- **`src/Controller/HubController.php`:** renders the feed (`HomeFeedView::firstPage()`: `GetHomeFeedRows`,
+  `FeedAssembler` and settings). The old Recent activity Home went with the flag (2026-12-09).
 - **Badges:**
   - `src/Entity/Badge.php`: `EntityWithEvents` + `BadgeEarned` in `earn()` when announced.
   - `src/Message/RecalculateBadgesForPlayer.php` + its handler + `BadgeEvaluator`: the `announce` flag, passed through.
@@ -838,7 +829,7 @@ test warms them first, as `PlayersPageQueryBudgetTest` runs the community cron f
   - `CLAUDE.md`'s table gets one row.
   - `.claude/rules/queries.md` gets the feed in the canary rows where a rule needs a word.
   - `.claude/rules/translations.md` gets the neutral "faster than you" note.
-- **Docs:** `docs/features/feature_flags.md` gets the `HOME_FEED` section. `docs/features/live-activity-feed.md` gets a
+- **Docs:** `docs/features/feature_flags.md` gets the `HOME_FEED` section (retired 2026-12-09). `docs/features/live-activity-feed.md` gets a
   line that Home's feed now uses "↑ N new" (decision 3 superseded for Home). `docs/TODO.md` gets the follow-ups: the
   "new achievement released" card, the M3 bottom sheet if the walk asks for it, and the re-tap check on both shells.
 - **Tests:** listed below.
@@ -877,7 +868,7 @@ The existing `hub.*` keys stay while the flag is off. `hub.recent_activity`, `hu
     photo pick; the split peak hour; the single marker (seen within 24 h vs not); relax never "fastest"; the **24 h card
     count of a replayed production-shaped day lands in 60-120**.
   - `FeedCursorTest` (round trip, garbage → first page), `FeedSettingsTest` (defaults, explicit-false vs missing,
-    forward-only seen, the step down/undo, the dismissed list bound), `HomeFeedFeatureTest`.
+    forward-only seen, the step down/undo, the dismissed list bound).
 - **Queries:**
   - `GetBeatYourTimeTest`: the overtake rule; solo only; relax on either side never; opted-out on either side never;
     private actor; dismissed; the 3-a-day cap + the week card.
@@ -946,7 +937,7 @@ The existing `hub.*` keys stay while the flag is off. `hub.recent_activity`, `hu
    - checks the row counts and runs the read-only `EXPLAIN` on production.
 3. The flag stays off for everyone but admins. Jan looks at Home as admin (web, iOS, Android).
 4. Jan sets `HOME_FEED=1` on the box → everybody. The kill switch is `0` (the log keeps being written).
-5. The flag is removed a few weeks later (above).
+5. The flag is removed a few weeks later (above). *(Done: on 2026-12-09 and removed the same day - Jan's call.)*
 
 ## Risks
 
@@ -1214,6 +1205,14 @@ Worth a glance, though decided:
   longer" is dropped.
 
 ## As built
+
+**Flag removed (2026-12-09).** The feed is on for everybody; `HOME_FEED`, `HomeFeedFeature` and
+`home_feed_visible()` are gone and `hub` always renders `home_feed/feed.html.twig`. The old Home (`hub.html.twig`,
+the Recent activity + Favorites tabs, `RecentActivity`'s `favoritesOnly` mode) and the keys `hub.recent_activity`,
+`hub.recent_favorites_activity`, `hub.no_favorites`, `hub.not_logged` went with it. Every `hub_feed_*` route keeps only
+its own rules - a guest gets the reads (`hub_feed_page`, `_new_count`, `_new_items`, `_group`) and the seen beacon (a
+no-op without a viewer), the sign-in page for Customize, a 404 for every personal action; `HomeFeedGateTest` pins it per
+route. `HOME_FEED_GUEST_CACHE` stays. The Recent activity page stays (D15).
 
 **Ordering (2026-12-09):** the All chip's 24 hours were planned ("Balanced"), then the same evening shown most recent
 first with sessions and one puzzle's finishes grouped - `ranking.md`. The weight re-tune ("beat own time by ≥ 10 %" = weight 1) and the

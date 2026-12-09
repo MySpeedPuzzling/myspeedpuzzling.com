@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Controller\HomeFeed;
 
 use SpeedPuzzling\Web\Query\GetFeedHiddenPlayers;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedSettingsProvider;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FeedCardKind;
 use SpeedPuzzling\Web\Value\FeedPieceBucket;
@@ -24,7 +23,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class HomeFeedSettingsController extends AbstractController
 {
     public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private FeedSettingsProvider $settingsProvider,
         readonly private GetFeedHiddenPlayers $getFeedHiddenPlayers,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -35,11 +33,6 @@ final class HomeFeedSettingsController extends AbstractController
     public function __invoke(Request $request): Response
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
-
-        // While dark: a 404 for everybody but an admin, never a sign-in redirect that would hint the page exists
-        if ($this->homeFeedFeature->isVisible() === false) {
-            throw $this->createNotFoundException();
-        }
 
         if ($viewer === null) {
             return $this->redirectToRoute('login');

@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Controller\HomeFeed;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Results\HomeFeed\FeedCard;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedSettingsProvider;
-use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FeedRowIds;
@@ -28,7 +27,6 @@ final class HomeFeedGroupController extends AbstractController
     private const array TYPES = [FeedCard::MORE, FeedCard::BUSY, FeedCard::PUZZLE_GROUP];
 
     public function __construct(
-        readonly private HomeFeedFeature $homeFeedFeature,
         readonly private HomeFeedReader $reader,
         readonly private FeedSettingsProvider $settingsProvider,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -38,10 +36,6 @@ final class HomeFeedGroupController extends AbstractController
     #[Route(path: '/{_locale}/hub/feed/group', name: 'hub_feed_group', methods: ['GET'])]
     public function __invoke(Request $request): Response
     {
-        if ($this->homeFeedFeature->isVisible() === false) {
-            throw $this->createNotFoundException();
-        }
-
         $type = $request->query->getString('type');
         $frame = $request->query->getString('frame');
 

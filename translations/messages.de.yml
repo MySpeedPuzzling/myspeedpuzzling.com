@@ -1624,10 +1624,6 @@ competition_referees:
     "description": "Speed Puzzling Hub mit neuesten Ergebnissen, Spieler-Rankings und Puzzle-Statistiken. Sehen Sie, wer am schnellsten löst und verfolgen Sie den Community-Fortschritt."
   "welcome": "Willkommen Puzzler!"
   "welcome_back": "Willkommen zurück"
-  "recent_activity": "Neueste Aktivität"
-  "recent_favorites_activity": "Favoriten"
-  "no_favorites": "Sie haben keine Lieblingsspieler. Fügen Sie einige hinzu und verfolgen Sie ihre Aktivität hier."
-  "not_logged": "Sie sind nicht angemeldet - um das volle Potenzial dieser Plattform zu nutzen, melden Sie sich an."
   "seo_suffix": "- Speed Puzzling Community"
 "statistics":
   "puzzle_solved": "Puzzle gelöst"

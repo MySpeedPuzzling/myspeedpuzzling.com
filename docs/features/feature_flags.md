@@ -28,6 +28,17 @@ Jan: no flag - the event creation wizard (`docs/features/competitions-management
 
 Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the photo wall, `/g/` links, chosen people, the profile row, gallery reports - with the 3-album cap of free players) and an event's Photos pages (Official and Community uploads, their moderation) simply run (`docs/features/galleries.md` §8). `GalleriesFeature`, `EventPhotosFeature`, `GalleryOwnerRequest::ensureEnabled()`, the parameters, the Twig globals `galleries` / `event_photos` and the flag-off tests are gone; Community uploads still need a publicly visible event (`EventCommunityUploadsClosed`). A box `.env` that still sets the flags is harmless - nothing reads them.
 
+## Retired: `HOME_FEED` (removed 2026-12-09)
+
+Removed 2026-12-09, Jan: the Home feed is on for everybody ("you can remove the switch since it is online for everyone
+already now"). `hub` always renders the catch-up feed (`templates/home_feed/feed.html.twig`,
+docs/features/home-feed/phase-2-feed.md); the old Home (`hub.html.twig`, the two Recent activity tabs, the
+`RecentActivity` favourites mode) and its `hub.recent_*` / `hub.no_favorites` / `hub.not_logged` keys are gone - the
+Recent activity page stays (D15). `HomeFeedFeature`, the `homeFeed` parameter and binding and the Twig function
+`home_feed_visible()` are gone; every `hub_feed_*` route keeps only its own rules (guests: the reads, signed in: the
+personal actions - `HomeFeedGateTest`). `HOME_FEED_GUEST_CACHE` stays. A box `.env` that still sets the flag is
+harmless - nothing reads it.
+
 ## The apps' top bar layout (`NATIVE_TOP_BAR_VARIANT`)
 
 - **Feature:** which of three layouts the apps' native top bar uses (`docs/features/mobile-apps/native-chrome.md`
@@ -293,27 +304,6 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
   exists to gate - an added pair/team time costs no statement either way
 - **Remove when:** pair/team predictions are shown (a decision of their own) or dropped
 
-## Home feed (`HOME_FEED`)
-
-- **Feature:** Home as the catch-up feed (docs/features/home-feed/phase-2-feed.md): the `feed_event` log read into
-  cards, the six chips, Customize feed, the card ⋯ menu, "↑ N new", "Since your last visit", the caught-up marker,
-  "Someone was faster than you"
-- **Flag:** env var `HOME_FEED` → parameter `homeFeed` (`config/services.php`, default `0` as an `env(...)` parameter -
-  **no `.env` line**), bound as `$homeFeed` → `HomeFeedFeature::isVisible()` (`src/Services/HomeFeed/`), the single
-  decision point: `ADMIN_ACCESS` (admins, not moderators - D16), or the flag on (guests included). Twig function
-  `home_feed_visible()` (`HomeFeedTwigExtension`)
-- **Default:** off. `hub` renders today's `hub.html.twig` (the two Recent activity tabs) for everybody but admins,
-  statement for statement (the check reads the session's roles only); every `hub_feed_*` route answers **404** to
-  everybody but an admin - a guest too, never a sign-in redirect (`HomeFeedGateTest` reads the routes from the router)
-- **Not gated:** the writers (`RecordResultInFeed`, listings, round results), `myspeedpuzzling:feed:backfill`,
-  `myspeedpuzzling:feed:prune` - the log is full the day the flag goes on
-- **Gated files:** `src/Controller/HubController.php` (the branch), `src/Controller/HomeFeed/*` (every `hub_feed_*`
-  route), `templates/home_feed/*`
-- **Switch on:** Jan, after looking at Home as admin on production (web, iOS, Android). Kill switch: `0` (the log keeps
-  being written)
-- **Remove when:** a few weeks after it is on for everybody - then the flag, `RecentActivity` on Home, `hub.html.twig`
-  and the `hub.recent_*` / `hub.no_favorites` / `hub.not_logged` keys go. The Recent activity page stays (D15)
-
 ## Home feed guest cache (`HOME_FEED_GUEST_CACHE`)
 
 - **Feature:** a guest's Home feed rows (no viewer, default settings) kept for 30 seconds with their read mark
@@ -335,9 +325,8 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
   single decision point: `isVisible()` (the session: `ADMIN_ACCESS`, or the flag on - guests included), `isOnFor()`
   (a notification's receiver or a story card's owner, without a session: the flag on, or that player is an admin),
   `isOn()`. Twig function `reactions_visible()` (`ResultSocialTwigExtension`)
-- **Independent of `HOME_FEED`:** either can be on alone. With the feed off the reactions row still shows on the result
-  detail (site modal and full page) and the bell rows work; with reactions off the feed shows no row, no Share and
-  sends no new notification. Recommended order: `HOME_FEED` first, or both together
+- **The only switch left:** the feed itself is always on (`HOME_FEED` retired 2026-12-09). With reactions off the feed
+  shows no row, no Share and sends no new notification
 - **Default:** off. Every `result_social_*` route answers **404** to everybody but an admin (`ResultSocialGateTest`
   reads the routes from the router); no reactions row, no Share, no og tags, no recap link, no new notification, no new
   setting - a hidden push category keeps its stored value when the page is saved
@@ -392,7 +381,7 @@ Removed 2026-12-08, Jan: shipped for everybody. Player galleries (albums, the ph
   - Entry points, each behind `puzzled_visible()` - whoever the gate keeps out gets nothing, not even the URL:
     - `templates/_account_menu_items.html.twig` - the menu row "Puzzled 2026 - your year in puzzles" (`bi-stars`): the
       web avatar dropdown, the apps' "You" page and an older shell's More page (tile label "Puzzled 2026")
-    - `templates/hub.html.twig` - the card on the Hub, the signed-in Home of the web (the domain root sends a signed-in
+    - `templates/home_feed/feed.html.twig` - the card on the Hub, the signed-in Home of the web (the domain root sends a signed-in
       player there) and of the apps (`templates/puzzled/_entry_card.html.twig`). The marketing homepage has none
     - `templates/player_profile.html.twig` - the same card on the player's OWN profile only
     - On the web the links carry `data-turbo="false"` (the story is a standalone page with its own assets - a Turbo

@@ -82,6 +82,9 @@ reads reaction counts until Jan decides otherwise. The smart ranking (pick B) do
 
 ## The two switches (`HOME_FEED` and `FEED_REACTIONS`)
 
+*(2026-12-09: `HOME_FEED` was removed - the feed is on for everybody, `HomeFeedFeature` is gone, and Customize
+feed's beat help text always shows; `FEED_REACTIONS` is the only switch left. The table below is the plan as written.)*
+
 One decision point per flag. `HomeFeedFeature` (existing) and a new `ReactionsFeature`:
 
 | Method | Answers | Used by |

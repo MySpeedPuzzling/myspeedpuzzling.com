@@ -18,7 +18,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] After the deploy (Claude): the prune crontab line on lily (`47 3 * * *`; no system-cards cron in v1), then
   `myspeedpuzzling:feed:backfill --days=1` at night (timed), then `--days=30`; read-only `EXPLAIN` of the feed
   statements on production before the flag goes on
-- [ ] Switch on (Jan): `HOME_FEED=1` after a look as admin on web, iOS and Android
+- [x] Switch on (Jan): `HOME_FEED=1` after a look as admin on web, iOS and Android - on 2026-12-09, flag removed the
+  same day (feature_flags.md "Retired: `HOME_FEED`")
 - [ ] Achievements in the feed: `BadgeEarned` with the `announce` flag on `RecalculateBadgesForPlayer` (bulk callers
   `false`), the achievement card + group card, members only, re-dated badges hidden (D4, D-badge) - not built in v1
 - [ ] System cards: new puzzles, events this weekend + the "Live now" line, day in numbers, their discovery cards (D10,

@@ -16,7 +16,6 @@ use SpeedPuzzling\Web\Services\HomeFeed\FeedAssembler;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\HomeFeedSeeding;
-use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TestingViewer;
@@ -32,22 +31,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class HomeFeedRankingTest extends WebTestCase
 {
     use HomeFeedSeeding;
-    use OverridesFeatureFlagEnv;
 
     private const string VIEWER = PlayerFixture::PLAYER_REGULAR;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->overrideFeatureFlagEnv('HOME_FEED', true);
-    }
-
-    protected function tearDown(): void
-    {
-        $this->restoreFeatureFlagEnv();
-
-        parent::tearDown();
-    }
 
     public function testPagesHoldEveryRowOnceAndALateRowOnlyComesAsNew(): void
     {

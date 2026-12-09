@@ -11,6 +11,8 @@
 //
 // Look the root up at each call: a Turbo visit replaces <body> and with it the wrapper.
 
+import { uuidv7 } from './uuid_v7.js';
+
 export const PAGE_SCROLLER_ID = 'page-scroller';
 
 export function pageScroller() {
@@ -83,9 +85,7 @@ const KEEP = 50;
 const current = { element: null, key: null };
 
 export function newScrollKey() {
-    return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    return uuidv7();
 }
 
 // This page's entry carries its key (merged into Turbo's own state, which Turbo writes anew at its start and on a

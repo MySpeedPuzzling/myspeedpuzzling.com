@@ -18,7 +18,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Reactions on results end to end (docs/features/home-feed/phase-3-reactions-share.md "Reactions: the rules",
- * "ResultReactions"): who may react, ♡ = the wishlist, the one batched bell row per receiver and result, and the
+ * "ResultReactions"): who may applaud ("Want it" is gone), the one batched bell row per receiver and result, and the
  * privacy rules - a blocked reactor gets the same answer and notifies nobody, a private applauder is never named.
  */
 final class ResultReactionsTest extends WebTestCase
@@ -151,62 +151,59 @@ final class ResultReactionsTest extends WebTestCase
     }
 
     /**
-     * ♡ = the puzzle on the viewer's wishlist: on adds the entry ("remove when I own it") and a want reaction; off
-     * removes both, with an Undo that restores the entry as it was
+     * "Want it" was removed (2026-12-09): the kind is not a reaction any more - its POST is a 404 and writes nothing, not
+     * even a wishlist entry
      */
-    public function testWantItIsTheWishlist(): void
+    public function testWantItIsGone(): void
     {
         $database = self::getContainer()->get(Connection::class);
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
 
         $this->react(self::TIME, 'want', true);
 
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString('toast-container', (string) $this->browser->getResponse()->getContent());
-        self::assertTrue((bool) $database->fetchOne('SELECT remove_on_collection_add FROM wish_list_item WHERE player_id = :player AND puzzle_id = :puzzle', ['player' => PlayerFixture::PLAYER_ADMIN, 'puzzle' => PuzzleFixture::PUZZLE_1000_01]));
-        self::assertSame(1, $this->reactions(self::TIME, 'want'));
-
-        $this->react(self::TIME, 'want', false);
-        $answer = (string) $this->browser->getResponse()->getContent();
-
-        self::assertFalse($database->fetchOne('SELECT 1 FROM wish_list_item WHERE player_id = :player AND puzzle_id = :puzzle', ['player' => PlayerFixture::PLAYER_ADMIN, 'puzzle' => PuzzleFixture::PUZZLE_1000_01]));
+        self::assertResponseStatusCodeSame(404);
         self::assertSame(0, $this->reactions(self::TIME, 'want'));
-        // The Undo form carries how the entry was
-        self::assertStringContainsString('name="keep" value="1"', $answer);
-        self::assertStringContainsString('name="with_reaction" value="1"', $answer);
-
-        $this->browser->request('POST', '/en/result/' . self::TIME . '/react', ['_token' => 'csrf-token', 'kind' => 'want', 'on' => '1', 'keep' => '1', 'with_reaction' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
-        self::assertSame(1, $this->reactions(self::TIME, 'want'));
+        self::assertFalse($database->fetchOne('SELECT 1 FROM wish_list_item WHERE player_id = :player AND puzzle_id = :puzzle', ['player' => PlayerFixture::PLAYER_ADMIN, 'puzzle' => PuzzleFixture::PUZZLE_1000_01]));
     }
 
     /**
-     * D-q7: 👏 on every attempt of the result detail, ♡ once - on the opened attempt (every attempt is the same puzzle).
-     * PLAYER_PRIVATE owns no copy of the puzzle, so ♡ is a toggle for her
+     * An old `want` row (before the release-2 cleanup) is never counted, listed or exported - every reader asks for
+     * applause only
      */
-    public function testWantItOnlyOnTheOpenedAttempt(): void
+    public function testAnOldWantRowCountsNowhere(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement(
+            "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at, puzzle_id) VALUES (:id, :time, :player, 'want', " . TestClock::SQL_NOW . ', :puzzle)',
+            ['id' => Uuid::uuid7()->toString(), 'time' => self::TIME, 'player' => PlayerFixture::PLAYER_REGULAR, 'puzzle' => PuzzleFixture::PUZZLE_1000_01],
+        );
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $this->browser->request('GET', '/en/result-reactions/counts?ids=' . self::TIME);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"applause":0', (string) $this->browser->getResponse()->getContent());
+
+        $this->browser->request('GET', '/en/result/' . self::TIME . '/applause');
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR_NAME, (string) $this->browser->getResponse()->getContent());
+    }
+
+    /**
+     * The result detail's footer (phase-3-reactions-share.md "The post's footer"): applause on every attempt that gets
+     * it, the opened attempt's footer also shares; the date sits at the footer's right end, never on the first line
+     */
+    public function testTheDetailFooterCarriesApplauseShareAndTheDate(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
 
         $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
         self::assertResponseIsSuccessful();
 
-        self::assertGreaterThan(1, $crawler->filter('.pr-reactions .rx-row')->count(), 'One attempt only - the test needs two.');
-        self::assertCount(1, $crawler->filter('.pr-reactions .rx-item-want'));
-        self::assertCount(1, $crawler->filter('.rx-' . self::TIME . ' .rx-item-want'));
-    }
-
-    public function testAnAlreadyWishedPuzzleCountsNoWant(): void
-    {
-        self::getContainer()->get(Connection::class)->executeStatement(
-            'INSERT INTO wish_list_item (id, player_id, puzzle_id, remove_on_collection_add, added_at) VALUES (:id, :player, :puzzle, false, ' . TestClock::SQL_NOW . ')',
-            ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_ADMIN, 'puzzle' => PuzzleFixture::PUZZLE_1000_01],
-        );
-        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
-
-        $this->react(self::TIME, 'want', true);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(0, $this->reactions(self::TIME, 'want'));
+        self::assertGreaterThan(1, $crawler->filter('.pr-attempt .post-footer .rx-row')->count(), 'One attempt only - the test needs two.');
+        self::assertCount(1, $crawler->filter('.pr-attempt[aria-current] .post-footer .post-share'));
+        self::assertCount(1, $crawler->filter('.pr-attempt .post-share'));
+        self::assertCount(0, $crawler->filter('.pr-attempt-line .pr-attempt-date'));
+        self::assertCount($crawler->filter('.pr-attempt')->count(), $crawler->filter('.pr-attempt .post-footer .post-stamp'));
+        self::assertStringContainsString('Applaud ', (string) $crawler->filter('.rx-' . self::TIME . ' .rx-clap')->attr('aria-label'));
     }
 
     /**
@@ -240,18 +237,51 @@ final class ResultReactionsTest extends WebTestCase
     }
 
     /**
-     * A private player's own applause is hers to see: her own row, never "and 1 private puzzler" for herself
+     * "Who applauded" lists the viewer first as "You", then the people they follow (★), then the newest - PLAYER_ADMIN
+     * applauded last (newest), yet PLAYER_REGULAR, a favourite of the viewer, comes right after "You"
+     */
+    public function testWhoApplaudedPutsYouAndTheFollowedFirst(): void
+    {
+        $this->seedApplause(self::TIME, [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_ADMIN]);
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE player SET favorite_players = :favorites WHERE id = :viewer",
+            ['favorites' => json_encode([PlayerFixture::PLAYER_REGULAR]), 'viewer' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME . '/applause');
+        self::assertResponseIsSuccessful();
+        $rows = $crawler->filter('.rx-who-row');
+
+        self::assertSame('You', trim($rows->eq(0)->filter('.rx-who-name')->text()));
+        self::assertStringContainsString('is-you', (string) $rows->eq(0)->attr('class'));
+        self::assertSame(PlayerFixture::PLAYER_REGULAR_NAME, trim($rows->eq(1)->filter('.rx-who-name')->text()));
+        self::assertCount(1, $rows->eq(1)->filter('.rx-who-star'));
+        self::assertStringContainsString('3 puzzlers', $crawler->filter('h1')->text());
+
+        // The desktop popover: the same order, 8 rows at most, the number in its head
+        $this->browser->request('GET', '/en/result/' . self::TIME . '/applause?popover=1', server: ['HTTP_TURBO_FRAME' => 'rx-popover']);
+        self::assertResponseIsSuccessful();
+        $popover = (string) $this->browser->getResponse()->getContent();
+        self::assertStringContainsString('rx-popover-head', $popover);
+        self::assertStringContainsString('3 puzzlers', $popover);
+        self::assertStringNotContainsString('<html', $popover);
+    }
+
+    /**
+     * A private player's own applause is hers to see: her own row ("You"), never "and 1 private puzzler" for herself
      */
     public function testAPrivateApplauderSeesHerOwnRow(): void
     {
         $this->seedApplause(self::TIME, [PlayerFixture::PLAYER_PRIVATE]);
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
 
-        $this->browser->request('GET', '/en/result/' . self::TIME . '/applause');
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME . '/applause');
         self::assertResponseIsSuccessful();
         $page = (string) $this->browser->getResponse()->getContent();
 
-        self::assertStringContainsString('Jane Smith', $page);
+        // Her own row, as "You"
+        self::assertCount(1, $crawler->filter('.rx-who-row.is-you'));
         self::assertStringNotContainsString('private puzzler', $page);
 
         // Anybody else still gets the closing line only

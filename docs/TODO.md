@@ -48,8 +48,23 @@ that would otherwise be forgotten. Newest section on top.
 
 - [x] Privacy policy lines for reactions (Jan, D-legal): in `privacy_policy.content_v2`, 6 locales, applause only
   (phase doc "Follow-ups after the merge")
-- [ ] Remove ♡ "Want it" (Jan 2026-12-09, after the feedback round) together with the reactions redesign: the reaction,
-  `want_only` bell rows, the ♡ toggle, the push title `want`
+- [x] Remove ♡ "Want it", release 1 (code, 2026-12-09): the kind, the wishlist path, the toggle, `want_only`, the push
+  title, the translations; every reader asks for `kind = 'applause'` (phase doc "As built: the post's footer")
+- [ ] Remove ♡ "Want it", release 2 - **ask Jan before any DELETE**. Read-only first, on production:
+  `SELECT kind, count(*), count(puzzle_id) AS with_puzzle FROM result_reaction GROUP BY kind;` and the bell rows kept
+  only by wants: `SELECT count(*) FROM notification n WHERE n.type = 'ResultReactions' AND NOT EXISTS (SELECT 1 FROM
+  result_reaction rr WHERE rr.solving_time_id = n.target_solving_time_id AND rr.kind = 'applause');`. Then (after his
+  OK) `DELETE FROM result_reaction WHERE kind = 'want';` and, optional, the want-only rows:
+  `DELETE FROM notification n WHERE n.type = 'ResultReactions' AND NOT EXISTS (SELECT 1 FROM result_reaction rr WHERE
+  rr.solving_time_id = n.target_solving_time_id);`. The next release: a generated migration that repeats the want
+  DELETE, then drops `FK_3D21814D9816812`, `IDX_3D21814D9816812` and `result_reaction.puzzle_id`; with it go
+  `ResultReaction::$puzzle`, the bulk rewrite in `ApprovePuzzleMergeRequestHandler` (`r.puzzle = :survivor`) and its
+  `PuzzleMergeForeignKeyCoverageTest` entry. Old wishlist entries a ♡ made stay (nothing tells them apart)
+- [ ] Switch `FEED_REACTIONS` on for everybody together with phase 4 (comments): the post footer's comment bubble only
+  opens the result detail until the thread exists there (`result_social/_comments_entry.html.twig`)
+- [ ] The post footer on the other result lists (Jan 2026-12-09: "on the puzzle detail and/or results" - applause with
+  the date at the right): the profile's results, the puzzle page's leaderboard rows and Recent activity show no
+  reactions yet, so they keep their layout; the footer partial `result_social/_post_footer.html.twig` is the one to reuse
 - [ ] Switch on (Jan): `FEED_REACTIONS=1` after trying it as admin on production (web, iOS, Android) - applaud between
   admin accounts, share a card to Instagram Stories from both apps
 - [ ] Build step 0, read-only on production before the switch-on: the "faster" fan-out over 7 days (receivers per

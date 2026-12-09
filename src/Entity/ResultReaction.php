@@ -20,10 +20,9 @@ use SpeedPuzzling\Web\Value\ReactionKind;
 
 /**
  * One reaction of one player on one result - the result is the post (docs/features/home-feed/phase-3-reactions-share.md
- * "Data"). One row per (result, player, kind); turning a reaction off deletes it. `puzzle` is set for a `want` only: the
- * puzzle that was wanted - counts compare it with the result's current puzzle, so a result moved to another puzzle
- * leaves the old puzzle's wants behind; a puzzle merge rewrites it. Cascades with the result, the reactor (account
- * deletion) and the puzzle. Nothing else reads the counts (D-no-reuse).
+ * "Data"). One row per (result, player, kind); turning a reaction off deletes it. `puzzle` belonged to the removed "Want it" and
+ * is never written any more - the column, its index and FK go in release 2 (docs/TODO.md "Applause"). Cascades with the
+ * result, the reactor (account deletion) and the puzzle. Nothing else reads the counts (D-no-reuse).
  */
 #[Entity]
 #[UniqueConstraint(name: 'result_reaction_unique', columns: ['solving_time_id', 'player_id', 'kind'])]
@@ -54,21 +53,5 @@ class ResultReaction
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         public null|Puzzle $puzzle = null,
     ) {
-    }
-
-    /**
-     * A `want` left behind when the result was moved to another puzzle counts for nobody (counts compare it with the
-     * result's current puzzle), yet it holds the (result, player, kind) slot: wanting the result's puzzle now re-points
-     * it at that puzzle as a new want - a delete + insert would hit the unique constraint (Doctrine inserts first).
-     */
-    public function wantedAgain(Puzzle $puzzle, DateTimeImmutable $at): void
-    {
-        $this->puzzle = $puzzle;
-        $this->createdAt = $at;
-    }
-
-    public function wantsPuzzle(string $puzzleId): bool
-    {
-        return $this->puzzle !== null && $this->puzzle->id->toString() === strtolower($puzzleId);
     }
 }

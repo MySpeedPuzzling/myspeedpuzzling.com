@@ -129,19 +129,20 @@ behaviour changes.
   Customize in `modal-frame`, "Show more" past a week of earlier days (D19 replaced). Card ids are feed_event ids or hour+puzzle keys -
   never a player id. Statement budget pinned in `HomeFeedActionsTest`.
 
-## Phase 3: reactions, the story share card, "faster than you" notifications
+## Phase 3: applause, the post's footer, the story share card, "faster than you" notifications
 
-Design of record `docs/features/home-feed/phase-3-reactions-share.md` (rules, Decisions, "As built").
+Design of record `docs/features/home-feed/phase-3-reactions-share.md` (rules, Decisions, "As built", and first "As built:
+the post's footer" - Jan's round 2, 2026-12-09).
 
 - **Own switch `FEED_REACTIONS`** (`ReactionsFeature`: `isVisible()` session = admins or the flag; `isOnFor(isAdmin)`
   for a receiver / card owner without a session; Twig `reactions_visible()`) - the only switch left, the feed itself
   is always on. Every `result_social_*` route 404s while hidden (`ResultSocialGateTest` reads
   them from the router). Stateless CSRF id `result_social`.
-- **Reactions live on the result** (`result_reaction`: time, player, kind `applause|want` (`ReactionKind`), `puzzle_id`
-  for want - rewritten by a puzzle merge). One per player/result/kind; no reacting to one's own result (any member),
-  a time that needs verification, an unfinished, relay or tracker-less result, or a secret puzzle (`GetReactableResult`,
-  checked again under the lock in `SetResultReactionHandler`). ♡ = the wishlist (`removeOnCollectionAdd: true`); off
-  removes the entry and the reaction; already wished = filled, no reaction; owned = no toggle.
+- **Applause lives on the result** (`result_reaction`: time, player, kind `applause` (`ReactionKind`); ♡ "Want it" was
+  removed 2026-12-09 - old `want` rows and the `puzzle_id` column wait for release 2 (docs/TODO.md), so **every reader
+  filters `kind = 'applause'`** and a `kind=want` POST is a 404). One per player/result; no applause on one's own
+  result (any member), a time that needs verification, an unfinished, relay or tracker-less result, or a secret puzzle
+  (`GetReactableResult`, checked again under the lock in `SetResultReactionHandler`).
 - **Blocks**: the owner blocked the reactor → accepted with the same answer, never notified, never named (the blocked
   side can't tell). Counts are unfiltered aggregates; names are filtered (`HiddenPlayers`), private reactors are one
   closing line "and N private puzzlers" with no id. Guests: counts as text, a tap signs in, no who list.
@@ -163,9 +164,20 @@ Design of record `docs/features/home-feed/phase-3-reactions-share.md` (rules, De
   `GetBeatYourTime` pinned in `NotifyFasterThanYouHandlerTest`), blocks either way, the beat switch (shared with the
   feed card), feed mutes, the flag per receiver, ≤ 10 per finish (followers first), 1 per puzzle and 3 per receiver per
   24 h. The bell row shows only while still true (finisher public by own setting - `PrivateProfileAccess::sqlPublicByOwnSetting()` - and not opted out of rankings). Push category `faster` (off by default), titled by the puzzle.
-- **Feed row**: the finish card's footer line (`.hf-card-foot.has-reactions`), left-aligned, 👏 first, icon + count -
-  never on the pieces · brand line (it cut the piece count at 320 px); "Want it" as a word only on the result detail.
-  `reactions_controller.js` chains one result's POSTs in tap order; ♡ updates every heart of the puzzle on the page.
+- **The post's footer** (`result_social/_post_footer.html.twig`, only while `reactions_visible()` - else the post and
+  the detail stay as before): one row under the text - left applause + count (`_reactions.html.twig`, Phosphor clapping
+  hands `_applause_icon.html.twig`, grey outline / primary fill, 280 ms pop, label "Applaud Anna's finish"), comments
+  (**`_comments_entry.html.twig` = THE phase-4 hook**: phase 4 replaces its body, nothing else; today a bubble to the
+  result detail on a post, nothing on the detail), share (`_post_share.html.twig`: a link for everybody, + "Story image"
+  for the tracker of a public result), edit for your own (the existing `edit_time` modal - never a new form; in ⋯ below
+  360 px), right one stamp (`.post-stamp`). 44 px targets (48 dp Android) hanging into the row, the count its own 44 px,
+  8 px between items. Feed: the time-ago moves from the name line into the footer (`FeedTimeWords::stamp()`: "2 h" →
+  "Tue" → "8 Dec"), share leaves ⋯. Detail: every attempt's footer with its compact date + "#N" on the right
+  (`result_date(…, 'compact')`), the PPM and deltas move onto the first line. `reactions_controller.js` chains one
+  result's POSTs in tap order and posts the hands' label back for the morph.
+- **Who applauded**: "You" first, then followed (★), then newest; header count from the same statement; phones the site
+  modal sheet / the apps' native sheet, desktop web a popover of 8 + "See all" (`reactions_who_controller.js`,
+  `?popover=1` + `Turbo-Frame: rx-popover`), the detail inline.
 - **Story card** 1080×1920 JPEG (`ResultStoryCardRenderer`, Imagick; text laid out first, a contained picture never
   under the text - `ResultStoryCardRendererTest`; bump `VERSION` on any drawing change), the tracker's own public result only; signed URL per
   time + locale (`ResultStorySignature`, no session - the apps' share bridge downloads it), privacy checked live on
@@ -174,5 +186,5 @@ Design of record `docs/features/home-feed/phase-3-reactions-share.md` (rules, De
 - **Settings**: Edit profile "In MySpeedPuzzling" switches (`feed_settings.notify_reactions`; "faster" = the feed's
   beat switch), the apps' push page lists the two categories only while visible - a hidden one keeps its stored value.
 - **Guards**: `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `HtmlEscapingCanaryTest` (both bell rows print `raw`),
-  the coverage lists, `ResultStoryCardControllerTest`, `PushComposerTest`. Privacy policy lines for reactions wait for
-  Jan (D-legal) - the flag goes on for everybody only after they are live.
+  the coverage lists, `ResultStoryCardControllerTest`, `PushComposerTest`. The privacy policy lines (applause only) are
+  live; the flag goes on for everybody together with phase 4 (the footer's comment bubble).

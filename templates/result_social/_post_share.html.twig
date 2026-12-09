@@ -1,0 +1,25 @@
+{#
+    A result footer's share (docs/features/home-feed/phase-3-reactions-share.md "The post's footer"): for everybody a link
+    to the result (the system share sheet, the apps' share bridge, else the link is copied - share_link_controller.js);
+    the tracker of a public result gets a small menu instead: "Story image" (the story card - the share page on the
+    web, the share bridge with the image in the apps) and "Share link". The platform's own glyph: iOS's box-and-arrow,
+    the three-node share elsewhere.
+
+    Inputs: time_id, puzzle_name, story (bool: the viewer may share the story image), in_modal (bool: the story share page
+    opens over the result detail's modal - its Back returns there)
+#}
+{%- set tid = time_id|lower -%}
+{%- set share_icon = is_ios() ? 'box-arrow-up' : 'share' -%}
+{%- set share_url = url('puzzle_result_detail', {timeId: tid}) -%}
+{%- if story -%}
+    <div class="dropdown post-share-menu hf-above">
+        <button type="button" class="post-action post-share" data-bs-toggle="dropdown" aria-expanded="false"
+                aria-label="{{ 'share_card.share'|trans }}" title="{{ 'share_card.share'|trans }}"><i class="bi bi-{{ share_icon }}" aria-hidden="true"></i></button>
+        <div class="dropdown-menu hf-menu-items">
+            {{ include('result_social/_share_button.html.twig', {time_id: tid, puzzle_name: puzzle_name, variant: 'menu', item_label: 'share_card.story_image'|trans, from_detail: in_modal|default(false)}) }}
+            {{ include('_share_link_button.html.twig', {url: share_url, title: puzzle_name, label: 'share_card.share_link'|trans, class: 'dropdown-item hf-menu-item', icon: 'link-45deg', copied_label: 'share_card.copied'|trans}) }}
+        </div>
+    </div>
+{%- else -%}
+    {{ include('_share_link_button.html.twig', {url: share_url, title: puzzle_name, label: 'share_card.share'|trans, class: 'post-action post-share hf-above', icon: share_icon, icon_only: true, copied_label: 'share_card.copied'|trans}) }}
+{%- endif -%}

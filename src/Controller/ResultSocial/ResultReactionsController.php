@@ -15,14 +15,19 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
- * "Who applauded" (docs/features/home-feed/phase-3-reactions-share.md): signed in only, 50 a page, newest first;
- * players the viewer blocks left out, private players only as the closing line "and 3 private puzzlers" - no name,
- * code, avatar, link or id. One route, three bodies: the inline Turbo Frame under the result detail's row, the site
- * modal (`modal-frame`), and a page - the apps' native sheet (NativePathConfiguration::REACTIONS_SHEET_ROUTES).
+ * "Who applauded" (docs/features/home-feed/phase-3-reactions-share.md "Who applauded"): signed in only, 50 a page -
+ * "You" first, then the people the viewer follows, then newest; players the viewer blocks left out, private players
+ * only as the closing line "and 3 private puzzlers" - no name, code, avatar, link or id. One route, four bodies: the
+ * inline Turbo Frame under the result detail's attempt, the site modal (`modal-frame`, a sheet on phones), the desktop
+ * popover (`?popover=1` + `Turbo-Frame: rx-popover`, 8 rows + "See all") and a page - the apps' native sheet
+ * (NativePathConfiguration::REACTIONS_SHEET_ROUTES). One statement: the rows with the header's count.
  */
 final class ResultReactionsController extends AbstractController
 {
     public const string FRAME_PREFIX = 'rx-who-';
+
+    // The desktop popover's rows before "See all" (reactions_who_controller.js)
+    public const int POPOVER_ROWS = 8;
 
     public function __construct(
         readonly private ReactionsFeature $reactionsFeature,
@@ -52,10 +57,17 @@ final class ResultReactionsController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $page = $this->getResultReactions->applauders($result->timeId, max(0, $request->query->getInt('offset')), $viewer->playerId);
         $frame = (string) $request->headers->get('Turbo-Frame');
+        $popover = $request->query->getBoolean('popover') && $frame === 'rx-popover';
+        $page = $this->getResultReactions->applauders(
+            $result->timeId,
+            $popover ? 0 : max(0, $request->query->getInt('offset')),
+            $viewer->playerId,
+            $popover ? self::POPOVER_ROWS : GetResultReactions::PAGE,
+        );
 
         $template = match (true) {
+            $popover => 'result_social/_reactors_popover.html.twig',
             str_starts_with($frame, self::FRAME_PREFIX), str_starts_with($frame, 'rx-more-') => 'result_social/_reactors_frame.html.twig',
             $frame === 'modal-frame' => 'result_social/reactions_modal.html.twig',
             default => 'result_social/reactions.html.twig',
@@ -66,6 +78,8 @@ final class ResultReactionsController extends AbstractController
             'page' => $page,
             'offset' => max(0, $request->query->getInt('offset')),
             'frame_id' => self::FRAME_PREFIX . strtolower($result->timeId),
+            // The header's number = the post's count (the unfiltered total, like every count)
+            'total' => $page->total,
         ]);
         $response->setVary('Turbo-Frame', false);
         $response->headers->set('Cache-Control', 'private, no-store');

@@ -252,7 +252,7 @@ readonly final class PuzzleLibraryExportBuilder
             ),
             new ExportSection(
                 name: 'reactions',
-                description: 'Your reactions on results: applause, and "want" when a result put a puzzle on your wishlist (docs/features/home-feed/phase-3-reactions-share.md). Withdrawn reactions are not kept.',
+                description: 'Your applause on results (docs/features/home-feed/phase-3-reactions-share.md). Withdrawn applause is not kept.',
                 columns: ExportableReaction::COLUMNS,
                 rows: array_map(
                     static fn (ExportableReaction $reaction): array => $reaction->toColumns(),

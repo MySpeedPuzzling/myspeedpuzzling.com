@@ -227,7 +227,7 @@ Deliberately **not** in this export (candidates for a later "everything" export)
 
 #### `reactions` (2026-12-09)
 
-The player's own reactions (`GetExportableReactions`): puzzle, kind (applause / want), date - never another player's
+The player's own applause (`GetExportableReactions`, applause rows only - "Want it" was removed 2026-12-09): puzzle, kind, date - never another player's
 id, nor who reacted to the player's results (docs/features/home-feed/phase-3-reactions-share.md).
 
 ### Privacy and safety rules

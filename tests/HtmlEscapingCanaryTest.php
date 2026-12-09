@@ -128,7 +128,7 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
             $browser->request('POST', '/en/result/' . PuzzleSolvingTimeFixture::TIME_18 . '/react', ['_token' => 'csrf-token', 'kind' => 'applause', 'on' => '1'], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html', 'HTTP_ORIGIN' => 'http://localhost']);
             self::assertResponseIsSuccessful();
-            // And a want: the row names the applause only, never the wants (Jan 2026-12-09)
+            // And an old "Want it" row (before the release-2 cleanup): the row names the applause only, the want counts nowhere
             $connection->executeStatement(
                 "INSERT INTO result_reaction (id, solving_time_id, player_id, kind, created_at, puzzle_id) SELECT :id, t.id, :player, 'want', " . TestClock::SQL_NOW . ', t.puzzle_id FROM puzzle_solving_time t WHERE t.id = :time',
                 ['id' => Uuid::uuid7()->toString(), 'player' => PlayerFixture::PLAYER_WITH_STRIPE, 'time' => PuzzleSolvingTimeFixture::TIME_18],

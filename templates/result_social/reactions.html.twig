@@ -12,7 +12,7 @@
 
 {% block content %}
     <div class="container py-3 rx-who-page" style="max-width: 560px;">
-        {% if is_web() %}<h1 class="h4 mb-3">{{ 'reactions.who_title'|trans }}</h1>{% endif %}
+        {% if is_web() %}<h1 class="h4 mb-3">{{ 'reactions.who_title'|trans }} <span class="rx-who-count">{{ 'reactions.who_count'|trans({'%count%': total}) }}</span></h1>{% else %}<p class="rx-who-count mb-2">{{ 'reactions.who_count'|trans({'%count%': total}) }}</p>{% endif %}
         {{ include('result_social/_reactors.html.twig') }}
     </div>
 {% endblock %}

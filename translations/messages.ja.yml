@@ -632,7 +632,6 @@
       applause_named_alone: "%name%さんが%puzzle%の完成に拍手しました"
       applause_named: "%name%さんほか%count%人が%puzzle%の完成に拍手しました"
       applause_anonymous: "%count%人のパズラーが%puzzle%の完成に拍手しました"
-      want_only: "あなたの完成を見て%count%人のパズラーが%puzzle%をほしがっています"
   faster:
       text: "%name%さんが%puzzle%であなたより速く完成しました"
       vs_yours: "あなたは%yours%"
@@ -1581,7 +1580,7 @@ competition_referees:
     "older_shown": "%count%件の結果の写真が他の人にも表示されるようになりました。"
   in_app_notifications: "MySpeedPuzzling内"
   notify_reactions: "自分の結果へのリアクション"
-  notify_reactions_help: "あなたの結果への拍手と「ほしい」"
+  notify_reactions_help: "あなたの結果への拍手"
   notify_faster: "自分より速いパズラー"
   notify_faster_feed_help: "ホームのカードも非表示になります"
 "puzzle_name_display":
@@ -17542,7 +17541,6 @@ native_app:
             catalogue: "パズルカタログ"
             followed: "フォロー中のパズラー"
             reactions: "拍手"
-            want: "ほしい"
             faster: "あなたより速いパズラーがいました"
         categories:
             messages:
@@ -17565,7 +17563,7 @@ native_app:
                 help: "フォロー中のパズラーが追加するすべての結果 - 多くなることがあります"
             reactions:
                 label: "リアクション"
-                help: "あなたの結果への拍手と「ほしい」"
+                help: "あなたの結果への拍手"
             faster:
                 label: "あなたより速いパズラー"
                 help: "あなたが完成したパズルを、あなたのベストより速く完成したパズラーがいたとき"
@@ -19409,26 +19407,27 @@ home_feed:
         delta_seconds: "%count%秒"
 reactions:
     applaud: "拍手する"
-    want: "ほしい"
-    want_help: "ほしい - このパズルをほしいものリストに追加"
+    applaud_finish: "%name%さんに拍手"
+    comments: "コメント"
     count_applause: "拍手 %count%"
-    count_want: "%count%人がこのパズルをほしがっています"
     who_label: "拍手した人 (%count%)"
     who_title: "拍手"
+    who_count: "%count%人"
+    who_you: "あなた"
+    who_followed: "フォロー中"
+    who_see_all: "%count%人すべてを見る"
     who_more: "さらに表示"
     who_empty: "表示できる人はいません。"
     private_more: "ほか非公開のパズラー%count%人"
-    added_wishlist: "ほしいものリストに追加しました"
-    removed_wishlist: "ほしいものリストから外しました"
-    undo: "元に戻す"
     failed: "うまくいきませんでした - もう一度お試しください"
     too_many: "タップが多すぎます - 1分後にお試しください"
     sign_in: "ログインして拍手する"
-    sign_in_want: "ログインしてほしいものリストに追加"
 share_card:
     title: "結果をシェア"
     share: "シェア"
     share_story: "ストーリーでシェア"
+    story_image: "ストーリー用の画像"
+    share_link: "リンクをシェア"
     save: "画像を保存"
     copy_link: "リンクをコピー"
     copied: "リンクをコピーしました"

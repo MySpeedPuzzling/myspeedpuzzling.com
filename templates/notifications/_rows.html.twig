@@ -559,7 +559,7 @@
                 {% endif %}
             </td>
         {% elseif notification.isResultReactionsNotification %}
-            {# 👏 and ♡ on the reader's result (docs/features/home-feed/phase-3-reactions-share.md "ResultReactions"): one row per
+            {# Applause on the reader's result (docs/features/home-feed/phase-3-reactions-share.md "ResultReactions"): one row per
                result, its text built from the counts now; the named applauder is one the reader may see (never private
                to them, never blocked either way). Names and the puzzle are escaped by hand: the translation prints with raw #}
             {% set result_url = path('puzzle_result_detail', {timeId: notification.resultTimeId}) %}
@@ -569,26 +569,21 @@
                 {% if named is not null and notification.reactionNamedPlayerAvatar is not null %}
                     <img class="rounded-circle" style="max-width: 50px;max-height: 50px;" alt="" src="{{ notification.reactionNamedPlayerAvatar|thumbnail('puzzle_small') }}">
                 {% else %}
-                    <span class="avatar-name rounded-circle notification-reaction-icon" aria-hidden="true">{{ notification.reactionApplause > 0 ? '👏' : '♡' }}</span>
+                    <span class="avatar-name rounded-circle notification-reaction-icon" aria-hidden="true">{{ include('_applause_icon.html.twig', {filled: true}) }}</span>
                 {% endif %}
             </td>
 
             <td class="align-middle fs-sm text-muted" data-notification-kind="reactions">
                 <b style="color: #000;">{{ notification.notifiedAt|ago }}</b><br>
-                {% if notification.reactionApplause == 0 %}
-                    {{ 'notifications.reactions.want_only'|trans({'%count%': notification.reactionWant, '%puzzle%': puzzle_html})|raw }}
-                {% else %}
-                    {#- The applause only - the wants are not mentioned (Jan 2026-12-09) -#}
-                    {% if named is not null %}
-                        {% set name_html = '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: notification.reactionNamedPlayerId}) ~ '">' ~ named|e ~ '</a>' %}
-                        {% if notification.reactionApplause == 1 %}
-                            {{ 'notifications.reactions.applause_named_alone'|trans({'%name%': name_html, '%puzzle%': puzzle_html})|raw }}
-                        {% else %}
-                            {{ 'notifications.reactions.applause_named'|trans({'%count%': notification.reactionApplause - 1, '%name%': name_html, '%puzzle%': puzzle_html})|raw }}
-                        {% endif %}
+                {% if named is not null %}
+                    {% set name_html = '<a class="text-decoration-underline" href="' ~ path('player_profile', {playerId: notification.reactionNamedPlayerId}) ~ '">' ~ named|e ~ '</a>' %}
+                    {% if notification.reactionApplause == 1 %}
+                        {{ 'notifications.reactions.applause_named_alone'|trans({'%name%': name_html, '%puzzle%': puzzle_html})|raw }}
                     {% else %}
-                        {{ 'notifications.reactions.applause_anonymous'|trans({'%count%': notification.reactionApplause, '%puzzle%': puzzle_html})|raw }}
+                        {{ 'notifications.reactions.applause_named'|trans({'%count%': notification.reactionApplause - 1, '%name%': name_html, '%puzzle%': puzzle_html})|raw }}
                     {% endif %}
+                {% else %}
+                    {{ 'notifications.reactions.applause_anonymous'|trans({'%count%': notification.reactionApplause, '%puzzle%': puzzle_html})|raw }}
                 {% endif %}
             </td>
 

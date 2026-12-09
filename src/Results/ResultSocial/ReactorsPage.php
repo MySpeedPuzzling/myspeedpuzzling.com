@@ -19,6 +19,8 @@ readonly final class ReactorsPage
         public bool $hasMore,
         public int $privateCount,
         public int $nextOffset,
+        // Every applause of the result - the header's number (unfiltered, like every count)
+        public int $total = 0,
     ) {
     }
 }

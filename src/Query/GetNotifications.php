@@ -265,15 +265,11 @@ SELECT * FROM (
         NULL::uuid AS participant_link_participant_id,
         NULL::varchar AS participant_link_participant_name,
         NULL::boolean AS participant_link_not_me,
-        -- ResultReactions (docs/features/home-feed/phase-3-reactions-share.md): the counts NOW (♡ = wants of the result's
-        -- current puzzle) and the newest applauder the reader may name - not private to the reader and no block either
+        -- ResultReactions (docs/features/home-feed/phase-3-reactions-share.md): the applause count NOW and the newest applauder the reader may name - not private to the reader and no block either
         -- way (the worker reveals nobody, so a push never names a private applauder)
         CASE WHEN notification.type = 'ResultReactions' THEN (
             SELECT COUNT(rr.id) FROM result_reaction rr WHERE rr.solving_time_id = puzzle_solving_time.id AND rr.kind = 'applause'
         ) END AS reaction_applause,
-        CASE WHEN notification.type = 'ResultReactions' THEN (
-            SELECT COUNT(rr.id) FROM result_reaction rr WHERE rr.solving_time_id = puzzle_solving_time.id AND rr.kind = 'want' AND rr.puzzle_id = puzzle_solving_time.puzzle_id
-        ) END AS reaction_want,
         named.id AS reaction_named_player_id,
         named.name AS reaction_named_player_name,
         named.code AS reaction_named_player_code,
@@ -436,7 +432,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -569,7 +564,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -697,7 +691,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -831,7 +824,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -961,7 +953,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -1091,7 +1082,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -1218,7 +1208,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -1347,7 +1336,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -1476,7 +1464,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -1607,7 +1594,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -1747,7 +1733,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -1879,7 +1864,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -2014,7 +1998,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -2151,7 +2134,6 @@ SELECT * FROM (
         NULL::boolean AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -2292,7 +2274,6 @@ SELECT * FROM (
         ) AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -2424,7 +2405,6 @@ SELECT * FROM (
         false AS participant_link_not_me,
         -- Reactions and "faster than you" fields (NULL)
         NULL::int AS reaction_applause,
-        NULL::int AS reaction_want,
         NULL::uuid AS reaction_named_player_id,
         NULL::varchar AS reaction_named_player_name,
         NULL::varchar AS reaction_named_player_code,
@@ -2488,7 +2468,7 @@ SQL;
             FROM puzzle_solving_time rpst
                 INNER JOIN result_reaction rr ON rr.solving_time_id = rpst.id
             WHERE rpst.id = notification.target_solving_time_id
-                AND (rr.kind = 'applause' OR (rr.kind = 'want' AND rr.puzzle_id = rpst.puzzle_id))
+                AND rr.kind = 'applause'
         ))
         AND (notification.type <> 'FasterThanYou' OR EXISTS (
             SELECT 1

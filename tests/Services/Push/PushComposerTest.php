@@ -76,11 +76,9 @@ final class PushComposerTest extends KernelTestCase
     {
         foreach (PushComposer::LOCALES as $locale) {
             yield "applause named, alone {$locale}" => [$locale, ['reactionApplause' => 1, 'reactionNamedPlayerId' => self::ID, 'reactionNamedPlayerName' => 'Anna'], ['Anna', 'Night Sky'], []];
-            // The wants are not mentioned next to applause (Jan 2026-12-09)
-            yield "applause named + others + want {$locale}" => [$locale, ['reactionApplause' => 4, 'reactionWant' => 2, 'reactionNamedPlayerId' => self::ID, 'reactionNamedPlayerName' => 'Anna'], ['Anna', '3', 'Night Sky'], ['2']];
+            yield "applause named + others {$locale}" => [$locale, ['reactionApplause' => 4, 'reactionNamedPlayerId' => self::ID, 'reactionNamedPlayerName' => 'Anna'], ['Anna', '3', 'Night Sky'], []];
             // A private applauder (or one blocked either way) reaches the composer without a name: a count only
             yield "applause anonymous {$locale}" => [$locale, ['reactionApplause' => 2], ['2', 'Night Sky'], ['Anna']];
-            yield "want only {$locale}" => [$locale, ['reactionWant' => 3], ['3', 'Night Sky'], []];
             yield "faster, still ahead of the reader's best {$locale}" => [$locale, ['fasterYourSeconds' => 4000], ['Jane Example', '1:00:00', '1:06:40'], []];
             yield "faster, the reader has a newer best {$locale}" => [$locale, ['fasterYourSeconds' => 3000], ['Jane Example', '1:00:00'], ['50:00']];
         }
@@ -120,10 +118,10 @@ final class PushComposerTest extends KernelTestCase
         }
     }
 
-    public function testTheApplauseAloneWithoutTheWants(): void
+    public function testTheApplauseText(): void
     {
         self::bootKernel();
-        $fields = ['reactionApplause' => 4, 'reactionWant' => 2, 'reactionNamedPlayerId' => self::ID, 'reactionNamedPlayerName' => 'Anna', 'resultTimeId' => self::ID];
+        $fields = ['reactionApplause' => 4, 'reactionNamedPlayerId' => self::ID, 'reactionNamedPlayerName' => 'Anna', 'resultTimeId' => self::ID];
         $message = self::getContainer()->get(PushComposer::class)->forNotification(self::notification(NotificationType::ResultReactions, extra: $fields), self::ID, 'en');
 
         self::assertNotNull($message);

@@ -37,6 +37,7 @@ final class HomeFeedTwigExtension extends AbstractExtension
             new TwigFunction('home_feed_zone', fn (): string => HomeFeedReader::zoneOf($this->retrieveLoggedUserProfile->getProfile())->getName()),
             // Compact times: a card's "12 min" and its words for the browser, an improvement's "15 s" / "1:28"
             new TwigFunction('home_feed_when', $this->feedTimeWords->when(...)),
+            new TwigFunction('home_feed_stamp', $this->feedTimeWords->stamp(...)),
             new TwigFunction('home_feed_when_messages', $this->feedTimeWords->browserMessages(...)),
             new TwigFunction('home_feed_delta', $this->feedTimeWords->delta(...)),
             // Members: a page's difficulty corners and skill tier icons - two statements a page (HomeFeedTiers)

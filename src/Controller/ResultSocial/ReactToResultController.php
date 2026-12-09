@@ -20,10 +20,11 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
- * 👏 / ♡ on a result (docs/features/home-feed/phase-3-reactions-share.md "The react answer"). The POST carries the
- * wanted state (`on=1|0`), never "toggle". Answers a Turbo Stream that morphs every reactions row of this result on the
- * page (the feed card and an open result detail at once) plus a toast for ♡ (with Undo when it removed) - without the
- * stream header a 303 back. A result the player may not react to is a 404, as one they cannot see.
+ * Applause on a result (docs/features/home-feed/phase-3-reactions-share.md "The react answer"). The POST carries the
+ * wanted state (`on=1|0`), never "toggle", and `kind=applause` - any other kind (the removed "want") is a 404. Answers a
+ * Turbo Stream that morphs every applause control of this result on the page (the feed card and an open result detail
+ * at once), a toast only for a failure - without the stream header a 303 back. A result the player may not react to is
+ * a 404, as one they cannot see.
  */
 final class ReactToResultController extends AbstractController
 {
@@ -61,7 +62,6 @@ final class ReactToResultController extends AbstractController
         $on = $request->request->getString('on') === '1';
         $toast = null;
         $toastType = 'success';
-        $undo = null;
 
         if ($this->isCsrfTokenValid('result_social', $request->request->getString('_token')) === false) {
             $toast = 'reactions.failed';
@@ -70,29 +70,12 @@ final class ReactToResultController extends AbstractController
             $toast = 'reactions.too_many';
             $toastType = 'warning';
         } else {
-            $before = $kind === ReactionKind::Want ? ($this->getResultReactions->countsFor([$result->timeId], $viewer->playerId)[strtolower($result->timeId)] ?? null) : null;
-
             $this->messageBus->dispatch(new SetResultReaction(
                 playerId: $viewer->playerId,
                 solvingTimeId: $result->timeId,
                 kind: $kind,
                 on: $on,
-                // Undo of "Removed from your wishlist": the entry comes back as it was
-                removeOnCollectionAdd: $request->request->has('keep') ? $request->request->getString('keep') === '1' : null,
-                withWantReaction: $request->request->getString('with_reaction', '1') === '1',
             ));
-
-            if ($kind === ReactionKind::Want) {
-                if ($on) {
-                    $toast = 'reactions.added_wishlist';
-                } elseif ($before !== null && $before->wished) {
-                    $toast = 'reactions.removed_wishlist';
-                    $undo = [
-                        'keep' => $before->wishRemoveOnCollectionAdd === false ? '0' : '1',
-                        'with_reaction' => $before->wantedHere ? '1' : '0',
-                    ];
-                }
-            }
         }
 
         $counts = $this->getResultReactions->countsFor([$result->timeId], $viewer->playerId)[strtolower($result->timeId)] ?? null;
@@ -108,7 +91,8 @@ final class ReactToResultController extends AbstractController
             'counts' => $counts,
             'toast' => $toast,
             'toast_type' => $toastType,
-            'undo' => $undo,
+            // The hands' accessible name as the page showed it ("Applaud Anna's finish") - echoed back, escaped by Twig
+            'label' => mb_substr(trim($request->request->getString('label')), 0, 200),
         ]);
         $response->headers->set('Content-Type', 'text/vnd.turbo-stream.html; charset=UTF-8');
         $response->headers->set('Cache-Control', 'private, no-store');

@@ -138,7 +138,6 @@ readonly final class PlayerNotification
         // ResultReactions (docs/features/home-feed/phase-3-reactions-share.md): the counts now, and the newest applauder
         // the reader may name (null = nobody nameable - "4 puzzlers applauded…")
         public int $reactionApplause = 0,
-        public int $reactionWant = 0,
         public null|string $reactionNamedPlayerId = null,
         public null|string $reactionNamedPlayerName = null,
         public null|string $reactionNamedPlayerCode = null,
@@ -307,7 +306,6 @@ readonly final class PlayerNotification
             participantLinkParticipantName: is_string($row['participant_link_participant_name'] ?? null) ? $row['participant_link_participant_name'] : null,
             participantLinkNotMe: ($row['participant_link_not_me'] ?? false) === true,
             reactionApplause: is_numeric($row['reaction_applause'] ?? null) ? (int) $row['reaction_applause'] : 0,
-            reactionWant: is_numeric($row['reaction_want'] ?? null) ? (int) $row['reaction_want'] : 0,
             reactionNamedPlayerId: is_string($row['reaction_named_player_id'] ?? null) ? $row['reaction_named_player_id'] : null,
             reactionNamedPlayerName: is_string($row['reaction_named_player_name'] ?? null) ? $row['reaction_named_player_name'] : null,
             reactionNamedPlayerCode: is_string($row['reaction_named_player_code'] ?? null) ? $row['reaction_named_player_code'] : null,

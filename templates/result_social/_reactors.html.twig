@@ -1,25 +1,32 @@
 {#
-    "Who applauded" rows (GetResultReactions::applauders()): avatar, name (a link to the profile), flag - only players
-    the viewer may see by name. A private applauder is never a row: one closing line on the last page, with no name, code,
-    avatar, link or id. The list never says how many are left out by blocks.
-    Inputs: page (ReactorsPage), result (ReactableResult), more_frame (null|string: the Turbo Frame "Show more" loads into)
+    "Who applauded" rows (GetResultReactions::applauders()): the viewer first as "You", then the people they follow (★),
+    then newest first; avatar, name (a link to the profile), flag - only players the viewer may see by name. A private
+    applauder is never a row: one closing line on the last page, with no name, code, avatar, link or id. The list never
+    says how many are left out by blocks.
+    Inputs: page (ReactorsPage), result (ReactableResult), more_frame (null|string: the Turbo Frame "Show more" loads into),
+    popover (bool, optional: the desktop popover - "See all" instead of "Show more")
 #}
 <ul class="rx-who list-unstyled mb-0" data-testid="reactors">
     {% for reactor in page.reactors %}
         {% set name = player_display_name(reactor.playerName, reactor.playerCode) %}
-        <li class="rx-who-row">
+        <li class="rx-who-row{{ reactor.isViewer ? ' is-you' }}">
             <a class="rx-who-link" href="{{ path('player_profile', {playerId: reactor.playerId}) }}" data-turbo-frame="_top">
                 {{- include('_player_avatar.html.twig', {player_id: reactor.playerId, name: name, avatar: reactor.playerAvatar, country_code: reactor.playerCountry, size: ''}) -}}
-                <span class="rx-who-name">{{ name }}</span>
+                <span class="rx-who-name">{{ reactor.isViewer ? 'reactions.who_you'|trans : name }}</span>
+                {%- if reactor.followed and not reactor.isViewer %}<i class="bi bi-star-fill rx-who-star" title="{{ 'reactions.who_followed'|trans }}" aria-label="{{ 'reactions.who_followed'|trans }}" role="img"></i>{% endif -%}
             </a>
         </li>
     {% endfor %}
 </ul>
 {% if page.hasMore %}
-    <turbo-frame id="rx-more-{{ result.timeId|lower }}-{{ page.nextOffset }}" class="d-block">
-        <a class="hf-link-more d-inline-block py-2" href="{{ path('result_social_reactions', {timeId: result.timeId|lower, offset: page.nextOffset}) }}" rel="nofollow"
-           data-turbo-frame="rx-more-{{ result.timeId|lower }}-{{ page.nextOffset }}">{{ 'reactions.who_more'|trans }}</a>
-    </turbo-frame>
+    {% if popover|default(false) %}
+        <a class="rx-who-all hf-link-more" href="{{ path('result_social_reactions', {timeId: result.timeId|lower}) }}" rel="nofollow" data-turbo-frame="modal-frame" data-rx-see-all>{{ 'reactions.who_see_all'|trans({'%count%': total|default(0)}) }}</a>
+    {% else %}
+        <turbo-frame id="rx-more-{{ result.timeId|lower }}-{{ page.nextOffset }}" class="d-block">
+            <a class="hf-link-more d-inline-block py-2" href="{{ path('result_social_reactions', {timeId: result.timeId|lower, offset: page.nextOffset}) }}" rel="nofollow"
+               data-turbo-frame="rx-more-{{ result.timeId|lower }}-{{ page.nextOffset }}">{{ 'reactions.who_more'|trans }}</a>
+        </turbo-frame>
+    {% endif %}
 {% elseif page.privateCount > 0 %}
     <p class="rx-who-private text-muted fs-sm mb-0 mt-1"><i class="bi bi-incognito me-1" aria-hidden="true"></i>{{ 'reactions.private_more'|trans({'%count%': page.privateCount}) }}</p>
 {% elseif page.reactors is empty %}

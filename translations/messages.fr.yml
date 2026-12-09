@@ -1273,7 +1273,7 @@ competition_referees:
     "older_shown": "Les photos d'1 résultat sont maintenant visibles par les autres.|Les photos de %count% résultats sont maintenant visibles par les autres."
   in_app_notifications: "Dans MySpeedPuzzling"
   notify_reactions: "Réactions à mes résultats"
-  notify_reactions_help: "Applaudissements et « je le veux » sur tes résultats"
+  notify_reactions_help: "Applaudissements sur tes résultats"
   notify_faster: "Quelqu'un a été plus rapide que moi"
   notify_faster_feed_help: "Masque aussi la carte sur Accueil"
 "puzzle_name_display":
@@ -1756,7 +1756,6 @@ competition_referees:
       applause_named_alone: "Applaudissements de %name% pour ton résultat sur %puzzle%"
       applause_named: "Applaudissements de %name% et %count% autre pour ton résultat sur %puzzle%|Applaudissements de %name% et %count% autres pour ton résultat sur %puzzle%"
       applause_anonymous: "Applaudissements de %count% puzzleur pour ton résultat sur %puzzle%|Applaudissements de %count% puzzleurs pour ton résultat sur %puzzle%"
-      want_only: "%count% puzzleur veut %puzzle% après ton résultat|%count% puzzleurs veulent %puzzle% après ton résultat"
   faster:
       text: "%name% a été plus rapide que toi sur %puzzle%"
       vs_yours: "contre ton %yours%"
@@ -17574,7 +17573,6 @@ native_app:
             catalogue: "Catalogue de puzzles"
             followed: "Puzzleurs que vous suivez"
             reactions: "Applaudissements"
-            want: "Je le veux"
             faster: "Quelqu'un a été plus rapide que toi"
         categories:
             messages:
@@ -17597,7 +17595,7 @@ native_app:
                 help: "Chaque résultat ajouté par un puzzleur que vous suivez - cela peut faire beaucoup"
             reactions:
                 label: "Réactions"
-                help: "Applaudissements et « je le veux » sur tes résultats"
+                help: "Applaudissements sur tes résultats"
             faster:
                 label: "Quelqu'un a été plus rapide que toi"
                 help: "Un puzzleur a terminé un puzzle que tu as fait plus vite que ton record"
@@ -19441,26 +19439,27 @@ home_feed:
         delta_seconds: "%count% s"
 reactions:
     applaud: "Applaudir"
-    want: "Je le veux"
-    want_help: "Je le veux - ajoute le puzzle à ta liste d'envies"
+    applaud_finish: "Applaudir %name%"
+    comments: "Commentaires"
     count_applause: "%count% applaudissement|%count% applaudissements"
-    count_want: "%count% le veut|%count% le veulent"
     who_label: "Qui a applaudi (%count%)"
     who_title: "Applaudissements"
+    who_count: "%count% puzzleur|%count% puzzleurs"
+    who_you: "Toi"
+    who_followed: "Tu le suis"
+    who_see_all: "Voir les %count%"
     who_more: "Afficher plus"
     who_empty: "Personne à afficher ici."
     private_more: "et %count% puzzleur privé|et %count% puzzleurs privés"
-    added_wishlist: "Ajouté à ta liste d'envies"
-    removed_wishlist: "Retiré de ta liste d'envies"
-    undo: "Annuler"
     failed: "Ça n'a pas marché - réessaie"
     too_many: "Trop d'appuis - réessaie dans une minute"
     sign_in: "Connecte-toi pour applaudir"
-    sign_in_want: "Connecte-toi pour l'ajouter à ta liste d'envies"
 share_card:
     title: "Partage ton résultat"
     share: "Partager"
     share_story: "Partager en story"
+    story_image: "Image pour la story"
+    share_link: "Partager le lien"
     save: "Enregistrer l'image"
     copy_link: "Copier le lien"
     copied: "Lien copié"

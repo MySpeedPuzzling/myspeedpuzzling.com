@@ -62,31 +62,11 @@
         {% for attempt in result.attempts %}
             {% set is_focus = attempt.timeId == result.focusTimeId %}
             <li class="pr-attempt"{% if is_focus %} aria-current="true"{% endif %}>
-                <div class="pr-attempt-line">
-                    <span class="pr-attempt-date">
-                        {{- result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) -}}
-                        <span class="pr-attempt-number" title="{{ 'puzzle_result.attempt_number'|trans({'%number%': attempts_count - loop.index0}) }}">#{{ attempts_count - loop.index0 }}</span>
-                    </span>
-
-                    <span class="text-nowrap">
-                        {% if attempt.time is not null %}
-                            {% if attempt.isBest %}
-                                <i class="bi bi-star-fill text-warning me-1" title="{{ 'puzzle_result.personal_best'|trans }}"></i>
-                            {% endif %}
-                            <span class="pr-attempt-time">{{ attempt.time|puzzlingTime }}</span>
-                        {% elseif attempt.isUnfinished %}
-                            {{ include('_unfinished_result_badge.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, finished_later: attempt.finishedLaterSeconds}) }}
-                        {% else %}
-                            <span class="badge rounded-pill bg-secondary text-dark">
-                                <i class="bi bi-cup-hot"></i> {{ 'badge.relax'|trans }}
-                            </span>
-                        {% endif %}
-
-                        {% if attempt.isEditableBy(viewer_id) %}
-                            {{ include('_edit_time_button.html.twig', {timeId: attempt.timeId, context: 'puzzle-detail'}) }}
-                        {% endif %}
-                    </span>
-                </div>
+                {#- The footer layout (FEED_REACTIONS visible, phase-3-reactions-share.md "The post's footer", Jan 2026-12-09): the
+                    date leaves the first line for the footer's right end, the PPM and the deltas take its place - so the
+                    attempt gains no row for its footer. While reactions are hidden the attempt stays as it was -#}
+                {% set bar_layout = reactions_visible() %}
+                {% set attempt_meta %}
 
                 {% if attempt.time is not null %}
                     <div class="pr-attempt-meta">
@@ -125,32 +105,68 @@
                         <span>{{ include('_unfinished_result_estimate.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, limit_seconds: attempt.timeLimitSeconds, finished_later: attempt.finishedLaterSeconds}) }}</span>
                     </div>
                 {% endif %}
+                {% endset %}
+                <div class="pr-attempt-line{{ bar_layout ? ' is-footer-layout' }}">
+                    {% if bar_layout %}
+                        <div class="pr-attempt-lead">{{ attempt_meta }}</div>
+                    {% else %}
+                    <span class="pr-attempt-date">
+                        {{- result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) -}}
+                        <span class="pr-attempt-number" title="{{ 'puzzle_result.attempt_number'|trans({'%number%': attempts_count - loop.index0}) }}">#{{ attempts_count - loop.index0 }}</span>
+                    </span>
+                    {% endif %}
+
+                    <span class="text-nowrap">
+                        {% if attempt.time is not null %}
+                            {% if attempt.isBest %}
+                                <i class="bi bi-star-fill text-warning me-1" title="{{ 'puzzle_result.personal_best'|trans }}"></i>
+                            {% endif %}
+                            <span class="pr-attempt-time">{{ attempt.time|puzzlingTime }}</span>
+                        {% elseif attempt.isUnfinished %}
+                            {{ include('_unfinished_result_badge.html.twig', {placed: attempt.piecesPlaced, total: result.piecesCount, finished_later: attempt.finishedLaterSeconds}) }}
+                        {% else %}
+                            <span class="badge rounded-pill bg-secondary text-dark">
+                                <i class="bi bi-cup-hot"></i> {{ 'badge.relax'|trans }}
+                            </span>
+                        {% endif %}
+
+                        {% if attempt.isEditableBy(viewer_id) and not (bar_layout and is_focus) %}
+                            {{ include('_edit_time_button.html.twig', {timeId: attempt.timeId, context: 'puzzle-detail'}) }}
+                        {% endif %}
+                    </span>
+                </div>
+                {% if not bar_layout %}{{ attempt_meta }}{% endif %}
 
                 {{ include('_leaderboard_time_badges.html.twig', {time: attempt}) }}
 
-                {#- Reactions (FEED_REACTIONS, phase-3-reactions-share.md "Result detail"): 👏 on every attempt, ♡ once - on the
-                    opened attempt (every attempt is the same puzzle); "who" opens inline under the row. Never on a time that
-                    needs verification, an unfinished one, a tracker-less import or a secret puzzle -#}
                 {% set rx = (reaction_counts|default({}))[attempt.timeId|lower]|default(null) %}
-                {% if rx is not null and not attempt.suspicious and attempt.piecesPlaced is null and attempt.trackedByPlayerId is not null and not rx.secret %}
+                {% set rx_reactable = rx is not null and not attempt.suspicious and attempt.piecesPlaced is null and attempt.trackedByPlayerId is not null and not rx.secret %}
+                {% if bar_layout %}
+                    {#- The attempt's footer (phase-3-reactions-share.md "The post's footer"): applause on every attempt that gets
+                        it, the opened attempt also comments (the phase-4 hook), share for everybody (the tracker of a public
+                        result: the story image + the link) and edit for whoever may change it - the existing edit form in the
+                        site modal; on the right the attempt's own date and number. "Who applauded" opens inline under it -#}
                     {% set rx_own = viewer_id is not null and (attempt.trackedByPlayerId == viewer_id or viewer_id in attempt.memberPlayerIds) %}
-                    <div class="pr-reactions">
-                        {{ include('result_social/_reactions.html.twig', {
-                            time_id: attempt.timeId,
-                            counts: rx,
-                            mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
-                            with_want: is_focus,
-                            inline: true,
-                            puzzle_id: result.puzzleId,
-                        }) }}
-                    </div>
-                    <turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>
-                    {#- Share to story: the tracker of a public result, on the opened attempt - its own line, never inside the time span -#}
-                    {% if is_focus and viewer_id is not null and attempt.trackedByPlayerId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld %}
-                        <div class="pr-share">
-                            {{ include('result_social/_share_button.html.twig', {time_id: attempt.timeId, puzzle_name: result.puzzleName, variant: 'button', from_detail: result_in_modal|default(false)}) }}
-                        </div>
-                    {% endif %}
+                    {% set attempt_names = result.isGroup
+                        ? (result.players ?? [])|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))
+                        : (result.player.isPrivate ? [] : [player_display_name(result.player.playerName, result.player.playerCode)]) %}
+                    {% set attempt_stamp %}<span class="post-stamp"><time datetime="{{ result_date_machine(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) }}" title="{{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision, 'medium') }}">{{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision, 'compact') }}</time><span class="pr-attempt-number" title="{{ 'puzzle_result.attempt_number'|trans({'%number%': attempts_count - loop.index0}) }}">#{{ attempts_count - loop.index0 }}</span></span>{% endset %}
+                    {{ include('result_social/_post_footer.html.twig', {
+                        time_id: attempt.timeId,
+                        counts: rx_reactable ? rx : null,
+                        mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
+                        inline: true,
+                        label: attempt_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': attempt_names|join(', ')}) : null,
+                        comments_url: null,
+                        share: is_focus and rx_reactable,
+                        story: is_focus and rx_reactable and viewer_id is not null and attempt.trackedByPlayerId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld,
+                        puzzle_name: result.puzzleName,
+                        in_modal: result_in_modal|default(false),
+                        edit_url: is_focus and attempt.isEditableBy(viewer_id) ? path('edit_time', {timeId: attempt.timeId, context: 'puzzle-detail'}) : null,
+                        edit_narrow: true,
+                        stamp: attempt_stamp,
+                    }) }}
+                    {% if rx_reactable %}<turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>{% endif %}
                 {% endif %}
 
                 {#- A "Link my results" link waiting for its event's approval - only ever set for whoever may change the time -#}

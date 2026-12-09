@@ -1284,7 +1284,7 @@ competition_referees:
     "older_shown": "Fotky 1 výsledku teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní."
   in_app_notifications: "V MySpeedPuzzling"
   notify_reactions: "Reakce na moje výsledky"
-  notify_reactions_help: "Potlesk a „chci“ u tvých výsledků"
+  notify_reactions_help: "Potlesk u tvých výsledků"
   notify_faster: "Někdo byl rychlejší než já"
   notify_faster_feed_help: "Skryje také kartu na Domů"
 "puzzle_name_display":
@@ -1760,7 +1760,6 @@ competition_referees:
       applause_named_alone: "%name% ti tleská za složení puzzle %puzzle%"
       applause_named: "%name% a %count% další ti tleskají za složení puzzle %puzzle%|%name% a %count% další ti tleskají za složení puzzle %puzzle%|%name% a %count% dalších ti tleská za složení puzzle %puzzle%"
       applause_anonymous: "%count% skládač ti tleská za složení puzzle %puzzle%|%count% skládači ti tleskají za složení puzzle %puzzle%|%count% skládačů ti tleská za složení puzzle %puzzle%"
-      want_only: "%count% skládač chce %puzzle% po tvém složení|%count% skládači chtějí %puzzle% po tvém složení|%count% skládačů chce %puzzle% po tvém složení"
   faster:
       text: "%name% – rychlejší než ty na %puzzle%"
       vs_yours: "tvůj čas %yours%"
@@ -17576,7 +17575,6 @@ native_app:
             catalogue: "Katalog puzzlí"
             followed: "Skládači, které sleduješ"
             reactions: "Potlesk"
-            want: "Chci"
             faster: "Někdo byl rychlejší než ty"
         categories:
             messages:
@@ -17599,7 +17597,7 @@ native_app:
                 help: "Každý výsledek, který přidá skládač, kterého sleduješ - může jich být hodně"
             reactions:
                 label: "Reakce"
-                help: "Potlesk a „chci“ u tvých výsledků"
+                help: "Potlesk u tvých výsledků"
             faster:
                 label: "Někdo byl rychlejší než ty"
                 help: "Skládač složil puzzle, které máš složené, rychleji než tvůj rekord"
@@ -19443,26 +19441,27 @@ home_feed:
         delta_seconds: "%count% s"
 reactions:
     applaud: "Zatleskat"
-    want: "Chci"
-    want_help: "Chci - přidá puzzle na tvůj seznam přání"
+    applaud_finish: "Potlesk pro %name%"
+    comments: "Komentáře"
     count_applause: "%count% potlesk|%count% potlesky|%count% potlesků"
-    count_want: "%count% skládač to chce|%count% skládači to chtějí|%count% skládačů to chce"
     who_label: "Kdo tleskal (%count%)"
     who_title: "Potlesk"
+    who_count: "%count% skládač|%count% skládači|%count% skládačů"
+    who_you: "Ty"
+    who_followed: "Sleduješ"
+    who_see_all: "Zobrazit všech %count%"
     who_more: "Zobrazit další"
     who_empty: "Nikoho tu nelze zobrazit."
     private_more: "a %count% soukromý skládač|a %count% soukromí skládači|a %count% soukromých skládačů"
-    added_wishlist: "Přidáno na seznam přání"
-    removed_wishlist: "Odebráno ze seznamu přání"
-    undo: "Vrátit"
     failed: "Nepovedlo se - zkus to znovu"
     too_many: "Příliš mnoho klepnutí - zkus to za minutu"
     sign_in: "Přihlas se a zatleskej"
-    sign_in_want: "Přihlas se a přidej si ho na seznam přání"
 share_card:
     title: "Sdílej svůj výsledek"
     share: "Sdílet"
     share_story: "Sdílet do příběhu"
+    story_image: "Obrázek do příběhu"
+    share_link: "Sdílet odkaz"
     save: "Uložit obrázek"
     copy_link: "Kopírovat odkaz"
     copied: "Odkaz zkopírován"

@@ -315,8 +315,9 @@ harmless - nothing reads it.
 
 ## Reactions, the story share card and "faster than you" notifications (`FEED_REACTIONS`)
 
-- **Feature:** reactions on results (👏 applause, ♡ Want it = the wishlist), the "who applauded" list, the story share
-  card (1080×1920, the share page, Share on the result detail / the card ⋯ menu / the recap), og tags on the result
+- **Feature:** applause on results (♡ Want it was removed 2026-12-09), the post's footer (applause, comments entry,
+  share, edit, the timestamp - the feed post and the result detail), the "who applauded" list, the story share
+  card (1080×1920, the share page, the footer's share menu / the recap), og tags on the result
   detail, the `ResultReactions` and `FasterThanYou` notifications and their pushes (categories `reactions`, `faster`),
   their switches in Edit profile and on the apps' Push notifications page
   (docs/features/home-feed/phase-3-reactions-share.md)

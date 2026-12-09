@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\HomeFeed;
 
+use DateTimeImmutable;
 use DateTimeInterface;
+use DateTimeZone;
+use IntlDateFormatter;
+use IntlDatePatternGenerator;
 use LogicException;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Services\ResultDateFormatter;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -28,7 +34,38 @@ final readonly class FeedTimeWords
     public function __construct(
         private TranslatorInterface $translator,
         private ClockInterface $clock,
+        private ResultDateFormatter $resultDateFormatter,
     ) {
+    }
+
+    /**
+     * The one timestamp at the right end of a post's footer (docs/features/home-feed/phase-3-reactions-share.md "The
+     * post's footer", Jan 2026-12-09): when the post appeared - "now" / "12 min" / "2 h" under 24 hours (counted up by
+     * relative_time_controller.js, `relative`), then the weekday ("Tue") within the week, then a short date ("8 Dec",
+     * "8 Dec 2025" in another year). In the page's locale and Twig's display zone.
+     *
+     * @return array{text: string, relative: bool}
+     */
+    public function stamp(DateTimeInterface $at): array
+    {
+        $elapsed = $this->clock->now()->getTimestamp() - $at->getTimestamp();
+
+        if ($elapsed < 86400) {
+            return ['text' => $this->when($at), 'relative' => true];
+        }
+
+        if ($elapsed < 6 * 86400) {
+            $locale = str_replace('-', '_', $this->translator->getLocale());
+            $pattern = new IntlDatePatternGenerator($locale)->getBestPattern('EEE');
+            $formatted = new IntlDateFormatter($locale, IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE, ResultDateFormatter::DISPLAY_TIMEZONE, IntlDateFormatter::GREGORIAN, is_string($pattern) && $pattern !== '' ? $pattern : 'EEE')
+                ->format(DateTimeImmutable::createFromInterface($at)->setTimezone(new DateTimeZone(ResultDateFormatter::DISPLAY_TIMEZONE)));
+
+            if (is_string($formatted) && $formatted !== '') {
+                return ['text' => $formatted, 'relative' => false];
+            }
+        }
+
+        return ['text' => $this->resultDateFormatter->format($at, DatePrecision::Day, ResultDateFormatter::STYLE_COMPACT), 'relative' => false];
     }
 
     public function when(DateTimeInterface $at): string

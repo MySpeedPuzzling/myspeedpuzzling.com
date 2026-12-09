@@ -3,13 +3,13 @@ import * as Turbo from '@hotwired/turbo';
 import { haptic } from '../haptics.js';
 
 /**
- * A result's reactions row (docs/features/home-feed/phase-3-reactions-share.md "The react answer"): 👏 and ♡ toggle at
- * once (optimistic), the POST follows with the wanted state - never "toggle". The POSTs of one result run one after
+ * A result's applause (docs/features/home-feed/phase-3-reactions-share.md "The react answer"): the hands toggle at once
+ * (optimistic), the POST follows with the wanted state - never "toggle". The POSTs of one result run one after
  * another in tap order (a chain per result): parallel requests could reach the server's workers in any order, so a fast
  * on → off could end ON there while the page shows OFF. Requests are numbered per result: only the newest answer is
- * rendered, so a fast on → off → on never flashes a state the player has left. The answer morphs every row of the
- * result in place (the pressed button keeps its focus); a failure reverts and toasts. ♡ is the puzzle's wishlist state:
- * after its answer every heart of the same puzzle on the page (another card of that puzzle) follows.
+ * rendered, so a fast on → off → on never flashes a state the player has left. The answer morphs every applause control
+ * of the result in place (the pressed button keeps its focus); a failure reverts and toasts. The hands' label ("Applaud
+ * Anna's finish") goes with the POST, so the answer's morph keeps it.
  *
  * Fresh counts: the apps' held Home list is never morphed and a web Back restores an old page, so the rows on screen ask
  * `result_social_counts` and update count and state in place on "shown again", a restoration visit and bfcache.
@@ -48,13 +48,12 @@ export default class extends Controller {
         pop(button);
 
         if (on) {
-            haptic(kind === 'want' ? 'success' : 'light');
+            haptic('light');
         }
 
         const time = this.timeValue;
         const sequence = (sequences.get(time) ?? 0) + 1;
         sequences.set(time, sequence);
-        const puzzle = this.element.dataset.rxPuzzle ?? null;
 
         const body = new FormData();
         body.set('_token', this.tokenValue);
@@ -62,6 +61,7 @@ export default class extends Controller {
         body.set('on', on ? '1' : '0');
         body.set('seq', String(sequence));
         body.set('return', window.location.pathname + window.location.search);
+        body.set('label', button.getAttribute('aria-label') ?? '');
 
         const url = this.urlValue;
         const failed = this.failedValue;
@@ -82,10 +82,6 @@ export default class extends Controller {
 
                 if (response.ok || response.status === 429) {
                     Turbo.renderStreamMessage(await response.text());
-
-                    if (response.ok && kind === 'want' && puzzle) {
-                        syncPuzzleHearts(puzzle, time, on);
-                    }
 
                     return;
                 }
@@ -112,47 +108,17 @@ export default class extends Controller {
     }
 }
 
-/**
- * ♡ belongs to the puzzle: the other results of the same puzzle on the page (another card) show the same heart
- */
-function syncPuzzleHearts(puzzle, time, on) {
-    document.querySelectorAll(`.rx-row[data-rx-puzzle="${CSS.escape(puzzle)}"]`).forEach((row) => {
-        if (row.dataset.rxTime === time) {
-            return;
-        }
-
-        const heart = row.querySelector('button[data-kind="want"]');
-
-        if (!heart) {
-            return;
-        }
-
-        heart.setAttribute('aria-pressed', on ? 'true' : 'false');
-        heart.classList.toggle('is-on', on);
-        const icon = heart.querySelector('i.bi');
-
-        if (icon) {
-            icon.className = `bi ${on ? 'bi-heart-fill' : 'bi-heart'}`;
-        }
-
-        if (on) {
-            heart.querySelector('.rx-want-word')?.remove();
-        }
-    });
-}
-
 function snapshot(row) {
     return Array.from(row.querySelectorAll('[data-kind], [data-rx-count]')).map((node) => ({
         node,
         pressed: node.getAttribute('aria-pressed'),
         className: node.className,
         html: node.dataset.rxCount !== undefined ? node.innerHTML : null,
-        icon: node.querySelector('i.bi')?.className ?? null,
     }));
 }
 
 function restore(row, saved) {
-    saved.forEach(({ node, pressed, className, html, icon }) => {
+    saved.forEach(({ node, pressed, className, html }) => {
         if (pressed !== null) {
             node.setAttribute('aria-pressed', pressed);
         }
@@ -161,10 +127,6 @@ function restore(row, saved) {
 
         if (html !== null) {
             node.innerHTML = html;
-        }
-
-        if (icon !== null && node.querySelector('i.bi')) {
-            node.querySelector('i.bi').className = icon;
         }
     });
 }
@@ -181,17 +143,6 @@ function applyOptimistic(row, kind, on) {
 
     button.setAttribute('aria-pressed', on ? 'true' : 'false');
     button.classList.toggle('is-on', on);
-
-    if (kind === 'want') {
-        const icon = button.querySelector('i.bi');
-
-        if (icon) {
-            icon.className = `bi ${on ? 'bi-heart-fill' : 'bi-heart'}`;
-        }
-
-        // The want count follows from the answer (an entry on the wishlist already does not count)
-        return;
-    }
 
     const count = row.querySelector('[data-rx-count="applause"]');
 
@@ -295,25 +246,12 @@ export async function refreshCounts(countsUrl, root = document) {
 
 export function applyFresh(row, fresh) {
     writeCount(row.querySelector('[data-rx-count="applause"]'), fresh.applause);
-    writeCount(row.querySelector('[data-rx-count="want"]'), fresh.want);
 
     const clap = row.querySelector('button[data-kind="applause"]');
 
     if (clap) {
         clap.setAttribute('aria-pressed', fresh.applauded ? 'true' : 'false');
         clap.classList.toggle('is-on', fresh.applauded);
-    }
-
-    const heart = row.querySelector('button[data-kind="want"]');
-
-    if (heart) {
-        heart.setAttribute('aria-pressed', fresh.wished ? 'true' : 'false');
-        heart.classList.toggle('is-on', fresh.wished);
-        const icon = heart.querySelector('i.bi');
-
-        if (icon) {
-            icon.className = `bi ${fresh.wished ? 'bi-heart-fill' : 'bi-heart'}`;
-        }
     }
 }
 

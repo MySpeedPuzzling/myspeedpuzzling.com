@@ -7,7 +7,7 @@
 {% else %}
     <turbo-frame id="{{ frame_id }}">
         <div class="rx-who-inline">
-            <div class="rx-who-inline-title">{{ 'reactions.who_title'|trans }}</div>
+            <div class="rx-who-inline-title">{{ 'reactions.who_title'|trans }} <span class="rx-who-count">{{ 'reactions.who_count'|trans({'%count%': total}) }}</span></div>
             {{ include('result_social/_reactors.html.twig') }}
         </div>
     </turbo-frame>

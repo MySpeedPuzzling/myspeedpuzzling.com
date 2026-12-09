@@ -9,8 +9,9 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\Export\ExportableReaction;
 
 /**
- * The player's own reactions (👏 applause, ♡ want) for the library export (docs/features/data-export.md "reactions"):
- * their own data - the result and its puzzle, never the result's owner. One statement.
+ * The player's own applause for the library export (docs/features/data-export.md "reactions"):
+ * their own data - the result and its puzzle, never the result's owner. One statement. Applause rows only: the removed
+ * "Want it" rows wait for the release-2 cleanup (docs/TODO.md "Applause").
  */
 readonly final class GetExportableReactions
 {
@@ -29,9 +30,10 @@ readonly final class GetExportableReactions
 SELECT r.kind, r.created_at, r.solving_time_id AS result_id, p.id AS puzzle_id, p.name AS puzzle_name, m.name AS brand_name, p.pieces_count
 FROM result_reaction r
     INNER JOIN puzzle_solving_time pst ON pst.id = r.solving_time_id
-    INNER JOIN puzzle p ON p.id = COALESCE(r.puzzle_id, pst.puzzle_id)
+    INNER JOIN puzzle p ON p.id = pst.puzzle_id
     LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
 WHERE r.player_id = :playerId
+    AND r.kind = 'applause'
 ORDER BY r.created_at, r.id
 SQL, ['playerId' => $playerId]);
 

@@ -10,9 +10,17 @@
 {% set actor_name = row.actor is not null and not row.actor.isPrivate ? player_display_name(row.actor.playerName, row.actor.playerCode) : null %}
 {% set record_type = row.facts.recordType %}
 {% set rx = row.timeId is not null ? (rx_counts|default({}))[row.timeId|lower]|default(null) : null %}
+{#- The post's footer (FEED_REACTIONS, phase-3-reactions-share.md "The post's footer", Jan 2026-12-09): applause, comments,
+    share and edit on the left, the one timestamp on the right - so the name line is the people and ⋯ only. While
+    reactions are hidden from the viewer the card stays as it was: the time-ago in the name line, no footer -#}
+{% set post_footer = rx is not null %}
+{% set rx_own = viewer_id is not null and row.involves(viewer_id) %}
+{% set rx_names = row.members is not empty
+    ? row.members|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))
+    : (actor_name is not null ? [actor_name] : []) %}
 {% set milestone = row.facts.milestone or row.facts.firstOfPieces is not null %}
 {% set step = card.reason in ['own', 'followed'] ? null : (milestone ? 'milestones' : (record_type ? 'records' : 'finishes_from')) %}
-<article class="hf-card hf-row-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ card.reason == 'followed' ? ' is-followed' }}{{ milestone ? ' is-milestone' }}"
+<article class="hf-card hf-row-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ card.reason == 'followed' ? ' is-followed' }}{{ milestone ? ' is-milestone' }}{{ post_footer ? ' has-post-footer' }}"
          id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
     <span class="hf-row-thumb hf-above">
         <span class="diff-corner-host">
@@ -45,7 +53,7 @@
         </div>
         {# ⋯ → Share to story: the tracker's own public result (D-q13, D-q16) - the story card's gate is the tracker's #}
         <div class="hf-head-end">
-            {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
+            {% if not post_footer %}{{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}{% endif %}
             {{ include('home_feed/_menu.html.twig', {
             card: card,
             row: row,
@@ -53,8 +61,7 @@
             hide_name: card.reason == 'own' or actor_name is null or row.actorId == viewer_id ? null : actor_name,
             open_url: path('puzzle_detail', {puzzleId: row.puzzleId}),
             open_label: 'home_feed.menu.open_puzzle'|trans,
-            share_time_id: rx is not null and viewer_id is not null and row.actorId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld and not rx.secret ? row.timeId : null,
-            share_puzzle: row.puzzleName,
+            edit_url: post_footer and rx_own ? path('edit_time', {timeId: row.timeId, context: 'puzzle-detail'}) : null,
         }) }}
         </div>
     </header>
@@ -113,19 +120,23 @@
 
     <a class="stretched-link hf-card-link" href="{{ path('puzzle_result_detail', {timeId: row.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'home_feed.card.open_result'|trans({'%puzzle%': row.puzzleName}) }}"></a>
 
-    {# Reactions (FEED_REACTIONS): the card's footer line, left-aligned under the text column - never squeezing the pieces ·
-       brand line (D-row-place, review 2026-12-09); a guest's sign-in returns to Home, never to a feed fragment #}
-    <footer class="feed-card-footer hf-card-foot{{ rx is not null ? ' has-reactions' }}">
-        {%- if rx is not null -%}
-            {{ include('result_social/_reactions.html.twig', {
-                time_id: row.timeId,
-                counts: rx,
-                mode: viewer_id is null ? 'guest' : (row.involves(viewer_id) ? 'own' : 'react'),
-                with_want: true,
-                inline: false,
-                puzzle_id: row.puzzleId,
-                return_url: app.request.attributes.get('_route') in ['hub_feed_page', 'hub_feed_new_items'] ? path('hub') : app.request.requestUri,
-            }) }}
-        {%- endif -%}
-    </footer>
+    {#- A guest's sign-in returns to Home, never to a feed fragment; the phase-4 comments entry is the footer's
+        _comments_entry.html.twig -#}
+    {% if post_footer %}
+        {{ include('result_social/_post_footer.html.twig', {
+            time_id: row.timeId,
+            counts: rx,
+            mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
+            inline: false,
+            label: rx_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': rx_names|join(', ')}) : null,
+            return_url: app.request.attributes.get('_route') in ['hub_feed_page', 'hub_feed_new_items'] ? path('hub') : app.request.requestUri,
+            comments_url: path('puzzle_result_detail', {timeId: row.timeId}),
+            share: true,
+            story: viewer_id is not null and row.actorId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld and not rx.secret,
+            puzzle_name: row.puzzleName,
+            edit_url: rx_own ? path('edit_time', {timeId: row.timeId, context: 'puzzle-detail'}) : null,
+            edit_narrow: false,
+            stamp: include('home_feed/_stamp.html.twig', {at: row.occurredAt}),
+        }) }}
+    {% endif %}
 </article>

@@ -4,11 +4,12 @@
     In the apps one tap: story_share_controller.js hands the signed image URL to the `share` bridge (iOS share sheet with
     Instagram Stories, Android Sharesheet). On the web: the share page in the site modal (Safari counts a Web Share call
     as the user's only when the file is fetched before the tap).
-    Inputs: time_id, puzzle_name, variant: 'menu' (a ⋯ item) | 'button' (result detail) | 'link' (recap)
+    Inputs: time_id, puzzle_name, variant: 'menu' (a menu item - a post footer's share menu) | 'button' | 'link' (recap),
+    item_label (optional): the item's words instead of the variant's
 #}
 {% set tid = time_id|lower %}
 {% set icon = is_ios() ? 'bi-box-arrow-up' : 'bi-share' %}
-{% set label = variant in ['link', 'menu'] ? 'share_card.share_story'|trans : 'share_card.share'|trans %}
+{% set label = item_label is defined and item_label is not null ? item_label : (variant in ['link', 'menu'] ? 'share_card.share_story'|trans : 'share_card.share'|trans) %}
 {% set classes = variant == 'menu' ? 'dropdown-item hf-menu-item' : (variant == 'button' ? 'btn btn-outline-primary btn-sm rx-share-button' : 'btn btn-link rx-share-link') %}
 {% if is_native_app() and native_bridge_component('share') %}
     <button type="button" class="{{ classes }}" data-controller="story-share"

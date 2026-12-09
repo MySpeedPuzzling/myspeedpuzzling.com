@@ -245,9 +245,9 @@ final readonly class PushComposer
 
         return new PushMessage(
             category: $category,
-            // Reactions: titled by content (applause, else want it); "faster": the puzzle's name - neutral, never race-first
+            // Reactions: "Applause"; "faster": the puzzle's name - neutral, never race-first
             title: match ($type) {
-                NotificationType::ResultReactions => $this->trans($n->reactionApplause > 0 ? 'native_app.push.title.reactions' : 'native_app.push.title.want'),
+                NotificationType::ResultReactions => $this->trans('native_app.push.title.reactions'),
                 NotificationType::FasterThanYou => $n->puzzleName ?? $this->trans('native_app.push.title.faster'),
                 default => $this->trans('native_app.push.title.' . $category->value),
             },
@@ -264,16 +264,12 @@ final readonly class PushComposer
 
     /**
      * The bell row's words (notifications/_rows.html.twig), plain: "Anna and 3 others applauded your finish of London
-     * Postcard" - the applause only, the wants are not mentioned (Jan 2026-12-09). The named applauder comes from the
+     * Postcard". The named applauder comes from the
      * read model, which in the worker reveals nobody: never a private player, never one blocked either way.
      */
     private function reactionsText(PlayerNotification $n): string
     {
         $puzzle = $n->puzzleName ?? '';
-
-        if ($n->reactionApplause === 0) {
-            return $this->trans('notifications.reactions.want_only', ['%count%' => $n->reactionWant, '%puzzle%' => $puzzle]);
-        }
 
         $named = $n->reactionNamedPlayerDisplayName();
 

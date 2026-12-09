@@ -1730,7 +1730,7 @@ edit_profile:
         older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
     in_app_notifications: "In MySpeedPuzzling"
     notify_reactions: "Reactions to my results"
-    notify_reactions_help: "Applause and \"want it\" on your results"
+    notify_reactions_help: "Applause on your results"
     notify_faster: "Someone was faster than me"
     notify_faster_feed_help: "Also hides the card on Home"
 
@@ -2233,7 +2233,6 @@ notifications:
         applause_named_alone: "%name% applauded your finish of %puzzle%"
         applause_named: "%name% and 1 other applauded your finish of %puzzle%|%name% and %count% others applauded your finish of %puzzle%"
         applause_anonymous: "1 puzzler applauded your finish of %puzzle%|%count% puzzlers applauded your finish of %puzzle%"
-        want_only: "1 puzzler wants %puzzle% after your finish|%count% puzzlers want %puzzle% after your finish"
     faster:
         text: "%name% was faster than you on %puzzle%"
         vs_yours: "vs your %yours%"
@@ -17832,7 +17831,6 @@ native_app:
             catalogue: "Puzzle catalogue"
             followed: "Puzzlers you follow"
             reactions: "Applause"
-            want: "Want it"
             faster: "Someone was faster than you"
         categories:
             messages:
@@ -17855,7 +17853,7 @@ native_app:
                 help: "Every result a puzzler you follow adds - this can be a lot"
             reactions:
                 label: "Reactions"
-                help: "Applause and \"want it\" on your results"
+                help: "Applause on your results"
             faster:
                 label: "Someone was faster than you"
                 help: "A puzzler finished a puzzle you solved faster than your best"
@@ -19701,26 +19699,27 @@ home_feed:
         delta_seconds: "%count% s"
 reactions:
     applaud: "Applaud"
-    want: "Want it"
-    want_help: "Want it - adds the puzzle to your wishlist"
+    applaud_finish: "Applaud %name%'s finish"
+    comments: "Comments"
     count_applause: "1 applause|%count% applause"
-    count_want: "1 wants this puzzle|%count% want this puzzle"
     who_label: "See who applauded (%count%)"
     who_title: "Applause"
+    who_count: "1 puzzler|%count% puzzlers"
+    who_you: "You"
+    who_followed: "You follow them"
+    who_see_all: "See all %count%"
     who_more: "Show more"
     who_empty: "Nobody to show here."
     private_more: "and 1 private puzzler|and %count% private puzzlers"
-    added_wishlist: "Added to your wishlist"
-    removed_wishlist: "Removed from your wishlist"
-    undo: "Undo"
     failed: "That didn't work - try again"
     too_many: "Too many taps - try again in a minute"
     sign_in: "Sign in to applaud"
-    sign_in_want: "Sign in to add it to your wishlist"
 share_card:
     title: "Share your result"
     share: "Share"
     share_story: "Share to story"
+    story_image: "Story image"
+    share_link: "Share link"
     save: "Save image"
     copy_link: "Copy link"
     copied: "Link copied"

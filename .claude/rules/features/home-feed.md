@@ -222,8 +222,9 @@ Design of record `docs/features/home-feed/phase-4-comments.md` (rules, Decisions
   nobody (D-shadow). Counts = what the viewer is shown. A private author not revealed is "Hidden Puzzler" with no id,
   code, name, avatar or link in the DOM; report / block by comment id.
 - **Surfaces**: the result detail's thread after the attempt list (`result_comments/_thread.html.twig`, guests get the
-  count + sign-in line), the feed card's 💬 + count in the footer only once a comment is shown (`_feed_entry.html.twig`,
-  its own SCSS block - the reactions redesign may move it), "Your comments" (`/my-comments`, linked from Features
+  count + sign-in line), the 💬 + count in the post footer (phase 3's hook `result_social/_comments_entry.html.twig`:
+  the feed post opens the detail at `?focus=comments`, the opened attempt jumps to `#comments-<time>`, another attempt
+  opens its detail; no bubble for a viewer who hid comments; flag off = phase 3's bubble), "Your comments" (`/my-comments`, linked from Features
   options when the player wrote one). Every POST answers a stream that morphs the whole thread and every
   `.rc-entry-n-<time>` count on the page; without the stream header a 303.
 - **Bell**: `ResultComments` (owners) and `ResultCommentReplies` (sub-thread participants minus the owners who got the

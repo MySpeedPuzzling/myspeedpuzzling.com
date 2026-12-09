@@ -1,58 +1,9 @@
 // Comments on results (docs/features/home-feed/phase-4-comments.md "Per surface"). Jan's rules: the primary colour only,
 // standard components, compact; muted text $gray-700 (≥ 4.5:1 on white), colour on icons only; hit areas ≥ 44 pt / 48 dp
-// by padding and negative margins, never by visible height. The feed entry is its own block below - the reactions
-// redesign may move it without touching the thread.
+// by padding and negative margins, never by visible height. The entry (💬 + count) is the post footer's
+// (_result-social.scss .post-comments, result_social/_comments_entry.html.twig).
 
 $rc-target: 44px;
-
-// The feed card's 💬 + count - in the footer line beside 👏 (D-feed-entry)
-.hf-card-foot.has-comments {
-    grid-column: 2;
-    justify-content: flex-start;
-    margin: .25rem 0 -.125rem;
-}
-
-.rc-entry {
-    position: relative;
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: .25rem;
-    min-width: $rc-target;
-    height: $rc-target;
-    margin: -11px 0;
-    padding: 0 .375rem;
-    color: $gray-700;
-    font-size: .8125rem;
-    line-height: 1;
-    text-decoration: none;
-    border-radius: 999px;
-    -webkit-tap-highlight-color: transparent;
-
-    &:hover {
-        color: $primary;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $primary;
-        outline-offset: -6px;
-    }
-
-    .bi {
-        font-size: 1rem;
-    }
-}
-
-.has-reactions.has-comments .rc-entry {
-    margin-left: .25rem;
-}
-
-.rc-entry-n {
-    min-width: 3ch;
-    font-variant-numeric: tabular-nums;
-    text-align: left;
-}
 
 // The thread on the result detail
 .rc-thread {

@@ -600,6 +600,8 @@ final class HomeFeedCanaryTest extends WebTestCase
     public function testTheCommentEntryCarriesNoPlayerIdAndCountsWhatTheViewerIsShown(): void
     {
         $this->overrideFeatureFlagEnv('FEED_COMMENTS', true);
+        // The entry is the post footer's (phase 3's "The post's footer"), which shows while reactions are visible
+        $this->overrideFeatureFlagEnv('FEED_REACTIONS', true);
         $browser = self::createClient();
         $container = self::getContainer();
         $database = $container->get(Connection::class);

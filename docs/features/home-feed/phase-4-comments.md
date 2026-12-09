@@ -1056,6 +1056,15 @@ profile and the push page; Report (`result_comment`) and "Block this player" by 
 Remove; "Your comments" (`/my-comments`, linked from Features options once the player wrote one); the data download's
 `comments` section; translations in all six locales; the gate, end-to-end, opt-out, budget and canary tests.
 
+**Rebased on the reactions redesign (main `6cf13d007`, "The post's footer"):** the feed's 💬 entry is no longer a
+partial of its own - it fills phase 3's hook `result_social/_comments_entry.html.twig` inside the post footer: the
+bubble + the count of what the viewer is shown (hidden at 0, reserved slot), on every finish post while comments are
+shown (Jan's footer shows the bubble always - it replaces D-feed-entry's "only once a comment exists"); on the result
+detail the opened attempt's bubble jumps to the thread, another attempt's opens its detail. The footer shows while
+`FEED_REACTIONS` is visible (phase 3's rule), so the feed entry needs both flags; with `FEED_COMMENTS` off the bubble is
+phase 3's (no count). The applause in the footer asks `reactions_shown()`; the viewer opted out of applause keeps the
+footer (Share, edit, the stamp) without the applause control.
+
 **Deviations (smaller v1, each reversible):**
 - **No "Caption" relabel (D-caption) and no `private_profile_help` change.** The add / edit result forms label the
   owner's own text "Additional info" (`forms.comment`), not "Comment", so the two never share a word in the forms; the

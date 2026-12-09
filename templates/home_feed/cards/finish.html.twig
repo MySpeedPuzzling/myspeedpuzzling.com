@@ -14,6 +14,15 @@
     share and edit on the left, the one timestamp on the right - so the name line is the people and ⋯ only. While
     reactions are hidden from the viewer the card stays as it was: the time-ago in the name line, no footer -#}
 {% set post_footer = rx is not null %}
+{#- Applause only while it is shown to this viewer (flag + not opted out, phase-4-comments.md); an owner opted out = the
+    count as text, never a new tap (D-optout-reach). The footer itself stays for Share and the stamp -#}
+{% set rx_row = rx is not null and reactions_shown() ? rx : null %}
+{#- Comments (FEED_COMMENTS): the count of what the viewer is shown, one summaries statement a page; a viewer who hid
+    comments gets no bubble; with the flag off the bubble is phase 3's (no count) -#}
+{% set rc = row.timeId is not null ? (rc_summaries|default({}))[row.timeId|lower]|default(null) : null %}
+{% set rc_url = comments_visible()
+    ? (comments_shown() and rc is not null and rc.threadShown ? path('puzzle_result_detail', {timeId: row.timeId, focus: 'comments'}) : null)
+    : path('puzzle_result_detail', {timeId: row.timeId}) %}
 {% set rx_own = viewer_id is not null and row.involves(viewer_id) %}
 {% set rx_names = row.members is not empty
     ? row.members|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))
@@ -125,12 +134,13 @@
     {% if post_footer %}
         {{ include('result_social/_post_footer.html.twig', {
             time_id: row.timeId,
-            counts: rx,
-            mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
+            counts: rx_row,
+            mode: viewer_id is null ? 'guest' : (rx_own or (rx_row is not null and not rx_row.ownersAccept) ? 'own' : 'react'),
             inline: false,
             label: rx_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': rx_names|join(', ')}) : null,
             return_url: app.request.attributes.get('_route') in ['hub_feed_page', 'hub_feed_new_items'] ? path('hub') : app.request.requestUri,
-            comments_url: path('puzzle_result_detail', {timeId: row.timeId}),
+            comments_url: rc_url,
+            comments_count: rc is not null ? rc.count : null,
             share: true,
             story: viewer_id is not null and row.actorId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld and not rx.secret,
             puzzle_name: row.puzzleName,

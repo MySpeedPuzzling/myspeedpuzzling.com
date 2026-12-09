@@ -151,13 +151,21 @@
                         ? (result.players ?? [])|filter(m => m.playerId is not null and not m.isPrivate)|map(m => player_display_name(m.playerName, m.playerCode))
                         : (result.player.isPrivate ? [] : [player_display_name(result.player.playerName, result.player.playerCode)]) %}
                     {% set attempt_stamp %}<span class="post-stamp"><time datetime="{{ result_date_machine(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision) }}" title="{{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision, 'medium') }}">{{ result_date(attempt.finishedAt ?? attempt.trackedAt, attempt.finishedAt is null ? null : attempt.datePrecision, 'compact') }}</time><span class="pr-attempt-number" title="{{ 'puzzle_result.attempt_number'|trans({'%number%': attempts_count - loop.index0}) }}">#{{ attempts_count - loop.index0 }}</span></span>{% endset %}
+                    {#- Comments (FEED_COMMENTS, phase-4-comments.md): the opened attempt's bubble jumps to its thread below the
+                        attempts, another attempt's opens its own detail - only once it has comments the viewer is shown -#}
+                    {% set rc_attempt = (comment_summaries|default({}))[attempt.timeId|lower]|default(null) %}
+                    {% set rc_url = rc_attempt is null or not rc_attempt.threadShown ? null
+                        : (is_focus ? '#comments-' ~ attempt.timeId|lower : (rc_attempt.count > 0 ? path('puzzle_result_detail', {timeId: attempt.timeId, focus: 'comments'}) : null)) %}
+                    {#- Applause only while shown to the viewer; an owner opted out = the count as text (D-optout-reach) -#}
+                    {% set rx_shown = rx_reactable and reactions_shown() %}
                     {{ include('result_social/_post_footer.html.twig', {
                         time_id: attempt.timeId,
-                        counts: rx_reactable ? rx : null,
-                        mode: viewer_id is null ? 'guest' : (rx_own ? 'own' : 'react'),
+                        counts: rx_shown ? rx : null,
+                        mode: viewer_id is null ? 'guest' : (rx_own or (rx_shown and not rx.ownersAccept) ? 'own' : 'react'),
                         inline: true,
                         label: attempt_names is not empty ? 'reactions.applaud_finish'|trans({'%name%': attempt_names|join(', ')}) : null,
-                        comments_url: null,
+                        comments_url: rc_url,
+                        comments_count: rc_attempt is not null ? rc_attempt.count : null,
                         share: is_focus and rx_reactable,
                         story: is_focus and rx_reactable and viewer_id is not null and attempt.trackedByPlayerId == viewer_id and not logged_user.profile.isPrivateProfile and not rx.imageHeld,
                         puzzle_name: result.puzzleName,
@@ -166,12 +174,13 @@
                         edit_narrow: true,
                         stamp: attempt_stamp,
                     }) }}
-                    {% if rx_reactable %}<turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>{% endif %}
+                    {% if rx_shown %}<turbo-frame id="rx-who-{{ attempt.timeId|lower }}"></turbo-frame>{% endif %}
                 {% endif %}
 
-                {#- Another attempt's comments: "💬 N" as a link to its own result detail - never two threads on one page -#}
+                {#- Without the footer (reactions hidden): another attempt's comments as "💬 N", a link to its own result detail -
+                    never two threads on one page -#}
                 {% set rc_attempt = (comment_summaries|default({}))[attempt.timeId|lower]|default(null) %}
-                {% if not is_focus and rc_attempt is not null and rc_attempt.threadShown and rc_attempt.count > 0 %}
+                {% if not bar_layout and not is_focus and rc_attempt is not null and rc_attempt.threadShown and rc_attempt.count > 0 %}
                     <a class="pr-attempt-comments" href="{{ path('puzzle_result_detail', {timeId: attempt.timeId, focus: 'comments'}) }}" rel="nofollow"{% if result_in_modal|default(false) %} data-turbo-frame="modal-frame"{% endif %}
                        aria-label="{{ 'result_comments.entry_label'|trans({'%count%': rc_attempt.count}) }}"><i class="bi bi-chat" aria-hidden="true"></i><span class="rc-entry-n-{{ attempt.timeId|lower }}">{{ rc_attempt.count|format_number }}</span></a>
                 {% endif %}

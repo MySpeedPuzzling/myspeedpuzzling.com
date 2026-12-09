@@ -132,7 +132,8 @@ object StuckScreen {
         }
 
         fun armed() {
-            if (Sentry.isEnabled()) Log.d(TAG, "armed: ${name()}")
+            // A screen's view is created again after a pushed screen is popped: settled already, nothing to watch
+            if (!watch.settled && Sentry.isEnabled()) Log.d(TAG, "armed: ${name()}")
         }
 
         fun resume() {

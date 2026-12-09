@@ -1,26 +1,22 @@
-{# "Anna was faster than you on London Postcard · 38:41 vs your 41:12" (D2: overtakes only, neutral words - never
-   "defeated"). Dismiss → the inline "Stop showing these?" (D-beat). #}
+{# "Anna was faster than you on London Postcard · 38:41 vs your 41:12 · 2:31 faster" (D2: overtakes only, neutral
+   words - never "defeated"), compact like a finish: both times in normal weight, the difference the one stronger bit.
+   Its actions sit in ⋯ like every card's (Jan 2026-12-09): "Hide this card" (then "Stop showing these?" inline, D-beat)
+   and "Stop showing these". #}
 {% set beat = card.beat %}
-{% set name = player_display_name(beat.player.playerName, beat.player.playerCode) %}
-<article class="hf-card hf-card-beat" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ beat.occurredAt|date('U') }}">
+<article class="hf-card hf-row-card hf-card-beat" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ beat.occurredAt|date('U') }}">
+    <a class="hf-row-thumb hf-above" href="{{ path('puzzle_detail', {puzzleId: beat.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+        {{- lazy_puzzle_image(beat.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, null) -}}
+    </a>
     <header class="hf-card-head">
-        <div class="hf-people">{{ include('home_feed/_person.html.twig', {member: beat.player}) }}</div>
-        {{ include('home_feed/_when.html.twig', {at: beat.occurredAt}) }}
-    </header>
-    <div class="hf-card-body">
-        <a class="hf-puzzle-image hf-above" href="{{ path('puzzle_detail', {puzzleId: beat.puzzleId}) }}" tabindex="-1" aria-hidden="true">{{ include('_puzzle_row_image.html.twig', {image: beat.puzzleImage, alt: '', position: 10, ratio: null}) }}</a>
-        <div class="hf-puzzle">
-            <p class="hf-puzzle-name mb-1" id="{{ card.domId }}-head">{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}</p>
-            <span class="hf-puzzle-meta tabular-nums">{{ 'home_feed.card.beat_your_time_meta'|trans({'%time%': beat.seconds|puzzlingTime, '%yours%': beat.viewerSeconds|puzzlingTime}) }}</span>
+        <div class="hf-people">{{ include('home_feed/_person.html.twig', {member: beat.player, size: 'sm'}) }}</div>
+        <div class="hf-head-end">
+            {{ include('home_feed/_when.html.twig', {at: beat.occurredAt}) }}
+            {{ include('home_feed/_menu.html.twig', {card: card, row: null, step: null, hide_name: null, open_url: path('puzzle_detail', {puzzleId: beat.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans, beat_event: beat.feedEventId}) }}
         </div>
-    </div>
+    </header>
+    <p class="hf-beat-line" id="{{ card.domId }}-head">{{ 'home_feed.card.beat_your_time'|trans({'%puzzle%': beat.puzzleName}) }}</p>
+    <p class="hf-puzzle-meta tabular-nums">
+        {{- 'home_feed.card.beat_your_time_meta'|trans({'%time%': beat.seconds|puzzlingTime, '%yours%': beat.viewerSeconds|puzzlingTime}) }} · <span class="hf-beat-delta">{{ 'home_feed.card.beat_your_time_by'|trans({'%delta%': home_feed_delta(beat.viewerSeconds - beat.seconds)}) }}</span>
+    </p>
     <a class="stretched-link hf-card-link" href="{{ path('puzzle_result_detail', {timeId: beat.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" aria-label="{{ 'home_feed.card.open_result'|trans({'%puzzle%': beat.puzzleName}) }}"></a>
-    <footer class="feed-card-footer hf-card-foot">
-        <form method="post" action="{{ path('hub_feed_dismiss_beaten') }}" class="hf-above" data-action="submit->home-feed#cardAction">
-            <input type="hidden" name="_token" value="{{ csrf_token('home_feed') }}">
-            <input type="hidden" name="card" value="{{ card.domId }}">
-            <input type="hidden" name="event" value="{{ beat.feedEventId }}">
-            <button type="submit" class="btn btn-sm btn-link hf-dismiss">{{ 'home_feed.beaten.dismiss'|trans }}</button>
-        </form>
-    </footer>
 </article>

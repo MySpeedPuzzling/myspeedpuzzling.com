@@ -1,23 +1,28 @@
 {#
-    A finish (docs/features/home-feed/phase-2-feed.md "The cards"): photo first when the result shows photos to this
-    viewer (a swipeable strip on phones, a grid on desktop), the time or "Relax · no time", the puzzle, the fact line, the
-    result's comment as a 2-line caption (D13), the event chip, "Finished Tuesday" (D3). One stretched link to the result
-    detail; the names, the puzzle, ⋯ and the strip sit above it. The footer is ready for reactions (Phase 3).
+    A finish (docs/features/home-feed/phase-2-feed.md "The cards"), compact like the old Recent activity row (Jan
+    2026-12-09: "users loved it because they immediately saw what is fresh"): the puzzle's 64 px picture on the left; on
+    the right the name line (who, why, when, ⋯), the puzzle with the time right-aligned, the pieces and brand, the pills
+    and facts. Big photos only when the result shows photos to this viewer (a swipeable strip on phones, a grid on
+    desktop), under the row. Then the comment as a 2-line caption (D13), the event tag, "Finished Tuesday" (D3). One
+    stretched link to the result detail; the names, the puzzle, ⋯ and the strip sit above it.
 #}
 {% set viewer_id = logged_user.profile ? logged_user.profile.playerId : null %}
 {% set actor_name = row.actor is not null and not row.actor.isPrivate ? player_display_name(row.actor.playerName, row.actor.playerCode) : null %}
 {% set record_type = row.facts.recordType %}
 {% set milestone = row.facts.milestone or row.facts.firstOfPieces is not null %}
 {% set step = card.reason in ['own', 'followed'] ? null : (milestone ? 'milestones' : (record_type ? 'records' : 'finishes_from')) %}
-<article class="hf-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ milestone ? ' is-milestone' }}"
+<article class="hf-card hf-row-card hf-card-finish{{ row.hasPhoto ? ' has-photo' }}{{ card.reason == 'own' ? ' is-own' }}{{ milestone ? ' is-milestone' }}"
          id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ row.occurredAt|date('U') }}">
+    <a class="hf-row-thumb hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+        {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 10, 64, 'rounded-2', 64, row.puzzleImageRatio) -}}
+    </a>
     <header class="hf-card-head" id="{{ card.domId }}-head">
         <div class="hf-people">
             {% if row.members is not empty %}
                 {% for member in row.members|slice(0, 3) %}{{ include('home_feed/_person.html.twig', {member: member, size: 'sm'}) }}{% endfor %}
                 {% if row.members|length > 3 %}<span class="hf-more-people">+{{ row.members|length - 3 }}</span>{% endif %}
             {% elseif row.actor is not null %}
-                {{ include('home_feed/_person.html.twig', {member: row.actor}) }}
+                {{ include('home_feed/_person.html.twig', {member: row.actor, size: 'sm'}) }}
             {% endif %}
             {# Why the card is here: the list puts own and followed cards first within an hour, so it says so #}
             {% set context = [] %}
@@ -28,8 +33,10 @@
                 {% set context = context|merge(['home_feed.context.following'|trans]) %}
             {% elseif row.actor is not null and not row.actor.isPrivate and row.actor.playerCountry is not null and row.members is empty %}
                 {% set context = context|merge([row.actor.playerCountry|upper|country_name]) %}
+                {% set country_only = context|length == 1 %}
             {% endif %}
-            {% if context is not empty %}<span class="hf-context">{{ context|join(' · ') }}</span>{% endif %}
+            {# A country alone is the first thing to go on a phone (the flag already says it); "You", "Following" stay #}
+            {% if context is not empty %}<span class="hf-context{{ country_only|default(false) ? ' hf-context-country' }}">{{ context|join(' · ') }}</span>{% endif %}
         </div>
         <div class="hf-head-end">
             {{ include('home_feed/_when.html.twig', {at: row.occurredAt}) }}
@@ -52,6 +59,14 @@
         </p>
     {% endif %}
 
+    <div class="hf-row-line">
+        <a class="hf-puzzle-name hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}">{{ row.puzzleName }}</a>
+        <span class="hf-row-result">{{ include('home_feed/_time.html.twig', {row: row}) }}</span>
+    </div>
+    <span class="hf-puzzle-meta">{{ 'home_feed.card.pieces_brand'|trans({'%pieces%': row.piecesCount|format_number, '%brand%': row.brandName ?? ''}) }}</span>
+
+    {{ include('home_feed/_facts.html.twig', {row: row}) }}
+
     {% if row.hasPhoto %}
         <div class="hf-photos hf-above{{ row.photos|length > 1 ? ' is-strip' }}" data-action="pointerdown->home-feed#stripStart click->home-feed#stripClick">
             {% for photo in row.photos %}
@@ -59,21 +74,6 @@
             {% endfor %}
         </div>
     {% endif %}
-
-    <div class="hf-card-body">
-        <a class="hf-puzzle-image hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
-            {{ include('_puzzle_row_image.html.twig', {image: row.puzzleImage, alt: '', position: 10, ratio: row.puzzleImageRatio}) }}
-        </a>
-        <div class="hf-puzzle">
-            <a class="hf-puzzle-name hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}">{{ row.puzzleName }}</a>
-            <span class="hf-puzzle-meta">{{ 'home_feed.card.pieces_brand'|trans({'%pieces%': row.piecesCount|format_number, '%brand%': row.brandName ?? ''}) }}</span>
-        </div>
-        <div class="hf-result">
-            {{ include('home_feed/_time.html.twig', {row: row}) }}
-        </div>
-    </div>
-
-    {{ include('home_feed/_facts.html.twig', {row: row}) }}
 
     {% if row.comment is not empty %}
         <p class="hf-caption">{{ row.comment }}</p>

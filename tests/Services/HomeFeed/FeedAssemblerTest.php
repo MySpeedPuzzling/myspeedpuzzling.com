@@ -118,6 +118,27 @@ final class FeedAssemblerTest extends TestCase
         self::assertFalse($later['settled']);
     }
 
+    public function testOnePuzzleFinishedSeveralTimesIsOneRowWithItsTimesBestFirst(): void
+    {
+        $card = new FeedCard(type: FeedCard::BUSY, domId: 'feed-busy', at: new DateTimeImmutable('2026-10-14 11:00:00'), rows: [
+            self::row(50, 'sharon', 'italy', seconds: 437),
+            self::row(40, 'sharon', 'other', seconds: 900),
+            self::row(30, 'sharon', 'italy', seconds: 396),
+            self::row(20, 'sharon', 'italy', seconds: null),
+            self::row(10, 'sharon', 'italy', seconds: 614),
+        ]);
+
+        $puzzles = $card->puzzles();
+
+        self::assertCount(2, $puzzles);
+        self::assertSame('italy', $puzzles[0]['row']->puzzleId);
+        // The best first, a relax finish (no time) last
+        self::assertSame([396, 437, 614, null], array_map(static fn (FeedRow $row): null|int => $row->seconds, $puzzles[0]['rows']));
+        self::assertSame('other', $puzzles[1]['row']->puzzleId);
+        // One player's four finishes of one puzzle are one person, never "4 puzzlers"
+        self::assertSame(1, $card->peopleCount());
+    }
+
     public function testAGroupsRowsArePerPlayerInTheOrderOfTheirLatestFinish(): void
     {
         $private = new FeedRow(

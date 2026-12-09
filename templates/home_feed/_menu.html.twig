@@ -2,7 +2,8 @@
     The card's ⋯ (D7, D8, D-design 13): a bottom sheet on phones and in the apps (home_feed_controller.js copies this
     menu into #hf-card-menu), the card's own dropdown on desktop. Items per card kind; "Show fewer like this" moves one
     visible Customize setting one step. Forms post the card's feed_event id - never a player id.
-    Inputs: card, step (null|string: what "Show fewer" changes), hide_name (null|string), open_url, open_label
+    Inputs: card, step (null|string: what "Show fewer" changes), hide_name (null|string), open_url, open_label,
+    beat_event (optional: a "faster than you" card's feed_event id - "Hide this card" and "Stop showing these")
 #}
 {% set token = csrf_token('home_feed') %}
 <div class="dropdown hf-menu">
@@ -27,10 +28,24 @@
                 <button type="submit" class="dropdown-item hf-menu-item"><i class="bi bi-person-dash" aria-hidden="true"></i> {{ 'home_feed.menu.hide_player'|trans({'%name%': hide_name}) }}</button>
             </form>
         {% endif %}
+        {% if logged_user.profile is not null and beat_event is defined %}
+            {# "Hide this card" turns the card into "Stop showing these?" (D-beat); the second item switches them off at once #}
+            <form method="post" action="{{ path('hub_feed_dismiss_beaten') }}" data-action="submit->home-feed#cardAction">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="card" value="{{ card.domId }}">
+                <input type="hidden" name="event" value="{{ beat_event }}">
+                <button type="submit" class="dropdown-item hf-menu-item"><i class="bi bi-x-circle" aria-hidden="true"></i> {{ 'home_feed.menu.hide_card'|trans }}</button>
+            </form>
+            <form method="post" action="{{ path('hub_feed_stop_beaten') }}" data-action="submit->home-feed#cardAction">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="card" value="{{ card.domId }}">
+                <button type="submit" class="dropdown-item hf-menu-item"><i class="bi bi-eye-slash" aria-hidden="true"></i> {{ 'home_feed.menu.stop_beaten'|trans }}</button>
+            </form>
+        {% endif %}
         {% if open_url is not null %}
             <a class="dropdown-item hf-menu-item" href="{{ open_url }}"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {{ open_label }}</a>
         {% endif %}
-        {% if logged_user.profile is not null and step is null and hide_name is null and open_url is null %}
+        {% if logged_user.profile is not null and step is null and hide_name is null and open_url is null and beat_event is not defined %}
             <span class="dropdown-item-text small text-muted">{{ 'home_feed.menu.nothing'|trans }}</span>
         {% endif %}
     </div>

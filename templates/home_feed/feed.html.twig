@@ -137,12 +137,23 @@
         {% if web %}
             {% set today = home_feed_rail_today() %}
             <aside class="hf-rail hf-rail-right" aria-label="{{ 'home_feed.rail.today'|trans }}">
-                <section class="hf-rail-card">
+                {# Today's numbers as stat tiles (Jan: "boring - make it more interesting"): two big numbers, the pieces under
+                   them - all from the one cached pulse statement (HomeFeedRail), no other query. A bullet never ends a line #}
+                <section class="hf-rail-card hf-today">
                     <h2 class="hf-rail-title">{{ 'home_feed.rail.today'|trans }}</h2>
-                    <p class="hf-rail-numbers mb-2">
-                        <span class="text-nowrap">{{ 'home_feed.rail.today_puzzles'|trans({'%count%': today.solved, '%n%': today.solved|format_number}) }}</span>
-                        · <span class="text-nowrap">{{ 'home_feed.rail.today_puzzlers'|trans({'%count%': today.puzzlers, '%n%': today.puzzlers|format_number}) }}</span>
-                    </p>
+                    <div class="hf-today-tiles">
+                        <p class="hf-today-tile">
+                            <span class="hf-today-number">{{ today.solved|format_number }}</span>
+                            <span class="hf-today-label">{{ 'home_feed.rail.tile_puzzles'|trans({'%count%': today.solved}) }}</span>
+                        </p>
+                        <p class="hf-today-tile">
+                            <span class="hf-today-number">{{ today.puzzlers|format_number }}</span>
+                            <span class="hf-today-label">{{ 'home_feed.rail.tile_puzzlers'|trans({'%count%': today.puzzlers}) }}</span>
+                        </p>
+                    </div>
+                    {% if today.pieces > 0 %}
+                        <p class="hf-today-pieces">{{ include('_puzzle_icon.html.twig', {class: 'bi'}) }} {{ 'home_feed.rail.tile_pieces'|trans({'%count%': today.pieces, '%n%': today.pieces|format_number}) }}</p>
+                    {% endif %}
                     <a class="hf-link-more" href="{{ path('players') }}">{{ 'home_feed.rail.community'|trans }} <span aria-hidden="true">→</span></a>
                 </section>
                 {# "This weekend" and "Trending puzzles" are not built yet (docs/TODO.md "Home feed") #}

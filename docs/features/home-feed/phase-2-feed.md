@@ -154,7 +154,8 @@ The apps keep the phone layout at every width, tablets included: no left list an
 - **Card ⋯ menu**: a bottom action sheet (offcanvas-bottom, the `PuzzleSearch.html.twig:96` precedent), never a
   dropdown under the floating tab bar [HIG: action sheets for a card's secondary actions]. The long press (`link-menu`
   bridge, Open / Copy / Share) keeps working on the card's links.
-- **Beat your time, dismiss**: inline in the card's place, the same on every platform (D-beat).
+- **Beat your time, dismiss**: in the card's ⋯ ("Hide this card", "Stop showing these cards"), then inline in the
+  card's place, the same on every platform (D-beat, 2026-12-09).
 - **Pull to refresh**: the shell's own. It reloads Home at the top, on All [Instagram: refresh = a fresh start].
 - **"↑ N new"**: a capsule floating 8 pt under the sticky chips, centred, over the list without pushing it.
   - A tap loads the new cards on top and scrolls to the top of the list.
@@ -177,7 +178,7 @@ The apps keep the phone layout at every width, tablets included: no left list an
   - The ⋯ sheet and the Customize sheet register the same way (Back closes them first).
 - **Customize feed**: the same `hub_feed_settings` modal route, saving each switch on change. The shell shows it as its
   modal screen (D12).
-- **Beat your time, dismiss**: inline (D-beat).
+- **Beat your time, dismiss**: in ⋯, then inline (D-beat).
 - **Swipe to refresh**: the shell's own (Home at the top, All).
 - **"↑ N new"**: a tonal M3 pill under the sticky chips, the same behaviour as iOS, including the re-tap.
 - **Press states**: tappable cards get the M3 state layer (`_native-app.scss` press colour on the card's stretched
@@ -398,7 +399,7 @@ player can always see and undo it. A toast says what changed ("You'll now see fi
 | Listing under Market | Hide %name% from my feed · Open the listing | - (the chip asked for listings) |
 | Round results, events this weekend | Show fewer like this · Open the event | **Events and results** off |
 | New puzzles, Day in numbers | Show fewer like this | its switch off |
-| Beat your time | Stop showing these · Open the puzzle | (its own flow, D-beat) |
+| Beat your time | Hide this card · Stop showing these cards · Open the puzzle | (its own flow, D-beat) |
 
 Rare moments (weight 3) obey their own kind switch (Records, Milestones) and never "Finishes from". A puzzle record from
 anyone still shows to a "Following" reader unless Records is off. That is the "best of everyone" the README promises.
@@ -1088,7 +1089,8 @@ are review items.
 - **D-since-links.** Each part of the "Since" line links to its chip. *Why:* cheap, and it answers "show me those".
 - **D-customize-entry.** Customize is reachable from ⚙, the desktop left list, and Me → Settings (one gated row on the
   You page, added on the rebase onto #688). *Why:* the proposal says so, and settings are where people look.
-- **D-beat (dismiss).**
+- **D-beat (dismiss).** Since 2026-12-09 the actions sit in the card's ⋯ like every card's (Jan: no card carries its own
+  button): "Hide this card" is the dismiss below, "Stop showing these cards" switches them off at once (with Undo).
   - Dismiss always removes the card (`dismissed_beaten`).
   - Its place then asks inline: "Stop showing these? [Stop showing] [Keep]". Keep = only this one. Stop showing = the
     Customize switch off, with Undo.
@@ -1326,6 +1328,28 @@ log (the production `EXPLAIN` at 32.7k rows is in "Follow-ups 2026-12-09"), the 
   the chips bar keeps its full-bleed edges). Needs a check on a real iPhone.
 - **"Nothing new since your last visit"** is a status box now (success tint, 1.25 rem check, body text, "Last visit
   13:02" beside it on a wide feed and under it on a phone; 47 px on desktop, 61 px on a phone), the full feed width.
+
+**Follow-ups 2026-12-09, round 3 ("it should be compact").** Jan: the old Recent activity list was loved because the
+fresh data showed at once; the feed had "too much whitespace everywhere".
+- **One rhythm:** 8 px between cards, 12 px inside, 2-6 px between a card's lines; markers and the earlier-day header
+  half as tall; the web's list ends like other pages (the 5 rem tab-bar room only in the apps: the page end is now the
+  Community page's 81 px, it was ~170-300 px).
+- **Finish, listing and beat cards are compact rows** (`.hf-row-card`): the puzzle's 64 px picture on the left, then the
+  name line (22 px avatar, why, when, ⋯ hanging into the padding), the puzzle with the time (or price) right-aligned on
+  the same line - .9375 rem semi-bold tabular figures, never a big centred number -, the pieces/brand line, the pills and
+  facts. Big photos only when the result has them, under the row. A country alone in the name line hides on phones.
+  The narrow-phone rule that put the time on its own row is gone.
+- **Beat card:** both times in normal weight, the difference the one stronger bit ("3:20 faster"); its actions moved
+  into ⋯ (D-beat).
+- **Same puzzle several times** (`FeedCard::byPuzzle()`, one player's rows): one cover with "×4" in the strip, one row
+  with every time (best first and stronger, each linking to its result). `FeedCard::peopleIn()` counts a solo player
+  once, so one player's repeats never read "4 puzzlers".
+- **Group headers:** "🕐 12:00–13:00" and "⏱ fastest 4:39" (compact time) are separate parts that never break inside.
+- **Desktop:** the selected chip in the left column has no edge bar (tint + primary icon); "Today in the community" is
+  two stat tiles (puzzles finished, puzzlers) and the pieces placed, all from the one cached pulse statement.
+- **Cards in the first 844 px at 390 px** (a typical All feed, measured from the chips): **2-3 before, 5 after** (from
+  the page top with the header and the Puzzled card: 2 → 3; 320 px: 2 → 4). Finish card 227 → 126 px at 390, 194 →
+  137 px at 1280; beat 252 → 118; listing 276 → 141.
 
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes

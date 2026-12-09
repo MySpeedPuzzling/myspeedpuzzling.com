@@ -19180,8 +19180,11 @@ home_feed:
         results_link: "結果"
         beat_your_time: "%puzzle%であなたより速く完成しました"
         beat_your_time_meta: "%time%（あなたは%yours%）"
+        beat_your_time_by: "%delta%速い"
         beat_your_time_more: "今週ほかに%count%人があなたより速く完成しました"
     menu:
+        hide_card: "このカードを非表示"
+        stop_beaten: "このカードを今後表示しない"
         label: "その他の操作"
         show_fewer: "このような表示を減らす"
         hide_player: "%name%さんをフィードに表示しない"
@@ -19202,7 +19205,6 @@ home_feed:
         undo: "元に戻す"
         customize: "フィードを調整"
     beaten:
-        dismiss: "閉じる"
         ask: "このお知らせを表示しないようにしますか？"
         stop: "表示しない"
         keep: "残す"
@@ -19243,8 +19245,9 @@ home_feed:
         show_again: "再表示"
     rail:
         today: "今日のコミュニティ"
-        today_puzzles: "パズル%n%個"
-        today_puzzlers: "パズラー%n%人"
+        tile_puzzles: "個のパズルを完成"
+        tile_puzzlers: "人のパズラー"
+        tile_pieces: "%n%ピースを配置"
         community: "コミュニティ"
         events: "イベント"
         recent_activity: "最近のアクティビティ"

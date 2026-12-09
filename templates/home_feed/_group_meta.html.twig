@@ -1,0 +1,8 @@
+{# A group's line: "12 puzzlers · 🕐 12:00–13:00 · ⏱ fastest 4:39". The hour window and the fastest time look different on
+   purpose (Jan: "can not distinguish what is time and what is timeframe"): a clock for the window, a stopwatch and the
+   compact time for the fastest. Each part keeps together; the line wraps between parts. #}
+<span class="hf-group-meta">
+    {%- if puzzlers is not null %}<span class="hf-meta-part">{{ 'home_feed.card.puzzlers'|trans({'%count%': puzzlers}) }}</span>{% endif -%}
+    <span class="hf-meta-part"><i class="bi bi-clock" aria-hidden="true"></i> {{ include('home_feed/_hour_span.html.twig', {card: card, zone: zone}) }}</span>
+    {%- if fastest is not null %}<span class="hf-meta-part"><i class="bi bi-stopwatch" aria-hidden="true"></i> {{ 'home_feed.card.fastest'|trans({'%time%': home_feed_delta(fastest.seconds)}) }}</span>{% endif -%}
+</span>

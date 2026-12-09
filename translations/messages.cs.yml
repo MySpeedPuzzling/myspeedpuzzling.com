@@ -19214,8 +19214,11 @@ home_feed:
         results_link: "Výsledky"
         beat_your_time: "Byl/a rychlejší než ty na %puzzle%"
         beat_your_time_meta: "%time% vs. tvých %yours%"
+        beat_your_time_by: "o %delta% rychleji"
         beat_your_time_more: "{1}Tento týden byl rychlejší než ty ještě 1 člověk|[2,4]Tento týden byli rychlejší než ty ještě %count% lidé|[0,Inf[Tento týden bylo rychlejších než ty ještě %count% lidí"
     menu:
+        hide_card: "Skrýt tuto kartu"
+        stop_beaten: "Tyto karty už neukazovat"
         label: "Další akce"
         show_fewer: "Zobrazovat méně takových"
         hide_player: "Skrýt %name% z mého přehledu"
@@ -19236,7 +19239,6 @@ home_feed:
         undo: "Zpět"
         customize: "Upravit přehled"
     beaten:
-        dismiss: "Zavřít"
         ask: "Přestat tyto zprávy zobrazovat?"
         stop: "Přestat zobrazovat"
         keep: "Ponechat"
@@ -19277,8 +19279,9 @@ home_feed:
         show_again: "Znovu zobrazit"
     rail:
         today: "Dnes v komunitě"
-        today_puzzles: "{1}1 puzzle|[2,4]%n% puzzle|[0,Inf[%n% puzzle"
-        today_puzzlers: "{1}1 puzzler|[2,4]%n% puzzleři|[0,Inf[%n% puzzlerů"
+        tile_puzzles: "{1}složené puzzle|[0,Inf[složených puzzle"
+        tile_puzzlers: "{1}puzzler|[2,4]puzzleři|[0,Inf[puzzlerů"
+        tile_pieces: "{1}%n% položený dílek|[2,4]%n% položené dílky|[0,Inf[%n% položených dílků"
         community: "Komunita"
         events: "Akce"
         recent_activity: "Nedávná aktivita"

@@ -98,8 +98,8 @@ $hf-card-radius: .875rem;
 }
 
 .hf-rail-card {
-    margin-bottom: 1rem;
-    padding: 1rem;
+    margin-bottom: .5rem;
+    padding: .75rem;
     border: $card-border-width solid $card-border-color;
     border-radius: $hf-card-radius;
     background: $white;
@@ -115,10 +115,60 @@ $hf-card-radius: .875rem;
     letter-spacing: .03em;
 }
 
-.hf-rail-numbers {
-    font-size: 1.0625rem;
-    font-weight: $font-weight-semibold;
+// "Today in the community": two stat tiles (a big number, a small label), the pieces under them, then the link - the
+// card's padding the same on every side
+.hf-today {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: .75rem;
+
+    .hf-rail-title {
+        margin: 0;
+    }
+
+    .hf-link-more {
+        align-self: flex-start;
+    }
+}
+
+.hf-today-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+}
+
+.hf-today-tile {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: .5rem .625rem;
+    border-radius: .625rem;
+    background: $hf-tint;
+}
+
+.hf-today-number {
     color: $gray-900;
+    font-size: 1.5rem;
+    font-weight: $font-weight-bold;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
+.hf-today-label {
+    color: $gray-700;
+    font-size: .8125rem;
+    line-height: 1.3;
+}
+
+.hf-today-pieces {
+    margin: 0;
+    color: $gray-700;
+    font-size: .8125rem;
+
+    .bi {
+        color: $primary;
+    }
 }
 
 
@@ -136,6 +186,10 @@ $hf-card-radius: .875rem;
 
 .hf-layout-app .hf-chips-bar {
     top: 0;
+}
+
+.hf-layout-app .hf-list {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem);
 }
 
 .hf-chips {
@@ -270,10 +324,9 @@ $hf-card-radius: .875rem;
             background: $gray-100;
         }
 
-        // Selected: the primary tint, a primary bar on the leading edge and a primary icon; the text stays dark
+        // Selected: the primary tint and a primary icon; the text stays dark (no bar on the edge - Jan 2026-12-09)
         &.is-selected {
             background: $hf-tint;
-            box-shadow: inset 3px 0 0 $primary;
 
             .bi {
                 color: $primary;
@@ -429,13 +482,16 @@ $hf-card-radius: .875rem;
 
 // --- The list and the cards --------------------------------------------------------------------------------------------
 
+// One rhythm (Jan 2026-12-09, "it should be compact"): 8 px between cards, 12 px inside them, 4-6 px between a card's
+// lines - the old Recent activity list's density, as cards
 .hf-list {
     display: flex;
     flex-direction: column;
-    gap: .75rem;
-    padding-top: .5rem;
-    // The apps' floating tab bar never covers the last card, the sentinel or a toast
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem);
+    gap: .5rem;
+    padding-top: .25rem;
+    // The web ends like other pages; the apps keep room so their floating tab bar never covers the last card, the
+    // sentinel or a toast (on the web a 5 rem band made a ~300 px gap above the footer on desktop)
+    padding-bottom: .5rem;
     transition: opacity .15s;
 
     &.is-dimmed {
@@ -445,7 +501,7 @@ $hf-card-radius: .875rem;
 
 .hf-card {
     position: relative;
-    padding: .875rem 1rem;
+    padding: .75rem;
     // The site's white card: Bootstrap's card border + .shadow-sm (the Community and player cards)
     border: $card-border-width solid $card-border-color;
     border-radius: $hf-card-radius;
@@ -482,9 +538,9 @@ $hf-card-radius: .875rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: .75rem;
+    gap: .5rem;
     min-width: 0;
-    margin-bottom: .625rem;
+    margin-bottom: .125rem;
 }
 
 .hf-people {
@@ -492,6 +548,12 @@ $hf-card-radius: .875rem;
     align-items: center;
     gap: .5rem;
     min-width: 0;
+    overflow: hidden;
+
+    // A pair's second name gives way (ends in "…") before it could run into the time
+    .hf-person + .hf-person {
+        flex-shrink: 1;
+    }
 }
 
 .hf-person {
@@ -542,11 +604,78 @@ $hf-card-radius: .875rem;
     white-space: nowrap;
 }
 
-.hf-card-body {
+// The compact row card (finish, listing, beat): the puzzle's 64 px picture on the left, everything else beside it; big
+// photos, when there are any, take the full width under the row
+.hf-row-card {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    column-gap: .75rem;
+    align-items: start;
+
+    > * {
+        grid-column: 2;
+    }
+
+    > .hf-row-thumb {
+        grid-row: 1 / span 4;
+        grid-column: 1;
+        line-height: 0;
+
+        .lazy-img-wrapper {
+            border: 1px solid $border-color;
+            background: $gray-100;
+        }
+
+        img {
+            object-fit: cover;
+        }
+    }
+
+    > .hf-photos,
+    > .hf-card-link,
+    > .hf-card-foot {
+        grid-column: 1 / -1;
+    }
+}
+
+// The puzzle and, right-aligned on the same line, the time (or the price)
+.hf-row-line {
     display: flex;
-    align-items: center;
-    gap: .75rem;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem;
     min-width: 0;
+
+    .hf-puzzle-name {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+.hf-row-result {
+    flex: none;
+    text-align: right;
+}
+
+.hf-row-card .hf-puzzle-name,
+.hf-beat-line {
+    font-size: .9375rem;
+}
+
+.hf-beat-line {
+    color: $gray-900;
+}
+
+@include media-breakpoint-down(sm) {
+    .hf-context-country {
+        display: none;
+    }
+}
+
+.hf-beat-delta {
+    color: $gray-900;
+    font-weight: $font-weight-semibold;
+    white-space: nowrap;
 }
 
 .hf-puzzle-image {
@@ -576,55 +705,20 @@ $hf-card-radius: .875rem;
     font-size: .8125rem;
 }
 
-.hf-result {
-    flex: none;
-    text-align: right;
-}
-
-// Narrow phones: the time on its own row under the puzzle (the proposal's card), the puzzle text gets the full width
-@media (max-width: 399.98px) {
-    .hf-card-body {
-        flex-wrap: wrap;
-    }
-
-    .hf-card-finish .hf-result,
-    .hf-card-listing .hf-result {
-        flex-basis: 100%;
-        padding-left: calc(72px + .75rem);
-        text-align: left;
-    }
-
-    .hf-card-listing .hf-result:empty {
-        display: none;
-    }
-}
-
+// A time at reading size, right-aligned and in tabular figures - never a big centred number
 .hf-time {
-    font-size: 1.25rem;
-    font-weight: $font-weight-bold;
-    color: $gray-900;
-}
-
-.hf-price {
-    font-size: 1.0625rem;
+    font-size: .9375rem;
     font-weight: $font-weight-semibold;
+    font-variant-numeric: tabular-nums;
     color: $gray-900;
-}
-
-.hf-listing-type {
-    display: block;
-    color: $gray-600;
-    font-size: .8125rem;
     white-space: nowrap;
 }
 
-// Narrow phones: price and "For sale" on one line under the puzzle
-@media (max-width: 399.98px) {
-    .hf-card-listing .hf-result {
-        display: flex;
-        align-items: baseline;
-        gap: .5rem;
-    }
+.hf-price {
+    font-size: .9375rem;
+    font-weight: $font-weight-semibold;
+    color: $gray-900;
+    white-space: nowrap;
 }
 
 // The fact line wraps and is never cut: it is the card's point
@@ -632,7 +726,7 @@ $hf-card-radius: .875rem;
     display: flex;
     flex-wrap: wrap;
     gap: .375rem;
-    margin-top: .625rem;
+    margin-top: .375rem;
 }
 
 // The result's pills (1st try, Unboxed - _result-pills.scss) a size up, then the facts as icon + grey text
@@ -653,7 +747,7 @@ $hf-card-radius: .875rem;
 
 .hf-caption {
     display: -webkit-box;
-    margin-top: .5rem;
+    margin-top: .25rem;
     overflow: hidden;
     color: $gray-800;
     font-size: .9375rem;
@@ -665,7 +759,7 @@ $hf-card-radius: .875rem;
     display: flex;
     flex-wrap: wrap;
     gap: .375rem;
-    margin-top: .5rem;
+    margin-top: .25rem;
 }
 
 .hf-tag {
@@ -684,7 +778,7 @@ $hf-card-radius: .875rem;
 
 // "100 puzzles finished": a line of its own under the name, never stronger than the name
 .hf-milestone {
-    margin-bottom: .5rem !important;
+    margin-bottom: .125rem !important;
     color: $gray-900;
     font-size: .9375rem;
     font-weight: $font-weight-medium;
@@ -694,8 +788,8 @@ $hf-card-radius: .875rem;
 .hf-photos {
     display: flex;
     gap: .375rem;
-    margin: 0 -1rem .75rem;
-    padding: 0 1rem;
+    margin: .375rem -.75rem 0;
+    padding: 0 .75rem;
     overflow-x: auto;
     // A swipe at the strip's end stays in the strip - never pans the page
     overscroll-behavior-x: contain;
@@ -740,7 +834,8 @@ $hf-card-radius: .875rem;
     flex: none;
     align-items: center;
     gap: .125rem;
-    margin: -.625rem -.75rem -.625rem auto;
+    // The 44 px ⋯ hangs into the card's padding: it never makes the name line taller
+    margin: -.75rem -.625rem -.75rem auto;
 }
 
 // Ready for reactions (Phase 3): empty today, so it takes no room
@@ -749,7 +844,7 @@ $hf-card-radius: .875rem;
     align-items: center;
     justify-content: flex-end;
     gap: .25rem;
-    margin: .5rem -.5rem -.375rem 0;
+    margin: .125rem 0 -.25rem;
 
     &:empty {
         display: none;
@@ -812,8 +907,20 @@ $hf-card-radius: .875rem;
 }
 
 .hf-group-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .625rem;
     color: $gray-600;
     font-size: .8125rem;
+}
+
+// One part of a group's line ("🕐 12:00–13:00", "⏱ fastest 4:39") never breaks inside itself
+.hf-meta-part {
+    white-space: nowrap;
+
+    .bi {
+        margin-right: .125rem;
+    }
 }
 
 .hf-stack {
@@ -847,7 +954,7 @@ $hf-card-radius: .875rem;
 .hf-expand {
     position: relative;
     z-index: 2;
-    margin-top: .5rem;
+    margin-top: .25rem;
 
     > summary {
         list-style: none;
@@ -861,10 +968,12 @@ $hf-card-radius: .875rem;
 // "Show all", "Results →", "Community →": one link style (the Community page's "See all →" shape) - primary, semi-bold, a
 // trailing arrow (a chevron that turns when it opens in place), underlined on hover and focus, 44 pt tall
 .hf-link-more {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: .375rem;
-    min-height: 44px;
+    // 28 px drawn, 44 to tap: the hit area reaches into the card's padding, so "Show all" leaves no empty band under it
+    min-height: 28px;
     color: $primary;
     font-size: .875rem;
     font-weight: $font-weight-semibold;
@@ -883,6 +992,12 @@ $hf-card-radius: .875rem;
         outline-offset: 2px;
         border-radius: .25rem;
     }
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -8px -4px;
+    }
 }
 
 .hf-link-more-chevron {
@@ -894,9 +1009,9 @@ $hf-card-radius: .875rem;
     }
 }
 
-// The apps: 48 dp (Android's minimum, more than iOS's 44 pt)
-.hf-layout-app .hf-link-more {
-    min-height: 48px;
+// The apps: 48 dp to tap (Android's minimum, more than iOS's 44 pt)
+.hf-layout-app .hf-link-more::after {
+    inset: -10px -4px;
 }
 
 .hf-more-summary {
@@ -944,7 +1059,7 @@ $hf-card-radius: .875rem;
     align-items: center;
     gap: .625rem;
     min-height: 44px;
-    padding: .375rem 0;
+    padding: .25rem 0;
     border-top: 1px solid $gray-100;
     font-size: .875rem;
 
@@ -980,6 +1095,39 @@ $hf-card-radius: .875rem;
     flex-direction: row;
     flex-wrap: wrap;
     gap: .25rem .5rem;
+}
+
+.hf-compact-title {
+    display: flex;
+    align-items: baseline;
+    gap: .375rem;
+    min-width: 0;
+}
+
+.hf-compact-times-count {
+    flex: none;
+    color: $gray-600;
+    font-size: .8125rem;
+    font-weight: $font-weight-semibold;
+}
+
+// "6:36 · 7:02 · 7:17 · 10:14": the same puzzle's times, best first and a little stronger, each its own result
+.hf-compact-times {
+    white-space: normal;
+}
+
+.hf-compact-time-link {
+    color: $gray-700;
+    text-decoration: none;
+
+    &.is-best {
+        color: $gray-900;
+        font-weight: $font-weight-semibold;
+    }
+
+    &:hover {
+        text-decoration: underline;
+    }
 }
 
 .hf-compact-puzzle {
@@ -1074,7 +1222,21 @@ $hf-card-radius: .875rem;
 .hf-thumbs {
     display: flex;
     gap: .5rem;
-    margin-top: .5rem;
+    margin-top: .375rem;
+}
+
+// "×4": the same puzzle finished four times - one cover, the count in its corner
+.hf-thumb-times {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba($gray-900, .75);
+    color: $white;
+    font-size: .6875rem;
+    font-weight: $font-weight-semibold;
+    line-height: 1.3;
 }
 
 .hf-thumb {
@@ -1113,13 +1275,13 @@ $hf-card-radius: .875rem;
 
 // The secondary line under a name ("Finished 3 puzzles"): regular, a little smaller, muted - never as strong as the name
 .hf-group-sub {
-    margin: .25rem 0 0;
+    margin: 0;
     color: $gray-600;
     font-size: .875rem;
 }
 
 .hf-card-group > .hf-expand {
-    margin-top: .25rem;
+    margin-top: .125rem;
 }
 
 
@@ -1131,6 +1293,14 @@ $hf-card-radius: .875rem;
 
 .hf-round-label {
     color: $gray-700;
+}
+
+.hf-round-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding-left: calc(28px + .5rem);
 }
 
 .hf-event-icon {
@@ -1157,14 +1327,14 @@ $hf-card-radius: .875rem;
 // --- Markers -----------------------------------------------------------------------------------------------------------
 
 .hf-marker {
-    padding: 1rem .5rem;
+    padding: .5rem;
     text-align: center;
 }
 
 .hf-caught-up {
     .bi {
         color: $success;
-        font-size: 1.75rem;
+        font-size: 1.25rem;
     }
 }
 
@@ -1182,13 +1352,13 @@ $hf-card-radius: .875rem;
 
 .hf-day {
     text-align: left;
-    padding: 1.25rem 0 .25rem;
+    padding: .75rem 0 0;
     border-top: 1px solid $border-color;
 }
 
 .hf-day-title {
     margin: 0;
-    font-size: 1.0625rem;
+    font-size: 1rem;
     font-weight: $font-weight-bold;
     color: $gray-900;
 }

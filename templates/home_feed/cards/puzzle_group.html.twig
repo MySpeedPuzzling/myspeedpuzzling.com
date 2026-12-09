@@ -10,10 +10,7 @@
         </a>
         <div class="hf-group-text">
             <p class="hf-group-title" id="{{ card.domId }}-head">{{ 'home_feed.card.puzzle_group'|trans({'%count%': card.peopleCount, '%puzzle%': row.puzzleName}) }}</p>
-            <p class="hf-group-meta">
-                {{ include('home_feed/_hour_span.html.twig', {card: card, zone: zone}) }}
-                {% if fastest is not null %} · {{ 'home_feed.card.fastest'|trans({'%time%': fastest.seconds|puzzlingTime}) }}{% endif %}
-            </p>
+            {{ include('home_feed/_group_meta.html.twig', {card: card, zone: zone, fastest: fastest, puzzlers: null}) }}
         </div>
         <div class="hf-head-end">
             {{ include('home_feed/_menu.html.twig', {card: card, row: null, step: 'finishes_from', hide_name: null, open_url: path('puzzle_detail', {puzzleId: row.puzzleId}), open_label: 'home_feed.menu.open_puzzle'|trans}) }}

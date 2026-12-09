@@ -336,7 +336,7 @@ final class FeedAssembler
         $bestPeople = 0;
 
         foreach ($byPuzzle as $rows) {
-            $people = array_sum(array_map(static fn (FeedRow $row): int => $row->peopleCount(), $rows));
+            $people = FeedCard::peopleIn($rows);
 
             if ($people >= self::GROUP_MIN_PEOPLE && $people > $bestPeople) {
                 $best = $rows;

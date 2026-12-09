@@ -10,16 +10,17 @@
             {{ include('home_feed/_menu.html.twig', {card: card, row: row, step: 'events', hide_name: null, open_url: event_link is not null ? path(event_link.route, event_link.parameters) : null, open_label: 'home_feed.menu.open_event'|trans}) }}
         </div>
     </header>
-    <p class="hf-group-meta">
-        <span class="hf-round-label">{{ 'home_feed.card.round_results_label'|trans }}</span>
-        {%- if row.facts.resultsCount %} · {{ 'home_feed.card.results_count'|trans({'%count%': row.facts.resultsCount}) }}{% endif %}
-    </p>
-    {% if results_link is not null %}
-        <a class="stretched-link hf-card-link" href="{{ path(results_link.route, results_link.parameters) }}" aria-label="{{ 'home_feed.card.results_link'|trans }}"></a>
-    {% endif %}
-    <footer class="feed-card-footer hf-card-foot">
+    {# "Event results · 3 results" and, on the same line, "Results →" - no footer row of its own #}
+    <div class="hf-round-meta">
+        <p class="hf-group-meta">
+            <span class="hf-meta-part hf-round-label">{{ 'home_feed.card.round_results_label'|trans }}</span>
+            {%- if row.facts.resultsCount %}<span class="hf-meta-part">{{ 'home_feed.card.results_count'|trans({'%count%': row.facts.resultsCount}) }}</span>{% endif %}
+        </p>
         {% if results_link is not null %}
             <a class="hf-link-more hf-above" href="{{ path(results_link.route, results_link.parameters) }}">{{ 'home_feed.card.results_link'|trans }} <span aria-hidden="true">→</span></a>
         {% endif %}
-    </footer>
+    </div>
+    {% if results_link is not null %}
+        <a class="stretched-link hf-card-link" href="{{ path(results_link.route, results_link.parameters) }}" aria-label="{{ 'home_feed.card.results_link'|trans }}"></a>
+    {% endif %}
 </article>

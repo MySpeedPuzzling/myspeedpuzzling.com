@@ -19472,8 +19472,11 @@ home_feed:
         results_link: "Results"
         beat_your_time: "Was faster than you on %puzzle%"
         beat_your_time_meta: "%time% vs your %yours%"
+        beat_your_time_by: "%delta% faster"
         beat_your_time_more: "{1}1 more person was faster than you this week|[0,Inf[%count% more people were faster than you this week"
     menu:
+        hide_card: "Hide this card"
+        stop_beaten: "Stop showing these cards"
         label: "More actions"
         show_fewer: "Show fewer like this"
         hide_player: "Hide %name% from my feed"
@@ -19494,7 +19497,6 @@ home_feed:
         undo: "Undo"
         customize: "Customize feed"
     beaten:
-        dismiss: "Dismiss"
         ask: "Stop showing these?"
         stop: "Stop showing"
         keep: "Keep"
@@ -19535,8 +19537,9 @@ home_feed:
         show_again: "Show again"
     rail:
         today: "Today in the community"
-        today_puzzles: "{1}1 puzzle|[0,Inf[%n% puzzles"
-        today_puzzlers: "{1}1 puzzler|[0,Inf[%n% puzzlers"
+        tile_puzzles: "{1}puzzle finished|[0,Inf[puzzles finished"
+        tile_puzzlers: "{1}puzzler|[0,Inf[puzzlers"
+        tile_pieces: "{1}%n% piece placed|[0,Inf[%n% pieces placed"
         community: "Community"
         events: "Events"
         recent_activity: "Recent activity"

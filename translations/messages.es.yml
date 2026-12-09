@@ -19219,8 +19219,11 @@ home_feed:
         results_link: "Resultados"
         beat_your_time: "Fue más rápido que tú en %puzzle%"
         beat_your_time_meta: "%time% frente a tu %yours%"
+        beat_your_time_by: "%delta% más rápido"
         beat_your_time_more: "{1}1 persona más fue más rápida que tú esta semana|[0,Inf[%count% personas más fueron más rápidas que tú esta semana"
     menu:
+        hide_card: "Ocultar esta tarjeta"
+        stop_beaten: "No mostrar más estas tarjetas"
         label: "Más acciones"
         show_fewer: "Mostrar menos como esto"
         hide_player: "Ocultar a %name% de mis novedades"
@@ -19241,7 +19244,6 @@ home_feed:
         undo: "Deshacer"
         customize: "Personalizar"
     beaten:
-        dismiss: "Descartar"
         ask: "¿Dejar de mostrar estos?"
         stop: "Dejar de mostrar"
         keep: "Mantener"
@@ -19282,8 +19284,9 @@ home_feed:
         show_again: "Mostrar de nuevo"
     rail:
         today: "Hoy en la comunidad"
-        today_puzzles: "{1}1 puzzle|[0,Inf[%n% puzzles"
-        today_puzzlers: "{1}1 puzzler|[0,Inf[%n% puzzlers"
+        tile_puzzles: "{1}puzzle terminado|[0,Inf[puzzles terminados"
+        tile_puzzlers: "{1}puzzlero|[0,Inf[puzzleros"
+        tile_pieces: "{1}%n% pieza colocada|[0,Inf[%n% piezas colocadas"
         community: "Comunidad"
         events: "Eventos"
         recent_activity: "Actividad reciente"

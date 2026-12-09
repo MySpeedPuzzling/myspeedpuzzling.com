@@ -60,7 +60,63 @@ readonly final class FeedCard
      */
     public function peopleCount(): int
     {
-        return array_sum(array_map(static fn (FeedRow $row): int => $row->peopleCount(), $this->rows));
+        return self::peopleIn($this->rows);
+    }
+
+    /**
+     * People in rows: a pair/team counts its members (D21), a solo player once however often they finished - one
+     * player's four finishes of one puzzle are never "4 puzzlers"
+     *
+     * @param list<FeedRow> $rows
+     */
+    public static function peopleIn(array $rows): int
+    {
+        $solo = [];
+        $people = 0;
+
+        foreach ($rows as $index => $row) {
+            if ($row->members === []) {
+                $solo[$row->actorId ?? 'row:' . $index] = true;
+            } else {
+                $people += $row->peopleCount();
+            }
+        }
+
+        return $people + count($solo);
+    }
+
+    /**
+     * Rows of the same puzzle together (the latest puzzle first): "Puzzle Moment: Italy ×4" is one thumbnail and one row
+     * with its four times, the best first. Only for rows of one player (a busy card, a player's block)
+     *
+     * @param list<FeedRow> $rows
+     * @return list<array{row: FeedRow, rows: list<FeedRow>}>
+     */
+    public static function byPuzzle(array $rows): array
+    {
+        $groups = [];
+
+        foreach ($rows as $index => $row) {
+            $key = $row->puzzleId ?? 'row:' . $index;
+            $groups[$key] ??= ['row' => $row, 'rows' => []];
+            $groups[$key]['rows'][] = $row;
+        }
+
+        foreach ($groups as $key => $group) {
+            // The best time first, a relax finish (no time) last
+            usort($group['rows'], static fn (FeedRow $a, FeedRow $b): int => [$a->seconds === null, $a->seconds] <=> [$b->seconds === null, $b->seconds]);
+            $groups[$key] = $group;
+        }
+
+        return array_values($groups);
+    }
+
+    /**
+     * @return list<array{row: FeedRow, rows: list<FeedRow>}>
+     */
+    public function puzzles(): array
+    {
+        return self::byPuzzle($this->rows);
     }
 
     /**
@@ -101,7 +157,7 @@ readonly final class FeedCard
      * solo finishes of one public player share a block, a pair/team or a masked (private) finish stays a block of its
      * own - masked rows carry no id to group by, and must not be told apart by grouping either
      *
-     * @return list<array{member: null|FeedMember, rows: list<FeedRow>}>
+     * @return list<array{member: null|FeedMember, rows: list<FeedRow>, puzzles: list<array{row: FeedRow, rows: list<FeedRow>}>}>
      */
     public function byPlayer(): array
     {
@@ -121,7 +177,10 @@ readonly final class FeedCard
             $blocks[$key] = ['member' => $member, 'rows' => [$row]];
         }
 
-        return array_values($blocks);
+        return array_values(array_map(
+            static fn (array $block): array => [...$block, 'puzzles' => self::byPuzzle($block['rows'])],
+            $blocks,
+        ));
     }
 
     /**

@@ -11,10 +11,7 @@
             {{ include('home_feed/_stack.html.twig', {card: card}) }}
             <span class="hf-more-text">
                 <span class="hf-group-title" id="{{ card.domId }}-head">{{ 'home_feed.card.more'|trans({'%count%': card.rows|length}) }}</span>
-                <span class="hf-group-meta">
-                    {%- if puzzlers > 1 and puzzlers < card.rows|length %}{{ 'home_feed.card.puzzlers'|trans({'%count%': puzzlers}) }} · {% endif -%}
-                    {{ include('home_feed/_hour_span.html.twig', {card: card, zone: zone}) }}{% if fastest is not null %} · {{ 'home_feed.card.fastest'|trans({'%time%': fastest.seconds|puzzlingTime}) }}{% endif -%}
-                </span>
+                {{ include('home_feed/_group_meta.html.twig', {card: card, zone: zone, fastest: fastest, puzzlers: puzzlers > 1 and puzzlers < card.rows|length ? puzzlers : null}) }}
             </span>
             <i class="bi bi-chevron-down hf-more-chevron" aria-hidden="true"></i>
         </summary>

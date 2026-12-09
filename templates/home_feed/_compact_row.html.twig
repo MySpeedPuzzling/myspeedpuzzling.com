@@ -1,30 +1,47 @@
 {#
-    One finish inside an expanded group - compact (≈ 56 px) but complete: the puzzle's picture, its name on one line, a
+    One finish inside an expanded group - compact (≈ 52 px) but complete: the puzzle's picture, its name on one line, a
     muted line under it (who, unless the block already says so, and the pieces), the time on the right. The time links to
     the result, the picture and the name to the puzzle.
+    `rows` (optional): the same puzzle finished several times by one player (FeedCard::byPuzzle(), best first) - one row,
+    "×4" beside the name and every time on the second line, the best a little stronger, each linking to its result.
     `show_puzzle` false: a group of one puzzle (its picture heads the card) - the row is the person instead.
     `show_person` false: the row sits in a player's block, whose head names them.
 #}
 {# Not `|default(true)`: it turns a passed false into true #}
 {% set show_puzzle = show_puzzle is defined ? show_puzzle : true %}
 {% set show_person = show_person is defined ? show_person : true %}
+{% set same = rows is defined and rows|length > 1 ? rows : [] %}
 <li class="hf-compact{{ show_puzzle ? ' hf-compact-with-thumb' }}">
     {% if show_puzzle %}
         <a class="hf-compact-thumb" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
-            {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 999, 44, 'rounded-2', 44, row.puzzleImageRatio) -}}
+            {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 999, 40, 'rounded-2', 40, row.puzzleImageRatio) -}}
         </a>
         <span class="hf-compact-main">
-            <a class="hf-compact-puzzle" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}">{{ row.puzzleName }}</a>
+            <span class="hf-compact-title">
+                <a class="hf-compact-puzzle" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}">{{ row.puzzleName }}</a>
+                {%- if same is not empty %} <span class="hf-compact-times-count">×{{ same|length }}</span>{% endif -%}
+            </span>
             <span class="hf-compact-sub">
-                {%- if show_person -%}
-                    {%- if row.members is not empty -%}
-                        {%- for member in row.members|slice(0, 2) -%}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs'}) }}{%- endfor -%}
-                    {%- elseif row.actor is not null -%}
-                        {{- include('home_feed/_person.html.twig', {member: row.actor, size: 'xs'}) -}}
+                {%- if same is not empty -%}
+                    <span class="hf-compact-times">
+                        {%- for item in same -%}
+                            {%- if not loop.first %}<span class="hf-sep" aria-hidden="true"> · </span>{% endif -%}
+                            <a class="hf-compact-time-link{{ loop.first and item.seconds is not null ? ' is-best' }}" href="{{ path('puzzle_result_detail', {timeId: item.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow">
+                                {%- if item.seconds is not null %}<span class="tabular-nums">{{ item.seconds|puzzlingTime }}</span>{% else %}{{ 'home_feed.fact.relax'|trans }}{% endif -%}
+                            </a>
+                        {%- endfor -%}
+                    </span>
+                {%- else -%}
+                    {%- if show_person -%}
+                        {%- if row.members is not empty -%}
+                            {%- for member in row.members|slice(0, 2) -%}{{ include('home_feed/_person.html.twig', {member: member, size: 'xs'}) }}{%- endfor -%}
+                        {%- elseif row.actor is not null -%}
+                            {{- include('home_feed/_person.html.twig', {member: row.actor, size: 'xs'}) -}}
+                        {%- endif -%}
                     {%- endif -%}
-                {%- endif -%}
-                {%- if row.piecesCount is not null -%}
-                    <span class="hf-compact-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount|format_number})|raw }}</span>
+                    {%- if row.piecesCount is not null -%}
+                        <span class="hf-compact-pieces">{{ 'pieces_count'|trans({'%count%': row.piecesCount|format_number})|raw }}</span>
+                    {%- endif -%}
                 {%- endif -%}
             </span>
         </span>
@@ -37,7 +54,9 @@
             {%- endif -%}
         </span>
     {% endif %}
-    <a class="hf-compact-time" href="{{ path('puzzle_result_detail', {timeId: row.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow">
-        {{- include('home_feed/_time.html.twig', {row: row}) -}}
-    </a>
+    {% if same is empty %}
+        <a class="hf-compact-time" href="{{ path('puzzle_result_detail', {timeId: row.timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow">
+            {{- include('home_feed/_time.html.twig', {row: row}) -}}
+        </a>
+    {% endif %}
 </li>

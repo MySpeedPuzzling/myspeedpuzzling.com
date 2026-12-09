@@ -68,6 +68,32 @@ Compare pill there; the puzzle QR's Save → the share sheet with the PNG ("Save
 guest and signed in plus the QR, player-card and achievement frames rendered identical before and after. Not walked: Android (the shared emulator was taken by the
 Android stream), haptics (no simulator has them), autofill across site and app (needs the Play-signed app).
 
+## Horizontal strips and pull-to-refresh (Android, 2026-12-09)
+
+A tester (real phone) and Jan (own Android) saw the strips stick: Trending and At events this week on the Puzzles tab,
+Your events on the events page - the strip barely moved, jumped back to its snap point, cards drew over each other.
+Only at the very top of a page: once the page was scrolled a little, the same swipe worked.
+
+- **Why**: Hotwire Android wraps the WebView in a `SwipeRefreshLayout`, which takes any drag that moves a few pixels
+  down while the page is at its top (its own check ignores the sideways part). Hotwire's touchstart listener
+  (`core/assets/js/turbo.js` `elementTouchStart`, `document`, bubble phase) spares only vertically scrollable elements
+  and anything inside `[data-native-prevent-pull-to-refresh]`. A sideways swipe always drifts down a little, so the
+  layout took it and the WebView got a cancel.
+- **Fix, server only** (every installed build gets it with the deploy): `assets/native_horizontal_scroll.js`, installed
+  from `app.js` for `nativePlatform === 'android'`, listens to `touchstart` on `window` in the capture phase (before
+  Hotwire's listener), finds the nearest ancestor with `scrollWidth > clientWidth` and a computed `overflow-x` of `auto`
+  or `scroll` (never `<body>` / `<html>`) and puts `data-native-prevent-pull-to-refresh` on it. All strips, chip rows
+  and tables that scroll sideways are covered without touching a template. A pull that starts outside a strip still
+  refreshes. Passive and fail-open.
+- **Verified** on the Pixel emulator: in the release app against production, a swipe drifting 120 px down at the top of
+  the Puzzles tab left Trending unmoved, a flat swipe and the same swipe on the scrolled page worked; in the debug app
+  with the module injected through the WebView's DevTools the same swipe on a test strip moved it (3 of 3, 0 of 3
+  before), and a pull below the strip still refreshed. Tests: `NativeHorizontalScrollScriptTest` (jsdom,
+  `tests/native-horizontal-scroll-harness.mjs`).
+- **Trade-off**: a pull to refresh that starts on a strip does nothing (as on any vertical scroller already) - pull from
+  the title or the space between sections. A native fix (a refresh layout that ignores mostly sideways drags) would keep
+  that pull too, but needs a new build and an override of Hotwire's `hotwire_view.xml`; not needed for now.
+
 ## Night 2026-12-04: key flows in the apps (UX walk R4)
 
 Branch `night-app-flows`. Fixes for the in-app findings of the night's UX walk (R4) in the key flows. Server side only,

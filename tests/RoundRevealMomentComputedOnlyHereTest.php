@@ -25,6 +25,7 @@ use Symfony\Component\Finder\Finder;
 final class RoundRevealMomentComputedOnlyHereTest extends TestCase
 {
     private const array ALLOWED = [
+        'src/MessageHandler/BackfillFeedEventsHandler.php' => 'Home feed backfill: a result logged more than 7 days after its solve day is left out (make_interval(days => ...)) - no round, no reveal moment.',
         'src/Value/RoundPuzzleReveal.php' => 'The one place: PHP and SQL of the reveal moment.',
         'src/Services/EventDetail/RoundsTimelineBuilder.php' => 'The rounds timeline: a round is over once its time limit has run (past/live/next) - no reveal moment; the round puzzles come from GetEditionRounds, revealed by RoundPuzzleReveal.',
         'src/Query/GetBadges.php' => 'The achievements earned with a time: badge rows stamped within minutes after the time was saved - no round, no reveal moment.',

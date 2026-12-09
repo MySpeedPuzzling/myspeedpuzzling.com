@@ -161,6 +161,14 @@ final class PuzzledPublicPageTest extends WebTestCase
         $this->switch(true, confirmed: true);
         self::assertSame(200, $this->browser->getResponse()->getStatusCode());
         self::assertSame(200, $this->guestGet('/en/puzzled/2026/player2'));
+
+        // Off, then on again: the confirmation went with "off" - the warning is asked again
+        $this->switch(false);
+        self::assertSame(404, $this->guestGet('/en/puzzled/2026/player2'));
+        $answer = $this->switch(true);
+        self::assertSame(409, $this->browser->getResponse()->getStatusCode());
+        self::assertTrue($answer['confirm']);
+        self::assertSame(404, $this->guestGet('/en/puzzled/2026/player2'));
     }
 
     public function testABadTokenChangesNothing(): void

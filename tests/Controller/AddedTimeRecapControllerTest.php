@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\PuzzleIntelligence\TimePredictionCalculator;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleIntelligenceFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\ShownPredictionModel;
 use SpeedPuzzling\Web\Value\SolvingTimePrediction;
@@ -380,12 +381,13 @@ final class AddedTimeRecapControllerTest extends WebTestCase
             INSERT INTO solving_time_prediction (id, time_id, predictor, model_version, source, predictable, method, predicted_seconds,
                 range50_low, range50_high, difficulty_used, difficulty_source, k_indices, pace_source, computed_at)
             VALUES (gen_uuid_v7(), :timeId, :predictor, :modelVersion, 'live', true, 'statistical', 7100, 6800, 7400,
-                :difficulty, :difficultySource, :k, :paceSource, NOW())
+                :difficulty, :difficultySource, :k, :paceSource, :computedAt)
             ON CONFLICT (time_id, predictor, model_version) DO UPDATE SET difficulty_source = EXCLUDED.difficulty_source,
                 k_indices = EXCLUDED.k_indices, pace_source = EXCLUDED.pace_source, difficulty_used = EXCLUDED.difficulty_used
             SQL,
             [
                 'timeId' => PuzzleSolvingTimeFixture::TIME_42,
+                'computedAt' => TestClock::FROZEN_NOW,
                 'predictor' => $predictor,
                 'modelVersion' => $modelVersion,
                 'difficulty' => $difficulty,

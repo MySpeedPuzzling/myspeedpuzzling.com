@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Value\DifficultySource;
 use SpeedPuzzling\Web\Value\PaceSource;
 use SpeedPuzzling\Web\Value\PredictionBasis;
@@ -68,10 +69,10 @@ readonly final class GetPredictionBasis
     {
         $countsAsSolve = CountsAsSolve::condition('earlier');
 
-        /** @var false|array{seconds_to_solve: int|string, solved_at: string} $row */
+        /** @var false|array{seconds_to_solve: int|string, solved_at: string, finished_at_precision: null|string} $row */
         $row = $this->database->fetchAssociative(
             <<<SQL
-            SELECT earlier.seconds_to_solve, COALESCE(earlier.finished_at, earlier.tracked_at) AS solved_at
+            SELECT earlier.seconds_to_solve, COALESCE(earlier.finished_at, earlier.tracked_at) AS solved_at, earlier.finished_at_precision
             FROM puzzle_solving_time earlier
             JOIN puzzle_solving_time this_time ON this_time.id = :timeId
             WHERE earlier.player_id = :playerId
@@ -90,7 +91,9 @@ readonly final class GetPredictionBasis
             ['timeId' => $timeId, 'playerId' => $playerId, 'puzzleId' => $puzzleId],
         );
 
-        if ($row === false || (int) $row['seconds_to_solve'] !== $seconds) {
+        // The fact names the month ("Mar 2025"): a result known only to its year (finished_at on 1 January,
+        // docs/features/data-import/date-precision.md) gets no date rather than a wrong month.
+        if ($row === false || (int) $row['seconds_to_solve'] !== $seconds || $row['finished_at_precision'] === DatePrecision::Year->value) {
             return null;
         }
 

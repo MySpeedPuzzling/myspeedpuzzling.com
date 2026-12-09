@@ -98,6 +98,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Earlier days' highlights picked by `FeedScore` (v1: by weight)
 - [ ] Admin-only `?feed_rank=fresh|balanced` comparison; mutual follows as an ordering signal
 - [ ] Two weeks of `feed_daily_stats` before any weight changes; a look at the numbers after the switch-on
+- [ ] First page under 150 ms total / 60 ms DB (measured 163 ms TTFB p50, data 60-66 ms - ranking.md "Measured"): the
+  window statement (20 ms) without the photo-visibility subquery per row, the viewer lists of heavy players (11 ms),
+  the page's Twig (363 KB) - group contents as lazy frames
 
 ## Home feed + Community (`docs/features/home-feed/README.md`, decided 2026-12-08)
 

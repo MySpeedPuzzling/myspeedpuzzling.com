@@ -171,6 +171,23 @@ approximated as a newcomer's first row in the window, like `sim.py`):
 
 Planning took 4-11 ms per 24 h in a development container. The feed as built gave 113-145.
 
+## Measured on production (2026-12-09, after the deploy)
+
+- **Re-weigh** (`myspeedpuzzling:feed:reweigh`, run once with Jan's OK): 32,868 finish rows read, **2,683 weights
+  changed** (2 → 1, exactly the read-only estimate). Weight ≥ 2: **20.5 % → 12.3 %** (5,834 → 3,151 rows); weight ≥ 1
+  unchanged at 28.2 %; weight 3 unchanged (889).
+- **Cards per 24 h** (`feed:replay`, a guest with the default settings, real days): Sun 6 Dec 98 (1,380 finishes),
+  Mon 7 Dec 80 (989), Tue 8 Dec 80 (986) - 12 "N more" a day, longest same-player run 2, largest jump 59 min. The
+  feed as built gave 113-145.
+- **"Someone beat your time"**, `EXPLAIN ANALYZE` read-only, warm: the statement before 30-34 ms (heavy viewer, 1,152
+  puzzles solved) and 40-45 ms (typical, 90 solved); rewritten 11-17 ms and 4-6 ms. In the timed first page: 8-16 ms.
+- **First page, data** (`feed:replay --viewer --time=25` in a web container, p50, no Twig): 60-66 ms - window rows
+  20-21 ms, viewer lists 5-11 ms, planning 5 ms, beat 8-16 ms, the rest (settings, the page's rows, "Since") ~15 ms.
+- **First page, whole** (Jan's signed-in Home from the browser, 25 runs, network RTT 22 ms subtracted): before the
+  ranking 134 ms TTFB p50 (~112 ms server). With a page budget of 400 rows the first page was 614 KB and 185 ms
+  (~160 server); with 150 rows **363 KB, 163 ms TTFB p50 (~141 ms server), p90 208**; the next page 135 ms p50.
+  Target was < 150 ms total and < 60 ms DB: **not met yet** (docs/TODO.md).
+
 ## Not built (docs/TODO.md "Home feed ranking")
 
 Lazy group frames (`hub_feed_group`), reason chips and "Why am I seeing this?", a dedicated streak card ("Noah set 3

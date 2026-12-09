@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Twig;
 use SpeedPuzzling\Web\Services\HomeFeed\FeedTimeWords;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedFeature;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedRail;
+use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedTiers;
 use SpeedPuzzling\Web\Services\HomeFeed\HomeFeedReader;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Twig\Extension\AbstractExtension;
@@ -22,6 +23,7 @@ final class HomeFeedTwigExtension extends AbstractExtension
         readonly private HomeFeedRail $homeFeedRail,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private FeedTimeWords $feedTimeWords,
+        readonly private HomeFeedTiers $homeFeedTiers,
     ) {
     }
 
@@ -40,6 +42,8 @@ final class HomeFeedTwigExtension extends AbstractExtension
             new TwigFunction('home_feed_when', $this->feedTimeWords->when(...)),
             new TwigFunction('home_feed_when_messages', $this->feedTimeWords->browserMessages(...)),
             new TwigFunction('home_feed_delta', $this->feedTimeWords->delta(...)),
+            // Members: a page's difficulty corners and skill tier icons - two statements a page (HomeFeedTiers)
+            new TwigFunction('home_feed_tiers', $this->homeFeedTiers->forCards(...)),
         ];
     }
 }

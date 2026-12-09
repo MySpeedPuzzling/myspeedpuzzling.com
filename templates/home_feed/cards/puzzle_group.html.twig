@@ -5,9 +5,12 @@
 {% set zone = home_feed_zone() %}
 <article class="hf-card hf-card-group" id="{{ card.domId }}" tabindex="0" aria-labelledby="{{ card.domId }}-head" data-at="{{ card.at|date('U') }}">
     <div class="hf-group-top">
-        <a class="hf-puzzle-image hf-above" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
-            {{ include('_puzzle_row_image.html.twig', {image: row.puzzleImage, alt: '', position: 10, ratio: row.puzzleImageRatio}) }}
-        </a>
+        <span class="hf-puzzle-image hf-above diff-corner-host">
+            <a href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+                {{ include('_puzzle_row_image.html.twig', {image: row.puzzleImage, alt: '', position: 10, ratio: row.puzzleImageRatio}) }}
+            </a>
+            {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId}) -}}
+        </span>
         <div class="hf-group-text">
             <p class="hf-group-title" id="{{ card.domId }}-head">{{ 'home_feed.card.puzzle_group'|trans({'%count%': card.peopleCount, '%puzzle%': row.puzzleName}) }}</p>
             {{ include('home_feed/_group_meta.html.twig', {card: card, zone: zone, fastest: fastest, puzzlers: null}) }}

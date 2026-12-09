@@ -313,6 +313,30 @@ final class HomeFeedActionsTest extends WebTestCase
         self::assertSame(1, $reader->newerCount(null, FeedChip::All, $second->topCursor, new FeedPreferences()), 'A row written late with an older moment is not counted as new.');
     }
 
+    public function testMembersSeeTheDifficultyAndSkillTiersInTwoStatements(): void
+    {
+        $browser = self::createClient();
+        self::seedHomeFeed(self::getContainer(), [PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_ADMIN]);
+
+        // A non-member (the old Recent activity's rule): neither, and nothing is read for them
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#hf-list .diff-corner'));
+        self::assertCount(0, $crawler->filter('#hf-list .hf-skill'));
+
+        // A member: a corner on every puzzle picture and the tier icons, at most two statements more than a non-member
+        $browser->getCookieJar()->clear();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', '/en/hub');
+        $this->startCountingQueries($browser);
+        $crawler = $browser->request('GET', '/en/hub');
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan(0, $crawler->filter('#hf-list .diff-corner')->count());
+        self::assertGreaterThan(0, $crawler->filter('#hf-list .hf-skill')->count());
+        $this->assertQueryCountAtMost($browser, 16, 'Home with the feed, a member (+ difficulty and skill tiers)');
+    }
+
     public function testHomeStatementBudget(): void
     {
         $browser = self::createClient();

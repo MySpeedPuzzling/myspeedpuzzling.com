@@ -1,0 +1,5 @@
+{# Members: the puzzle's difficulty on its picture's corner (_difficulty_corner.html.twig, as the old Recent activity) -
+   nothing for everyone else. `puzzle_id`; `size`: 'sm' under ~48 px. Inside a `.diff-corner-host`. #}
+{%- if feed_tiers is defined and feed_tiers.difficulty is not null and puzzle_id is not null -%}
+    {{- include('_difficulty_corner.html.twig', {tier: feed_tiers.difficulty[puzzle_id] ?? null, size: size|default('')}) -}}
+{%- endif -%}

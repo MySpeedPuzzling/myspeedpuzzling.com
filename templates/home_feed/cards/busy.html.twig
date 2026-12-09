@@ -29,6 +29,7 @@
                 <a class="hf-thumb hf-above" href="{{ path('puzzle_result_detail', {timeId: (puzzle.rows|first).timeId}) }}" data-turbo-frame="modal-frame" rel="nofollow" tabindex="-1" aria-hidden="true">
                     {{- lazy_puzzle_image(item.puzzleImage, 'puzzle_small', '', 999, 48, 'rounded-2', 48, item.puzzleImageRatio) -}}
                     {% if puzzle.rows|length > 1 %}<span class="hf-thumb-times">×{{ puzzle.rows|length }}</span>{% endif %}
+                    {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: item.puzzleId, size: 'sm'}) -}}
                 </a>
             {% endif %}
         {% endfor %}

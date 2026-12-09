@@ -1,5 +1,8 @@
 {# The cards of a page, each by its own template (FeedCard::type). Every <article> is focusable, labelled by its header
    line and placed in the feed (aria-posinset is set by the controller as pages arrive; setsize unknown). #}
+{# Members: the puzzles' difficulty corner and the people's skill tier icon, as the old Recent activity showed them - read
+   once for the page (two statements), null for everyone else. Includes see it through the context #}
+{% set feed_tiers = home_feed_tiers(cards) %}
 {% for card in cards %}
     {{ include('home_feed/cards/' ~ card.type ~ '.html.twig', {card: card, row: card.row, feed_chip: feed_chip}) }}
 {% endfor %}

@@ -1389,6 +1389,15 @@ fresh data showed at once; the feed had "too much whitespace everywhere".
 - **Chip row fades:** a 28 px fade to white on the right while more chips wait there and on the left once scrolled
   (`can-left` / `can-right`, a passive scroll listener); the chip cut by the edge sits under the fade - no auto-scroll.
 
+**Follow-ups 2026-12-09, round 6 (members' tiers back).** Jan: the old Recent activity showed the puzzle's difficulty and
+the player's rank. For members only, with the same partials and rules: the difficulty corner
+(`_difficulty_corner.html.twig`, "unknown" for a puzzle not rated yet) on every puzzle picture of the feed (64 px row
+cards, the group's cover, the busy covers and the compact rows - `sm` there), and the skill tier icon (`skill_icon`,
+500 pieces) between a person's avatar and name - none for a player who opted out of rankings, never for a masked
+(private) person (no id). `HomeFeedTiers` reads them once per page (`home_feed_tiers()` in `_cards.html.twig`): one
+`GetPuzzleDifficulty::tiersOf()` and one `GetFeedSkillTiers` statement; non-members read nothing. The "×N" of a busy
+cover moved to the top-left (the corner is the difficulty's).
+
 **Rollout commands (after the merge and deploy):**
 - lily crontab: `47 3 * * * docker exec <web> php bin/console myspeedpuzzling:feed:prune` (the system-cards cron comes
   with the system cards);

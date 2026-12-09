@@ -9,6 +9,12 @@
     {%- set name = player_display_name(member.playerName, member.playerCode) -%}
     <span class="hf-person">
         {{- include('_player_avatar.html.twig', {player_id: member.playerId, name: name, avatar: member.playerAvatar, country_code: member.playerCountry, size: size|default('')}) -}}
+        {#- Members: the skill tier icon (_leaderboard_player.html.twig's rule - none for a player who opted out of rankings) -#}
+        {%- set skill_tier = feed_tiers is defined and feed_tiers.skill is not null and member.playerId is not null ? feed_tiers.skill[member.playerId|lower] ?? null : null -%}
+        {%- if skill_tier is not null -%}
+            {%- from 'puzzle_intelligence/_macros.html.twig' import skill_icon -%}
+            <span class="hf-skill">{{ skill_icon(skill_tier, size|default('') == 'xs' ? 14 : 16) }}</span>
+        {%- endif -%}
         {%- if member.playerId is not null and link|default(true) -%}
             <a class="hf-name hf-above" href="{{ path('player_profile', {playerId: member.playerId}) }}">{{ name }}</a>
         {%- else -%}

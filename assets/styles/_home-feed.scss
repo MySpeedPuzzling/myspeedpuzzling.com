@@ -1187,6 +1187,7 @@ $hf-chips-bar-height: 68px;
 }
 
 .hf-compact-thumb {
+    position: relative;
     flex: none;
     display: block;
     line-height: 0;
@@ -1343,10 +1344,11 @@ $hf-chips-bar-height: 68px;
 }
 
 // "×4": the same puzzle finished four times - one cover, the count in its corner
+// Top-left: the bottom-right corner is the members' difficulty disc
 .hf-thumb-times {
     position: absolute;
-    right: 2px;
-    bottom: 2px;
+    top: 2px;
+    left: 2px;
     padding: 1px 5px;
     border-radius: 999px;
     background: rgba($gray-900, .75);
@@ -1791,4 +1793,17 @@ $hf-chips-bar-height: 68px;
 .hf-skip:focus {
     display: inline-block;
     margin-bottom: .5rem;
+}
+
+// Members: a skill tier icon between the avatar and the name (the old Recent activity's, _leaderboard_player.html.twig)
+.hf-skill {
+    display: inline-flex;
+    flex: none;
+    line-height: 0;
+}
+
+// The difficulty corner sits on the picture's corner; the row card's thumbnail keeps its grid cell
+.hf-row-card > .hf-row-thumb.diff-corner-host {
+    display: block;
+    width: 64px;
 }

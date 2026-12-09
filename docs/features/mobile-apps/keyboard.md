@@ -89,9 +89,22 @@ Each time the process survived, and `logcat -b crash` stayed empty.
 No upstream issue matches (hotwired/hotwire-native-android, searched for graph / setGraph / recreation / configuration
 on 2026-12-03). 1.4.1 is the latest release, and nothing on `main` after it touches this path.
 
-**Decision**: no change in our code and no fork (V1-PLAN rules). `density` stays out of `configChanges`, because handling
-it ourselves would leave the native bars at the old scale. For Jan, if wanted: report it upstream with the trace above.
-It is rare for players, since it needs a change in the display settings while a page loads.
+**Decision (2026-12-03)**: no change in our code and no fork (V1-PLAN rules). `density` stays out of `configChanges`, because handling
+it ourselves would leave the native bars at the old scale.
+
+**Revised 2026-12-09 (#707)**: Play vitals showed the same crash on two Samsung phones (Galaxy A52s / Android 14,
+Galaxy S24 / Android 17) in normal use, so it is not rare. Still no fork: `RouteWhenReady.kt` is the one route decision
+handler Hotwire asks (it wraps all of ours, MspApplication), and Hotwire asks it in `Navigator.route()` before it builds
+the `NavigatorRule`. When the activity's host for that navigator is gone or its `NavController` has no graph, the visit
+is dropped (CANCEL, `Log.w` "Visit dropped"); otherwise the first of our handlers that matches decides, as Hotwire's own
+Router does. Nothing is drawn for a navigator without a graph, so nobody waits for the dropped visit. Tests:
+`RouteWhenReadyTest`. Walked on `msp_pixel` (debug build): cold start through `/native/tab/*`, a pushed page and Back, tab
+switches, the guest Home's tab link, 6 density changes during loads and a process death in the background - no crash,
+nothing dropped in normal use.
+
+Seen on that walk and **not** caused by the guard (the same on a build without it): after several density changes and then a
+process death, the first tap on another tab starts that tab over on a blank screen that never loads (the new start
+fragment gets no visit). Separate from #707; tracked in docs/TODO.md.
 
 ## Verified (emulator `msp_pixel`, Pixel 8, Android 16 / API 36, debug build against a local server, 2026-12-03)
 

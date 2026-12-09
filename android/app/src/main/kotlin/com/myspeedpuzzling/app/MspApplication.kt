@@ -67,14 +67,19 @@ class MspApplication : Application() {
         }
 
         // Downloads, print sheets and Turbo-less pages go to the system browser (SystemBrowser.kt); the rest as Hotwire
-        // does by default
+        // does by default. All behind RouteWhenReady: a visit for a navigator without a graph is dropped instead of
+        // crashing Hotwire (#707)
         Hotwire.registerRouteDecisionHandlers(
-            SystemBrowserRouteDecisionHandler(),
-            TabLinksRouteDecisionHandler(),
-            AddFlowRouteDecisionHandler(),
-            AppNavigationRouteDecisionHandler(),
-            BrowserTabRouteDecisionHandler(),
-            SystemNavigationRouteDecisionHandler()
+            RouteWhenReadyDecisionHandler(
+                listOf(
+                    SystemBrowserRouteDecisionHandler(),
+                    TabLinksRouteDecisionHandler(),
+                    AddFlowRouteDecisionHandler(),
+                    AppNavigationRouteDecisionHandler(),
+                    BrowserTabRouteDecisionHandler(),
+                    SystemNavigationRouteDecisionHandler()
+                )
+            )
         )
         // Only a shell whose browser has Auth Tab can receive the https callback; the server asks only those for it
         if (NativeSignIn.authTabBrowser(this) != null) {

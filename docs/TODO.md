@@ -4,6 +4,15 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Apps - crash and freeze reporting (#707, #708, `docs/features/mobile-apps/keyboard.md` §2, 2026-12-09)
+- [ ] New Android build with `RouteWhenReady` (#707) to the closed test; after a few days check Play vitals that the
+  "setGraph() before getGraph()" crash is gone on builds with it
+- [ ] Report the Hotwire bug upstream (hotwired/hotwire-native-android, trace in keyboard.md §2)
+- [ ] Android: after several activity recreations (density changes) and then a process death, the first tap on another
+  tab starts that tab over on a blank screen that never loads (its new start fragment gets no visit) - reproduced on
+  `msp_pixel` with and without the guard; find the cause (TabStartOver / restored tabs)
+- [ ] Sentry in both shells + stuck-visit detection + store privacy answers (#708)
+
 ## Home feed (`docs/features/home-feed/phase-2-feed.md`, 2026-12-09)
 
 - [ ] After the deploy (Claude): the prune crontab line on lily (`47 3 * * *`; no system-cards cron in v1), then

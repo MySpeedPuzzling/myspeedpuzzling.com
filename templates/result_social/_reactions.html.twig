@@ -15,7 +15,7 @@
 {%- set applause = counts.applause -%}
 {%- set want = counts.want -%}
 {%- set inline = inline|default(false) -%}
-{%- set with_want = with_want|default(true) -%}
+{%- set with_want = with_want ?? true -%}
 {%- set can_want = mode == 'react' and not counts.owned -%}
 {%- set who_url = path('result_social_reactions', {timeId: tid}) -%}
 {%- if mode != 'own' or applause > 0 or (with_want and want > 0) -%}

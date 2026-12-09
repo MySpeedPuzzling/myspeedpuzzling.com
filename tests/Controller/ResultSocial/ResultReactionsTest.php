@@ -178,6 +178,22 @@ final class ResultReactionsTest extends WebTestCase
         self::assertSame(1, $this->reactions(self::TIME, 'want'));
     }
 
+    /**
+     * D-q7: 👏 on every attempt of the result detail, ♡ once - on the opened attempt (every attempt is the same puzzle).
+     * PLAYER_PRIVATE owns no copy of the puzzle, so ♡ is a toggle for her
+     */
+    public function testWantItOnlyOnTheOpenedAttempt(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_PRIVATE);
+
+        $crawler = $this->browser->request('GET', '/en/result/' . self::TIME);
+        self::assertResponseIsSuccessful();
+
+        self::assertGreaterThan(1, $crawler->filter('.pr-reactions .rx-row')->count(), 'One attempt only - the test needs two.');
+        self::assertCount(1, $crawler->filter('.pr-reactions .rx-item-want'));
+        self::assertCount(1, $crawler->filter('.rx-' . self::TIME . ' .rx-item-want'));
+    }
+
     public function testAnAlreadyWishedPuzzleCountsNoWant(): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(
